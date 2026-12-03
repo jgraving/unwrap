@@ -49,7 +49,7 @@ INK = "#262626"
 MUTED = "#686868"
 RULE = "#dededc"
 HALFWIDTH = FLOOD_HALFWIDTH
-HDI_PROB = 0.89
+HDI_PROB = 0.90
 KDE_KAPPA = 80.0
 SVG = "http://www.w3.org/2000/svg"
 ARENA_CENTRE = np.array([151.31826, 77.6316])
@@ -82,7 +82,7 @@ CAPTION = (
     "direction and concentration (individual offsets set to zero); the dashed "
     "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
     "difference in this probability, on minus off. Points show posterior "
-    "means and bars show 89% highest-density intervals."
+    "means and bars show 90% highest-density intervals."
 )
 
 
