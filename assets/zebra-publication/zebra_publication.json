@@ -1,5 +1,6 @@
 {
   "figure": "zebra_circ_stats_figure",
+  "style": "published",
   "layout": "Published 900 x 1080-point composite geometry, measured from the reference PDF (see ZEBRA_FIGURE.md)",
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "86c41b5f43eb61191405b9bc85baf730a492a06f",
@@ -53,25 +54,25 @@
     "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
     "zebra_bearings/zebra_bearings_blocks.parquet": "51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d"
   },
-  "code_revision": "8a56a73e477458f9e0824fd7c41b0a80d6d1fbaa",
-  "python": "3.12.14",
-  "font_family": "Arial",
+  "code_revision": "01b2f385e1a0dd06e780e9f8192a26d24d2637f0",
+  "python": "3.13.18",
+  "font_family": "Liberation Sans",
   "fonts": {
     "normal": {
-      "file": "Arial.TTF",
-      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+      "file": "LiberationSans-Regular.ttf",
+      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
     },
     "bold": {
-      "file": "Arialbd.TTF",
-      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+      "file": "LiberationSans-Bold.ttf",
+      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
     }
   },
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
-    "pandas": "3.1.1",
+    "pandas": "3.1.2",
     "matplotlib": "3.11.2",
-    "xarray": "2026.9.0",
+    "xarray": "2026.12.0",
     "h5netcdf": "1.8.3",
     "h5py": "3.16.0",
     "arviz": "1.3.0",
@@ -287,11 +288,11 @@
     },
     "group_alignment": {
       "R_group_pre_mean": 0.9338364757172101,
-      "R_group_pre_lo": 0.9094202518516891,
-      "R_group_pre_hi": 0.9552297648612618,
+      "R_group_pre_lo": 0.9159327457651647,
+      "R_group_pre_hi": 0.954094862911127,
       "R_group_post_mean": 0.9116100035861492,
-      "R_group_post_lo": 0.8763800418623794,
-      "R_group_post_hi": 0.9438407606636351
+      "R_group_post_lo": 0.8839592261304081,
+      "R_group_post_hi": 0.9400447296806895
     },
     "individual_concentration": {
       "R_mean_pre": [
@@ -336,150 +337,150 @@
       ],
       "R_hdi_pre": [
         [
-          0.3307848711011403,
-          0.49778862967841747
+          0.34214198177314253,
+          0.48367153439692645
         ],
         [
-          0.2934169081656845,
-          0.4653932099295913
+          0.30591245385286125,
+          0.4512748036959493
         ],
         [
-          0.10284692685847974,
-          0.2803590952048032
+          0.11889684627590273,
+          0.267115551769774
         ],
         [
-          0.4187315262028685,
-          0.5817113524773194
+          0.4348938523333642,
+          0.571275729245141
         ],
         [
-          0.5926656568083535,
-          0.7212186519477018
+          0.6073691934670006,
+          0.7154134214555964
         ],
         [
-          0.3528114551097353,
-          0.5220953798184655
+          0.3656400338719488,
+          0.5077924895061365
         ],
         [
-          0.28173001799929714,
-          0.45881698155531236
+          0.2950208181278315,
+          0.44479276498327275
         ],
         [
-          0.05133285163537761,
-          0.21198886168033973
+          0.06463439728144635,
+          0.1996736548934589
         ],
         [
-          0.3010425942300992,
-          0.47141801651528864
+          0.31636774317064986,
+          0.46168701847472093
         ],
         [
-          0.033407476914310834,
-          0.16132536499523056
+          0.03763984101858152,
+          0.14648846161413934
         ],
         [
-          0.29494805901746507,
-          0.4666819471965447
+          0.3048167313128401,
+          0.45070700823031407
         ],
         [
-          0.44694684798547973,
-          0.6052342345346096
+          0.46630869392665775,
+          0.5973537201509783
         ],
         [
-          0.2352908101630769,
-          0.4224762718805924
+          0.24794281678874375,
+          0.4058686174215456
         ],
         [
-          0.2301252363393408,
-          0.406979501809344
+          0.24586570248014106,
+          0.39471901021225503
         ],
         [
-          0.2598286922605982,
-          0.43393977028251224
+          0.274015971598249,
+          0.42084594546739634
         ],
         [
-          0.3874771424617141,
-          0.553017875151784
+          0.404144395264946,
+          0.5435237422514092
         ],
         [
-          0.3621948043295312,
-          0.5300271370144163
+          0.3809668236914298,
+          0.5220239506568727
         ],
         [
-          0.40598210155365144,
-          0.5711935133224029
+          0.41626078124830423,
+          0.5528584360885676
         ]
       ],
       "R_hdi_post": [
         [
-          0.28054909510945525,
-          0.49656981084535134
+          0.3061997067563579,
+          0.48779931295309803
         ],
         [
-          0.08463475327517167,
-          0.316925677586588
+          0.10926245593150578,
+          0.30520168644507406
         ],
         [
-          0.23989401040179542,
-          0.4717557553147137
+          0.24793928307690474,
+          0.4428013738871396
         ],
         [
-          0.2245454453332235,
-          0.4483487333278639
+          0.2537611460298064,
+          0.44202052813819387
         ],
         [
-          0.02274010192129491,
-          0.22108756085402095
+          0.02619440163328023,
+          0.19553877040554785
         ],
         [
-          0.21084934968399865,
-          0.43801002054294563
+          0.22904250283984373,
+          0.42049813436347344
         ],
         [
-          0.2789713779338698,
-          0.49836485318877644
+          0.29785665659532934,
+          0.4837885127167538
         ],
         [
-          0.04809362881653186,
-          0.2900363476383453
+          0.06109238307724648,
+          0.27019416231317067
         ],
         [
-          0.1682326657467248,
-          0.402567521185788
+          0.17593085095268207,
+          0.3728754797632703
         ],
         [
-          0.2508373086730458,
-          0.4816232312119447
+          0.2734363719214051,
+          0.46748737025370735
         ],
         [
-          0.4854247115322816,
-          0.6649750805687127
+          0.5000195113798307,
+          0.651040357997364
         ],
         [
-          0.35330835240210284,
-          0.5582893315657007
+          0.3758825196011044,
+          0.5467898921207848
         ],
         [
-          0.30810299524580254,
-          0.5254556391919533
+          0.32456581952842933,
+          0.5077740350268748
         ],
         [
-          0.24398432709577492,
-          0.4644446320338974
+          0.2626721633921014,
+          0.4509784021972548
         ],
         [
-          0.21150059743966307,
-          0.4373478308125682
+          0.23580712065296944,
+          0.42541645725079286
         ],
         [
-          0.20954884396083903,
-          0.4347093749202246
+          0.22557462411546897,
+          0.4181385750712539
         ],
         [
-          0.399211506195437,
-          0.5983138362074009
+          0.4181768039255658,
+          0.5870601001081296
         ],
         [
-          0.12411857390348172,
-          0.3737728892741859
+          0.1483729302590673,
+          0.3565399283721016
         ]
       ]
     },
@@ -552,12 +553,11 @@
     ],
     "nT": 18
   },
-  "caption": "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. (a) Georeferenced trajectories of the 18 tracked zebra on the aerial orthomosaic of the grazing site: the focal animal of this panel in black, the rest of the group in white, with the focal animal's body orientation every 5 m of straight-line travel as arrows (orange before the approach stimulus, purple after). The circular insets (orange / purple) magnify the moments indicated by each callout and show the body-heading arrow drawn at that moment. (b) A Grevy's zebra. (c) Posterior distribution of the equally weighted mean direction of the 18 focal zebras before and after the approach: the loop traces the relative density of the group-mean-direction posterior draws (radial scale 0 to 1) and the marker the posterior mean direction. (d) Group-level alignment: the resultant length of the 18 fitted individual mean directions, with the posterior mean before and after the approach. (e) Individual-level mean directions: the posterior density of each fitted individual mean direction (loops) and each animal's observed circular-mean heading (markers). Panels c and e show model angles clockwise from 0\u00b0 at the top. Panel a uses geographic compass bearings. (f) Individual-level concentration: each animal's posterior mean resultant length with 95% HDI, before and after the approach, paired within animal across conditions. Panels c-f are evaluated from a saved hierarchical von Mises fit of the block-averaged body orientations (4 chains x 1,000 draws, zero divergent transitions); the 'group' in c-d is the finite focal group, not a population parameter.",
+  "caption": "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. (a) Georeferenced trajectories of the 18 tracked zebra on the aerial orthomosaic of the grazing site: the focal animal of this panel in black, the rest of the group in white, with the focal animal's body orientation every 5 m of straight-line travel as arrows (orange before the approach stimulus, purple after). The circular insets (orange / purple) magnify the moments indicated by each callout and show the body-heading arrow drawn at that moment. (b) A Grevy's zebra. (c) Posterior distribution of the equally weighted mean direction of the 18 focal zebras before and after the approach: the loop traces the relative density of the group-mean-direction posterior draws (radial scale 0 to 1) and the marker the posterior mean direction. (d) Group-level alignment: the resultant length of the 18 fitted individual mean directions, with the posterior mean before and after the approach. (e) Individual-level mean directions: the posterior density of each fitted individual mean direction (loops) and each animal's observed circular-mean heading (markers). Panels c and e show model angles clockwise from 0\u00b0 at the top. Panel a uses geographic compass bearings. (f) Individual-level concentration: each animal's posterior mean resultant length with 90% HDI, before and after the approach, paired within animal across conditions. Panels c-f are evaluated from a saved hierarchical von Mises fit of the block-averaged body orientations (4 chains x 1,000 draws, zero divergent transitions); the 'group' in c-d is the finite focal group, not a population parameter.",
   "outputs_sha256": {
-    ".svg": "2af455a6dd9a3d4b16a6833c9fab693678138f733003201cd9479848ff87d65a",
-    ".pdf": "798835c23f66fbd7cf36d5f8427b8c1a056a5b9d3e5a81c178766333db2c43cb",
-    ".png": "8a0e989a846308a60cfdc859f0004abdb50de964613563cbe2db91dc91705e15",
-    ".html": "b88b339b8ef2c53c9b828d53ae2f891c41fcdc20cc7a4ac9b4bb717dd45e21b9"
-  },
-  "caption_code_revision": "0feb3fa4add4550dedc42ec12bcacdfecafb7c9d"
+    ".svg": "46ac41def9553adf501b280dbb61ef193c1df306a7973726bca92468df85174a",
+    ".pdf": "8589a7b6d599eac506ec8ee15a025c4bfca3d40e8f43b366f37ee7d3d19dd246",
+    ".png": "2e080980c92ef0665236e867a283d2001572c8deb5e09227aa846cad6e0ca6fa",
+    ".html": "bd80138568f31c3d2041e7d2c6816a4bb2a6a67a81cd22d4d44c59292f2a4c64"
+  }
 }

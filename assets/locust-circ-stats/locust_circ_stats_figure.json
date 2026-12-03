@@ -4,20 +4,20 @@
     900.0,
     844.0
   ],
-  "code_revision": "a0fa0f4591c1fed7aeaba6499e7bf2754d834b12",
+  "code_revision": "01b2f385e1a0dd06e780e9f8192a26d24d2637f0",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "86c41b5f43eb61191405b9bc85baf730a492a06f",
-  "font_family": "Arial",
-  "python": "3.12.3",
+  "data_revision": "7f62250a37701a5fce3cc256bbcbc11564b36600",
+  "font_family": "sans-serif",
+  "python": "3.13.18",
   "packages": {
-    "numpy": "2.4.6",
+    "numpy": "2.5.5",
     "scipy": "1.18.1",
-    "pandas": "3.1.0",
+    "pandas": "3.1.2",
     "matplotlib": "3.11.2",
     "arviz": "1.3.0",
-    "pymc": "6.3.2",
-    "pytensor": "3.3.6",
-    "xarray": "2026.9.0",
+    "pymc": "6.4.0",
+    "pytensor": "3.3.8",
+    "xarray": "2026.12.0",
     "pillow": "13.0.0"
   },
   "panel_a_source": {
@@ -30,7 +30,7 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "/home/jake/.cache/unwrap-data/unwrap-data/fit_cache/locust_direction_bimodal.nc",
+      "snapshot": "/home/user/data/unwrap-data/fit_cache/locust_direction_bimodal.nc",
       "sha256": "145afc211aa3f218aab69fd28bbc6faa040cbaa104aa786025698f6f8de64827",
       "draws": 1000,
       "model": "locust_direction_bimodal",
@@ -39,7 +39,7 @@
       "tune": 2000
     },
     "locust_direction_unimodal": {
-      "snapshot": "/home/jake/.cache/unwrap-data/unwrap-data/fit_cache/locust_direction_unimodal.nc",
+      "snapshot": "/home/user/data/unwrap-data/fit_cache/locust_direction_unimodal.nc",
       "sha256": "4ecfa5de6026e3165c383d0eed7a5edea7b28831e9142d976a7bb8d785740e4a",
       "draws": 1000,
       "model": "locust_direction_unimodal",
@@ -65,34 +65,34 @@
       {
         "hypothesis": "forward",
         "density": 0.07687365730068632,
-        "hdi_low": 0.05761261012911439,
-        "hdi_high": 0.1003698176311377
+        "hdi_low": 0.06087503745354892,
+        "hdi_high": 0.09815388478737999
       },
       {
         "hypothesis": "perpendicular",
-        "density": 0.27744120845611187,
-        "hdi_low": 0.254641079704035,
-        "hdi_high": 0.30341553274064126
+        "density": 0.2774412084561119,
+        "hdi_low": 0.25720507979607615,
+        "hdi_high": 0.29716707584246504
       }
     ],
     "uniform_density_reference": 0.15915494309189535,
     "hypothesis_polar": {
-      "model_density_max": 0.28619781030918234,
+      "model_density_max": 0.28619781030918223,
       "model_density_max_angle_deg": -84.73537604456826,
       "hypothesis_densities": [
         {
           "hypothesis": "optic flow (forward)",
           "at_deg": 0.0,
           "density": 0.07687365730068632,
-          "hdi_low": 0.05761261012911439,
-          "hdi_high": 0.1003698176311377
+          "hdi_low": 0.06087503745354892,
+          "hdi_high": 0.09815388478737999
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
           "at_deg": 90.0,
-          "density": 0.27744120845611187,
-          "hdi_low": 0.254641079704035,
-          "hdi_high": 0.30341553274064126
+          "density": 0.2774412084561119,
+          "hdi_low": 0.25720507979607615,
+          "hdi_high": 0.29716707584246504
         }
       ],
       "uniform_density_reference": 0.15915494309189535,
@@ -175,8 +175,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "768a272340e5d6fb60a4524233ff8633c2181154c5d7080c17f1a1ab2bcaa209",
-    ".png": "43d2278008f4d81ff89f383edf56c727e66c33f2133b86bbb4ea483fe92daaef",
-    ".svg": "4ccf6db0ca8ef1c44969cdd30e78dd69cd32a01a1dc935cca9b0db6e88490a64"
+    ".pdf": "bbb7d496d389c974f5bedcb886fae6f6feaa79dc392afeaa58b9ab75b16577dd",
+    ".png": "65be2db097ec78d6a7605a94a85b234e1c35cdcf88292e7b52849614e6b49657",
+    ".svg": "71fb1cee05e5b84fd0060619d5a4c9c442c9f180897f571aac4aaa748c6d2e7e"
   }
 }

@@ -173,7 +173,7 @@ parts and repeats the five original fits. No new screening run is claimed.
 
 **g — Fixed effects.** The saved hierarchical fit models **18,641 retained
 headings grouped into 440 recordings**. Points and bars show population
-fixed-effect posterior means and 95% highest-density intervals. The mean
+fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor
 coordinates are `o = 2*order - 1`, `d = log2(density)/3 - 1`, and `d*o`.

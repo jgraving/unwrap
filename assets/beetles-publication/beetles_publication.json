@@ -6,9 +6,9 @@
     "fit_cache/beetles_fit.nc": "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
     "fit_cache/beetles_fit.meta.json": "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278"
   },
-  "code_revision": "cc05f72afe1558f2e68673e714f9bd386019ee4e",
+  "code_revision": "01b2f385e1a0dd06e780e9f8192a26d24d2637f0",
   "source_sha256": {
-    "notebooks/beetles_figure.py": "6b31f658b64b6d3efbfc2ae81edb0055e8f15c0f870604534d20091c20ea5f95",
+    "notebooks/beetles_figure.py": "0d0b31974f2a187eef4199326f6f69d092c28d8b87967700b66d765c2de33219",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetles_study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
@@ -18,27 +18,27 @@
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
     "unwrap/link/numpy.py": "f598dda5da67f935dcd405b8ea379e46d0f90c5a1b80f853208c5607b64ceaf3"
   },
-  "python": "3.12.14",
+  "python": "3.13.18",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
-    "pandas": "3.1.1",
+    "pandas": "3.1.2",
     "matplotlib": "3.11.2",
     "arviz": "1.3.0",
-    "xarray": "2026.9.0",
+    "xarray": "2026.12.0",
     "h5netcdf": "1.8.3",
     "h5py": "3.16.0",
     "cairosvg": "2.9.1"
   },
-  "font_family": "Arial",
+  "font_family": "Liberation Sans",
   "fonts": {
     "normal": {
-      "file": "Arial.ttf",
-      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      "file": "LiberationSans-Regular.ttf",
+      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
     },
     "bold": {
-      "file": "Arial-Bold.ttf",
-      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      "file": "LiberationSans-Bold.ttf",
+      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
     }
   },
   "posterior_chains": 4,
@@ -48,7 +48,7 @@
     "off": 100,
     "on": 96
   },
-  "hdi_probability": 0.89,
+  "hdi_probability": 0.9,
   "kde_kappa": 80.0,
   "sector_center_degrees": 202.5,
   "sector_halfwidth_degrees": 45.0,
@@ -62,51 +62,51 @@
     "within": {
       "off": {
         "mean": 0.8898756014473879,
-        "hdi_low": 0.8672054333233085,
-        "hdi_high": 0.9147502625610926
+        "hdi_low": 0.8659719267960367,
+        "hdi_high": 0.9147084023889258
       },
       "on": {
         "mean": 0.9188493583192255,
-        "hdi_low": 0.9011520821221727,
-        "hdi_high": 0.9379348738543752
+        "hdi_low": 0.9005611552764183,
+        "hdi_high": 0.9386426295658155
       }
     },
     "between": {
       "off": {
         "mean": 0.28210867936607775,
-        "hdi_low": 0.21816818627629642,
-        "hdi_high": 0.34449988002473775
+        "hdi_low": 0.2189398421889893,
+        "hdi_high": 0.3486889699498639
       },
       "on": {
         "mean": 0.8923148090469922,
-        "hdi_low": 0.8569980480077646,
-        "hdi_high": 0.9305276406475117
+        "hdi_low": 0.8561104825035285,
+        "hdi_high": 0.9318514566936871
       }
     },
     "mass": {
       "off": {
         "mean": 0.2285876820152037,
-        "hdi_low": 8.563658631591253e-05,
-        "hdi_high": 0.5475297939633187
+        "hdi_low": 2.7895292255553095e-05,
+        "hdi_high": 0.5728844412494123
       },
       "on": {
         "mean": 0.7784219495127329,
-        "hdi_low": 0.48255642241295166,
-        "hdi_high": 0.9708524716648854
+        "hdi_low": 0.45987187021712983,
+        "hdi_high": 0.9730826902215457
       }
     },
     "difference": {
       "on_minus_off": {
         "mean": 0.5498342674975293,
-        "hdi_low": 0.10955677635595495,
-        "hdi_high": 0.9323540102427864
+        "hdi_low": 0.07235378746955229,
+        "hdi_high": 0.9363811166077559
       }
     }
   },
   "outputs_sha256": {
-    ".svg": "43b900654d24cceba7b8f86ebd99c4e595cba44f68e16f9147258c947b0f1cd8",
-    ".pdf": "f438ea9312b7c217aca6125ca71f5b28c756d39c7ec70538357e89fa47d3b77a",
-    ".png": "7277ecbf5522d7b9928bc26629ae94cd0690afdcda861f8eacb9bf4c11d04ac4",
-    ".html": "a41871689883515f46d4a0f899b08f3451868a6f93010e1bf990c82f71d75970"
+    ".svg": "62bba388864fb6b813372af39ffa4ec796b079aff83bbb30e372aec0cd25dc43",
+    ".pdf": "5fde4812039fb6c3ef999fb739f6fd7013905da7667188dca064c65910fb8e5f",
+    ".png": "adc00440fff8f8534196d334fe5dfafada32f6638187a38feddf3846143ca31d",
+    ".html": "cb50bde9c5ecc898c226179fc48ebb212ee3bb5b2f8c8d44054b10d9027e4c15"
   }
 }

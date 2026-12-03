@@ -60,7 +60,9 @@ EPS = 1e-12
 Z = 1.96
 PERP_COMBINE = "avg"  # combine p(+/-pi/2) by averaging (log scale)
 USE_MEDIAN = True     # True: median (+HDI) on the log scale; False: mean
-HDI_PROB = 0.95
+HDI_PROB = 0.90       # interval level for every summary in the figures
+#: Central-interval percentiles matching HDI_PROB (5th and 95th).
+LOWER_PCT, UPPER_PCT = 50.0 * (1 - HDI_PROB), 50.0 * (1 + HDI_PROB)
 P_UNIFORM = 1.0 / (2.0 * np.pi)
 
 N_JOBS = max(1, (os.cpu_count() or 2) - 1)
@@ -196,7 +198,7 @@ def elpd_by_individual(models, df):
 # ===========================================================================
 def population_density(trace_bimodal):
     """Posterior predictive density of the population mixture on a 360-point
-    grid (-pi..pi): the median and 2.5/97.5 percentiles across posterior
+    grid (-pi..pi): the median and 5/95 percentiles across posterior
     draws of (mu_pop, kappa_pop, weights_pop), via a compiled logp.
 
     Returns a dict with keys ``angles``, ``density_median``,
@@ -216,7 +218,7 @@ def population_density(trace_bimodal):
     logp_values = logp_fn(angle_values)
 
     logp_lower, logp_median, logp_upper = np.percentile(
-        logp_values, [2.5, 50.0, 97.5], axis=0)
+        logp_values, [LOWER_PCT, 50.0, UPPER_PCT], axis=0)
 
     return {
         "angles": angle_values,
@@ -269,8 +271,10 @@ def _hierarchical_bootstrap(data, labels, compute_func, n_bootstraps,
     return np.asarray(bootstrap_results)
 
 
-def _bootstrap_summary_stats(bootstrap_samples, axis=0, lower=2.5, upper=97.5):
+def _bootstrap_summary_stats(bootstrap_samples, axis=0, lower=None, upper=None):
     """Median and percentile bounds across bootstrap iterations."""
+    lower = LOWER_PCT if lower is None else lower
+    upper = UPPER_PCT if upper is None else upper
     if lower >= upper:
         raise ValueError("`lower` must be less than `upper`.")
     lower_bounds, median, upper_bounds = np.percentile(
@@ -307,7 +311,7 @@ def _histogram(data_sample, bins):
 def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
     """Hierarchical-bootstrap circular histogram of the observed headings
     (animals resampled with replacement, then their steps). Returns bin
-    centers and the median / 2.5/97.5 percentiles of the bootstrap
+    centers and the median / 5/95 percentiles of the bootstrap
     distribution of mean histograms, as ``hist_bin_centers``,
     ``hist_median``, ``hist_lower_bounds``, ``hist_upper_bounds``,
     ``hist_errors``."""
@@ -339,7 +343,7 @@ def bootstrap_von_mises_kde_stats(df, kappa=KAPPA_KDE_POP,
                                   n_points=N_POINTS):
     """Bootstrapped von Mises KDE of the observed headings on the population
     grid (animals resampled with replacement, then their steps). Returns the
-    grid ``kde_angles`` and the median / 2.5/97.5 percentiles of the
+    grid ``kde_angles`` and the median / 5/95 percentiles of the
     bootstrap KDE distribution as ``kde_median``, ``kde_lower_bounds``,
     ``kde_upper_bounds``."""
     data = wrap_pm_pi(df["direction"].to_numpy(float))
@@ -379,7 +383,7 @@ def population_validation_stats(trace_bimodal, df):
 # ===========================================================================
 def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
     """Non-hierarchical bootstrap within one individual: median and
-    2.5/97.5 percentile bands for the von Mises KDE at `points`."""
+    5/95 percentile bands for the von Mises KDE at `points`."""
     data = wrap_pm_pi(np.asarray(data, float))
     n = data.size
     if n == 0:
@@ -393,8 +397,8 @@ def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
         boot[b] = _von_mises_kde(data[idx], points, kappa).astype(np.float32)
 
     med = np.quantile(boot, 0.5, axis=0)
-    lo = np.quantile(boot, 0.025, axis=0)
-    hi = np.quantile(boot, 0.975, axis=0)
+    lo = np.quantile(boot, LOWER_PCT / 100, axis=0)
+    hi = np.quantile(boot, UPPER_PCT / 100, axis=0)
     return med.astype(float), lo.astype(float), hi.astype(float)
 
 
@@ -785,8 +789,8 @@ def individual_alignment_stats(trace_bimodal):
 # Entry point 14: replicated-heading checks under both models
 # ===========================================================================
 def _reps_summary(reps, axis):
-    """Median and 2.5/97.5 percentile band across a replicate axis."""
-    return np.quantile(reps, [0.025, 0.5, 0.975], axis=axis)
+    """Median and 5/95 percentile band across a replicate axis."""
+    return np.quantile(reps, [LOWER_PCT / 100, 0.5, UPPER_PCT / 100], axis=axis)
 
 
 def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
