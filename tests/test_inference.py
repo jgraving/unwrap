@@ -11,6 +11,7 @@ from unwrap.inference import (
     crosscheck_vonmises_loglike,
     elpd_diff_from_pointwise,
     graph_free_rvs,
+    graph_log_likelihood,
     graph_response_params,
     loo_pointwise,
     pareto_k_report,
@@ -272,3 +273,82 @@ def test_crosscheck_vonmises_loglike_fails_for_wrong_stored_likelihood():
         crosscheck_vonmises_loglike(
             idata2, params["mu"], params["kappa"], _THETA, response="y"
         )
+
+
+# ---------------------------------------------------------------------------
+# Centred predictors: Bambi stores uncentred intercepts, the graph centres X
+# ---------------------------------------------------------------------------
+def _centred_fit():
+    """A short real Bambi fit with centred predictors, plus the same model
+    built uncentred: a continuous and a categorical common term in both
+    components (nonzero predictor means) and an animal effect on kappa."""
+    import bambi as bmb
+    import pandas as pd
+    from unwrap.link.bambi import LINKS
+
+    rng = np.random.default_rng(3)
+    n = 60
+    df = pd.DataFrame({
+        "x": rng.uniform(1.0, 3.0, n),                       # mean far from 0
+        "cue": pd.Categorical(rng.choice(["a", "b", "c"], n)),
+        "animal": pd.Categorical(np.repeat(np.arange(6), n // 6)),
+    })
+    df["y"] = vonmises.rvs(4.0, loc=0.4 * df["x"], random_state=rng)
+    formula = bmb.Formula("y ~ x + cue", "kappa ~ x + cue + (1 | animal)")
+    link = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
+
+    def build(center):
+        return bmb.Model(formula, df, family="vonmises", link=link,
+                         center_predictors=center)
+
+    model = build(True)
+    idata = model.fit(draws=30, tune=30, chains=1, cores=1, random_seed=7,
+                      progressbar=False, compute_convergence_checks=False)
+    uncentred = build(False)
+    uncentred.build()
+    return df, model, uncentred, idata
+
+
+def _reference_params(df, uncentred, idata):
+    """mu and kappa from the stored (uncentred) posterior evaluated through
+    the uncentred model's graph, which uses the stored values as they are."""
+    return pm.compute_deterministics(
+        graph_free_rvs(idata, uncentred), var_names=["mu", "kappa"],
+        model=uncentred.backend.model, progressbar=False)
+
+
+def test_graph_response_params_with_centred_predictors():
+    df, model, uncentred, idata = _centred_fit()
+    ref = _reference_params(df, uncentred, idata)
+    got = graph_response_params(idata, model, ["mu", "kappa"])
+    np.testing.assert_allclose(np.cos(got["mu"].values - ref["mu"].values), 1.0, atol=1e-12)
+    np.testing.assert_allclose(got["kappa"].values, ref["kappa"].values, rtol=1e-10)
+    # Hand-computed mean direction for the continuous term alone.
+    post = idata.posterior
+    eta = (post["Intercept"].values[..., None]
+           + post["x"].values[..., None] * df["x"].to_numpy()
+           + np.where(df["cue"].to_numpy() == "b", 1.0, 0.0) * post["cue"].sel(cue_dim="b").values[..., None]
+           + np.where(df["cue"].to_numpy() == "c", 1.0, 0.0) * post["cue"].sel(cue_dim="c").values[..., None])
+    np.testing.assert_allclose(np.cos(got["mu"].values - eta), 1.0, atol=1e-12)
+
+
+def test_graph_free_rvs_matches_bambi_recentring():
+    _, model, _, idata = _centred_fit()
+    if not hasattr(model, "_re_center_intercept"):
+        return  # older Bambi has no reference implementation
+    ours = graph_free_rvs(idata, model).posterior
+    theirs = model._re_center_intercept(idata)["posterior"]
+    for name in ("Intercept", "kappa_Intercept"):
+        np.testing.assert_allclose(ours[name].values, theirs[name].values, rtol=1e-12)
+
+
+def test_graph_log_likelihood_with_centred_predictors_keeps_posterior():
+    df, model, uncentred, idata = _centred_fit()
+    ref = _reference_params(df, uncentred, idata)
+    out = graph_log_likelihood(idata, model)
+    expected = vonmises.logpdf(df["y"].to_numpy(), ref["kappa"].values, loc=ref["mu"].values)
+    np.testing.assert_allclose(out.log_likelihood["y"].values, expected, rtol=1e-10, atol=1e-10)
+    # The returned fit keeps Bambi's stored (uncentred) intercepts.
+    np.testing.assert_array_equal(out.posterior["Intercept"].values,
+                                  idata.posterior["Intercept"].values)
+    assert "log_likelihood" not in idata.children
