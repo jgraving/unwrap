@@ -19,11 +19,10 @@ that information. Its concentration describes your uncertainty about the
 
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: a polar plot whose radius is the predictor; two slopes reach the same heading of 90° at predictor one, but the steeper one spirals through an extra full turn.](assets/prior-angles.svg)
 
-*Left, the cue-centered example has concentration 4; densities start at the
-inner ring. Right, the angle is the predicted mean direction and the radius is
-the predictor, from 0 on the inner ring to 1 at the rim. Observe only the
-endpoints and both slopes predict a 90° shift. At the halfway point they
-predict 45° and −135°, respectively.*
+*The cue-centered prior has concentration 4. The two slopes on the right
+differ by a full turn per unit, so data from only the ends of the predictor
+range cannot tell them apart: both predict a 90° shift. Halfway, they
+predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
 the contrast. A zero-centered von Mises slope prior favors small turns as
@@ -47,9 +46,8 @@ little information about mean direction.
 ![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg)
 
 *The paper's worked regression centers a Normal intercept prior at
-`inverse_softplus(2.0)` with standard deviation 1. Shading spans the middle
-90% before the link. The three dots give three possible distributions for
-individual headings about the same mean.*
+`inverse_softplus(2.0)` with standard deviation 1. Its middle 90% allows
+anything from broadly scattered to fairly tight headings.*
 
 The worked example gives $\alpha_1$ a zero-centered Normal prior with
 standard deviation 0.5. At the median baseline $\kappa=2$, a one-unit
@@ -68,9 +66,9 @@ heading reliably even if the animals point in different directions.
 
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 
-*The left axis gives the probability below each concentration. On the right,
-each curve averages over its entire hyperprior to predict an animal's
-baseline angular offset. Zero is the population direction.*
+*Each density on the right averages over its whole hyperprior, so it shows
+how far a new animal's baseline direction could sit from the population
+direction (0°).*
 
 The paper calibrates a LogNormal hyperprior by specifying a central 95%
 interval $[L,U]$ for $\kappa_\mu$. On the natural-log scale, choose the mean
@@ -100,9 +98,8 @@ headings look similar after pooling animals.
 
 ![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
 
-*Left, the animal logits have mean zero. The dot marks the median weight.
-Right, both directional components have concentration 6 and centers at
-−90° and +90°. Only the weight changes.*
+*Both directional components have concentration 6 and centers at −90° and
++90°; only the weight differs.*
 
 The paper suggests tighter Normal offsets on the logit scale when animals
 switch between strategies, and wider or heavier-tailed offsets when

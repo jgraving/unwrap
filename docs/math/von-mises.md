@@ -41,16 +41,10 @@ describe progressively stronger directional consistency.
 
 ![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°; the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
 
-The plot is a compass with 0° at the top. Each curve is drawn outward from
-the inner ring, which marks zero density, so the farther a curve reaches
-toward the rim at a bearing, the more likely headings are there. Starting the
-density at the inner ring rather than at the centre keeps equal density
-differences the same size all the way around.
-
-Compare the grey and blue curves first. Increasing $\kappa$ from 1 to 4 keeps
-$\mu=0^\circ$ and moves probability toward that direction. Then compare the
-blue and amber curves. Shifting $\mu$ by a quarter turn moves the peak to 90°
-and preserves its shape.
+Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
+without moving it. Shifting $\mu$ by a quarter turn moves the peak and
+leaves its shape unchanged. The two parameters describe separate features
+of the headings.
 
 This is a **probability density** over angles. A probability for an angular
 range is found by integrating the density over that range; the height at an

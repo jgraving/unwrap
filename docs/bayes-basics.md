@@ -38,20 +38,17 @@ explains these choices.
 
 ## Prior, likelihood and posterior in parameter space
 
-The figure below shows the whole update. Read the columns from left to
-right: the data, then what we believed before the data (prior), what the
-data alone say (likelihood), and what we believe after combining them
-(posterior). Read the rows from top to bottom: both parameters together,
-then each one on its own.
+The figure below shows the whole update: the data, what we believed before
+seeing them (prior), what the data alone say (likelihood), and what we
+believe after combining the two (posterior). The top row treats both
+parameters together, and the rows below take each one on its own.
 
 ![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ; the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg)
 
-**Top row: both parameters together.** In these polar plots the angle is a
+**Both parameters together.** In the top-row polar plots, the angle is a
 candidate mean direction $\mu$ and the distance from the inner ring is a
-candidate concentration $\kappa$. Zero concentration sits on the inner
-ring, not at the centre, so the plot has no crowded middle. Each dot is one
-random draw of $(\mu,\kappa)$, and the outline encloses the most probable
-90% of them (the 90% highest density region).
+candidate concentration $\kappa$, starting from zero. Each dot is one
+random draw of $(\mu,\kappa)$.
 
 - The **prior** is a wide band around the whole circle. Any direction is
   possible, at modest concentrations.
@@ -65,13 +62,11 @@ random draw of $(\mu,\kappa)$, and the outline encloses the most probable
   posterior looks much like it, nudged by the prior toward the cue and
   toward the prior's preferred concentrations.
 
-**Middle and bottom rows: one parameter at a time.** Summing the joint
-distribution over $\kappa$ gives the distribution of $\mu$ alone. It is
-drawn as a ring plot: density is zero on the inner ring and grows outward.
-Summing over $\mu$ gives the distribution of $\kappa$ alone, drawn on an
-ordinary line because concentration is not an angle. The arcs and shading
-mark **90% highest density intervals (HDIs)**, the narrowest ranges that
-hold 90% of the probability.
+**One parameter at a time.** Summing the joint distribution over $\kappa$
+gives the distribution of $\mu$ alone, and summing over $\mu$ gives the
+distribution of $\kappa$ alone. Each is summarized by its **90% highest
+density interval (HDI)**, the narrowest range that holds 90% of the
+probability.
 
 For these data the posterior mean direction is about 41°, with a 90% HDI
 from 19° to 63°. The concentration has a 90% HDI from 1.3 to 3.5. Given
@@ -99,8 +94,9 @@ what the prior and posterior mean for the beetles themselves.
 
 Before the data, plausible heading distributions point anywhere and range
 from almost flat to fairly peaked. After the data, they all point roughly
-where the beetles went and have similar widths. The spread among the blue
-curves is the posterior uncertainty, expressed in the units we care about.
+where the beetles went and have similar widths. The spread among the
+posterior curves is the posterior uncertainty, expressed in the units we
+care about.
 
 ## Predict a new heading
 
@@ -110,8 +106,8 @@ To predict the **next beetle's heading**:
 2. draw a heading from the von Mises distribution with those values.
 
 Repeating both steps many times builds the **posterior predictive
-distribution**. Equivalently, it is the average of all the blue curves
-above.
+distribution**. Equivalently, it is the average of all the posterior
+curves above.
 
 ![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction.svg)
 
