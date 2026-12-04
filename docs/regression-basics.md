@@ -64,12 +64,13 @@ The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
 distribution at every predictor value.
 
-![Left: ninety simulated headings on a polar plot whose radius is the predictor, from −1.5 at the inner ring to 1.5 at the rim. The mean direction spirals clockwise from about −95° to +55°, and the band holding 90% of headings narrows from almost the whole circle to about ±60°. Right: the concentration rises from about 0.3 to 3 across the same range.](assets/regression-continuous.svg)
+![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg)
 
-On the left, headings stay on the circle and the radius is the predictor,
-lowest at the inner ring. As the predictor increases, the mean direction
-turns clockwise and the rising concentration narrows the range of likely
-headings from almost the whole circle to about ±60°. The two equations
+The heading axis wraps: its top and bottom edges, ±180°, are the same
+direction, so the band that leaves the bottom on the left re-enters at the
+top. As the predictor increases, the mean direction turns clockwise and the
+rising concentration narrows the range of likely headings from almost the
+whole circle to about ±60°. The two equations
 above describe both changes.
 
 ## What a Bayesian fit learns
@@ -144,7 +145,7 @@ The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![A polar plot with one ring per animal, from 2 headings on the innermost ring to 30 on the outermost. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean of 165° and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
+![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
 
 This **shrinkage** is a feature. An animal's raw mean from two headings is
 an unreliable guess, and borrowing from the population makes it more

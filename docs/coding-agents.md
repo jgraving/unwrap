@@ -144,7 +144,8 @@ Do not rely on memory of unwrap's API. Read:
   clockwise (or the study's own convention, stated in the caption), with
   densities drawn outward from a ring at radius 1, not from the centre,
   and observations as dots on an outer rim. Put kappa, mean resultant
-  length and ELPD on linear axes.
+  length and ELPD on linear axes, and plot a heading against a continuous
+  predictor with the predictor on x and the wrapped heading on y.
 - Show 90% HDIs: capped arcs on the circle, capped error bars on lines.
 - Show priors and posteriors in parameter space (mu as a ring plot, kappa
   on a line, the joint with mu as angle and kappa as radius), not as

@@ -148,6 +148,9 @@ reference; the full guide is
   top, clockwise) unless the study defines another, and densities as ring
   plots drawn outward from a base ring at radius 1, not from the centre,
   to avoid fisheye distortion. Observations sit as dots on an outer rim.
+  Use polar plots where they fit, not everywhere: a heading against a
+  continuous predictor goes on linear axes (predictor on x, wrapped
+  heading on y), and estimates across animals go on error-bar plots.
 - Intervals are 90% HDIs: capped arcs on the circle, capped error bars on
   linear axes. `kappa`, mean resultant length and ELPD use linear axes.
 - Priors and posteriors are shown in parameter space (`mu`, `kappa`), not

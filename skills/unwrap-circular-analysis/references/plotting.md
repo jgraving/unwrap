@@ -6,10 +6,17 @@ figures. Follow them unless the user has a house style of their own.
 
 ## Principles
 
-1. **Angles go on the circle.** Use a polar plot for any quantity that is
-   a direction: raw headings, posterior mean directions, predictive
-   distributions, contrasts. Use a linear axis only for quantities that
-   are not angles (`kappa`, mean resultant length, ELPD, mixture weights).
+1. **Distributions of angles go on the circle; use common sense for the
+   rest.** Use a polar plot when the figure shows how one or more angles
+   are distributed: raw headings, a posterior or predictive density of a
+   direction, a contrast, the joint `(mu, kappa)` posterior. Use linear
+   axes for quantities that are not angles (`kappa`, mean resultant length,
+   ELPD, mixture weights) and for anything plotted *against* a non-angular
+   variable: a heading against a continuous predictor goes on a scatter
+   with the predictor on x and the wrapped heading on y (label the ends
+   ±180° and note that they meet), and estimates compared across many
+   animals or conditions go on a point-and-error-bar plot. Never map a
+   predictor or a group index to the radius of a polar plot.
 2. **Compass orientation by default.** Zero at the top, clockwise
    (`set_theta_zero_location("N")`, `set_theta_direction(-1)`), unless the
    study's own convention differs. Label the zero (cue, goal, north) and
@@ -63,7 +70,7 @@ figures. Follow them unless the user has a house style of their own.
 | Population mean direction per condition | Ring plot of the posterior of `mu` per condition (grey vs amber), each with a capped 90% HDI arc; animal means as rim dots. |
 | Directional consistency | `kappa` or mean resultant length per condition on a linear axis, point and 90% HDI. Report within-animal and between-animal consistency as separate panels. |
 | Treatment contrast in direction | Wrapped difference per draw, as a ring plot centred on zero or a linear axis in degrees from −180° to 180°, with the 90% HDI and a reference line at zero. |
-| Continuous predictor | Polar "spiral": mean direction as the angle, predictor as the radius, with the 90% band; beside it `kappa(x)` or MRL(x) on a linear axis. |
+| Continuous predictor | Predictor on x, wrapped heading on y (−180° to 180°), observations as dots, the posterior mean direction line and the 90% band, drawn with ±360° copies so they wrap through the seam; below it `kappa(x)` or MRL(x) on a shared x axis. |
 | GLMM individual effects | One ring per animal, or arrows from each animal's raw circular mean to its pooled estimate (shrinkage). |
 | Posterior predictive check | Observed circular mean and mean resultant length per condition (and per animal) against the distribution over replicated datasets. Use a ring histogram for the circular mean and a linear histogram for MRL. |
 | Mixtures | Each component as its own ring curve, weighted, plus their sum; weights and component `kappa` on linear axes. |
