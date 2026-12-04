@@ -427,6 +427,38 @@ def test_stabilize_pdf_id_pins_the_trailer_id():
             figure._stabilize_pdf_id(bad)
 
 
+def test_stabilize_pdf_id_accepts_a_literal_string_slot():
+    """MuPDF sometimes writes the second /ID slot as a literal string."""
+    hex_id = (b"/ID[<0123456789ABCDEF0123456789ABCDEF>"
+              b"<FEDCBA9876543210FEDCBA9876543210>]")
+    literal_id = (b"/ID[<0123456789ABCDEF0123456789ABCDEF>"
+                  b"(2ywf\\250\\202WeUo\\254Zy\\031\\267\\)b)]")
+    head = b"%PDF-1.7\nxref\n0 1\ntrailer\n<</Size 2/Root 1 0 R"
+    tail = b">>\nstartxref\n9\n%%EOF\n"
+    from_hex = figure._stabilize_pdf_id(head + hex_id + tail)
+    from_literal = figure._stabilize_pdf_id(head + literal_id + tail)
+    # the output depends only on the content, not on how MuPDF wrote the ID
+    assert from_literal == from_hex
+    assert figure._PDF_ID_RE.search(from_literal)
+    # a literal-string ID outside a classic trailer is refused
+    with pytest.raises(ValueError, match="cannot be resized safely"):
+        figure._stabilize_pdf_id(b"%PDF-1.7\n<<" + literal_id + tail)
+
+
+def test_stabilize_pdf_id_on_real_mupdf_output():
+    fitz = pytest.importorskip("pymupdf")
+    seen_literal = False
+    for _ in range(400):
+        doc = fitz.open()
+        doc.new_page()
+        data = doc.tobytes(garbage=4, deflate=True)
+        seen_literal |= figure._PDF_ID_RE.search(data) is None
+        out = figure._stabilize_pdf_id(data)
+        assert fitz.open(stream=out, filetype="pdf").page_count == 1
+    if not seen_literal:
+        pytest.skip("MuPDF wrote only hex IDs in this sample")
+
+
 # ---------------------------------------------------------------------------
 # Pinned inputs and committed assets
 # ---------------------------------------------------------------------------
