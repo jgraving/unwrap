@@ -3,7 +3,7 @@
 In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns
 that sum into a parameter of the von Mises distribution. For example,
-`circular_modulo` turns a predicted angle into a direction on the circle;
+`circular_modulo` turns a predicted angle into a direction on the circle, and
 `softplus` turns a concentration predictor into a positive `kappa`. This lets
 the same regression framework describe both reorientation and changes in
 directional consistency. See the [model guide](models.md) for GLM and multilevel GLM
@@ -15,12 +15,12 @@ formulas and their biological interpretation, and the
 A circular inverse link wraps any real-valued prediction onto one turn of the
 circle. Predictions that differ by whole turns give the same direction, so a
 mean-direction coefficient can move the prediction across the ±180° seam
-without any jump in the model itself; only the displayed range wraps.
+without any jump in the model itself. Only the displayed range wraps.
 `circular_modulo` reports directions in $[-\pi,\pi)$, `modulo` in
 $[0,2\pi)$, and `atan2` matches `circular_modulo` apart from the sign at the
 boundary.
 
-![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°; on the right, modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
+![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°, and on the right modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
 
 A positive inverse link turns the concentration predictor into a
 positive `kappa`. Softplus is close to zero for very negative predictors and
@@ -31,13 +31,13 @@ once concentration is high. Report concentration effects as predicted
 softplus decreases as its predictor increases, and the rectifier has a kink
 at zero and no gradient below it.
 
-![Left: softplus, the reciprocal softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones; one unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. The reciprocal softplus falls as the predictor rises. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg)
+![Left: softplus, the reciprocal softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. The reciprocal softplus falls as the predictor rises. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg)
 
-In the API, `link` maps a response parameter to predictor scale; `linkinv`
+In the API, `link` maps a response parameter to predictor scale, and `linkinv`
 maps the linear predictor to response-parameter scale. Softplus is an inverse
-link; inverse softplus reverses that mapping for positive inputs. A
-concentration coefficient is therefore interpreted before softplus, rather
-than as a constant additive change in `kappa`.
+link, and inverse softplus reverses that mapping for positive inputs. A
+concentration coefficient is therefore interpreted before softplus, not as a
+constant additive change in `kappa`.
 
 ## Backends
 
@@ -83,7 +83,7 @@ without any adjustable shift or rotation argument.
 
 Both -pi and pi map to -pi under `circular_modulo`. `atan2` may give either boundary
 sign because of floating-point rounding. All circular wrappers are many-to-one,
-with discontinuities at the branch cut. They have no global mathematical inverse;
+with discontinuities at the branch cut. They have no global mathematical inverse, so
 the registries use the wrapper in both slots as a modeling convention.
 
 The rectifier also has no inverse and floors at epsilon rather than zero.
