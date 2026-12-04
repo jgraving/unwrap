@@ -134,9 +134,11 @@ model. Problems that are manageable with two components become severe:
 - **Prior sensitivity.** Priors on weights, directions and concentrations
   shape which configurations the sampler explores, and their joint
   implications on the circle are hard to anticipate.
-- **Data requirements.** Each extra component needs enough headings, and
-  usually enough animals, to estimate its direction, concentration and
-  weight separately.
+- **Exceptional data.** Even when such a model can be fitted, estimating
+  more than two components reliably takes exceptionally good data: many
+  headings, usually many animals, and components that are well separated
+  in direction. Each extra component needs its own direction,
+  concentration and weight to be informed by the observations.
 
 If an experiment seems to call for more than two directions, first check
 whether a two-component or von Mises–uniform model, or a different design,
