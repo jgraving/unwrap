@@ -1817,7 +1817,7 @@ save_figure(p_tag_end, "posterior_directedness_tag_recencyW10_distFromEndM_facet
 
 ```
 
-## What the reanalysis tells us about homing
+## What the results say about homing
 
 The bats retain a strong tendency to move toward their recorded goals across the sensory conditions. Their flights also contain movement that is poorly represented by one concentrated distribution. The von Mises–uniform mixture predicts the bearings better overall by allowing effectively undirected exploration alongside goal-directed travel, with the improvement concentrated in a subset of bats.
 
