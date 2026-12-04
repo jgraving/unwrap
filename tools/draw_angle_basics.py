@@ -16,17 +16,22 @@ from scipy.stats import vonmises
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    INK, MUTED, RULE, RUST, TEAL, VIOLET, deg, degree_ticks, figure_style, save,
+    AMBER, BLUE, DATA, FAINT, GREY, INK, MUTED, RULE, THETA, degree_ticks, figure_style,
+    ring_axes, ring_curve, ring_legend, save, deg,
 )
+
+TEAL = DATA  # headings
+RUST = "#b77a00"  # arithmetic means and mean vectors' labels
+VIOLET = BLUE  # circular means
 
 
 def dial(ax, limit=1.32):
     """Unit circle with faint axes; Cartesian angles, zero at the right."""
     ax.set(aspect="equal", xlim=(-limit, limit), ylim=(-limit, limit))
     ax.axis("off")
-    ax.plot([-1.12, 1.12], [0, 0], color=RULE, lw=0.8, zorder=0)
-    ax.plot([0, 0], [-1.12, 1.12], color=RULE, lw=0.8, zorder=0)
-    ax.add_patch(Circle((0, 0), 1, edgecolor=RULE, facecolor="none", lw=1.3, zorder=0))
+    ax.plot([-1.0, 1.0], [0, 0], color=FAINT, lw=0.8, zorder=0)
+    ax.plot([0, 0], [-1.0, 1.0], color=FAINT, lw=0.8, zorder=0)
+    ax.add_patch(Circle((0, 0), 1, edgecolor=RULE, facecolor="none", lw=0.9, zorder=0))
 
 
 def arrow(ax, end, color, lw=2.2, start=(0, 0), zorder=3):
@@ -103,7 +108,7 @@ def angle_conventions():
     x, y = unit(cart)
     ax.plot([x, x], [0, y], color=MUTED, ls=":", lw=1.2)
     ax.plot([0, x], [y, y], color=MUTED, ls=":", lw=1.2)
-    ax.plot([0, x], [0, 0], color=RUST, lw=3)
+    ax.plot([0, x], [0, 0], color=AMBER, lw=3)
     ax.plot([0, 0], [0, y], color=VIOLET, lw=3)
     arrow(ax, (x, y), TEAL)
     ax.add_patch(Arc((0, 0), 0.55, 0.55, theta1=0, theta2=cart, color=INK, lw=1))
@@ -144,12 +149,12 @@ def resultant_lengths():
         mean = vectors.mean(axis=0)
         length = np.linalg.norm(mean)
         if length > 1e-12:
-            arrow(ax, tuple(mean), RUST, 2.8, zorder=4)
+            arrow(ax, tuple(mean), BLUE, 2.4, zorder=4)
         else:
-            ax.scatter(0, 0, s=40, color=RUST, zorder=4)
+            ax.scatter(0, 0, s=30, color=BLUE, zorder=4)
         ax.set_title(f"Headings at ±{spread}°", size=11, loc="center")
-        ax.text(0, -1.2, f"MRL = {length:.2f}", ha="center", va="top", color=RUST,
-                weight="bold", size=10.5)
+        ax.text(0, -1.2, f"MRL = {length:.2f}", ha="center", va="top", color=BLUE,
+                weight="bold", size=10)
     save(fig, "mean-resultant", "Mean unit vectors for three pairs of headings",
          "Pairs of headings at plus and minus 10°, 60° and 90° have mean vectors of "
          "length 0.98, 0.50 and zero. The last pair cancels exactly, so its mean "
@@ -174,11 +179,11 @@ def same_mrl():
         c, s = np.cos(a).mean(), np.sin(a).mean()
         r = np.hypot(c, s)
         if r > 0.03:
-            arrow(ax, (c, s), RUST, 2.8, zorder=4)
-        ax.scatter(0, 0, s=14, color=RUST, zorder=4)
+            arrow(ax, (c, s), BLUE, 2.4, zorder=4)
+        ax.scatter(0, 0, s=14, color=BLUE, zorder=4)
         ax.set_title(title, size=11, loc="center")
-        ax.text(0, -1.2, f"MRL = {r:.2f}", ha="center", va="top", color=RUST,
-                weight="bold", size=10.5)
+        ax.text(0, -1.2, f"MRL = {r:.2f}", ha="center", va="top", color=BLUE,
+                weight="bold", size=10)
     save(fig, "angle-same-mrl", "Different patterns of headings and their mean resultant lengths",
          "Twenty headings in one cluster give a long mean vector. Twenty headings spread "
          "around the circle and twenty headings in two opposite clusters both give a mean "
@@ -186,40 +191,42 @@ def same_mrl():
 
 
 def density_curves():
-    fig, ax = plt.subplots(figsize=(6.4, 3.3), layout="constrained")
-    degrees = np.linspace(-180, 180, 721)
-    for mean, concentration, color, style in (
-        (0, 1, TEAL, "--"),
-        (0, 4, TEAL, "-"),
-        (90, 4, RUST, "-"),
+    """Ring plot: zero density on the inner ring, compass bearings."""
+    fig = plt.figure(figsize=(4.6, 4.2))
+    gs = fig.add_gridspec(1, 1, left=0.04, right=0.96, top=0.95, bottom=0.2)
+    ax = ring_axes(fig, gs[0], rim=2.0)
+    from matplotlib.lines import Line2D
+    handles = []
+    for mean, concentration, color, style, fill in (
+        (0, 1, GREY, (0, (3, 2)), False),
+        (0, 4, BLUE, "-", True),
+        (90, 4, AMBER, "-", True),
     ):
-        density = vonmises.pdf(np.deg2rad(degrees - mean), concentration)
-        ax.plot(degrees, density, color=color, ls=style, lw=2.2,
-                label=f"μ = {mean}°, κ = {concentration}")
-    ax.set(xlim=(-180, 180), ylim=(0, 0.82), yticks=[0, 0.2, 0.4, 0.6, 0.8],
-           xlabel="Heading", ylabel="Density per radian")
-    degree_ticks(ax)
-    ax.legend(loc="upper left", handlelength=2.2)
-    ax.grid(axis="y", color=RULE, lw=0.6)
+        density = vonmises.pdf(THETA, concentration, loc=np.deg2rad(mean))
+        ring_curve(ax, density, color, scale=1.2, fill=fill, ls=style,
+                   lw=1.3 if not fill else 1.8)
+        handles.append(Line2D([], [], color=color, ls=style, lw=1.8,
+                              label=f"μ = {mean}°, κ = {concentration}"))
+    ring_legend(fig, handles, ncol=3, y=0.02)
     save(fig, "von-mises-density", "Rotation and concentration of a von Mises density",
-         "Two curves peak at zero. Raising kappa from one to four makes the peak "
-         "narrower and taller. Changing the mean to 90° shifts that same narrow peak.")
+         "A ring plot with zero density on the inner ring. Two curves peak at 0°: raising "
+         "kappa from one to four makes the peak narrower and taller. Changing the mean to 90° "
+         "turns that same narrow peak a quarter turn clockwise.")
 
 
 def concentration_curve():
     fig, ax = plt.subplots(figsize=(6.4, 3.0), layout="constrained")
     kappa = np.linspace(0, 10, 401)
-    ax.plot(kappa, i1e(kappa) / i0e(kappa), color=TEAL, lw=2.4)
+    ax.plot(kappa, i1e(kappa) / i0e(kappa), color=BLUE, lw=2.0)
     for k in (1, 2, 4, 8):
         r = i1e(k) / i0e(k)
         ax.vlines(k, 0, r, color=RULE, ls=":", lw=1)
-        ax.scatter(k, r, color=TEAL, s=34, zorder=3)
+        ax.scatter(k, r, color=BLUE, s=28, zorder=3)
         ax.annotate(f"{r:.2f}", (k, r), xytext=(5, -9), textcoords="offset points",
-                    va="top", color=TEAL, size=10)
+                    va="top", color=BLUE, size=9.5)
     ax.set(xlim=(0, 10), ylim=(0, 1.02), xticks=[0, 1, 2, 4, 6, 8, 10],
            yticks=[0, 0.25, 0.5, 0.75, 1], xlabel="Concentration κ",
            ylabel="Population MRL")
-    ax.grid(axis="y", color=RULE, lw=0.6)
     save(fig, "von-mises-mrl", "Concentration mapped to the population mean resultant length",
          "The curve starts at zero and approaches one. Kappa values one, two, four, "
          "and eight correspond to mean resultant lengths 0.45, 0.70, 0.86, and 0.94.")

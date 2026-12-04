@@ -4,319 +4,342 @@ Run from the repository root with Arial installed (see AGENTS.md):
 
     python tools/draw_bayes_basics.py
 
-Four beetle headings (35°, 55°, 75°, 95°, compass bearings clockwise from a
-cue at 0°) update a von Mises prior on the mean direction. The heading
-concentration is fixed at 2, so the posterior is exactly von Mises: its
-vector is the prior vector plus 2 times the sum of the heading unit vectors.
-Intervals are 90% highest density intervals (HDIs).
+Ten beetle headings (compass bearings clockwise from a cue at 0°) are
+modelled as von Mises with unknown mean direction μ and concentration κ.
+The priors follow the paper's worked regression:
+
+    μ ~ VonMises(0, 1)                      weakly centred on the cue
+    κ = softplus(η),  η ~ Normal(inverse_softplus(2), 1)
+
+Prior, likelihood and posterior are computed exactly on a (μ, κ) grid, so no
+sampler is involved. They are functions of the parameters, so they are drawn
+in parameter space: jointly with μ as the angle and κ as the radius (κ = 0 on
+the inner ring, so the plot has no fisheye centre), then μ alone as a ring
+plot and κ alone on a line. Headings, and distributions over headings, are
+drawn on separate circles. Intervals are 90% highest density intervals.
 """
 
 import numpy as np
-from scipy.stats import vonmises
+from matplotlib.gridspec import GridSpec
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from scipy.special import i0e
+from scipy.stats import norm, vonmises
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    HDI_PROB, INK, MUTED, PRIOR, RULE, RUST, SHADE_ALPHA, TEAL, VIOLET, deg,
-    degree_ticks, figure_style, save,
+    AMBER, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED, THETA, deg,
+    figure_style, hdi_arc, hdi_grid, radial_tick, ring_axes, ring_curve, ring_legend,
+    rim_points, save,
 )
 
-OBSERVATIONS = np.array([35, 55, 75, 95])
-PRIOR_CENTER = 0
-PRIOR_STRENGTH = 2
-HEADING_KAPPA = 2
-GRID_DEG = np.linspace(-180, 180, 1441)[:-1]
-GRID = np.deg2rad(GRID_DEG)
-STEP = GRID[1] - GRID[0]
+HEADINGS = np.array([-6, -1, 21, 24, 40, 55, 55, 64, 70, 126])
+MU_PRIOR_KAPPA = 1.0
+ETA_CENTER, ETA_SD = np.log(np.expm1(2.0)), 1.0
+AMBER_TEXT = "#b77a00"
+CUE_LABELS = ("0° cue", "90°", "180°", "−90°")
+
+# Parameter grid: μ in one-degree cells, κ from 0.02 to 12.
+MU = np.deg2rad(np.arange(-180, 180, 1.0))
+KAPPA = np.linspace(0.02, 12, 600)
+DMU, DK = MU[1] - MU[0], KAPPA[1] - KAPPA[0]
+K_MAX = 8.0  # κ shown at the rim of the joint plots
+K_TEXT = {"prior": GREY, "likelihood": AMBER, "posterior": BLUE}
+TEXT = {"prior": MUTED, "likelihood": AMBER_TEXT, "posterior": BLUE}
 
 
-def resultant(prior_strength=PRIOR_STRENGTH):
-    data = HEADING_KAPPA * np.exp(1j * np.deg2rad(OBSERVATIONS)).sum()
-    prior = prior_strength * np.exp(1j * np.deg2rad(PRIOR_CENTER))
-    return prior, data, prior + data
+def kappa_radius(k):
+    return BASE + np.asarray(k) / K_MAX
 
 
-def vm(vector):
-    """Density on the grid for a von Mises given as a complex resultant."""
-    return vonmises.pdf(GRID, abs(vector), loc=np.angle(vector))
+def log_vm(y, mu, kappa):
+    return kappa * (np.cos(y - mu) - 1) - np.log(2 * np.pi * i0e(kappa))
 
 
-def predictive(posterior_density):
-    """Posterior predictive density of one new heading (circular convolution)."""
-    kernel = vonmises.pdf(GRID, HEADING_KAPPA)
-    f = np.fft.ifft(np.fft.fft(posterior_density) * np.fft.fft(np.fft.ifftshift(kernel))).real
-    return f * STEP
+def kappa_prior(k):
+    eta = np.log(np.expm1(k))
+    return norm.pdf(eta, ETA_CENTER, ETA_SD) / -np.expm1(-k)  # |dη/dκ| = 1 / (1 − e^−κ)
 
 
-def hdi(density, prob=HDI_PROB):
-    """Highest-density region on the circular grid, returned as (start, end) degrees.
-
-    The densities here are unimodal, so the region is one arc.
-    """
-    order = np.argsort(density)[::-1]
-    mass = np.cumsum(density[order]) * STEP
-    keep = np.zeros(density.size, bool)
-    keep[order[: np.searchsorted(mass, prob) + 1]] = True
-    # Rotate so the arc does not straddle the array ends, then read its ends.
-    shift = np.argmin(keep) if keep[0] and keep[-1] else 0
-    rolled = np.roll(keep, -shift)
-    idx = np.flatnonzero(rolled)
-    start, end = GRID_DEG[(idx[0] + shift) % keep.size], GRID_DEG[(idx[-1] + shift) % keep.size]
-    return start, end
+def grids():
+    """Prior, likelihood (scaled to sum to one) and posterior on the (μ, κ) grid."""
+    m, k = np.meshgrid(MU, KAPPA, indexing="ij")
+    log_prior = vonmises.logpdf(m, MU_PRIOR_KAPPA) + np.log(kappa_prior(k))
+    log_lik = sum(log_vm(v, m, k) for v in np.deg2rad(HEADINGS))
+    out = {}
+    for name, logw in (("prior", log_prior), ("likelihood", log_lik),
+                       ("posterior", log_prior + log_lik)):
+        w = np.exp(logw - logw.max())
+        out[name] = w / w.sum()
+    return out
 
 
-def wrap_deg(a):
-    return (np.asarray(a) + 180) % 360 - 180
+def draws(weights, n, rng):
+    flat = rng.choice(weights.size, size=n, p=weights.ravel())
+    i, j = np.unravel_index(flat, weights.shape)
+    mu = MU[i] + rng.uniform(-0.5, 0.5, n) * DMU
+    kappa = KAPPA[j] + rng.uniform(-0.5, 0.5, n) * DK
+    return mu, np.clip(kappa, 1e-3, None)
 
 
-def compass(ax, labels=True):
-    """Compass bearings: zero at the top, clockwise."""
-    ax.set_theta_zero_location("N")
-    ax.set_theta_direction(-1)
-    ax.set_xticks(np.deg2rad([0, 90, 180, 270]),
-                  ["0° cue", "90°", "180°", "−90°"] if labels else [])
-    ax.tick_params(axis="x", pad=-1, labelsize=9.5, labelcolor=MUTED)
-    ax.set_yticks([])
-    ax.grid(color=RULE, lw=0.7)
-    ax.spines["polar"].set_color(RULE)
+def hdr_level(weights, prob=HDI_PROB):
+    w = np.sort(weights.ravel())[::-1]
+    return w[np.searchsorted(np.cumsum(w), prob)]
 
 
-def density_axis(ax, ylabel="Density per radian"):
-    ax.set(xlim=(-90, 180), xlabel="Mean direction (compass bearing)", ylabel=ylabel)
-    degree_ticks(ax, ticks=(-90, -45, 0, 45, 90, 135, 180))
-    ax.set_ylim(bottom=0)
-    ax.grid(axis="y", color=RULE, lw=0.6)
+def linear_hdi(x, density, prob=HDI_PROB):
+    w = density / density.sum()
+    order = np.argsort(w)[::-1]
+    keep = order[: np.searchsorted(np.cumsum(w[order]), prob) + 1]
+    return x[keep].min(), x[keep].max()
 
 
-def rug(ax, y=0.0, color=TEAL, size=60):
-    ax.scatter(OBSERVATIONS, np.full(OBSERVATIONS.size, y), marker="|", s=size, lw=2,
-               color=color, zorder=5, clip_on=False)
+def mu_marginal(weights):
+    """Density of μ on THETA (per radian), summing over κ."""
+    return np.interp(THETA, MU, weights.sum(axis=1) / DMU, period=2 * np.pi)
 
 
-def hdi_arc(ax, center_deg, interval, radius, color, lw=5):
-    lo, hi = interval
-    span = wrap_deg(hi - lo) % 360
-    arc = np.deg2rad(lo + np.linspace(0, span, 120))
-    ax.plot(arc, np.full_like(arc, radius), color=color, lw=lw, solid_capstyle="butt")
+def kappa_marginal(weights):
+    return weights.sum(axis=0) / DK
 
 
-def update():
-    prior_v, data_v, post_v = resultant()
-    prior, post = vm(prior_v), vm(post_v)
-    likelihood = vm(data_v)  # normalized likelihood: von Mises in the mean
-    post_hdi = hdi(post)
-    fig = plt.figure(figsize=(7.8, 3.3), layout="constrained")
-    left = fig.add_subplot(1, 2, 1, projection="polar")
-    right = fig.add_subplot(1, 2, 2)
-    fig.get_layout_engine().set(wspace=0.04)
-    # Compass view: data, prior centre, posterior mean and 90% HDI arc.
-    compass(left)
-    left.set_ylim(0, 1.08)
-    obs = np.deg2rad(OBSERVATIONS)
-    left.scatter(obs, np.ones_like(obs), color=TEAL, s=40, zorder=5, label="Observed headings")
-    left.plot([0, 0], [0, 0.95], color=PRIOR, ls="--", lw=1.6, label="Prior centre")
-    hdi_arc(left, np.angle(post_v, deg=True), post_hdi, 0.72, VIOLET)
-    left.annotate("", xy=(np.angle(post_v), 0.72), xytext=(0, 0),
-                  arrowprops=dict(arrowstyle="-|>", color=VIOLET, lw=2.2, mutation_scale=12,
-                                  shrinkA=0, shrinkB=0))
-    left.set_title("Headings and the posterior mean", loc="center", size=11, pad=16)
-    left.text(np.deg2rad(205), 0.58,
-              f"posterior mean {deg(np.angle(post_v, deg=True))}\n"
-              f"90% HDI {deg(post_hdi[0])} to {deg(post_hdi[1])}",
-              color=VIOLET, size=9, ha="center", va="center")
-    # Density view.
-    curves = (
-        (prior, PRIOR, "--", "Prior"),
-        (likelihood, RUST, "-", "Likelihood (scaled)"),
-        (post, VIOLET, "-", "Posterior"),
-    )
-    for density, color, ls, label in curves:
-        right.plot(GRID_DEG, density, color=color, ls=ls, lw=2.1, label=label)
-    inside = (GRID_DEG >= post_hdi[0]) & (GRID_DEG <= post_hdi[1])
-    right.fill_between(GRID_DEG, 0, post, where=inside, color=VIOLET, alpha=SHADE_ALPHA, lw=0)
-    density_axis(right)
-    rug(right)
-    right.set_title("Posterior: prior × likelihood, rescaled", size=11)
-    right.legend(loc="upper left", fontsize=9, handlelength=1.8)
-    save(fig, "bayes-heading-update", "Updating a prior on the mean heading with four headings",
-         f"Four headings at 35°, 55°, 75° and 95°. The prior is centred on the cue at 0°, "
-         f"the scaled likelihood peaks at {np.angle(data_v, deg=True):.0f}°, and the posterior "
-         f"peaks between them at {np.angle(post_v, deg=True):.0f}° with a 90% highest density "
-         f"interval from {post_hdi[0]:.0f}° to {post_hdi[1]:.0f}°.")
-    return post_v
+def caption(ax, text, color=INK, y=-0.05):
+    ax.text(0.5, y, text, transform=ax.transAxes, ha="center", va="top", size=9,
+            color=color, linespacing=1.35)
 
 
-def vector_sum():
-    """Tip-to-tail: prior arrow plus one arrow per heading gives the posterior direction."""
-    prior_v, data_v, post_v = resultant()
-    fig, ax = plt.subplots(figsize=(4.4, 4.0), layout="constrained")
-
-    def xy(z):  # compass: bearing clockwise from up -> (east, north)
-        return z.imag, z.real
-
-    def arrow(start, end, color, lw=2.0, ls="-"):
-        ax.annotate("", xy=xy(end), xytext=xy(start),
-                    arrowprops=dict(arrowstyle="-|>", color=color, lw=lw, ls=ls,
-                                    mutation_scale=12, shrinkA=0, shrinkB=0))
-
-    tip = prior_v
-    arrow(0, prior_v, PRIOR, 2.4)
-    for heading in OBSERVATIONS:
-        step = HEADING_KAPPA * np.exp(1j * np.deg2rad(heading))
-        arrow(tip, tip + step, TEAL)
-        tip = tip + step
-    arrow(0, data_v, RUST, 1.4, "--")
-    arrow(0, post_v, VIOLET, 2.8)
-    perp = np.exp(1j * (np.angle(post_v) - np.pi / 2))  # up and to the left on the page
-    ax.text(-0.2, 1.0, "prior\n(length 2)", color=PRIOR, size=9, ha="right", va="center")
-    ax.text(1.2, 5.4, "four headings\n(length 2 each)", color=TEAL, size=9, ha="center",
-            va="center")
-    ax.text(*xy(post_v * 0.42 + 0.75 * perp), f"posterior {deg(np.angle(post_v, deg=True))}",
-            color=VIOLET, size=9.5, ha="center", va="center", weight="bold",
-            rotation=90 - np.angle(post_v, deg=True), rotation_mode="anchor")
-    ax.text(*xy(data_v - 0.55), f"data alone {deg(np.angle(data_v, deg=True))}", color=RUST,
-            size=9, ha="center", va="top")
-    ax.set_aspect("equal")
-    ax.set(xlim=(-2.0, 8.0), ylim=(-0.6, 6.6))
-    ax.axis("off")
-    ax.plot([0, 0], [-0.4, 6.2], color=RULE, lw=0.8, zorder=0)
-    ax.text(0, 6.3, "0° cue", ha="center", va="bottom", color=MUTED, size=9)
-    ax.plot([-0.4, 7.6], [0, 0], color=RULE, lw=0.8, zorder=0)
-    ax.text(7.7, 0, "90°", ha="left", va="center", color=MUTED, size=9)
-    save(fig, "bayes-vector-sum", "Adding the prior and data vectors",
-         "A grey prior arrow of length 2 points at the cue. Four teal arrows of length 2 "
-         f"follow tip to tail at 35°, 55°, 75° and 95°. The violet sum points at "
-         f"{np.angle(post_v, deg=True):.0f}°, while the data alone point at "
-         f"{np.angle(data_v, deg=True):.0f}°.")
+def joint_axes(fig, spec, labels=True):
+    ax = ring_axes(fig, spec, rim=kappa_radius(K_MAX), labels=CUE_LABELS, label_size=8)
+    t = np.linspace(0, 2 * np.pi, 361)
+    for k in (2, 4, 6):
+        ax.plot(t, np.full_like(t, kappa_radius(k)), color=FAINT, lw=0.8, zorder=0)
+    if labels:
+        for k in (0, 4, 8):
+            ax.text(np.deg2rad(-135), kappa_radius(k), f"κ = {k}" if k == 8 else str(k),
+                    size=7, color=MUTED, ha="center", va="center", zorder=9,
+                    bbox=dict(fc="white", ec="none", pad=0.3))
+    return ax
 
 
-def prior_strength():
-    strengths = ((0, "#9aa6a3"), (2, VIOLET), (8, "#2c2350"))
-    fig, (top, bottom) = plt.subplots(
-        2, 1, figsize=(6.4, 3.9), height_ratios=[2.4, 1], sharex=True, layout="constrained",
-    )
-    for row, (strength, color) in enumerate(strengths):
-        _, _, post_v = resultant(strength)
-        density = vm(post_v)
-        lo, hi = hdi(density)
-        center = np.angle(post_v, deg=True)
-        label = f"prior strength {strength}" + (" (flat prior)" if strength == 0 else "")
-        top.plot(GRID_DEG, density, color=color, lw=2.1, label=label)
-        y = 2 - row
-        bottom.plot([lo, hi], [y, y], color=color, lw=4, solid_capstyle="butt")
-        bottom.scatter(center, y, color="white", edgecolor=color, s=36, lw=1.8, zorder=4)
-        bottom.text(hi + 4, y, f"{deg(center)}  ({deg(lo)} to {deg(hi)})", va="center",
-                    size=9, color=color)
-    rug(top)
-    top.axvline(0, color=PRIOR, ls=":", lw=1.2)
-    top.set(ylabel="Posterior density", ylim=(0, None))
-    top.grid(axis="y", color=RULE, lw=0.6)
-    top.legend(loc="upper right", fontsize=9)
-    top.set_title("Stronger priors pull the posterior toward the cue", size=11)
-    bottom.set(ylim=(-0.6, 2.6), yticks=[], xlabel="Mean direction (compass bearing)")
-    bottom.spines["left"].set_visible(False)
-    bottom.text(-88, 2.55, "Posterior mean and 90% HDI", size=9, color=MUTED, va="bottom")
-    bottom.set_xlim(-90, 180)
-    degree_ticks(bottom, ticks=(-90, -45, 0, 45, 90, 135, 180))
-    save(fig, "bayes-prior-strength", "Posterior mean direction under three prior strengths",
-         "With a flat prior the posterior peaks at 65°. A prior of strength 2 centred on the "
-         "cue moves it to 53°, and a prior of strength 8 moves it to 31°, while the "
-         "90% highest density intervals narrow.")
+def joint_surface(ax, weights, color, rng, n=1200):
+    mu, kappa = draws(weights, n, rng)
+    keep = kappa <= K_MAX
+    ax.scatter(mu[keep], kappa_radius(kappa[keep]), s=2.5, color=color, alpha=0.35, lw=0,
+               zorder=3)
+    m, r = np.meshgrid(np.append(MU, MU[0] + 2 * np.pi), kappa_radius(KAPPA), indexing="ij")
+    w = np.vstack([weights, weights[:1]])
+    ax.contour(m, r, w, levels=[hdr_level(weights)], colors=[color], linewidths=1.2, zorder=4)
 
 
-def prediction(post_v):
-    post = vm(post_v)
-    pred = predictive(post)
-    fig, (top, bottom) = plt.subplots(
-        2, 1, figsize=(6.4, 3.9), height_ratios=[2.4, 1], sharex=True, layout="constrained",
-    )
-    rows = ((post, VIOLET, "Mean direction (posterior)"),
-            (pred, TEAL, "Next beetle's heading (posterior predictive)"))
-    for row, (density, color, label) in enumerate(rows):
-        lo, hi = hdi(density)
-        top.plot(GRID_DEG, density, color=color, lw=2.2, label=label)
-        top.fill_between(GRID_DEG, 0, density, where=(GRID_DEG >= lo) & (GRID_DEG <= hi),
-                         color=color, alpha=SHADE_ALPHA, lw=0)
-        y = 1 - row
-        bottom.plot([lo, hi], [y, y], color=color, lw=4, solid_capstyle="butt")
-        bottom.text(hi + 4 if hi < 150 else lo - 4, y, f"90% HDI {deg(lo)} to {deg(hi)}",
-                    va="center", ha="left" if hi < 150 else "right", size=9, color=color)
-    rug(top)
-    top.set(ylabel="Density per radian", ylim=(0, None), xlim=(-180, 180))
-    top.grid(axis="y", color=RULE, lw=0.6)
-    top.legend(loc="upper left", fontsize=9)
-    bottom.set(ylim=(-0.6, 1.6), yticks=[], xlabel="Compass bearing")
-    bottom.spines["left"].set_visible(False)
-    degree_ticks(bottom)
-    save(fig, "bayes-heading-prediction", "Uncertainty in the mean versus a new heading",
-         "The posterior for the mean direction is narrow and centred near 53°. The posterior "
-         "predictive density for the next beetle's heading has the same centre but is much "
-         "wider, because it adds the variation among individual headings.")
+def model_update(g, rng):
+    """Rows: joint (μ, κ), μ alone, κ alone. Columns: data, prior, likelihood, posterior."""
+    names = ("prior", "likelihood", "posterior")
+    fig = plt.figure(figsize=(9.2, 7.6))
+    gs = GridSpec(3, 4, figure=fig, left=0.06, right=0.99, top=0.93, bottom=0.1,
+                  wspace=0.32, hspace=0.55, height_ratios=[1.15, 1, 0.62],
+                  width_ratios=[0.95, 1, 1, 1])
+    titles = {"prior": "Prior", "likelihood": "Likelihood", "posterior": "Posterior"}
+    summary = {}
+
+    # Data column.
+    data_ax = ring_axes(fig, gs[0, 0], rim=2.0, labels=CUE_LABELS, label_size=8)
+    rim_points(data_ax, HEADINGS, s=34)
+    z = np.exp(1j * np.deg2rad(HEADINGS)).mean()
+    data_ax.set_title("Data", y=1.12)
+    caption(data_ax, f"ten headings\nmean {deg(np.angle(z, deg=True))}, MRL {abs(z):.2f}",
+            color=DATA)
+
+    mu_peak = max(mu_marginal(g[n]).max() for n in names)
+    for col, name in enumerate(names, start=1):
+        w, color, tc = g[name], K_TEXT[name], TEXT[name]
+        # Joint.
+        ax = joint_axes(fig, gs[0, col], labels=(col == 1))
+        joint_surface(ax, w, color, rng)
+        ax.set_title(titles[name], y=1.12)
+        caption(ax, {"prior": "angle μ, radius κ\n(κ = 0 on the inner ring)",
+                     "likelihood": "how well each (μ, κ)\nexplains the ten headings",
+                     "posterior": "prior × likelihood,\nrescaled"}[name], color=tc)
+        # μ alone.
+        mu_d = mu_marginal(w)
+        lo, hi = hdi_grid(mu_d)
+        mu_ax = ring_axes(fig, gs[1, col], rim=2.12, labels=CUE_LABELS, label_size=8)
+        ring_curve(mu_ax, mu_d, color, scale=0.9 / mu_peak)
+        if name != "prior":
+            hdi_arc(mu_ax, lo, hi, 1.99, tc, lw=1.2)
+            caption(mu_ax, f"90% HDI {deg(lo)} to {deg(hi)}", color=tc)
+        else:
+            caption(mu_ax, "weakly centred on the cue", color=tc)
+        # κ alone.
+        k_d = kappa_marginal(w)
+        k_lo, k_hi = linear_hdi(KAPPA, k_d)
+        k_ax = fig.add_subplot(gs[2, col])
+        inside = (KAPPA >= k_lo) & (KAPPA <= k_hi)
+        k_ax.fill_between(KAPPA, 0, k_d, where=inside, color=color, alpha=FILL_ALPHA + 0.05,
+                          lw=0)
+        k_ax.plot(KAPPA, k_d, color=color, lw=1.6)
+        k_ax.set(xlim=(0, K_MAX), ylim=(0, k_d.max() * 1.15), yticks=[], xlabel="κ")
+        k_ax.set_xticks([0, 2, 4, 6, 8])
+        k_ax.set_title(f"90% HDI {k_lo:.1f} to {k_hi:.1f}", loc="center", size=9,
+                       weight="normal", color=tc, pad=4)
+        summary[name] = dict(mu=(lo, hi), kappa=(k_lo, k_hi))
+    # Row labels for the two marginal rows, in the empty data column.
+    for row, text in ((1, "μ alone"), (2, "κ alone")):
+        pos = gs[row, 1].get_position(fig)
+        fig.text(pos.x0 - 0.04, pos.y0 + pos.height / 2, text, ha="right", va="center",
+                 size=10.5, weight="bold", color=INK)
+    for a, b, sym in ((1, 2, "×"), (2, 3, "→")):
+        pa, pb = gs[0, a].get_position(fig), gs[0, b].get_position(fig)
+        fig.text((pa.x1 + pb.x0) / 2, pa.y0 + pa.height / 2, sym, ha="center", va="center",
+                 size=17, color=MUTED)
+    ring_legend(fig, [
+        Line2D([], [], marker="o", ls="none", color=GREY, alpha=0.7, markersize=3,
+               label="Draws (prior, likelihood, posterior)"),
+        Line2D([], [], color=INK, lw=1.2, label="90% highest density region"),
+        Patch(facecolor=GREY, alpha=0.45, label="90% HDI"),
+        Line2D([], [], marker="o", ls="none", color=DATA, markersize=5, label="Headings"),
+    ], y=0.0)
+    save(fig, "bayes-update", "Prior, likelihood and posterior over mean direction and concentration",
+         "A grid of panels. Top row: the ten headings on a circle, then the prior, the "
+         "likelihood and the posterior over the mean direction μ (angle) and concentration κ "
+         "(radius, κ = 0 on the inner ring). The prior spreads over the whole circle at low to "
+         "moderate κ; the likelihood and posterior are compact regions near μ = 43° and κ "
+         "between about 2 and 5. Middle row: μ alone as ring plots, narrowing from a broad "
+         f"prior to a posterior 90% interval from {summary['posterior']['mu'][0]:.0f}° to "
+         f"{summary['posterior']['mu'][1]:.0f}°. Bottom row: κ alone, with a posterior 90% "
+         f"interval from {summary['posterior']['kappa'][0]:.1f} to "
+         f"{summary['posterior']['kappa'][1]:.1f}.")
+    return summary
 
 
-def mrl(samples):
-    return np.abs(np.exp(1j * samples).mean(axis=-1))
+def heading_curves(g, rng, n=40):
+    """Each (μ, κ) draw is a whole distribution of headings."""
+    fig = plt.figure(figsize=(6.2, 3.55))
+    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.84, bottom=0.14, wspace=0.3)
+    for i, (name, title) in enumerate((("prior", "Prior draws"), ("posterior", "Posterior draws"))):
+        ax = ring_axes(fig, gs[i], rim=2.12, labels=CUE_LABELS)
+        mu, kappa = draws(g[name], n, rng)
+        for m, k in zip(mu, kappa):
+            ax.plot(THETA, BASE + 0.85 * vonmises.pdf(THETA, k, loc=m), color=K_TEXT[name],
+                    lw=0.7, alpha=0.5, zorder=3)
+        rim_points(ax, HEADINGS)
+        ax.set_title(title, y=1.1)
+        caption(ax, f"{n} (μ, κ) draws, each drawn\nas its distribution of headings",
+                color=TEXT[name])
+    save(fig, "bayes-heading-curves", "Each parameter draw is a distribution of headings",
+         f"Left: {n} prior draws of the mean direction and concentration, each drawn as a "
+         f"von Mises density over headings, pointing in all directions with varied widths. "
+         f"Right: {n} posterior draws, all peaking near 43° with similar widths, matching the "
+         f"ten observed headings on the rim.")
 
 
-def predictive_check(post_v):
-    rng = np.random.default_rng(4)
-    draws = 20000
-    n = OBSERVATIONS.size
-    prior_mu = vonmises.rvs(PRIOR_STRENGTH, size=draws, random_state=rng)
-    post_mu = vonmises.rvs(abs(post_v), loc=np.angle(post_v), size=draws, random_state=rng)
-    sims = {}
-    for name, mu in (("prior", prior_mu), ("posterior", post_mu)):
-        sims[name] = np.exp(1j * (mu[:, None] + vonmises.rvs(
-            HEADING_KAPPA, size=(draws, n), random_state=rng))).mean(axis=1)
-    obs_vector = np.exp(1j * np.deg2rad(OBSERVATIONS)).mean()
-    observed_mean, observed = np.angle(obs_vector, deg=True), abs(obs_vector)
-    share = (np.abs(sims["posterior"]) >= observed).mean()
-    fig, (left, right) = plt.subplots(1, 2, figsize=(7.8, 3.0), layout="constrained")
-    bins = np.linspace(-180, 180, 49)
-    left.hist(np.angle(sims["prior"], deg=True), bins=bins, density=True, histtype="step",
-              color=PRIOR, lw=1.8, ls="--", label="Prior predictive")
-    left.hist(np.angle(sims["posterior"], deg=True), bins=bins, density=True, color=TEAL,
-              alpha=0.4, lw=0, label="Posterior predictive")
-    left.axvline(observed_mean, color=INK, lw=2)
-    left.text(observed_mean + 6, left.get_ylim()[1] * 0.97, f"observed\n{deg(observed_mean)}",
-              ha="left", va="top", size=9, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1))
-    left.set(xlim=(-180, 180), xlabel="Circular mean of four headings", ylabel="Density",
-             yticks=[])
-    left.spines["left"].set_visible(False)
-    degree_ticks(left)
-    left.legend(loc="upper left", fontsize=9)
-    left.set_title("Where do the four headings point?", size=11)
+def predictive_density(weights, rng, n=4000):
+    """Predictive density of one new heading: the average von Mises over (μ, κ) draws."""
+    mu, kappa = draws(weights, n, rng)
+    return vonmises.pdf(THETA[None, :], kappa[:, None], loc=mu[:, None]).mean(axis=0)
+
+
+def prediction(g, rng):
+    prior_pred = predictive_density(g["prior"], rng)
+    post_pred = predictive_density(g["posterior"], rng)
+    lo, hi = hdi_grid(post_pred)
+    fig = plt.figure(figsize=(4.4, 3.9))
+    gs = GridSpec(1, 1, figure=fig, left=0.04, right=0.96, top=0.86, bottom=0.2)
+    ax = ring_axes(fig, gs[0], rim=2.12, labels=CUE_LABELS)
+    ring_curve(ax, prior_pred, GREY, scale=1.3, fill=False, lw=1.2, ls=(0, (3, 2)))
+    ring_curve(ax, post_pred, AMBER, scale=1.3)
+    hdi_arc(ax, lo, hi, 1.98, AMBER_TEXT)
+    rim_points(ax, HEADINGS)
+    ax.set_title("Where will the next beetle go?", y=1.1)
+    ring_legend(fig, [
+        Line2D([], [], color=GREY, lw=1.2, ls=(0, (3, 2)), label="Prior predictive"),
+        Patch(facecolor=AMBER, alpha=0.5, edgecolor=AMBER, label="Posterior predictive"),
+        Line2D([], [], color=AMBER_TEXT, lw=1.4, label="90% HDI"),
+    ], ncol=2, y=0.0)
+    save(fig, "bayes-heading-prediction", "Predicting the next heading",
+         f"A ring plot over headings. The prior predictive density is broad. The posterior "
+         f"predictive density for the next beetle peaks near the observed headings, with a "
+         f"90% highest density interval from {deg(lo)} to {deg(hi)}.")
+    return lo, hi
+
+
+def rose(ax, angles_rad, color, *, bins=36, scale=1.15, fill=True, lw=1.3, ls="-"):
+    edges = np.linspace(-np.pi, np.pi, bins + 1)
+    counts, _ = np.histogram(angles_rad, bins=edges)
+    density = counts / counts.sum() / (edges[1] - edges[0])
+    t = np.repeat(edges, 2)[1:-1]
+    r = BASE + scale * np.repeat(density, 2)
+    t, r = np.append(t, t[0]), np.append(r, r[0])
+    if fill:
+        ax.fill_between(t, BASE, r, color=color, alpha=FILL_ALPHA + 0.1, lw=0, zorder=2)
+    ax.plot(t, r, color=color, lw=lw, ls=ls, zorder=3)
+
+
+def predictive_check(g, rng, sets=20000):
+    n = HEADINGS.size
+    out = {}
+    for name in ("prior", "posterior"):
+        mu, kappa = draws(g[name], sets, rng)
+        y = mu[:, None] + vonmises.rvs(kappa[:, None], size=(sets, n), random_state=rng)
+        out[name] = np.exp(1j * y).mean(axis=1)
+    z = np.exp(1j * np.deg2rad(HEADINGS)).mean()
+    observed_mean, observed = np.angle(z, deg=True), abs(z)
+    share = (np.abs(out["posterior"]) >= observed).mean()
+
+    fig = plt.figure(figsize=(7.8, 3.5))
+    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.84, bottom=0.24, wspace=0.2,
+                  width_ratios=[1, 1.1])
+    left = ring_axes(fig, gs[0], rim=2.12, labels=CUE_LABELS)
+    rose(left, np.angle(out["prior"]), GREY, fill=False, lw=1.2, ls=(0, (3, 2)))
+    rose(left, np.angle(out["posterior"]), BLUE)
+    radial_tick(left, observed_mean, BASE, 2.12, INK, lw=1.4)
+    rim_points(left, [observed_mean], INK, s=36)
+    left.set_title("Circular mean of ten headings", y=1.1)
+
+    right = fig.add_subplot(gs[1])
+    right.set_box_aspect(0.78)
     bins = np.linspace(0, 1, 41)
-    right.hist(np.abs(sims["posterior"]), bins=bins, density=True, color=TEAL, alpha=0.4, lw=0)
-    right.axvline(observed, color=INK, lw=2)
-    right.text(observed - 0.02, right.get_ylim()[1] * 0.6,
-               f"observed {observed:.2f}\n{share:.0%} of simulated\nsets are as tight",
-               ha="right", va="top", size=9, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1))
-    right.set(xlim=(0, 1), xlabel="MRL of four headings", yticks=[])
-    right.spines["left"].set_visible(False)
-    right.set_title("How tightly do they cluster?", size=11)
-    save(fig, "bayes-predictive-check", "Comparing simulated sets of four headings with the data",
-         f"Left: circular means of four headings simulated from the prior spread around the "
-         f"cue, while posterior simulations centre near 53°; the observed mean of "
-         f"{observed_mean:.0f}° lies well inside them. Right: the observed MRL of "
-         f"{observed:.2f} sits in the upper tail of the posterior simulations; {share:.0%} are "
-         f"at least as tight.")
-    return observed, share
+    right.hist(np.abs(out["prior"]), bins=bins, density=True, histtype="step", color=GREY,
+               lw=1.2, ls=(0, (3, 2)))
+    right.hist(np.abs(out["posterior"]), bins=bins, density=True, color=BLUE,
+               alpha=FILL_ALPHA + 0.1, lw=0)
+    right.hist(np.abs(out["posterior"]), bins=bins, density=True, histtype="step", color=BLUE,
+               lw=1.2)
+    right.axvline(observed, color=INK, lw=1.4)
+    right.text(observed - 0.025, right.get_ylim()[1] * 0.98,
+               f"observed {observed:.2f}\n{share:.0%} of posterior\nsets are as tight",
+               ha="right", va="top", size=9)
+    right.set(xlim=(0, 1), xlabel="MRL of ten headings", ylabel="Density", yticks=[])
+    right.set_title("How tightly they cluster", loc="center")
+    ring_legend(fig, [
+        Line2D([], [], color=GREY, lw=1.2, ls=(0, (3, 2)), label="Prior predictive"),
+        Patch(facecolor=BLUE, alpha=0.5, edgecolor=BLUE, label="Posterior predictive"),
+        Line2D([], [], color=INK, lw=1.4,
+               label=f"Observed ({deg(observed_mean)}, MRL {observed:.2f})"),
+    ], y=0.0)
+    save(fig, "bayes-predictive-check", "Comparing simulated sets of ten headings with the data",
+         f"Left, a ring histogram: circular means of ten headings simulated from the prior "
+         f"spread around the whole circle, while posterior simulations cluster near the "
+         f"observed mean of {observed_mean:.0f}°. Right: MRLs of simulated sets. The prior "
+         f"allows anything from scattered to tight sets; posterior sets resemble the data, "
+         f"and {share:.0%} are at least as tight as the observed MRL of {observed:.2f}.")
+    return observed_mean, observed, share
 
 
 def main():
+    g = grids()
+    rng = np.random.default_rng(2026)
     with figure_style():
-        post_v = update()
-        vector_sum()
-        prior_strength()
-        prediction(post_v)
-        observed, share = predictive_check(post_v)
-    _, data_v, post_v = resultant()
-    print(f"likelihood peak {np.angle(data_v, deg=True):.1f}, posterior {np.angle(post_v, deg=True):.1f} "
-          f"kappa {abs(post_v):.2f}, HDI {hdi(vm(post_v))}, predictive HDI {hdi(predictive(vm(post_v)))}")
-    for s in (0, 2, 8):
-        _, _, v = resultant(s)
-        print(s, round(np.angle(v, deg=True), 1), hdi(vm(v)))
-    print(f"observed MRL {observed:.3f}, posterior share {share:.3f}")
+        summary = model_update(g, rng)
+        heading_curves(g, rng)
+        pred = prediction(g, rng)
+        check = predictive_check(g, rng)
+    post = g["posterior"]
+    mu_mean = np.angle((np.exp(1j * MU) * post.sum(axis=1)).sum(), deg=True)
+    k_mean = (KAPPA * kappa_marginal(post)).sum() * DK
+    print("summary", summary)
+    print(f"posterior mean mu {mu_mean:.1f}, kappa {k_mean:.2f}")
+    print("predictive HDI", np.round(pred, 1))
+    print("check: observed mean %.1f, MRL %.3f, share %.3f" % check)
 
 
 if __name__ == "__main__":
