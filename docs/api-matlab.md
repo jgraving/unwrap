@@ -1,0 +1,183 @@
+# MATLAB guide
+
+The MATLAB code in
+[`Matlab/`](https://github.com/jgraving/unwrap/tree/main/Matlab) fits the
+same circular models as the Python and R examples: a von Mises likelihood
+with the circular modulo link for the mean direction and the softplus link
+for the concentration. There are two routes, and neither depends on the
+Python or R environments.
+
+| Route | Files | Needs |
+| --- | --- | --- |
+| Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, `unwrap_functions/` | Statistics and Machine Learning Toolbox (`hmcSampler`) |
+| MATLAB with Stan | `UnwrapStan.m` | MatlabStan, MatlabProcessManager and CmdStan |
+
+All angles are in radians unless a name or argument says degrees.
+
+## Native MATLAB sampling
+
+Both scripts write out the log posterior explicitly and sample it with
+Hamiltonian Monte Carlo (`hmcSampler`). No Stan installation is needed.
+
+### `MatlabOnly.m`: a single circular regression
+
+[`MatlabOnly.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/MatlabOnly.m)
+fits `mu ~ x` and `kappa ~ x` to 21 headings defined in the script. The
+predictor is centred, gradients are finite differences, and four chains
+of 2,000 draws are drawn one tuned sampler at a time. It prints a
+summary table (mean, SD, R-hat, ESS and a 95% HDI per parameter) and the
+acceptance ratio of each chain, then draws trace plots and the
+predicted mean direction against `x`. Its local functions are:
+
+| Function | Use |
+| --- | --- |
+| `vonMisesLogPosterior(params, data)` | Log posterior and its finite-difference gradient, the target passed to `hmcSampler` |
+| `log_besseli0_stable(x)` | Stable `log(I0(x))` |
+| `mcmcSummaries(sampleArray)` | Mean, SD, R-hat, ESS and HDI per parameter from a draws × parameters × chains array |
+| `estimateESS(x)`, `highestDensityInterval(x, credMass)` | ESS from autocorrelations, and the shortest interval |
+
+### `CircularDatasetStructures.m`: effects on direction, concentration and individuals
+
+[`CircularDatasetStructures.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/CircularDatasetStructures.m)
+works through simulated datasets that show a shift in mean direction, a
+change in direction between conditions, a change in concentration,
+correlated and uncorrelated individual differences, variable individuals,
+and a heading-change comparison. It reads the CSV files in
+`Matlab/circular_datasets/`, which
+[`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
+exports so that every language fits identical data. Gradients are
+analytic, model comparison uses PSIS-LOO with exact refits for
+observations with Pareto `k > 0.7`, and R-hat is reported before and
+after unwrapping circular parameters.
+
+The script finds its data and helpers from its own location, so run it as
+is. Two variables change its behaviour if set before it runs:
+
+```matlab
+quickTest = true;     % short chains (200 warm-up, 200 draws) to check that it runs
+saveFigures = true;   % write PNGs to Matlab/figures_circular/
+run('Matlab/CircularDatasetStructures.m')
+```
+
+Short test chains only check that the code runs. They are not long
+enough to judge convergence or support conclusions.
+
+## Helper functions: `Matlab/unwrap_functions/`
+
+`CircularDatasetStructures.m` adds this folder to the path. Add it
+yourself to use the helpers elsewhere:
+
+```matlab
+addpath('Matlab/unwrap_functions')
+```
+
+### Building and fitting models
+
+A model is a struct that holds the data, design matrices and priors.
+`fitUnwrapModel` samples it and returns a fit struct.
+
+| Function | Use |
+| --- | --- |
+| `makeModel(Y, Name, Value, ...)` | General model: `mu = Xmu*b_mu + Zb*b_i` (circular modulo link) and `kappa = softplus(Xk*b_kappa + individual effects)`. Name-value pairs set the fields below |
+| `makeIndividualModel(y, ID, Name, Value, ...)` | Multilevel model with a population mean direction, a von Mises bias per individual, and individual effects on `kappa`. Options: `x`, `muTreatment`, `kappaTreatment`, `beta0Prior`, `kappaPrior`, `sdScale`, `betaiKappa` (`NaN` to estimate the concentration of the biases) |
+| `fitUnwrapModel(m, opts, name)` | Run `opts.numChains` chains of `hmcSampler` with dual-averaging step-size tuning, checking the analytic gradient once. Returns a struct with `chains`, `pooled` draws, named `draws`, `names`, `isCirc` and `acceptance` |
+| `indexModel(m)` | Add parameter counts and indices to a model struct (called by `fitUnwrapModel`) |
+| `unwrapLogPosterior(theta, m)` | Log posterior and analytic gradient |
+| `unwrapLogLik(theta, m)`, `pointwiseLogLik(th, m)` | Pointwise log-likelihood for one parameter vector, or a draws × observations matrix for many |
+| `priorLogPdf(x, pr)` | Prior log density and gradient; `pr = [1 mean sd]` is Normal, `[2 mu kappa]` is von Mises |
+| `randomEffects(theta, m)` | Individual effects on `kappa` from the non-centred parameters |
+| `derivedDraws(th, m)` | Named draws on the scale brms reports, with a flag for circular parameters |
+| `subsetModel(m, keep)`, `setY(m, y)` | Drop observations (for exact LOO refits) or replace the response |
+| `readData(dataDir, file)` | Read a CSV dataset, with individual IDs as numbers |
+
+`makeModel` fields: `Xmu`, `muNames`, `muPrior` (one `[type a b]` row per
+column of `Xmu`), `Xk`, `kNames`, `kPrior` (one `[mean sd]` row per
+column of `Xk`, Normal on the pre-softplus scale), `Zb` and `bNames` for
+individual direction biases, `groups` and `skmPrior` for the von Mises
+priors on those biases, and `g`, `Zr`, `reNames`, `sdScale` for
+individual effects on `kappa`.
+
+```matlab
+opts = struct('numChains', 4, 'numSamples', 1000, 'burnin', 1000, ...
+              'targetAccept', 0.65, 'reloo', true, 'maxRefits', 10);
+m = makeModel(y, ...
+    'Xmu', ones(numel(y), 1), 'muNames', {'b_Intercept'}, 'muPrior', [1 0 2*pi], ...
+    'Xk', ones(numel(y), 1), 'kNames', {'b_kappa_Intercept'}, 'kPrior', [3 3]);
+fit = fitUnwrapModel(m, opts, 'intercept_only');
+printSummary(fit);
+```
+
+### Summaries and model comparison
+
+| Function | Use |
+| --- | --- |
+| `printSummary(fit, show)` | Table of mean, SD, 2.5% and 97.5% quantiles, R-hat (after and before unwrapping circular parameters) and ESS |
+| `getDraw(fit, name)` | Draws of one named parameter |
+| `rhatClassic(X)` | Classic R-hat of a draws × chains matrix |
+| `estimateESS(x)` | ESS of a draws × 1 × chains array |
+| `looUnwrap(fit, opts)` | PSIS-LOO, refitting without each observation with `k > 0.7` when `opts.reloo` is true and there are at most `opts.maxRefits` of them |
+| `psisLoo(LL)` | Pointwise ELPD and Pareto `k` from a draws × observations log-likelihood matrix |
+| `gpdFit(x)`, `gpdQuantile(p, k, sigma)` | Generalised Pareto fit and quantiles used by `psisLoo` |
+| `looCompare(names, los)` | Table of ELPD differences from the best model, like `loo_compare` |
+| `elpdDiff(l1, l2)`, `seDiff(l1, l2)` | ELPD difference of two LOO results as text, and its standard error |
+
+The docs report 90% HDIs. `printSummary` and `MatlabOnly.m` print 95%
+intervals, so compute 90% intervals from the draws (`getDraw`) when you
+report results.
+
+### Circular statistics
+
+| Function | Use |
+| --- | --- |
+| `wrapPi(x)` | Wrap to `(-pi, pi]` |
+| `circMean(x)`, `circMedian(x)` | Circular mean and median |
+| `unwrapCircular(x)` | Draws re-centred on their circular mean, so they have no jump at ±pi |
+| `A1(k)` | Mean resultant length `I1(k)/I0(k)` of a von Mises distribution |
+| `logBesselI0(k)` | Stable `log(I0(k))` |
+| `softplus(x)`, `logistic(x)`, `logSumExp(x)` | Stable link and numeric helpers |
+| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation); needs `normcdf` |
+
+### Plots
+
+The plots put zero at the top and run clockwise.
+
+| Function | Use |
+| --- | --- |
+| `circBase(ax, refline)` | Circular axes, with an optional reference direction |
+| `circPoints(ax, ang, colr)` | Data as stacked points in 5° bins outside the circle |
+| `circArrow(ax, mu, rho, colr, lw)` | Mean vector of direction `mu` and length `rho` |
+| `drawCloud(ax, mu, kappa)` | Posterior mean vectors as a cloud of up to 1,000 draws |
+| `vertHist(ax, x, ttl, lims, colr, refval)` | Histogram on a vertical axis with a reference line |
+| `plotTreatment`, `plotIndividuals`, `plotHeadingChange` | Composite figures for the treatment, individual-differences and heading-change sections |
+| `saveFig(doSave, figDir, name)` | Save the current figure as a 150 dpi PNG when `doSave` is true |
+| `hex2rgb(h)` | Hex colour to an RGB triplet |
+
+## MATLAB with Stan: `UnwrapStan.m`
+
+[`UnwrapStan.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/UnwrapStan.m)
+fits the same 21-heading regression as `MatlabOnly.m` through
+[MatlabStan](https://github.com/brian-lau/MatlabStan), using Stan code
+generated by brms for the `unwrap_von_mises` family. Before running it:
+
+1. Install MatlabStan,
+   [MatlabProcessManager](https://github.com/brian-lau/MatlabProcessManager)
+   and CmdStan.
+2. Set your CmdStan path in MatlabStan's `stan_home.m`, and your CmdStan
+   version in `StanModel.m`, as described in
+   [`Matlab/ReadmeMATLAB.txt`](https://github.com/jgraving/unwrap/blob/main/Matlab/ReadmeMATLAB.txt).
+3. Change the `stan_home` argument of the `stan(...)` call in
+   `UnwrapStan.m`, which points at one specific local installation.
+
+MatlabStan has no tools for circular parameters, so unwrap the mean
+direction draws (for example with `unwrapCircular`) before reading R-hat
+or plotting chains.
+
+## GNU Octave
+
+The model code runs under [GNU Octave](https://octave.org) 8 with the
+`statistics` package: `makeModel`, `makeIndividualModel`,
+`unwrapLogPosterior` (its analytic gradient agrees with finite
+differences), `pointwiseLogLik`, `psisLoo` and the circular helpers all
+work. The scripts do not run as they stand, because Octave has no
+`hmcSampler`, `readtable`, `table`, `compose` or `tiledlayout`. Use
+Octave to check the model functions, and MATLAB to fit.
