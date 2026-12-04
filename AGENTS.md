@@ -9,7 +9,7 @@ are hard requirements.
 ## What unwrap is
 
 `unwrap` is a small Python package plus a set of worked analyses for
-Bayesian circular regression (von Mises GLMs and GLMMs, and von Mises
+Bayesian circular regression (von Mises GLMs, multilevel GLMs, and von Mises
 mixtures) of animal headings. The package does **not** wrap the modeling
 API: models are written in **Bambi** (formulas) or **PyMC** (explicit),
 and `unwrap` supplies circular links, circular priors, circular summaries,

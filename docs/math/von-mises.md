@@ -3,7 +3,7 @@
 An animal's headings may cluster around one direction, with some variation
 from observation to observation. The von Mises distribution describes this
 pattern on the circle. It is the observation model used throughout the
-[GLM](glms.md), [GLMM](glmms.md), and [mixture](mixtures.md) extensions below.
+[GLM](glms.md), [multilevel GLM](glmms.md), and [mixture](mixtures.md) extensions below.
 
 The [conceptual guide](../models.md) introduces the same ideas through
 biological questions and Bambi formulas.
@@ -12,7 +12,7 @@ biological questions and Bambi formulas.
 | --- | --- | --- |
 | 1. [Von Mises](von-mises.md) | Where do headings cluster, and how tightly? | One circular distribution |
 | 2. [GLMs](glms.md) | How do treatments or continuous predictors change heading? | Regression for mean direction and concentration |
-| 3. [GLMMs](glmms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
+| 3. [Multilevel GLMs](glmms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
 | 4. [Mixtures](mixtures.md) | Are headings consistent with more than one process or preferred direction? | Weighted combinations of circular distributions |
 
 ## A likelihood for angular observations

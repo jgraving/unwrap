@@ -15,7 +15,7 @@ consistent? Do individuals respond differently?
 
 1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md).
 2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
-3. [See what GLMs and GLMMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
+3. [See what GLMs and multilevel GLMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
 
 For an agent-assisted analysis, start with the
 [coding-agent prompt](coding-agents.md#copyable-prompt).
@@ -28,13 +28,13 @@ treated as nearby directions. Predictors can explain **mean direction** and
 **directional concentration** together: where animals point and how tightly
 their headings cluster.
 
-For repeated observations, **generalized linear mixed models (GLMMs)** add
-animal- or group-specific differences to the regression. These hierarchical,
-or multilevel, models estimate population-level relationships alongside
-variation among individuals.
+Most experiments measure each animal more than once. A **multilevel GLM**
+(also called a hierarchical model) gives each animal its own baseline and
+response, drawn from a shared population, so you learn the population
+response and how much individuals differ from it at the same time.
 
 The Python package targets **PyMC** for model construction and Bayesian
-inference, and **Bambi** for a high-level formula interface to GLMs and GLMMs.
+inference, and **Bambi** for a high-level formula interface to GLMs and multilevel GLMs.
 `unwrap` supplies circular links and prior helpers that work with their APIs.
 
 ## Start with a biological question
@@ -46,7 +46,7 @@ find an example in Python or R.
 | --- | --- |
 | Does a treatment change where animals point? | A change in mean direction |
 | Are headings more consistent under one condition? | A change in directional concentration |
-| Do individuals differ in their responses? | Animal-specific intercepts or treatment effects in a GLMM |
+| Do individuals differ in their responses? | Animal-specific intercepts or treatment effects in a multilevel GLM |
 | Are there two preferred directions? | A mixture of directional distributions |
 | Does behavior follow a daily rhythm rather than a compass heading? | A periodic (not circular) regression on time of day |
 | What should optimal goal-directed steering do? | The von Mises navigation policy |
@@ -57,7 +57,7 @@ regression tutorial in [Python](../notebooks/circular_regression.ipynb) or
 [R](../notebooks_r/circular_regression.ipynb). It generates its own
 observations and shows how to fit a model, interpret its predictions, and
 check how well it describes the data.
-The [model guide](models.md) explains how these questions become GLM and GLMM
+The [model guide](models.md) explains how these questions become GLM and multilevel GLM
 formulas, with biological interpretations alongside the statistical terms.
 
 Every analysis on this site, the tutorial and all the
@@ -86,15 +86,15 @@ intervals. Before interpreting a result, check both the sampling diagnostics
 and whether observations simulated from the fitted model resemble the measured
 behavior. This comparison is a **posterior predictive check**.
 
-A GLMM can also account for repeated measurements within animals. This helps
-separate consistency within an animal from alignment between animals: animals
+A multilevel GLM also accounts for repeated measurements within animals. This
+separates consistency within an animal from alignment between animals: animals
 can each hold a steady heading while pointing in different directions.
 
 ## Go further
 
 - [Examples](examples.md): the tutorial, the biological studies, and the method examples.
-- [Circular GLMs and GLMMs](models.md): connect biological questions to model formulas.
-- [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, GLMMs, and mixtures.
+- [Circular GLMs and multilevel GLMs](models.md): connect biological questions to model formulas.
+- [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
 - [Circular links](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
 - [R and MATLAB](languages.md): the R versions of the tutorial and every study, the standalone R scripts, and the MATLAB examples.

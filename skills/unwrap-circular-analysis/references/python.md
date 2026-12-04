@@ -63,7 +63,7 @@ idata = model.fit(draws=1000, tune=1000, chains=4, random_seed=SEED)
 For a binary or categorical treatment on `mu`, use a von Mises prior on
 the shift, for example `bmb.Prior("VonMises", mu=0, kappa=2.0)`.
 
-## Circular GLMM (repeated measures)
+## Multilevel circular GLM (repeated measures)
 
 From `notebooks/beetles.ipynb` (treatment within individuals):
 

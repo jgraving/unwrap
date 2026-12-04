@@ -48,7 +48,7 @@ fit <- brm(form, data = d,
 The `kappa` link is softplus, so its coefficients are on the
 pre-softplus scale: `log(exp(k) - 1)` centres the intercept on `kappa = k`.
 
-## Circular GLMM
+## Multilevel circular GLM
 
 brms's ordinary `(1 + treat | animal)` term on `mu` would give Gaussian
 angular effects. To match the Python von Mises group effects, the

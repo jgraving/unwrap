@@ -90,8 +90,8 @@ Do not rely on memory of unwrap's API. Read:
   the repository. Clone it if you can (git clone --depth 1
   https://github.com/jgraving/unwrap) and read AGENTS.md for the map.
   Examples: circular_regression (one continuous predictor), beetles and
-  zebra_escape (treatment within animals, GLMM), locust_density_order
-  (continuous predictors, GLMM, LOO comparison), goldshtein_bats and
+  zebra_escape (treatment within animals, multilevel), locust_density_order
+  (continuous predictors, multilevel, LOO comparison), goldshtein_bats and
   locust_direction_mixture_model (mixtures), periodic_not_circular
   (periodic predictor, non-circular outcome).
 
@@ -126,7 +126,7 @@ Do not rely on memory of unwrap's API. Read:
    simplify) and re-check. Do not raise target_accept/adapt_delta or the
    number of draws as the first fix, and do not retry silently. Run
    posterior predictive checks of the circular mean and mean resultant
-   length per condition (and per animal for a GLMM). Compare models with
+   length per condition (and per animal for a multilevel model). Compare models with
    PSIS-LOO and report Pareto-k > 0.7.
    CHECKPOINT: report diagnostics and checks; say whether the fit is
    usable.

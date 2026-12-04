@@ -1,6 +1,6 @@
 site_name: unwrap
 site_url: https://jgraving.github.io/unwrap/
-site_description: "Bayesian circular GLMs and GLMMs: von Mises regression in Python (PyMC, Bambi) and R (brms), with animal-behavior examples and a mathematical guide"
+site_description: "Bayesian circular GLMs and multilevel GLMs: von Mises regression in Python (PyMC, Bambi) and R (brms), with animal-behavior examples and a mathematical guide"
 repo_url: https://github.com/jgraving/unwrap
 # Study notebooks render from their committed outputs (never executed at
 # build time; see .github/workflows/docs.yml and sync_docs_notebooks.py).
@@ -19,7 +19,7 @@ plugins:
       preprocess: docs_hooks/llmstxt_math.py
       markdown_description: >-
         unwrap is a Python package (with R and MATLAB twins) for Bayesian
-        circular regression: von Mises GLMs, GLMMs and mixtures of animal
+        circular regression: von Mises GLMs, multilevel GLMs and mixtures of animal
         headings. Models are written in Bambi or PyMC (Python) or brms on
         CmdStan (R); unwrap supplies circular links (`circular_modulo` for
         mean direction, `softplus` for concentration), circular priors,
@@ -37,7 +37,7 @@ plugins:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: Pinned R environment, CmdStan, running the R notebooks
         Models and API:
-          - models.md: Circular GLMs and GLMMs in Bambi and PyMC, and how to interpret effects
+          - models.md: Circular GLMs and multilevel GLMs in Bambi and PyMC, and how to interpret effects
           - links.md: Link functions, backends, registry names and aliases
           - api.md: Python API by model component
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
@@ -50,7 +50,7 @@ plugins:
         Mathematical guide:
           - math/von-mises.md: The von Mises likelihood
           - math/glms.md: Circular GLMs
-          - math/glmms.md: Circular GLMMs
+          - math/glmms.md: Multilevel circular GLMs
           - math/mixtures.md: Mixture extensions
         Examples:
           - examples.md: All worked examples and what each demonstrates
@@ -105,11 +105,11 @@ nav:
       - MCMC explorer: mcmc.md
   - Python setup: getting-started.md
   - R setup: getting-started-r.md
-  - Circular GLMs and GLMMs: models.md
+  - Circular GLMs and multilevel GLMs: models.md
   - Mathematical guide:
       - 1. Von Mises distribution: math/von-mises.md
       - 2. Circular GLMs: math/glms.md
-      - 3. Circular GLMMs: math/glmms.md
+      - 3. Multilevel circular GLMs: math/glmms.md
       - 4. Mixture extensions: math/mixtures.md
   - Examples:
       - Overview: examples.md
