@@ -18,12 +18,12 @@
   },
   "fonts": {
     "normal": {
-      "file": "LiberationSans-Regular.ttf",
-      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "LiberationSans-Bold.ttf",
-      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
   "n_bats_by_treatment": {
