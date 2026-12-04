@@ -64,9 +64,12 @@ The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
 distribution at every predictor value.
 
-![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg)
+![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The curves are the true values used to simulate the data, not a fit. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg)
 
-The heading axis wraps: its top and bottom edges, ±180°, are the same
+The curves are the true μ(x) and κ(x) used to simulate the headings; no
+model has been fitted, so there is no credible interval here. The shaded
+band shows where 90% of individual headings fall. The heading axis wraps:
+its top and bottom edges, ±180°, are the same
 direction, so the band that leaves the bottom on the left re-enters at the
 top. As the predictor increases, the mean direction turns clockwise and the
 rising concentration narrows the range of likely headings from almost the

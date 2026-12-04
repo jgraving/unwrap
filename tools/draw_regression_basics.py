@@ -108,18 +108,19 @@ def continuous():
     top.set_ylabel("Heading")
     top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     top.tick_params(labelbottom=False)
-    top.set_title("Mean direction turns and the 90% band narrows", loc="center")
+    top.set_title("True mean direction turns and the spread of headings narrows", loc="center")
     bottom.plot(grid, kappa_g, color=BLUE, lw=1.8)
     bottom.set(xlim=(-1.5, 1.5), ylim=(0, 3.3), xlabel="Predictor x (standardized)",
                ylabel="κ(x)")
     ring_legend(fig, [
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4, label="Simulated heading"),
-        Line2D([], [], color=BLUE, lw=1.8, label=r"$\mu(x)$ and $\kappa(x)$"),
-        Patch(facecolor=BLUE, alpha=0.25, label="90% of headings"),
+        Line2D([], [], color=BLUE, lw=1.8, label=r"True $\mu(x)$ and $\kappa(x)$"),
+        Patch(facecolor=BLUE, alpha=0.25, label="Where 90% of headings fall"),
     ], y=0.0)
     save(fig, "regression-continuous", "A circular GLM with a continuous predictor",
          "Top: ninety simulated headings against a standardized predictor, with the wrapped "
          "heading on the vertical axis (its top and bottom edges are the same direction). "
+         "The curves are the true values used to simulate the data, not a fit. "
          "The mean direction line rises from about −95° to +55°, and the band holding 90% of "
          "headings wraps through ±180° at low predictor values and narrows to about ±60° at "
          "high values. Bottom: the concentration rises from about 0.3 to 3.")
