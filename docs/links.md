@@ -27,11 +27,10 @@ positive `kappa`. Softplus is close to zero for very negative predictors and
 close to the identity for large ones, so equal steps on the predictor scale
 give unequal changes in `kappa`, and smaller still in mean resultant length
 once concentration is high. Report concentration effects as predicted
-`kappa` or mean resultant length at chosen predictor values. The reciprocal
-softplus decreases as its predictor increases, and the rectifier has a kink
-at zero and no gradient below it.
+`kappa` or mean resultant length at chosen predictor values. The rectifier has a
+kink at zero and no gradient below it.
 
-![Left: softplus, the reciprocal softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. The reciprocal softplus falls as the predictor rises. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg)
+![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg)
 
 In the API, `link` maps a response parameter to predictor scale, and `linkinv`
 maps the linear predictor to response-parameter scale. Softplus is an inverse
@@ -65,7 +64,6 @@ links = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
 | Registry name | Inverse-link operation | Aliases |
 | --- | --- | --- |
 | `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
-| `reciprocal_softplus` | `1 / softplus(eta)` | `inv_softplus` |
 | `modulo` | Wrap to `[0, 2*pi)` | `mod` |
 | `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
 | `rectifier` | Floor at float64 machine epsilon | `relu` |
@@ -74,8 +72,11 @@ links = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
 These are registry keys. Not every alias is exported as a standalone NumPy
 function. Bambi exports Link objects under every registry name.
 
-`inv_softplus` names the **reciprocal** softplus link. The function
-`inverse_softplus` is the mathematical inverse of softplus. Their meanings differ.
+`inverse_softplus` (also importable as `inv_softplus`, the name the R
+helpers use) is the mathematical inverse of softplus,
+`log(exp(kappa) - 1)`. Use it to put a positive value on the predictor
+scale, for example `inverse_softplus(2.0)` as the prior mean of a
+concentration intercept that should sit near `kappa = 2`.
 `shifted_modulo` and `rotated_modulo` are exact aliases of `circular_modulo`,
 without any adjustable shift or rotation argument.
 
@@ -89,6 +90,6 @@ the registries use the wrapper in both slots as a modeling convention.
 The rectifier also has no inverse and floors at epsilon rather than zero.
 Softplus and its inverse use stable formulas, but finite-precision limits still
 apply: very negative inputs can underflow to zero. The inverse requires a positive
-input for a finite real result, and the reciprocal can overflow near zero.
+input for a finite real result.
 
 **Back to:** [the von Mises distribution](math/von-mises.md), the start of the mathematical guide.

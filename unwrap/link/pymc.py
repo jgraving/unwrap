@@ -28,28 +28,17 @@ def inverse_softplus(mu):
     return mu + pt.log(-pt.expm1(-mu))
 
 
+inv_softplus = inverse_softplus
+"""Alias of :func:`inverse_softplus`, the mathematical inverse of softplus
+(the name the R helpers use)."""
+
+
 def softplus(eta):
     """Map a real predictor to a positive value: ``log(1 + exp(eta))``.
 
     This is ``LINKS["softplus"].linkinv``, useful for concentration ``kappa``.
     Floating-point underflow can produce zero at sufficiently negative inputs."""
     return pm.math.log1pexp(eta)
-
-
-def reciprocal_softplus(eta):
-    """Map a real predictor to ``1 / softplus(eta)``.
-
-    This decreasing positive transform is paired with
-    ``inverse_reciprocal_softplus``. It is not the inverse of softplus.
-    Extreme inputs may exceed the floating-point range."""
-    return pt.exp(-pt.log(softplus(eta)))
-
-
-def inverse_reciprocal_softplus(mu):
-    """Map a positive value to ``inverse_softplus(1 / mu)``.
-
-    This is the forward link for ``reciprocal_softplus``; ``mu > 0``."""
-    return inverse_softplus(pt.exp(-pt.log(mu)))
 
 
 def modulo(eta):
