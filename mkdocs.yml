@@ -11,6 +11,51 @@ plugins:
       markdown_cell_processor: jupyter
       custom_template: docs/jupyter_templates/notebook.html.j2
       ignore_h1_titles: true
+  # Agent-facing Markdown: /llms.txt (an index of the pages below) and
+  # /llms-full.txt (their full text in one file), per https://llmstxt.org.
+  # The repository's AGENTS.md links to both.
+  - llmstxt:
+      full_output: llms-full.txt
+      preprocess: docs_hooks/llmstxt_math.py
+      markdown_description: >-
+        unwrap is a Python package (with R and MATLAB twins) for Bayesian
+        circular regression: von Mises GLMs, GLMMs and mixtures of animal
+        headings. Models are written in Bambi or PyMC (Python) or brms on
+        CmdStan (R); unwrap supplies circular links (`circular_modulo` for
+        mean direction, `softplus` for concentration), circular priors,
+        circular posterior summaries, and inference helpers. Angles are in
+        radians. Source: https://github.com/jgraving/unwrap. Agent Skill
+        for analysing your own data:
+        https://github.com/jgraving/unwrap/tree/main/skills/unwrap-circular-analysis.
+        Contributor map and rules: https://github.com/jgraving/unwrap/blob/main/AGENTS.md.
+      sections:
+        Start here:
+          - index.md: What the models estimate and how to read a fitted model
+          - choose-a-model.md: Pick a model and worked example from the data and question
+          - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
+        Setup:
+          - getting-started.md: Python install, angle preparation, running examples
+          - getting-started-r.md: Pinned R environment, CmdStan, running the R notebooks
+        Models and API:
+          - models.md: Circular GLMs and GLMMs in Bambi and PyMC, and how to interpret effects
+          - links.md: Link functions, backends, registry names and aliases
+          - api.md: Python API by model component
+          - priors.md: Priors for mean direction, concentration, pooling and mixture weights
+          - languages.md: R (brms) and MATLAB implementations
+        Foundations:
+          - angle-basics.md: Angles, mean resultant length, conventions and wrapping
+          - bayes-basics.md: Bayesian updating for headings
+          - regression-basics.md: Visual guide to circular regression and partial pooling
+          - mcmc.md: How MCMC explores a posterior
+        Mathematical guide:
+          - math/von-mises.md: The von Mises likelihood
+          - math/glms.md: Circular GLMs
+          - math/glmms.md: Circular GLMMs
+          - math/mixtures.md: Mixture extensions
+        Examples:
+          - examples.md: All worked examples and what each demonstrates
+        Optional:
+          - development.md: Tests, notebook execution, docs build, R environment maintenance
 hooks:
   - docs_hooks/notebook_css.py
   - docs_hooks/notebook_links.py

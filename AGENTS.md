@@ -2,6 +2,116 @@
 
 Rules for AI agents and contributors working in this repository.
 
+Start with the repository map below; it tells you which file to open for
+a given question so you do not have to read the tree. The rules after it
+are hard requirements.
+
+## What unwrap is
+
+`unwrap` is a small Python package plus a set of worked analyses for
+Bayesian circular regression (von Mises GLMs and GLMMs, and von Mises
+mixtures) of animal headings. The package does **not** wrap the modeling
+API: models are written in **Bambi** (formulas) or **PyMC** (explicit),
+and `unwrap` supplies circular links, circular priors, circular summaries,
+and inference helpers. The R twin uses **brms** on **CmdStan** with a
+custom family in `R/`. Most of the repository by volume is the example
+notebooks, their helper scripts, and publication figures.
+
+Human-facing docs: <https://jgraving.github.io/unwrap/> (built from
+`docs/`). Agent-facing docs index: <https://jgraving.github.io/unwrap/llms.txt>,
+full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
+
+## Repository map
+
+| Path | What it holds |
+| --- | --- |
+| `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations; `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
+| `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
+| `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
+| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and (with `circ_diag="circular"`) circular R-hat/ESS for angular parameters. |
+| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `crosscheck_vonmises_loglike` read `mu`/`kappa` from the PyMC graph (see "Known pitfalls"); `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
+| `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
+| `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
+| `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
+| `unwrap/preprocess.py` | Trajectory re-discretization used by the locust and bat studies. |
+| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks; Colab bootstrap. |
+| `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
+| `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`; never edit them by hand. |
+| `R/` | `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`), `unwrap_functions.R`, and a standalone `brms_example.R`. |
+| `docs/` | MkDocs Material site; navigation in `mkdocs.yml`. `docs/math/` is the mathematical guide. `docs/notebooks*/` are gitignored copies made by `sync_docs_notebooks.py`. Diagram SVGs under `docs/assets/` are drawn by `tools/draw_*.py`. |
+| `docs_hooks/` | MkDocs hooks for notebook pages, and `llmstxt_math.py`, which keeps LaTeX readable in `llms.txt` / `llms-full.txt`. |
+| `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing; read `tools/README.md` before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. |
+| `skills/unwrap-circular-analysis/` | Agent Skill for analysing a user's own circular data with unwrap (Python or R). |
+| `examples/` | Paper-figure notebooks (not on the docs site). |
+| `Matlab/` | MATLAB examples. |
+| `assets/` | Rendered publication figures and their provenance. |
+| `tests/` | pytest suite; `test_notebooks.py` runs notebooks end to end, local opt-in only. |
+
+## Commands
+
+```bash
+# Python environment and unit tests (fast; what CI runs)
+uv venv --python 3.12
+uv pip install -e ".[test]"
+uv run --no-project python -m pytest -q
+
+# One notebook end to end (slow, local only; never in CI)
+uv pip install -e ".[notebook]"
+UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression \
+    uv run --no-project python -m pytest tests/test_notebooks.py -v
+
+# Docs (strict build is what CI checks)
+uv venv .venv-docs --python 3.12
+uv pip install --python .venv-docs -r requirements-docs.txt
+uv run --no-project --python .venv-docs python sync_docs_notebooks.py
+uv run --no-project --python .venv-docs mkdocs build --strict
+
+# After any R notebook change
+python tools/ipynb_to_qmd.py
+```
+
+Python 3.12 or newer. Python dependencies are in `requirements.txt` with
+extras in `setup.py`; R versions are pinned in `renv.lock` (see
+`docs/development.md` and `docs/getting-started-r.md`).
+
+## Conventions
+
+- Angles are in **radians** in every model and helper. Mean-direction
+  predictions are wrapped to `[-pi, pi)` with `circular_modulo`;
+  concentration uses the `softplus` inverse link, so concentration
+  coefficients are on the pre-softplus scale.
+- Summarise angular parameters and draws on the circle (`circ_mean`,
+  `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
+  never with a linear mean or a linear R-hat on raw angles.
+- Notebooks are the source of truth, and their committed outputs are what
+  the site renders: the docs build never executes a notebook. A notebook
+  change is rerun end to end locally before merge, and the stored outputs
+  come from that run.
+- Edit notebooks with `tools/notebook_cells.py`; never rebuild a notebook
+  from displayed tool output, which may be truncated.
+- Python and R twins analyse the same data with the same model; change
+  both, or say in the PR why only one changed.
+- Keep PRs focused (docs, numerics, reorganisation, analysis updates
+  separately), and say how the change was checked.
+
+## Known pitfalls
+
+- **Bambi `predict(kind="response_params")` returns a wrong `kappa`** for
+  the `vonmises` family: it applies the mean link to every response
+  component (bambinos/bambi#1084). Use `unwrap.inference.graph_response_params`
+  or `pm.compute_deterministics` on the PyMC graph instead, as the study
+  notebooks do.
+- Bambi stores non-centered group effects without their `*_offset`
+  factors; `unwrap.inference.graph_free_rvs` rebuilds them before graph
+  evaluation.
+- ArviZ 1.x dropped `circ_var_names` from `az.summary`; use
+  `unwrap.circular.circular_summary`.
+- A concentration slope is not a constant change in `kappa`; compare
+  predicted `kappa` (or mean resultant length) at predictor values.
+- The study datasets are not in this repository. They come from
+  `jgraving/unwrap-data` through `unwrap.datasets` (Python) or
+  `ensure_data` and `UNWRAP_DATA_ROOT` (R).
+
 ## Model priors and sampling specifications
 
 Adjustments to a model's priors or to its sampling configuration (draws,
