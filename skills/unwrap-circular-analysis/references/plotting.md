@@ -1,74 +1,90 @@
 # Plotting results
 
-These conventions come from unwrap's study figures (the beetle figure in
-`notebooks/beetles_plots.py` is the reference) and the documentation
-figures. Follow them unless the user has a house style of their own.
+The house style comes from unwrap's study figures (the beetle figure,
+`notebooks/beetles_plots.py`, is the reference). Use it unless the user has
+their own. The aim is the figure a reader understands fastest; these are
+defaults, not rules to apply mechanically.
 
-## Principles
+## Choosing the axes
 
-1. **Angles go on the circle.** Use a polar plot for any quantity that is
-   a direction: raw headings, posterior mean directions, predictive
-   distributions, contrasts. Use a linear axis only for quantities that
-   are not angles (`kappa`, mean resultant length, ELPD, mixture weights).
-2. **Compass orientation by default.** Zero at the top, clockwise
-   (`set_theta_zero_location("N")`, `set_theta_direction(-1)`), unless the
-   study's own convention differs. Label the zero (cue, goal, north) and
-   say in the caption which convention is used.
-3. **Ring plots, not fisheye plots.** Draw a density over direction
-   outward from a base ring at radius 1, `r = 1 + scale * density`, never
-   from the centre. With a radial axis that starts at zero, equal
-   differences in density near the centre cover far less area than near
-   the rim, which distorts the shape. Observations sit on an outer rim
-   (radius about 2) as dots.
-4. **Intervals are 90% HDIs.** On the circle, draw them as **capped arcs**
-   just outside the curve; on a linear axis, as a point (posterior mean or
-   median) with capped error bars. Compute circular HDIs on the circle
-   (`unwrap.circular.circ_hdi(draws, prob=0.9)` or
-   `circ_hdi_centered(draws, prob=0.9)`; both default to 0.95, so pass the
-   probability). State the interval in the caption.
-5. **Priors and posteriors in parameter space.** Show the prior and
-   posterior of `(mu, kappa)` as distributions over the parameters: `mu`
-   as a ring plot, `kappa` on a linear axis, and the joint as a polar
-   scatter with `mu` as the angle and `kappa` as the radius (`kappa = 0`
-   on the inner ring). Do not multiply densities on the circle to "show"
-   Bayes' rule; a prior over parameters is not a density of headings. To
-   show what parameters imply for headings, draw a few dozen prior or
-   posterior draws as thin von Mises curves, or the posterior predictive.
-6. **Clean style.** Arial (see `AGENTS.md`; never a fallback font). Thin
-   0.6 pt axes, outward ticks, no grid, no top or right spines, no chart
-   frame on polar plots, white background, frameless legends. Lines about
-   1.5 to 2 pt for curves, fills at alpha 0.22.
-7. **One colour per role, kept across every figure:**
+Use a **polar plot** when the thing being shown is a distribution over
+direction: raw headings, the posterior of a mean direction, a predictive
+distribution of headings. That is where the circle carries meaning.
 
-   | Role | Colour |
-   | --- | --- |
-   | Reference condition, prior, population | grey `#9e9e9e` |
-   | Treatment or cue on, likelihood, new observations | amber `#f4a300` |
-   | Posteriors and fitted estimates | blue `#2f64ad` |
-   | Observed headings | dark grey `#3a3a3a` |
-   | Text | `#222222`; secondary text `#6b6b6b` |
-   | Rims and guide circles | `#c8c8c8` |
+Use **ordinary axes** for everything else, including:
 
-   For more than two conditions, keep grey for the reference and add
-   colour-blind-safe hues; do not reuse blue for anything but estimates.
-8. **Save vector and raster.** PDF or SVG for the manuscript (with
-   `pdf.fonttype = 42` so text stays text), plus a PNG for review. Record
-   the script and seed that made each figure.
+- effects of a continuous predictor: predictor on x, predicted mean
+  direction (degrees) or `kappa` on y, with a 90% band;
+- contrasts, `kappa`, mean resultant length, mixture weights and ELPD;
+- many conditions or animals compared side by side.
 
-## Which figure for which result
+When a direction goes on a linear axis, pick a y range that keeps the
+data away from the ±180° seam (for example −90° to 270° if the data sit
+near 180°), or break the line where it wraps. A line should never jump
+across the plot.
 
-| Result | Figure |
+## Polar plots
+
+- Zero at the top and clockwise (compass), unless the study uses another
+  convention. Label what zero is (north, the cue, the goal).
+- Draw densities outward from a ring at radius 1 (`r = 1 + scale *
+  density`), not from the centre. A radial axis that starts at zero
+  shrinks everything near the middle and distorts the shape.
+- Put observations as dots on an outer rim.
+- Show 90% HDIs as capped arcs just outside the curve.
+
+## Intervals
+
+Use 90% HDIs throughout and say so in the caption. Compute them for
+angles on the circle: `unwrap.circular.circ_hdi(draws, prob=0.9)` or
+`circ_hdi_centered(draws, prob=0.9)` (both default to 0.95). On ordinary
+axes, show a point with capped error bars, or a shaded band along a
+predictor.
+
+## Priors and posteriors
+
+Show priors and posteriors over the parameters themselves: `mu` as a
+ring plot or a histogram in degrees, `kappa` on an ordinary axis, and the
+joint as a scatter of draws. Do not multiply densities on the circle to
+illustrate Bayes' rule, because a prior over `mu` is not a distribution of
+headings. To show what the parameters imply for headings, draw a few
+dozen draws as thin von Mises curves, or the posterior predictive.
+
+## Style
+
+- Arial only (see `AGENTS.md`), white background.
+- 0.6 pt axes, outward ticks, no grid, no top or right spines, frameless
+  legends; curves about 1.5 to 2 pt, fills at alpha 0.22.
+- Colours by role, the same in every figure:
+
+  | Role | Colour |
+  | --- | --- |
+  | Reference condition, prior, population | grey `#9e9e9e` |
+  | Treatment or cue on, likelihood, new observations | amber `#f4a300` |
+  | Posteriors and fitted estimates | blue `#2f64ad` |
+  | Observed headings | dark grey `#3a3a3a` |
+  | Text; secondary text | `#222222`; `#6b6b6b` |
+  | Rims and guide lines | `#c8c8c8` |
+
+  With more than two conditions, keep grey for the reference and add
+  colour-blind-safe hues.
+- Save PDF or SVG (with `pdf.fonttype = 42`) plus a PNG, and keep the
+  script and seed that made each figure.
+
+## Common figures
+
+| Result | Suggested figure |
 | --- | --- |
-| Raw data | Rim dots per condition, one panel per animal for repeated measures (small multiples), with a marker for each animal's circular mean. |
-| Population mean direction per condition | Ring plot of the posterior of `mu` per condition (grey vs amber), each with a capped 90% HDI arc; animal means as rim dots. |
-| Directional consistency | `kappa` or mean resultant length per condition on a linear axis, point and 90% HDI. Report within-animal and between-animal consistency as separate panels. |
-| Treatment contrast in direction | Wrapped difference per draw, as a ring plot centred on zero or a linear axis in degrees from −180° to 180°, with the 90% HDI and a reference line at zero. |
-| Continuous predictor | Polar "spiral": mean direction as the angle, predictor as the radius, with the 90% band; beside it `kappa(x)` or MRL(x) on a linear axis. |
-| GLMM individual effects | One ring per animal, or arrows from each animal's raw circular mean to its pooled estimate (shrinkage). |
-| Posterior predictive check | Observed circular mean and mean resultant length per condition (and per animal) against the distribution over replicated datasets. Use a ring histogram for the circular mean and a linear histogram for MRL. |
-| Mixtures | Each component as its own ring curve, weighted, plus their sum; weights and component `kappa` on linear axes. |
-| Model comparison | ELPD differences with standard errors on a linear axis, the best model at zero; flag Pareto-k > 0.7. |
-| Prior predictive check | Distribution of within-experiment mean resultant length across simulated experiments (linear histogram). |
+| Raw data | Headings as rim dots, one small panel per animal when there are repeated measures. |
+| Mean direction per condition | Ring plot of each condition's posterior with its HDI arc; animal means as rim dots. |
+| Consistency (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes; within- and between-animal consistency in separate panels. |
+| Difference in direction | Wrapped difference per draw on an ordinary axis in degrees, with the HDI and a line at zero. |
+| Continuous predictor | Predictor on x, mean direction on y with a 90% band and the data as points; `kappa` or MRL against the predictor in a second panel. |
+| Individual effects (GLMM) | Each animal's estimate with its HDI on ordinary axes, or raw versus pooled means to show shrinkage. |
+| Posterior predictive check | Observed circular mean and MRL against their distribution over replicated datasets, per condition and per animal. |
+| Mixtures | The components and their weighted sum as ring curves; weights and component `kappa` on ordinary axes. |
+| Model comparison | ELPD differences with standard errors, best model at zero; flag Pareto-k > 0.7. |
+| Prior predictive check | Histogram of within-experiment MRL across simulated experiments. |
 
 ## Python template
 
@@ -77,6 +93,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.font_manager import FontProperties
+from unwrap.circular import linear_hdi
 
 GREY, AMBER, BLUE, DATA = "#9e9e9e", "#f4a300", "#2f64ad", "#3a3a3a"
 INK, MUTED, RULE = "#222222", "#6b6b6b", "#c8c8c8"
@@ -120,14 +137,33 @@ def hdi_arc(ax, lo, hi, r, color, cap=0.06):
 def rim_points(ax, angles, color=DATA):
     ax.scatter(angles, np.full(len(angles), RIM), s=28, color=color,
                edgecolor="white", linewidths=0.6, zorder=6, clip_on=False)
+
+def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, centre=None):
+    """Mean direction against a continuous predictor on ordinary axes.
+
+    mu_draws: (draws, len(x)) radians. The y axis runs centre +- 180 degrees,
+    with centre defaulting to the circular mean of all draws, so the band
+    does not cross the seam unless the effect spans a full turn.
+    """
+    c = np.angle(np.exp(1j * mu_draws).mean()) if centre is None else centre
+    d = np.rad2deg(np.angle(np.exp(1j * (mu_draws - c))) + c)  # unwrapped about c
+    lo, hi = np.array([linear_hdi(col, 0.9) for col in d.T]).T  # 90% HDI
+    ax.fill_between(x, lo, hi, color=BLUE, alpha=0.22, lw=0)
+    ax.plot(x, np.median(d, axis=0), color=BLUE, lw=1.8)
+    if x_obs is not None:
+        y = np.rad2deg(np.angle(np.exp(1j * (y_obs - c))) + c)
+        ax.scatter(x_obs, y, s=10, color=DATA, alpha=0.6, lw=0)
+    ax.set_ylim(np.rad2deg(c) - 180, np.rad2deg(c) + 180)
+    ax.set_ylabel("Mean direction (°)")
 ```
 
 Densities of posterior draws on the circle: `unwrap.circular.von_mises_kde(draws, theta, kappa_bw)`.
 
 ## R template (ggplot2)
 
-Shift densities onto the base ring yourself and keep the radial axis from
-zero, so the same ring geometry holds in `coord_polar`:
+For ordinary axes use `theme_unwrap()` with `geom_ribbon` and `geom_line`,
+centring wrapped directions as in the Python helper. For a ring plot, add
+1 to the density yourself and keep the radial axis starting at zero:
 
 ```r
 library(ggplot2)
