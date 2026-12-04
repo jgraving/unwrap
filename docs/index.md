@@ -14,7 +14,7 @@ consistent? Do individuals respond differently?
 [Choose a circular model and worked example](choose-a-model.md), or follow the visual lessons in order.
 
 1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md).
-2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and explore [how the paper chooses priors](priors.md).
+2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
 3. [See what GLMs and GLMMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
 
 For an agent-assisted analysis, start with the

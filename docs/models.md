@@ -48,7 +48,7 @@ The [link guide](links.md) gives the functions and numerical conventions.
 
 A basic GLM puts predictors on the mean while keeping other distribution
 parameters constant. Allowing predictors to influence concentration as well
-is **distributional regression**. We use *circular GLM* for this broader
+is **distributional regression**. These docs use *circular GLM* for this broader
 framework, in which mean direction and concentration can each have predictors.
 
 ## Express the model with Bambi or PyMC

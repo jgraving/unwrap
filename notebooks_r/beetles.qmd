@@ -126,14 +126,14 @@ c(R = as.character(getRversion()),
 ## Compare the lighting conditions
 
 Gray marks the natural-light control (floodlight off), and gold marks
-the floodlight treatment. Bearings increase clockwise from north in our
-plan view; the original paper's upward sky photographs have east on the
-left instead. Foster et al. describe the lamp as south-southwest. We use
-its nominal compass bearing, 202.5°, as an approximate reference in both
-conditions, replacing the earlier southwest (225°) setting. The paper's
-210° statistic is the beetles' mean heading, not a measured lamp azimuth.
-The shared `notebooks/beetles_study.json` records this choice for the
-Python notebook, R twin, and publication figure.
+the floodlight treatment. Bearings increase clockwise from north, as seen
+from above. (Foster et al.'s sky photographs look upward, so east appears
+on the left in their figures.) Foster et al. place the lamp to the
+south-southwest, so its nominal compass bearing, 202.5°, serves as an
+approximate reference in both conditions. The 210° they report is the
+beetles' mean heading, not a measured lamp azimuth.
+`notebooks/beetles_study.json` stores this reference for the Python
+notebook, the R twin, and the publication figure.
 
 
 ```{r}
