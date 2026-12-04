@@ -44,6 +44,11 @@ import locust_density_posthoc as posthoc
 #: or from the repository root).
 FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "locust"
 
+#: Interval level for the supplementary PPC figures (alignment curves vs
+#: bootstrap, cell-level and individual-level PPCs). The paper reports every
+#: interval at 90%.
+PPC_INTERVAL_PROB = 0.90
+
 FONT_SZ = 8
 AX_LW = 1.0
 TICK_W = 1.0
@@ -1109,11 +1114,11 @@ def plot_selection_and_coefficients(res_df, idata, *, save=True,
 # Two-column small multiples. Left: alignment vs Order, one row per density.
 # Right: alignment vs Density, one row per order. Model prediction curves +
 # HDI band overlaid with the empirical bootstrap means/HDIs at the observed
-# cells. 95% HDI, grid of 80.
+# cells. 90% HDI, grid of 80.
 # ---------------------------------------------------------------------------
 def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
                                  save_path="figures/locust/order_density_alignment_ppc_bootstrap.pdf"):
-    """Final-fit alignment curves (95 % HDI, grid of 80) with the
+    """Final-fit alignment curves (90 % HDI, grid of 80) with the
     hierarchical data-bootstrap means/HDIs at the observed cells (open
     markers, sized by the number of animals)."""
     FONT_SIZE = 7
@@ -1132,7 +1137,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
         "pdf.fonttype": 42, "ps.fonttype": 42,
     })
 
-    stats = posthoc.alignment_stats(idata, df, hdi_prob=0.95,
+    stats = posthoc.alignment_stats(idata, df, hdi_prob=PPC_INTERVAL_PROB,
                                     centered=True, grid_size=80)
     order_grid = stats["order_grid"]
     density_grid = stats["density_grid"]
@@ -1141,7 +1146,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
     pred_i = stats["pred_i"]
     pred_ii = stats["pred_ii"]
 
-    emp = posthoc.data_cell_bootstrap(df, B=1000, ci=0.95, seed=123)
+    emp = posthoc.data_cell_bootstrap(df, B=1000, ci=PPC_INTERVAL_PROB, seed=123)
 
     def emp_for_density(d):
         sub = emp.loc[np.isclose(emp["density"], float(d))].sort_values("order")
@@ -1267,8 +1272,8 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
     each observed order–density cell."""
     _rc_params_46_49()
 
-    emp = posthoc.data_cell_bootstrap(df, B=1000, ci=0.95, seed=123)
-    mod = posthoc.model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025,
+    emp = posthoc.data_cell_bootstrap(df, B=1000, ci=PPC_INTERVAL_PROB, seed=123)
+    mod = posthoc.model_cell_ppc(df, idata, B=600, ci=PPC_INTERVAL_PROB, seed=2025,
                                  bootstrap_steps=True)
 
     dens_levels = np.sort(df["density"].unique())[::-1]
@@ -1417,7 +1422,7 @@ def plot_individual_ppc(idata, df, *, save=True,
     _rc_params_46_49()
 
     ppc_df = posthoc.individual_ppc(df, idata, b_boot=800, s_ppc=400,
-                                    boot_seed=123, ppc_seed=2025, hdp=0.95)
+                                    boot_seed=123, ppc_seed=2025, hdp=PPC_INTERVAL_PROB)
 
     dens_levels = np.sort(ppc_df["density"].unique())
     order_levels = np.sort(ppc_df["order"].unique())

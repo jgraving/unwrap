@@ -44,6 +44,9 @@ from unwrap.circular import (
 
 # Interval level for the main-figure summaries in summary_stats (panels d and f).
 SUMMARY_HDI_PROB = 0.90
+# Interval level for the supplementary PPC figure (ppc_bootstrap_stats). The
+# paper reports every interval at 90%.
+PPC_HDI_PROB = 0.90
 
 def _circ_hdi(samples, prob=0.95):
     """Smallest arc on [0, 2pi) containing `prob` mass."""
@@ -271,10 +274,10 @@ def summary_stats(idata, df_blocks):
     From the per-draw per-track directions and concentrations
     (:func:`posterior_directions`), computes the group-level mean-direction
     draws and their KDE radii, the group alignment (resultant length of the
-    per-track mean directions) with 95% HDIs, the individual mean-direction
+    per-track mean directions) with 90% HDIs, the individual mean-direction
     KDE radii and empirical per-track means, and the individual
     concentration (kappa -> mean resultant length via A(kappa)) means and
-    95% HDIs. Everything the two-by-two figure draws comes from this dict.
+    90% HDIs. Everything the two-by-two figure draws comes from this dict.
     """
     post = posterior_directions(idata, df_blocks)
     mu = post["mu"]
@@ -418,7 +421,7 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
     ``*_offset`` free RVs that bambi drops from the stored posterior),
     cross-checked against the per-observation log-likelihood, then
     aggregated by Track x Condition and compared against the bootstraps.
-    All 95% HDI summaries and the per-track tables returned come from this
+    All 90% HDI summaries and the per-track tables returned come from this
     dict.
     """
     # ----------------------------
@@ -540,29 +543,29 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
     R_group_post_draw = _resultant_length(mu_post_draw, axis=1)
 
     # ----------------------------
-    # Summaries: 95% HDIs
+    # Summaries: 90% HDIs
     # ----------------------------
     # Group mean direction: bootstrap vs posterior fixed effects
-    muG_pre_m_b,  muG_pre_lo_b,  muG_pre_hi_b  = _circ_hdi_centered(bootG["mu_pre"][~np.isnan(bootG["mu_pre"])],   prob=0.95)
-    muG_post_m_b, muG_post_lo_b, muG_post_hi_b = _circ_hdi_centered(bootG["mu_post"][~np.isnan(bootG["mu_post"])], prob=0.95)
-    muG_pre_m_p,  muG_pre_lo_p,  muG_pre_hi_p  = _circ_hdi_centered(mu_pop_pre_draw,  prob=0.95)
-    muG_post_m_p, muG_post_lo_p, muG_post_hi_p = _circ_hdi_centered(mu_pop_post_draw, prob=0.95)
+    muG_pre_m_b,  muG_pre_lo_b,  muG_pre_hi_b  = _circ_hdi_centered(bootG["mu_pre"][~np.isnan(bootG["mu_pre"])],   prob=PPC_HDI_PROB)
+    muG_post_m_b, muG_post_lo_b, muG_post_hi_b = _circ_hdi_centered(bootG["mu_post"][~np.isnan(bootG["mu_post"])], prob=PPC_HDI_PROB)
+    muG_pre_m_p,  muG_pre_lo_p,  muG_pre_hi_p  = _circ_hdi_centered(mu_pop_pre_draw,  prob=PPC_HDI_PROB)
+    muG_post_m_p, muG_post_lo_p, muG_post_hi_p = _circ_hdi_centered(mu_pop_post_draw, prob=PPC_HDI_PROB)
 
     # Group alignment: bootstrap Pre/Post and posterior Pre/Post
     R_pre_b = bootG["R_pre"][~np.isnan(bootG["R_pre"])]
     R_post_b = bootG["R_post"][~np.isnan(bootG["R_post"])]
 
     R_pre_m_b = float(np.nanmean(R_pre_b)) if R_pre_b.size else np.nan
-    R_pre_lo_b, R_pre_hi_b = _linear_hdi(R_pre_b, prob=0.95) if R_pre_b.size else (np.nan, np.nan)
+    R_pre_lo_b, R_pre_hi_b = _linear_hdi(R_pre_b, prob=PPC_HDI_PROB) if R_pre_b.size else (np.nan, np.nan)
 
     R_post_m_b = float(np.nanmean(R_post_b)) if R_post_b.size else np.nan
-    R_post_lo_b, R_post_hi_b = _linear_hdi(R_post_b, prob=0.95) if R_post_b.size else (np.nan, np.nan)
+    R_post_lo_b, R_post_hi_b = _linear_hdi(R_post_b, prob=PPC_HDI_PROB) if R_post_b.size else (np.nan, np.nan)
 
     R_pre_m_p = float(np.mean(R_group_pre_draw))
-    R_pre_lo_p, R_pre_hi_p = _linear_hdi(R_group_pre_draw, prob=0.95)
+    R_pre_lo_p, R_pre_hi_p = _linear_hdi(R_group_pre_draw, prob=PPC_HDI_PROB)
 
     R_post_m_p = float(np.mean(R_group_post_draw))
-    R_post_lo_p, R_post_hi_p = _linear_hdi(R_group_post_draw, prob=0.95)
+    R_post_lo_p, R_post_hi_p = _linear_hdi(R_group_post_draw, prob=PPC_HDI_PROB)
 
     # Individual-level tables (mu and R)
     track_mu_rows = []
@@ -571,32 +574,32 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
         # bootstrap mu
         mu_b = boot_mu_pre[t]
         if mu_b.size:
-            m, lo, hi = _circ_hdi_centered(mu_b, prob=0.95)
+            m, lo, hi = _circ_hdi_centered(mu_b, prob=PPC_HDI_PROB)
             track_mu_rows.append(("Pre", t, m, lo, hi, "bootstrap"))
         mu_b = boot_mu_post[t]
         if mu_b.size:
-            m, lo, hi = _circ_hdi_centered(mu_b, prob=0.95)
+            m, lo, hi = _circ_hdi_centered(mu_b, prob=PPC_HDI_PROB)
             track_mu_rows.append(("Post", t, m, lo, hi, "bootstrap"))
 
         # posterior mu
-        m, lo, hi = _circ_hdi_centered(mu_pre_draw[:, j], prob=0.95)
+        m, lo, hi = _circ_hdi_centered(mu_pre_draw[:, j], prob=PPC_HDI_PROB)
         track_mu_rows.append(("Pre", t, m, lo, hi, "posterior"))
-        m, lo, hi = _circ_hdi_centered(mu_post_draw[:, j], prob=0.95)
+        m, lo, hi = _circ_hdi_centered(mu_post_draw[:, j], prob=PPC_HDI_PROB)
         track_mu_rows.append(("Post", t, m, lo, hi, "posterior"))
 
         # bootstrap R
         Rb = boot_R_pre[t]
         if Rb.size:
-            track_R_rows.append(("Pre", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=0.95), "bootstrap"))
+            track_R_rows.append(("Pre", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=PPC_HDI_PROB), "bootstrap"))
         Rb = boot_R_post[t]
         if Rb.size:
-            track_R_rows.append(("Post", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=0.95), "bootstrap"))
+            track_R_rows.append(("Post", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=PPC_HDI_PROB), "bootstrap"))
 
         # posterior R
         Rp = R_pre_draw[:, j]
-        track_R_rows.append(("Pre", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=0.95), "posterior"))
+        track_R_rows.append(("Pre", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=PPC_HDI_PROB), "posterior"))
         Rp = R_post_draw[:, j]
-        track_R_rows.append(("Post", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=0.95), "posterior"))
+        track_R_rows.append(("Post", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=PPC_HDI_PROB), "posterior"))
 
     mu_tbl = pd.DataFrame(track_mu_rows, columns=["Condition", "Track", "mean", "low", "high", "Source"])
     R_tbl  = pd.DataFrame(track_R_rows,  columns=["Condition", "Track", "mean", "low", "high", "Source"])

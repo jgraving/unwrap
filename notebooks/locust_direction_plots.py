@@ -395,7 +395,7 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
     errorbar_plot = ax1.errorbar(
         hist_bin_centers, hist_median, yerr=hist_errors, fmt="o", ecolor="black",
         markeredgecolor="black", markerfacecolor="black", linewidth=1, capsize=2,
-        markersize=2, label="Bootstrap Density\n(Median ± 95% C.I.)")
+        markersize=2, label="Bootstrap Density\n(Median ± 90% C.I.)")
 
     ax2.set_xlabel("Direction (radians)")
     ax2.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
@@ -485,7 +485,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
 # ---------------------------------------------------------------------------
 # 52-panel individual-level PPC polar grid.
 #
-# Draws, per individual, the model posterior 95% density band + mean (red),
+# Draws, per individual, the model posterior 90% density band + mean (red),
 # the bootstrap Von-Mises KDE band + median (gray), observed directions as
 # outward ticks, "residual" inward ticks (inverse mean predictive density)
 # and the two mixture-component mean vectors as red arrows, on a polar
@@ -544,7 +544,7 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
                             alpha=0.25, linewidth=0, zorder=1)
             ax.plot(angles, edge_radius + kde_med[idx], color=kde_line_color,
                     linestyle="--", linewidth=1.2,
-                    label="Kernel (bootstrap 95%)" if idx == 0 else None, zorder=2)
+                    label="Kernel (bootstrap 90%)" if idx == 0 else None, zorder=2)
 
         bottom = pdf_lower[idx]
         top = pdf_upper[idx]
@@ -552,7 +552,7 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
         ax.fill_between(angles, edge_radius + bottom, edge_radius + top,
                         color=model_band_color, alpha=0.35, linewidth=0, zorder=3)
         ax.plot(angles, edge_radius + mean_pdf, color=model_line_color,
-                linewidth=1.6, label="Model (posterior 95%)" if idx == 0 else None,
+                linewidth=1.6, label="Model (posterior 90%)" if idx == 0 else None,
                 zorder=4)
 
         line_length = 0.10
@@ -648,7 +648,7 @@ def plot_hypothesis_density(trace_bimodal, *, save=True,
 def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
                                   save_path="figures/locust/locust_directional_hypothesis_polar.pdf"):
     """Polar view of the same test as ``plot_hypothesis_density``: the
-    bimodal model's posterior predictive direction density (median + 95%
+    bimodal model's posterior predictive direction density (median + 90%
     band, the same estimate as ``plot_directional_validation_polar``) with
     the two hypothesized directions marked where they score on that scale -
     optic flow (forward) as a blue circle at 0 degrees, vectorial encoding
@@ -1001,7 +1001,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
     """Cartesian 2x2 population check. Rows: the estimate (top: 16-bin
     bootstrap histogram, bottom: von Mises KDE); columns: the model.
     Each cell shows the model's replicated predictive density (median +
-    5/95 band across the shared draws) in the model colour. The
+    90% HDI band across the shared draws) in the model colour. The
     black observed-bootstrap overlay is split by row, as in the R twin:
     the histogram row carries the histogram error bars and the KDE row
     carries the dashed KDE line with a light band."""
@@ -1068,7 +1068,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
                                  save_path="figures/locust/population_predictive_models_polar_pair.pdf"):
     """Population predictive check as a pair of polar plots, one per model:
     each polar carries one model's replicated population heading density
-    (median + 5/95 band across the shared replicates, in the model
+    (median + 90% HDI band across the shared replicates, in the model
     colour) against the observed bootstrap von Mises KDE, on the radius
     convention of ``plot_directional_validation_polar`` - density zero sits
     on the reference circle at ``r = 0.5``.
@@ -1128,7 +1128,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 
     fig.text(0.5, 0.01,
              "Black: observed bootstrap (solid). Colour: one model's "
-             "replicates, median + 5/95 band.", ha="center", fontsize=6)
+             "replicates, median + 90% HDI band.", ha="center", fontsize=6)
     plt.tight_layout(rect=(0, 0.03, 1, 1))
     _save(fig, save, save_path)
 
@@ -1137,7 +1137,7 @@ def plot_predictive_both_models_individual(trace_bimodal, trace_unimodal, df,
                                            *, save=True,
                                            save_path="figures/locust/individual_predictive_both_models.pdf"):
     """52-disk polar grid, one disk per animal: both models' replicated
-    densities (median + 5/95 band) on the shared radius convention -
+    densities (median + 90% HDI band) on the shared radius convention -
     density zero sits on the ring at r = 1 and the shared peak (largest
     model median over all animals and both models) on the ring at
     r = 2, so the two models' peaks are directly comparable; the

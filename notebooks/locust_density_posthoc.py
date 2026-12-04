@@ -20,12 +20,12 @@ so the notebook cells stay one call):
 - :func:`alignment_stats`: posterior predictive directional alignment
   ``A(kappa) * cos(mu)`` on the order/density grids (screening figure:
   uncentered predictors, 68 % HDI, grid of 50; final figure:
-  training-mean-centered, 90 % HDI; the PPC-bootstrap figure: 95 % HDI,
+  training-mean-centered, 90 % HDI; the PPC-bootstrap figure: 90 % HDI,
   grid of 80);
 - :func:`elpd0_stats`: the posterior predictive density at the march
   direction 0 deg, summarised in log space;
 - :func:`polar_pdf_stats`: per-cell posterior predictive von Mises PDFs
-  (median + 90 % HDI band + circular 90 % interval of mu) for the polar
+  (median + 90 % HDI band + circular 90 % HDI of mu) for the polar
   small-multiples;
 - :func:`coefficient_stats`: the fixed-effect posteriors with 95 % HDIs
   (circular for the mu intercept, linear for the rest);
@@ -519,7 +519,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
                     theta=None):
     """Per order-density cell: the posterior predictive von Mises PDF on a
     900-point circle (median + HDI band), the circular mean of the mu
-    draws and its 90 % interval drawn as an arc on the inner ring.
+    draws and its 90 % HDI drawn as an arc on the inner ring.
     Posterior draws are subsampled (seeded) to ``max_draws`` cells
     sequentially, exactly as the original cell did."""
     dens_levels, order_levels = _levels(df)
@@ -552,7 +552,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
             hdi = az.hdi(pdfs.T, prob=hdi_prob, skipna=True)
             lo, hi = hdi[:, 0], hdi[:, 1]
 
-            mu0, mu_lo, mu_hi = _mu_interval_central(mu, prob=hdi_prob)
+            mu0, mu_lo, mu_hi = _mu_interval_hdi(mu, prob=hdi_prob)
             summ[(float(o), float(d))] = dict(
                 med=med, lo=lo, hi=hi, mu0=mu0, mu_lo=mu_lo, mu_hi=mu_hi
             )
@@ -575,14 +575,13 @@ def _subsample_draws(mu, kappa, max_draws, rng):
     return mu[idx], kappa[idx]
 
 
-def _mu_interval_central(mu_draws, prob=0.9):
-    """Practical circular interval: unwrap around the circular mean, then
-    take the central interval in the unwrapped coordinates."""
+def _mu_interval_hdi(mu_draws, prob=0.9):
+    """Circular HDI of mu: unwrap around the circular mean, then take the
+    shortest interval holding ``prob`` of the draws in the unwrapped
+    coordinates."""
     mu0 = np.angle(np.mean(np.exp(1j * mu_draws)))
     d = np.angle(np.exp(1j * (mu_draws - mu0)))  # deltas in (-pi, pi]
-    a = (1 - prob) / 2 * 100
-    b = (1 + prob) / 2 * 100
-    lo_d, hi_d = np.percentile(d, [a, b])
+    lo_d, hi_d = (float(v) for v in np.asarray(az.hdi(d, prob=prob)).ravel()[:2])
     lo = circular_modulo(mu0 + lo_d)
     hi = circular_modulo(mu0 + hi_d)
     return mu0, lo, hi
