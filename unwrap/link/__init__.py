@@ -12,8 +12,10 @@ forward/inverse functions with a symbolic ``linkinv_backend`` for fitting.
 
 Names and aliases
 -----------------
-* ``softplus``: aliases ``logexpm1``, ``log1pexp``.
-* ``reciprocal_softplus``: alias ``inv_softplus`` (not inverse_softplus).
+* ``softplus``: aliases ``logexpm1``, ``log1pexp``. Its forward ``link`` is
+  ``inverse_softplus`` (function alias ``inv_softplus``), the mathematical
+  inverse, for putting a positive value such as a prior ``kappa`` on the
+  predictor scale.
 * ``modulo``: alias ``mod``; range [0, 2*pi).
 * ``circular_modulo``: aliases ``circ_mod``, ``shifted_modulo``, ``shift_mod``,
   ``rotated_modulo``, ``rot_mod``; range [-pi, pi).
@@ -42,8 +44,7 @@ Pass Bambi link objects to its existing von Mises family::
 from .numpy import (
     inverse_softplus,
     softplus,
-    reciprocal_softplus,
-    inverse_reciprocal_softplus,
+    inv_softplus,
     modulo,
     shifted_modulo,
     rotated_modulo,
@@ -61,8 +62,7 @@ __all__ = [
     # Default NumPy link functions
     "inverse_softplus",
     "softplus",
-    "reciprocal_softplus",
-    "inverse_reciprocal_softplus",
+    "inv_softplus",
     "modulo",
     "shifted_modulo",
     "rotated_modulo",

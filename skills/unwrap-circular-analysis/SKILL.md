@@ -107,8 +107,9 @@ structure, and which example it follows, in a sentence each.
   use a Normal, scaled to the predictor's range, and count how many
   turns it allows across the observed range.
 - Concentration coefficients are on the pre-softplus scale. Centre the
-  intercept with `inverse_softplus(k)` for a plausible baseline `kappa`
-  `k`.
+  intercept with `inverse_softplus(k)` (alias `inv_softplus`, the
+  mathematical inverse `log(exp(k) - 1)`) for a plausible baseline
+  `kappa` `k`. There is no reciprocal-softplus link.
 - Between-animal concentration of mean directions (`kappa_mu`): large
   values pool animals together. LogNormal hyperpriors are typical.
   Gaussian group effects on `kappa` take half-Normal scales, and in

@@ -215,7 +215,7 @@ Several take angles in **degrees**.
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
 | `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
-| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its inverse. `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
+| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its mathematical inverse `log(exp(x) - 1)` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`). `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
 
 [`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
 writes the simulated datasets of the `.Rmd` to the CSV files the

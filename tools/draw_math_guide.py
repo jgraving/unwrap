@@ -19,7 +19,7 @@ from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
 from unwrap.bessel import bessel_ratio
-from unwrap.link.numpy import circular_modulo, modulo, rectifier, reciprocal_softplus, softplus
+from unwrap.link.numpy import circular_modulo, modulo, rectifier, softplus
 from unwrap.plots import plot_wrapped_band
 
 import matplotlib.pyplot as plt
@@ -88,7 +88,6 @@ def link_positive():
 
     ax = fig.add_subplot(gs[0])
     ax.plot(eta, rectifier(eta), color=GREY, lw=1.4, ls=(0, (4, 2)), label="rectifier")
-    ax.plot(eta, reciprocal_softplus(eta), color=AMBER, lw=1.6, label="reciprocal_softplus")
     ax.plot(eta, softplus(eta), color=BLUE, lw=1.9, label="softplus", zorder=4)
     for a in (0.0, 3.0):  # equal steps in eta, unequal steps in kappa
         k0, k1 = softplus(a), softplus(a + 1)
@@ -115,11 +114,11 @@ def link_positive():
     ax.set_xticks([-4, -2, 0, 2, 4, 6, 8], ["−4", "−2", "0", "2", "4", "6", "8"])
     ax.set_title("Softplus, then concentration to R", loc="left", size=10)
     save(fig, "link-positive", "Positive inverse links for the concentration",
-         "Left: softplus, the reciprocal softplus and the rectifier plotted against the "
+         "Left: softplus and the rectifier plotted against the "
          "linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for "
          "negative predictors and close to the identity for large ones; one unit from 0 to "
-         "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. The "
-         "reciprocal softplus falls as the predictor rises. Right: the population mean "
+         "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: "
+         "the population mean "
          "resultant length implied by the softplus concentration rises along an S-shaped "
          "curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.")
 
