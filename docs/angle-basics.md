@@ -39,7 +39,7 @@ The angle is recovered with $\operatorname{atan2}(y,x)$. Unlike
 $\arctan(y/x)$, it uses the signs of both components, so it distinguishes
 vectors in opposite quadrants.
 
-## Where do the headings point, and how tightly do they cluster?
+## Mean direction and mean resultant length
 
 Average the unit vectors component by component:
 
@@ -53,7 +53,7 @@ separate pieces of information.
 
 - Its direction, $\operatorname{atan2}(S,C)$, is the **circular mean**.
   For the two beetles the sine components (+0.17 and −0.17) cancel, the
-  cosine components are both 0.985, and the mean points straight at the
+  cosine components are both 0.985, and the mean direction is 0°, toward the
   light. The result does not depend on where the circle is cut.
 - Its length, $\bar R=\sqrt{C^2+S^2}$, is the **mean resultant length**
   (MRL). It measures how concentrated the headings are, from 1 when every
@@ -69,7 +69,7 @@ undefined.
 ### A low MRL does not tell you which pattern you have
 
 An MRL near zero only says that the vectors cancel. Headings spread all
-around the circle give a low MRL, and so do two tight clusters pointing in
+around the circle give a low MRL, and so do two tight clusters in
 opposite directions. These call for very different biological
 interpretations.
 

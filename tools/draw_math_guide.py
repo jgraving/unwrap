@@ -186,11 +186,11 @@ def animal_means(kappa_mu, n=6, centre=0.0):
 
 def glmm_alignment():
     rng = np.random.default_rng(4)
-    cases = [("Steady animals, low alignment", 8.0, 0.5),
-             ("Variable animals, high alignment", 2.0, 15.0)]
+    cases = [("Consistent within animals,\nvariable between them", 8.0, 0.5),
+             ("Variable within animals,\nconsistent between them", 2.0, 15.0)]
     scale, rim = 0.75, 2.1
-    fig = plt.figure(figsize=(7.2, 3.9))
-    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.25)
+    fig = plt.figure(figsize=(7.2, 4.2))
+    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.8, bottom=0.19, wspace=0.25)
     for i, (title, k_in, k_mu) in enumerate(cases):
         ax = ring_axes(fig, gs[i], rim=rim, labels=SIGNED)
         for m in animal_means(k_mu):
@@ -210,7 +210,7 @@ def glmm_alignment():
     ], y=0.0)
     save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration 8), but the animals point in very different directions "
+         "narrow (concentration 8), but the animals move in very different directions "
          "because their mean directions, marked by short grey ticks inside the ring, are "
          "spread widely (alignment 0.5). Right: each animal's headings are broad "
          "(concentration 2), but all six animals share almost the same mean direction "

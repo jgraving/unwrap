@@ -62,7 +62,7 @@ In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
 animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
-heading reliably even if the animals point in different directions.
+heading reliably even if the animals move in different directions.
 
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 

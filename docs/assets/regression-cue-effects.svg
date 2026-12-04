@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="561.6pt" height="248.4pt" viewBox="0 0 561.6 248.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.</desc>
+ <desc id="desc">Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.</desc>
  <title id="title">Three ways a cue can change a heading distribution</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -13178,102 +13178,72 @@ z
     </g>
    </g>
    <g id="text_12">
-    <!-- Tighten -->
-    <g style="fill: #222222" transform="translate(261.044688 17.5852) scale(0.11 -0.11)">
+    <!-- Concentrate -->
+    <g style="fill: #222222" transform="translate(248.712656 17.5852) scale(0.11 -0.11)">
      <defs>
-      <path id="Arial-BoldMT-4c" d="M 459 3769
-L 459 4581
-L 1338 4581
-L 1338 3769
-L 459 3769
-z
-M 459 0
-L 459 3319
-L 1338 3319
-L 1338 0
-L 459 0
-z
-" transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-4a" d="M 378 -219
-L 1381 -341
-Q 1406 -516 1497 -581
-Q 1622 -675 1891 -675
-Q 2234 -675 2406 -572
-Q 2522 -503 2581 -350
-Q 2622 -241 2622 53
-L 2622 538
-Q 2228 0 1628 0
-Q 959 0 569 566
-Q 263 1013 263 1678
-Q 263 2513 664 2953
-Q 1066 3394 1663 3394
-Q 2278 3394 2678 2853
-L 2678 3319
-L 3500 3319
-L 3500 341
-Q 3500 -247 3403 -537
-Q 3306 -828 3131 -993
-Q 2956 -1159 2664 -1253
-Q 2372 -1347 1925 -1347
-Q 1081 -1347 728 -1058
-Q 375 -769 375 -325
-Q 375 -281 378 -219
-z
-M 1163 1728
-Q 1163 1200 1367 954
-Q 1572 709 1872 709
-Q 2194 709 2416 961
-Q 2638 1213 2638 1706
-Q 2638 2222 2425 2472
-Q 2213 2722 1888 2722
-Q 1572 2722 1367 2476
-Q 1163 2231 1163 1728
+      <path id="Arial-BoldMT-26" d="M 3397 1684
+L 4294 1400
+Q 4088 650 3608 286
+Q 3128 -78 2391 -78
+Q 1478 -78 890 545
+Q 303 1169 303 2250
+Q 303 3394 893 4026
+Q 1484 4659 2447 4659
+Q 3288 4659 3813 4163
+Q 4125 3869 4281 3319
+L 3366 3100
+Q 3284 3456 3026 3662
+Q 2769 3869 2400 3869
+Q 1891 3869 1573 3503
+Q 1256 3138 1256 2319
+Q 1256 1450 1568 1081
+Q 1881 713 2381 713
+Q 2750 713 3015 947
+Q 3281 1181 3397 1684
 z
 " transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-4b" d="M 1334 4581
-L 1334 2897
-Q 1759 3394 2350 3394
-Q 2653 3394 2897 3281
-Q 3141 3169 3264 2994
-Q 3388 2819 3433 2606
-Q 3478 2394 3478 1947
-L 3478 0
-L 2600 0
-L 2600 1753
-Q 2600 2275 2550 2415
-Q 2500 2556 2373 2639
-Q 2247 2722 2056 2722
-Q 1838 2722 1666 2615
-Q 1494 2509 1414 2295
-Q 1334 2081 1334 1663
-L 1334 0
-L 456 0
-L 456 4581
-L 1334 4581
+      <path id="Arial-BoldMT-52" d="M 256 1706
+Q 256 2144 472 2553
+Q 688 2963 1083 3178
+Q 1478 3394 1966 3394
+Q 2719 3394 3200 2905
+Q 3681 2416 3681 1669
+Q 3681 916 3195 420
+Q 2709 -75 1972 -75
+Q 1516 -75 1102 131
+Q 688 338 472 736
+Q 256 1134 256 1706
+z
+M 1156 1659
+Q 1156 1166 1390 903
+Q 1625 641 1969 641
+Q 2313 641 2545 903
+Q 2778 1166 2778 1666
+Q 2778 2153 2545 2415
+Q 2313 2678 1969 2678
+Q 1625 2678 1390 2415
+Q 1156 2153 1156 1659
 z
 " transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-57" d="M 1981 3319
-L 1981 2619
-L 1381 2619
-L 1381 1281
-Q 1381 875 1398 808
-Q 1416 741 1477 697
-Q 1538 653 1625 653
-Q 1747 653 1978 738
-L 2053 56
-Q 1747 -75 1359 -75
-Q 1122 -75 931 4
-Q 741 84 652 211
-Q 563 338 528 553
-Q 500 706 500 1172
-L 500 2619
-L 97 2619
-L 97 3319
-L 500 3319
-L 500 3978
-L 1381 4491
-L 1381 3319
-L 1981 3319
+      <path id="Arial-BoldMT-46" d="M 3353 2338
+L 2488 2181
+Q 2444 2441 2289 2572
+Q 2134 2703 1888 2703
+Q 1559 2703 1364 2476
+Q 1169 2250 1169 1719
+Q 1169 1128 1367 884
+Q 1566 641 1900 641
+Q 2150 641 2309 783
+Q 2469 925 2534 1272
+L 3397 1125
+Q 3263 531 2881 228
+Q 2500 -75 1859 -75
+Q 1131 -75 698 384
+Q 266 844 266 1656
+Q 266 2478 700 2936
+Q 1134 3394 1875 3394
+Q 2481 3394 2839 3133
+Q 3197 2872 3353 2338
 z
 " transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-48" d="M 2381 1056
@@ -13300,14 +13270,81 @@ Q 1116 2303 1119 1944
 L 2431 1944
 z
 " transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-57" d="M 1981 3319
+L 1981 2619
+L 1381 2619
+L 1381 1281
+Q 1381 875 1398 808
+Q 1416 741 1477 697
+Q 1538 653 1625 653
+Q 1747 653 1978 738
+L 2053 56
+Q 1747 -75 1359 -75
+Q 1122 -75 931 4
+Q 741 84 652 211
+Q 563 338 528 553
+Q 500 706 500 1172
+L 500 2619
+L 97 2619
+L 97 3319
+L 500 3319
+L 500 3978
+L 1381 4491
+L 1381 3319
+L 1981 3319
+z
+" transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-44" d="M 1116 2306
+L 319 2450
+Q 453 2931 781 3162
+Q 1109 3394 1756 3394
+Q 2344 3394 2631 3255
+Q 2919 3116 3036 2902
+Q 3153 2688 3153 2116
+L 3144 1091
+Q 3144 653 3186 445
+Q 3228 238 3344 0
+L 2475 0
+Q 2441 88 2391 259
+Q 2369 338 2359 363
+Q 2134 144 1878 34
+Q 1622 -75 1331 -75
+Q 819 -75 523 203
+Q 228 481 228 906
+Q 228 1188 362 1408
+Q 497 1628 739 1745
+Q 981 1863 1438 1950
+Q 2053 2066 2291 2166
+L 2291 2253
+Q 2291 2506 2166 2614
+Q 2041 2722 1694 2722
+Q 1459 2722 1328 2630
+Q 1197 2538 1116 2306
+z
+M 2291 1594
+Q 2122 1538 1756 1459
+Q 1391 1381 1278 1306
+Q 1106 1184 1106 997
+Q 1106 813 1243 678
+Q 1381 544 1594 544
+Q 1831 544 2047 700
+Q 2206 819 2256 991
+Q 2291 1103 2291 1419
+L 2291 1594
+z
+" transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#Arial-BoldMT-37"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(59.265625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4a" transform="translate(87.046875 0)"/>
-     <use xlink:href="#Arial-BoldMT-4b" transform="translate(148.125 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(209.203125 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(242.5 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(298.109375 0)"/>
+     <use xlink:href="#Arial-BoldMT-26"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(72.21875 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(133.296875 0)"/>
+     <use xlink:href="#Arial-BoldMT-46" transform="translate(194.375 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(249.984375 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(305.59375 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(366.671875 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(399.96875 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(438.890625 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(494.5 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(527.796875 0)"/>
     </g>
    </g>
    <g id="line2d_19">
@@ -19594,49 +19631,10 @@ z
     </g>
    </g>
    <g id="text_18">
-    <!-- Turn and tighten -->
-    <g style="fill: #222222" transform="translate(432.517531 17.5852) scale(0.11 -0.11)">
+    <!-- Turn and concentrate -->
+    <g style="fill: #222222" transform="translate(419.670734 17.5852) scale(0.11 -0.11)">
      <defs>
       <path id="Arial-BoldMT-3" transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-44" d="M 1116 2306
-L 319 2450
-Q 453 2931 781 3162
-Q 1109 3394 1756 3394
-Q 2344 3394 2631 3255
-Q 2919 3116 3036 2902
-Q 3153 2688 3153 2116
-L 3144 1091
-Q 3144 653 3186 445
-Q 3228 238 3344 0
-L 2475 0
-Q 2441 88 2391 259
-Q 2369 338 2359 363
-Q 2134 144 1878 34
-Q 1622 -75 1331 -75
-Q 819 -75 523 203
-Q 228 481 228 906
-Q 228 1188 362 1408
-Q 497 1628 739 1745
-Q 981 1863 1438 1950
-Q 2053 2066 2291 2166
-L 2291 2253
-Q 2291 2506 2166 2614
-Q 2041 2722 1694 2722
-Q 1459 2722 1328 2630
-Q 1197 2538 1116 2306
-z
-M 2291 1594
-Q 2122 1538 1756 1459
-Q 1391 1381 1278 1306
-Q 1106 1184 1106 997
-Q 1106 813 1243 678
-Q 1381 544 1594 544
-Q 1831 544 2047 700
-Q 2206 819 2256 991
-Q 2291 1103 2291 1419
-L 2291 1594
-z
-" transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-47" d="M 3503 0
 L 2688 0
 L 2688 488
@@ -19672,13 +19670,17 @@ z
      <use xlink:href="#Arial-BoldMT-51" transform="translate(298.125 0)"/>
      <use xlink:href="#Arial-BoldMT-47" transform="translate(359.203125 0)"/>
      <use xlink:href="#Arial-BoldMT-3" transform="translate(420.28125 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(448.0625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(481.359375 0)"/>
-     <use xlink:href="#Arial-BoldMT-4a" transform="translate(509.140625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4b" transform="translate(570.21875 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(631.296875 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(664.59375 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(720.203125 0)"/>
+     <use xlink:href="#Arial-BoldMT-46" transform="translate(448.0625 0)"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(503.671875 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(564.75 0)"/>
+     <use xlink:href="#Arial-BoldMT-46" transform="translate(625.828125 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(681.4375 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(737.046875 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(798.125 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(831.421875 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(870.34375 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(925.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(959.25 0)"/>
     </g>
    </g>
    <g id="line2d_29">

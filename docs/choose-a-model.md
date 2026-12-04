@@ -1,8 +1,8 @@
 # Choose a circular model
 
 Start with what you measured and what you want to learn. Suppose you recorded
-an animal’s heading as it left an arena. You might ask where it tended to
-point, how consistently it pointed there, or whether it used more than one
+an animal’s heading as it left an arena. You might ask which direction it tended to
+move in, how consistently it moved in that direction, or whether it used more than one
 direction. The same dataset can support different questions.
 
 <object class="unwrap-model-map" type="image/svg+xml" data="../assets/unwrap-model-map.svg" aria-label="Interactive model map. The same model choices and study links appear in the table below."></object>

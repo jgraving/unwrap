@@ -54,7 +54,7 @@ def turn_arrow(ax, start_deg, end_deg, r):
 def cue_effects():
     off_mu, off_kappa = -45, 2
     off = vonmises.pdf(THETA, off_kappa, loc=np.deg2rad(off_mu))
-    cases = [("Turn", 45, 2), ("Tighten", -45, 6), ("Turn and tighten", 45, 6)]
+    cases = [("Turn", 45, 2), ("Concentrate", -45, 6), ("Turn and concentrate", 45, 6)]
     scale, rim = 0.85, 2.1
     fig = plt.figure(figsize=(7.8, 3.45))
     gs = GridSpec(1, 3, figure=fig, left=0.02, right=0.98, top=0.84, bottom=0.27, wspace=0.3)
@@ -75,8 +75,8 @@ def cue_effects():
     ], y=0.0)
     save(fig, "regression-cue-effects", "Three ways a cue can change a heading distribution",
          "Three ring plots share a grey light-off density centred at −45° with concentration "
-         "2. Turning moves the amber light-on peak to +45° with the same shape. Tightening "
-         "keeps the peak at −45° and raises the concentration to 6. The combined effect does "
+         "2. Turning moves the amber light-on peak to +45° with the same shape. Increasing "
+         "the concentration keeps the peak at −45° and raises it to 6. The combined effect does "
          "both.")
 
 

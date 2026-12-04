@@ -294,7 +294,7 @@ show_figure(p_ppc, "ppc", 9, 4)
 
 ## Next steps
 
-This example uses one generative model to learn where angles point and how consistently they point there. Posterior draws connect uncertainty about the coefficients to uncertainty about those relationships and to new simulated observations.
+This example uses one generative model to learn the mean direction of the angles and how concentrated they are around it. Posterior draws connect uncertainty about the coefficients to uncertainty about those relationships and to new simulated observations.
 
 The beetle, zebra, and locust notebooks extend the approach to biological questions, repeated observations, treatments, and mixtures. For your study, define the directional reference, the independent observational unit, and the predictor effects that answer the question. These choices guide extensions beyond this independent-observation example.
 
