@@ -60,11 +60,9 @@ complementary aspects of the escape response: a group-level shift in the
 mean direction, alignment between individuals (how the individual mean
 directions cluster), and within-individual consistency (how tightly each
 zebra's observations cluster around its own mean direction). The Python
-example also redraws those bearings in space as the map panels of the
-published figure: each animal's trajectory over the aerial orthomosaic of
-the grazing site, with the focal animal's body-orientation arrows (orange
-before the approach, purple after) placed every 5 m of travel or every
-20 s of time -- plotted as recorded, no models fit there.
+notebook also maps the tracks and the focal animal's body orientation over
+an aerial image of the site, as in the published figure. These maps show
+the recorded data, not model output.
 
 ### Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
 
@@ -111,9 +109,9 @@ panoramic projection of moving virtual conspecifics, parameterized by *order*
 locusts per m$^2$, 1–64). The question is whether the focal locust's directional alignment is
 driven primarily by the directional structure of the neighbor motion (order)
 or by their spatial density; a PSIS-LOO model-selection sweep
-over the order and density specifications supports an order-dominant
-interpretation - order captures the bulk of the improvement in out-of-sample
-performance, and adding density provides at most a secondary gain.
+over the order and density specifications favors order: it accounts for
+most of the improvement in out-of-sample performance, and adding density
+gives at most a secondary gain.
 
 ### Testing optic-flow vs. vectorial encoding in marching locusts
 
@@ -150,7 +148,7 @@ to the boundary, with its exit bearing recorded repeatedly under natural
 nighttime illumination (control) and with an artificial floodlight switched
 on (treatment). The model fits the
 treatment effect on both the mean direction and the concentration, and the
-analysis quantifies, in a single coherent fit, the group-level reorientation
+analysis quantifies, from one fit, the group-level reorientation
 toward the floodlight, the change in within-individual concentration, the
 post-hoc change in the between-individual clustering of the individuals' mean
 directions ($\kappa_\mu$), and "floodlight attraction" as the posterior
@@ -169,8 +167,9 @@ backwards from likelihood to behavior.
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/periodic_not_circular.ipynb">R</a>
 </p>
 
-The periodicity example separates a periodic predictor from a circular outcome: time of day repeats every 24 hours, but the
-quantity of interest - activity - is a level bounded in (0, 1), not an angle.
+The periodicity example separates a periodic predictor from a circular
+outcome. Time of day repeats every 24 hours, but the quantity of interest,
+activity, is a level bounded in (0, 1), not an angle.
 The periodicity belongs to the *predictor*, so the model is a Beta GLM whose
 mean (logit-linked) and precision (softplus-linked) each vary sinusoidally
 across the day, rather than a von Mises likelihood on a circle: the wrap at
@@ -194,10 +193,10 @@ setting how strongly each step concentrates toward it. The notebook evaluates
 the policy density at each concentration and samples trajectories under it:
 at zero concentration the policy is uniform and the walk is a
 constant-step random walk with no net progress, while rising concentration
-progressively aligns the trajectories with the goal. It is the visual
-companion to the likelihood use in the [beetle](../notebooks/beetles.ipynb) and
-[zebra](../notebooks/zebra_escape.ipynb) analyses, where fitted mean direction
-and concentration describe observed directional control.
+progressively aligns the trajectories with the goal. It shows the
+behavior that the fitted mean direction and concentration describe in the
+[beetle](../notebooks/beetles.ipynb) and
+[zebra](../notebooks/zebra_escape.ipynb) analyses.
 
 ## Before running one of these notebooks
 

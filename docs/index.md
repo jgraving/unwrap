@@ -51,8 +51,8 @@ find an example in Python or R.
 | Does behavior follow a daily rhythm rather than a compass heading? | A periodic (not circular) regression on time of day |
 | What should optimal goal-directed steering do? | The von Mises navigation policy |
 
-Install the Python side (the [Python setup page](getting-started.md)) or
-take the [R setup](getting-started-r.md), then do the circular
+Follow the [Python setup](getting-started.md) or
+[R setup](getting-started-r.md), then work through the circular
 regression tutorial in [Python](../notebooks/circular_regression.ipynb) or
 [R](../notebooks_r/circular_regression.ipynb). It generates its own
 observations and shows how to fit a model, interpret its predictions, and
@@ -60,9 +60,9 @@ check how well it describes the data.
 The [model guide](models.md) explains how these questions become GLM and GLMM
 formulas, with biological interpretations alongside the statistical terms.
 
-Every analysis on this site - the tutorial and all the
-[biological examples](examples.md) - runs in both **Python** (PyMC and
-Bambi) and **R** (brms on CmdStan); the notebooks are Python/R pairs that
+Every analysis on this site, the tutorial and all the
+[biological examples](examples.md), runs in both **Python** (PyMC and
+Bambi) and **R** (brms on CmdStan). The notebooks are Python/R pairs that
 analyze the same biological observations. The simulated regression tutorials
 draw independent samples from the same design. The
 [R setup page](getting-started-r.md) covers the one-time R environment.
