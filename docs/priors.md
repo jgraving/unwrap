@@ -17,7 +17,7 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: a polar plot whose radius is the predictor; two slopes reach the same heading of 90° at predictor one, but the steeper one spirals through an extra full turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis; two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
 
 *The cue-centered prior has concentration 4. The two slopes on the right
 differ by a full turn per unit, so data from only the ends of the predictor

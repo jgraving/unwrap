@@ -78,68 +78,48 @@ def cue_effects():
          "both.")
 
 
-def band_polygon(radius, lo, hi):
-    """Closed polygon between two angle curves over a radius range, with arc ends."""
-    top = np.linspace(lo[-1], hi[-1], 120)
-    bottom = np.linspace(hi[0], lo[0], 120)
-    theta = np.concatenate([lo, top, hi[::-1], bottom])
-    r = np.concatenate([radius, np.full(top.size, radius[-1]), radius[::-1],
-                        np.full(bottom.size, radius[0])])
-    return theta, r
-
-
 def continuous():
-    """Simulated headings against a continuous predictor, drawn as a polar spiral."""
+    """Heading against a continuous predictor: predictor on x, wrapped heading on y."""
     beta0, beta1 = np.deg2rad(-20), np.deg2rad(50)
     alpha0, alpha1 = 1.0, 1.3
     rng = np.random.default_rng(11)
     x = np.sort(rng.uniform(-1.5, 1.5, 90))
     mu = beta0 + beta1 * x
     kappa = softplus(alpha0 + alpha1 * x)
-    y = vonmises.rvs(kappa, loc=mu, random_state=rng)
+    y = np.rad2deg(np.angle(np.exp(1j * vonmises.rvs(kappa, loc=mu, random_state=rng))))
     grid = np.linspace(-1.5, 1.5, 301)
-    mu_g = beta0 + beta1 * grid
+    mu_g = np.rad2deg(beta0 + beta1 * grid)
     kappa_g = softplus(alpha0 + alpha1 * grid)
-    half = vm_half_width(kappa_g)
+    half = np.rad2deg(vm_half_width(kappa_g))
 
-    def radius(v):  # predictor -1.5 .. 1.5 -> radius 1 .. 2
-        return 1 + (np.asarray(v) + 1.5) / 3
-
-    fig = plt.figure(figsize=(7.8, 4.1))
-    gs = GridSpec(1, 2, figure=fig, left=0.02, right=0.96, top=0.84, bottom=0.2, wspace=0.22,
-                  width_ratios=[1.8, 1])
-    ax = ring_axes(fig, gs[0], rim=2.0, labels=SIGNED, cross=True)
-    for v in (-0.75, 0, 0.75):
-        t = np.linspace(0, 2 * np.pi, 361)
-        ax.plot(t, np.full_like(t, radius(v)), color=FAINT, lw=0.8, zorder=0)
-    theta_poly, r_poly = band_polygon(radius(grid), mu_g - half, mu_g + half)
-    ax.fill(theta_poly, r_poly, color=BLUE, alpha=0.16, lw=0, zorder=1)
-    ax.plot(mu_g, radius(grid), color=BLUE, lw=2.0, zorder=4)
-    ax.scatter(y, radius(x), s=11, color=DATA, lw=0, alpha=0.8, zorder=5)
-    for v, label in ((-1.5, "−1.5"), (0, "0"), (1.5, "x = 1.5")):
-        ax.text(np.deg2rad(135), radius(v), label, size=7.5, color=MUTED, ha="left",
-                va="center", zorder=9, bbox=dict(fc="white", ec="none", pad=0.5, alpha=0.8))
-    ax.set_title("Heading (angle) against predictor x (radius)", y=1.12)
-
-    k_ax = fig.add_subplot(gs[1])
-    k_ax.set_box_aspect(0.9)
-    k_ax.plot(grid, kappa_g, color=BLUE, lw=2.0)
-    k_ax.set(xlim=(-1.5, 1.5), ylim=(0, 3.2), xlabel="Predictor x", ylabel="Concentration κ")
-    k_ax.set_xticks([-1.5, 0, 1.5], ["−1.5", "0", "1.5"])
-    k_ax.set_title("Consistency rises with x", loc="center")
+    fig = plt.figure(figsize=(6.4, 4.6))
+    gs = GridSpec(2, 1, figure=fig, left=0.13, right=0.97, top=0.92, bottom=0.2,
+                  height_ratios=[2.3, 1], hspace=0.15)
+    top = fig.add_subplot(gs[0])
+    bottom = fig.add_subplot(gs[1], sharex=top)
+    for shift in (-360, 0, 360):  # the heading axis wraps: ±180° is one direction
+        top.fill_between(grid, mu_g - half + shift, mu_g + half + shift, color=BLUE,
+                         alpha=FILL_ALPHA - 0.06, lw=0)
+        top.plot(grid, mu_g + shift, color=BLUE, lw=1.8)
+    top.scatter(x, y, s=12, color=DATA, lw=0, alpha=0.85, zorder=3)
+    top.set(ylim=(-180, 180), ylabel="Heading")
+    top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
+    top.tick_params(labelbottom=False)
+    top.set_title("Mean direction turns and the 90% band narrows", loc="center")
+    bottom.plot(grid, kappa_g, color=BLUE, lw=1.8)
+    bottom.set(xlim=(-1.5, 1.5), ylim=(0, 3.3), xlabel="Predictor x (standardized)",
+               ylabel="κ(x)")
     ring_legend(fig, [
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4, label="Simulated heading"),
-        Line2D([], [], color=BLUE, lw=2, label=r"$\mu(x)=\mathrm{wrap}(\beta_0+\beta_1 x)$"),
-        Patch(facecolor=BLUE, alpha=0.3, label="90% of headings"),
-        Line2D([], [], color=BLUE, lw=2,
-               label=r"$\kappa(x)=\mathrm{softplus}(\alpha_0+\alpha_1 x)$"),
-    ], ncol=2, y=0.0)
+        Line2D([], [], color=BLUE, lw=1.8, label=r"$\mu(x)$ and $\kappa(x)$"),
+        Patch(facecolor=BLUE, alpha=0.25, label="90% of headings"),
+    ], y=0.0)
     save(fig, "regression-continuous", "A circular GLM with a continuous predictor",
-         "Left: ninety simulated headings on a polar plot whose radius is the predictor, from "
-         "−1.5 at the inner ring to 1.5 at the rim. The mean direction spirals clockwise from "
-         "about −95° to +55° as the predictor increases, and the band holding 90% of headings "
-         "narrows from almost the whole circle to about ±60°. Right: the concentration rises "
-         "from about 0.3 to 3 across the same range.")
+         "Top: ninety simulated headings against a standardized predictor, with the wrapped "
+         "heading on the vertical axis (its top and bottom edges are the same direction). "
+         "The mean direction line rises from about −95° to +55°, and the band holding 90% of "
+         "headings wraps through ±180° at low predictor values and narrows to about ±60° at "
+         "high values. Bottom: the concentration rises from about 0.3 to 3.")
 
 
 POPULATION = 165
@@ -186,7 +166,7 @@ def partial_pooling():
 
 
 def shrinkage():
-    """Raw and pooled means for eight animals, one ring per animal."""
+    """Raw and pooled means for six animals, as points with 90% HDI error bars."""
     rng = np.random.default_rng(7)
     counts = np.array([2, 3, 5, 8, 15, 30])
     # Animals' own preferred directions, spread on both sides of the population mean.
@@ -198,46 +178,37 @@ def shrinkage():
         center, half, _ = pooled(y)
         rows.append((n, raw, center, half))
 
-    def near_pop(a):  # express within ±180° of the population so arcs take the short way
-        return POPULATION + (np.asarray(a) - POPULATION + 180) % 360 - 180
+    def offset(a):  # signed turn from the population mean, within ±180°
+        return (np.asarray(a) - POPULATION + 180) % 360 - 180
 
-    rim = 2.1
-    fig = plt.figure(figsize=(5.6, 4.7))
-    gs = GridSpec(1, 1, figure=fig, left=0.02, right=0.98, top=0.86, bottom=0.17)
-    ax = ring_axes(fig, gs[0], rim=rim, labels=SIGNED)
-    radii = np.linspace(1.2, 1.95, len(rows))
-    t = np.linspace(0, 2 * np.pi, 361)
-    radial_tick(ax, POPULATION, BASE, rim, GREY, lw=1.2, ls=(0, (3, 2)), zorder=2)
-    for r, (n, raw, center, half) in zip(radii, rows):
-        raw_p, c = near_pop(raw), near_pop(center)
-        ax.plot(t, np.full_like(t, r), color=FAINT, lw=0.7, zorder=0)
-        hdi_arc(ax, c - half, c + half, r, BLUE, lw=1.1, cap=0.035)
-        if abs(c - raw_p) > 3:
-            arc = np.deg2rad(np.linspace(raw_p, c, 40))
-            ax.annotate("", xy=(arc[-1], r), xytext=(arc[-4], r), zorder=8,
-                        arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8,
-                                        mutation_scale=7, shrinkA=0, shrinkB=3))
-        ax.scatter(np.deg2rad(raw_p), r, s=30, facecolor="white", edgecolor=AMBER_TEXT, lw=1.3,
-                   zorder=9)
-        ax.scatter(np.deg2rad(c), r, s=26, color=BLUE, zorder=10)
-        ax.text(0, r, str(n), size=7.5, color=MUTED, ha="center", va="center",
-                bbox=dict(fc="white", ec="none", pad=0.4), zorder=9)
-    ax.text(0.5, 1.0, "One ring per animal; numbers give its headings recorded",
-            transform=ax.transAxes, ha="center", va="bottom", size=8.5, color=MUTED)
-    ax.set_title("Few headings: estimates borrow from the population", y=1.08)
+    fig, ax = plt.subplots(figsize=(5.6, 3.6))
+    fig.subplots_adjust(left=0.14, right=0.97, top=0.9, bottom=0.3)
+    ax.axhline(0, color=GREY, lw=1.0, ls=(0, (3, 2)), zorder=1)
+    for i, (n, raw, center, half) in enumerate(rows):
+        r, c = offset(raw), offset(center)
+        ax.errorbar(i + 0.12, c, yerr=half, fmt="o", color=BLUE, ms=5, elinewidth=1.3,
+                    capsize=3, capthick=1.3, zorder=4)
+        ax.plot(i - 0.12, r, "o", ms=5.5, mfc="white", mec=AMBER_TEXT, mew=1.3, zorder=5)
+        ax.annotate("", xy=(i + 0.06, c), xytext=(i - 0.08, r), zorder=3,
+                    arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=7,
+                                    shrinkA=3, shrinkB=3))
+    ax.set_xticks(range(len(rows)), [str(n) for n, *_ in rows])
+    ax.set(xlim=(-0.6, len(rows) - 0.4), ylim=(-95, 95),
+           xlabel="Headings recorded for the animal", ylabel="Turn from population mean")
+    ax.set_yticks([-90, -45, 0, 45, 90], ["−90°", "−45°", "0°", "45°", "90°"])
+    ax.set_title("Few headings: estimates borrow from the population", loc="center")
     ring_legend(fig, [
         Line2D([], [], marker="o", ls="none", markerfacecolor="white",
                markeredgecolor=AMBER_TEXT, markeredgewidth=1.3, label="Animal's own mean"),
-        Line2D([], [], marker="o", ls="none", color=BLUE, label="Pooled estimate"),
-        Line2D([], [], color=BLUE, lw=1.1, label="90% HDI"),
-        Line2D([], [], color=GREY, lw=1.2, ls=(0, (3, 2)), label="Population mean 165°"),
-    ], ncol=2, y=0.0)
+        Line2D([], [], marker="o", color=BLUE, lw=1.3, label="Pooled estimate, 90% HDI"),
+        Line2D([], [], color=GREY, lw=1.0, ls=(0, (3, 2)), label="Population mean 165°"),
+    ], y=0.0)
     save(fig, "regression-shrinkage", "Shrinkage toward the population mean for six animals",
-         "A polar plot with one ring per animal, from 2 headings on the innermost ring to 30 "
-         "on the outermost. Arrows run from each animal's own circular mean to its partially "
+         "Six animals recorded with 2 to 30 headings, plotted as the turn from the population "
+         "mean of 165°. Arrows run from each animal's own circular mean to its partially "
          "pooled estimate. Animals with few headings move furthest toward the population mean "
-         "of 165° and have wide 90% intervals; animals with many headings barely move and have "
-         "narrow intervals.")
+         "and have wide 90% intervals; animals with many headings barely move and have narrow "
+         "intervals.")
     return rows
 
 
