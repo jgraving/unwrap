@@ -1,57 +1,176 @@
 # Use unwrap with a coding agent
 
-Give the agent your research question, a data dictionary, and the unit of
-observation. For headings, say how you measured the angles and what counts
-as zero. If an animal appears in several rows, include its identifier and any
-trial, time, or trajectory columns. These details help the agent choose a
-model and interpret its predictions.
+A coding agent such as Claude Code, Codex, Cursor, or GitHub Copilot can
+adapt one of unwrap's worked examples to your own data. It does this best
+when it can read unwrap's documentation and examples, and when you tell it
+exactly what you measured. This page covers both: how to give the agent
+unwrap's context, and a prompt that sets out your study and the rules the
+analysis has to follow.
 
-Open your analysis project in your coding agent. Copy the prompt below and
-replace the bracketed fields. Give it a local file path or a synthetic sample
-with the same columns and structure. Start from the
-[model chooser](choose-a-model.md), the [worked examples](examples.md),
-and the [unwrap source repository](https://github.com/jgraving/unwrap).
+## Give the agent unwrap's context
+
+| What | Use it when | How |
+| --- | --- | --- |
+| **Agent Skill** | You analyse your own data with an agent that supports [Agent Skills](https://agentskills.io) (most do). | Install `skills/unwrap-circular-analysis` into your analysis project (below). The agent loads it when a task involves circular data. |
+| **`llms.txt`** | The agent can fetch web pages. | Point it at <https://jgraving.github.io/unwrap/llms.txt>, a Markdown index of these docs, or <https://jgraving.github.io/unwrap/llms-full.txt>, the full text in one file. Every page is also available as Markdown at its URL followed by `index.md`. |
+| **`AGENTS.md`** | The agent works inside a clone of the unwrap repository, for example to read the examples or to contribute. | Nothing to do: agents read it automatically. It maps the code, lists the commands, and states the repository's rules. |
+
+### Install the Skill
+
+The Skill packages the workflow and guidelines from the prompt below, with
+reference notes for Python (Bambi and PyMC) and R (brms). From your analysis
+project:
+
+```bash
+npx skills add https://github.com/jgraving/unwrap/tree/main/skills/unwrap-circular-analysis
+```
+
+Or copy the folder by hand into your project's skills directory:
+`.claude/skills/` for Claude Code, `.agents/skills/` for Codex, Cursor and
+others that read the shared location.
+
+```bash
+git clone --depth 1 https://github.com/jgraving/unwrap /tmp/unwrap
+mkdir -p .claude/skills
+cp -r /tmp/unwrap/skills/unwrap-circular-analysis .claude/skills/
+```
+
+With the Skill installed, a short request is enough: describe the question
+and the data (the fields in the prompt below), and ask for the analysis. The
+agent should name the worked example it follows and stop at checkpoints to
+confirm the angle convention, the model, and the diagnostics.
+
+## Prepare your study details
+
+The agent cannot infer these from a spreadsheet. Write them down first:
+
+- **The question** in one sentence: what you want to estimate or compare.
+- **One row**: what a single observation is (a trial, a step of a track, a
+  video frame).
+- **The angle**: column name, degrees or radians, where zero points, and
+  which way is positive. Compass bearings usually run clockwise from north;
+  mathematical angles run counterclockwise from east. Say whether the angle
+  is relative to a cue or goal, and whether it is a direction or an
+  unoriented axis.
+- **Predictors**: columns, units, levels, and which comparisons matter.
+- **Grouping**: animal, group, trial, session, and time or step columns. If
+  an animal appears in several rows, the model needs to know.
+- **Data**: a local path, or a synthetic sample with the same columns if the
+  data cannot be shared.
 
 ## Copyable prompt
 
+Use this when the agent does not support Skills, or paste it alongside the
+Skill to set the details of your study. Replace the bracketed fields.
+
 ```text
-Help me answer this question with unwrap (jgraving/unwrap).
+You are helping me analyse circular (angular) data with unwrap,
+https://github.com/jgraving/unwrap, a toolkit for Bayesian von Mises
+regression: Bambi/PyMC in Python, brms/CmdStan in R.
 
+## My study
 Scientific question: [What do I want to estimate or compare?]
-Data: [Local file path or a representative synthetic sample]
-Unit of observation: [What does one row represent?]
-Response: [Column, degrees or radians, zero direction, positive rotation]
-Predictors: [Columns and the conditions or values I want to compare]
-Sampling design: [Animal and group IDs, repeated trials, time or step order]
-Environment: [Python with Bambi/PyMC or R with brms/Stan, and my setup]
-Deliverable: [A notebook or script, plus the plots and summaries I need]
+Data: [Local path, or a representative synthetic sample]
+One row is: [A trial, a step, a frame ...]
+Angle column: [Name; degrees or radians; where zero points; clockwise or
+  counterclockwise; relative to a cue or goal?; direction or axis?]
+Predictors: [Columns, units or levels, and the comparisons I care about]
+Grouping and design: [Animal / group IDs, repeated trials, sessions,
+  time or step order, how conditions were assigned]
+Language and environment: [Python (Bambi/PyMC) or R (brms); OS; existing
+  environment or project]
+Deliverable: [Notebook or script, the figures and tables I need]
 
-1. Read unwrap's model chooser (docs/choose-a-model.md) and the closest
-   worked example in notebooks/ (Python) or notebooks_r/ (R).
-   Name the example and explain how its sampling design matches mine.
-   Ask me about missing details only when they affect the model or the answer.
+## Read first
+Do not rely on memory of unwrap's API. Read:
+- https://jgraving.github.io/unwrap/llms.txt and the pages it lists for
+  models, links, priors, and the API (or llms-full.txt for all of them).
+- The closest worked example: notebooks/ (Python) or notebooks_r/ (R) in
+  the repository. Clone it if you can (git clone --depth 1
+  https://github.com/jgraving/unwrap) and read AGENTS.md for the map.
+  Examples: circular_regression (one continuous predictor), beetles and
+  zebra_escape (treatment within animals, GLMM), locust_density_order
+  (continuous predictors, GLMM, LOO comparison), goldshtein_bats and
+  locust_direction_mixture_model (mixtures), periodic_not_circular
+  (periodic predictor, non-circular outcome).
 
-2. Check whether the outcome is a direction, an unoriented axis, or a
-   measurement with a periodic predictor. Confirm units, angular reference,
-   wraparound, and the amount of data per condition and per group. State any
-   assumptions and preserve the original data.
+## Work in phases and stop at each checkpoint
+1. Data. Load without modifying the original. Report rows, missing values,
+   and counts per condition and per group. Confirm the angle convention
+   and convert to radians in [-pi, pi). Decide whether the outcome is a
+   direction (von Mises), an axis (double the angles, then halve the
+   estimates), or not an angle at all (periodic predictor). Plot raw
+   angles on the circle per condition and per group.
+   CHECKPOINT: summarise the design, the convention, anything odd.
+2. Model. Name the example you are adapting and how my design differs.
+   Decide whether each predictor acts on mean direction (mu),
+   concentration (kappa), or both; these are different claims. Add group
+   effects that match the repeated-measures structure. Consider a mixture
+   only if the question or the plots call for one.
+   CHECKPOINT: give the mu and kappa formulas and the group structure.
+3. Priors. State each prior and what it implies for headings. Use a
+   circular-uniform prior for the baseline direction unless there is real
+   prior information; von Mises priors for angular shifts; Normal priors
+   scaled to the predictor range for angular rates; concentration priors
+   on the pre-softplus scale (inverse_softplus). Simulate whole
+   experiments from the priors and report the implied mean resultant
+   length.
+4. Fit and check. Fix and record the seed. Hard gates before
+   interpretation: zero divergences, R-hat < 1.01 and bulk and tail
+   ESS >= 400 for every reported parameter, using circular summaries
+   and diagnostics for angular parameters (unwrap.circular.circular_summary
+   with circ_diag="circular" in Python; diagnose_fit / Rhat_unwrap in R).
+   If a gate fails, stop and report the numbers. Change one thing at a
+   time (reparameterise, rescale a prior, align chain initial values,
+   simplify) and re-check. Do not raise target_accept/adapt_delta or the
+   number of draws as the first fix, and do not retry silently. Run
+   posterior predictive checks of the circular mean and mean resultant
+   length per condition (and per animal for a GLMM). Compare models with
+   PSIS-LOO and report Pareto-k > 0.7.
+   CHECKPOINT: report diagnostics and checks; say whether the fit is
+   usable.
+5. Answer. Report predicted mean directions in degrees with their
+   convention, predicted kappa or mean resultant length per condition,
+   and contrasts as wrapped circular differences computed per posterior
+   draw, with circular credible intervals. Keep apart the precision of
+   the mean (posterior uncertainty), the consistency of headings (kappa),
+   and agreement between animals. List limitations of the design, the
+   fit, and the checks.
 
-3. Choose the simplest model that answers my question. Say whether the
-   predictors should affect mean direction, concentration, or both. If there
-   are repeated measurements, decide which group effects and any time
-   dependence the design calls for. Assess separately whether the scientific
-   question or predictive checks motivate a mixture of heading patterns.
+## Rules
+- Never average angles linearly or take a linear R-hat on raw angles.
+- In Bambi, do not use model.predict(kind="response_params") to get kappa
+  for a von Mises model: it applies the mean link to kappa
+  (bambinos/bambi#1084). Use unwrap.inference.graph_response_params.
+- A concentration coefficient is not a constant change in kappa; compare
+  predicted kappa at predictor values.
+- Do not drop data, change priors, or change sampler settings without
+  telling me why and showing the numbers before and after.
+- Never present results from a fit that failed a gate.
+- If I only gave a schema, generate a clearly labelled synthetic dataset
+  to exercise the pipeline, and say so.
+- Ask me only about details that change the model or the answer.
 
-4. Make the analysis reproducible. Record the environment, seed, data
-   transformations, model formula, and priors. Check what the prior predicts,
-   then fit the model. Report sampling diagnostics such as R-hat, effective
-   sample size, and divergences, and compare posterior predictions with the
-   observations. Use a labeled synthetic dataset to exercise the workflow if
-   I have only provided a schema. Say which checks and fits actually ran.
-
-5. Report predictions or contrasts that answer my question and include
-   posterior uncertainty. Use circular differences for angles, and explain
-   directional consistency separately from precision of the estimated mean.
-   Flag limitations from the sampling design, fit, or predictive checks, and
-   give the commands to rerun the analysis.
+## Deliverable
+A notebook or script that runs top to bottom from the raw data and
+records the environment (package versions or lockfile), the seed, every
+transformation, the formulas and priors with a reason for each, the
+diagnostics, the predictive-check figures, and the answers. End with the
+exact command to re-run it, and list which steps actually ran.
 ```
+
+## Review what comes back
+
+Before relying on the results, check that the agent:
+
+- stated the angle convention, and that a rotated or mirrored dataset would
+  be caught by it;
+- named the example it adapted and justified the group structure;
+- reported divergences, R-hat and ESS for the parameters you care about, and
+  showed predictive checks rather than describing them;
+- reported mean direction and concentration separately, on the biological
+  scale;
+- said which steps ran and which it skipped.
+
+The [model chooser](choose-a-model.md), the [model guide](models.md), and
+[Choosing priors](priors.md) explain the decisions behind each phase.
