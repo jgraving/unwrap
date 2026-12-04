@@ -8,8 +8,8 @@ counterparts, fitted with [brms](https://paulbuerkner.com/brms/) on
 CmdStan. The biological studies use the same observations across languages. The
 simulated regression tutorials draw independent samples from the same model. The [Python setup page](getting-started.md) covers the
 Python environment and the [R setup page](getting-started-r.md) the R one;
-[R and MATLAB](languages.md) covers the standalone R scripts and the MATLAB
-examples.
+the [R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the R helpers
+and the MATLAB examples.
 
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
 lists all examples, their inputs, and what each validated run covers.
