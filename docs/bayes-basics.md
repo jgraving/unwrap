@@ -86,10 +86,10 @@ $(\mu,\kappa)$ pair describes a complete von Mises distribution over
 headings. Drawing a few of those distributions on the arena circle shows
 what the prior and posterior mean for the beetles themselves.
 
-![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, pointing in all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
+![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
 
-Under the prior, the implied heading distributions point anywhere and
-range from almost flat to fairly peaked. Under the posterior, they point
+Under the prior, the implied heading distributions are centred anywhere and
+range from almost flat to fairly peaked. Under the posterior, they are centred
 roughly where the beetles went and have similar widths. The spread among
 the posterior curves is the posterior uncertainty, expressed on the scale
 of headings.
@@ -129,7 +129,7 @@ of the simulated sets with the same summaries of the observed headings.
 
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
-[MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
+[MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
 checks the concentration. Rotating every heading leaves the MRL unchanged,
 so it tests $\kappa$ independently of $\mu$. Here the observed mean of 43°
 sits in the middle of the posterior simulations, and 41% of simulated sets

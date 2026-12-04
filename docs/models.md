@@ -103,7 +103,7 @@ formula = bmb.Formula(
 
 `(1 + cue | animal)` allows baseline direction and the cue response to vary
 among animals. `(1 | animal)` allows baseline concentration to vary among
-animals. Together, they distinguish how consistently each animal points from
+animals. Together, they distinguish how consistent each animal's headings are from
 how closely different animals agree. This design assumes the cue varies
 within animals so their individual responses can be estimated. Choose the
 group structure to match the experiment.

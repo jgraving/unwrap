@@ -14,7 +14,7 @@ distribution](math/von-mises.md) to the heading observed on each trial. The
 distribution has two parameters, and a predictor can act on each of them
 separately.
 
-- The **mean direction** $\mu$ is where the peak points. A change in $\mu$
+- The **mean direction** $\mu$ is the direction of the peak. A change in $\mu$
   is a **turn**.
 - The **concentration** $\kappa$ is how sharp the peak is. A change in
   $\kappa$ is a change in **consistency**: animals head the same way more
@@ -97,7 +97,7 @@ the light experiment:
 
 To **check the fit**, simulate a new heading for every trial from each
 draw and check that the replicated headings match the circular mean and
-the [MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
+the [MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
 of the data in each condition.
 The [MCMC explorer](mcmc.md) shows how a sampler produces the draws.
 

@@ -210,7 +210,7 @@ def glmm_alignment():
     ], y=0.0)
     save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration 8), but the animals point in very different directions "
+         "narrow (concentration 8), but the animals move in very different directions "
          "because their mean directions, marked by short grey ticks inside the ring, are "
          "spread widely (alignment 0.5). Right: each animal's headings are broad "
          "(concentration 2), but all six animals share almost the same mean direction "
