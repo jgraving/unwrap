@@ -239,3 +239,24 @@ def test_vonmises_logpdf_vectorised_kappa():
     got = vonmises_logpdf(0.0, 0.0, np.array([1.0, 4.0]))
     assert got.shape == (2,)
     assert got[0] == pytest.approx(vonmises_logpdf(0.0, 0.0, 1.0))
+
+
+def test_circular_band_is_continuous_across_seam():
+    from unwrap.circular import circular_band
+    rng = np.random.default_rng(0)
+    x = np.linspace(-1, 1, 101)
+    truth = np.pi - 0.3 + 0.8 * x            # crosses +pi at x = 0.375
+    draws = np.angle(np.exp(1j * (truth + rng.normal(0, 0.1, (2000, 1)))))
+    center, lo, hi = circular_band(draws, prob=0.9)
+    # no 2*pi jumps along the grid, and the centre tracks the truth
+    assert np.max(np.abs(np.diff(center))) < 0.1
+    assert np.allclose(np.angle(np.exp(1j * (center - truth))), 0, atol=0.02)
+    # the band brackets the centre with the expected half-width
+    assert np.all(lo < center) and np.all(center < hi)
+    assert np.allclose(hi - lo, 2 * 1.645 * 0.1, rtol=0.1)
+
+
+def test_circular_band_rejects_1d():
+    from unwrap.circular import circular_band
+    with pytest.raises(ValueError):
+        circular_band(np.zeros(10))

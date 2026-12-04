@@ -18,6 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib as mpl
+import numpy as np
 
 
 #: Two resolution tiers, so the notebook file stays small while the figure
@@ -150,3 +151,54 @@ def tick_style(ax, width=1.0, length=None):
     ax.tick_params(axis="both", which="both", direction="out", **kwargs)
     ax.xaxis.set_ticks_position("bottom")
     ax.yaxis.set_ticks_position("left")
+
+
+def wrap_into(y, lower=-180.0, period=360.0):
+    """Wrap values into the window ``[lower, lower + period)``.
+
+    For placing observed angles (degrees by default) on a linear axis that
+    shows one full turn starting at ``lower``.
+    """
+    return lower + np.mod(np.asarray(y, float) - lower, period)
+
+
+def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
+                      degrees=True, color="#2f64ad", alpha=0.22, lw=1.8,
+                      label=None, band_label=None, **line_kw):
+    """Draw an angular curve and its band on a linear axis showing one turn.
+
+    ``center``, ``lo`` and ``hi`` are continuous (unwrapped) angles along
+    ``x``, as returned by :func:`unwrap.circular.circular_band`, in radians.
+    The y axis is set to ``[lower, lower + 360)`` degrees (or the radian
+    equivalent with ``degrees=False``). Instead of wrapping the values,
+    which makes lines and bands jump from top to bottom at the seam, the
+    curve and band are drawn once for every whole-turn shift that overlaps
+    the window, and the axis limits clip them: a band crossing the top edge
+    leaves the plot and re-enters from the bottom.
+
+    Returns ``(line, band)`` handles for a legend (``band`` is ``None``
+    without ``lo``/``hi``).
+    """
+    conv = np.degrees if degrees else (lambda v: np.asarray(v, float))
+    period = 360.0 if degrees else 2 * np.pi
+    c = conv(center)
+    lo_v = conv(lo) if lo is not None else c
+    hi_v = conv(hi) if hi is not None else c
+    upper = lower + period
+    k_min = int(np.floor((lower - np.max(hi_v)) / period))
+    k_max = int(np.ceil((upper - np.min(lo_v)) / period))
+    line = band = None
+    for k in range(k_min, k_max + 1):
+        shift = k * period
+        if np.max(hi_v) + shift < lower or np.min(lo_v) + shift > upper:
+            continue
+        if lo is not None and hi is not None:
+            b = ax.fill_between(x, lo_v + shift, hi_v + shift, color=color,
+                                alpha=alpha, lw=0,
+                                label=band_label if band is None else None)
+            band = band or b
+        (ln,) = ax.plot(x, c + shift, color=color, lw=lw,
+                        label=label if line is None else None, **line_kw)
+        line = line or ln
+    ax.set_ylim(lower, upper)
+    return line, band

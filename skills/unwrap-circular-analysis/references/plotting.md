@@ -18,10 +18,15 @@ Use **ordinary axes** for everything else, including:
 - contrasts, `kappa`, mean resultant length, mixture weights and ELPD;
 - many conditions or animals compared side by side.
 
-When a direction goes on a linear axis, pick a y range that keeps the
-data away from the ±180° seam (for example −90° to 270° if the data sit
-near 180°), or break the line where it wraps. A line should never jump
-across the plot.
+When a direction goes on a linear axis, the line and its interval must
+not jump from the top of the plot to the bottom where they cross the
+±180° seam. Use the package helpers rather than wrapping values yourself:
+`unwrap.circular.circular_band(draws)` gives a continuous centre line and
+90% HDI band along the grid, and `unwrap.plots.plot_wrapped_band` draws
+them on a one-turn axis, adding a copy shifted by a full turn wherever the
+band leaves the window so it re-enters from the other edge. Place data
+points with `unwrap.plots.wrap_into`. Choosing the window (`lower`) so
+the data sit in the middle still helps readability.
 
 ## Polar plots
 
@@ -93,7 +98,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.font_manager import FontProperties
-from unwrap.circular import linear_hdi
+from unwrap.circular import circular_band
+from unwrap.plots import plot_wrapped_band, wrap_into
 
 GREY, AMBER, BLUE, DATA = "#9e9e9e", "#f4a300", "#2f64ad", "#3a3a3a"
 INK, MUTED, RULE = "#222222", "#6b6b6b", "#c8c8c8"
@@ -138,22 +144,17 @@ def rim_points(ax, angles, color=DATA):
     ax.scatter(angles, np.full(len(angles), RIM), s=28, color=color,
                edgecolor="white", linewidths=0.6, zorder=6, clip_on=False)
 
-def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, centre=None):
-    """Mean direction against a continuous predictor on ordinary axes.
+def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
+    """Mean direction against a continuous predictor, 90% HDI band, data points.
 
-    mu_draws: (draws, len(x)) radians. The y axis runs centre +- 180 degrees,
-    with centre defaulting to the circular mean of all draws, so the band
-    does not cross the seam unless the effect spans a full turn.
+    mu_draws: (draws, len(x)) radians on an ordered grid x. The axis shows one
+    turn from `lower`; curves leaving the top re-enter at the bottom.
     """
-    c = np.angle(np.exp(1j * mu_draws).mean()) if centre is None else centre
-    d = np.rad2deg(np.angle(np.exp(1j * (mu_draws - c))) + c)  # unwrapped about c
-    lo, hi = np.array([linear_hdi(col, 0.9) for col in d.T]).T  # 90% HDI
-    ax.fill_between(x, lo, hi, color=BLUE, alpha=0.22, lw=0)
-    ax.plot(x, np.median(d, axis=0), color=BLUE, lw=1.8)
+    center, lo, hi = circular_band(mu_draws, prob=0.9)
     if x_obs is not None:
-        y = np.rad2deg(np.angle(np.exp(1j * (y_obs - c))) + c)
-        ax.scatter(x_obs, y, s=10, color=DATA, alpha=0.6, lw=0)
-    ax.set_ylim(np.rad2deg(c) - 180, np.rad2deg(c) + 180)
+        ax.scatter(x_obs, wrap_into(np.rad2deg(y_obs), lower), s=10,
+                   color=DATA, alpha=0.6, lw=0)
+    plot_wrapped_band(ax, x, center, lo, hi, lower=lower, color=BLUE)
     ax.set_ylabel("Mean direction (°)")
 ```
 
@@ -161,8 +162,12 @@ Densities of posterior draws on the circle: `unwrap.circular.von_mises_kde(draws
 
 ## R template (ggplot2)
 
-For ordinary axes use `theme_unwrap()` with `geom_ribbon` and `geom_line`,
-centring wrapped directions as in the Python helper. For a ring plot, add
+For ordinary axes use `theme_unwrap()` with `geom_ribbon` and `geom_line`.
+For a wrapped direction, unwrap the centre along the predictor, build the
+band from wrapped deviations around it, then stack copies of the data
+frame shifted by −360, 0 and +360 degrees (a `copy` column as the `group`)
+and clip with `coord_cartesian(ylim = c(-180, 180), expand = FALSE)`, the
+same approach as `plot_wrapped_band`. For a ring plot, add
 1 to the density yourself and keep the radial axis starting at zero:
 
 ```r
