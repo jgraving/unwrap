@@ -5,7 +5,7 @@
     "fit_cache/locust_density_hier.nc": "af8df700a42354c59fa673e8635d25e4c11f038f404cdb9513aaf5b853176498",
     "fit_cache/locust_density_hier.meta.json": "ebbbd2a67f5145961da05357a32c1cb9f48181b37bd598050a48c4efaeaeec49"
   },
-  "code_revision": "01b2f385e1a0dd06e780e9f8192a26d24d2637f0",
+  "code_revision": "9cb5a0f9787efc50c0dfa809c11dbdfa8b76546e",
   "source_sha256": {
     "notebooks/locust_density_figure.py": "6aca2913c348186d43b21fa7f1e914a03322ce38c9cc63c2dc4dec5db10c0db4",
     "tools/prepare_locust_figure_assets.py": "2a4631ae4ae2aeec97c2c76039a890b401573bc11fa12dd96389aa6125963320",
@@ -26,15 +26,15 @@
     "notebooks/assets/locust_density_order/vr_arena.jpeg": "37cdc7a9d643a3382b2be89a2a1660b821b6515bf9972664ee23229e40ec53c4"
   },
   "python": "3.13.18",
-  "font_family": "Liberation Sans",
+  "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "LiberationSans-Regular.ttf",
-      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "LiberationSans-Bold.ttf",
-      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
   "packages": {
@@ -266,9 +266,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "c80f97516ebc4e56c59e8e3b7408c8fda41face8db465c28557931e6cc3f8ea0",
-    ".pdf": "77edba36d22925076c02fa35f9a96de1082e649e6a7a28e7c71273d51cee3c8a",
-    ".png": "adde8a0016c9f9cd4961aa99689298563ce4f4f2e61dd7680bb1e1e76f2cabb8",
-    ".html": "b6dddb35a847c2f533160f3be99cc2acc1656972707de21aa6342c12e9030242"
+    ".svg": "b7d0886bd6b73650100b402533eb2a92489bc7a01912607ad9c5a72e490b18c3",
+    ".pdf": "7b98dcd424254ee4e4da34daa569ed65ebffa825fc938df5a1f173a806d622fe",
+    ".png": "66bd290f9e5bada16af8688948d93d4705f8f74cb2a9b0d44c3389e3c5476145",
+    ".html": "ffc60482d44f20eb0bdec85df1b1641e17b34311613721cc64fa5c291f4784c4"
   }
 }
