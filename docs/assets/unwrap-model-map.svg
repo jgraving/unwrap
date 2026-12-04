@@ -4,7 +4,7 @@
 <desc id="figure-desc">The package guide branches to foundations, setup instructions, and a coding-agent prompt. Treatment groups and continuous predictors lead to circular GLMMs. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the circular mixture GLMM. The final three boxes link to worked examples.</desc>
 <defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 6.5 3.5 1 6" stroke="#738782" stroke-width="1" fill="none"/></marker></defs>
 <rect width="726" height="397" fill="white"/>
-<g font-family="Arial, Liberation Sans, sans-serif">
+<g font-family="Arial">
 <path d="M363 34V41M130 41H596" stroke="#738782" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M130 41V48" stroke="#738782" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
 <path d="M363 41V48" stroke="#738782" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
