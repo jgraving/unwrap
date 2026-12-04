@@ -4,7 +4,7 @@ There are two ways to run the R examples, and both share the same
 one-time environment:
 
 - **RStudio + Quarto (recommended)**: open the `.qmd` file and press
-  *Run All*. It runs with plain R — no Jupyter at all.
+  *Run All*. It runs with plain R and needs no Jupyter.
 - **Jupyter**: the same example as an `.ipynb` with the **R** kernel.
 
 The environment is pinned in `renv.lock`: it records the exact version
@@ -28,7 +28,7 @@ Every step below runs from this directory.
 ### 2. System packages (the only OS-specific step)
 
 A few pinned packages link against native libraries, and on some
-operating systems a few are built from source; install those
+operating systems a few are built from source. Install those
 prerequisites first. The C++ toolchain is also used to build CmdStan
 in step 4.
 
@@ -43,7 +43,7 @@ sudo apt-get install -y build-essential gfortran \
 ```
 
 **macOS:** install [R 4.5.3](https://cran.r-project.org/bin/macosx/big-sur-arm64/base/R-4.5.3-arm64.pkg)
-(Apple silicon; the [Intel build](https://cran.r-project.org/bin/macosx/big-sur-x86_64/base/R-4.5.3-x86_64.pkg)
+(Apple silicon, and the [Intel build](https://cran.r-project.org/bin/macosx/big-sur-x86_64/base/R-4.5.3-x86_64.pkg)
 follows the same steps), then:
 
 ```bash
@@ -54,7 +54,7 @@ brew install gdal proj geos udunits freetype icu4c fontconfig \
 
 **Windows:** install [R 4.5.3](https://cran.r-project.org/bin/windows/base/old/4.5.3/)
 and [Rtools 4.5](https://cran.r-project.org/bin/windows/Rtools/). On
-Windows the pinned CRAN packages install as prebuilt binaries; Rtools
+Windows the pinned CRAN packages install as prebuilt binaries. Rtools
 serves the CmdStan build in step 4 and any source-build fallback.
 
 ### 3. The pinned R packages
@@ -83,8 +83,8 @@ arrive as prebuilt binaries on Linux and Windows. Some packages build from sourc
 can take 20–60 minutes. Re-running the script is fast.
 
 `renv::activate()` writes a machine-local `.Rprofile` (gitignored), so
-any R session started in the repository — RStudio, scripts, or the
-Jupyter R kernel — uses that project library.
+any R session started in the repository (RStudio, scripts, or the
+Jupyter R kernel) uses that project library.
 
 ### 4. CmdStan
 
@@ -113,7 +113,7 @@ so `jupyter lab`, VS Code, or Positron can run the `.ipynb` examples.
   and run the cells in order.
 
 The first code cell checks the environment and stops, with a pointer
-back to this page, if the one-time setup has not been run — a failed
+back to this page, if the one-time setup has not been run, so a failed
 setup fails fast instead of slowly at the first fit.
 
 The tutorial creates its own data, so no download is needed. It fits
@@ -127,7 +127,7 @@ extension to multilevel GLMs for repeated observations of animals or
 groups.
 
 On a machine that is already set up, a fresh clone plus step 3
-re-checks the pinned versions; steps 4 and 5 run once per machine.
+re-checks the pinned versions. Steps 4 and 5 run once per machine.
 
 ## Prepare your angles
 
@@ -158,8 +158,8 @@ to an existing checkout to reuse local files.
 
 `locust_density_order` downloads roughly 870 MB of tracking parts and
 fits five individual-level screening models before the final
-hierarchy; allow substantial time and memory. The notebooks follow a
-shorter draw budget when `UNWRAP_R_QUICK=1` is set; unset, they run
+hierarchy. Allow substantial time and memory. The notebooks follow a
+shorter draw budget when `UNWRAP_R_QUICK=1` is set. Unset, they run
 the full budgets. Review R-hat, bulk ESS, the divergence report, and
 the predictive checks before interpreting results.
 
@@ -185,7 +185,7 @@ where `<data-root>` is the data checkout (by default the
 `unwrap-data/` directory inside this repository, or the path you
 hand to `UNWRAP_DATA_ROOT`). A snapshot is reused only when its
 model name, seed, draw budget, and warmup all match the fit cell,
-and the fixed-effects size is unchanged; otherwise the cell says the
+and the fixed-effects size is unchanged. Otherwise the cell says the
 cache entry is stale and refits as usual. Leave the cache unset for
 `UNWRAP_R_QUICK` runs: a quick-budget fit saves under the same name
 and would replace the full-budget snapshot. The stored notebook
