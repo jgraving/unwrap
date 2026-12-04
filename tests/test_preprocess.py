@@ -4,8 +4,16 @@ import warnings
 import numpy as np
 import pytest
 
-import unwrap.preprocess as pre
-from unwrap.preprocess import TOLERANCE, densely_interpolate, rediscretize_trajectory
+# unwrap.preprocess needs the "notebook" extra (joblib, numba).
+pytest.importorskip("joblib")
+pytest.importorskip("numba")
+
+import unwrap.preprocess as pre  # noqa: E402
+from unwrap.preprocess import (  # noqa: E402
+    TOLERANCE,
+    densely_interpolate,
+    rediscretize_trajectory,
+)
 
 
 def _straight_track(spacing, length=1.0):
