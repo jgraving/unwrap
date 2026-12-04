@@ -1,0 +1,156 @@
+# Python: Bambi, PyMC and unwrap
+
+Patterns from the repository's notebooks. Check them against the current
+source before use: `unwrap/` for the package, `notebooks/` for full,
+validated analyses.
+
+## Install
+
+Python 3.12 or newer.
+
+```bash
+uv venv --python 3.12
+uv pip install git+https://github.com/jgraving/unwrap.git
+# optional: plotting and parquet support used by the study notebooks
+uv pip install seaborn pyarrow
+```
+
+Record the resolved versions (`uv pip freeze > requirements.lock`) and
+the unwrap commit with the results.
+
+## Prepare angles
+
+```python
+import numpy as np
+from unwrap.link.numpy import circular_modulo
+
+df["heading"] = circular_modulo(np.deg2rad(df["heading_deg"]))  # [-pi, pi)
+# compass bearing (clockwise from north) to maths angle (counterclockwise from east)
+# df["heading"] = circular_modulo(np.pi / 2 - np.deg2rad(df["bearing_deg"]))
+# relative to a cue measured in the same convention
+# df["rel"] = circular_modulo(df["heading"] - df["cue"])
+```
+
+Axial data: model `circular_modulo(2 * theta)`, then halve the
+estimated directions.
+
+## Circular GLM
+
+```python
+import bambi as bmb
+from unwrap.link.bambi import LINKS
+from unwrap.link.numpy import inverse_softplus
+from unwrap.prior import CircularUniformPrior
+
+model = bmb.Model(
+    bmb.Formula("heading ~ x", "kappa ~ x"),
+    df,
+    family="vonmises",
+    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    priors={
+        "Intercept": CircularUniformPrior(),
+        "x": bmb.Prior("Normal", mu=0, sigma=0.5 * np.pi),  # rate; scale to x's range
+        "kappa": {
+            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0),
+            "x": bmb.Prior("Normal", mu=0, sigma=1.0),
+        },
+    },
+    center_predictors=False,  # keep the intercept at x = 0, as the priors assume
+)
+idata = model.fit(draws=1000, tune=1000, chains=4, random_seed=SEED)
+```
+
+For a binary or categorical treatment on `mu`, use a von Mises prior on
+the shift, for example `bmb.Prior("VonMises", mu=0, kappa=2.0)`.
+
+## Circular GLMM (repeated measures)
+
+From `notebooks/beetles.ipynb` (treatment within individuals):
+
+```python
+formula = bmb.Formula(
+    "heading ~ treat + (1 + treat | animal)",
+    "kappa ~ treat + (1 + treat | animal)",
+)
+priors = {
+    "Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6),
+    "treat": bmb.Prior("VonMises", mu=0, kappa=2.0),
+    # angular group effects: von Mises with a pooled concentration kappa_mu
+    "1|animal": bmb.Prior("VonMises", mu=0,
+        kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
+    "treat|animal": bmb.Prior("VonMises", mu=0,
+        kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
+    "kappa": {
+        "Intercept": bmb.Prior("Normal", mu=inverse_softplus(5.0), sigma=1.0),
+        "treat": bmb.Prior("Normal", mu=0, sigma=1.0),
+        # Gaussian group effects on kappa: non-centred to avoid divergences
+        "1|animal": bmb.Prior("Normal", mu=0,
+            sigma=bmb.Prior("HalfNormal", sigma=1.0), noncentered=True),
+        "treat|animal": bmb.Prior("Normal", mu=0,
+            sigma=bmb.Prior("HalfNormal", sigma=1.0), noncentered=True),
+    },
+}
+model = bmb.Model(formula, df, family="vonmises", priors=priors,
+    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    noncentered=False, center_predictors=False, dropna=True)
+idata = model.fit(tune=2000, draws=2000, target_accept=0.9, random_seed=SEED)
+```
+
+`noncentered=False` on the model keeps the von Mises effects centred;
+the `kappa` effects opt in per prior. Requires Bambi 0.21 or newer.
+
+## Diagnostics and summaries
+
+```python
+from unwrap.circular import circular_summary
+
+print("Divergences:", int(idata.sample_stats.diverging.sum()))
+print(circular_summary(
+    idata,
+    var_names=["Intercept", "treat", "kappa_Intercept", "kappa_treat"],
+    circ_var_names=["Intercept", "treat"],  # angular parameters
+    circ_diag="circular",                    # origin-invariant R-hat/ESS
+))
+```
+
+ArviZ 1.x removed `circ_var_names` from `az.summary`; use
+`circular_summary`.
+
+## Per-observation mu and kappa (avoid bambi#1084)
+
+`model.predict(kind="response_params")` wraps `kappa` with the mean link.
+Read parameters from the PyMC graph:
+
+```python
+import pymc as pm
+from unwrap.inference import graph_free_rvs, graph_response_params
+
+params = graph_response_params(idata, model, ["mu", "kappa"])
+mu_draws, kappa_draws = params["mu"], params["kappa"]  # (chain, draw, obs)
+
+# log-likelihood for LOO, including non-centred offsets Bambi does not store
+idata = pm.compute_log_likelihood(graph_free_rvs(idata, model),
+                                  model=model.backend.model)
+```
+
+Then simulate replicate headings with
+`np.random.default_rng(SEED).vonmises(mu_draws, kappa_draws)` for
+posterior predictive checks of circular mean and mean resultant length.
+
+## Contrasts and model comparison
+
+- Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`; summarise
+  with `unwrap.circular.circ_hdi`.
+- Mean resultant length from `kappa`: `unwrap.bessel.bessel_ratio`.
+- PSIS-LOO: `unwrap.inference.loo_pointwise`, `elpd_diff_from_pointwise`,
+  `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
+
+## Mixtures
+
+Write mixtures directly in PyMC with `unwrap.distributions.VonMisesMixture`
+(weights sum to one, means in radians, concentrations positive), and use
+`unwrap.link.pymc` for links inside the graph. Follow
+`notebooks/goldshtein_bats.ipynb` (von Mises plus uniform) or
+`notebooks/locust_direction_mixture_model.ipynb` (two directions),
+including their label-switching guards and LOO comparison against the
+unimodal model.
