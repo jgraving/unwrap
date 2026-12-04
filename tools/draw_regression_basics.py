@@ -17,6 +17,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
+from unwrap.plots import plot_wrapped_band, wrap_into
+
 import matplotlib.pyplot as plt
 from docs_figure_style import (
     AMBER, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED, RULE, THETA, deg,
@@ -88,21 +90,22 @@ def continuous():
     kappa = softplus(alpha0 + alpha1 * x)
     y = np.rad2deg(np.angle(np.exp(1j * vonmises.rvs(kappa, loc=mu, random_state=rng))))
     grid = np.linspace(-1.5, 1.5, 301)
-    mu_g = np.rad2deg(beta0 + beta1 * grid)
+    mu_g = beta0 + beta1 * grid  # continuous (unwrapped) along the grid, radians
     kappa_g = softplus(alpha0 + alpha1 * grid)
-    half = np.rad2deg(vm_half_width(kappa_g))
+    half = vm_half_width(kappa_g)
 
     fig = plt.figure(figsize=(6.4, 4.6))
     gs = GridSpec(2, 1, figure=fig, left=0.13, right=0.97, top=0.92, bottom=0.2,
                   height_ratios=[2.3, 1], hspace=0.15)
     top = fig.add_subplot(gs[0])
     bottom = fig.add_subplot(gs[1], sharex=top)
-    for shift in (-360, 0, 360):  # the heading axis wraps: ±180° is one direction
-        top.fill_between(grid, mu_g - half + shift, mu_g + half + shift, color=BLUE,
-                         alpha=FILL_ALPHA - 0.06, lw=0)
-        top.plot(grid, mu_g + shift, color=BLUE, lw=1.8)
-    top.scatter(x, y, s=12, color=DATA, lw=0, alpha=0.85, zorder=3)
-    top.set(ylim=(-180, 180), ylabel="Heading")
+    # The heading axis wraps (its top and bottom edges are one direction):
+    # plot_wrapped_band draws the band again a full turn away wherever it
+    # leaves the window, so it crosses the seam without a jump.
+    plot_wrapped_band(top, grid, mu_g, mu_g - half, mu_g + half, lower=-180,
+                      color=BLUE, alpha=FILL_ALPHA - 0.06, lw=1.8)
+    top.scatter(x, wrap_into(y, lower=-180), s=12, color=DATA, lw=0, alpha=0.85, zorder=3)
+    top.set_ylabel("Heading")
     top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     top.tick_params(labelbottom=False)
     top.set_title("Mean direction turns and the 90% band narrows", loc="center")
