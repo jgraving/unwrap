@@ -6,7 +6,7 @@
     "fit_cache/beetles_fit.nc": "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
     "fit_cache/beetles_fit.meta.json": "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278"
   },
-  "code_revision": "9cb5a0f9787efc50c0dfa809c11dbdfa8b76546e",
+  "code_revision": "c4a6fcb9c405f0aca81903693925a2aee92762fd",
   "source_sha256": {
     "notebooks/beetles_figure.py": "11c87a263b1f44e0896ae0336f91df9bb21349ff65fb559692667dd382044b4f",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
@@ -20,9 +20,9 @@
   },
   "python": "3.13.18",
   "packages": {
-    "numpy": "2.5.3",
+    "numpy": "2.5.5",
     "scipy": "1.18.1",
-    "pandas": "3.0.5",
+    "pandas": "3.1.2",
     "matplotlib": "3.11.2",
     "arviz": "1.3.0",
     "xarray": "2026.12.0",
@@ -30,15 +30,15 @@
     "h5py": "3.16.0",
     "cairosvg": "2.9.1"
   },
-  "font_family": "Liberation Sans",
+  "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "LiberationSans-Regular.ttf",
-      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "LiberationSans-Bold.ttf",
-      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
   "posterior_chains": 4,
@@ -176,14 +176,14 @@
   },
   "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector centre instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "a8f2d2818efcdd78d81f09b265311f8560ec07f301847047d6038b9af8bd7530",
-    ".pdf": "ddc189c19e1545792b43e49c00c3957a1c037968bbcac6e4c755b43936b000c7",
-    ".png": "c11e1aa415422964cf242077eb1d62f4032c5ed8604b673b7a5f0797ad8aa24c",
-    ".html": "b40d6b99ccffafc884c0ecfab9e68979604254276760f0efe958247401d4cdd9"
+    ".svg": "218b29736af23672d4834bc3785c1ccbb31e6e5bac92160b4f3fea0b78d7948e",
+    ".pdf": "8cbda8ce3e2557913507884690d6d4bfa2e5e99a325b4c677cda85463b055633",
+    ".png": "a2916e9b6e49bc07556d6731161fbcc3c0c1f8979e2702497d913a22304bbbfb",
+    ".html": "de87fb258c02c6b0b346f6749cbeaf9f2b8c2990768dc3904b40ae0a0efb44c9"
   },
   "supplement_outputs_sha256": {
-    ".svg": "6ccd9ccf2f584e4b251c296c0c6b97996ffdd2a09ba0348b964ac470e724c0ef",
-    ".pdf": "3aa78884953f64cdd189bbe21b2e392f2bd872b3c5d5516f7f80e8df6ef26560",
-    ".png": "d2b542f270900c4369d574c4e92c6b8afc81e912cf88567ba8b50b52e1053c79"
+    ".svg": "1f440aaaf3047a56117ccb2a46a375348ca3d956bc6961a4e5e9549f7bca7cec",
+    ".pdf": "165c3e3cc6fa38db94b0e38462c15e2d7e9a92fccfbe6c36defc5c930a4cac3b",
+    ".png": "d716ea57f7e1474c852c61257e828e52bb642c647dd266916734ff0000929ad2"
   }
 }
