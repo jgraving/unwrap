@@ -116,22 +116,27 @@ print(circular_summary(
 ArviZ 1.x removed `circ_var_names` from `az.summary`; use
 `circular_summary`.
 
-## Per-observation mu and kappa (avoid bambi#1084)
+## Per-observation mu and kappa, and the log-likelihood
 
-`model.predict(kind="response_params")` wraps `kappa` with the mean link.
-Read parameters from the PyMC graph:
+Bambi 0.22 or newer is required: older versions wrap `kappa` with the
+mean link in `predict(kind="response_params")` (bambinos/bambi#1084).
+The unwrap wrappers call Bambi without modifying the fit:
 
 ```python
-import pymc as pm
-from unwrap.inference import graph_free_rvs, graph_response_params
+from unwrap.inference import graph_log_likelihood, graph_response_params
 
 params = graph_response_params(idata, model, ["mu", "kappa"])
 mu_draws, kappa_draws = params["mu"], params["kappa"]  # (chain, draw, obs)
 
-# log-likelihood for LOO, including non-centred offsets Bambi does not store
-idata = pm.compute_log_likelihood(graph_free_rvs(idata, model),
-                                  model=model.backend.model)
+# log-likelihood for LOO (Bambi's compute_log_likelihood)
+idata = graph_log_likelihood(idata, model)
 ```
+
+Do not call `pm.compute_log_likelihood` or `pm.compute_deterministics` on
+the stored posterior: Bambi stores intercepts uncentred while the graph
+uses centred predictors. For predictions at new predictor values, use
+`model.predict(idata, data=new_df, kind="response_params")`, or the raw
+(uncentred) predictors with the stored coefficients.
 
 Then simulate replicate headings with
 `np.random.default_rng(SEED).vonmises(mu_draws, kappa_draws)` for

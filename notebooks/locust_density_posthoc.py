@@ -38,26 +38,13 @@ so the notebook cells stay one call):
 
 Log-likelihood of the final fit
 -------------------------------
-``Model.predict(kind="response_params")`` applies the mu *circular-modulo*
-link to every component (upstream bambi bug, bambinos/bambi#1084), so its
-"kappa" is a wrapped angle and can be negative. The response parameters
-are therefore read straight from the PyMC graph with
-:func:`unwrap.inference.graph_response_params`, which uses each
-component's actual link and converts Bambi's stored (uncentred)
-intercepts back to the centred scale the graph uses. One consequence of the RE construction: with the
-``transform=Softplus()`` sigma prior the sampled free RV is the log-space
-draw (NUTS reports it as ``kappa_1|animal_id_sigma_log_exp``; the
-posterior stores it under the friendly name ``kappa_1|animal_id_sigma``),
-and ``compute_deterministics`` selects posterior variables by exactly the
-model's free-RV names — but the ``kappa_1|animal_id_offset`` factors are
-only kept when ``Model.fit(omit_offsets=False)`` is used. The fit in the
-notebook therefore passes ``omit_offsets=False`` (as the original
-analysis did); without it the graph cannot be evaluated.
-
-The per-observation log-likelihood is then assembled by hand — the von
-Mises logpdf in closed form from the response parameters — and stored in
-the ``log_likelihood`` group as variable ``y`` (the response name),
-which is what ``az.loo(idata, var_name="y")`` reads.
+The per-observation log-likelihood comes from Bambi's
+``Model.compute_log_likelihood`` (through
+:func:`unwrap.inference.graph_log_likelihood`), which from Bambi 0.22
+applies each component's actual link (bambinos/bambi#1085) and handles
+the centred predictors. It is stored in the ``log_likelihood`` group as
+variable ``y`` (the response name), which is what
+``az.loo(idata, var_name="y")`` reads.
 """
 
 from __future__ import annotations
@@ -68,7 +55,6 @@ import arviz as az
 import bambi as bmb
 import xarray as xr
 from joblib import Parallel, delayed
-from scipy.special import i0e
 
 from unwrap.circular import (
     A_of_kappa as _A_of_kappa,
@@ -77,7 +63,7 @@ from unwrap.circular import (
     vonmises_pdf,
 )
 from unwrap.link import BAMBI_LINKS, circular_modulo, inverse_softplus, softplus as _softplus_np
-from unwrap.inference import graph_log_likelihood, graph_response_params
+from unwrap.inference import graph_log_likelihood
 from unwrap.prior import CircularUniformPrior
 
 # ----------------------------------------------------------------------
@@ -242,34 +228,15 @@ def fit_table(merged_df):
 # ----------------------------------------------------------------------
 def attach_log_likelihood(idata, model, df):
     """Attach the per-observation von Mises log-likelihood to the final
-    fit (see the module note on the bambi #1084 quirk and the RE value
-    variable naming). Returns the (mutated) fit result."""
-    # graph_response_params evaluates the graph on graph_free_rvs, which
-    # converts Bambi's stored (uncentred) intercepts back to the centred
-    # scale the graph uses (the model is built with center_predictors=True).
-    params = graph_response_params(idata, model, ["mu", "kappa"])
-    mu = params["mu"]      # dims: (chain, draw, __obs__ or similar)
-    kappa = params["kappa"]
-    assert (kappa.values > 0).all(), "kappa response params must be positive"
-    print("response params from PyMC graph OK (kappa all positive)")
-
-    # Find the observation dimension used by the graph
-    obs_dim = [d for d in mu.dims if d not in ("chain", "draw")][0]
-
-    # Observed y aligned to that observation dimension
-    y = xr.DataArray(
-        df["y"].to_numpy(),
-        dims=[obs_dim],
-        coords={obs_dim: mu.coords[obs_dim]},
-    )
-
-    # von Mises logpdf: k*cos(y-mu) - log(2*pi) - log(I0(k))
-    # stable log(I0(k)) using i0e: I0(k) = i0e(k)*exp(k)
-    logI0 = np.log(i0e(kappa)) + kappa
-    loglik = kappa * np.cos(y - mu) - np.log(2 * np.pi) - logI0
-
-    # Store in the ArviZ-standard location (variable named after the response)
-    idata["log_likelihood"] = xr.Dataset({"y": loglik})
+    fit, stored as ``log_likelihood["y"]`` (what ``az.loo(idata,
+    var_name="y")`` reads). Bambi >= 0.22 computes it with each
+    component's actual link and handles the centred predictors
+    (bambinos/bambi#1085). ``df`` is kept for existing callers; the
+    response comes from the model. Returns the (mutated) fit result."""
+    idata["log_likelihood"] = graph_log_likelihood(idata, model)["log_likelihood"]
+    loglik = idata.log_likelihood["y"]
+    assert np.isfinite(loglik.values).all(), "non-finite log-likelihood"
+    print("log-likelihood from Bambi OK:", dict(loglik.sizes))
     return idata
 
 

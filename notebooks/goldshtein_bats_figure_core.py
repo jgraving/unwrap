@@ -593,6 +593,7 @@ def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
     import numpy as _np
     import pymc as pm
 
+    from unwrap.inference import graph_log_likelihood
     from unwrap.link.bambi import LINKS
     from unwrap.link.numpy import inverse_softplus
 
@@ -627,11 +628,9 @@ def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
         dropna=True,
     )
     model.build()
-    return pm.compute_log_likelihood(
-        posthoc.graph_free_rvs(idata, model),
-        model=model.backend.model,
-        progressbar=False,
-    )
+    # Bambi >= 0.22 computes the von Mises log-likelihood with each
+    # component's actual link (bambinos/bambi#1085).
+    return graph_log_likelihood(idata, model)
 
 
 def _vmum_model_graph(df_track, *, sample: bool = False):
