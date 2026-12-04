@@ -1,6 +1,6 @@
 # Python API guide
 
-`unwrap` provides components for circular GLMs and GLMMs in **PyMC**, and for
+`unwrap` provides components for circular GLMs and multilevel GLMs in **PyMC**, and for
 **Bambi**, the high-level formula interface built on PyMC. Specify and fit
 models through those APIs, importing `unwrap` helpers from their defining
 modules. The [model guide](models.md) explains how the components work together.

@@ -1,9 +1,9 @@
-# 3. Circular GLMMs
+# 3. Multilevel circular GLMs
 
 Repeated observations can reveal whether each animal keeps a consistent
-heading and whether different animals agree. A generalized linear mixed
-model (GLMM), also called a hierarchical or multilevel model, extends the
-[GLM](glms.md) with animal- or group-specific departures from population effects.
+heading and whether different animals agree. A multilevel GLM (also called a
+hierarchical model) extends the [GLM](glms.md) with animal- or
+group-specific departures from population effects.
 
 ## Add individual effects to the regression coefficients
 

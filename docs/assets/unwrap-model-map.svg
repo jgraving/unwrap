@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="178mm" height="97.34mm" viewBox="0 0 726 397" aria-labelledby="figure-title figure-desc">
 <title id="figure-title">Getting started with unwrap</title>
-<desc id="figure-desc">The package guide branches to foundations, setup instructions, and a coding-agent prompt. Treatment groups and continuous predictors lead to circular GLMMs. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the circular mixture GLMM. The final three boxes link to worked examples.</desc>
+<desc id="figure-desc">The package guide branches to foundations, setup instructions, and a coding-agent prompt. Treatment groups and continuous predictors lead to multilevel circular GLMs. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the multilevel mixture GLM. The final three boxes link to worked examples.</desc>
 <defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 6.5 3.5 1 6" stroke="#738782" stroke-width="1" fill="none"/></marker></defs>
 <rect width="726" height="397" fill="white"/>
 <g font-family="Arial">
@@ -89,8 +89,8 @@
 <text x="681" y="376" text-anchor="start" font-size="11.8" fill="#455655">·</text>
 <a id="locust_direction_mixture_model-r" href="../notebooks_r/locust_direction_mixture_model/" xlink:href="../notebooks_r/locust_direction_mixture_model/" target="_top"><text x="690" y="376" text-anchor="start" font-size="11.8" fill="#13665e" font-weight="bold">R</text></a>
 <path d="M163.5 296H329.5Q337.5 296 337.5 304V314Q337.5 322 329.5 322H163.5Q155.5 322 155.5 314V304Q155.5 296 163.5 296Z" fill="#f3f9f6" stroke="#83a5a0" stroke-width="1"/>
-<a id="model-glmm" href="../math/glmms/" xlink:href="../math/glmms/" target="_top"><text x="246.5" y="314" text-anchor="middle" font-size="13.5" fill="#13665e" font-weight="bold">Circular GLMM</text></a>
+<a id="model-glmm" href="../math/glmms/" xlink:href="../math/glmms/" target="_top"><text x="246.5" y="314" text-anchor="middle" font-size="13.5" fill="#13665e" font-weight="bold">Multilevel GLM</text></a>
 <path d="M496 296H696Q704 296 704 304V314Q704 322 696 322H496Q488 322 488 314V304Q488 296 496 296Z" fill="#f3f9f6" stroke="#83a5a0" stroke-width="1"/>
-<a id="model-mixture" href="../math/mixtures/#add-animal-differences-to-a-mixture" xlink:href="../math/mixtures/#add-animal-differences-to-a-mixture" target="_top"><text x="596" y="314" text-anchor="middle" font-size="13.5" fill="#13665e" font-weight="bold">Circular mixture GLMM</text></a>
+<a id="model-mixture" href="../math/mixtures/#add-animal-differences-to-a-mixture" xlink:href="../math/mixtures/#add-animal-differences-to-a-mixture" target="_top"><text x="596" y="314" text-anchor="middle" font-size="13.5" fill="#13665e" font-weight="bold">Multilevel mixture GLM</text></a>
 </g>
 </svg>
