@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-`unwrap` helps you explain where animals tend to point, how consistent their
+`unwrap` helps you explain which direction animals tend to move in, how consistent their
 directions are, and how these patterns change with experimental conditions.
 It brings circular data into **Bayesian generalized linear models (GLMs)**:
 regression models that relate an outcome, such as heading, to predictors such

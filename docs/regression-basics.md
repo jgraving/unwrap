@@ -7,20 +7,20 @@ headings more consistent, and how much individual beetles differ in their
 response. This page shows what such a model estimates and how to read its
 output.
 
-## A cue can turn headings, tighten them, or do both
+## A cue can turn headings, concentrate them, or do both
 
 A circular generalized linear model (GLM) assigns a [von Mises
 distribution](math/von-mises.md) to the heading observed on each trial. The
 distribution has two parameters, and a predictor can act on each of them
 separately.
 
-- The **mean direction** $\mu$ is where the peak points. A change in $\mu$
+- The **mean direction** $\mu$ is the direction of the peak. A change in $\mu$
   is a **turn**.
 - The **concentration** $\kappa$ is how sharp the peak is. A change in
   $\kappa$ is a change in **consistency**: animals head the same way more
   or less reliably.
 
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.](assets/regression-cue-effects.svg)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg)
 
 The polar plots use compass bearings, with 0° at the top and clockwise
 positive, and density is drawn outward from the inner ring.
@@ -55,7 +55,7 @@ $\kappa$ positive. The coefficients then read as follows.
 - $\alpha_1$ is the change in consistency, also on the scale before
   softplus. In the figure it raises the concentration from 2 to 6.
 
-A pure turn has $\alpha_1=0$, and pure tightening has $\beta_1=0$.
+A pure turn has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
 
 The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
@@ -97,7 +97,7 @@ the light experiment:
 
 To **check the fit**, simulate a new heading for every trial from each
 draw and check that the replicated headings match the circular mean and
-the [MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
+the [MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
 of the data in each condition.
 The [MCMC explorer](mcmc.md) shows how a sampler produces the draws.
 
@@ -165,8 +165,8 @@ offsets on the linear predictor scale.
 The difference matters. Predictions for a new animal include the
 animal-to-animal variation, so they are wider. Keeping the same offsets
 across a simulated beetle's trials preserves the distinction between how
-steadily one beetle points and how much preferred headings vary across
-beetles.
+concentrated one beetle's headings are and how much preferred headings vary
+across beetles.
 
 ## Next steps
 

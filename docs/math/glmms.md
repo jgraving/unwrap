@@ -82,12 +82,13 @@ $\kappa_{in}$:
 | $\kappa_{in}$ | Consistency of headings within an animal at the specified predictors |
 | $\kappa_\mu$ | Alignment of animal mean-direction offsets around the population value |
 
-Thus, animals can each hold a steady heading (high observation concentration)
-while pointing in different directions (low between-animal alignment). The
-reverse is also possible: animals that agree on a direction but individually
-wander around it.
+Thus, each animal's headings can be concentrated around its own mean
+direction (high observation concentration) while the mean directions vary
+between animals (low between-animal alignment). The reverse is also
+possible: animals that agree on a direction but individually wander around
+it.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals point in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
 Angular treatment offsets can be modeled similarly when supported by the
 experimental design.
 

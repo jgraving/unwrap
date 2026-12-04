@@ -25,7 +25,7 @@ These questions can be addressed with **Bayesian generalized linear models
 treatment or neighbor density. The circular GLMs here use a von Mises
 distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
 treated as nearby directions. Predictors can explain **mean direction** and
-**directional concentration** together, which is where animals point and how
+**directional concentration** together, which is the direction animals move in and how
 tightly their headings cluster.
 
 Most experiments measure each animal more than once. A **multilevel GLM**
@@ -44,7 +44,7 @@ find an example in Python or R.
 
 | Your question | What the model describes |
 | --- | --- |
-| Does a treatment change where animals point? | A change in mean direction |
+| Does a treatment change the direction animals move in? | A change in mean direction |
 | Are headings more consistent under one condition? | A change in directional concentration |
 | Do individuals differ in their responses? | Animal-specific intercepts or treatment effects in a multilevel GLM |
 | Are there two preferred directions? | A mixture of directional distributions |
@@ -87,8 +87,9 @@ and whether observations simulated from the fitted model resemble the measured
 behavior. This comparison is a **posterior predictive check**.
 
 A multilevel GLM also accounts for repeated measurements within animals. This
-separates consistency within an animal from alignment between animals. Animals
-can each hold a steady heading while pointing in different directions.
+separates consistency within an animal from alignment between animals. Each
+animal's headings can be concentrated around its own mean direction while
+the mean directions vary between animals.
 
 ## Go further
 

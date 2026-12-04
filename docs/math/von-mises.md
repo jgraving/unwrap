@@ -78,12 +78,12 @@ from 0.86 to 0.94, as the curve approaches its upper limit of one.
 
 ![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl.svg)
 
-The [sample MRL](../angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
+The [sample MRL](../angle-basics.md#mean-direction-and-mean-resultant-length)
 varies from sample to sample. For independent observations from a single
 von Mises distribution, a sample with $0<\bar R<1$ has a maximum-likelihood
 concentration estimate given by $R(\hat\kappa)=\bar R$. Exact cancellation gives $\hat\kappa=0$. If all headings
 coincide, $\bar R=1$ and the estimate tends to infinity. This conversion
-assumes one common mean and concentration. Pooling across conditions that point in different directions
+assumes one common mean and concentration. Pooling across conditions with different mean directions
 can shorten the sample mean vector, even when each condition has tightly
 clustered observations.
 
