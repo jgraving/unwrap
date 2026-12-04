@@ -1,0 +1,160 @@
+{
+  "figures": {
+    "angle-basics": {
+      "title": "Two headings on two number lines and on the circle",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/angle-basics.svg",
+        "docs/assets/angle-basics.png"
+      ]
+    },
+    "angle-conventions": {
+      "title": "One heading as a unit vector, in Cartesian and compass form",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/angle-conventions.svg",
+        "docs/assets/angle-conventions.png"
+      ]
+    },
+    "angle-same-mrl": {
+      "title": "Different patterns of headings and their mean resultant lengths",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/angle-same-mrl.svg",
+        "docs/assets/angle-same-mrl.png"
+      ]
+    },
+    "bayes-heading-curves": {
+      "title": "Each parameter draw is a distribution of headings",
+      "script": "tools/draw_bayes_basics.py",
+      "files": [
+        "docs/assets/bayes-heading-curves.svg",
+        "docs/assets/bayes-heading-curves.png"
+      ]
+    },
+    "bayes-heading-prediction": {
+      "title": "Predicting the next heading",
+      "script": "tools/draw_bayes_basics.py",
+      "files": [
+        "docs/assets/bayes-heading-prediction.svg",
+        "docs/assets/bayes-heading-prediction.png"
+      ]
+    },
+    "bayes-predictive-check": {
+      "title": "Comparing simulated sets of ten headings with the data",
+      "script": "tools/draw_bayes_basics.py",
+      "files": [
+        "docs/assets/bayes-predictive-check.svg",
+        "docs/assets/bayes-predictive-check.png"
+      ]
+    },
+    "bayes-update": {
+      "title": "Prior, likelihood and posterior over mean direction and concentration",
+      "script": "tools/draw_bayes_basics.py",
+      "files": [
+        "docs/assets/bayes-update.svg",
+        "docs/assets/bayes-update.png"
+      ]
+    },
+    "mean-resultant": {
+      "title": "Mean unit vectors for three pairs of headings",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/mean-resultant.svg",
+        "docs/assets/mean-resultant.png"
+      ]
+    },
+    "prior-alignment": {
+      "title": "Hyperpriors for between-animal concentration and angular offsets",
+      "script": "tools/draw_prior_choices.py",
+      "files": [
+        "docs/assets/prior-alignment.svg",
+        "docs/assets/prior-alignment.png"
+      ]
+    },
+    "prior-angles": {
+      "title": "Baseline directions and rotations over a predictor",
+      "script": "tools/draw_prior_choices.py",
+      "files": [
+        "docs/assets/prior-angles.svg",
+        "docs/assets/prior-angles.png"
+      ]
+    },
+    "prior-concentration": {
+      "title": "A pre-softplus Normal prior and its implied heading spreads",
+      "script": "tools/draw_prior_choices.py",
+      "files": [
+        "docs/assets/prior-concentration.svg",
+        "docs/assets/prior-concentration.png"
+      ]
+    },
+    "prior-mixture": {
+      "title": "A prior on animal mixture weights and its consequences for headings",
+      "script": "tools/draw_prior_choices.py",
+      "files": [
+        "docs/assets/prior-mixture.svg",
+        "docs/assets/prior-mixture.png"
+      ]
+    },
+    "regression-continuous": {
+      "title": "A circular GLM with a continuous predictor",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-continuous.svg",
+        "docs/assets/regression-continuous.png"
+      ]
+    },
+    "regression-cue-effects": {
+      "title": "Three ways a cue can change a heading distribution",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-cue-effects.svg",
+        "docs/assets/regression-cue-effects.png"
+      ]
+    },
+    "regression-partial-pooling": {
+      "title": "Partial pooling with two and twelve headings",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-partial-pooling.svg",
+        "docs/assets/regression-partial-pooling.png"
+      ]
+    },
+    "regression-shrinkage": {
+      "title": "Shrinkage toward the population mean for six animals",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-shrinkage.svg",
+        "docs/assets/regression-shrinkage.png"
+      ]
+    },
+    "von-mises-density": {
+      "title": "Rotation and concentration of a von Mises density",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/von-mises-density.svg",
+        "docs/assets/von-mises-density.png"
+      ]
+    },
+    "von-mises-mrl": {
+      "title": "Concentration mapped to the population mean resultant length",
+      "script": "tools/draw_angle_basics.py",
+      "files": [
+        "docs/assets/von-mises-mrl.svg",
+        "docs/assets/von-mises-mrl.png"
+      ]
+    }
+  },
+  "font_family": "Arial",
+  "fonts": {
+    "normal": {
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    },
+    "bold": {
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+    }
+  },
+  "svg_text": "outlined to paths"
+}

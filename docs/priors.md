@@ -17,11 +17,13 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![The baseline prior is flat or peaks at the known cue. Two slopes reach the same heading at predictor one, but the steeper one makes an extra turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: a polar plot whose radius is the predictor; two slopes reach the same heading of 90° at predictor one, but the steeper one spirals through an extra full turn.](assets/prior-angles.svg)
 
-*Left, the cue-centered example has concentration 4. Right, observe only
-the endpoints and both slopes predict a 90° shift. At the halfway point
-they predict 45° and −135°, respectively.*
+*Left, the cue-centered example has concentration 4; densities start at the
+inner ring. Right, the angle is the predicted mean direction and the radius is
+the predictor, from 0 on the inner ring to 1 at the rim. Observe only the
+endpoints and both slopes predict a 90° shift. At the halfway point they
+predict 45° and −135°, respectively.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
 the contrast. A zero-centered von Mises slope prior favors small turns as
@@ -42,7 +44,7 @@ baseline concentrations of 1.31 and 3.05, respectively, for symmetric Normal
 priors. Near-zero $\kappa$ makes almost every heading equally likely, leaving
 little information about mean direction.
 
-![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. The corresponding heading distributions grow narrower.](assets/prior-concentration.svg)
+![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg)
 
 *The paper's worked regression centers a Normal intercept prior at
 `inverse_softplus(2.0)` with standard deviation 1. Shading spans the middle
@@ -64,7 +66,7 @@ animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
 heading reliably even if the animals point in different directions.
 
-![Three cumulative hyperpriors on between-animal concentration and the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 
 *The left axis gives the probability below each concentration. On the right,
 each curve averages over its entire hyperprior to predict an animal's
@@ -96,7 +98,7 @@ $\omega_i=0.98$ usually uses the same component. A prior on the logit of
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. An animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
 
 *Left, the animal logits have mean zero. The dot marks the median weight.
 Right, both directional components have concentration 6 and centers at
