@@ -86,6 +86,7 @@ Choose another directory with `--output-dir`.
 | `beetles_publication.png` | 1800-pixel review preview |
 | `beetles_publication.html` | Self-contained figure and caption for browser review |
 | `beetles_publication.json` | Input/source/font/output hashes, package versions, numerical summaries |
+| `beetles_density_supplement.svg` / `.pdf` / `.png` | Supplementary figure: predictive density at the lamp bearing |
 
 The SVG is deterministic for the same inputs, code, fonts, and rendering
 environment. The PDF may contain renderer creation metadata, so scientific
@@ -114,10 +115,14 @@ environment replication, preserve the JSON and pin those versions.
   centred on the nominal south-southwest bearing (202.5°). It uses the
   population direction and concentration, with individual
   offsets set to zero; it is not a predictive distribution averaged over
-  individuals. The uniform reference is 0.25.
+  individuals. The uniform reference is 0.25. Small points show each
+  beetle's posterior mean probability, computed from its own fitted
+  direction and concentration (fixed effects plus that beetle's offsets on
+  both `mu` and `kappa`).
 - **f:** On-minus-off sector probability, paired within posterior draw. Zero
-  indicates no change. Its axis expands below zero if the displayed mean or
-  interval extends below zero.
+  indicates no change. Small points are the same paired difference for each
+  beetle. Its axis expands below zero if the displayed mean, interval or an
+  individual mean extends below zero.
 
 Panels c–f show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,
@@ -129,6 +134,19 @@ an explicit revision-and-checksum update and renewed scientific validation.
 The HTML caption is suitable as a starting point for the manuscript caption.
 It explicitly distinguishes observed means in b from fitted means in d,
 and defines the population-level probability in e–f.
+
+## Supplementary figure: density at the lamp bearing
+
+`beetles_density_supplement` repeats panels e and f with the predictive
+density at the 202.5° sector centre instead of the probability within
+±45°. Density is per radian, so the uniform reference is 1/(2π) ≈ 0.159.
+It uses the same draws, the same population and individual definitions,
+and 90% highest-density intervals. From the pinned fit, the population
+density rises from 0.09 to 0.63 per radian, with a mean increase of 0.53
+(90% HDI −0.0002 to 1.07). The posterior probability of an increase is
+0.91, compared with 0.92 for the sector probability. The notebook draws the
+same panels with `plots.plot_floodlight_density`, and both use
+`beetles_plots.floodlight_estimands`.
 
 ## Check against the original experiment
 
@@ -175,10 +193,10 @@ Using the **same pinned Python posterior**, with the 45° half-width fixed:
 
 | Centre | Off probability | On probability | On − off | 90% HDI of difference |
 | --- | ---: | ---: | ---: | ---: |
-| 191.25° | 0.328 | 0.758 | 0.430 | −0.183 to 0.917 |
-| **202.5° (nominal SSW)** | **0.229** | **0.778** | **0.550** | **0.110 to 0.932** |
-| 213.75° | 0.149 | 0.756 | 0.607 | 0.231 to 0.930 |
-| 225° (previous SW setting) | 0.091 | 0.694 | 0.603 | 0.218 to 0.929 |
+| 191.25° | 0.328 | 0.758 | 0.430 | −0.214 to 0.929 |
+| **202.5° (nominal SSW)** | **0.229** | **0.778** | **0.550** | **0.072 to 0.936** |
+| 213.75° | 0.149 | 0.756 | 0.607 | 0.207 to 0.930 |
+| 225° (previous SW setting) | 0.091 | 0.694 | 0.603 | 0.195 to 0.929 |
 
 191.25° and 213.75° bracket the conventional 22.5° compass sector for SSW;
 they are a sensitivity range, **not a confidence interval for the lamp**.

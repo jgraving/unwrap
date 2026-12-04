@@ -30,6 +30,10 @@ def posterior():
                          np.broadcast_to([0.2, -0.3, 1.4], (*shape, 3))),
         "Light|Individual": (("chain", "draw", "individual"),
                              np.broadcast_to([-0.1, 0.1, -1.2], (*shape, 3))),
+        "kappa_1|Individual": (("chain", "draw", "individual"),
+                               np.broadcast_to([0.3, -0.2, 0.5], (*shape, 3))),
+        "kappa_Light|Individual": (("chain", "draw", "individual"),
+                                   np.broadcast_to([-0.4, 0.2, 0.1], (*shape, 3))),
     })
     return ds
 
@@ -181,3 +185,38 @@ def test_vector_export_and_reproducible_svg(posterior, tmp_path):
     assert stem.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
     assert stem.with_suffix(".json").exists()
     assert "observed circular mean" in stem.with_suffix(".html").read_text()
+
+
+def test_individual_and_density_estimands(posterior):
+    """Zero offsets reproduce the population; narrow sectors approach density."""
+    zero = posterior.copy(deep=True)
+    for name in ("1|Individual", "Light|Individual", "kappa_1|Individual", "kappa_Light|Individual"):
+        zero[name] = zero[name] * 0
+    arrays = figure.posterior_arrays(zero)
+    for condition in (0, 1):
+        for beetle in range(3):
+            np.testing.assert_allclose(arrays["mass_individual"][condition, :, beetle],
+                                       arrays["mass"][condition], atol=1e-12)
+            np.testing.assert_allclose(arrays["density_individual"][condition, :, beetle],
+                                       arrays["density"][condition], atol=1e-12)
+    arrays = figure.posterior_arrays(posterior)
+    assert arrays["mass_individual"].shape == arrays["density_individual"].shape == (2, 80, 3)
+    np.testing.assert_allclose(arrays["difference_individual"],
+                               arrays["mass_individual"][1] - arrays["mass_individual"][0])
+    halfwidth = 1e-4
+    narrow = beetles_plots.floodlight_estimands(
+        posterior, figure.circular_modulo, figure.softplus, figure.FLOOD_DIR, halfwidth)
+    np.testing.assert_allclose(narrow["mass"], 2 * halfwidth * arrays["density"], rtol=1e-4)
+
+
+def test_density_supplement_export(posterior, tmp_path):
+    pytest.importorskip("cairosvg")
+    data = pd.DataFrame({"Individual": [1, 2, 3] * 2, "Light": [0] * 3 + [1] * 3,
+                         "HeadingRadians": [0.1, 2, -2, -2.1, -2.3, -2.4]})
+    arrays = figure.posterior_arrays(posterior)
+    svg = figure.build_density_svg(arrays, family="DejaVu Sans")
+    assert svg == figure.build_density_svg(arrays, family="DejaVu Sans")
+    assert ET.fromstring(svg).find("{http://www.w3.org/2000/svg}desc").text == figure.SUPPLEMENT_CAPTION
+    figure.write_outputs(tmp_path, arrays, data, {}, family="DejaVu Sans")
+    for suffix in (".svg", ".pdf", ".png"):
+        assert (tmp_path / "beetles_density_supplement").with_suffix(suffix).exists()
