@@ -21,13 +21,13 @@ the response to the cue depends on density.
 
 The **von Mises likelihood** describes the distribution of headings around a
 mean direction, `mu`, with concentration `kappa`. Larger `kappa` means tighter
-clustering; near zero, headings are nearly uniform around the circle. This
+clustering, and near zero the headings are nearly uniform around the circle. This
 respects the closeness of 359° and 1° and keeps changes in preferred direction
 distinct from changes in directional consistency.
 
 Each parameter can have its own **linear predictor**, a sum of an intercept
 and predictor effects. The **intercept** sets the baseline when predictors are
-zero or at their reference category; a **slope** describes change per unit of
+zero or at their reference category. A **slope** describes change per unit of
 a continuous predictor. For a single predictor `x`, the model used in the
 [README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python)
 has this structure:
@@ -42,7 +42,7 @@ y     follows a von Mises distribution with parameters mu and kappa
 ```
 
 The **inverse links** convert the linear predictors into valid distribution
-parameters. `circular_modulo` wraps a predicted direction onto the circle;
+parameters. `circular_modulo` wraps a predicted direction onto the circle, and
 `softplus` maps a predictor to positive concentration. Angles use radians.
 The [link guide](links.md) gives the functions and numerical conventions.
 
@@ -70,10 +70,10 @@ formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 
 `heading` and `cue` are columns in your data: headings in radians and a
 treatment indicator or category. `heading ~ cue` asks whether the cue changes
-mean direction; `kappa ~ cue` asks whether it changes directional consistency.
+mean direction, and `kappa ~ cue` asks whether it changes directional consistency.
 Pass the formula to `bmb.Model` with `family="vonmises"`, `unwrap`'s
 `circular_modulo` and `softplus` links, and suitable priors, as in the README.
-The formula specifies the relationships; it does not fit a model on its own.
+The formula specifies the relationships but does not fit a model on its own.
 
 The [API guide](api.md) maps these model components to imports. See Bambi's
 [model building guide](https://bambinos.github.io/bambi/notebooks/how_bambi_works.html)
@@ -105,13 +105,13 @@ formula = bmb.Formula(
 among animals. `(1 | animal)` allows baseline concentration to vary among
 animals. Together, they distinguish how consistently each animal points from
 how closely different animals agree. This design assumes the cue varies
-within animals so their individual responses can be estimated; choose the
+within animals so their individual responses can be estimated. Choose the
 group structure to match the experiment.
 
 Animal effects share population distributions, so estimates for an animal
-with few observations are informed by the others. This is **partial pooling**:
-it retains individual differences while estimating the population response.
-Grouping by animal represents shared individual differences; closely spaced
+with few observations are informed by the others. This is **partial pooling**.
+It keeps individual differences while estimating the population response.
+Grouping by animal represents shared individual differences, and closely spaced
 trajectory observations may also need a model of dependence through time.
 
 ## Interpret effects on the biological scale
@@ -133,5 +133,5 @@ posterior distribution. Check sampling diagnostics, summarize angles on the
 circle, and compare simulated headings from the fitted model with the data
 using **posterior predictive checks**. The
 [circular regression tutorial](../notebooks/circular_regression.ipynb)
-demonstrates fitting and checking a GLM; the [biological examples](examples.md)
+demonstrates fitting and checking a GLM, and the [biological examples](examples.md)
 explore repeated observations and richer directional patterns.
