@@ -156,20 +156,22 @@ plainly whether the model is fit for interpretation.
 
 ### Figures
 
-Follow [references/plotting.md](references/plotting.md). In short:
+Pick the plot a reader understands fastest; the house style is in
+[references/plotting.md](references/plotting.md). In short:
 
-- Angles on the circle: polar ring plots with compass orientation (zero
-  at the top, clockwise) and the density drawn outward from a ring at
-  radius 1, never from the centre; observations as dots on an outer rim.
-- 90% HDIs, as capped arcs on the circle and capped error bars on linear
-  axes. `kappa`, mean resultant length and ELPD go on linear axes.
-- Priors and posteriors shown in parameter space (`mu` as a ring plot,
-  `kappa` on a line, the joint with `mu` as angle and `kappa` as radius),
-  not as densities multiplied on the circle.
-- Arial, thin 0.6 pt axes, outward ticks, no grid. Grey for the reference
-  condition and priors, amber for the treatment and likelihood, blue for
-  posteriors and fitted estimates, dark grey for observations.
-- Plot the raw data first, then estimates, then predictive checks.
+- Polar plots for distributions over direction (raw headings, the
+  posterior of a mean direction, predictive distributions), drawn as ring
+  plots: zero at the top and clockwise, density outward from a ring at
+  radius 1, data as dots on an outer rim.
+- Ordinary axes for the rest: effects of continuous predictors,
+  contrasts, `kappa`, mean resultant length, ELPD, and many conditions
+  side by side. Keep wrapped directions away from the ±180° seam.
+- 90% HDIs, named in the caption.
+- Priors and posteriors over the parameters themselves, not as densities
+  multiplied on the circle.
+- Arial, thin axes, outward ticks, no grid; grey for the reference and
+  priors, amber for the treatment, blue for estimates.
+- Plot the raw data first.
 
 ## Deliverable
 

@@ -139,20 +139,18 @@ Do not rely on memory of unwrap's API. Read:
    fit, and the checks.
 
 ## Figures
-- Plot raw angles first, then estimates, then predictive checks.
-- Put directions on the circle: polar ring plots with zero at the top and
-  clockwise (or the study's own convention, stated in the caption), with
-  densities drawn outward from a ring at radius 1, not from the centre,
-  and observations as dots on an outer rim. Put kappa, mean resultant
-  length and ELPD on linear axes.
-- Show 90% HDIs: capped arcs on the circle, capped error bars on lines.
-- Show priors and posteriors in parameter space (mu as a ring plot, kappa
-  on a line, the joint with mu as angle and kappa as radius), not as
+- Plot the raw data first, then estimates, then predictive checks.
+- Use polar plots for distributions over direction (headings, the
+  posterior of a mean direction, predictive distributions): zero at the
+  top and clockwise unless my convention differs, density drawn outward
+  from a ring at radius 1, data as dots on an outer rim. Use ordinary axes
+  for everything else, including effects of continuous predictors, and
+  keep wrapped directions away from the +-180 degree seam.
+- Show 90% HDIs. Show priors and posteriors over the parameters, not as
   densities multiplied on the circle.
-- Arial, thin axes, outward ticks, no grid. Grey for the reference
-  condition and priors, amber for the treatment and likelihood, blue for
-  posteriors and fitted estimates, dark grey for observations. Save PDF or
-  SVG plus PNG.
+- Arial, thin axes, outward ticks, no grid; grey for the reference and
+  priors, amber for the treatment, blue for estimates. Save PDF or SVG
+  plus PNG.
 
 ## Rules
 - Never average angles linearly or take a linear R-hat on raw angles.
@@ -187,7 +185,8 @@ Before relying on the results, check that the agent:
   showed predictive checks rather than describing them;
 - reported mean direction and concentration separately, on the biological
   scale;
-- plotted angles on the circle with 90% HDIs, and plotted the raw data;
+- plotted the raw data, used polar plots for distributions over
+  direction and ordinary axes where they read better, with 90% HDIs;
 - said which steps ran and which it skipped.
 
 The [model chooser](choose-a-model.md), the [model guide](models.md), and
