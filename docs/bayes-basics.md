@@ -57,7 +57,7 @@ random draw of $(\mu,\kappa)$.
   because it predicts tighter clustering than the beetles showed.
 - The **posterior** is the prior multiplied by the likelihood, rescaled so
   that it sums to one. With ten headings the likelihood dominates, so the
-  posterior looks much like it, nudged by the prior toward the cue and
+  posterior looks much like it, shifted slightly by the prior toward the cue and
   toward the prior's preferred concentrations.
 
 **One parameter at a time.** Summing the joint distribution over $\kappa$
@@ -89,7 +89,7 @@ what the prior and posterior mean for the beetles themselves.
 ![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, pointing in all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
 
 Under the prior, the implied heading distributions point anywhere and
-range from almost flat to fairly peaked. Under the posterior, they point
+range from nearly uniform to strongly concentrated. Under the posterior, they point
 roughly where the beetles went and have similar widths. The spread among
 the posterior curves is the posterior uncertainty, expressed on the scale
 of headings.
@@ -109,7 +109,7 @@ curves above.
 
 The predictive interval, −37° to 119°, is far wider than the interval for
 the mean direction. It combines two sources of variation: uncertainty about
-$\mu$ and $\kappa$, and the beetle-to-beetle scatter that $\kappa$
+$\mu$ and $\kappa$, and the variation among headings that $\kappa$
 describes. More data shrinks the first source toward zero but not the
 second, which is a property of the beetles.
 
