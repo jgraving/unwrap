@@ -52,6 +52,12 @@ conventionally called inverse links; circular wrapping is many-to-one and
 has no global mathematical inverse. The [link reference](../links.md)
 describes the numerical functions and boundary behavior.
 
+![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°; after circular_modulo the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3; after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
+
+Each linear predictor is a straight line in the predictor. The mean direction
+keeps turning at a constant rate, even where its wrapped value passes the
+±180° seam, while concentration bends upward and never reaches zero.
+
 Including predictors for both parameters is **distributional regression**:
 the experiment can explain directional consistency as well as mean direction.
 
