@@ -18,7 +18,8 @@ analysis has to follow.
 ### Install the Skill
 
 The Skill packages the workflow and guidelines from the prompt below, with
-reference notes for Python (Bambi and PyMC) and R (brms). From your analysis
+reference notes for Python (Bambi and PyMC) and R (brms) and a figure guide
+with plotting templates in both languages. From your analysis
 project:
 
 ```bash
@@ -137,6 +138,22 @@ Do not rely on memory of unwrap's API. Read:
    and agreement between animals. List limitations of the design, the
    fit, and the checks.
 
+## Figures
+- Plot raw angles first, then estimates, then predictive checks.
+- Put directions on the circle: polar ring plots with zero at the top and
+  clockwise (or the study's own convention, stated in the caption), with
+  densities drawn outward from a ring at radius 1, not from the centre,
+  and observations as dots on an outer rim. Put kappa, mean resultant
+  length and ELPD on linear axes.
+- Show 90% HDIs: capped arcs on the circle, capped error bars on lines.
+- Show priors and posteriors in parameter space (mu as a ring plot, kappa
+  on a line, the joint with mu as angle and kappa as radius), not as
+  densities multiplied on the circle.
+- Arial, thin axes, outward ticks, no grid. Grey for the reference
+  condition and priors, amber for the treatment and likelihood, blue for
+  posteriors and fitted estimates, dark grey for observations. Save PDF or
+  SVG plus PNG.
+
 ## Rules
 - Never average angles linearly or take a linear R-hat on raw angles.
 - In Bambi, do not use model.predict(kind="response_params") to get kappa
@@ -155,7 +172,7 @@ Do not rely on memory of unwrap's API. Read:
 A notebook or script that runs top to bottom from the raw data and
 records the environment (package versions or lockfile), the seed, every
 transformation, the formulas and priors with a reason for each, the
-diagnostics, the predictive-check figures, and the answers. End with the
+diagnostics, the predictive-check and result figures, and the answers. End with the
 exact command to re-run it, and list which steps actually ran.
 ```
 
@@ -170,6 +187,7 @@ Before relying on the results, check that the agent:
   showed predictive checks rather than describing them;
 - reported mean direction and concentration separately, on the biological
   scale;
+- plotted angles on the circle with 90% HDIs, and plotted the raw data;
 - said which steps ran and which it skipped.
 
 The [model chooser](choose-a-model.md), the [model guide](models.md), and
