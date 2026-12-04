@@ -5,7 +5,7 @@ could make? How consistently might it repeat them? In a [circular
 regression](regression-basics.md), priors are how you answer those
 questions. This page covers each kind of parameter in turn and ends with a
 way to check what your priors imply before you fit anything. Model angles
-are in radians; the figures label them in degrees. For the full treatment,
+are in radians, but the figures label them in degrees. For the full treatment,
 see the priors appendices of the [unwrap paper](index.md#citation).
 
 ## Mean direction and angular change
@@ -17,7 +17,7 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis; two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
 
 *The cue-centered prior has concentration 4. The two slopes on the right
 differ by a full turn per unit, so data from only the ends of the predictor
@@ -100,7 +100,7 @@ headings look similar after pooling animals.
 ![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
 
 *Both directional components have concentration 6 and centers at −90° and
-+90°; only the weight differs.*
++90°. Only the weight differs.*
 
 Use tighter Normal offsets on the logit scale when you expect each animal
 to switch between strategies, and wider or heavier-tailed offsets when

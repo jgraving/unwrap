@@ -73,8 +73,8 @@ See [Bayesian basics](bayes-basics.md) for a visual walkthrough from prior
 expectations through observed headings to a posterior.
 
 **Mean direction** tells you where observations tend to cluster. **Concentration**
-tells you how tightly they cluster: near zero, directions are nearly uniform;
-larger values mean greater directional consistency. Concentration is not the
+tells you how tightly they cluster. Near zero, directions are nearly uniform,
+and larger values mean greater directional consistency. Concentration is not the
 same as certainty about an estimated mean. Both estimates have uncertainty.
 
 Bayesian models combine **priors**, which describe plausible parameter values
