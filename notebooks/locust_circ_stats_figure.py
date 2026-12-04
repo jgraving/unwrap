@@ -129,7 +129,7 @@ CAPTION = (
     "the unimodal fit (48 with Pareto k above 0.7) limit the precision of this "
     "comparison. (c) Predictive check, "
     "one polar plot per model: each model's replicated posterior-predictive "
-    "direction density (von Mises KDE, median and 5/95 band) against the "
+    "direction density (von Mises KDE, median and pointwise 90% HDI band) against the "
     "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
     "predictive-density scale: the bimodal model's posterior-predictive "
     "direction density (solid line over a tinted band) and the optic-flow (forward) and "
@@ -883,7 +883,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
     Each polar carries one model's replicated posterior-predictive direction
-    density (von Mises KDE median + 5/95 band across the shared
+    density (von Mises KDE median + pointwise 90% HDI band across the shared
     replicates, ``locust_posthoc.both_models_ppc_stats``) against the observed
     bootstrap KDE, on panel d's radius convention - density zero on the
     r = 0.5 circle.  Splitting the models is the point: on a single axis the

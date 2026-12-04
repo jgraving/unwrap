@@ -51,7 +51,7 @@ highest-density intervals where at least two bats contribute. The polar ring
 shows how the score varies with heading under the control population fit. A
 sustained goalward bout begins at the first of five consecutive usable steps
 with bearing error less than 90° and smoothed directedness above 0.5. Solid dots
-and bars mark its median onset and central 90% interval among draws with a
+and bars mark its median onset and 90% highest-density interval among draws with a
 qualifying bout. Open circles mark bouts beginning at the first usable step.
 
 ## Rendering

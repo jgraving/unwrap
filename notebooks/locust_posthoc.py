@@ -61,11 +61,23 @@ Z = 1.96
 PERP_COMBINE = "avg"  # combine p(+/-pi/2) by averaging (log scale)
 USE_MEDIAN = True     # True: median (+HDI) on the log scale; False: mean
 HDI_PROB = 0.90       # interval level for every summary in the figures
-#: Central-interval percentiles matching HDI_PROB (5th and 95th).
-LOWER_PCT, UPPER_PCT = 50.0 * (1 - HDI_PROB), 50.0 * (1 + HDI_PROB)
 P_UNIFORM = 1.0 / (2.0 * np.pi)
 
 N_JOBS = max(1, (os.cpu_count() or 2) - 1)
+
+
+def pointwise_hdi(samples, prob=HDI_PROB, axis=0):
+    """Shortest interval holding ``prob`` of ``samples`` along ``axis``,
+    computed independently at every other index (pointwise HDI bands).
+    Returns ``(lower, upper)`` with ``axis`` removed."""
+    x = np.sort(np.moveaxis(np.asarray(samples, float), axis, 0), axis=0)
+    n = x.shape[0]
+    k = int(np.ceil(prob * n))
+    widths = x[k - 1:] - x[:n - k + 1]
+    start = np.argmin(widths, axis=0)[None]
+    lower = np.take_along_axis(x, start, axis=0)[0]
+    upper = np.take_along_axis(x, start + k - 1, axis=0)[0]
+    return lower, upper
 
 
 # ===========================================================================
@@ -198,8 +210,8 @@ def elpd_by_individual(models, df):
 # ===========================================================================
 def population_density(trace_bimodal):
     """Posterior predictive density of the population mixture on a 360-point
-    grid (-pi..pi): the median and 5/95 percentiles across posterior
-    draws of (mu_pop, kappa_pop, weights_pop), via a compiled logp.
+    grid (-pi..pi): the median and pointwise 90% HDI (on the log scale)
+    across posterior draws of (mu_pop, kappa_pop, weights_pop), via a compiled logp.
 
     Returns a dict with keys ``angles``, ``density_median``,
     ``density_lower``, ``density_upper``."""
@@ -217,8 +229,8 @@ def population_density(trace_bimodal):
     angle_values = np.linspace(-np.pi, np.pi, N_POINTS).astype(np.float64)
     logp_values = logp_fn(angle_values)
 
-    logp_lower, logp_median, logp_upper = np.percentile(
-        logp_values, [LOWER_PCT, 50.0, UPPER_PCT], axis=0)
+    logp_median = np.median(logp_values, axis=0)
+    logp_lower, logp_upper = pointwise_hdi(logp_values, HDI_PROB, axis=0)
 
     return {
         "angles": angle_values,
@@ -271,14 +283,10 @@ def _hierarchical_bootstrap(data, labels, compute_func, n_bootstraps,
     return np.asarray(bootstrap_results)
 
 
-def _bootstrap_summary_stats(bootstrap_samples, axis=0, lower=None, upper=None):
-    """Median and percentile bounds across bootstrap iterations."""
-    lower = LOWER_PCT if lower is None else lower
-    upper = UPPER_PCT if upper is None else upper
-    if lower >= upper:
-        raise ValueError("`lower` must be less than `upper`.")
-    lower_bounds, median, upper_bounds = np.percentile(
-        bootstrap_samples, [lower, 50.0, upper], axis=axis)
+def _bootstrap_summary_stats(bootstrap_samples, axis=0, prob=HDI_PROB):
+    """Median and pointwise HDI bounds across bootstrap iterations."""
+    median = np.median(bootstrap_samples, axis=axis)
+    lower_bounds, upper_bounds = pointwise_hdi(bootstrap_samples, prob, axis=axis)
     errors = np.array([median - lower_bounds, upper_bounds - median])
     return {
         "median": median,
@@ -311,7 +319,7 @@ def _histogram(data_sample, bins):
 def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
     """Hierarchical-bootstrap circular histogram of the observed headings
     (animals resampled with replacement, then their steps). Returns bin
-    centers and the median / 5/95 percentiles of the bootstrap
+    centers and the median / pointwise 90% HDI of the bootstrap
     distribution of mean histograms, as ``hist_bin_centers``,
     ``hist_median``, ``hist_lower_bounds``, ``hist_upper_bounds``,
     ``hist_errors``."""
@@ -343,7 +351,7 @@ def bootstrap_von_mises_kde_stats(df, kappa=KAPPA_KDE_POP,
                                   n_points=N_POINTS):
     """Bootstrapped von Mises KDE of the observed headings on the population
     grid (animals resampled with replacement, then their steps). Returns the
-    grid ``kde_angles`` and the median / 5/95 percentiles of the
+    grid ``kde_angles`` and the median / pointwise 90% HDI of the
     bootstrap KDE distribution as ``kde_median``, ``kde_lower_bounds``,
     ``kde_upper_bounds``."""
     data = wrap_pm_pi(df["direction"].to_numpy(float))
@@ -383,7 +391,7 @@ def population_validation_stats(trace_bimodal, df):
 # ===========================================================================
 def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
     """Non-hierarchical bootstrap within one individual: median and
-    5/95 percentile bands for the von Mises KDE at `points`."""
+    pointwise 90% HDI bands for the von Mises KDE at `points`."""
     data = wrap_pm_pi(np.asarray(data, float))
     n = data.size
     if n == 0:
@@ -397,8 +405,7 @@ def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
         boot[b] = _von_mises_kde(data[idx], points, kappa).astype(np.float32)
 
     med = np.quantile(boot, 0.5, axis=0)
-    lo = np.quantile(boot, LOWER_PCT / 100, axis=0)
-    hi = np.quantile(boot, UPPER_PCT / 100, axis=0)
+    lo, hi = pointwise_hdi(boot, HDI_PROB, axis=0)
     return med.astype(float), lo.astype(float), hi.astype(float)
 
 
@@ -413,8 +420,8 @@ def individual_ppc_stats(trace_bimodal, df):
     """52-panel individual-level PPC arrays.
 
     Model side: per-individual posterior mean mixture density plus a
-    pointwise 95% credible band across draws. Data side: per-individual
-    non-hierarchical bootstrap von Mises KDE (median + 95% band, computed
+    pointwise 90% HDI band across draws. Data side: per-individual
+    non-hierarchical bootstrap von Mises KDE (median + 90% band, computed
     in parallel processes, seeds BASE_SEED + 10_000 + idx). Also returns
     the per-individual observed directions, the posterior-mean component
     parameters (for the component arrows) and the global density scale of
@@ -449,7 +456,7 @@ def individual_ppc_stats(trace_bimodal, df):
     angles = np.linspace(-np.pi, np.pi, N_ANGLES, endpoint=False)
     A = angles.size
 
-    # (A) Model: pointwise 95% credible band + mean PDF per individual.
+    # (A) Model: pointwise 90% credible band + mean PDF per individual.
     pdf_lower = np.zeros((n_individuals, A), dtype=float)
     pdf_upper = np.zeros((n_individuals, A), dtype=float)
     pdf_mean_vals = np.zeros((n_individuals, A), dtype=float)
@@ -479,8 +486,7 @@ def individual_ppc_stats(trace_bimodal, df):
         log_pdf_samples = np.logaddexp(log_c1, log_c2).astype(np.float32)
         pdf_samples = np.exp(log_pdf_samples).astype(np.float32)
 
-        pdf_lower[idx] = np.quantile(pdf_samples, 0.025, axis=0)
-        pdf_upper[idx] = np.quantile(pdf_samples, 0.975, axis=0)
+        pdf_lower[idx], pdf_upper[idx] = pointwise_hdi(pdf_samples, HDI_PROB, axis=0)
 
         # Mean posterior PDF using the mean parameters.
         mu_ind = mu_mean[idx]
@@ -554,7 +560,7 @@ def _population_mixture_logp(trace_bimodal):
 
 def hypothesis_density_stats(trace_bimodal):
     """Population posterior PREDICTIVE DENSITY at the hypothesized
-    directions: median (or mean) and 95% HDI summarized on the log scale,
+    directions: median (or mean) and 90% HDI summarized on the log scale,
     then exponentiated back to the density scale. Returns ``centers``
     (2,), ``xerr`` (2, 2) and the uniform baseline ``P_UNIFORM``."""
     logp_forward, logp_perp = _population_mixture_logp(trace_bimodal)
@@ -623,7 +629,7 @@ def _center_and_hdi_log(x_log, use_median=True, hdi_prob=HDI_PROB):
 
 def hypothesis_individual_stats(trace_bimodal):
     """Per-individual predictive DENSITY HDIs at the hypothesized
-    directions (median + 95% HDI on the log scale, exponentiated back),
+    directions (median + 90% HDI on the log scale, exponentiated back),
     plus P(VE > OF) per individual, with a pooled row (the expectation
     across individuals per draw) appended. Assumed 2-component bimodal
     fit; dense ``df["animal_id"]`` indexing (n_ind from the fit)."""
@@ -726,7 +732,7 @@ def population_alignment_stats(trace_bimodal):
     """Population posterior MEAN alignment (weights only; no kappa):
     forward alignment (weight-averaged cosine of the component means
     around 0) and axial perpendicular alignment (around +/-pi/2), with
-    means and 95% HDIs. Returns ``means`` (2,), ``xerr`` (2, 2)."""
+    means and 90% HDIs. Returns ``means`` (2,), ``xerr`` (2, 2)."""
     posterior = trace_bimodal["posterior"]
     mu = posterior["mu_pop"].values.reshape(-1, 2)
     w = posterior["weights_pop"].values.reshape(-1, 2)
@@ -747,7 +753,7 @@ def population_alignment_stats(trace_bimodal):
 def individual_alignment_stats(trace_bimodal):
     """Per-individual posterior MEAN alignment scores (weights only; no
     kappa): OF = sum_k w_k cos(mu_k - 0), VE = sum_k w_k cos(2 (mu_k -
-    pi/2)) (axial). Returns per-individual means and 95% HDIs plus
+    pi/2)) (axial). Returns per-individual means and 90% HDIs plus
     P(VE > OF) per individual."""
     posterior = trace_bimodal["posterior"]
     mu_all = posterior["mu"].values
@@ -789,8 +795,9 @@ def individual_alignment_stats(trace_bimodal):
 # Entry point 14: replicated-heading checks under both models
 # ===========================================================================
 def _reps_summary(reps, axis):
-    """Median and 5/95 percentile band across a replicate axis."""
-    return np.quantile(reps, [LOWER_PCT / 100, 0.5, UPPER_PCT / 100], axis=axis)
+    """Median and pointwise 90% HDI band across a replicate axis."""
+    lo, hi = pointwise_hdi(reps, HDI_PROB, axis=axis)
+    return lo, np.median(reps, axis=axis), hi
 
 
 def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
