@@ -1,6 +1,6 @@
 ---
 name: unwrap-circular-analysis
-description: Analyse directional or angular data (animal headings, bearings, orientations, phases) with Bayesian von Mises GLMs, GLMMs, or mixtures using unwrap, in Python (Bambi/PyMC) or R (brms/CmdStan). Use when the user wants to model circular outcomes, compare headings between conditions, or adapt one of unwrap's worked examples to their own data.
+description: Analyse directional or angular data (animal headings, bearings, orientations, phases) with Bayesian von Mises GLMs, multilevel GLMs, or mixtures using unwrap, in Python (Bambi/PyMC) or R (brms/CmdStan). Use when the user wants to model circular outcomes, compare headings between conditions, or adapt one of unwrap's worked examples to their own data.
 license: See LICENSE.md in the jgraving/unwrap repository
 ---
 
@@ -70,9 +70,9 @@ type, and anything odd in the plots.
 
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
-  `beetles` (treatment within individuals, GLMM), `zebra_escape`
-  (before and after a stimulus, GLMM by track), `locust_density_order`
-  (continuous predictors, GLMM, model comparison with LOO),
+  `beetles` (treatment within individuals, multilevel), `zebra_escape`
+  (before and after a stimulus, multilevel by track), `locust_density_order`
+  (continuous predictors, multilevel, model comparison with LOO),
   `goldshtein_bats` (von Mises plus uniform mixture),
   `locust_direction_mixture_model` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).
@@ -135,7 +135,7 @@ structure, and which example it follows, in a sentence each.
   first response, and never retry silently in a loop.
 - Posterior predictive checks on circular statistics: compare the
   observed circular mean and mean resultant length per condition (and
-  per animal for a GLMM) with replicated datasets. Plot them.
+  per animal for a multilevel model) with replicated datasets. Plot them.
 - For model comparison use PSIS-LOO and report Pareto-k values above 0.7.
 
 **Checkpoint:** report diagnostics and predictive checks, and say

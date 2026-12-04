@@ -1,12 +1,12 @@
 # Circular and positive links
 
-In a circular GLM or GLMM, a linear predictor combines an intercept with
+In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns
 that sum into a parameter of the von Mises distribution. For example,
 `circular_modulo` turns a predicted angle into a direction on the circle;
 `softplus` turns a concentration predictor into a positive `kappa`. This lets
 the same regression framework describe both reorientation and changes in
-directional consistency. See the [model guide](models.md) for GLM and GLMM
+directional consistency. See the [model guide](models.md) for GLM and multilevel GLM
 formulas and their biological interpretation.
 
 In the API, `link` maps a response parameter to predictor scale; `linkinv`

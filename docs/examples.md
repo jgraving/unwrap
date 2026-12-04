@@ -31,9 +31,8 @@ generate their own data.
 ## Biological examples
 
 The biological examples extend the same framework to real experiments.
-Repeated observations can be represented with generalized linear mixed
-models (GLMMs), which estimate animal-specific variation alongside
-population-level effects. The [model guide](models.md) connects these
+Repeated observations of the same animals call for multilevel GLMs, which
+estimate how individuals vary alongside the population-level effects. The [model guide](models.md) connects these
 terms to biological questions and model formulas.
 
 ### Grevy's zebra body orientation during an escape response

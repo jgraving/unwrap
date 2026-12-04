@@ -6,13 +6,12 @@ from pathlib import Path
 
 # The published SVG lives one directory below the documentation root.
 DOCS = "../"
-# The paper copy links to the published site and names the models the way the
-# manuscript does ("multilevel GLMs"; "circular" is implied by the paper and
-# the package) instead of the docs' "GLMMs".
+# The paper copy links to the published site; both copies use the
+# "multilevel GLM" names.
 PAPER_DOCS = "https://jakegraving.com/unwrap/"
 LABELS = {
-    "docs": {"models": "circular GLMMs", "mixture": "circular mixture GLMM",
-             "model_card": "Circular GLMM", "mixture_card": "Circular mixture GLMM"},
+    "docs": {"models": "multilevel circular GLMs", "mixture": "multilevel mixture GLM",
+             "model_card": "Multilevel GLM", "mixture_card": "Multilevel mixture GLM"},
     "paper": {"models": "multilevel GLMs", "mixture": "multilevel mixture GLM",
               "model_card": "Multilevel GLM", "mixture_card": "Multilevel mixture GLM"},
 }

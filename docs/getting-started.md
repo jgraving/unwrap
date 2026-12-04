@@ -42,8 +42,7 @@ directional concentration depend on a predictor. The tutorial shows how to
 display uncertainty and compare model predictions with observations.
 
 The [model guide](models.md) explains GLM formulas and their extension to
-generalized linear mixed models (GLMMs) for repeated observations of animals
-or groups.
+multilevel GLMs for repeated observations of animals or groups.
 
 For an existing analysis environment, install just the package with:
 

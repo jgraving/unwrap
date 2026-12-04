@@ -11,14 +11,14 @@ It brings circular data into **Bayesian generalized linear models (GLMs)**:
 regression models that relate an outcome, such as heading, to predictors such
 as treatment, neighbour density, or a directional cue.
 
-For repeated observations of animals or groups, **generalized linear mixed
-models (GLMMs)** add individual or group differences to those relationships.
-These multilevel models can separate variation within animals from variation
+For repeated observations of animals or groups, **multilevel GLMs** (also
+called hierarchical models) add individual or group differences to those
+relationships. They separate variation within animals from variation
 between animals while estimating population-level responses.
 
 The Python package targets **PyMC** for flexible model construction and Bayesian
 inference, and **Bambi**, a high-level, formula-based interface built on PyMC
-for GLMs and GLMMs. `unwrap` supplies circular links and prior helpers for these existing
+for GLMs and multilevel GLMs. `unwrap` supplies circular links and prior helpers for these existing
 APIs. The repository also includes examples in **R** and **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
@@ -46,9 +46,9 @@ parameters is called **distributional regression**; it extends the usual GLM
 approach beyond modelling only the mean.
 
 The [model guide](docs/models.md) connects these biological questions to GLM
-and GLMM formulas, links, and interpretation. The
+and multilevel GLM formulas, links, and interpretation. The
 [mathematical guide](docs/math/von-mises.md)
-builds from the von Mises likelihood through GLMs, GLMMs, and mixture
+builds from the von Mises likelihood through GLMs, multilevel GLMs, and mixture
 extensions, with equations and biological interpretations at each level.
 
 ## Python installation
@@ -179,7 +179,7 @@ a model. The [notebook guide](notebooks/README.md) describes the biological
 analyses and their data requirements.
 
 The [documentation](https://jgraving.github.io/unwrap/) includes installation,
-[circular GLMs and GLMMs](docs/models.md), biological interpretation, circular
+[circular GLMs and multilevel GLMs](docs/models.md), biological interpretation, circular
 links, and a Python API reference. Readers familiar with GLMs can go directly
 to the [link conventions](docs/links.md) and
 [API guide](docs/api.md).

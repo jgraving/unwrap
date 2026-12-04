@@ -26,7 +26,7 @@ Answer each item in the deliverable. Mark anything you could not do.
 - [ ] Any change to priors or sampler settings made one at a time,
       with before and after numbers.
 - [ ] Posterior predictive checks of circular mean and mean resultant
-      length per condition (and per animal for a GLMM), plotted.
+      length per condition (and per animal for a multilevel model), plotted.
 - [ ] Model comparison, if any, by PSIS-LOO with Pareto-k reported.
 
 ## Figures

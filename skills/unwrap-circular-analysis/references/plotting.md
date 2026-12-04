@@ -85,7 +85,7 @@ dozen draws as thin von Mises curves, or the posterior predictive.
 | Consistency (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes; within- and between-animal consistency in separate panels. |
 | Difference in direction | Wrapped difference per draw on an ordinary axis in degrees, with the HDI and a line at zero. |
 | Continuous predictor | Predictor on x, mean direction on y with a 90% band and the data as points; `kappa` or MRL against the predictor in a second panel. |
-| Individual effects (GLMM) | Each animal's estimate with its HDI on ordinary axes, or raw versus pooled means to show shrinkage. |
+| Individual effects (multilevel) | Each animal's estimate with its HDI on ordinary axes, or raw versus pooled means to show shrinkage. |
 | Posterior predictive check | Observed circular mean and MRL against their distribution over replicated datasets, per condition and per animal. |
 | Mixtures | The components and their weighted sum as ring curves; weights and component `kappa` on ordinary axes. |
 | Model comparison | ELPD differences with standard errors, best model at zero; flag Pareto-k > 0.7. |

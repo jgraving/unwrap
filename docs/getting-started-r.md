@@ -123,8 +123,8 @@ interface and the repository's custom von Mises family
 softplus link for the concentration, with both depending on a
 predictor.
 The [model guide](models.md) explains GLM formulas and their
-extension to generalized linear mixed models (GLMMs) for repeated
-observations of animals or groups.
+extension to multilevel GLMs for repeated observations of animals or
+groups.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions; steps 4 and 5 run once per machine.
