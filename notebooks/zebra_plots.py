@@ -128,9 +128,9 @@ def _despine(ax):
 def plot_summary(idata, df_blocks, *, save=True,
                  save_path="figures/zebra/zebra_main_summary.pdf"):
     """Two-by-two posterior summary: group-level mean direction (polar KDE),
-    group-level alignment (mean R with 95% HDI), individual-level mean
+    group-level alignment (mean R with 90% HDI), individual-level mean
     directions (polar KDE per track plus empirical dots), and individual-level
-    concentration (paired means with 95% HDIs). Pre is orange, post is
+    concentration (paired means with 90% HDIs). Pre is orange, post is
     purple.
 
     The per-draw per-track quantities, KDE radii, alignment, concentration
@@ -211,7 +211,7 @@ def plot_summary(idata, df_blocks, *, save=True,
                               marker=POST_MARK, alpha=1.0, zorder=5)
     ax_mu_ind.set_title("Individual-level\nmean direction", pad=10)
 
-    # (4) Individual concentration (paired means + 95% HDIs)
+    # (4) Individual concentration (paired means + 90% HDIs)
     rng = np.random.default_rng(123)
     delta = rng.normal(0.0, 0.15, size=nT)
     x_pre = 0.0 + delta
@@ -270,7 +270,7 @@ def plot_ppc(idata, model, df_blocks, *, save=True,
 
     The bootstrap resampling, the per-observation response parameters (read
     from the PyMC graph, see :func:`zebra_posthoc.ppc_bootstrap_stats`) and
-    every 95% HDI summary are computed here, so the notebook cell is a
+    every 90% HDI summary are computed here, so the notebook cell is a
     single call.
     """
     prep = ppc_bootstrap_stats(idata, model, df_blocks)
