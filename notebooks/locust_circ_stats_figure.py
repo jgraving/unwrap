@@ -1061,6 +1061,31 @@ def _styled_vline(method, factor, dash):
     return wrapper
 
 
+def unit_density_xlabel(fig, ax):
+    """Swap the axis's "Predictive density" label for the density/order
+    figure's compact "Predictive density (rad⁻¹)" label, at the same place.
+
+    The compact label is a vector path (``locust_density_figure``), so it
+    is centred on the old label and set on the old label's baseline."""
+    from locust_density_figure import add_compact_unit_label
+
+    label = ax.xaxis.label
+    from matplotlib.backends.backend_agg import RendererAgg
+    renderer = RendererAgg(fig.bbox.width, fig.bbox.height, fig.dpi)
+    fig.draw(renderer)        # axis labels only take their place at draw time
+    box = label.get_window_extent(renderer)       # points: the page is 72 dpi
+    _, _, descent = renderer.get_text_width_height_descent(
+        label.get_text(), label.get_fontproperties(), ismath=False)
+    prop = label.get_fontproperties()
+    size = prop.get_size_in_points()
+    label.set_text("")
+    patch = add_compact_unit_label(fig, 0.5 * (box.x0 + box.x1), box.y0 + descent,
+                                   "Predictive density", "rad", -1, fontsize=size,
+                                   family=FONT_FAMILY, prop=prop)
+    patch.set_facecolor(label.get_color())
+    return patch
+
+
 def build_figure():
     """Compose the page. Returns ``(fig, plotted)`` where ``plotted`` records
     the statistics the figure draws, for the provenance snapshot."""
@@ -1201,6 +1226,9 @@ def build_figure():
         "observations": int(len(df)),
         "individuals": int(pd.Series(df["animal_id"]).nunique()),
     }
+    # panels e and f share the density/order figure's density units
+    for ax in (panel_d.ax, panel_f.ax):
+        unit_density_xlabel(fig, ax)
     return fig, plotted
 
 
