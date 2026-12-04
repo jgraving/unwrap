@@ -6,6 +6,15 @@ from pathlib import Path
 
 # The published SVG lives one directory below the documentation root.
 DOCS = "../"
+# The paper copy links to the published site and names the models the way the
+# manuscript does ("multilevel circular GLMs") instead of the docs' "GLMMs".
+PAPER_DOCS = "https://jakegraving.com/unwrap/"
+LABELS = {
+    "docs": {"models": "circular GLMMs", "mixture": "circular mixture GLMM",
+             "model_card": "Circular GLMM", "mixture_card": "Circular mixture GLMM"},
+    "paper": {"models": "multilevel circular GLMs", "mixture": "multilevel circular mixture GLM",
+              "model_card": "Multilevel circular GLM", "mixture_card": "Multilevel circular mixture GLM"},
+}
 INK, MUTED, LINK = "#1f2827", "#455655", "#13665e"
 RULE, RUST = "#c6d3d0", "#9e6646"
 EDGE = "#738782"
@@ -126,7 +135,8 @@ def notebook_links(x, y, notebook):
     ]
 
 
-def render():
+def render(paper=False):
+    labels = LABELS["paper" if paper else "docs"]
     topics = (
         (130, "glm", "Treatment groups",
          ("Does direction or consistency", "differ between conditions?"),
@@ -145,10 +155,11 @@ def render():
         'aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
-        'and a coding-agent prompt. Treatment groups and continuous predictors lead to circular GLMMs. '
+        'and a coding-agent prompt. Treatment groups and continuous predictors lead to '
+        f'{labels["models"]}. '
         'An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing '
         'concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the '
-        'circular mixture GLMM. The final three boxes link to worked examples.</desc>',
+        f'{labels["mixture"]}. The final three boxes link to worked examples.</desc>',
         '<defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" '
         'markerHeight="6" orient="auto" markerUnits="userSpaceOnUse">'
         f'<path d="M1 1 6.5 3.5 1 6" stroke="{EDGE}" stroke-width="1" fill="none"/>'
@@ -220,9 +231,9 @@ def render():
                 parts.extend(notebook_links(x + 42, y, notebook))
     parts.extend([
         card(155.5, 296, 182, 26, emphasis=True),
-        link("model-glmm", 246.5, 314, "Circular GLMM", "math/glmms/", size=13.5, anchor="middle"),
+        link("model-glmm", 246.5, 314, labels["model_card"], "math/glmms/", size=13.5, anchor="middle"),
         card(488, 296, 216, 26, emphasis=True),
-        link("model-mixture", 596, 314, "Circular mixture GLMM", "math/mixtures/#add-animal-differences-to-a-mixture", size=13.5, anchor="middle"),
+        link("model-mixture", 596, 314, labels["mixture_card"], "math/mixtures/#add-animal-differences-to-a-mixture", size=13.5, anchor="middle"),
         '</g>',
         '</svg>',
     ])
@@ -230,4 +241,15 @@ def render():
 
 
 if __name__ == "__main__":
-    OUTPUT.write_text(render(), encoding="utf-8")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--paper", type=Path, metavar="SVG",
+                        help="write the manuscript copy (absolute links, multilevel GLM labels) here "
+                             "instead of the docs asset")
+    args = parser.parse_args()
+    if args.paper:
+        DOCS = PAPER_DOCS
+        args.paper.write_text(render(paper=True), encoding="utf-8")
+    else:
+        OUTPUT.write_text(render(), encoding="utf-8")
