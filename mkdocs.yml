@@ -40,7 +40,8 @@ plugins:
           - models.md: Circular GLMs and multilevel GLMs in Bambi and PyMC, and how to interpret effects
           - api.md: Python API by model component
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
-          - languages.md: R (brms) and MATLAB implementations
+          - api-r.md: R API by component (brms family, circular helpers, priors, diagnostics)
+          - api-matlab.md: MATLAB API (native HMC and MatlabStan routes, helper functions)
         Foundations:
           - angle-basics.md: Angles, mean resultant length, conventions and wrapping
           - bayes-basics.md: Bayesian updating for headings
@@ -139,7 +140,8 @@ nav:
           - Python: notebooks/von_mises_policy.ipynb
           - R: notebooks_r/von_mises_policy.ipynb
   - Python API guide: api.md
-  - R and MATLAB: languages.md
+  - R guide: api-r.md
+  - MATLAB guide: api-matlab.md
   - Development: development.md
 validation:
   nav:

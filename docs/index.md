@@ -97,7 +97,8 @@ can each hold a steady heading while pointing in different directions.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
 - [Circular links](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
-- [R and MATLAB](languages.md): the R versions of the tutorial and every study, the standalone R scripts, and the MATLAB examples.
+- [R guide](api-r.md): the brms family and R helpers behind the R versions of the tutorial and every study.
+- [MATLAB guide](api-matlab.md): native MATLAB and MatlabStan versions of the models.
 
 The [development guide](development.md#notebook-execution-local-only) describes
 how to run and check the notebooks locally. The docs build displays their saved outputs.

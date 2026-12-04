@@ -180,7 +180,7 @@ analyses and their data requirements.
 
 The [documentation](https://jgraving.github.io/unwrap/) includes installation,
 [circular GLMs and multilevel GLMs](docs/models.md), biological interpretation, circular
-links, and a Python API reference. Readers familiar with GLMs can go directly
+links, and API guides for Python, R and MATLAB. Readers familiar with GLMs can go directly
 to the [link conventions](docs/links.md) and
 [API guide](docs/api.md).
 
@@ -206,8 +206,10 @@ The standalone example [`R/brms_example.R`](R/brms_example.R) uses
 for brms — the same machinery the R notebooks build on. It loads `brms` and
 `circular` and uses [`R/vonmises_data.csv`](R/vonmises_data.csv). Its relative
 paths assume that the working directory is `R/`. Additional functions and
-analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R) and
-[the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd).
+analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),
+[`R/unwrap_helpers.R`](R/unwrap_helpers.R) and
+[the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd). The
+[R guide](docs/api-r.md) documents every helper.
 
 ### MATLAB
 
@@ -222,7 +224,8 @@ or [`Matlab/CircularDatasetStructures.m`](Matlab/CircularDatasetStructures.m)
 for examples of treatment effects and individual differences using the bundled
 CSV datasets. These use `hmcSampler` from the Statistics and Machine Learning
 Toolbox and do not require Stan. The dataset analysis loads its helpers from
-[`Matlab/unwrap_functions/`](Matlab/unwrap_functions/).
+[`Matlab/unwrap_functions/`](Matlab/unwrap_functions/). The
+[MATLAB guide](docs/api-matlab.md) documents both routes and every helper.
 
 ## Citation
 
