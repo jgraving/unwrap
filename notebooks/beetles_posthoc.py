@@ -35,7 +35,7 @@ from unwrap.circular import (
     stack_posterior_1d as _stack_1d,
     vonmises_logpdf,
 )
-from unwrap.inference import graph_free_rvs
+from unwrap.inference import graph_free_rvs, graph_response_params
 from unwrap.link.numpy import circular_modulo
 
 
@@ -345,25 +345,10 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     mu_pop_off_draw = circ_mod(mu_intercept)
     mu_pop_on_draw  = circ_mod(mu_intercept + mu_light_fx)
 
-    # N.B.: bambi 0.17.2 bug, tracked upstream at bambinos/bambi#1084:
-    # Model.predict(kind="response_params") applies the vonmises *mean* link,
-    # angle(exp(1j x)), to every component, so its "kappa" is the wrapped
-    # linear predictor instead of softplus(linear predictor). Temporary fix
-    # until the official bambi fix ships: read the response parameters
-    # straight from the PyMC graph with compute_deterministics, which uses
-    # each component's actual link.
-    #
-    # Official (currently broken for the kappa component):
-    # preds = model_treat.predict(idata_treat, kind="response_params", inplace=False)
-    # mu_da, kappa_da = preds.posterior["mu"], preds.posterior["kappa"]
-
-    _model = model_treat.backend.model
-    params = pm.compute_deterministics(
-        graph_free_rvs(idata_treat, model_treat),
-        var_names=["mu", "kappa"],
-        model=_model,
-        progressbar=False,
-    )
+    # Bambi >= 0.22 applies each component's actual link here
+    # (bambinos/bambi#1085); graph_response_params wraps
+    # model.predict(kind="response_params") without modifying the fit.
+    params = graph_response_params(idata_treat, model_treat, ["mu", "kappa"])
     mu_da, kappa_da = params["mu"], params["kappa"]
     assert np.isfinite(mu_da.values).all()
     assert np.isfinite(kappa_da.values).all()

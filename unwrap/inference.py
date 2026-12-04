@@ -2,19 +2,19 @@
 
 Two families that the study scripts each reimplemented:
 
-* **Graph evaluation for Bambi fits.** :func:`graph_free_rvs`,
-  :func:`graph_response_params` and :func:`crosscheck_vonmises_loglike`
-  work around the upstream Bambi bug in which
-  ``Model.predict(kind="response_params")`` applies the vonmises family's
-  angular *mean* link to every response component, so the ``kappa`` linear
-  predictor comes back wrapped into an angle instead of
-  ``softplus(eta)`` (bambinos/bambi#1084). The parameters are read from
-  the PyMC graph instead, which uses each component's actual link.
-  Bambi's default ``center_predictors=True`` stores intercepts on the
-  uncentred scale while the graph uses centred predictors;
-  :func:`graph_free_rvs` converts them back before any graph evaluation,
-  and :func:`graph_log_likelihood` attaches the pointwise log-likelihood
-  to the original fit.
+* **Response parameters and log-likelihoods of Bambi fits.**
+  :func:`graph_response_params` and :func:`graph_log_likelihood` are thin
+  wrappers around Bambi's ``model.predict(kind="response_params")`` and
+  ``model.compute_log_likelihood``, which are correct for the von Mises
+  family from Bambi 0.22 (bambinos/bambi#1085). They began as workarounds
+  for the bug in which ``predict(kind="response_params")`` applied the
+  von Mises *mean* link to every component, so ``kappa`` came back as a
+  wrapped angle (bambinos/bambi#1084). :func:`graph_free_rvs` prepares a
+  fit for direct evaluation of its PyMC graph (``pm.compute_deterministics``
+  or ``pm.compute_log_likelihood``): it rebuilds dropped non-centred
+  offsets and converts the intercepts of models with centred predictors
+  back to the graph's scale. :func:`crosscheck_vonmises_loglike` checks
+  response parameters against a stored log-likelihood.
 
 * **Pointwise PSIS-LOO bookkeeping.** :func:`loo_pointwise`,
   :func:`se_of_sum`, :func:`elpd_diff_from_pointwise`,
@@ -140,44 +140,66 @@ def graph_free_rvs(idata, model):
 
 
 def graph_log_likelihood(idata, model, *, progressbar=False):
-    """Attach the pointwise log-likelihood computed from the PyMC graph.
+    """Attach the pointwise log-likelihood of a Bambi fit.
 
-    The replacement for ``idata_kwargs={"log_likelihood": True}`` on a
-    Bambi fit: ``pm.compute_log_likelihood`` runs on
-    :func:`graph_free_rvs` (so non-centred offsets and centred predictors
-    are handled), and only the resulting ``log_likelihood`` group is added
-    to a shallow copy of ``idata``, whose posterior is left as Bambi stored
-    it. Returns that copy.
+    The replacement for ``idata_kwargs={"log_likelihood": True}``. For a
+    ``bambi.Model`` this is a thin wrapper around Bambi's own
+    ``model.compute_log_likelihood`` (correct for the von Mises family
+    since Bambi 0.22, including centred predictors); otherwise
+    ``pm.compute_log_likelihood`` runs on :func:`graph_free_rvs`. Either
+    way only the ``log_likelihood`` group is added, to a shallow copy of
+    ``idata`` whose posterior is left as stored. Returns that copy.
     """
-    ll = pm.compute_log_likelihood(
-        graph_free_rvs(idata, model),
-        model=model.backend.model,
-        extend_inferencedata=False,
-        progressbar=progressbar,
-    )
+    if _is_bambi_model(model):
+        tmp = idata.copy(deep=False)
+        model.compute_log_likelihood(tmp, inplace=True)
+        ll = tmp["log_likelihood"]
+    else:
+        ll = pm.compute_log_likelihood(
+            graph_free_rvs(idata, model),
+            model=model.backend.model,
+            extend_inferencedata=False,
+            progressbar=progressbar,
+        )
     out = idata.copy(deep=False)
     out["log_likelihood"] = ll
     return out
 
 
-def graph_response_params(idata, model, var_names, *, progressbar=False):
-    """Response parameters (e.g. ``["mu", "kappa"]``) read from the PyMC
-    graph of a Bambi fit.
+def _is_bambi_model(model):
+    try:
+        import bambi as bmb
+    except ImportError:  # pragma: no cover - bambi is a dependency
+        return False
+    return isinstance(model, bmb.Model)
 
-    Evaluates the named deterministics over the posterior of
-    :func:`graph_free_rvs`, so every component is passed through its
-    *actual* link — the safe alternative to
-    ``model.predict(kind="response_params")``, which applies the vonmises
-    mean link to all components (bambinos/bambi#1084). Returns the
-    deterministics as ``{name: DataArray}`` with ``(chain, draw, ...obs)``
-    dimensions and asserts that every value is finite.
+
+def graph_response_params(idata, model, var_names, *, progressbar=False):
+    """Response parameters (e.g. ``["mu", "kappa"]``) of a Bambi fit.
+
+    For a ``bambi.Model`` this is a thin wrapper around Bambi's own
+    ``model.predict(idata, kind="response_params")``, which applies each
+    component's actual link and handles centred predictors and dropped
+    non-centred offsets (correct for the von Mises family since Bambi
+    0.22, bambinos/bambi#1085). It runs on a shallow copy, so ``idata`` is
+    not modified. For any other object with a ``backend.model`` PyMC model
+    the named deterministics are evaluated on the graph over
+    :func:`graph_free_rvs`.
+
+    Returns ``{name: DataArray}`` with ``(chain, draw, ...obs)`` dimensions
+    and asserts that every value is finite.
     """
-    params = pm.compute_deterministics(
-        graph_free_rvs(idata, model),
-        var_names=list(var_names),
-        model=model.backend.model,
-        progressbar=progressbar,
-    )
+    if _is_bambi_model(model):
+        tmp = idata.copy(deep=False)
+        model.predict(tmp, kind="response_params", inplace=True)
+        params = {name: tmp.posterior[name] for name in var_names}
+    else:
+        params = pm.compute_deterministics(
+            graph_free_rvs(idata, model),
+            var_names=list(var_names),
+            model=model.backend.model,
+            progressbar=progressbar,
+        )
     for name, da in params.items():
         if not np.isfinite(da.values).all():
             raise AssertionError(f"non-finite values in graph response parameter {name!r}")

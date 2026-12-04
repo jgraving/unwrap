@@ -188,10 +188,14 @@ which steps actually ran and which you could not run.
 
 - Average angles linearly, compute a linear SD of angles, or take a
   linear R-hat on raw angles.
-- Use `model.predict(kind="response_params")` in Bambi to get `kappa`
-  for a von Mises model: it returns a wrapped angle, not a
-  concentration (bambinos/bambi#1084). Read `mu` and `kappa` from the
-  PyMC graph with `unwrap.inference.graph_response_params`.
+- Use Bambi older than 0.22: its `predict(kind="response_params")`
+  returns a wrapped angle for `kappa` in a von Mises model
+  (bambinos/bambi#1084). With 0.22 or newer, read `mu` and `kappa` with
+  `unwrap.inference.graph_response_params` (or Bambi's own `predict`).
+- Evaluate the PyMC graph (`pm.compute_deterministics`,
+  `pm.compute_log_likelihood`) on a stored Bambi posterior: the stored
+  intercepts are uncentred, the graph's predictors are centred. Use
+  `graph_log_likelihood` for LOO.
 - Interpret a concentration coefficient as a constant change in `kappa`.
 - Drop observations to make a fit converge without telling the user.
 - Present results from a fit that failed a gate.

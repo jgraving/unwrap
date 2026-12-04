@@ -1,8 +1,10 @@
 # PyMC 6 stack (upgraded 2026-10-31): bambi >=0.21 provides the per-prior
 # `noncentered` kwarg used to remove the divergences in the beetles and
 # zebra fits; pymc 6 / arviz 1.x / pytensor 3 ride along. All of these
-# require Python >= 3.12.
-bambi>=0.21.0
+# require Python >= 3.12. bambi >= 0.22 is required for a correct
+# predict(kind="response_params") and compute_log_likelihood with the
+# von Mises family (bambinos/bambi#1085).
+bambi>=0.22.0
 pymc>=6.3.2,<7
 arviz>=1.3.0,<2
 numpy>=1.26.0
