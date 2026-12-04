@@ -115,6 +115,11 @@ extras in `setup.py`. R versions are pinned in `renv.lock` (see
 - Wrapping a predicted direction or its interval into (−180°, 180°] and
   plotting it on a linear axis makes lines jump across the plot at the
   seam. Use `circular_band` + `plot_wrapped_band` (see "Figure style").
+- `inv_softplus` is an alias of `inverse_softplus`, the mathematical
+  inverse of softplus, in Python and R alike. Use it to map a positive
+  value (a prior `kappa`) to the predictor scale. The former
+  `reciprocal_softplus` link (`1 / softplus`, registry alias
+  `inv_softplus`) was removed.
 - A concentration slope is not a constant change in `kappa`. Compare
   predicted `kappa` (or mean resultant length) at predictor values.
 - The study datasets are not in this repository. They come from
