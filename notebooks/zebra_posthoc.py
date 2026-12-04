@@ -42,6 +42,9 @@ from unwrap.circular import (
 # ===========================================================================
 
 
+# Interval level for the main-figure summaries in summary_stats (panels d and f).
+SUMMARY_HDI_PROB = 0.90
+
 def _circ_hdi(samples, prob=0.95):
     """Smallest arc on [0, 2pi) containing `prob` mass."""
     a = np.sort(samples % (2 * np.pi))
@@ -311,9 +314,9 @@ def summary_stats(idata, df_blocks):
     R_group_post_draw = _resultant_length(mu_ind_post, axis=1)  # (S,)
 
     R_group_pre_mean,  R_group_pre_lo,  R_group_pre_hi  = (
-        float(np.mean(R_group_pre_draw)), *_linear_hdi(R_group_pre_draw, prob=0.95))
+        float(np.mean(R_group_pre_draw)), *_linear_hdi(R_group_pre_draw, prob=SUMMARY_HDI_PROB))
     R_group_post_mean, R_group_post_lo, R_group_post_hi = (
-        float(np.mean(R_group_post_draw)), *_linear_hdi(R_group_post_draw, prob=0.95))
+        float(np.mean(R_group_post_draw)), *_linear_hdi(R_group_post_draw, prob=SUMMARY_HDI_PROB))
 
     # INDIVIDUAL-LEVEL concentration: convert kappa -> mean resultant length
     kappa_pre  = kappa[:, idx_pre]   # (S, nT)
@@ -325,8 +328,8 @@ def summary_stats(idata, df_blocks):
     R_ind_pre_mean  = R_ind_pre_samples.mean(axis=0)
     R_ind_post_mean = R_ind_post_samples.mean(axis=0)
 
-    R_ind_pre_hdi  = np.array([_linear_hdi(R_ind_pre_samples[:, j],  prob=0.95) for j in range(nT)])
-    R_ind_post_hdi = np.array([_linear_hdi(R_ind_post_samples[:, j], prob=0.95) for j in range(nT)])
+    R_ind_pre_hdi  = np.array([_linear_hdi(R_ind_pre_samples[:, j],  prob=SUMMARY_HDI_PROB) for j in range(nT)])
+    R_ind_post_hdi = np.array([_linear_hdi(R_ind_post_samples[:, j], prob=SUMMARY_HDI_PROB) for j in range(nT)])
 
     # Empirical individual means (dots on the individual polar panel)
     emp_mu_pre = []

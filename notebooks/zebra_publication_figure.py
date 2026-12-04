@@ -22,7 +22,7 @@ baseline):
      mean directions);
 * e  the 18 individual mean directions (per-track polar KDEs plus the
      observed circular-mean headings);
-* f  individual-level concentration (paired means with 95% HDIs).
+* f  individual-level concentration (paired means with 90% HDIs).
 
 c-f are evaluated by :mod:`zebra_posthoc.summary_stats` from the cached
 posterior; the pre/post markers and labels follow the house convention
@@ -291,7 +291,7 @@ CAPTION = (
     "density of each fitted individual mean direction (loops) and each "
     "animal's observed circular-mean heading (markers). " + MODEL_ANGLE_NOTE + " "
     "(f) Individual-level "
-    "concentration: each animal's posterior mean resultant length with 95% "
+    "concentration: each animal's posterior mean resultant length with 90% "
     "HDI, before and after the approach, paired within animal across "
     "conditions. Panels c-f are evaluated from a saved hierarchical von "
     "Mises fit of the block-averaged body orientations (4 chains x 1,000 "

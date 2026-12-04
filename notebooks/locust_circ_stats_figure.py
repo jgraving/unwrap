@@ -77,6 +77,7 @@ import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch, Polygon
 from matplotlib.path import Path
@@ -113,6 +114,11 @@ PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
 #: against this (taller) page.
 REF_PAGE_H = 600.0
 
+#: Text family for the whole page; ``--font-family`` overrides it (for
+#: example "Liberation Sans", which shares Arial's metrics, where Arial is
+#: not installed).
+FONT_FAMILY = "Arial"
+
 #: review snapshots, in the same shape as ``assets/beetles-publication``
 SNAPSHOT_DIR = REPO / "assets" / "locust-circ-stats"
 STEM = "locust_circ_stats_figure"
@@ -123,7 +129,7 @@ CAPTION = (
     "the unimodal fit (48 with Pareto k above 0.7) limit the precision of this "
     "comparison. (c) Predictive check, "
     "one polar plot per model: each model's replicated posterior-predictive "
-    "direction density (von Mises KDE, median and 2.5/97.5 band) against the "
+    "direction density (von Mises KDE, median and 5/95 band) against the "
     "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
     "predictive-density scale: the bimodal model's posterior-predictive "
     "direction density (solid line over a tinted band) and the optic-flow (forward) and "
@@ -633,7 +639,7 @@ def draw_panel_a(ax, spec):
         text = s_["text"].replace("\u2028", "\n")
         ax.text(_x(s_["bbox"][0]), _y(s_["bbox"][1]), text,
                 fontsize=s_["size"] * s, color=color, va="top", ha="left",
-                family="Arial",
+                family=FONT_FAMILY,
                 fontweight="bold" if "Bold" in s_["font"] else "normal",
                 zorder=100)
 
@@ -650,10 +656,10 @@ def draw_panel_titles(stage):
     see PANEL_TITLES) - but the titles are bold, as the bat composite's are.
     """
     for text, x, y in PANEL_TITLES:
-        stage.text(x, y, text, fontsize=TITLE_SZ, family="Arial", ha="center",
+        stage.text(x, y, text, fontsize=TITLE_SZ, family=FONT_FAMILY, ha="center",
                    va="top", fontweight="bold", zorder=100)
     for text, x, y in PANEL_LETTERS:
-        stage.text(x, y, text, fontsize=LETTER_SZ, family="Arial",
+        stage.text(x, y, text, fontsize=LETTER_SZ, family=FONT_FAMILY,
                    fontweight="bold", ha="left", va="top", zorder=100)
 
 
@@ -877,7 +883,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
     Each polar carries one model's replicated posterior-predictive direction
-    density (von Mises KDE median + 2.5/97.5 band across the shared
+    density (von Mises KDE median + 5/95 band across the shared
     replicates, ``locust_posthoc.both_models_ppc_stats``) against the observed
     bootstrap KDE, on panel d's radius convention - density zero on the
     r = 0.5 circle.  Splitting the models is the point: on a single axis the
@@ -944,7 +950,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     line_len, gap = 31.0, 5.5
     band_h = float(np.median(obs["kde_upper_bounds"] - obs["kde_lower_bounds"]))
     band_h *= POLAR_PAIR_R_OUT / EDGE_RADIUS        # density units -> points
-    probe = stage.text(key_x, key_y, "Data", fontsize=KEY_SZ, family="Arial",
+    probe = stage.text(key_x, key_y, "Data", fontsize=KEY_SZ, family=FONT_FAMILY,
                        ha="left", va="center")
     try:
         renderer = fig.canvas.get_renderer()
@@ -962,7 +968,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
                linewidth=DATA_LW, solid_capstyle="butt", zorder=6,
                clip_on=False)
     stage.text(x0 + line_len + gap, key_y, "Data", fontsize=KEY_SZ,
-               family="Arial", ha="left", va="center", zorder=6)
+               family=FONT_FAMILY, ha="left", va="center", zorder=6)
 
     plotted["data"] = _peak(obs["kde_median"], obs["kde_angles"])
     plotted["estimate"] = "von Mises KDE, histogram estimate omitted"
@@ -1073,6 +1079,8 @@ def build_figure():
         "xtick.major.size": TICK_LEN,
         "ytick.major.size": TICK_LEN,
         "lines.linewidth": LINE_W,
+        "font.family": "sans-serif",
+        "font.sans-serif": [FONT_FAMILY],
     })
 
     df = load_data()
@@ -1238,7 +1246,9 @@ def provenance(plotted):
         "code_revision": _git_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": _git_revision(data_root / "unwrap-data"),
-        "font_family": mpl.rcParams["font.family"][0],
+        "font_family": FONT_FAMILY,
+        "fonts": {weight: pathlib.Path(_resolve_font(weight)).name
+                  for weight in ("normal", "bold")},
         "python": platform.python_version(),
         "packages": {name: importlib.metadata.version(name) for name in packages},
         "panel_a_source": {
@@ -1437,14 +1447,37 @@ def write_outputs(fig, plotted, output_dir, snapshot_dir=None):
     return outputs
 
 
+def _resolve_font(weight):
+    """Path of the ``FONT_FAMILY`` face for ``weight``; error if it is missing.
+
+    Matplotlib otherwise falls back silently to another sans-serif, which is
+    how earlier snapshots ended up in Liberation Sans / DejaVu instead of
+    Arial (see AGENTS.md).
+    """
+    try:
+        return font_manager.findfont(
+            font_manager.FontProperties(family=FONT_FAMILY, weight=weight),
+            fallback_to_default=False)
+    except ValueError as exc:
+        raise SystemExit(
+            f"{FONT_FAMILY} ({weight}) is not installed; install it (see "
+            f"AGENTS.md) instead of rendering with a fallback font") from exc
+
+
 def main(argv=None):
+    global FONT_FAMILY
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=pathlib.Path, default=plots.FIG_DIR,
                         help="where to write the generated figure (default: figures/locust)")
     parser.add_argument("--snapshot-dir", default=str(SNAPSHOT_DIR),
                         help="review snapshot directory, or '' to skip it "
                              "(default: assets/locust-circ-stats)")
+    parser.add_argument("--font-family", default=FONT_FAMILY,
+                        help="text family (default: Arial)")
     args = parser.parse_args(argv)
+    FONT_FAMILY = args.font_family
+    for weight in ("normal", "bold"):
+        _resolve_font(weight)
 
     fig, plotted = build_figure()
     # '' has to stay falsy to mean "skip", which type=pathlib.Path undoes

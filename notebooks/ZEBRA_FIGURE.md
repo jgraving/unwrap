@@ -20,11 +20,11 @@ palette.
   weighted mean of the 18 fitted individual mean directions, radial scale
   0–1 (relative density).
 - **d** — group-level alignment: resultant length of the 18 fitted
-  individual mean directions, posterior mean with 95% HDI.
+  individual mean directions, posterior mean with 90% HDI.
 - **e** — individual-level mean directions: per-track posterior KDEs plus
   each animal's observed circular-mean heading.
 - **f** — individual-level concentration: per-track posterior mean
-  resultant length (A(kappa)) with 95% HDI, paired within animal
+  resultant length (A(kappa)) with 90% HDI, paired within animal
   (house jitter, seed 123, sd 0.15).
 
 c–f come from `zebra_posthoc.summary_stats` — the same path the

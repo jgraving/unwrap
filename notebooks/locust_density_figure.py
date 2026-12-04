@@ -59,7 +59,7 @@ CAPTION = (
     "table, printed to six decimals. (g) Population fixed-effect coefficients "
     "from the saved hierarchical fit to 18,641 headings from 440 recordings. "
     "Points show posterior means (circular for the direction intercept), bars "
-    "95% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
+    "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
     "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
     "pre-link scale. (h) Reference density at the march direction, f(0), with "
     "the recording concentration offset set to zero. Curves are exp(mean(log "
@@ -161,11 +161,11 @@ def statistics(post):
             values = post[prefix + term].values.ravel()
             if term == "Intercept" and prefix == "":
                 mean = float(circular_mean(values))
-                lo, hi = hdi(circular_modulo(values - mean), .95)
+                lo, hi = hdi(circular_modulo(values - mean), .90)
                 lo, hi = lo + mean, hi + mean
             else:
                 mean = float(values.mean())
-                lo, hi = hdi(values, .95)
+                lo, hi = hdi(values, .90)
             row.append([mean, float(lo), float(hi)])
         coefficients.append(row)
     return {"order_grid": order_grid, "density_grid": density_grid,
@@ -482,7 +482,7 @@ def main(argv=None):
         "divergences": divergences, "selection_source": selection,
         "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
         "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
-        "coefficient_hdi_probability": .95, "layout": "Polished original 750 × 525-point manuscript layout",
+        "coefficient_hdi_probability": .90, "layout": "Polished original 750 × 525-point manuscript layout",
         "illustration_basis": "Original PDF artwork for panels a–e, including calibrated scale bar",
         "presentation": {"panel_letter_points": 16, "title_points": 11, "title_weight": "bold",
                          "statistical_label_points": 9, "prediction_line_points": 1.5,
