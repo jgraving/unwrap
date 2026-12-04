@@ -156,9 +156,12 @@ Do not rely on memory of unwrap's API. Read:
 
 ## Rules
 - Never average angles linearly or take a linear R-hat on raw angles.
-- In Bambi, do not use model.predict(kind="response_params") to get kappa
-  for a von Mises model: it applies the mean link to kappa
-  (bambinos/bambi#1084). Use unwrap.inference.graph_response_params.
+- Use Bambi 0.22 or newer: older versions apply the mean link to kappa in
+  model.predict(kind="response_params") for a von Mises model
+  (bambinos/bambi#1084). Read mu and kappa with
+  unwrap.inference.graph_response_params and the log-likelihood with
+  unwrap.inference.graph_log_likelihood, not by evaluating the PyMC graph
+  on the stored posterior.
 - A concentration coefficient is not a constant change in kappa; compare
   predicted kappa at predictor values.
 - Do not drop data, change priors, or change sampler settings without

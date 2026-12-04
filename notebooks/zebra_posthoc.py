@@ -18,7 +18,7 @@ import pandas as pd
 import pymc as pm
 from scipy.stats import circmean
 
-from unwrap.inference import graph_free_rvs
+from unwrap.inference import graph_free_rvs, graph_response_params
 from unwrap.link import softplus as _softplus
 from unwrap.circular import (
     A_of_kappa as _A_of_kappa,
@@ -416,9 +416,8 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
     Empirical side: a hierarchical bootstrap (resample tracks, resample
     windows within tracks) at the group level and per track-condition.
     Posterior side: per-observation response parameters (mean direction and
-    concentration) read straight from the PyMC graph (via
-    :func:`graph_free_rvs`, which reconstructs the non-centered kappa
-    ``*_offset`` free RVs that bambi drops from the stored posterior),
+    concentration) from Bambi's ``predict(kind="response_params")`` (via
+    :func:`unwrap.inference.graph_response_params`),
     cross-checked against the per-observation log-likelihood, then
     aggregated by Track x Condition and compared against the bootstraps.
     All 90% HDI summaries and the per-track tables returned come from this
@@ -471,26 +470,11 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
     mu_pop_pre_draw  = _circ_mod(mu_intercept)
     mu_pop_post_draw = _circ_mod(mu_intercept + mu_post_fx)
 
-    # Track-level posterior mu and kappa via response_params -> aggregate by Track x Condition
-    # N.B.: bambi bug, tracked upstream at bambinos/bambi#1084:
-    # Model.predict(kind="response_params") applies the vonmises *mean* link,
-    # angle(exp(1j x)), to every component, so its "kappa" is the wrapped
-    # linear predictor instead of softplus(linear predictor). Temporary fix
-    # until the official bambi fix ships: read the response parameters straight
-    # from the PyMC graph with compute_deterministics, which uses each
-    # component's actual link.
-    #
-    # Official (currently broken for the kappa component):
-    # preds = model.predict(idata, kind="response_params", inplace=False)
-    # mu_da    = preds.posterior["mu"]
-    # kappa_da = preds.posterior["kappa"]
-
-    params = pm.compute_deterministics(
-        graph_free_rvs(idata, model),
-        var_names=["mu", "kappa"],
-        model=model.backend.model,
-        progressbar=False,
-    )
+    # Track-level posterior mu and kappa via response_params -> aggregate by Track x Condition.
+    # Bambi >= 0.22 applies each component's actual link here
+    # (bambinos/bambi#1085); graph_response_params wraps
+    # model.predict(kind="response_params") without modifying the fit.
+    params = graph_response_params(idata, model, ["mu", "kappa"])
     mu_da, kappa_da = params["mu"], params["kappa"]
     assert np.isfinite(mu_da.values).all()
     assert np.isfinite(kappa_da.values).all()
