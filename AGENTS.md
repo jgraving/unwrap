@@ -139,24 +139,24 @@ before they land in a notebook or a PR:
 
 ## Figure style
 
-Figures of results, in notebooks, the docs and the paper, share one visual
-language (the beetle figure, `notebooks/beetles_plots.py`, is the
-reference; the full guide is
-`skills/unwrap-circular-analysis/references/plotting.md`):
+Result figures follow the beetle figure (`notebooks/beetles_plots.py`);
+the full guide is `skills/unwrap-circular-analysis/references/plotting.md`.
+Choose the plot that reads best:
 
-- Directions are drawn on the circle: compass orientation (zero at the
-  top, clockwise) unless the study defines another, and densities as ring
-  plots drawn outward from a base ring at radius 1, not from the centre,
-  to avoid fisheye distortion. Observations sit as dots on an outer rim.
-- Intervals are 90% HDIs: capped arcs on the circle, capped error bars on
-  linear axes. `kappa`, mean resultant length and ELPD use linear axes.
-- Priors and posteriors are shown in parameter space (`mu`, `kappa`), not
-  as densities multiplied on the circle.
-- Thin 0.6 pt axes, outward ticks, no grid, no top or right spines.
-  Colours by role: grey `#9e9e9e` reference condition, prior and
-  population; amber `#f4a300` treatment, likelihood and new observations;
-  blue `#2f64ad` posteriors and fitted estimates; dark grey `#3a3a3a`
-  observed headings.
+- Polar plots for distributions over direction, drawn as ring plots: zero
+  at the top and clockwise unless the study defines another convention,
+  density outward from a ring at radius 1 (not from the centre, which
+  distorts the shape), data as dots on an outer rim.
+- Ordinary axes for the rest, including effects of continuous predictors,
+  `kappa`, mean resultant length and ELPD. Keep wrapped directions away
+  from the ±180° seam.
+- 90% HDIs: capped arcs on polar plots, error bars or bands elsewhere.
+- Priors and posteriors over the parameters (`mu`, `kappa`), not as
+  densities multiplied on the circle.
+- 0.6 pt axes, outward ticks, no grid, no top or right spines. Colours by
+  role: grey `#9e9e9e` reference, prior and population; amber `#f4a300`
+  treatment and likelihood; blue `#2f64ad` posteriors and estimates; dark
+  grey `#3a3a3a` observations.
 
 ## Figure fonts: Arial only
 
