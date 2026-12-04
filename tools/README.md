@@ -36,15 +36,17 @@ python -m unittest discover -s tests -p test_notebook_cells.py
 # Foundations figures
 
 The figures on the foundations pages (angle, Bayesian and regression basics,
-priors, and the von Mises guide) are drawn by `draw_angle_basics.py`,
-`draw_bayes_basics.py`, `draw_regression_basics.py` and
-`draw_prior_choices.py`. They share `docs_figure_style.py`, which sets the
+priors, the mathematical guide and the circular links page) are drawn by
+`draw_angle_basics.py`, `draw_bayes_basics.py`, `draw_regression_basics.py`,
+`draw_prior_choices.py` and `draw_math_guide.py`. They share `docs_figure_style.py`, which sets the
 palette of the study figures (grey and amber, with blue for posteriors),
 renders in Arial with text outlined to paths, writes an SVG for the site and a
 PNG for pull-request previews, and records the Arial font files in
 `docs/assets/docs-figures.json`.
 
-Angular quantities are drawn on the circle wherever possible. Densities over a
+Distributions over a direction are drawn on the circle; functions of a
+predictor (link curves, effects of continuous predictors) use ordinary axes,
+with `unwrap.plots.plot_wrapped_band` for directions. Densities over a
 direction are ring plots: compass bearings, with zero density on a ring at
 radius 1 rather than at the centre, which avoids the fisheye distortion of a
 radial axis that starts at zero. Intervals are 90% highest density intervals,

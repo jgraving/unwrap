@@ -56,12 +56,68 @@
         "docs/assets/bayes-update.png"
       ]
     },
+    "glm-linear-predictors": {
+      "title": "Linear predictors become a direction and a concentration",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/glm-linear-predictors.svg",
+        "docs/assets/glm-linear-predictors.png"
+      ]
+    },
+    "glmm-alignment": {
+      "title": "Within-animal concentration and between-animal alignment",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/glmm-alignment.svg",
+        "docs/assets/glmm-alignment.png"
+      ]
+    },
+    "glmm-prediction-levels": {
+      "title": "Prediction for a reference animal and a new animal",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/glmm-prediction-levels.svg",
+        "docs/assets/glmm-prediction-levels.png"
+      ]
+    },
+    "link-circular": {
+      "title": "Circular inverse links wrap a linear predictor onto one turn",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/link-circular.svg",
+        "docs/assets/link-circular.png"
+      ]
+    },
+    "link-positive": {
+      "title": "Positive inverse links for the concentration",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/link-positive.svg",
+        "docs/assets/link-positive.png"
+      ]
+    },
     "mean-resultant": {
       "title": "Mean unit vectors for three pairs of headings",
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/mean-resultant.svg",
         "docs/assets/mean-resultant.png"
+      ]
+    },
+    "mixture-two-component": {
+      "title": "Two-component von Mises mixtures",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/mixture-two-component.svg",
+        "docs/assets/mixture-two-component.png"
+      ]
+    },
+    "mixture-vmu": {
+      "title": "A von Mises–uniform mixture and its responsibilities",
+      "script": "tools/draw_math_guide.py",
+      "files": [
+        "docs/assets/mixture-vmu.svg",
+        "docs/assets/mixture-vmu.png"
       ]
     },
     "prior-alignment": {
