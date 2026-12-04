@@ -506,6 +506,14 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     return fig
 
 
+#: Interval level for the supplemental PPC figure. The paper reports every
+#: interval at 90%.
+PPC_HDI_PROB = 0.90
+#: Text sizes for the supplemental PPC figure.
+PPC_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+          "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8}
+
+
 # ---------------------------------------------------------------------------
 # Figure 4: supplemental PPC — bootstrap (data) vs posterior (model).
 # ---------------------------------------------------------------------------
@@ -513,7 +521,7 @@ def _to_360(rad):
     return (np.degrees(rad) + 360) % 360
 
 
-def _circ_hdi_centered(samples, prob=0.95):
+def _circ_hdi_centered(samples, prob=PPC_HDI_PROB):
     a = np.asarray(samples, float)
     if a.size == 0:
         return np.nan, np.nan, np.nan
@@ -579,7 +587,7 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     _ensure_style()
     nT = len(indivs)
 
-    # ---- group-level summaries (95% HDIs) ----
+    # ---- group-level summaries (90% HDIs) ----
     muG_off_m_b, muG_off_lo_b, muG_off_hi_b = _circ_hdi_centered(bootG["mu_off"][~np.isnan(bootG["mu_off"])])
     muG_on_m_b, muG_on_lo_b, muG_on_hi_b = _circ_hdi_centered(bootG["mu_on"][~np.isnan(bootG["mu_on"])])
     muG_off_m_p, muG_off_lo_p, muG_off_hi_p = _circ_hdi_centered(mu_pop_off_draw)
@@ -587,10 +595,10 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
 
     R_off_b = bootG["R_off"][~np.isnan(bootG["R_off"])]
     R_on_b = bootG["R_on"][~np.isnan(bootG["R_on"])]
-    R_off_m_b, (R_off_lo_b, R_off_hi_b) = np.nanmean(R_off_b), _linear_hdi(R_off_b)
-    R_on_m_b, (R_on_lo_b, R_on_hi_b) = np.nanmean(R_on_b), _linear_hdi(R_on_b)
-    R_off_m_p, (R_off_lo_p, R_off_hi_p) = np.mean(R_group_off_draw), _linear_hdi(R_group_off_draw)
-    R_on_m_p, (R_on_lo_p, R_on_hi_p) = np.mean(R_group_on_draw), _linear_hdi(R_group_on_draw)
+    R_off_m_b, (R_off_lo_b, R_off_hi_b) = np.nanmean(R_off_b), _linear_hdi(R_off_b, PPC_HDI_PROB)
+    R_on_m_b, (R_on_lo_b, R_on_hi_b) = np.nanmean(R_on_b), _linear_hdi(R_on_b, PPC_HDI_PROB)
+    R_off_m_p, (R_off_lo_p, R_off_hi_p) = np.mean(R_group_off_draw), _linear_hdi(R_group_off_draw, PPC_HDI_PROB)
+    R_on_m_p, (R_on_lo_p, R_on_hi_p) = np.mean(R_group_on_draw), _linear_hdi(R_group_on_draw, PPC_HDI_PROB)
 
     # ---- per-individual rows ----
     indiv_mu_rows, indiv_R_rows = [], []
@@ -603,11 +611,11 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
                 m, lo, hi = _circ_hdi_centered(b_mu[t])
                 indiv_mu_rows.append((cond, t, m, lo, hi, "bootstrap"))
                 indiv_R_rows.append((cond, t, float(np.mean(b_r[t])),
-                                     *_linear_hdi(b_r[t]), "bootstrap"))
+                                     *_linear_hdi(b_r[t], PPC_HDI_PROB), "bootstrap"))
             m, lo, hi = _circ_hdi_centered(p_mu[:, j])
             indiv_mu_rows.append((cond, t, m, lo, hi, "posterior"))
             indiv_R_rows.append((cond, t, float(np.mean(p_r[:, j])),
-                                 *_linear_hdi(p_r[:, j]), "posterior"))
+                                 *_linear_hdi(p_r[:, j], PPC_HDI_PROB), "posterior"))
 
     mu_tbl = pd.DataFrame(indiv_mu_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])
     R_tbl = pd.DataFrame(indiv_R_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])
@@ -615,6 +623,9 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     # ---- figure layout ----
     OFF_COLOR, ON_COLOR = OFF, ON
     OFF_MARK, ON_MARK = "s", "o"
+    # Supplement-sized text, matching the published figure; restored on exit.
+    _rc_saved = {k: plt.rcParams[k] for k in PPC_RC}
+    plt.rcParams.update(PPC_RC)
     fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * nT + 2.2)))
     gs = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * nT)],
                           wspace=0.45, hspace=0.38)
@@ -623,7 +634,7 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     ax_mu_off, ax_mu_on = fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
     ax_R_off, ax_R_on = fig.add_subplot(gs[1, 2]), fig.add_subplot(gs[1, 3])
 
-    PANEL_FS = 11
+    PANEL_FS = 10
 
     def _panel_label(ax, lab):
         ax.text(0.05, 1.0, lab, transform=ax.transAxes, ha="left", va="top",
@@ -653,9 +664,9 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     _plot_dir_point(ax_g_mu, muG_on_m_b, muG_on_lo_b, muG_on_hi_b, y_boot[1], ON_COLOR, ON_MARK, filled=False)
     _plot_dir_point(ax_g_mu, muG_on_m_p, muG_on_lo_p, muG_on_hi_p, y_post[1], ON_COLOR, ON_MARK, filled=True)
 
-    ax_g_mu.set_yticks(y_base); ax_g_mu.set_yticklabels(["OFF", "ON"])
+    ax_g_mu.set_yticks(y_base); ax_g_mu.set_yticklabels(["Off", "On"])
     ax_g_mu.set_xlim(0, 360); ax_g_mu.set_xticks([0, 90, 180, 270, 360])
-    ax_g_mu.set_xlabel("Group mean direction (deg)"); ax_g_mu.set_title("Group mean direction")
+    ax_g_mu.set_xlabel("Mean direction (deg)"); ax_g_mu.set_title("Population-level mean direction")
     _restore_ticks(ax_g_mu)
 
     # (B) group alignment
@@ -670,8 +681,8 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
             ax_g_R.errorbar(mp, y_post[i], xerr=np.array([[mp - lop], [hip - mp]]), fmt=mark,
                             color=col, ecolor=col, capsize=2, ms=3.2, mfc=col, mec=col,
                             mew=0.9, lw=1.2, zorder=3)
-    ax_g_R.set_yticks(y_base); ax_g_R.set_yticklabels(["OFF", "ON"])
-    ax_g_R.set_xlim(0, 1.0); ax_g_R.set_xlabel("Mean resultant length"); ax_g_R.set_title("Group alignment")
+    ax_g_R.set_yticks(y_base); ax_g_R.set_yticklabels(["Off", "On"])
+    ax_g_R.set_xlim(0, 1.0); ax_g_R.set_xlabel("Mean resultant length"); ax_g_R.set_title("Between-individual concentration")
     _restore_ticks(ax_g_R)
 
     # individuals (bottom)
@@ -718,17 +729,19 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     ax_mu_off.set_xticks([0, 180, 360]); ax_mu_on.set_xticks([0, 180, 360])
 
     pL, pR = ax_mu_off.get_position(), ax_mu_on.get_position()
-    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.045, "Individual mean direction (deg)",
+    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.04, "Individual mean direction (deg)",
              ha="center", va="top")
     pL, pR = ax_R_off.get_position(), ax_R_on.get_position()
-    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.045, "Individual concentration (R)",
+    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.04, "Individual concentration (mean resultant length)",
              ha="center", va="top")
 
     handles = [Line2D([0], [0], marker="o", linestyle="none", mfc="white", mec="k", label="Bootstrap (data)"),
                Line2D([0], [0], marker="o", linestyle="none", mfc="k", mec="k", label="Posterior (model)"),
-               Line2D([0], [0], color=OFF_COLOR, marker=OFF_MARK, label="Light OFF"),
-               Line2D([0], [0], color=ON_COLOR, marker=ON_MARK, label="Light ON")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
+               Line2D([0], [0], color=OFF_COLOR, marker=OFF_MARK, label="Light Off"),
+               Line2D([0], [0], color=ON_COLOR, marker=ON_MARK, label="Light On")]
+    fig.legend(handles=handles, loc="upper center", ncol=4,
+               bbox_to_anchor=(0.5, pL.y0 - 0.09))
 
     _save(fig, save, save_path)
+    plt.rcParams.update(_rc_saved)
     return fig

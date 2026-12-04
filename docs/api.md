@@ -1,6 +1,6 @@
 # Python API guide
 
-`unwrap` provides components for circular GLMs and GLMMs in **PyMC**, and for
+`unwrap` provides components for circular GLMs and multilevel GLMs in **PyMC**, and for
 **Bambi**, the high-level formula interface built on PyMC. Specify and fit
 models through those APIs, importing `unwrap` helpers from their defining
 modules. The [model guide](models.md) explains how the components work together.
@@ -60,3 +60,30 @@ mapping for `0 <= R < 1`. Zero maps to zero. Tolerance is relative to the
 concentration bracket; failure to converge raises `RuntimeError`. The mapping
 becomes poorly conditioned near one, where floating-point precision limits
 recoverable concentration accuracy.
+
+## Directions on a linear axis: `unwrap.circular` and `unwrap.plots`
+
+Plotting a predicted direction against a continuous predictor on ordinary
+axes needs care at the ±180° seam: wrapping the values makes the line and
+its interval jump from the top of the plot to the bottom.
+
+`circular_band(draws, prob=0.9)` takes posterior draws of an angle with shape
+`(n_draws, n_points)` along an ordered grid and returns `(center, lo, hi)` in
+radians. The centre is the circular mean at each point, unwrapped along the
+grid so it is continuous; `lo` and `hi` are the shortest `prob` interval of
+the wrapped deviations around it.
+
+`plot_wrapped_band(ax, x, center, lo, hi, lower=-180)` draws that curve and
+band on an axis showing one turn from `lower` degrees. Wherever the band
+leaves the window it adds a copy shifted by a full turn, so it re-enters
+from the other edge without a vertical jump. `wrap_into(y, lower=-180)`
+places observed angles (degrees) in the same window.
+
+```python
+from unwrap.circular import circular_band
+from unwrap.plots import plot_wrapped_band, wrap_into
+
+center, lo, hi = circular_band(mu_draws, prob=0.9)   # mu_draws: (draws, len(x_grid))
+ax.scatter(x_obs, wrap_into(np.rad2deg(y_obs)), s=8, color="#3a3a3a")
+plot_wrapped_band(ax, x_grid, center, lo, hi, lower=-180)
+```
