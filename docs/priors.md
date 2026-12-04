@@ -105,13 +105,9 @@ Use tighter Normal offsets on the logit scale when you expect each animal
 to switch between strategies, and wider or heavier-tailed offsets when
 you expect different animals to commit to different strategies. A baseline prior
 centered at $\operatorname{logit}(0.9)$ gives a median weight of 0.9 when
-one strategy is expected to dominate. For more than two components, a
-softmax with a reference component or sum-to-zero constraint converts
-predictors into weights that sum to one. A fixed weight vector can instead
-use a symmetric Dirichlet prior with parameter below one when a few
-components are expected to dominate. If there is independent reason to
-expect distinct directions, center the component means on evenly spaced
-angles with a shared, unknown rotation.
+one strategy is expected to dominate. Mixtures with more than two
+components are much harder to specify and fit, and are not covered here;
+see [More than two components](math/mixtures.md#more-than-two-components).
 
 ## Simulate before fitting
 
