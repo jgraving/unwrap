@@ -22,7 +22,7 @@ not about headings. Headings live on the arena's circle. Parameter values
 live in their own space, where every point is a complete candidate
 description of the beetles' behavior.
 
-We use the priors from the paper's worked regression:
+Give each parameter a prior:
 
 $$
 \mu \sim \operatorname{vonMises}(0,\,1),\qquad
