@@ -52,7 +52,7 @@ def handle(color, style, label):
 
 def directions():
     fig, (left, right) = panels("Which baseline direction?", "How many turns across the design?",
-                                left_polar=True)
+                                left_polar=True, right_polar=False)
     for kappa, center, label, (color, style) in zip(
         (np.finfo(float).eps, 4.0), (0, np.pi / 4), ("Any direction", "Cue at 45°"), STYLES
     ):
@@ -60,22 +60,21 @@ def directions():
                    fill=color == BLUE)
     left.text(0.5, -0.05, "candidate mean direction", transform=left.transAxes, ha="center",
               va="top", size=9, color=MUTED)
-    # Radius = predictor from 0 (inner ring) to 1 (rim); angle = mean direction.
+    # The predictor is not an angle, so it goes on a linear axis; the heading axis wraps.
     x = np.linspace(0, 1, 401)
-    t = np.linspace(0, 2 * np.pi, 361)
-    right.plot(t, np.full_like(t, 1.55), color=FAINT, lw=0.8, zorder=0)
     for rate, (color, style) in zip((90, 450), STYLES):
-        right.plot(np.deg2rad(rate * x), 1 + 1.1 * x, color=color, ls=style, lw=1.8, zorder=3)
-        right.scatter(np.deg2rad(rate), 2.1, s=24, color=color, zorder=5, clip_on=False)
-    for v, r in ((0, 1.0), (1, 2.1)):
-        right.text(np.deg2rad(200), r, f"x = {v}", size=7.5, color=MUTED, ha="center",
-                   va="center", bbox=dict(fc="white", ec="none", pad=0.4), zorder=9)
-    right.text(0.5, -0.05, "radius: predictor x from 0 to 1", transform=right.transAxes,
-               ha="center", va="top", size=9, color=MUTED)
+        angle = (rate * x + 180) % 360 - 180
+        jumps = np.flatnonzero(np.abs(np.diff(angle)) > 180) + 1  # break at the ±180° seam
+        angle[jumps] = np.nan
+        right.plot(x, angle, color=color, ls=style, lw=1.8)
+        right.plot(1, 90, "o", color=color, ms=5, clip_on=False, zorder=5)
+    right.set(xlabel="Predictor x", ylabel="Mean direction", xlim=(0, 1), ylim=(-180, 180))
+    right.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     for ax, labels in ((left, ("Any direction", "Cue at 45°")),
                        (right, ("Slope 90° per unit", "Slope 450° per unit"))):
         ax.legend(handles=[handle(*STYLES[0], labels[0]), handle(*STYLES[1], labels[1])],
-                  loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=8.5)
+                  loc="upper center", bbox_to_anchor=(0.5, -0.13 if ax is left else -0.3),
+                  ncol=2, fontsize=8.5)
     save(fig, "angles", "Baseline directions and rotations over a predictor")
 
 
