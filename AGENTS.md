@@ -137,6 +137,27 @@ before they land in a notebook or a PR:
   divergences) before retrying under a different specification. One bake
   per tested change; no silent retry loops.
 
+## Figure style
+
+Figures of results, in notebooks, the docs and the paper, share one visual
+language (the beetle figure, `notebooks/beetles_plots.py`, is the
+reference; the full guide is
+`skills/unwrap-circular-analysis/references/plotting.md`):
+
+- Directions are drawn on the circle: compass orientation (zero at the
+  top, clockwise) unless the study defines another, and densities as ring
+  plots drawn outward from a base ring at radius 1, not from the centre,
+  to avoid fisheye distortion. Observations sit as dots on an outer rim.
+- Intervals are 90% HDIs: capped arcs on the circle, capped error bars on
+  linear axes. `kappa`, mean resultant length and ELPD use linear axes.
+- Priors and posteriors are shown in parameter space (`mu`, `kappa`), not
+  as densities multiplied on the circle.
+- Thin 0.6 pt axes, outward ticks, no grid, no top or right spines.
+  Colours by role: grey `#9e9e9e` reference condition, prior and
+  population; amber `#f4a300` treatment, likelihood and new observations;
+  blue `#2f64ad` posteriors and fitted estimates; dark grey `#3a3a3a`
+  observed headings.
+
 ## Figure fonts: Arial only
 
 Every figure (PNG, PDF, SVG, HTML previews, and anything copied into the
