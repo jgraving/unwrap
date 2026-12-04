@@ -1,9 +1,9 @@
 # R and MATLAB
 
 Every study in the
-[biological examples](examples.md) exists as a Python/R pair - the R notebook
-lives next to it under `notebooks_r/` - and the repository ships MATLAB
-examples of the same models. Python installation does not install the other
+[biological examples](examples.md) exists as a Python/R pair, with the R
+notebook under `notebooks_r/`, and the repository ships MATLAB examples of
+the same models. Python installation does not install the other
 language stacks, and each setup below is self-contained.
 
 ## R: brms and CmdStan
@@ -18,8 +18,8 @@ the mean direction on the circle, and softplus keeps the concentration
 positive. Circular coefficients take von Mises
 priors, which can be nearly uniform (small concentration) where no prior
 direction is intended; individual angular offsets use the same construction.
-"Uninformed" is therefore never a flat uniform over an interval - it is a
-von Mises prior with a near-zero concentration.
+"Uninformed" therefore never means a flat uniform over an interval. It
+means a von Mises prior with a near-zero concentration.
 
 [`notebooks_r/circular_regression.ipynb`](../notebooks_r/circular_regression.ipynb)
 is the R version of the
@@ -102,8 +102,8 @@ sufficient to assess convergence or support scientific conclusions.
 
 ## Checking that two implementations agree
 
-If you extend these models in another language - or port an existing
-analysis - pin down what "the same model" means before comparing outputs:
+If you extend these models in another language or port an existing
+analysis, pin down what "the same model" means before comparing outputs:
 the same individual observations, angular units, reference direction, design
 matrices, centering, likelihood, links, and priors. Compare log densities and
 predictions at fixed parameter values first, and only then compare posterior
