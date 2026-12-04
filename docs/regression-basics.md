@@ -22,21 +22,16 @@ separately.
 
 ![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.](assets/regression-cue-effects.svg)
 
-Each plot is a compass, with 0° at the top and bearings increasing
-clockwise. Densities are drawn outward from the inner ring, which marks
-zero, so the farther a curve reaches toward the rim at a bearing, the more
-likely headings are in that direction. Starting at a ring rather than the
-centre keeps the peaks from being squeezed into a crowded middle. The grey
-curve is the same in every panel: with the light off, headings cluster
-around −45° with $\kappa=2$. The amber curve shows the light on. In the left panel the light rotates the whole distribution by
-90° without changing its shape. In the middle panel the peak stays at −45°
-but becomes taller and narrower. In the right panel both happen.
+Each plot is a compass with 0° at the top and bearings increasing
+clockwise. Density is drawn outward from the inner ring, which marks zero,
+so the farther a curve reaches toward the rim, the more likely headings are
+in that direction.
 
 These are different biological effects. A light that turns beetles changes
 *where* they go. A light that tightens headings changes *how reliably* they
 go there, as you might expect if it gives them a better reference. A model
-that estimates only the mean direction cannot tell the middle panel from
-no effect at all.
+that estimates only the mean direction cannot tell tightening from no
+effect at all.
 
 ## Two equations, one set of headings
 
@@ -56,15 +51,14 @@ scale its parameter needs. `wrap` keeps $\mu$ on the circle, and
 reading.
 
 - $\beta_0$ is the mean direction with the light off.
-- $\beta_1$ is the **turn** caused by the light, in radians. In the right
-  panel it is $+\pi/2$, a quarter turn clockwise.
+- $\beta_1$ is the **turn** caused by the light, in radians. In the
+  figure it is $+\pi/2$, a quarter turn clockwise.
 - $\alpha_0$ sets the concentration with the light off, before the
   softplus transformation.
 - $\alpha_1$ is the change in consistency, also on the scale before
-  softplus. In the right panel the concentration rises from 2 to 6.
+  softplus. In the figure it raises the concentration from 2 to 6.
 
-Setting $\alpha_1=0$ gives the left panel. Setting $\beta_1=0$ while
-keeping the concentration effect gives the middle panel.
+A pure turn has $\alpha_1=0$, and pure tightening has $\beta_1=0$.
 
 The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
@@ -72,14 +66,11 @@ distribution at every predictor value.
 
 ![Left: ninety simulated headings on a polar plot whose radius is the predictor, from −1.5 at the inner ring to 1.5 at the rim. The mean direction spirals clockwise from about −95° to +55°, and the band holding 90% of headings narrows from almost the whole circle to about ±60°. Right: the concentration rises from about 0.3 to 3 across the same range.](assets/regression-continuous.svg)
 
-The left panel keeps headings on the circle and uses the radius for the
-predictor: the lowest value sits on the inner ring and the highest at the
-rim. Each dot is one trial. The blue line is the mean direction, which
-spirals clockwise as the predictor increases. The shaded band holds 90% of
-headings at each predictor value. Near the inner ring, where the
-concentration is low, the band covers almost the whole circle. Toward the
-rim it narrows to about ±60° as the concentration rises (right panel). The
-scatter of the simulated headings follows the band.
+On the left, headings stay on the circle and the radius is the predictor,
+lowest at the inner ring. As the predictor increases, the mean direction
+turns clockwise and the rising concentration narrows the range of likely
+headings from almost the whole circle to about ±60°. The two equations
+above describe both changes.
 
 ## What a Bayesian fit learns
 
@@ -133,10 +124,7 @@ hold the cue fixed and look at one animal's mean direction.
 Both animals have the same observed circular mean, −135°. Suppose the
 population mean is known to be 165°, animals' own means scatter around it
 with concentration 5, and each animal's headings scatter around its own
-mean with concentration 2. The dashed grey curve is the population
-distribution of animal means, the dashed amber line is the animal's own
-circular mean, and the blue curve is the posterior for the animal's mean
-direction, with its 90% HDI as an arc.
+mean with concentration 2.
 
 - With **two headings**, the data are weak, so the estimate is pulled most
   of the way to the population mean, across the ±180° seam, to −171°. The
@@ -157,10 +145,6 @@ times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
 ![A polar plot with one ring per animal, from 2 headings on the innermost ring to 30 on the outermost. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean of 165° and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
-
-Each ring is one animal, ordered from the fewest headings (inside) to the
-most (outside). Open amber circles are the animals' own circular means,
-blue dots are the partially pooled estimates, and the arcs are 90% HDIs.
 
 This **shrinkage** is a feature. An animal's raw mean from two headings is
 an unreliable guess, and borrowing from the population makes it more
