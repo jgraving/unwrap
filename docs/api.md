@@ -54,6 +54,16 @@ mu = pm.Deterministic("mu", circular_modulo(alpha + beta * x))
 kappa = pm.Deterministic("kappa", softplus(alpha_k + beta_k * x))
 ```
 
+To set a prior on the concentration's linear predictor, map a target
+`kappa` to the predictor scale with `inverse_softplus` (alias
+`inv_softplus`), the mathematical inverse of softplus:
+
+```python
+from unwrap.link import inverse_softplus
+
+kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
+```
+
 [Circular links](links.md) lists every registry name and alias, the
 `link`/`linkinv` convention and the boundary behaviour of each function.
 
