@@ -10,6 +10,11 @@ Two families that the study scripts each reimplemented:
   predictor comes back wrapped into an angle instead of
   ``softplus(eta)`` (bambinos/bambi#1084). The parameters are read from
   the PyMC graph instead, which uses each component's actual link.
+  Bambi's default ``center_predictors=True`` stores intercepts on the
+  uncentred scale while the graph uses centred predictors;
+  :func:`graph_free_rvs` converts them back before any graph evaluation,
+  and :func:`graph_log_likelihood` attaches the pointwise log-likelihood
+  to the original fit.
 
 * **Pointwise PSIS-LOO bookkeeping.** :func:`loo_pointwise`,
   :func:`se_of_sum`, :func:`elpd_diff_from_pointwise`,
@@ -26,6 +31,7 @@ from scipy.stats import vonmises
 __all__ = [
     "graph_free_rvs",
     "graph_response_params",
+    "graph_log_likelihood",
     "crosscheck_vonmises_loglike",
     "loo_pointwise",
     "se_of_sum",
@@ -38,19 +44,73 @@ __all__ = [
 # ---------------------------------------------------------------------------
 # Graph evaluation for Bambi fits (bambinos/bambi#1084 workaround)
 # ---------------------------------------------------------------------------
-def graph_free_rvs(idata, model):
-    """The fit result with a posterior group containing all of the model's
-    free RVs, i.e. evaluable by the PyMC graph.
+def _centred_intercepts(ds, model):
+    """Intercepts of ``ds`` converted to the scale of Bambi's PyMC graph.
 
-    The kappa random effects are fitted non-centered: in the PyMC graph the
-    free RVs are then ``*_sigma`` (scale) and ``*_offset`` (factor), but
-    bambi stores the transformed centered effects and the ``*_sigma`` scales
-    and drops the ``*_offset`` factors. ``pm.compute_deterministics`` and
-    ``pm.compute_log_likelihood`` both evaluate the graph against every free
-    RV, so the missing factors are reconstructed: the graph computes
-    ``effect = sigma * offset`` exactly (sigma scalar per draw, offset one
-    factor per group), hence ``offset = effect / sigma`` (0 where sigma is
-    0).
+    With ``center_predictors=True`` (Bambi's default) the graph multiplies
+    the common-term coefficients by mean-centred predictors, and after
+    sampling Bambi rewrites each stored intercept as
+    ``Intercept - mean(X) @ coefs`` so it matches the uncentred data
+    (``bambi.backend.pymc``). Evaluating the graph against the stored
+    posterior then shifts every linear predictor by ``-mean(X) @ coefs``.
+    This adds ``mean(X) @ coefs`` back, exactly undoing Bambi's rewrite.
+    Returns ``{intercept_name: DataArray}`` for the intercepts that change.
+    """
+    from bambi.utils import get_aliased_name
+
+    if not getattr(model, "center_predictors", False):
+        return {}
+    out = {}
+    for component in model.backend.distributional_components.values():
+        bmb_component = component.component
+        if not (bmb_component.intercept_term and bmb_component.common_terms):
+            continue
+        X = np.asarray(component.design_matrix_without_intercept, float)
+        X = X.reshape(X.shape[0], -1)
+        names = [get_aliased_name(t) for t in bmb_component.common_terms.values()]
+        name = get_aliased_name(bmb_component.intercept_term)
+        # One (chain, draw, columns) block per term, in design-matrix order
+        # (a categorical term contributes one column per level), as Bambi
+        # stacks them when it rewrites the intercept.
+        coefs = np.concatenate(
+            [np.asarray(ds[n].transpose("chain", "draw", ...), float).reshape(
+                ds.sizes["chain"], ds.sizes["draw"], -1) for n in names],
+            axis=-1)
+        if coefs.shape[-1] != X.shape[1]:
+            raise ValueError(
+                f"cannot re-centre {name!r}: {X.shape[1]} predictor columns "
+                f"for {coefs.shape[-1]} coefficients")
+        shift = coefs @ X.mean(axis=0)
+        intercept = ds[name].transpose("chain", "draw", ...)
+        if intercept.ndim != 2:
+            raise ValueError(f"cannot re-centre {name!r} with dims {intercept.dims}")
+        out[name] = intercept + shift
+    return out
+
+
+def graph_free_rvs(idata, model):
+    """The fit result with a posterior group the PyMC graph can evaluate.
+
+    Two Bambi storage conventions differ from the graph:
+
+    * **Non-centred group effects.** In the PyMC graph the free RVs are
+      ``*_sigma`` (scale) and ``*_offset`` (factor), but bambi stores the
+      transformed centred effects and the ``*_sigma`` scales and drops the
+      ``*_offset`` factors. The graph computes ``effect = sigma * offset``
+      exactly (sigma scalar per draw, offset one factor per group), hence
+      ``offset = effect / sigma`` (0 where sigma is 0).
+    * **Centred predictors.** With ``center_predictors=True`` (Bambi's
+      default) the stored intercepts are on the uncentred scale while the
+      graph uses centred predictors, so they are converted back (see
+      :func:`_centred_intercepts`). Without this, ``mu`` and ``kappa``
+      evaluated from the graph are wrong for any model with an intercept
+      and a common term.
+
+    ``pm.compute_deterministics`` and ``pm.compute_log_likelihood`` evaluate
+    the graph against every free RV, so pass them this result. Its
+    intercepts are on the graph's scale: use it for graph evaluation only,
+    never for summaries (use :func:`graph_log_likelihood` to attach a
+    log-likelihood to the original fit).
     """
     posterior = idata.posterior
     missing = [
@@ -58,10 +118,13 @@ def graph_free_rvs(idata, model):
         for rv in model.backend.model.free_RVs
         if rv.name not in posterior.data_vars
     ]
-    if not missing:
+    ds = posterior.to_dataset()
+    recentred = _centred_intercepts(ds, model)
+    if not missing and not recentred:
         return idata
     aug = idata.copy(deep=False)
-    ds = posterior.to_dataset()
+    for name, values in recentred.items():
+        ds[name] = values.transpose(*ds[name].dims)
     for name in missing:
         sigma = ds[name.replace("_offset", "_sigma")]
         effect = ds[name[:-len("_offset")]]
@@ -74,6 +137,27 @@ def graph_free_rvs(idata, model):
         ds[name] = (tuple(effect.dims), offset)
     aug["posterior"] = ds
     return aug
+
+
+def graph_log_likelihood(idata, model, *, progressbar=False):
+    """Attach the pointwise log-likelihood computed from the PyMC graph.
+
+    The replacement for ``idata_kwargs={"log_likelihood": True}`` on a
+    Bambi fit: ``pm.compute_log_likelihood`` runs on
+    :func:`graph_free_rvs` (so non-centred offsets and centred predictors
+    are handled), and only the resulting ``log_likelihood`` group is added
+    to a shallow copy of ``idata``, whose posterior is left as Bambi stored
+    it. Returns that copy.
+    """
+    ll = pm.compute_log_likelihood(
+        graph_free_rvs(idata, model),
+        model=model.backend.model,
+        extend_inferencedata=False,
+        progressbar=progressbar,
+    )
+    out = idata.copy(deep=False)
+    out["log_likelihood"] = ll
+    return out
 
 
 def graph_response_params(idata, model, var_names, *, progressbar=False):

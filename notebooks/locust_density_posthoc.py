@@ -42,8 +42,9 @@ Log-likelihood of the final fit
 link to every component (upstream bambi bug, bambinos/bambi#1084), so its
 "kappa" is a wrapped angle and can be negative. The response parameters
 are therefore read straight from the PyMC graph with
-:func:`pymc.compute_deterministics`, which uses each component's actual
-link. One consequence of the RE construction: with the
+:func:`unwrap.inference.graph_response_params`, which uses each
+component's actual link and converts Bambi's stored (uncentred)
+intercepts back to the centred scale the graph uses. One consequence of the RE construction: with the
 ``transform=Softplus()`` sigma prior the sampled free RV is the log-space
 draw (NUTS reports it as ``kappa_1|animal_id_sigma_log_exp``; the
 posterior stores it under the friendly name ``kappa_1|animal_id_sigma``),
@@ -65,7 +66,6 @@ import numpy as np
 import pandas as pd
 import arviz as az
 import bambi as bmb
-import pymc as pm
 import xarray as xr
 from joblib import Parallel, delayed
 from scipy.special import i0e
@@ -77,6 +77,7 @@ from unwrap.circular import (
     vonmises_pdf,
 )
 from unwrap.link import BAMBI_LINKS, circular_modulo, inverse_softplus, softplus as _softplus_np
+from unwrap.inference import graph_log_likelihood, graph_response_params
 from unwrap.prior import CircularUniformPrior
 
 # ----------------------------------------------------------------------
@@ -242,12 +243,10 @@ def attach_log_likelihood(idata, model, df):
     """Attach the per-observation von Mises log-likelihood to the final
     fit (see the module note on the bambi #1084 quirk and the RE value
     variable naming). Returns the (mutated) fit result."""
-    params = pm.compute_deterministics(
-        idata.posterior,
-        var_names=["mu", "kappa"],
-        model=model.backend.model,
-        progressbar=False,
-    )
+    # graph_response_params evaluates the graph on graph_free_rvs, which
+    # converts Bambi's stored (uncentred) intercepts back to the centred
+    # scale the graph uses (the model is built with center_predictors=True).
+    params = graph_response_params(idata, model, ["mu", "kappa"])
     mu = params["mu"]      # dims: (chain, draw, __obs__ or similar)
     kappa = params["kappa"]
     assert (kappa.values > 0).all(), "kappa response params must be positive"
@@ -351,10 +350,11 @@ def model_sweep(screen_df, draws=1000, seed=123):
             progressbar=False,
         )
         # The PyMC 6 / bambi 0.21 replacement for
-        # idata_kwargs={"log_likelihood": True}.
-        fit_idata = pm.compute_log_likelihood(
-            fit_idata, model=mdl.backend.model, progressbar=False
-        )
+        # idata_kwargs={"log_likelihood": True}. These models centre their
+        # predictors (Bambi's default), so the graph must see the centred
+        # intercepts; graph_log_likelihood handles that and leaves the
+        # stored posterior unchanged.
+        fit_idata = graph_log_likelihood(fit_idata, mdl)
         print("Divergences:", int(fit_idata.sample_stats.diverging.sum()))
 
         loo = az.loo(fit_idata, pointwise=True)
