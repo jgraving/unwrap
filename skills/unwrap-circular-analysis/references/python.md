@@ -96,7 +96,7 @@ model = bmb.Model(formula, df, family="vonmises", priors=priors,
 idata = model.fit(tune=2000, draws=2000, target_accept=0.9, random_seed=SEED)
 ```
 
-`noncentered=False` on the model keeps the von Mises effects centred;
+`noncentered=False` on the model keeps the von Mises effects centred.
 the `kappa` effects opt in per prior. Requires Bambi 0.21 or newer.
 
 ## Diagnostics and summaries
@@ -113,7 +113,7 @@ print(circular_summary(
 ))
 ```
 
-ArviZ 1.x removed `circ_var_names` from `az.summary`; use
+ArviZ 1.x removed `circ_var_names` from `az.summary`. Use
 `circular_summary`.
 
 ## Per-observation mu and kappa, and the log-likelihood
@@ -144,7 +144,7 @@ posterior predictive checks of circular mean and mean resultant length.
 
 ## Contrasts and model comparison
 
-- Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`; summarise
+- Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.circular.circ_hdi`.
 - Mean resultant length from `kappa`: `unwrap.bessel.bessel_ratio`.
 - PSIS-LOO: `unwrap.inference.loo_pointwise`, `elpd_diff_from_pointwise`,

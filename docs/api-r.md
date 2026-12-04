@@ -23,7 +23,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and le
 source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
 ```
 
-`unwrap_family.R` loads **brms**; `unwrap_functions.R` also loads
+`unwrap_family.R` loads **brms**, and `unwrap_functions.R` also loads
 **circular** and **cmdstanr**. Some helpers call **posterior**, **ragg**
 and **ggplot2**, which the pinned environment includes. All angles are in
 radians unless a name says degrees.
@@ -32,12 +32,12 @@ radians unless a name says degrees.
 
 | Object | What it is |
 | --- | --- |
-| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity` because wrapping happens inside the likelihood; the `kappa` link is `softplus` |
+| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity` because wrapping happens inside the likelihood. The `kappa` link is `softplus` |
 | `modulo_circular_fun` | `stanvar` defining the Stan function `modulo_circular(y) = fmod(y + pi(), 2*pi()) - pi()`, which wraps the mean direction |
 | `stan_unwrap_fun` | `stanvar` defining `unwrap_von_mises_lpdf(y | mu, kappa)` and `unwrap_von_mises_rng(mu, kappa)`, the von Mises density and sampler with `mu` wrapped by `modulo_circular` |
 
 Pass both `stanvar`s to every `brm()` call that uses the family. The
-direction coefficients are unbounded reals; the likelihood wraps the
+direction coefficients are unbounded reals. The likelihood wraps the
 linear predictor onto the circle, which is the circular modulo link of the
 Python models. Concentration coefficients are on the pre-softplus scale,
 as in Python.
@@ -62,14 +62,14 @@ double-precision machine epsilon, the same nearly uniform prior that
 `CircularUniformPrior()` gives in Python. [Choosing priors](priors.md)
 covers the other values. A one-predictor version of this model, with
 example data, is
-[`R/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/R/brms_example.R);
-run it with `R/` as the working directory.
+[`R/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/R/brms_example.R).
+Run it with `R/` as the working directory.
 
 ### Predictions
 
 `posterior_linpred()` returns draws-by-observations matrices for new
 data. Read the mean direction untransformed and wrap it yourself (or keep
-it continuous for a band, below); read the concentration with the
+it continuous for a band, below). Read the concentration with the
 softplus applied:
 
 ```r
@@ -94,13 +94,13 @@ works once that file is sourced.
 | `circ_mean(a)` | Circular mean, in `[-pi, pi]` |
 | `circ_sd(a, m = circ_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
 | `resultant(a)` | Mean resultant length `R` |
-| `A1_safe(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`; keeps matrix dimensions |
+| `A1_safe(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
 | `inverse_A1(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
 | `vm_logpdf(y, mu, kappa)` | Von Mises log density, stable for large `kappa` |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
-| `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi]`; for posterior predictive checks |
+| `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi]`. For posterior predictive checks |
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
-| `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`; with `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
+| `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
 | `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` and `"median"` compute it on the unwrapped draws, `"sine"` uses `max(rhat(sin x), rhat(cos x))` |
 
@@ -136,13 +136,13 @@ check = FALSE)` terms that add the log density to the Stan `target`:
 | Function | Prior |
 | --- | --- |
 | `vm_target_prior(coef, center, kappa)` | von Mises prior on one direction coefficient, for example `vm_target_prior("b_beta0[1]", "0", "1e-6")` |
-| `vm_vector_target_prior(coef, center, kappa)` | von Mises prior on every element of a coefficient vector; supply `stan_unwrap_vector_lpdf` in `stanvars` |
+| `vm_vector_target_prior(coef, center, kappa)` | von Mises prior on every element of a coefficient vector. Supply `stan_unwrap_vector_lpdf` in `stanvars` |
 | `lognormal_target_prior(param, mu, sigma)` | LogNormal prior on a declared positive parameter |
 
 `stan_unwrap_vector_lpdf` is the `stanvar` defining
 `unwrap_von_mises_vect_lpdf`. Arguments are Stan expressions, passed as
 strings. A von Mises prior keeps a direction coefficient unbounded and
-periodic; a bounded uniform prior would pin chains against ±pi.
+periodic. A bounded uniform prior would pin chains against ±pi.
 
 ## Directions against a continuous predictor
 
@@ -180,7 +180,7 @@ ggplot(copies, aes(x)) +
 | Function | Use |
 | --- | --- |
 | `unwrap_brms_fit(name, seed, iter, warmup, fit_call)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
-| `unwrap_load_fit_cache(name, seed, iter, warmup)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup)` | Read or write a cached fit; a cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match |
+| `unwrap_load_fit_cache(name, seed, iter, warmup)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match |
 | `unwrap_fit_cache_enabled()`, `unwrap_fit_cache_path(name)` | Whether the cache is on, and where a fit is stored |
 | `ensure_data(subdir)` | Sparse-clone `jgraving/unwrap-data` into `data_root` and return the path of `subdir` |
 | `show_figure(plot, name, width, height, res = 110)` | Render a plot to `FIG_DIR/<name>.png` and display it inline in Jupyter |
@@ -191,7 +191,7 @@ is set, and fits are then stored in `UNWRAP_R_FIT_CACHE_DIR` (default
 `~/.unwrap_fit_cache`). Change `name` whenever the model changes, because
 the cache does not compare formulas or priors. `ensure_data`,
 `show_figure` and `save_figure` read the variables `data_root` and
-`FIG_DIR`, which the notebooks define in their setup cell; set
+`FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
 
 ## Plotting and legacy helpers: `R/unwrap_functions.R`
@@ -215,7 +215,7 @@ Several take angles in **degrees**.
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
 | `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
-| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its inverse; `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
+| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its inverse. `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
 
 [`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
 writes the simulated datasets of the `.Rmd` to the CSV files the
