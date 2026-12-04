@@ -19,8 +19,8 @@ so the notebook cells stay one call):
   vs the best (order-inclusion flag included);
 - :func:`alignment_stats`: posterior predictive directional alignment
   ``A(kappa) * cos(mu)`` on the order/density grids (screening figure:
-  uncentered predictors, 68 % HDI, grid of 50; final figure:
-  training-mean-centered, 90 % HDI; the PPC-bootstrap figure: 90 % HDI,
+  68 % HDI, grid of 50; final figure: 90 % HDI; the PPC-bootstrap
+  figure: 90 % HDI,
   grid of 80);
 - :func:`elpd0_stats`: the posterior predictive density at the march
   direction 0 deg, summarised in log space;
@@ -139,17 +139,18 @@ def _posterior_linpred(idata, prefix, X_df):
 
 
 def _make_X(order_vals, density_vals, idata, train_means=None):
-    """Step-level design for the prediction grids. With ``train_means``
-    the predictors are centered the way the fit saw them (and the
-    interaction is built from the centered columns); without it the raw
-    scaled columns are used (the screening fit)."""
+    """Step-level design for the prediction grids, on the raw scaled
+    predictors (and their product for the interaction).
+
+    Bambi stores intercepts on the uncentred scale even when a model is
+    fitted with ``center_predictors=True`` (it subtracts
+    ``mean(X) @ coefs`` after sampling), so predictions from the stored
+    posterior use uncentred predictors. Subtracting the training means
+    here as well would shift every prediction by ``-mean(X) @ coefs``.
+    ``train_means`` is accepted for backwards compatibility and ignored."""
     X = pd.DataFrame({"order": order_vals, "density": density_vals})
     X["t_order"] = normalize(X["order"].astype(float))
     X["t_density"] = normalize(log2_scale(X["density"].astype(float)))
-
-    if train_means is not None:
-        X["t_order"] = X["t_order"] - train_means["t_order"]
-        X["t_density"] = X["t_density"] - train_means["t_density"]
 
     post = idata.posterior
     has_interaction = (
@@ -411,9 +412,10 @@ def alignment_stats(idata, df, hdi_prob=0.9, centered=True, grid_size=50):
     """Posterior predictive alignment ``A(kappa) * cos(mu)`` on the
     order/density grids: one curve per density level (panel i, over order)
     and one per order level (panel ii, over density), with posterior
-    mean and HDI. ``centered=False`` reproduces the screening figure
-    (uncentered predictors); the final-fit figures center on the
-    training means. Returns the predictions plus grid bookkeeping."""
+    mean and HDI. Predictions use the uncentred predictors either way
+    (see :func:`_make_X`); ``centered`` is kept for existing callers and
+    no longer changes the result. Returns the predictions plus grid
+    bookkeeping."""
     dens_levels, order_levels = _levels(df)
     train_means = _training_means(df) if centered else None
 
@@ -819,9 +821,10 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
         .reset_index()
     )
 
-    train_means = _training_means(df_local)
-    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float)) - train_means["t_order"]
-    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float))) - train_means["t_density"]
+    # Uncentred predictors: the stored intercepts are already uncentred
+    # (see _make_X).
+    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float))
+    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float)))
     animal_tbl["t_int"] = animal_tbl["t_order"] * animal_tbl["t_density"]
 
     animal_tbl["post_idx"] = animal_tbl["animal_id"].map(post_index)
@@ -981,9 +984,10 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         .reset_index()
     )
 
-    train_means = _training_means(df_local)
-    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float)) - train_means["t_order"]
-    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float))) - train_means["t_density"]
+    # Uncentred predictors: the stored intercepts are already uncentred
+    # (see _make_X).
+    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float))
+    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float)))
     animal_tbl["t_int"] = animal_tbl["t_order"] * animal_tbl["t_density"]
 
     # map animal_id -> posterior index using the coords on the animal dim
