@@ -20,13 +20,15 @@ separately.
   $\kappa$ is a change in **consistency**: animals head the same way more
   or less reliably.
 
-![Three compass plots share a dashed light-off density centred at −45° with concentration 2. Turning moves the peak to +45°. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.](assets/regression-cue-effects.svg)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.](assets/regression-cue-effects.svg)
 
 Each plot is a compass, with 0° at the top and bearings increasing
-clockwise. The distance of a curve from the center at a given bearing shows
-how likely headings are in that direction. The dashed curve is the same in
-every panel: with the light off, headings cluster around −45° with
-$\kappa=2$. In the left panel the light rotates the whole distribution by
+clockwise. Densities are drawn outward from the inner ring, which marks
+zero, so the farther a curve reaches toward the rim at a bearing, the more
+likely headings are in that direction. Starting at a ring rather than the
+centre keeps the peaks from being squeezed into a crowded middle. The grey
+curve is the same in every panel: with the light off, headings cluster
+around −45° with $\kappa=2$. The amber curve shows the light on. In the left panel the light rotates the whole distribution by
 90° without changing its shape. In the middle panel the peak stays at −45°
 but becomes taller and narrower. In the right panel both happen.
 
@@ -68,22 +70,22 @@ The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
 distribution at every predictor value.
 
-![Ninety simulated headings plotted against a standardized predictor. The mean direction line rises from about −95° to +55°. A shaded band containing 90% of headings wraps around ±180° at low predictor values and narrows at high values. A lower panel shows the concentration rising from about 0.3 to 3.](assets/regression-continuous.svg)
+![Left: ninety simulated headings on a polar plot whose radius is the predictor, from −1.5 at the inner ring to 1.5 at the rim. The mean direction spirals clockwise from about −95° to +55°, and the band holding 90% of headings narrows from almost the whole circle to about ±60°. Right: the concentration rises from about 0.3 to 3 across the same range.](assets/regression-continuous.svg)
 
-Read the upper panel like an ordinary regression plot, with one twist: the
-vertical axis is a circle, so the top and bottom edges are the same
-direction. The line is the mean direction, which turns steadily clockwise
-as the predictor increases. The shaded band holds 90% of headings at each
-predictor value. On the left, where the concentration is low, the band is
-so wide that it wraps through ±180° and reappears at the top. On the right
-it narrows as the concentration rises (lower panel). The scatter of the
-simulated headings follows the band.
+The left panel keeps headings on the circle and uses the radius for the
+predictor: the lowest value sits on the inner ring and the highest at the
+rim. Each dot is one trial. The blue line is the mean direction, which
+spirals clockwise as the predictor increases. The shaded band holds 90% of
+headings at each predictor value. Near the inner ring, where the
+concentration is low, the band covers almost the whole circle. Toward the
+rim it narrows to about ±60° as the concentration rises (right panel). The
+scatter of the simulated headings follows the band.
 
 ## What a Bayesian fit learns
 
 The [Bayesian basics example](bayes-basics.md) updates a prior on one mean
-direction. A regression does the same thing for all the coefficients at
-once. Each candidate set of coefficients implies a $\mu$ and a $\kappa$ for
+direction and one concentration. A regression does the same thing for all
+the coefficients at once. Each candidate set of coefficients implies a $\mu$ and a $\kappa$ for
 every trial. The likelihood measures how well those distributions explain
 the recorded headings, and the posterior combines it with the [priors on
 the coefficients](priors.md).
@@ -126,13 +128,15 @@ This structure produces **partial pooling**. Each animal's estimate is a
 compromise between its own data and the population. To see the mechanics,
 hold the cue fixed and look at one animal's mean direction.
 
-![Two compasses show animals whose own headings average −135°, with population mean 165°. With two headings the pooled estimate is −171°, with a 90% highest density interval of ±36°. With twelve headings it is −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
+![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
 
 Both animals have the same observed circular mean, −135°. Suppose the
 population mean is known to be 165°, animals' own means scatter around it
 with concentration 5, and each animal's headings scatter around its own
-mean with concentration 2. The violet arrow is the animal's estimated mean
-direction and the arc is its 90% HDI.
+mean with concentration 2. The dashed grey curve is the population
+distribution of animal means, the dashed amber line is the animal's own
+circular mean, and the blue curve is the posterior for the animal's mean
+direction, with its 90% HDI as an arc.
 
 - With **two headings**, the data are weak, so the estimate is pulled most
   of the way to the population mean, across the ±180° seam, to −171°. The
@@ -140,18 +144,23 @@ direction and the arc is its 90% HDI.
 - With **twelve headings**, the data dominate. The estimate stays near the
   animal's own mean, at −145°, and the interval is half as wide.
 
-The arithmetic is the [arrow addition from the Bayesian
-primer](bayes-basics.md#seeing-the-update-as-adding-arrows). Each heading
-contributes an arrow of length 2, and the population contributes an arrow
-of length 5 pointing at 165°. Their sum points in the animal's estimated
-direction. With more headings, the animal's own arrows outweigh the
-population arrow.
+With both concentrations known, the arithmetic is simple arrow addition.
+Each heading contributes an arrow of length 2 (the within-animal
+concentration) pointing along it, and the population contributes an arrow
+of length 5 (the between-animal concentration) pointing at 165°. Their sum
+points in the animal's estimated direction, and its length is the
+posterior concentration. With more headings, the animal's own arrows
+outweigh the population arrow.
 
 The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![Eight animals recorded with 2 to 30 headings. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
+![A polar plot with one ring per animal, from 2 headings on the innermost ring to 30 on the outermost. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean of 165° and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
+
+Each ring is one animal, ordered from the fewest headings (inside) to the
+most (outside). Open amber circles are the animals' own circular means,
+blue dots are the partially pooled estimates, and the arcs are 90% HDIs.
 
 This **shrinkage** is a feature. An animal's raw mean from two headings is
 an unreliable guess, and borrowing from the population makes it more

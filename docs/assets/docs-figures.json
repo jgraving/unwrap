@@ -24,44 +24,36 @@
         "docs/assets/angle-same-mrl.png"
       ]
     },
+    "bayes-heading-curves": {
+      "title": "Each parameter draw is a distribution of headings",
+      "script": "tools/draw_bayes_basics.py",
+      "files": [
+        "docs/assets/bayes-heading-curves.svg",
+        "docs/assets/bayes-heading-curves.png"
+      ]
+    },
     "bayes-heading-prediction": {
-      "title": "Uncertainty in the mean versus a new heading",
+      "title": "Predicting the next heading",
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-heading-prediction.svg",
         "docs/assets/bayes-heading-prediction.png"
       ]
     },
-    "bayes-heading-update": {
-      "title": "Updating a prior on the mean heading with four headings",
-      "script": "tools/draw_bayes_basics.py",
-      "files": [
-        "docs/assets/bayes-heading-update.svg",
-        "docs/assets/bayes-heading-update.png"
-      ]
-    },
     "bayes-predictive-check": {
-      "title": "Comparing simulated sets of four headings with the data",
+      "title": "Comparing simulated sets of ten headings with the data",
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-predictive-check.svg",
         "docs/assets/bayes-predictive-check.png"
       ]
     },
-    "bayes-prior-strength": {
-      "title": "Posterior mean direction under three prior strengths",
+    "bayes-update": {
+      "title": "Prior, likelihood and posterior over mean direction and concentration",
       "script": "tools/draw_bayes_basics.py",
       "files": [
-        "docs/assets/bayes-prior-strength.svg",
-        "docs/assets/bayes-prior-strength.png"
-      ]
-    },
-    "bayes-vector-sum": {
-      "title": "Adding the prior and data vectors",
-      "script": "tools/draw_bayes_basics.py",
-      "files": [
-        "docs/assets/bayes-vector-sum.svg",
-        "docs/assets/bayes-vector-sum.png"
+        "docs/assets/bayes-update.svg",
+        "docs/assets/bayes-update.png"
       ]
     },
     "mean-resultant": {
@@ -129,7 +121,7 @@
       ]
     },
     "regression-shrinkage": {
-      "title": "Shrinkage toward the population mean for eight animals",
+      "title": "Shrinkage toward the population mean for six animals",
       "script": "tools/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-shrinkage.svg",

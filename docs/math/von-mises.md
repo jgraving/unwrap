@@ -39,13 +39,18 @@ how strongly observations cluster around that mean. At $\kappa=0$, the density
 is uniform, $1/(2\pi)$, and no mean direction is preferred. Positive values
 describe progressively stronger directional consistency.
 
-![Three density curves show a broad peak at 0°, a tighter peak at 0°, and the same tight peak shifted to 90°.](../assets/von-mises-density.svg)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°; the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
 
-Read the teal curves first. Increasing $\kappa$ from 1 to 4 keeps $\mu=0^\circ$
-and moves probability toward the light. Compare the narrow teal curve with
-the rust curve. Shifting $\mu$ by a quarter turn moves the peak to 90° and
-preserves its shape. Each curve joins smoothly at the two ends of the
-horizontal axis.
+The plot is a compass with 0° at the top. Each curve is drawn outward from
+the inner ring, which marks zero density, so the farther a curve reaches
+toward the rim at a bearing, the more likely headings are there. Starting the
+density at the inner ring rather than at the centre keeps equal density
+differences the same size all the way around.
+
+Compare the grey and blue curves first. Increasing $\kappa$ from 1 to 4 keeps
+$\mu=0^\circ$ and moves probability toward that direction. Then compare the
+blue and amber curves. Shifting $\mu$ by a quarter turn moves the peak to 90°
+and preserves its shape.
 
 This is a **probability density** over angles. A probability for an angular
 range is found by integrating the density over that range; the height at an
