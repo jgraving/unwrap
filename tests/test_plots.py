@@ -62,3 +62,28 @@ def test_save_by_path_routes_by_suffix(tmp_path):
     assert svg.exists() and svg.read_text()[:5] == "<?xml"
     # nothing else in the study dir
     assert sorted(p.name for p in (tmp_path / "figures" / "study").iterdir()) == ["x.pdf", "y.svg"]
+
+
+def test_wrap_into_window():
+    import numpy as np
+    out = plots.wrap_into([190.0, -190.0, 0.0, 180.0], lower=-180)
+    assert np.allclose(out, [-170.0, 170.0, 0.0, -180.0])
+    assert np.allclose(plots.wrap_into([300.0], lower=-90), [-60.0])
+
+
+def test_plot_wrapped_band_draws_shifted_copies_without_jumps():
+    import numpy as np
+    fig, ax = plt.subplots()
+    x = np.linspace(0, 1, 50)
+    center = np.deg2rad(150 + 80 * x)        # runs from 150 to 230 degrees
+    line, band = plots.plot_wrapped_band(ax, x, center, center - 0.2, center + 0.2,
+                                         lower=-180, label="fit", band_label="90% HDI")
+    assert ax.get_ylim() == (-180.0, 180.0)
+    ys = [l.get_ydata() for l in ax.get_lines()]
+    # two copies: the original (exits the top) and one shifted down a turn
+    assert len(ys) == 2
+    for y in ys:
+        assert np.max(np.abs(np.diff(y))) < 5   # each copy is continuous
+    labels = [h.get_label() for h in ax.get_legend_handles_labels()[0]]
+    assert labels == ["90% HDI", "fit"] or sorted(labels) == ["90% HDI", "fit"]
+    plt.close(fig)

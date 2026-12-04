@@ -19,7 +19,7 @@ import numpy as np
 import arviz as az
 
 from unwrap import plots as _plots
-from unwrap.circular import wrap_pi
+from unwrap.circular import circular_band, linear_hdi, wrap_pi
 
 #: Publication figures for this study live in
 #: <repo>/figures/circular_regression/, anchored on this file's location so
@@ -107,25 +107,38 @@ def _cue_axes(axes):
 
 def plot_predictions(data, grid, mu_draws, kappa_draws, true_mu, true_kappa, *,
                      save=True, save_path="figures/circular_regression/predictions.svg"):
-    """Compare both fitted curves and pointwise credible bands with the simulation."""
+    """Compare both fitted curves and pointwise 90% HDI bands with the simulation.
+
+    The bearing axis shows one turn from -90 to 270 degrees. The direction
+    curve and band come from ``unwrap.circular.circular_band`` and are drawn
+    by ``unwrap.plots.plot_wrapped_band``, so they cross the edges of the
+    window without a vertical jump.
+    """
     fig, axes = plt.subplots(1, 2, figsize=(9, 4))
     _cue_axes(axes)
     axes[0].set_title("Where do animals point?", loc="left")
     axes[1].set_title("How tightly do they align?", loc="left")
     axes[1].set_ylabel("Concentration (κ)")
-    points = axes[0].scatter(data.x, _bearing_degrees(data.y), s=8, linewidths=0,
-                             alpha=0.25, color="0.38", label="Individual headings")
-    mu_summary = _direction_summary(mu_draws)
-    lo, med, hi = np.quantile(kappa_draws, [0.05, 0.5, 0.95], axis=0)
-    for ax, (center, low, high), truth in zip(
-        axes, (mu_summary, (med, lo, hi)), (_bearing_degrees(true_mu), true_kappa)
-    ):
-        band = ax.fill_between(grid, low, high, color=_FIT, alpha=0.24,
-                               linewidth=0, label="90% credible band")
-        estimate, = ax.plot(grid, center, color=_FIT, linewidth=2, label="Fitted")
-        reference, = ax.plot(grid, truth, "--", color=_TRUTH, linewidth=1.5,
-                             label="Generating curve")
+    points = axes[0].scatter(data.x, _plots.wrap_into(np.degrees(data.y), lower=-90),
+                             s=8, linewidths=0, alpha=0.25, color="0.38",
+                             label="Individual headings")
+
+    center, lo, hi = circular_band(mu_draws, prob=0.9)
+    estimate, band = _plots.plot_wrapped_band(axes[0], grid, center, lo, hi, lower=-90,
+                                              color=_FIT, alpha=0.24, lw=2)
+    reference, _ = _plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu), lower=-90,
+                                            color=_TRUTH, lw=1.5, ls="--")
+    axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270])
+
+    k_lo, k_hi = np.array([linear_hdi(col, 0.9) for col in kappa_draws.T]).T
+    axes[1].fill_between(grid, k_lo, k_hi, color=_FIT, alpha=0.24, linewidth=0)
+    axes[1].plot(grid, np.median(kappa_draws, axis=0), color=_FIT, linewidth=2)
+    axes[1].plot(grid, true_kappa, "--", color=_TRUTH, linewidth=1.5)
     axes[1].set_ylim(bottom=0)
+
+    band.set_label("90% HDI")
+    estimate.set_label("Fitted")
+    reference.set_label("Generating curve")
     fig.legend(handles=[points, estimate, band, reference], loc="lower center",
                ncols=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.10, 1, 1))

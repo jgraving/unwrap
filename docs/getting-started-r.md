@@ -123,8 +123,8 @@ interface and the repository's custom von Mises family
 softplus link for the concentration, with both depending on a
 predictor.
 The [model guide](models.md) explains GLM formulas and their
-extension to generalized linear mixed models (GLMMs) for repeated
-observations of animals or groups.
+extension to multilevel GLMs for repeated observations of animals or
+groups.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions; steps 4 and 5 run once per machine.
@@ -171,7 +171,7 @@ gives the commands to rerun a notebook locally.
 The fit cells are seeded, and the fits they produce are published in
 the `jgraving/unwrap-data` repository under `fit_cache/` (one RDS
 file per model and draw budget). The data checkout the notebooks
-create is sparse -- one study at a time -- so add that directory
+create is sparse (one study at a time), so add that directory
 first (a full clone already has it):
 
     git -C <data-root> sparse-checkout add fit_cache
@@ -189,6 +189,5 @@ and the fixed-effects size is unchanged; otherwise the cell says the
 cache entry is stale and refits as usual. Leave the cache unset for
 `UNWRAP_R_QUICK` runs: a quick-budget fit saves under the same name
 and would replace the full-budget snapshot. The stored notebook
-outputs always come from runs with the cache off -- the helpers are
-no-ops while it is -- so the committed runs exercise the full
-sampling path.
+outputs always come from runs with the cache off, when the helpers do
+nothing, so the committed runs exercise the full sampling path.

@@ -55,4 +55,4 @@ to tune its step size, then retains 1,000 draws.
 generates another sample under the selected settings. For the derivation
 of the likelihood and guidance on fitting these models, see the
 [Bayesian primer](bayes-basics.md), [circular GLMs](math/glms.md) and
-[circular GLMMs](math/glmms.md).
+[multilevel GLMs](math/glmms.md).

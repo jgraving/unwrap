@@ -2,11 +2,11 @@
 
 Before collecting a single heading, what turns would you believe an animal
 could make? How consistently might it repeat them? In a [circular
-regression](regression-basics.md), different priors answer those questions.
-The examples below follow the “Priors for Circular GLMs” and mixture-weight
-appendices of *Unwrapping Circular Statistics with Bayesian Multilevel
-Models* ([paper citation](index.md#citation)). All model angles are in radians.
-The figures label angles in degrees.
+regression](regression-basics.md), priors are how you answer those
+questions. This page covers each kind of parameter in turn and ends with a
+way to check what your priors imply before you fit anything. Model angles
+are in radians; the figures label them in degrees. For the full treatment,
+see the priors appendices of the [unwrap paper](index.md#citation).
 
 ## Mean direction and angular change
 
@@ -17,44 +17,45 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![The baseline prior is flat or peaks at the known cue. Two slopes reach the same heading at predictor one, but the steeper one makes an extra turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis; two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
 
-*Left, the cue-centered example has concentration 4. Right, observe only
-the endpoints and both slopes predict a 90° shift. At the halfway point
-they predict 45° and −135°, respectively.*
+*The cue-centered prior has concentration 4. The two slopes on the right
+differ by a full turn per unit, so data from only the ends of the predictor
+range cannot tell them apart: both predict a 90° shift. Halfway, they
+predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
 the contrast. A zero-centered von Mises slope prior favors small turns as
 its concentration increases. For a continuous predictor, the slope is an
 angular **rate** and can exceed $\pi$ radians per unit. A zero-centered
-Normal prior allows these rates. With a standardized predictor, the paper
-suggests trying standard deviations from $\pi/4$ to $\pi$ and inspecting
-the number of turns over the actual predictor range. For example,
-a slope of $\pi/2$ predicts a quarter turn per predictor standard deviation.
+Normal prior allows these rates. With a standardized predictor, try
+standard deviations from $\pi/4$ to $\pi$ and check how many turns each
+implies over the predictor range you actually measured. A slope of $\pi/2$,
+for example, is a quarter turn per predictor standard deviation.
 
 ## Concentration on the scale of observed headings
 
 The model draws its concentration intercept $\alpha_0$ and slope $\alpha_1$
 on the real line, then maps them to positive values through
-$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. The manuscript considers
-intercept priors centered at 1 or 3 before this softplus link. They give median
-baseline concentrations of 1.31 and 3.05, respectively, for symmetric Normal
-priors. Near-zero $\kappa$ makes almost every heading equally likely, leaving
-little information about mean direction.
+$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. Center the intercept prior
+on the softplus inverse of the concentration you expect. A symmetric Normal
+prior centered at 1 gives a median baseline concentration of 1.31, and one
+centered at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there
+almost every heading is equally likely, and the data say little about mean
+direction.
 
-![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. The corresponding heading distributions grow narrower.](assets/prior-concentration.svg)
+![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg)
 
-*The paper's worked regression centers a Normal intercept prior at
-`inverse_softplus(2.0)` with standard deviation 1. Shading spans the middle
-90% before the link. The three dots give three possible distributions for
-individual headings about the same mean.*
+*A Normal intercept prior centered at `inverse_softplus(2.0)` with standard
+deviation 1. Its middle 90% allows anything from broadly scattered to fairly
+tight headings.*
 
-The worked example gives $\alpha_1$ a zero-centered Normal prior with
-standard deviation 0.5. At the median baseline $\kappa=2$, a one-unit
-increase in the predictor with $\alpha_1=0.5$ takes $\kappa$ to 2.45.
-The change depends on the starting value. For standardized predictors,
-the appendix also explores broader slope scales of 1–3. Check the heading
-spread implied at both ends of your design before choosing a scale.
+For the slope $\alpha_1$, a zero-centered Normal prior with standard
+deviation 0.5 is a reasonable start for a standardized predictor. At
+$\kappa=2$, a one-unit increase with $\alpha_1=0.5$ takes $\kappa$ to 2.45,
+but the same slope gives a different change from a different starting
+value. Scales of 1–3 allow larger changes. Check the heading spread implied
+at both ends of your design before choosing one.
 
 ## How tightly do animal means cluster?
 
@@ -64,20 +65,20 @@ animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
 heading reliably even if the animals point in different directions.
 
-![Three cumulative hyperpriors on between-animal concentration and the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 
-*The left axis gives the probability below each concentration. On the right,
-each curve averages over its entire hyperprior to predict an animal's
-baseline angular offset. Zero is the population direction.*
+*Each density on the right averages over its whole hyperprior, so it shows
+how far a new animal's baseline direction could sit from the population
+direction (0°).*
 
-The paper calibrates a LogNormal hyperprior by specifying a central 95%
-interval $[L,U]$ for $\kappa_\mu$. On the natural-log scale, choose the mean
-$(\log L+\log U)/2$ and standard deviation $(\log U-\log L)/(2\times1.96)$.
-An interval of 10–100 gives a median of 31.6 and log-scale SD of 0.59.
-Another example with median 30 and log-scale SD 0.1 places 95% between about
-25 and 36. The latter makes a much firmer assumption about the amount of
-pooling. Compare estimates under a broader hyperprior when that assumption
-matters to the scientific conclusion.
+To set a LogNormal hyperprior on $\kappa_\mu$, pick the central 95%
+interval $[L,U]$ you find plausible. On the natural-log scale, the mean is
+$(\log L+\log U)/2$ and the standard deviation is
+$(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
+31.6 and a log-scale SD of 0.59. A median of 30 with log-scale SD 0.1 puts
+95% between about 25 and 36, a much firmer assumption about how strongly
+animals are pooled. If your conclusion depends on that assumption, refit
+with a broader hyperprior and compare.
 
 For a **Gaussian** animal-specific slope or pre-softplus offset, model
 the offset as $\mathrm{Normal}(0,\tau^2)$ and give its standard deviation
@@ -85,8 +86,8 @@ $\tau$ a half-Normal or half-Student-$t$ prior. Here *small* $\tau$ pools
 animals together. For angular offsets, *large* $\kappa_\mu$ pools them.
 The half-Normal example in the figure illustrates what happens if a scale
 prior favoring small numbers is applied to a concentration. When several
-Gaussian offsets vary together, the paper also discusses an LKJ prior on
-their correlation matrix alongside separate priors for their scales.
+Gaussian offsets vary together, give their correlation matrix an LKJ prior
+and their scales separate priors.
 
 ## Could one animal use both modes?
 
@@ -96,23 +97,22 @@ $\omega_i=0.98$ usually uses the same component. A prior on the logit of
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. An animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
 
-*Left, the animal logits have mean zero. The dot marks the median weight.
-Right, both directional components have concentration 6 and centers at
-−90° and +90°. Only the weight changes.*
+*Both directional components have concentration 6 and centers at −90° and
++90°; only the weight differs.*
 
-The paper suggests tighter Normal offsets on the logit scale when animals
-switch between strategies, and wider or heavier-tailed offsets when
-different animals tend to commit to different strategies. A baseline prior
+Use tighter Normal offsets on the logit scale when you expect each animal
+to switch between strategies, and wider or heavier-tailed offsets when
+you expect different animals to commit to different strategies. A baseline prior
 centered at $\operatorname{logit}(0.9)$ gives a median weight of 0.9 when
 one strategy is expected to dominate. For more than two components, a
 softmax with a reference component or sum-to-zero constraint converts
 predictors into weights that sum to one. A fixed weight vector can instead
 use a symmetric Dirichlet prior with parameter below one when a few
 components are expected to dominate. If there is independent reason to
-expect distinct directions, the paper illustrates centering component means
-around evenly spaced angles with a shared, unknown rotation.
+expect distinct directions, center the component means on evenly spaced
+angles with a shared, unknown rotation.
 
 ## Simulate before fitting
 
@@ -120,8 +120,10 @@ Simulate whole experiments with the proposed priors. A flat prior for the
 baseline direction can make headings pooled across simulations look uniform
 even when the animals within each simulated experiment are tightly aligned.
 Compute a circular summary *inside each experiment*, then examine its spread
-across experiments. This example uses the paper's worked regression priors,
-three standardized predictor values and 20 headings per value.
+across experiments. This example uses priors from this page (a uniform
+baseline direction, a Normal($0,\pi/2$) angular slope, and the concentration
+priors above) with three standardized predictor values and 20 headings per
+value.
 
 ```python
 import numpy as np

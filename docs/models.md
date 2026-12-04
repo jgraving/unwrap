@@ -1,4 +1,4 @@
-# Circular GLMs and GLMMs
+# Circular GLMs and multilevel GLMs
 
 Suppose you want to know whether a directional cue changes how an animal moves.
 It could change the animal's preferred heading, make its headings more
@@ -9,7 +9,7 @@ The [visual regression guide](regression-basics.md) shows the effects of a cue
 and how an animal’s estimate changes when it shares information with other animals.
 For the equations, follow the mathematical guide in increasing complexity:
 [von Mises distribution](math/von-mises.md), [GLMs](math/glms.md),
-[GLMMs](math/glmms.md), and [mixture extensions](math/mixtures.md).
+[multilevel GLMs](math/glmms.md), and [mixture extensions](math/mixtures.md).
 Each section defines the notation alongside its biological interpretation.
 
 ## From a biological question to a GLM
@@ -48,7 +48,7 @@ The [link guide](links.md) gives the functions and numerical conventions.
 
 A basic GLM puts predictors on the mean while keeping other distribution
 parameters constant. Allowing predictors to influence concentration as well
-is **distributional regression**. We use *circular GLM* for this broader
+is **distributional regression**. These docs use *circular GLM* for this broader
 framework, in which mean direction and concentration can each have predictors.
 
 ## Express the model with Bambi or PyMC
@@ -56,7 +56,7 @@ framework, in which mean direction and concentration can each have predictors.
 `unwrap` works within the Python Bayesian modeling ecosystem. **PyMC** lets
 you construct models explicitly from distributions, predictors, and priors,
 then estimate their posterior distributions. **Bambi** builds PyMC models
-from regression formulas, providing a high-level API for GLMs and GLMMs.
+from regression formulas, providing a high-level API for GLMs and multilevel GLMs.
 `unwrap` adds circular link objects and prior helpers to these interfaces.
 
 For example, the following Bambi formula describes two regressions fitted
@@ -81,12 +81,11 @@ for formula syntax and distributional models, and the
 [PyMC documentation](https://www.pymc.io/projects/docs/en/stable/)
 for explicit model construction.
 
-## Repeated observations: GLMMs
+## Repeated observations: multilevel GLMs
 
-If you measure each animal several times, the model should represent which
-observations belong to the same animal. A **generalized linear mixed model
-(GLMM)** extends a GLM with animal- or group-specific effects. These are also
-called **hierarchical** or **multilevel** models.
+If you measure each animal several times, the model should know which
+observations belong to the same animal. A **multilevel GLM** (also called a
+hierarchical model) extends a GLM with animal- or group-specific effects.
 
 Population-level effects describe the average relationship with a predictor.
 Animal-specific effects describe departures from that relationship, such as

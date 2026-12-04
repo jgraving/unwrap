@@ -3,7 +3,7 @@
 An animal's headings may cluster around one direction, with some variation
 from observation to observation. The von Mises distribution describes this
 pattern on the circle. It is the observation model used throughout the
-[GLM](glms.md), [GLMM](glmms.md), and [mixture](mixtures.md) extensions below.
+[GLM](glms.md), [multilevel GLM](glmms.md), and [mixture](mixtures.md) extensions below.
 
 The [conceptual guide](../models.md) introduces the same ideas through
 biological questions and Bambi formulas.
@@ -12,7 +12,7 @@ biological questions and Bambi formulas.
 | --- | --- | --- |
 | 1. [Von Mises](von-mises.md) | Where do headings cluster, and how tightly? | One circular distribution |
 | 2. [GLMs](glms.md) | How do treatments or continuous predictors change heading? | Regression for mean direction and concentration |
-| 3. [GLMMs](glmms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
+| 3. [Multilevel GLMs](glmms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
 | 4. [Mixtures](mixtures.md) | Are headings consistent with more than one process or preferred direction? | Weighted combinations of circular distributions |
 
 ## A likelihood for angular observations
@@ -39,13 +39,12 @@ how strongly observations cluster around that mean. At $\kappa=0$, the density
 is uniform, $1/(2\pi)$, and no mean direction is preferred. Positive values
 describe progressively stronger directional consistency.
 
-![Three density curves show a broad peak at 0°, a tighter peak at 0°, and the same tight peak shifted to 90°.](../assets/von-mises-density.svg)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°; the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
 
-Read the teal curves first. Increasing $\kappa$ from 1 to 4 keeps $\mu=0^\circ$
-and moves probability toward the light. Compare the narrow teal curve with
-the rust curve. Shifting $\mu$ by a quarter turn moves the peak to 90° and
-preserves its shape. Each curve joins smoothly at the two ends of the
-horizontal axis.
+Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
+without moving it. Shifting $\mu$ by a quarter turn moves the peak and
+leaves its shape unchanged. The two parameters describe separate features
+of the headings.
 
 This is a **probability density** over angles. A probability for an angular
 range is found by integrating the density over that range; the height at an
