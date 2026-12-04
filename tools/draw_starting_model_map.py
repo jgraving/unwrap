@@ -165,7 +165,7 @@ def render(paper=False):
         f'<path d="M1 1 6.5 3.5 1 6" stroke="{EDGE}" stroke-width="1" fill="none"/>'
         '</marker></defs>',
         '<rect width="726" height="397" fill="white"/>',
-        '<g font-family="Arial, Liberation Sans, sans-serif">',
+        '<g font-family="Arial">',
         connector("M363 34V41M130 41H596", arrow=False),
         connector("M130 41V48"),
         connector("M363 41V48"),
