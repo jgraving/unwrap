@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:ns4="http://www.w3.org/1999/xlink" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="518.4pt" height="345.6pt" viewBox="0 0 518.4 345.6" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Points show posterior means and bars show 90% highest-density intervals.</desc><metadata>
+ <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals. Small points in e and f show each beetle's posterior mean, computed from its own fitted direction and concentration.</desc><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -754,17 +754,51 @@
      </g>
     </g>
    </g>
+   <g id="PathCollection_25">
+    <defs>
+     <path id="m558a001815" d="M 0 1.658312  C 0.43979 1.658312 0.861626 1.483582 1.172604 1.172604  C 1.483582 0.861626 1.658312 0.43979 1.658312 0  C 1.658312 -0.43979 1.483582 -0.861626 1.172604 -1.172604  C 0.861626 -1.483582 0.43979 -1.658312 0 -1.658312  C -0.43979 -1.658312 -0.861626 -1.483582 -1.172604 -1.172604  C -1.483582 -0.861626 -1.658312 -0.43979 -1.658312 0  C -1.658312 0.43979 -1.483582 0.861626 -1.172604 1.172604  C -0.861626 1.483582 -0.43979 1.658312 0 1.658312  z " style="stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+    </defs>
+    <g clip-path="url(#pf02418ae42)">
+     <use ns4:href="#m558a001815" x="317.382776" y="308.859303" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="319.212424" y="283.628906" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="316.163012" y="309.256278" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="321.042071" y="245.199045" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="317.992659" y="308.212138" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="319.822306" y="274.904242" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="320.432188" y="252.007368" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="321.651953" y="230.563516" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="316.772894" y="309.245202" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="318.602541" y="294.871736" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+    </g>
+   </g>
    <g id="line2d_46">
-    <path d="M 323.195718 309.309461  L 328.3416 309.309461  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 327.655482 309.309461  L 332.801365 309.309461  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_47">
-    <path d="M 323.195718 257.158836  L 328.3416 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 327.655482 257.158836  L 332.801365 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+   </g>
+   <g id="PathCollection_26">
+    <defs>
+     <path id="m747d0f75cc" d="M 0 1.658312  C 0.43979 1.658312 0.861626 1.483582 1.172604 1.172604  C 1.483582 0.861626 1.658312 0.43979 1.658312 0  C 1.658312 -0.43979 1.483582 -0.861626 1.172604 -1.172604  C 0.861626 -1.483582 0.43979 -1.658312 0 -1.658312  C -0.43979 -1.658312 -0.861626 -1.483582 -1.172604 -1.172604  C -1.483582 -0.861626 -1.658312 -0.43979 -1.658312 0  C -1.658312 0.43979 -1.483582 0.861626 -1.172604 1.172604  C -0.861626 1.483582 -0.43979 1.658312 0 1.658312  z " style="stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+    </defs>
+    <g clip-path="url(#pf02418ae42)">
+     <use ns4:href="#m747d0f75cc" x="353.518306" y="225.954077" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="354.738071" y="225.588072" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="350.468894" y="262.21248" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="354.128188" y="225.919196" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="355.957835" y="221.664978" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="351.078776" y="259.820415" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="352.298541" y="245.158007" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="352.908424" y="230.966019" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="351.688659" y="258.662352" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="355.347953" y="223.393106" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+    </g>
    </g>
    <g id="line2d_48">
-    <path d="M 357.5016 267.44706  L 362.647482 267.44706  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 361.961365 267.44706  L 367.107247 267.44706  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_49">
-    <path d="M 357.5016 220.726349  L 362.647482 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 361.961365 220.726349  L 367.107247 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_9">
     <path d="M 307.9296 309.312  L 307.9296 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
@@ -774,7 +808,7 @@
    </g>
    <g id="text_29">
 
-    <g style="fill: #262626" transform="translate(350.63208 294.744264) scale(0.075 -0.075)">
+    <g style="fill: #262626" transform="translate(350.63208 294.812541) scale(0.075 -0.075)">
      <defs>
       <path id="ArialMT-38" d="M 3500 4581  L 4106 4581  L 4106 1934  Q 4106 1244 3950 837  Q 3794 431 3386 176  Q 2978 -78 2316 -78  Q 1672 -78 1262 144  Q 853 366 678 786  Q 503 1206 503 1934  L 503 4581  L 1109 4581  L 1109 1938  Q 1109 1341 1220 1058  Q 1331 775 1601 622  Q 1872 469 2263 469  Q 2931 469 3215 772  Q 3500 1075 3500 1938  L 3500 4581  z " transform="scale(0.015625)" />
       <path id="ArialMT-50" d="M 422 0  L 422 3319  L 925 3319  L 925 2853  Q 1081 3097 1340 3245  Q 1600 3394 1931 3394  Q 2300 3394 2536 3241  Q 2772 3088 2869 2813  Q 3263 3394 3894 3394  Q 4388 3394 4653 3120  Q 4919 2847 4919 2278  L 4919 0  L 4359 0  L 4359 2091  Q 4359 2428 4304 2576  Q 4250 2725 4106 2815  Q 3963 2906 3769 2906  Q 3419 2906 3187 2673  Q 2956 2441 2956 1928  L 2956 0  L 2394 0  L 2394 2156  Q 2394 2531 2256 2718  Q 2119 2906 1806 2906  Q 1569 2906 1367 2781  Q 1166 2656 1075 2415  Q 984 2175 984 1722  L 984 0  L 422 0  z " transform="scale(0.015625)" />
@@ -789,19 +823,19 @@
     </g>
    </g>
    <g id="line2d_50">
-    <path d="M 325.768659 309.309461  L 325.768659 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 330.228424 309.309461  L 330.228424 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_51">
-    <path d="M 360.074541 267.44706  L 360.074541 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 364.534306 267.44706  L 364.534306 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
-   <g id="PathCollection_25">
+   <g id="PathCollection_27">
     <g clip-path="url(#pf02418ae42)">
-     <use ns4:href="#m84e3337b3b" x="325.768659" y="288.502269" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m84e3337b3b" x="330.228424" y="288.502269" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
-   <g id="PathCollection_26">
+   <g id="PathCollection_28">
     <g clip-path="url(#pf02418ae42)">
-     <use ns4:href="#m69d74a62ea" x="360.074541" y="238.447503" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m69d74a62ea" x="364.534306" y="238.447503" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>
@@ -809,9 +843,12 @@
    <g id="patch_11">
     <path d="M 434.9376 309.312  L 504.9216 309.312  L 504.9216 216  L 434.9376 216  z " style="fill: #ffffff" />
    </g>
+   <g id="line2d_52">
+    <path d="M 434.9376 305.352478  L 504.9216 305.352478  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #686868; stroke-width: 0.7; stroke-linecap: square" />
+   </g>
    <g id="matplotlib.axis_7">
     <g id="xtick_7">
-     <g id="line2d_52">
+     <g id="line2d_53">
       <g>
        <use ns4:href="#m03ffe6b5f3" x="469.9296" y="309.312" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
@@ -836,27 +873,27 @@
    </g>
    <g id="matplotlib.axis_8">
     <g id="ytick_16">
-     <g id="line2d_53">
+     <g id="line2d_54">
       <g>
-       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="309.312" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="305.352478" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_31">
 
-      <g style="fill: #262626" transform="translate(423.48885 312.224109) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(423.48885 308.264587) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
       </g>
      </g>
     </g>
     <g id="ytick_17">
-     <g id="line2d_54">
+     <g id="line2d_55">
       <g>
-       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="286.552976" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="283.55919" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_32">
 
-      <g style="fill: #262626" transform="translate(412.36885 289.465085) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(412.36885 286.4713) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-15" transform="translate(83.390625 0)" />
@@ -865,14 +902,14 @@
      </g>
     </g>
     <g id="ytick_18">
-     <g id="line2d_55">
+     <g id="line2d_56">
       <g>
-       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="263.793951" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="261.765903" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_33">
 
-      <g style="fill: #262626" transform="translate(416.8176 266.706061) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(416.8176 264.678013) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -880,14 +917,14 @@
      </g>
     </g>
     <g id="ytick_19">
-     <g id="line2d_56">
+     <g id="line2d_57">
       <g>
-       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="241.034927" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="239.972616" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_34">
 
-      <g style="fill: #262626" transform="translate(412.36885 243.947036) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(412.36885 242.884725) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-1a" transform="translate(83.390625 0)" />
@@ -896,14 +933,14 @@
      </g>
     </g>
     <g id="ytick_20">
-     <g id="line2d_57">
+     <g id="line2d_58">
       <g>
-       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="218.275902" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m4bbe3fdcd3" x="434.9376" y="218.179329" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_35">
 
-      <g style="fill: #262626" transform="translate(423.48885 221.188012) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(423.48885 221.091438) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-14" />
       </g>
      </g>
@@ -952,24 +989,38 @@
      </g>
     </g>
    </g>
-   <g id="line2d_58">
-    <path d="M 467.356659 302.725194  L 472.502541 302.725194  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+   <g id="PathCollection_29">
+    <g clip-path="url(#p9ea4dbcc64)">
+     <use ns4:href="#m747d0f75cc" x="465.203012" y="225.965182" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="463.983247" y="249.774499" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="462.763482" y="260.304897" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="462.1536" y="286.890733" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="465.812894" y="222.477787" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="461.543718" y="290.908705" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="460.933835" y="298.793757" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="460.323953" y="305.737901" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="463.373365" y="256.916017" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="464.593129" y="236.906912" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+    </g>
    </g>
    <g id="line2d_59">
-    <path d="M 467.356659 224.067517  L 472.502541 224.067517  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 471.816424 299.04517  L 476.962306 299.04517  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+   </g>
+   <g id="line2d_60">
+    <path d="M 471.816424 223.725187  L 476.962306 223.725187  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_12">
-    <path d="M 434.9376 309.312  L 434.9376 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
+    <path d="M 434.9376 309.312  L 434.9376 218.179329  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="patch_13">
     <path d="M 434.9376 309.312  L 504.9216 309.312  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
-   <g id="line2d_60">
-    <path d="M 469.9296 302.725194  L 469.9296 224.067517  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+   <g id="line2d_61">
+    <path d="M 474.389365 299.04517  L 474.389365 223.725187  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
-   <g id="PathCollection_27">
+   <g id="PathCollection_30">
     <g clip-path="url(#p9ea4dbcc64)">
-     <use ns4:href="#m69d74a62ea" x="469.9296" y="259.257234" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m69d74a62ea" x="474.389365" y="257.421693" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>
@@ -1260,7 +1311,7 @@
    </g>
   </g>
   <g id="legend_1">
-   <g id="line2d_61">
+   <g id="line2d_62">
     <defs>
      <path id="m32ba5c0967" d="M -3 3  L 3 3  L 3 -3  L -3 -3  z " />
     </defs>
@@ -1285,7 +1336,7 @@
      <use ns4:href="#ArialMT-49" transform="translate(326.1875 0)" />
     </g>
    </g>
-   <g id="line2d_62">
+   <g id="line2d_63">
     <defs>
      <path id="md5e56a8859" d="M -3 3  L 3 3  L 3 -3  L -3 -3  z " />
     </defs>
@@ -1308,7 +1359,7 @@
    </g>
   </g>
   <g id="legend_2">
-   <g id="line2d_63">
+   <g id="line2d_64">
     <path d="M 280.544 74.178156  L 286.944 74.178156  L 293.344 74.178156  " style="fill: none; stroke: #262626; stroke-width: 1.7; stroke-linecap: square" />
    </g>
    <g id="text_55">
@@ -1344,7 +1395,7 @@
      <use ns4:href="#ArialMT-51" transform="translate(194.515625 0)" />
     </g>
    </g>
-   <g id="line2d_64">
+   <g id="line2d_65">
     <path d="M 280.544 102.792219  L 286.944 102.792219  L 293.344 102.792219  " style="fill: none" />
     <defs>
      <path id="m1faba415da" d="M 0 2  C 0.530406 2 1.03916 1.789267 1.414214 1.414214  C 1.789267 1.03916 2 0.530406 2 0  C 2 -0.530406 1.789267 -1.03916 1.414214 -1.414214  C 1.03916 -1.789267 0.530406 -2 0 -2  C -0.530406 -2 -1.03916 -1.789267 -1.414214 -1.414214  C -1.789267 -1.03916 -2 -0.530406 -2 0  C -2 0.530406 -1.789267 1.03916 -1.414214 1.414214  C -1.03916 1.789267 -0.530406 2 0 2  z " style="stroke: #262626" />

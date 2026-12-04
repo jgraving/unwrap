@@ -27,7 +27,7 @@ import xarray as xr
 
 from beetles_plots import (
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
-    _mean_hdi, _vonmises_interval_mass,
+    _mean_hdi, _vonmises_interval_mass, floodlight_estimands,
 )
 from beetles_preprocess import load_beetle_model_table
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
@@ -81,8 +81,10 @@ CAPTION = (
     "(e) Probability of an exit within the marked sector, using population "
     "direction and concentration (individual offsets set to zero); the dashed "
     "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
-    "difference in this probability, on minus off. Points show posterior "
-    "means and bars show 90% highest-density intervals."
+    "difference in this probability, on minus off. Large points and bars show "
+    "population-level posterior means and 90% highest-density intervals. "
+    "Small points in e and f show each beetle's posterior mean, computed from "
+    "its own fitted direction and concentration."
 )
 
 
@@ -123,7 +125,8 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     concentration. It does not average predictive densities across beetles.
     """
     names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light")
-    for name in (*names, "1|Individual", "Light|Individual"):
+    random = ("1|Individual", "Light|Individual", "kappa_1|Individual", "kappa_Light|Individual")
+    for name in (*names, *random):
         if name not in post:
             raise ValueError(f"Saved posterior is missing {name!r}")
         if not np.isfinite(post[name]).all():
@@ -148,12 +151,21 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         circular_modulo((fixed["Intercept"] + fixed["Light"])[..., None] + rand_i + rand_l),
     ]).reshape(2, -1, rand_i.shape[-1])
     mass = _vonmises_interval_mass(mu, kappa, sector_center - HALFWIDTH, sector_center + HALFWIDTH)
+    # Individual-level and point-density summaries share the notebook's code.
+    extra = floodlight_estimands(post, circular_modulo, softplus, sector_center, HALFWIDTH)
     return {
         "mu": mu,
         "within": A_of_kappa(kappa),
         "between": resultant_length_angles(mu_individual, axis=-1),
         "mass": mass,
         "difference": mass[1] - mass[0],
+        "mass_individual": extra["mass_individual"],
+        "difference_individual": extra["mass_individual"][1] - extra["mass_individual"][0],
+        # Point density at the sector centre, per radian (uniform = 1/(2*pi)).
+        "density": extra["density"],
+        "density_difference": extra["density"][1] - extra["density"][0],
+        "density_individual": extra["density_individual"],
+        "density_difference_individual": extra["density_individual"][1] - extra["density_individual"][0],
     }
 
 
@@ -385,14 +397,31 @@ def draw_polar(fig, arrays, df):
     return fig.transFigure.inverted().transform(point)
 
 
-def draw_summary(fig, x, samples, ylabel, *, difference=False, uniform=False):
-    ax = fig.add_axes([x + 0.079, 0.105, 0.135, 0.27])
+def draw_summary(fig, x, samples, ylabel, *, difference=False, uniform=None,
+                 individuals=None, ylim=(0.0, 1.025), ticks=(0, 0.25, 0.5, 0.75, 1),
+                 rect=None):
+    """Population posterior mean and HDI, with individual posterior means beside it.
+
+    ``uniform`` is the reference level for a uniform heading distribution.
+    ``individuals`` holds draws per beetle: (condition, draw, beetle), or
+    (draw, beetle) for a difference.
+    """
+    left, bottom, width, height = rect or (x + 0.079, 0.105, 0.135, 0.27)
+    ax = fig.add_axes([left, bottom, width, height])
     ax.set_xlim(-0.52, 1.52)
-    lower = min(0.0, min(_mean_hdi(samples, HDI_PROB)) - 0.025) if difference else 0.0
-    ax.set_ylim(lower, 1.025)
-    ticks = [0, 0.25, 0.5, 0.75, 1]
-    if lower < -0.25:
-        ticks = list(np.arange(-0.25, lower, -0.25)[::-1]) + ticks
+    series = [(0.5, samples, ON, None if individuals is None else individuals)] if difference else [
+        (0, samples[0], OFF, None if individuals is None else individuals[0]),
+        (1, samples[1], ON, None if individuals is None else individuals[1])]
+    lower, top = ylim
+    step = ticks[1] - ticks[0]
+    if difference:
+        floor = min([min(_mean_hdi(samples, HDI_PROB))]
+                    + [np.asarray(ind).mean(axis=0).min() for *_, ind in series if ind is not None])
+        lower = min(0.0, floor - 0.04 * top)
+    ax.set_ylim(lower, top)
+    ticks = list(ticks)
+    if lower < -step:
+        ticks = list(np.arange(-step, lower, -step)[::-1]) + ticks
     ax.set_yticks(ticks, [f"{v:g}" for v in ticks])
     ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=4,
                    labelsize=8, colors=INK)
@@ -402,21 +431,37 @@ def draw_summary(fig, x, samples, ylabel, *, difference=False, uniform=False):
         ax.spines[side].set_visible(True)
         ax.spines[side].set_linewidth(0.7)
         ax.spines[side].set_color(INK)
-    ax.spines["left"].set_bounds(lower, 1)
-    ax.spines["bottom"].set_position(("data", 0))
+    ax.spines["left"].set_bounds(lower, ticks[-1])
+    if lower < 0:
+        # Keep category labels clear of negative values: axis at the bottom,
+        # with a light zero reference line.
+        ax.axhline(0, color=MUTED, lw=0.7, zorder=1)
+    else:
+        ax.spines["bottom"].set_position(("data", 0))
     ax.grid(False)
     ax.set_ylabel(ylabel, fontsize=8, color=INK, labelpad=7, linespacing=1.25)
-    if uniform:
-        ax.axhline(0.25, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-        ax.text(1.49, 0.22, "Uniform", ha="right", va="top", color=INK, fontsize=7.5)
-    series = [(0.5, samples, ON)] if difference else [(0, samples[0], OFF), (1, samples[1], ON)]
-    for location, draws, color in series:
+    if uniform is not None:
+        ax.axhline(uniform, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+        ax.text(1.49, uniform - 0.03 * (top - lower), "Uniform", ha="right", va="top",
+                color=INK, fontsize=7.5)
+    for location, draws, color, ind in series:
+        offset = 0.0
+        if ind is not None:
+            # Individual posterior means, spread deterministically in a narrow
+            # strip to the left of the population estimate.
+            means = np.asarray(ind).mean(axis=0)
+            order = np.argsort(np.argsort(means))
+            spread = (order / max(len(means) - 1, 1) - 0.5) * 0.16
+            ax.scatter(location - 0.2 + spread, means, s=11, color=color, alpha=0.85,
+                       edgecolor="white", linewidth=0.35, zorder=2)
+            offset = 0.13
         mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
+        at = location + offset
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
-        ax.plot([location, location], [lo, hi], color=color, lw=1.5, zorder=3)
-        ax.plot([location - 0.075, location + 0.075], [lo, lo], color=color, lw=1.5)
-        ax.plot([location - 0.075, location + 0.075], [hi, hi], color=color, lw=1.5)
-        ax.scatter([location], [mean], s=32, color=color, edgecolor="white", linewidth=0.45, zorder=4)
+        ax.plot([at, at], [lo, hi], color=color, lw=1.5, zorder=3)
+        ax.plot([at - 0.075, at + 0.075], [lo, lo], color=color, lw=1.5)
+        ax.plot([at - 0.075, at + 0.075], [hi, hi], color=color, lw=1.5)
+        ax.scatter([at], [mean], s=32, color=color, edgecolor="white", linewidth=0.45, zorder=4)
     ax.set_xticks([0.5] if difference else [0, 1], ["On − off"] if difference else ["Off", "On"])
     return ax
 
@@ -463,8 +508,12 @@ def build_svg(arrays, df, *, family="Arial"):
             (0.515, "e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
             (0.760, "f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
         ):
+            individuals = {"mass": arrays.get("mass_individual"),
+                           "difference": arrays.get("difference_individual")}.get(key)
             ax = draw_summary(fig, x, arrays[key], ylabel,
-                              difference=(key == "difference"), uniform=(key == "mass"))
+                              difference=(key == "difference"),
+                              uniform=0.25 if key == "mass" else None,
+                              individuals=individuals)
             box = ax.get_position()
             panel_heading(fig, x, 0.431, letter, title, box.x0 + box.width / 2,
                           letter_gap=4)
@@ -495,6 +544,69 @@ def build_svg(arrays, df, *, family="Arial"):
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
 
 
+SUPPLEMENT_CAPTION = (
+    "Floodlight attraction summarized as predictive density at the lamp bearing. "
+    "The same fit and posterior draws as panels e and f of the main figure, "
+    f"evaluated at the {STUDY['sector_center_degrees']:g}° sector centre instead of "
+    f"integrated over ±{STUDY['sector_halfwidth_degrees']:g}°. "
+    "(a) Predictive density per radian by condition; the dashed line marks the "
+    "uniform density 1/(2π). (b) The paired draw-wise difference, on minus off. "
+    "Large points and bars show population-level posterior means and 90% "
+    "highest-density intervals (individual offsets set to zero); small points "
+    "show each beetle's posterior mean, from its own fitted direction and "
+    "concentration."
+)
+
+
+def _nice_ticks(top, count=4):
+    step = 10 ** np.floor(np.log10(top / count))
+    for factor in (1, 2, 2.5, 5, 10):
+        if top / (step * factor) <= count:
+            step *= factor
+            break
+    return tuple(np.round(np.arange(0, top + 1e-9, step), 6))
+
+
+def build_density_svg(arrays, *, family="Arial"):
+    """Two-panel supplement: point density at the lamp bearing, population and individuals."""
+    style = {
+        "font.family": family, "font.size": 8, "text.color": INK,
+        "svg.fonttype": "path", "svg.hashsalt": "unwrap-beetles-density-supplement-v1",
+        "figure.facecolor": "white", "axes.facecolor": "white",
+    }
+    density, individual = arrays["density"], arrays["density_individual"]
+    top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
+    ticks = _nice_ticks(top)
+    while ticks[-1] < top:
+        ticks = (*ticks, ticks[-1] + ticks[1])
+    with mpl.rc_context(style):
+        fig = plt.figure(figsize=(4.8, 2.6), dpi=160)
+        for x, letter, title, ylabel, key, ind, kwargs in (
+            (0.02, "a", "Density at the floodlight", "Predictive density\n(per radian)",
+             "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
+            (0.52, "b", "Treatment effect", "Change in predictive\ndensity (per radian)",
+             "density_difference", "density_difference_individual", dict(difference=True)),
+        ):
+            ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
+                              ylim=(0.0, ticks[-1] * 1.025), ticks=ticks,
+                              rect=(x + 0.17, 0.13, 0.29, 0.62), **kwargs)
+            box = ax.get_position()
+            panel_heading(fig, x, 0.95, letter, title, box.x0 + box.width / 2, letter_gap=4)
+        buffer = io.StringIO()
+        fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
+        plt.close(fig)
+    ET.register_namespace("", SVG)
+    root = ET.fromstring(buffer.getvalue())
+    root.set("role", "img")
+    title = ET.Element(f"{{{SVG}}}title")
+    title.text = "Floodlight attraction as point density"
+    desc = ET.Element(f"{{{SVG}}}desc")
+    desc.text = SUPPLEMENT_CAPTION
+    root.insert(0, title)
+    root.insert(1, desc)
+    return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
+
+
 def write_outputs(output, arrays, df, metadata, *, family="Arial"):
     import cairosvg
 
@@ -516,6 +628,12 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
 <main><nav><a href="beetles_publication.svg">SVG</a> · <a href="beetles_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>'''
     stem.with_suffix(".html").write_text(html, encoding="utf-8")
+    supplement = output / "beetles_density_supplement"
+    supplement_svg = build_density_svg(arrays, family=family)
+    supplement.with_suffix(".svg").write_text(supplement_svg, encoding="utf-8")
+    cairosvg.svg2pdf(bytestring=supplement_svg.encode(), write_to=str(supplement.with_suffix(".pdf")))
+    cairosvg.svg2png(bytestring=supplement_svg.encode(), write_to=str(supplement.with_suffix(".png")),
+                     output_width=1200)
     summary = {}
     for key in ("within", "between", "mass", "difference"):
         draws = arrays[key][None, :] if key == "difference" else arrays[key]
@@ -524,8 +642,21 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
             label: dict(zip(("mean", "hdi_low", "hdi_high"), _mean_hdi(values, HDI_PROB)))
             for label, values in zip(labels, draws)
         }
+    for key in ("density", "density_difference"):
+        draws = arrays[key][None, :] if key == "density_difference" else arrays[key]
+        labels = ("on_minus_off",) if key == "density_difference" else ("off", "on")
+        summary[key] = {
+            label: dict(zip(("mean", "hdi_low", "hdi_high"), _mean_hdi(values, HDI_PROB)))
+            for label, values in zip(labels, draws)
+        }
+    for key in ("mass_individual", "density_individual"):
+        summary[key] = {label: [float(v) for v in values.mean(axis=0)]
+                        for label, values in zip(("off", "on"), arrays[key])}
     metadata["summaries"] = summary
+    metadata["supplement_caption"] = SUPPLEMENT_CAPTION
     metadata["outputs_sha256"] = {suffix: sha256(stem.with_suffix(suffix)) for suffix in (".svg", ".pdf", ".png", ".html")}
+    metadata["supplement_outputs_sha256"] = {
+        suffix: sha256(supplement.with_suffix(suffix)) for suffix in (".svg", ".pdf", ".png")}
     stem.with_suffix(".json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     return stem
 
