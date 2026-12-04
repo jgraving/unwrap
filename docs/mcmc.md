@@ -41,7 +41,7 @@ to tune its step size, then retains 1,000 draws.
 2. In **Continuous predictor**, enable **Concentration varies with x** and
    set a positive concentration slope. Follow the two fitted curves. Move
    **Predictor x** from −1 to +1 to see where the peak moves and whether
-   the concentration increases. Changing this viewing position reuses the same posterior
+   it sharpens. Changing this viewing position reuses the same posterior
    draws.
 3. In **Treatments and individuals**, choose an individual and compare
    its treatment estimates with the bold group baseline. Both mean

@@ -56,7 +56,7 @@ differences supported by the observations.
 These multivariate Normal priors are one predictor-scale construction.
 An angular offset can instead use the circular construction below.
 
-## Circular offsets: between-animal concentration
+## Circular offsets: between-animal alignment
 
 For a genuinely angular effect, such as an animal's baseline directional
 offset, a circular alternative is
@@ -73,22 +73,22 @@ This replaces the Normal prior for that angular offset. The remaining
 offsets can still use appropriate predictor-scale distributions.
 
 $\kappa_\mu$ measures how tightly animal directional offsets cluster around
-the population direction. Give it a hyperprior when estimating this
-between-animal concentration from the data. It is different from the observation concentration
+the population direction. Give it a hyperprior when estimating this alignment
+from the data. It is different from the observation concentration
 $\kappa_{in}$:
 
 | Quantity | Biological interpretation |
 | --- | --- |
-| $\kappa_{in}$ | Concentration of headings within an animal at the specified predictors |
-| $\kappa_\mu$ | Between-animal concentration of mean-direction offsets around the population value |
+| $\kappa_{in}$ | Consistency of headings within an animal at the specified predictors |
+| $\kappa_\mu$ | Alignment of animal mean-direction offsets around the population value |
 
-Headings can therefore be highly concentrated within each animal (high
-$\kappa_{in}$) while the animals' mean directions differ widely (low
-$\kappa_\mu$). The reverse is also possible, with mean directions
-concentrated around the population direction but headings dispersed within
-each animal.
+Thus, each animal's headings can be concentrated around its own mean
+direction (high observation concentration) while the mean directions vary
+between animals (low between-animal alignment). The reverse is also
+possible, with animals that share a mean direction but whose individual
+headings are variable.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (κ_in = 8), but the animals point in very different directions because their mean directions, marked by short grey ticks inside the ring, are widely dispersed (κ_μ = 0.5). Right: each animal's headings are broad (κ_in = 2), but all six animals share almost the same mean direction (κ_μ = 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals point in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
 Angular treatment offsets can be modeled similarly when supported by the
 experimental design.
 

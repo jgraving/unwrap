@@ -65,7 +65,7 @@
       ]
     },
     "glmm-alignment": {
-      "title": "Within-animal and between-animal concentration",
+      "title": "Within-animal concentration and between-animal alignment",
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-alignment.svg",

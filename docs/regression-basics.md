@@ -7,19 +7,20 @@ headings more consistent, and how much individual beetles differ in their
 response. This page shows what such a model estimates and how to read its
 output.
 
-## A cue can shift the mean direction, change the concentration, or both
+## A cue can turn headings, concentrate them, or do both
 
 A circular generalized linear model (GLM) assigns a [von Mises
 distribution](math/von-mises.md) to the heading observed on each trial. The
 distribution has two parameters, and a predictor can act on each of them
 separately.
 
-- The **mean direction** $\mu$ is where the peak points. A cue effect on
-  $\mu$ is a **shift in mean direction**.
-- The **concentration** $\kappa$ is how closely headings cluster around
-  $\mu$. A cue effect on $\kappa$ is a **change in concentration**.
+- The **mean direction** $\mu$ is where the peak points. A change in $\mu$
+  is a **turn**.
+- The **concentration** $\kappa$ is how sharp the peak is. A change in
+  $\kappa$ is a change in **consistency**: animals head the same way more
+  or less reliably.
 
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Shifting the mean direction moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises κ to 6. The third panel does both.](assets/regression-cue-effects.svg)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg)
 
 The polar plots use compass bearings, with 0° at the top and clockwise
 positive, and density is drawn outward from the inner ring.
@@ -47,14 +48,14 @@ of its parameter. `wrap` keeps $\mu$ on the circle, and `softplus` keeps
 $\kappa$ positive. The coefficients then read as follows.
 
 - $\beta_0$ is the mean direction with the light off.
-- $\beta_1$ is the **shift in mean direction** caused by the light, in radians. In the
+- $\beta_1$ is the **turn** caused by the light, in radians. In the
   figure it is $+\pi/2$, a quarter turn clockwise.
 - $\alpha_0$ sets the concentration with the light off, before the
   softplus transformation.
-- $\alpha_1$ is the change in concentration, also on the scale before
+- $\alpha_1$ is the change in consistency, also on the scale before
   softplus. In the figure it raises the concentration from 2 to 6.
 
-A pure shift in mean direction has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
+A pure turn has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
 
 The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
@@ -67,7 +68,7 @@ model has been fitted, so there is no credible interval here. The shaded
 band shows where 90% of individual headings fall. The heading axis wraps:
 its top and bottom edges, ±180°, are the same
 direction, so the band that leaves the bottom on the left re-enters at the
-top. As the predictor increases, the mean direction shifts clockwise and the
+top. As the predictor increases, the mean direction turns clockwise and the
 rising concentration narrows the range of likely headings from almost the
 whole circle to about ±60°. The two equations
 above describe both changes.
@@ -88,9 +89,9 @@ the light experiment:
 
 1. For each draw, compute the mean direction and concentration with the
    light off and on.
-2. Measure the shift in mean direction as $\operatorname{wrap}(\mu(1)-\mu(0))$ and the change
-   in concentration as $\kappa(1)-\kappa(0)$. Wrapping matters: a move from
-   170° to −175° is a shift of 15° clockwise, not 345° anticlockwise.
+2. Measure the turn as $\operatorname{wrap}(\mu(1)-\mu(0))$ and the change
+   in consistency as $\kappa(1)-\kappa(0)$. Wrapping matters: a move from
+   170° to −175° is a turn of 15° clockwise, not 345° anticlockwise.
 3. Summarize each quantity across draws with its posterior mean and 90%
    highest density interval.
 
@@ -119,7 +120,7 @@ This structure produces **partial pooling**. Each animal's estimate is a
 weighted combination of its own data and the population. The simplest case
 is one animal's mean direction with the cue held fixed.
 
-![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is shrunk across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
+![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
 
 Both animals have the same observed circular mean, −135°. Suppose the
 population mean is known to be 165°, animals' own means scatter around it
@@ -145,7 +146,7 @@ The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![Six animals recorded with 2 to 30 headings, plotted as the offset from the population mean direction of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg)
+![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg)
 
 This is **shrinkage**. An animal's raw mean from two headings is a noisy
 estimate, and pooling with the population makes it more accurate on
@@ -162,10 +163,10 @@ offsets on the linear predictor scale.
   simulated trials.
 
 The difference matters. Predictions for a new animal include the
-between-animal variation, so they are wider. Keeping the same offsets
-across a simulated beetle's trials preserves the distinction between the
-concentration of one beetle's headings around its mean direction and the
-variation in mean direction between beetles.
+animal-to-animal variation, so they are wider. Keeping the same offsets
+across a simulated beetle's trials preserves the distinction between how
+concentrated one beetle's headings are and how much preferred headings vary
+across beetles.
 
 ## Next steps
 
