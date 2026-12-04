@@ -75,7 +75,7 @@ DIRECTEDNESS_CMAP = mpl.colors.ListedColormap(
 MAP_DROPOUT_COLOR = "#959b9c"
 MAP_DROPOUT_STYLE = (0, (2, 2))
 ONSET_MARKERS = {
-    "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% interval"),
+    "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% HDI"),
     "flight_start": ("white", ONSET_INK, 2.6, "Directed at first usable step of flight"),
 }
 
@@ -153,7 +153,9 @@ def flight_directedness(ctx, posthoc, levels):
             qualifying = starts[starts >= 0]
             if not len(qualifying):
                 continue
-            indices = np.quantile(qualifying, (.05, .5, .95), method="inverted_cdf")
+            # Median onset and its 90% HDI among draws with a qualifying bout.
+            low, high = posthoc.hdi_1d(qualifying, prob=.90)
+            indices = np.array([low, np.quantile(qualifying, .5, method="inverted_cdf"), high]).astype(int)
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
@@ -606,7 +608,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
 
 
 def draw_onsets(ax, onsets):
-    """Mark each bout start's median and conditional 90% interval."""
+    """Mark each bout start's median and conditional 90% HDI."""
     for row, early, median, late, kind in onsets:
         y = row + .5
         ax.hlines(y, late, early, colors="white", linewidth=1.15, zorder=4)
