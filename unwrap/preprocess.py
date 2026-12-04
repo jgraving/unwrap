@@ -24,6 +24,8 @@ same ``merged_df`` the original notebook produced, i.e. columns
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -36,14 +38,19 @@ STEP_LENGTH = BODY_LENGTH * 6
 
 @njit
 def densely_interpolate(x, y, tolerance=TOLERANCE):
-    """Linearly interpolate points between given trajectory points."""
+    """Linearly interpolate points between given trajectory points.
+
+    Each raw segment of length ``L`` gets ``ceil(L / tolerance) + 1``
+    evenly spaced points, endpoints included, so consecutive dense points
+    are never more than ``tolerance`` apart.
+    """
     n = len(x)
     counts = np.zeros(n - 1, dtype=np.int64)
 
     total_points = 0
     for i in range(n - 1):
         segment_length = np.sqrt((x[i + 1] - x[i]) ** 2 + (y[i + 1] - y[i]) ** 2)
-        num_points = max(int(segment_length / tolerance), 2)
+        num_points = int(np.ceil(segment_length / tolerance)) + 1
         counts[i] = num_points
         if i == 0:
             total_points += num_points
@@ -82,7 +89,18 @@ def find_next_point(x, y, start_x, start_y, step_length):
 
 
 def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE):
-    """Rediscretize a trajectory into points at approximately equal intervals."""
+    """Rediscretize a trajectory into points at approximately equal intervals.
+
+    The trajectory is densely interpolated (spacing at most ``tolerance``)
+    and walked from its first point: each new point is the dense point
+    whose distance from the previous one is closest to ``step_length``.
+    The walk stops when no remaining point is at least
+    ``step_length - tolerance`` away.
+
+    A :class:`RuntimeWarning` is raised if the walk stops while the end of
+    the trajectory is still more than ``step_length`` away from the last
+    accepted point, since the result would then be truncated.
+    """
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
 
@@ -98,7 +116,7 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE):
         )
 
         last_distance = np.sqrt((new_x[-1] - next_x) ** 2 + (new_y[-1] - next_y) ** 2)
-        if last_distance < step_length - TOLERANCE:
+        if last_distance < step_length - tolerance:
             break
 
         new_x.append(next_x)
@@ -109,6 +127,17 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE):
 
         if index == 0:  # No progress; prevent infinite loop
             break
+
+    remaining = np.sqrt((x[-1] - new_x[-1]) ** 2 + (y[-1] - new_y[-1]) ** 2)
+    if remaining > step_length:
+        warnings.warn(
+            "rediscretize_trajectory stopped early: the end of the trajectory "
+            f"is still {remaining:.6g} from the last point after "
+            f"{len(new_x) - 1} step(s) of length {step_length:g} "
+            f"(tolerance={tolerance:g})",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     return np.array(new_x), np.array(new_y)
 
