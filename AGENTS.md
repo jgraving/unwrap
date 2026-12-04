@@ -29,7 +29,7 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
 | `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and (with `circ_diag="circular"`) circular R-hat/ESS for angular parameters. |
-| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `crosscheck_vonmises_loglike` read `mu`/`kappa` from the PyMC graph (see "Known pitfalls"); `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
+| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"); `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
 | `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
@@ -96,14 +96,20 @@ extras in `setup.py`; R versions are pinned in `renv.lock` (see
 
 ## Known pitfalls
 
-- **Bambi `predict(kind="response_params")` returns a wrong `kappa`** for
-  the `vonmises` family: it applies the mean link to every response
-  component (bambinos/bambi#1084). Use `unwrap.inference.graph_response_params`
-  or `pm.compute_deterministics` on the PyMC graph instead, as the study
-  notebooks do.
-- Bambi stores non-centered group effects without their `*_offset`
-  factors; `unwrap.inference.graph_free_rvs` rebuilds them before graph
-  evaluation.
+- **Bambi older than 0.22 returns a wrong `kappa`** from
+  `predict(kind="response_params")` for the `vonmises` family: it applied
+  the mean link to every response component (bambinos/bambi#1084, fixed
+  in #1085). The package requires `bambi>=0.22`; read `mu`/`kappa` and
+  log-likelihoods with Bambi's `predict(kind="response_params")` and
+  `compute_log_likelihood`, or their wrappers
+  `unwrap.inference.graph_response_params` and `graph_log_likelihood`.
+- **Do not evaluate the PyMC graph on a stored Bambi posterior directly**
+  (`pm.compute_deterministics`, `pm.compute_log_likelihood`). Bambi stores
+  intercepts uncentred while the graph uses centred predictors (the
+  default `center_predictors=True`), and it drops non-centred `*_offset`
+  factors; `unwrap.inference.graph_free_rvs` fixes both, and its result is
+  for graph evaluation only. For the same reason, predict from a stored
+  posterior with the raw (uncentred) predictors.
 - ArviZ 1.x dropped `circ_var_names` from `az.summary`; use
   `unwrap.circular.circular_summary`.
 - Wrapping a predicted direction or its interval into (−180°, 180°] and
