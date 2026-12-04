@@ -1,10 +1,9 @@
 # Choosing priors for circular models
 
-Before collecting a single heading, what turns would you believe an animal
-could make? How consistently might it repeat them? In a [circular
-regression](regression-basics.md), priors are how you answer those
-questions. This page covers each kind of parameter in turn and ends with a
-way to check what your priors imply before you fit anything. Model angles
+Priors in a [circular regression](regression-basics.md) state which
+rotations and which levels of consistency are plausible before any headings
+are observed. This page covers each kind of parameter in turn and ends with
+a way to check what your priors imply before fitting. Model angles
 are in radians, but the figures label them in degrees. For the full treatment,
 see the priors appendices of the [unwrap paper](index.md#citation).
 
@@ -57,7 +56,7 @@ but the same slope gives a different change from a different starting
 value. Scales of 1–3 allow larger changes. Check the heading spread implied
 at both ends of your design before choosing one.
 
-## How tightly do animal means cluster?
+## Between-animal concentration of mean directions
 
 In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
@@ -89,7 +88,7 @@ prior favoring small numbers is applied to a concentration. When several
 Gaussian offsets vary together, give their correlation matrix an LKJ prior
 and their scales separate priors.
 
-## Could one animal use both modes?
+## Mixture weights for individual animals
 
 In a [two-component mixture](math/mixtures.md), an animal with weight
 $\omega_i=0.5$ chooses either component equally often. One with
@@ -147,9 +146,9 @@ for value, sample in zip(x, mrl.T):
 ```
 
 At baseline the median simulated [mean resultant length](angle-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Does that range
-include the directional consistency you would expect in a group of that
-size? Repeat with your predictor range and trial counts. For a hierarchical
+0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
+covers the directional consistency you would expect in a group of that
+size, then repeat with your predictor range and trial counts. For a hierarchical
 model, draw each animal's offset once and reuse it for all of its trials.
 For a mixture, also check the fraction of animals with weights below 0.1
 or above 0.9. These checks need no observations or fitted chains.
