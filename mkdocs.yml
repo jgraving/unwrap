@@ -52,7 +52,7 @@ plugins:
           - math/glms.md: Circular GLMs
           - math/glmms.md: Multilevel circular GLMs
           - math/mixtures.md: Mixture extensions
-          - links.md: Circular and positive link functions, backends, registry names and aliases
+          - links.md: Circular and positive inverse links, their gradients, and why they matter for HMC/NUTS
         Examples:
           - examples.md: All worked examples and what each demonstrates
         Optional:
