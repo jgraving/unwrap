@@ -1891,23 +1891,56 @@ z
     </g>
    </g>
    <g id="text_7">
-    <!-- Mean direction shifts and concentration increases with x -->
-    <g style="fill: #222222" transform="translate(105.223594 18.496) scale(0.11 -0.11)">
+    <!-- True mean direction turns and the spread of headings narrows -->
+    <g style="fill: #222222" transform="translate(89.947344 18.496) scale(0.11 -0.11)">
      <defs>
-      <path id="Arial-BoldMT-30" d="M 453 0
-L 453 4581
-L 1838 4581
-L 2669 1456
-L 3491 4581
-L 4878 4581
-L 4878 0
-L 4019 0
-L 4019 3606
-L 3109 0
-L 2219 0
-L 1313 3606
-L 1313 0
-L 453 0
+      <path id="Arial-BoldMT-37" d="M 1497 0
+L 1497 3806
+L 138 3806
+L 138 4581
+L 3778 4581
+L 3778 3806
+L 2422 3806
+L 2422 0
+L 1497 0
+z
+" transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-55" d="M 1300 0
+L 422 0
+L 422 3319
+L 1238 3319
+L 1238 2847
+Q 1447 3181 1614 3287
+Q 1781 3394 1994 3394
+Q 2294 3394 2572 3228
+L 2300 2463
+Q 2078 2606 1888 2606
+Q 1703 2606 1575 2504
+Q 1447 2403 1373 2137
+Q 1300 1872 1300 1025
+L 1300 0
+z
+" transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-58" d="M 2644 0
+L 2644 497
+Q 2463 231 2167 78
+Q 1872 -75 1544 -75
+Q 1209 -75 943 72
+Q 678 219 559 484
+Q 441 750 441 1219
+L 441 3319
+L 1319 3319
+L 1319 1794
+Q 1319 1094 1367 936
+Q 1416 778 1544 686
+Q 1672 594 1869 594
+Q 2094 594 2272 717
+Q 2450 841 2515 1023
+Q 2581 1206 2581 1919
+L 2581 3319
+L 3459 3319
+L 3459 0
+L 2644 0
 z
 " transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-48" d="M 2381 1056
@@ -1932,6 +1965,40 @@ Q 2047 2722 1778 2722
 Q 1491 2722 1303 2513
 Q 1116 2303 1119 1944
 L 2431 1944
+z
+" transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-3" transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-50" d="M 394 3319
+L 1203 3319
+L 1203 2866
+Q 1638 3394 2238 3394
+Q 2556 3394 2790 3262
+Q 3025 3131 3175 2866
+Q 3394 3131 3647 3262
+Q 3900 3394 4188 3394
+Q 4553 3394 4806 3245
+Q 5059 3097 5184 2809
+Q 5275 2597 5275 2122
+L 5275 0
+L 4397 0
+L 4397 1897
+Q 4397 2391 4306 2534
+Q 4184 2722 3931 2722
+Q 3747 2722 3584 2609
+Q 3422 2497 3350 2280
+Q 3278 2063 3278 1594
+L 3278 0
+L 2400 0
+L 2400 1819
+Q 2400 2303 2353 2443
+Q 2306 2584 2207 2653
+Q 2109 2722 1941 2722
+Q 1738 2722 1575 2612
+Q 1413 2503 1342 2297
+Q 1272 2091 1272 1613
+L 1272 0
+L 394 0
+L 394 3319
 z
 " transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-44" d="M 1116 2306
@@ -1995,7 +2062,6 @@ Q 3478 2447 3478 2063
 L 3478 0
 z
 " transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-3" transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-47" d="M 3503 0
 L 2688 0
 L 2688 488
@@ -2032,22 +2098,6 @@ L 459 3319
 L 1338 3319
 L 1338 0
 L 459 0
-z
-" transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-55" d="M 1300 0
-L 422 0
-L 422 3319
-L 1238 3319
-L 1238 2847
-Q 1447 3181 1614 3287
-Q 1781 3394 1994 3394
-Q 2294 3394 2572 3228
-L 2300 2463
-Q 2078 2606 1888 2606
-Q 1703 2606 1575 2504
-Q 1447 2403 1373 2137
-Q 1300 1872 1300 1025
-L 1300 0
 z
 " transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-46" d="M 3353 2338
@@ -2169,6 +2219,32 @@ L 456 4581
 L 1334 4581
 z
 " transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-53" d="M 434 3319
+L 1253 3319
+L 1253 2831
+Q 1413 3081 1684 3237
+Q 1956 3394 2288 3394
+Q 2866 3394 3269 2941
+Q 3672 2488 3672 1678
+Q 3672 847 3265 386
+Q 2859 -75 2281 -75
+Q 2006 -75 1782 34
+Q 1559 144 1313 409
+L 1313 -1263
+L 434 -1263
+L 434 3319
+z
+M 1303 1716
+Q 1303 1156 1525 889
+Q 1747 622 2066 622
+Q 2372 622 2575 867
+Q 2778 1113 2778 1672
+Q 2778 2194 2568 2447
+Q 2359 2700 2050 2700
+Q 1728 2700 1515 2451
+Q 1303 2203 1303 1716
+z
+" transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-49" d="M 75 3319
 L 563 3319
 L 563 3569
@@ -2191,6 +2267,42 @@ L 75 2628
 L 75 3319
 z
 " transform="scale(0.015625)"/>
+      <path id="Arial-BoldMT-4a" d="M 378 -219
+L 1381 -341
+Q 1406 -516 1497 -581
+Q 1622 -675 1891 -675
+Q 2234 -675 2406 -572
+Q 2522 -503 2581 -350
+Q 2622 -241 2622 53
+L 2622 538
+Q 2228 0 1628 0
+Q 959 0 569 566
+Q 263 1013 263 1678
+Q 263 2513 664 2953
+Q 1066 3394 1663 3394
+Q 2278 3394 2678 2853
+L 2678 3319
+L 3500 3319
+L 3500 341
+Q 3500 -247 3403 -537
+Q 3306 -828 3131 -993
+Q 2956 -1159 2664 -1253
+Q 2372 -1347 1925 -1347
+Q 1081 -1347 728 -1058
+Q 375 -769 375 -325
+Q 375 -281 378 -219
+z
+M 1163 1728
+Q 1163 1200 1367 954
+Q 1572 709 1872 709
+Q 2194 709 2416 961
+Q 2638 1213 2638 1706
+Q 2638 2222 2425 2472
+Q 2213 2722 1888 2722
+Q 1572 2722 1367 2476
+Q 1163 2231 1163 1728
+z
+" transform="scale(0.015625)"/>
       <path id="Arial-BoldMT-5a" d="M 1078 0
 L 28 3319
 L 881 3319
@@ -2207,78 +2319,67 @@ L 1931 0
 L 1078 0
 z
 " transform="scale(0.015625)"/>
-      <path id="Arial-BoldMT-5b" d="M 38 0
-L 1234 1709
-L 88 3319
-L 1159 3319
-L 1747 2406
-L 2366 3319
-L 3397 3319
-L 2272 1747
-L 3500 0
-L 2422 0
-L 1747 1028
-L 1066 0
-L 38 0
-z
-" transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#Arial-BoldMT-30"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(83.296875 0)"/>
-     <use xlink:href="#Arial-BoldMT-44" transform="translate(138.90625 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(194.515625 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(255.59375 0)"/>
-     <use xlink:href="#Arial-BoldMT-47" transform="translate(283.375 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(344.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-55" transform="translate(372.234375 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(411.15625 0)"/>
-     <use xlink:href="#Arial-BoldMT-46" transform="translate(466.765625 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(522.375 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(555.671875 0)"/>
-     <use xlink:href="#Arial-BoldMT-52" transform="translate(583.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(644.53125 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(705.609375 0)"/>
-     <use xlink:href="#Arial-BoldMT-56" transform="translate(733.390625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4b" transform="translate(789 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(850.078125 0)"/>
-     <use xlink:href="#Arial-BoldMT-49" transform="translate(877.859375 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(911.15625 0)"/>
-     <use xlink:href="#Arial-BoldMT-56" transform="translate(944.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(1000.0625 0)"/>
-     <use xlink:href="#Arial-BoldMT-44" transform="translate(1027.84375 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1083.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-47" transform="translate(1144.53125 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(1205.609375 0)"/>
-     <use xlink:href="#Arial-BoldMT-46" transform="translate(1233.390625 0)"/>
-     <use xlink:href="#Arial-BoldMT-52" transform="translate(1289 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1350.078125 0)"/>
-     <use xlink:href="#Arial-BoldMT-46" transform="translate(1411.15625 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(1466.765625 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1522.375 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(1583.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-55" transform="translate(1616.75 0)"/>
-     <use xlink:href="#Arial-BoldMT-44" transform="translate(1655.671875 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(1711.28125 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(1744.578125 0)"/>
-     <use xlink:href="#Arial-BoldMT-52" transform="translate(1772.359375 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1833.4375 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(1894.515625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(1922.296875 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1950.078125 0)"/>
-     <use xlink:href="#Arial-BoldMT-46" transform="translate(2011.15625 0)"/>
-     <use xlink:href="#Arial-BoldMT-55" transform="translate(2066.765625 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(2105.6875 0)"/>
-     <use xlink:href="#Arial-BoldMT-44" transform="translate(2161.296875 0)"/>
-     <use xlink:href="#Arial-BoldMT-56" transform="translate(2216.90625 0)"/>
-     <use xlink:href="#Arial-BoldMT-48" transform="translate(2272.515625 0)"/>
-     <use xlink:href="#Arial-BoldMT-56" transform="translate(2328.125 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(2383.734375 0)"/>
-     <use xlink:href="#Arial-BoldMT-5a" transform="translate(2411.515625 0)"/>
-     <use xlink:href="#Arial-BoldMT-4c" transform="translate(2489.296875 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(2517.078125 0)"/>
-     <use xlink:href="#Arial-BoldMT-4b" transform="translate(2550.375 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(2611.453125 0)"/>
-     <use xlink:href="#Arial-BoldMT-5b" transform="translate(2639.234375 0)"/>
+     <use xlink:href="#Arial-BoldMT-37"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(55.5625 0)"/>
+     <use xlink:href="#Arial-BoldMT-58" transform="translate(94.484375 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(155.5625 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(211.171875 0)"/>
+     <use xlink:href="#Arial-BoldMT-50" transform="translate(238.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(327.875 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(383.484375 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(439.09375 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(500.171875 0)"/>
+     <use xlink:href="#Arial-BoldMT-47" transform="translate(527.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-4c" transform="translate(589.03125 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(616.8125 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(655.734375 0)"/>
+     <use xlink:href="#Arial-BoldMT-46" transform="translate(711.34375 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(766.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-4c" transform="translate(800.25 0)"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(828.03125 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(889.109375 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(950.1875 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(977.96875 0)"/>
+     <use xlink:href="#Arial-BoldMT-58" transform="translate(1011.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(1072.34375 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(1111.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-56" transform="translate(1172.34375 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(1227.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(1255.734375 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(1311.34375 0)"/>
+     <use xlink:href="#Arial-BoldMT-47" transform="translate(1372.421875 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(1433.5 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(1461.28125 0)"/>
+     <use xlink:href="#Arial-BoldMT-4b" transform="translate(1494.578125 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(1555.65625 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(1611.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-56" transform="translate(1639.046875 0)"/>
+     <use xlink:href="#Arial-BoldMT-53" transform="translate(1694.65625 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(1755.734375 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(1794.65625 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(1850.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-47" transform="translate(1905.875 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(1966.953125 0)"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(1994.734375 0)"/>
+     <use xlink:href="#Arial-BoldMT-49" transform="translate(2055.8125 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(2089.109375 0)"/>
+     <use xlink:href="#Arial-BoldMT-4b" transform="translate(2116.890625 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(2177.96875 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(2233.578125 0)"/>
+     <use xlink:href="#Arial-BoldMT-47" transform="translate(2289.1875 0)"/>
+     <use xlink:href="#Arial-BoldMT-4c" transform="translate(2350.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(2378.046875 0)"/>
+     <use xlink:href="#Arial-BoldMT-4a" transform="translate(2439.125 0)"/>
+     <use xlink:href="#Arial-BoldMT-56" transform="translate(2500.203125 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(2555.8125 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(2583.59375 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(2644.671875 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(2700.28125 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(2739.203125 0)"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(2778.125 0)"/>
+     <use xlink:href="#Arial-BoldMT-5a" transform="translate(2839.203125 0)"/>
+     <use xlink:href="#Arial-BoldMT-56" transform="translate(2916.984375 0)"/>
     </g>
    </g>
   </g>

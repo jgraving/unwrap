@@ -54,8 +54,7 @@ def turn_arrow(ax, start_deg, end_deg, r):
 def cue_effects():
     off_mu, off_kappa = -45, 2
     off = vonmises.pdf(THETA, off_kappa, loc=np.deg2rad(off_mu))
-    cases = [("Shift in mean direction", 45, 2), ("Higher concentration", -45, 6),
-             ("Both", 45, 6)]
+    cases = [("Turn", 45, 2), ("Concentrate", -45, 6), ("Turn and concentrate", 45, 6)]
     scale, rim = 0.85, 2.1
     fig = plt.figure(figsize=(7.8, 3.45))
     gs = GridSpec(1, 3, figure=fig, left=0.02, right=0.98, top=0.84, bottom=0.27, wspace=0.3)
@@ -76,9 +75,9 @@ def cue_effects():
     ], y=0.0)
     save(fig, "regression-cue-effects", "Three ways a cue can change a heading distribution",
          "Three ring plots share a grey light-off density centred at −45° with concentration "
-         "2. Shifting the mean direction moves the amber light-on peak to +45° with the same "
-         "shape. Increasing the concentration keeps the peak at −45° and raises κ to 6. The "
-         "third panel does both.")
+         "2. Turning moves the amber light-on peak to +45° with the same shape. Increasing "
+         "the concentration keeps the peak at −45° and raises it to 6. The combined effect does "
+         "both.")
 
 
 def continuous():
@@ -109,7 +108,7 @@ def continuous():
     top.set_ylabel("Heading")
     top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     top.tick_params(labelbottom=False)
-    top.set_title("Mean direction shifts and concentration increases with x", loc="center")
+    top.set_title("True mean direction turns and the spread of headings narrows", loc="center")
     bottom.plot(grid, kappa_g, color=BLUE, lw=1.8)
     bottom.set(xlim=(-1.5, 1.5), ylim=(0, 3.3), xlabel="Predictor x (standardized)",
                ylabel="κ(x)")
@@ -166,7 +165,7 @@ def partial_pooling():
     save(fig, "regression-partial-pooling", "Partial pooling with two and twelve headings",
          "Two ring plots. Both animals' own headings average −135°, and the population of "
          "animal means is centred on 165°. With two headings the posterior for the animal's "
-         "mean is shrunk across the ±180° seam to about −171°, with a 90% highest density "
+         "mean is pulled across the ±180° seam to about −171°, with a 90% highest density "
          "interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.")
 
 
@@ -199,9 +198,9 @@ def shrinkage():
                                     shrinkA=3, shrinkB=3))
     ax.set_xticks(range(len(rows)), [str(n) for n, *_ in rows])
     ax.set(xlim=(-0.6, len(rows) - 0.4), ylim=(-95, 95),
-           xlabel="Headings recorded for the animal", ylabel="Offset from population mean")
+           xlabel="Headings recorded for the animal", ylabel="Turn from population mean")
     ax.set_yticks([-90, -45, 0, 45, 90], ["−90°", "−45°", "0°", "45°", "90°"])
-    ax.set_title("Shrinkage toward the population mean direction", loc="center")
+    ax.set_title("Few headings: estimates borrow from the population", loc="center")
     ring_legend(fig, [
         Line2D([], [], marker="o", ls="none", markerfacecolor="white",
                markeredgecolor=AMBER_TEXT, markeredgewidth=1.3, label="Animal's own mean"),
@@ -209,11 +208,11 @@ def shrinkage():
         Line2D([], [], color=GREY, lw=1.0, ls=(0, (3, 2)), label="Population mean 165°"),
     ], y=0.0)
     save(fig, "regression-shrinkage", "Shrinkage toward the population mean for six animals",
-         "Six animals recorded with 2 to 30 headings, plotted as the offset from the "
-         "population mean direction of 165°. Arrows run from each animal's own circular mean "
-         "to its partially pooled estimate. Animals with few headings move furthest toward the "
-         "population mean and have wide 90% intervals, while animals with many headings barely "
-         "move.")
+         "Six animals recorded with 2 to 30 headings, plotted as the turn from the population "
+         "mean of 165°. Arrows run from each animal's own circular mean to its partially "
+         "pooled estimate. Animals with few headings move furthest toward the population mean "
+         "and have wide 90% intervals; animals with many headings barely move and have narrow "
+         "intervals.")
     return rows
 
 
