@@ -32,3 +32,23 @@ Run the preservation tests with:
 ```sh
 python -m unittest discover -s tests -p test_notebook_cells.py
 ```
+
+# Foundations figures
+
+The figures on the foundations pages (angle, Bayesian and regression basics,
+priors, and the von Mises guide) are drawn by `draw_angle_basics.py`,
+`draw_bayes_basics.py`, `draw_regression_basics.py` and
+`draw_prior_choices.py`. They share `docs_figure_style.py`, which sets one
+palette, renders in Arial with text outlined to paths, writes an SVG for the
+site and a PNG for pull-request previews, and records the Arial font files in
+`docs/assets/docs-figures.json`. Intervals are 90% highest density intervals.
+
+Install Arial first (see `AGENTS.md`), then run each script from the
+repository root, for example:
+
+```sh
+python tools/draw_bayes_basics.py
+```
+
+The scripts are deterministic: re-running them without code changes leaves
+the assets unchanged.

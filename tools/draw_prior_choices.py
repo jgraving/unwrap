@@ -6,13 +6,13 @@ Source: jgraving/circstats, elife-template.tex at 9bef710, sections
 
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 from scipy.special import expit
 from scipy.stats import halfnorm, lognorm, norm, vonmises
 
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from docs_figure_style import deg, figure_style
+from docs_figure_style import save as save_figure
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "docs" / "assets"
@@ -35,16 +35,11 @@ def panels(left, right):
 def degree_axis(ax, label):
     ax.set(xlim=(-180, 180), ylim=(0, None), xlabel=label, ylabel="Density per radian")
     ticks = [-180, -90, 0, 90, 180]
-    ax.set_xticks(ticks, [f"{t}°" for t in ticks])
+    ax.set_xticks(ticks, [deg(t) for t in ticks])
 
 
 def save(fig, name, title):
-    destination = ASSETS / f"prior-{name}.svg"
-    fig.savefig(destination, metadata={"Title": title, "Date": None})
-    # Matplotlib inserts trailing spaces in SVG paths. Keep the assets diff-friendly.
-    lines = destination.read_text(encoding="utf-8").splitlines()
-    destination.write_text("\n".join(line.rstrip() for line in lines) + "\n", encoding="utf-8")
-    plt.close(fig)
+    save_figure(fig, f"prior-{name}", title, title)
 
 
 def directions():
@@ -140,11 +135,9 @@ def mixture_weights():
 
 
 if __name__ == "__main__":
-    with plt.rc_context({
-        "svg.fonttype": "none", "svg.hashsalt": "unwrap-priors", "font.size": 10,
-        "text.color": "#192725", "axes.labelcolor": "#192725", "axes.edgecolor": "#66736e",
-        "xtick.color": "#43534f", "ytick.color": "#43534f",
-        "legend.frameon": False, "legend.fontsize": 8.5, "lines.linewidth": 2,
+    with figure_style({
+        "font.size": 10, "axes.titlelocation": "center", "legend.fontsize": 8.5,
+        "axes.spines.right": True, "axes.spines.top": True,
     }):
         directions()
         concentrations()
