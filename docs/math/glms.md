@@ -22,11 +22,11 @@ $$
 \end{aligned}
 $$
 
-$\boldsymbol{\beta}$ contains effects on the mean-direction predictor;
+$\boldsymbol{\beta}$ contains effects on the mean-direction predictor, and
 $\boldsymbol{\alpha}$ contains effects on the concentration predictor.
 The $\eta$ terms are **linear predictors**: intercepts plus weighted sums of
 the explanatory variables, before conversion to distribution parameters.
-Each equation can contain a different set of predictors; concentration can
+Each equation can contain a different set of predictors, and concentration can
 also be held constant.
 
 ## Map predictions onto the circle and positive values
@@ -48,11 +48,11 @@ $$
 
 The circular-modulo operation wraps the predicted angle to $[-\pi,\pi)$.
 Softplus maps the concentration predictor to positive values. These are
-conventionally called inverse links; circular wrapping is many-to-one and
+conventionally called inverse links, although circular wrapping is many-to-one and
 has no global mathematical inverse. The [link reference](../links.md)
 describes the numerical functions and boundary behavior.
 
-![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°; after circular_modulo the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3; after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
+![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. After circular_modulo the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
 
 Each linear predictor is a straight line in the predictor. The mean direction
 keeps turning at a constant rate, even where its wrapped value passes the
@@ -101,11 +101,11 @@ p(\Theta\mid\mathcal{D})
 \end{aligned}
 $$
 
-Priors $p(\Theta)$ describe plausible parameters before fitting; the posterior
+Priors $p(\Theta)$ describe plausible parameters before fitting, and the posterior
 describes uncertainty after combining those priors with the observations.
 Check priors by simulating headings before fitting, then check sampling
 diagnostics and posterior predictions afterward. For repeated observations,
-the [multilevel extension](glmms.md) adds shared animal or group effects; additional
+the [multilevel extension](glmms.md) adds shared animal or group effects. Additional
 temporal dependence may require further structure.
 
 **Next:** [Represent individual differences with a multilevel GLM](glmms.md).
