@@ -100,8 +100,8 @@ published in `unwrap-data` alongside its raw source.
 
 A change in **mean direction** describes reorientation. A change in
 **concentration** describes greater or lower directional consistency. In a
-hierarchical model, consistency within animals and alignment between animals
-are distinct quantities. Read the notebook's figure descriptions to see which
+multilevel GLM, the concentration of headings within animals and the
+concentration of mean directions between animals are distinct quantities. Read the notebook's figure descriptions to see which
 level is being summarised.
 
 For the statistical framework and biological context, see the

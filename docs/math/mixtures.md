@@ -92,7 +92,7 @@ Inspect the predictive density and component-specific predictions as well.
 ## Add animal differences to a mixture
 
 Mixture weights can vary among animals alongside component means and
-concentrations. For example, a hierarchical weight model is
+concentrations. For example, a multilevel weight model is
 
 $$
 \begin{aligned}

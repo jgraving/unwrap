@@ -87,8 +87,10 @@ and whether observations simulated from the fitted model resemble the measured
 behavior. This comparison is a **posterior predictive check**.
 
 A multilevel GLM also accounts for repeated measurements within animals. This
-separates consistency within an animal from alignment between animals. Animals
-can each hold a steady heading while pointing in different directions.
+separates the concentration of headings within an animal from the
+concentration of mean directions between animals. Each animal's headings can
+be concentrated around its own mean direction while the mean directions
+differ widely between animals.
 
 ## Go further
 

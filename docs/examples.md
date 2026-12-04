@@ -112,7 +112,7 @@ In a second experiment from the same study, two groups of virtual locusts
 move on either side of the focal locust, 8 or 50 cm away. Optic flow
 predicts headings near the forward march direction, as the locust aligns
 with wide-field motion. Vectorial encoding predicts a choice: the locust
-commits to one swarm or the other and turns left or right. A hierarchical
+commits to one swarm or the other and turns left or right. A multilevel
 two-component von Mises mixture fitted to all the headings tells these
 accounts apart.
 

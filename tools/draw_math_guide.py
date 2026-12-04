@@ -186,8 +186,8 @@ def animal_means(kappa_mu, n=6, centre=0.0):
 
 def glmm_alignment():
     rng = np.random.default_rng(4)
-    cases = [("Steady animals, low alignment", 8.0, 0.5),
-             ("Variable animals, high alignment", 2.0, 15.0)]
+    cases = [(r"High $\kappa_{in}$, low $\kappa_\mu$", 8.0, 0.5),
+             (r"Low $\kappa_{in}$, high $\kappa_\mu$", 2.0, 15.0)]
     scale, rim = 0.75, 2.1
     fig = plt.figure(figsize=(7.2, 3.9))
     gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.25)
@@ -208,13 +208,13 @@ def glmm_alignment():
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4,
                label="Five headings per animal"),
     ], y=0.0)
-    save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
+    save(fig, "glmm-alignment", "Within-animal and between-animal concentration",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration 8), but the animals point in very different directions "
+         "narrow (κ_in = 8), but the animals point in very different directions "
          "because their mean directions, marked by short grey ticks inside the ring, are "
-         "spread widely (alignment 0.5). Right: each animal's headings are broad "
-         "(concentration 2), but all six animals share almost the same mean direction "
-         "(alignment 15). Simulated headings sit on the outer rim.")
+         "widely dispersed (κ_μ = 0.5). Right: each animal's headings are broad "
+         "(κ_in = 2), but all six animals share almost the same mean direction "
+         "(κ_μ = 15). Simulated headings sit on the outer rim.")
 
 
 def glmm_prediction_levels():

@@ -58,11 +58,12 @@ at both ends of your design before choosing one.
 
 ## Between-animal concentration of mean directions
 
-In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
+In a [multilevel GLM](math/glmms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
 animal **means** together. The observation-level $\kappa$ describes scatter
-among **headings** given an animal's mean. Each animal can repeat its own
-heading reliably even if the animals point in different directions.
+among **headings** given an animal's mean. Headings can be highly
+concentrated within each animal even when the animals' mean directions
+differ.
 
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 
@@ -148,8 +149,8 @@ for value, sample in zip(x, mrl.T):
 At baseline the median simulated [mean resultant length](angle-basics.md) is
 0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
 covers the directional consistency you would expect in a group of that
-size, then repeat with your predictor range and trial counts. For a hierarchical
-model, draw each animal's offset once and reuse it for all of its trials.
+size, then repeat with your predictor range and trial counts. For a multilevel
+GLM, draw each animal's offset once and reuse it for all of its trials.
 For a mixture, also check the fraction of animals with weights below 0.1
 or above 0.9. These checks need no observations or fitted chains.
 The [MCMC explainer](mcmc.md) shows how observed headings then update a prior.
