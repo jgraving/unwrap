@@ -161,9 +161,6 @@ Follow [references/plotting.md](references/plotting.md). In short:
 - Angles on the circle: polar ring plots with compass orientation (zero
   at the top, clockwise) and the density drawn outward from a ring at
   radius 1, never from the centre; observations as dots on an outer rim.
-  Polar only where it fits: a heading against a continuous predictor goes
-  on linear axes (predictor on x, wrapped heading on y), and estimates
-  across animals or conditions go on point-and-error-bar plots.
 - 90% HDIs, as capped arcs on the circle and capped error bars on linear
   axes. `kappa`, mean resultant length and ELPD go on linear axes.
 - Priors and posteriors shown in parameter space (`mu` as a ring plot,
