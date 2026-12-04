@@ -105,7 +105,7 @@ def concentrations():
 
 def alignment():
     fig, (left, right) = panels("Plausible between-animal alignment",
-                                "Where could an animal mean point?", size=(7.8, 3.8))
+                                "Implied animal mean directions", size=(7.8, 3.8))
     width = np.log(100 / 10) / (2 * norm.ppf(0.975))
     hyperpriors = (
         (halfnorm(scale=2), "Half-Normal (scale 2)"),
