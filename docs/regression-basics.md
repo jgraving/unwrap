@@ -105,8 +105,8 @@ The [MCMC explorer](mcmc.md) shows how a sampler produces the draws.
 
 Experiments usually record several trials from each animal. Treating those
 trials as independent overstates how much we know, because animals differ.
-A circular generalized linear mixed model (GLMM) keeps the cue effects and
-adds parameters for individual animals.
+A multilevel circular GLM keeps the cue effects and adds parameters for
+individual animals.
 
 For animal $i$, the baseline direction becomes $\operatorname{wrap}(\beta_0+b_i)$
 and its cue response $\beta_1+b_{1i}$. A separate offset $a_i$ in
@@ -151,7 +151,7 @@ This **shrinkage** is a feature. An animal's raw mean from two headings is
 an unreliable guess, and borrowing from the population makes it more
 accurate on average. In a fitted model the population mean and spread are
 uncertain too and are learned along with everything else; the
-[GLMM mathematical guide](math/glmms.md) covers both circular offsets and
+[multilevel GLM guide](math/glmms.md) covers both circular offsets and
 offsets on the linear predictor scale.
 
 ### Predicting for known and new animals
