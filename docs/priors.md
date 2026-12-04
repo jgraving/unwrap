@@ -21,7 +21,7 @@ that information. Its concentration describes your uncertainty about the
 
 *The cue-centered prior has concentration 4. The two slopes on the right
 differ by a full turn per unit, so data from only the ends of the predictor
-range cannot tell them apart: both predict a 90° shift. Halfway, they
+range cannot tell them apart, because both predict a 90° shift. Halfway, they
 predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
