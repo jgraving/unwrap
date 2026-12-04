@@ -493,7 +493,7 @@ The sector occupies $90^\circ/360^\circ=25\%$ of the circle, so the
 dashed line shows the prediction if all bearings were equally likely.
 The final panel subtracts off from on within each draw. The points and
 bars are posterior means and 89% highest-density intervals, conditional
-on the chosen reference bearing; they do not include uncertainty in the
+on the chosen reference bearing. They do not include uncertainty in the
 lamp's actual position. The pinned Python fit used for the publication
 figure gives about 23% off, 78% on, and a 55 percentage-point increase
 (89% interval: 11–93 points). These are Python-cache summaries, not

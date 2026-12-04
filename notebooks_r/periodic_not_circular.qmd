@@ -33,7 +33,7 @@ There are two questions to answer: how does average activity change through the 
 ## Setup
 
 Follow the [R setup](../getting-started-r.md)
-page for the environment and kernel prerequisites; the first code cell
+page for the environment and kernel prerequisites. The first code cell
 checks the pinned packages and CmdStan and stops with a pointer there
 if the one-time setup has not been run. Run the cells in order.
 
@@ -146,7 +146,7 @@ Time runs from 0 to 24 hours along the horizontal axis. On an activity axis, ver
 
 ## 1. Simulate the 24-hour rhythm
 
-We generate 1,000 independent observations at evenly spaced times across a day. Their underlying mean and precision change smoothly with time; individual observations are drawn from the activity distribution at their respective times.
+We generate 1,000 independent observations at evenly spaced times across a day. Their underlying mean and precision change smoothly with time, and individual observations are drawn from the activity distribution at their respective times.
 
 Let $\theta(t)=2\pi t/24$, with $t$ measured in hours. Sine and cosine return to their starting values after 24 hours. Combining them lets a daily peak occur at a time determined by their coefficients, rather than fixing it at the peak of either basis function. For this example, the two predictors are
 
@@ -170,9 +170,9 @@ $$
 y_i\sim\operatorname{Beta}\!\left(\mu(t_i)\phi(t_i),\,[1-\mu(t_i)]\phi(t_i)\right).
 $$
 
-The first transformation keeps the mean between 0 and 1; the second, called softplus, keeps precision positive. The predictors are sinusoidal, but the transformed mean and precision need not be sine waves. These chosen coefficients produce high mean activity early in the day and low mean activity in the afternoon.
+The first transformation keeps the mean between 0 and 1, and the second, called softplus, keeps precision positive. The predictors are sinusoidal, but the transformed mean and precision need not be sine waves. These chosen coefficients produce high mean activity early in the day and low mean activity in the afternoon.
 
-The cycle length is fixed at 24 hours. Within each curve, its coefficients and the resulting peak time remain constant; the mean activity changes because time advances through the cycle. The mean and precision can peak at different hours because they have different coefficients. Both curves agree at 0 and 24 hours. Two observations at those endpoints can still differ, just as two observations at any other shared time can differ.
+The cycle length is fixed at 24 hours. Within each curve, its coefficients and the resulting peak time remain constant. The mean activity changes because time advances through the cycle. The mean and precision can peak at different hours because they have different coefficients. Both curves agree at 0 and 24 hours. Two observations at those endpoints can still differ, just as two observations at any other shared time can differ.
 
 
 ```{r}
@@ -227,7 +227,7 @@ At a fixed mean, larger precision gives less variation. Across the day, both mea
 
 The coefficient summaries and trace panels help inspect the sampled estimates. The saved fit reports that divergence information was not retained, so these outputs do not provide a complete convergence assessment.
 
-The following two curve panels separate the fitted mean activity from the fitted precision. Black lines are posterior averages of each underlying curve; orange ribbons are 95% highest-density intervals for that curve at each time. Dashed blue lines show the values used to simulate the observations. These ribbons describe uncertainty in the underlying mean or precision, rather than the range of possible individual activity observations.
+The following two curve panels separate the fitted mean activity from the fitted precision. Black lines are posterior averages of each underlying curve, and orange ribbons are 95% highest-density intervals for that curve at each time. Dashed blue lines show the values used to simulate the observations. These ribbons describe uncertainty in the underlying mean or precision, not the range of possible individual activity observations.
 
 The fitted curves reproduce the broad daily pattern, with some departures from the generating curves. In particular, the fitted precision peak is below the simulated peak. Compare both the locations of peaks and troughs and the differences in their heights.
 
@@ -302,7 +302,7 @@ This line is a predictive median, not the fitted mean $\mu(t)$. The Beta distrib
 
 Each predictive draw includes variation among observations as well as uncertainty about the fitted coefficients. Consequently, a broad predictive band need not mean that the average activity is poorly known. An afternoon with low average activity can still include occasional high values. Both the changing mean and changing precision affect this spread. Highest-density interval boundaries can also change abruptly as the shape of the distribution changes, even when the underlying mean and precision are smooth.
 
-The model specifies the same activity distribution at 0 and 24 hours. Small differences between plotted summaries at these endpoints can arise from the finite set of predictive draws. The daily cycle joins at midnight; activity remains on its ordinary bounded scale.
+The model specifies the same activity distribution at 0 and 24 hours. Small differences between plotted summaries at these endpoints can arise from the finite set of predictive draws. The daily cycle joins at midnight, but activity stays on its ordinary bounded scale.
 
 This example shows how a periodic predictor can describe a changing distribution of a nonangular outcome. For an animal activity study, the sampling design would guide the choice of cycle length and the treatment of repeated measurements. Additional predictors or hierarchical effects could then describe differences among animals, sites, or days. The likelihood would still follow the type of response being measured. For an applied treatment of daily activity patterns using periodic predictors and hierarchical models, see [Iannarilli et al. (2025)](https://doi.org/10.1111/1365-2656.14213).
 
