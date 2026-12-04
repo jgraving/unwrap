@@ -6,9 +6,9 @@
     "fit_cache/beetles_fit.nc": "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
     "fit_cache/beetles_fit.meta.json": "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278"
   },
-  "code_revision": "01b2f385e1a0dd06e780e9f8192a26d24d2637f0",
+  "code_revision": "9cb5a0f9787efc50c0dfa809c11dbdfa8b76546e",
   "source_sha256": {
-    "notebooks/beetles_figure.py": "0d0b31974f2a187eef4199326f6f69d092c28d8b87967700b66d765c2de33219",
+    "notebooks/beetles_figure.py": "6ccb553df327e6f81cc2c9a91973b9c6b6c5a527f98876c05847c6d49e901091",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetles_study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
@@ -30,15 +30,15 @@
     "h5py": "3.16.0",
     "cairosvg": "2.9.1"
   },
-  "font_family": "Liberation Sans",
+  "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "LiberationSans-Regular.ttf",
-      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "LiberationSans-Bold.ttf",
-      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582"
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
   "posterior_chains": 4,
@@ -57,7 +57,7 @@
   "source_doi": "10.1016/j.cub.2021.06.038",
   "source_location": "Results: Light pollution alters orientation behavior; Figure 3A",
   "source_note": "The paper's 210-degree statistic is the beetles' mean heading, not a measured lamp bearing. The previous 225-degree analysis centre represented southwest.",
-  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Points show posterior means and bars show 89% highest-density intervals.",
+  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Points show posterior means and bars show 90% highest-density intervals.",
   "summaries": {
     "within": {
       "off": {
@@ -104,9 +104,9 @@
     }
   },
   "outputs_sha256": {
-    ".svg": "62bba388864fb6b813372af39ffa4ec796b079aff83bbb30e372aec0cd25dc43",
-    ".pdf": "5fde4812039fb6c3ef999fb739f6fd7013905da7667188dca064c65910fb8e5f",
-    ".png": "adc00440fff8f8534196d334fe5dfafada32f6638187a38feddf3846143ca31d",
-    ".html": "cb50bde9c5ecc898c226179fc48ebb212ee3bb5b2f8c8d44054b10d9027e4c15"
+    ".svg": "acc0be8175232ebbfe11865141a176a614d2701449f1d9737176c2e2abf60eda",
+    ".pdf": "97674d6d5a2660b0469bb89906c1bec2dd9a1ecd26df1de2d13df39ff7d7bf99",
+    ".png": "96ebc2b9db76969b080e881f67fe738b6068bc48fe257ad542b85d832f05e172",
+    ".html": "df59a34216b617006edeee20bacb3005aba258f183f1009b9aa434f450e66b2a"
   }
 }

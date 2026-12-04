@@ -77,6 +77,7 @@ import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch, Polygon
 from matplotlib.path import Path
@@ -1245,7 +1246,9 @@ def provenance(plotted):
         "code_revision": _git_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": _git_revision(data_root / "unwrap-data"),
-        "font_family": mpl.rcParams["font.family"][0],
+        "font_family": FONT_FAMILY,
+        "fonts": {weight: pathlib.Path(_resolve_font(weight)).name
+                  for weight in ("normal", "bold")},
         "python": platform.python_version(),
         "packages": {name: importlib.metadata.version(name) for name in packages},
         "panel_a_source": {
@@ -1444,6 +1447,23 @@ def write_outputs(fig, plotted, output_dir, snapshot_dir=None):
     return outputs
 
 
+def _resolve_font(weight):
+    """Path of the ``FONT_FAMILY`` face for ``weight``; error if it is missing.
+
+    Matplotlib otherwise falls back silently to another sans-serif, which is
+    how earlier snapshots ended up in Liberation Sans / DejaVu instead of
+    Arial (see AGENTS.md).
+    """
+    try:
+        return font_manager.findfont(
+            font_manager.FontProperties(family=FONT_FAMILY, weight=weight),
+            fallback_to_default=False)
+    except ValueError as exc:
+        raise SystemExit(
+            f"{FONT_FAMILY} ({weight}) is not installed; install it (see "
+            f"AGENTS.md) instead of rendering with a fallback font") from exc
+
+
 def main(argv=None):
     global FONT_FAMILY
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1456,6 +1476,8 @@ def main(argv=None):
                         help="text family (default: Arial)")
     args = parser.parse_args(argv)
     FONT_FAMILY = args.font_family
+    for weight in ("normal", "bold"):
+        _resolve_font(weight)
 
     fig, plotted = build_figure()
     # '' has to stay falsy to mean "skip", which type=pathlib.Path undoes
