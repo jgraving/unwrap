@@ -2,8 +2,8 @@
 
 The house style comes from unwrap's study figures (the beetle figure,
 `notebooks/beetles_plots.py`, is the reference). Use it unless the user has
-their own. The aim is the figure a reader understands fastest; these are
-defaults, not rules to apply mechanically.
+their own. Aim for the figure a reader understands fastest. These are defaults to
+adapt, not rules to apply mechanically.
 
 ## Choosing the axes
 
@@ -13,10 +13,10 @@ distribution of headings. That is where the circle carries meaning.
 
 Use **ordinary axes** for everything else, including:
 
-- effects of a continuous predictor: predictor on x, predicted mean
-  direction (degrees) or `kappa` on y, with a 90% band;
-- contrasts, `kappa`, mean resultant length, mixture weights and ELPD;
-- many conditions or animals compared side by side.
+- effects of a continuous predictor, with the predictor on x and the
+  predicted mean direction (degrees) or `kappa` on y, with a 90% band
+- contrasts, `kappa`, mean resultant length, mixture weights and ELPD
+- many conditions or animals compared side by side
 
 When a direction goes on a linear axis, the line and its interval must
 not jump from the top of the plot to the bottom where they cross the
@@ -59,7 +59,7 @@ dozen draws as thin von Mises curves, or the posterior predictive.
 
 - Arial only (see `AGENTS.md`), white background.
 - 0.6 pt axes, outward ticks, no grid, no top or right spines, frameless
-  legends; curves about 1.5 to 2 pt, fills at alpha 0.22.
+  legends. Curves about 1.5 to 2 pt, fills at alpha 0.22.
 - Colours by role, the same in every figure:
 
   | Role | Colour |
@@ -68,7 +68,7 @@ dozen draws as thin von Mises curves, or the posterior predictive.
   | Treatment or cue on, likelihood, new observations | amber `#f4a300` |
   | Posteriors and fitted estimates | blue `#2f64ad` |
   | Observed headings | dark grey `#3a3a3a` |
-  | Text; secondary text | `#222222`; `#6b6b6b` |
+  | Text, secondary text | `#222222`, `#6b6b6b` |
   | Rims and guide lines | `#c8c8c8` |
 
   With more than two conditions, keep grey for the reference and add
@@ -81,14 +81,14 @@ dozen draws as thin von Mises curves, or the posterior predictive.
 | Result | Suggested figure |
 | --- | --- |
 | Raw data | Headings as rim dots, one small panel per animal when there are repeated measures. |
-| Mean direction per condition | Ring plot of each condition's posterior with its HDI arc; animal means as rim dots. |
-| Consistency (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes; within- and between-animal consistency in separate panels. |
+| Mean direction per condition | Ring plot of each condition's posterior with its HDI arc, and animal means as rim dots. |
+| Consistency (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes, with within- and between-animal consistency in separate panels. |
 | Difference in direction | Wrapped difference per draw on an ordinary axis in degrees, with the HDI and a line at zero. |
-| Continuous predictor | Predictor on x, mean direction on y with a 90% band and the data as points; `kappa` or MRL against the predictor in a second panel. |
+| Continuous predictor | Predictor on x, mean direction on y with a 90% band and the data as points, and `kappa` or MRL against the predictor in a second panel. |
 | Individual effects (multilevel) | Each animal's estimate with its HDI on ordinary axes, or raw versus pooled means to show shrinkage. |
 | Posterior predictive check | Observed circular mean and MRL against their distribution over replicated datasets, per condition and per animal. |
-| Mixtures | The components and their weighted sum as ring curves; weights and component `kappa` on ordinary axes. |
-| Model comparison | ELPD differences with standard errors, best model at zero; flag Pareto-k > 0.7. |
+| Mixtures | The components and their weighted sum as ring curves, with weights and component `kappa` on ordinary axes. |
+| Model comparison | ELPD differences with standard errors, best model at zero. Flag Pareto-k > 0.7. |
 | Prior predictive check | Histogram of within-experiment MRL across simulated experiments. |
 
 ## Python template
@@ -148,7 +148,7 @@ def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
     """Mean direction against a continuous predictor, 90% HDI band, data points.
 
     mu_draws: (draws, len(x)) radians on an ordered grid x. The axis shows one
-    turn from `lower`; curves leaving the top re-enter at the bottom.
+    turn from `lower`. Curves leaving the top re-enter at the bottom.
     """
     center, lo, hi = circular_band(mu_draws, prob=0.9)
     if x_obs is not None:

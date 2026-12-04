@@ -2,8 +2,8 @@
 
 Rules for AI agents and contributors working in this repository.
 
-Start with the repository map below; it tells you which file to open for
-a given question so you do not have to read the tree. The rules after it
+Start with the repository map below. It tells you which file to open for
+a given question, so you do not have to read the tree. The rules after it
 are hard requirements.
 
 ## What unwrap is
@@ -25,37 +25,37 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 
 | Path | What it holds |
 | --- | --- |
-| `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations; `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
+| `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
 | `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and (with `circ_diag="circular"`) circular R-hat/ESS for angular parameters. |
-| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"); `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
+| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
 | `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
 | `unwrap/preprocess.py` | Trajectory re-discretization used by the locust and bat studies. |
-| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes); Colab bootstrap. |
+| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes) and the Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
-| `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`; never edit them by hand. |
+| `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`, so never edit them by hand. |
 | `R/` | `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`), `unwrap_functions.R`, and a standalone `brms_example.R`. |
-| `docs/` | MkDocs Material site; navigation in `mkdocs.yml`. `docs/math/` is the mathematical guide. `docs/notebooks*/` are gitignored copies made by `sync_docs_notebooks.py`. Diagram SVGs under `docs/assets/` are drawn by `tools/draw_*.py`. |
+| `docs/` | MkDocs Material site, with navigation in `mkdocs.yml`. `docs/math/` is the mathematical guide. `docs/notebooks*/` are gitignored copies made by `sync_docs_notebooks.py`. Diagram SVGs under `docs/assets/` are drawn by `tools/draw_*.py`. |
 | `docs_hooks/` | MkDocs hooks for notebook pages, and `llmstxt_math.py`, which keeps LaTeX readable in `llms.txt` / `llms-full.txt`. |
-| `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing; read `tools/README.md` before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. |
+| `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing, described in `tools/README.md`, which you should read before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. |
 | `skills/unwrap-circular-analysis/` | Agent Skill for analysing a user's own circular data with unwrap (Python or R). |
 | `examples/` | Paper-figure notebooks (not on the docs site). |
 | `Matlab/` | MATLAB examples. |
 | `assets/` | Rendered publication figures and their provenance. |
-| `tests/` | pytest suite; `test_notebooks.py` runs notebooks end to end, local opt-in only. |
+| `tests/` | pytest suite. `test_notebooks.py` runs notebooks end to end (local opt-in only). |
 
 ## Commands
 
 ```bash
-# Python environment and unit tests (fast; what CI runs)
+# Python environment and unit tests (fast, and what CI runs)
 uv venv --python 3.12
 uv pip install -e ".[test]"
 uv run --no-project python -m pytest -q
 
-# One notebook end to end (slow, local only; never in CI)
+# One notebook end to end (slow and local only, never in CI)
 uv pip install -e ".[notebook]"
 UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression \
     uv run --no-project python -m pytest tests/test_notebooks.py -v
@@ -71,14 +71,14 @@ python tools/ipynb_to_qmd.py
 ```
 
 Python 3.12 or newer. Python dependencies are in `requirements.txt` with
-extras in `setup.py`; R versions are pinned in `renv.lock` (see
+extras in `setup.py`. R versions are pinned in `renv.lock` (see
 `docs/development.md` and `docs/getting-started-r.md`).
 
 ## Conventions
 
 - Angles are in **radians** in every model and helper. Mean-direction
-  predictions are wrapped to `[-pi, pi)` with `circular_modulo`;
-  concentration uses the `softplus` inverse link, so concentration
+  predictions are wrapped to `[-pi, pi)` with `circular_modulo`.
+  Concentration uses the `softplus` inverse link, so concentration
   coefficients are on the pre-softplus scale.
 - Summarise angular parameters and draws on the circle (`circ_mean`,
   `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
@@ -87,9 +87,9 @@ extras in `setup.py`; R versions are pinned in `renv.lock` (see
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs
   come from that run.
-- Edit notebooks with `tools/notebook_cells.py`; never rebuild a notebook
+- Edit notebooks with `tools/notebook_cells.py`. Never rebuild a notebook
   from displayed tool output, which may be truncated.
-- Python and R twins analyse the same data with the same model; change
+- Python and R twins analyse the same data with the same model. Change
   both, or say in the PR why only one changed.
 - Keep PRs focused (docs, numerics, reorganisation, analysis updates
   separately), and say how the change was checked.
@@ -99,7 +99,7 @@ extras in `setup.py`; R versions are pinned in `renv.lock` (see
 - **Bambi older than 0.22 returns a wrong `kappa`** from
   `predict(kind="response_params")` for the `vonmises` family: it applied
   the mean link to every response component (bambinos/bambi#1084, fixed
-  in #1085). The package requires `bambi>=0.22`; read `mu`/`kappa` and
+  in #1085). The package requires `bambi>=0.22`. Read `mu`/`kappa` and
   log-likelihoods with Bambi's `predict(kind="response_params")` and
   `compute_log_likelihood`, or their wrappers
   `unwrap.inference.graph_response_params` and `graph_log_likelihood`.
@@ -107,15 +107,15 @@ extras in `setup.py`; R versions are pinned in `renv.lock` (see
   (`pm.compute_deterministics`, `pm.compute_log_likelihood`). Bambi stores
   intercepts uncentred while the graph uses centred predictors (the
   default `center_predictors=True`), and it drops non-centred `*_offset`
-  factors; `unwrap.inference.graph_free_rvs` fixes both, and its result is
+  factors. `unwrap.inference.graph_free_rvs` fixes both, and its result is
   for graph evaluation only. For the same reason, predict from a stored
   posterior with the raw (uncentred) predictors.
-- ArviZ 1.x dropped `circ_var_names` from `az.summary`; use
-  `unwrap.circular.circular_summary`.
+- ArviZ 1.x dropped `circ_var_names` from `az.summary`. Use
+  `unwrap.circular.circular_summary` instead.
 - Wrapping a predicted direction or its interval into (−180°, 180°] and
   plotting it on a linear axis makes lines jump across the plot at the
   seam. Use `circular_band` + `plot_wrapped_band` (see "Figure style").
-- A concentration slope is not a constant change in `kappa`; compare
+- A concentration slope is not a constant change in `kappa`. Compare
   predicted `kappa` (or mean resultant length) at predictor values.
 - The study datasets are not in this repository. They come from
   `jgraving/unwrap-data` through `unwrap.datasets` (Python) or
@@ -144,12 +144,12 @@ before they land in a notebook or a PR:
   reason.
 - If a gate fails, stop and report the numbers (parameter, R-hat, ESS,
   divergences) before retrying under a different specification. One bake
-  per tested change; no silent retry loops.
+  per tested change, and no silent retry loops.
 
 ## Figure style
 
-Result figures follow the beetle figure (`notebooks/beetles_plots.py`);
-the full guide is `skills/unwrap-circular-analysis/references/plotting.md`.
+Result figures follow the beetle figure (`notebooks/beetles_plots.py`).
+The full guide is `skills/unwrap-circular-analysis/references/plotting.md`.
 Choose the plot that reads best:
 
 - Polar plots for distributions over direction, drawn as ring plots: zero
@@ -160,28 +160,27 @@ Choose the plot that reads best:
   `kappa`, mean resultant length and ELPD. Draw directions on a linear
   axis with `unwrap.circular.circular_band` and
   `unwrap.plots.plot_wrapped_band` so lines and bands cross the ±180°
-  seam without jumping; do not wrap the values yourself.
+  seam without jumping. Do not wrap the values yourself.
 - 90% HDIs: capped arcs on polar plots, error bars or bands elsewhere.
 - Priors and posteriors over the parameters (`mu`, `kappa`), not as
   densities multiplied on the circle.
 - 0.6 pt axes, outward ticks, no grid, no top or right spines. Colours by
-  role: grey `#9e9e9e` reference, prior and population; amber `#f4a300`
-  treatment and likelihood; blue `#2f64ad` posteriors and estimates; dark
-  grey `#3a3a3a` observations.
+  role are grey `#9e9e9e` for the reference, prior and population, amber
+  `#f4a300` for treatment and likelihood, blue `#2f64ad` for posteriors and
+  estimates, and dark grey `#3a3a3a` for observations.
 
 ## Figure fonts: Arial only
 
 Every figure (PNG, PDF, SVG, HTML previews, and anything copied into the
-paper repository) must be set in Arial. This is a hard requirement, not a
-default:
+paper repository) must be set in Arial. This is a hard requirement.
 
 - Never fall back to another typeface (Liberation Sans, DejaVu Sans,
   Helvetica, Nimbus, "sans-serif", etc.), even if it is metrically similar,
   and never pass `--font-family` with anything other than Arial for a
   figure that will be committed.
 - If Arial is not available in the environment, install it before
-  rendering. On Debian/Ubuntu, `ttf-mscorefonts-installer` (contrib) works;
-  otherwise fetch the Microsoft core fonts `arial32.exe`
+  rendering. On Debian/Ubuntu, `ttf-mscorefonts-installer` (contrib) works.
+  Otherwise fetch the Microsoft core fonts `arial32.exe`
   (https://downloads.sourceforge.net/corefonts/arial32.exe), extract it with
   `cabextract`, copy the `.TTF` files to `~/.local/share/fonts/` (or pass
   them with `--font-dir`), run `fc-cache -f`, and clear matplotlib's font
@@ -191,15 +190,15 @@ default:
   (`font_manager.findfont(FontProperties(family="Arial"), fallback_to_default=False)`)
   before rendering.
 - After rendering, check the outputs: `pdffonts` on every PDF must list
-  only Arial faces (e.g. `ArialMT`, `Arial-BoldMT`); for figures whose text
+  only Arial faces (e.g. `ArialMT`, `Arial-BoldMT`). For figures whose text
   is outlined to paths, the provenance JSON must record `font_family:
   "Arial"` with Arial font files. If any other font shows up, fix it and
-  re-render; do not commit the figure.
+  re-render before committing.
 
 ## Pull requests that update figures
 
 A PR that adds or changes a figure must show the figure directly in the PR
-description, as an embedded image, not only as a link or a file in the diff:
+description, as an embedded image. A link or a file in the diff is not enough.
 
 - Embed a PNG of each new or changed figure with Markdown image syntax,
   e.g. `![Beetle figure](https://github.com/jgraving/unwrap/blob/<commit-sha>/assets/beetles-publication/beetles_publication.png?raw=true)`.
@@ -209,7 +208,7 @@ description, as an embedded image, not only as a link or a file in the diff:
 - Do not use GitHub Actions storage for previews: no workflow artifacts and
   no uploads. Link the figure files already committed on the PR branch.
 - Do not commit preview-only files, unless the figure exists only as a PDF
-  or SVG; then commit a PNG render of it next to the original so it can be
+  or SVG. In that case commit a PNG render of it next to the original so it can be
   embedded.
 - When a PR replaces an existing figure, show the new version (and, where
   it helps review, the old one beside it).

@@ -1,10 +1,9 @@
 # From angles to inference
 
-If a beetle heads 20° further clockwise than usual, did its preferred direction
-change, or do its headings vary more from trial to trial? Mean direction
-$\mu$ and concentration $\kappa$ describe different features of the same
-observations. The explorer fits both and shows which combinations the data
-support.
+A heading 20° clockwise of the usual direction could reflect a shift in
+the preferred direction or more variable headings. Mean direction $\mu$
+and concentration $\kappa$ separate these two explanations. The explorer
+fits both and shows which combinations the data support.
 
 Select **Single distribution** and press **Play sampling**. The dots are
 simulated headings. The dashed curve is the density that generated them.
