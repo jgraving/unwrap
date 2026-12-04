@@ -33,7 +33,7 @@ population-level mean curves from the individual-level mean points.
 White space separates the two rows.
 The statistical panels have ticked axes with only zero and uniform reference
 lines. Explanatory details live in the caption. The statistical
-estimands and 89% highest-density intervals match `beetles_plots.py`.
+estimands and 90% highest-density intervals match `beetles_plots.py`.
 
 A rendered review snapshot (SVG, PDF, PNG, HTML, and provenance) is checked in
 under [`assets/beetles-publication/`](../assets/beetles-publication/). Regenerate
@@ -119,7 +119,7 @@ environment replication, preserve the JSON and pin those versions.
   indicates no change. Its axis expands below zero if the displayed mean or
   interval extends below zero.
 
-Panels c–f show posterior means and 89% highest-density intervals, using the
+Panels c–f show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,
 bootstrap estimates, or refits. The current pinned posterior has four chains
 with 2,000 retained draws each and zero divergent transitions; the generator
@@ -173,7 +173,7 @@ they do not propagate uncertainty about the lamp position.
 
 Using the **same pinned Python posterior**, with the 45° half-width fixed:
 
-| Centre | Off probability | On probability | On − off | 89% HDI of difference |
+| Centre | Off probability | On probability | On − off | 90% HDI of difference |
 | --- | ---: | ---: | ---: | ---: |
 | 191.25° | 0.328 | 0.758 | 0.430 | −0.183 to 0.917 |
 | **202.5° (nominal SSW)** | **0.229** | **0.778** | **0.550** | **0.110 to 0.932** |
@@ -202,7 +202,7 @@ with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
 for degrees in (191.25, 202.5, 213.75, 225):
     arrays = posterior_arrays(post, sector_center=np.deg2rad(degrees))
     print(degrees, arrays["mass"].mean(axis=1),
-          _mean_hdi(arrays["difference"], hdi_prob=0.89))
+          _mean_hdi(arrays["difference"], hdi_prob=0.90))
 ```
 
 ## Notebook rebake handoff

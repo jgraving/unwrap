@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:ns4="http://www.w3.org/1999/xlink" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="518.4pt" height="345.6pt" viewBox="0 0 518.4 345.6" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Points show posterior means and bars show 89% highest-density intervals.</desc><metadata>
+ <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Points show posterior means and bars show 90% highest-density intervals.</desc><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -389,16 +389,16 @@
     </g>
    </g>
    <g id="line2d_19">
-    <path d="M 69.179718 230.365002  L 74.3256 230.365002  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 69.179718 230.477295  L 74.3256 230.477295  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_20">
-    <path d="M 69.179718 226.036706  L 74.3256 226.036706  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 69.179718 226.040517  L 74.3256 226.040517  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_21">
-    <path d="M 103.4856 227.274631  L 108.631482 227.274631  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 103.4856 227.328427  L 108.631482 227.328427  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_22">
-    <path d="M 103.4856 223.926069  L 108.631482 223.926069  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 103.4856 223.861638  L 108.631482 223.861638  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_3">
     <path d="M 53.9136 309.312  L 53.9136 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
@@ -407,10 +407,10 @@
     <path d="M 53.9136 309.312  L 123.8976 309.312  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="line2d_23">
-    <path d="M 71.752659 230.365002  L 71.752659 226.036706  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 71.752659 230.477295  L 71.752659 226.040517  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_24">
-    <path d="M 106.058541 227.274631  L 106.058541 223.926069  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 106.058541 227.328427  L 106.058541 223.861638  " clip-path="url(#pca2b074c8c)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_21">
     <defs>
@@ -566,16 +566,16 @@
     </g>
    </g>
    <g id="line2d_32">
-    <path d="M 196.187718 289.45082  L 201.3336 289.45082  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 196.187718 289.380571  L 201.3336 289.380571  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_33">
-    <path d="M 196.187718 277.950075  L 201.3336 277.950075  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 196.187718 277.568717  L 201.3336 277.568717  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_34">
-    <path d="M 230.4936 231.294242  L 235.639482 231.294242  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 230.4936 231.375043  L 235.639482 231.375043  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_35">
-    <path d="M 230.4936 224.600395  L 235.639482 224.600395  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 230.4936 224.47988  L 235.639482 224.47988  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_6">
     <path d="M 180.9216 309.312  L 180.9216 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
@@ -584,10 +584,10 @@
     <path d="M 180.9216 309.312  L 250.9056 309.312  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="line2d_36">
-    <path d="M 198.760659 289.45082  L 198.760659 277.950075  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 198.760659 289.380571  L 198.760659 277.568717  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_37">
-    <path d="M 233.066541 231.294242  L 233.066541 224.600395  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 233.066541 231.375043  L 233.066541 224.47988  " clip-path="url(#p7bc6fb62ee)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_23">
     <g clip-path="url(#p7bc6fb62ee)">
@@ -755,16 +755,16 @@
     </g>
    </g>
    <g id="line2d_46">
-    <path d="M 323.195718 309.304204  L 328.3416 309.304204  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 323.195718 309.309461  L 328.3416 309.309461  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_47">
-    <path d="M 323.195718 259.467024  L 328.3416 259.467024  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 323.195718 257.158836  L 328.3416 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_48">
-    <path d="M 357.5016 265.381946  L 362.647482 265.381946  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 357.5016 267.44706  L 362.647482 267.44706  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_49">
-    <path d="M 357.5016 220.92938  L 362.647482 220.92938  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 357.5016 220.726349  L 362.647482 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_9">
     <path d="M 307.9296 309.312  L 307.9296 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
@@ -789,10 +789,10 @@
     </g>
    </g>
    <g id="line2d_50">
-    <path d="M 325.768659 309.304204  L 325.768659 259.467024  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 325.768659 309.309461  L 325.768659 257.158836  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_51">
-    <path d="M 360.074541 265.381946  L 360.074541 220.92938  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 360.074541 267.44706  L 360.074541 220.726349  " clip-path="url(#pf02418ae42)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_25">
     <g clip-path="url(#pf02418ae42)">
@@ -953,10 +953,10 @@
     </g>
    </g>
    <g id="line2d_58">
-    <path d="M 467.356659 299.338379  L 472.502541 299.338379  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 467.356659 302.725194  L 472.502541 302.725194  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_59">
-    <path d="M 467.356659 224.434129  L 472.502541 224.434129  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 467.356659 224.067517  L 472.502541 224.067517  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="patch_12">
     <path d="M 434.9376 309.312  L 434.9376 218.275902  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
@@ -965,7 +965,7 @@
     <path d="M 434.9376 309.312  L 504.9216 309.312  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="line2d_60">
-    <path d="M 469.9296 299.338379  L 469.9296 224.434129  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 469.9296 302.725194  L 469.9296 224.067517  " clip-path="url(#p9ea4dbcc64)" style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_27">
     <g clip-path="url(#p9ea4dbcc64)">
@@ -1149,7 +1149,7 @@
   </g>
   <g id="text_46">
 
-   <g style="fill: #262626" transform="translate(35.407006 206.110755) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(35.867553 206.110755) scale(0.13 -0.13)">
     <defs>
      <path id="Arial-BoldMT-46" d="M 3353 2338  L 2488 2181  Q 2444 2441 2289 2572  Q 2134 2703 1888 2703  Q 1559 2703 1364 2476  Q 1169 2250 1169 1719  Q 1169 1128 1367 884  Q 1566 641 1900 641  Q 2150 641 2309 783  Q 2469 925 2534 1272  L 3397 1125  Q 3263 531 2881 228  Q 2500 -75 1859 -75  Q 1131 -75 698 384  Q 266 844 266 1656  Q 266 2478 700 2936  Q 1134 3394 1875 3394  Q 2481 3394 2839 3133  Q 3197 2872 3353 2338  z " transform="scale(0.015625)" />
     </defs>
@@ -1186,7 +1186,7 @@
   </g>
   <g id="text_48">
 
-   <g style="fill: #262626" transform="translate(156.711881 206.110755) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(157.095084 206.110755) scale(0.13 -0.13)">
     <use ns4:href="#Arial-BoldMT-47" />
     <use ns4:href="#Arial-BoldMT-11" transform="translate(61.078125 0)" />
    </g>
@@ -1222,7 +1222,7 @@
   </g>
   <g id="text_50">
 
-   <g style="fill: #262626" transform="translate(281.730819 206.110755) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(282.18785 206.110755) scale(0.13 -0.13)">
     <use ns4:href="#Arial-BoldMT-48" />
     <use ns4:href="#Arial-BoldMT-11" transform="translate(55.609375 0)" />
    </g>
@@ -1254,7 +1254,7 @@
   </g>
   <g id="text_52">
 
-   <g style="fill: #262626" transform="translate(420.903116 206.110755) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(421.310928 206.110755) scale(0.13 -0.13)">
     <use ns4:href="#Arial-BoldMT-49" />
     <use ns4:href="#Arial-BoldMT-11" transform="translate(33.296875 0)" />
    </g>

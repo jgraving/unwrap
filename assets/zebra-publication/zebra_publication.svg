@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xlink="http://www.w3.org/1999/xlink" width="900pt" height="1080pt" viewBox="0 0 900 1080" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <desc id="figure-description">Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. (a) Georeferenced trajectories of the 18 tracked zebra on the aerial orthomosaic of the grazing site: the focal animal of this panel in black, the rest of the group in white, with the focal animal's body orientation every 5 m of straight-line travel as arrows (orange before the approach stimulus, purple after). The circular insets (orange / purple) magnify the moments indicated by each callout and show the body-heading arrow drawn at that moment. (b) A Grevy's zebra. (c) Posterior distribution of the equally weighted mean direction of the 18 focal zebras before and after the approach: the loop traces the relative density of the group-mean-direction posterior draws (radial scale 0 to 1) and the marker the posterior mean direction. (d) Group-level alignment: the resultant length of the 18 fitted individual mean directions, with the posterior mean before and after the approach. (e) Individual-level mean directions: the posterior density of each fitted individual mean direction (loops) and each animal's observed circular-mean heading (markers). Panels c and e show model angles clockwise from 0° at the top. Panel a uses geographic compass bearings. (f) Individual-level concentration: each animal's posterior mean resultant length with 95% HDI, before and after the approach, paired within animal across conditions. Panels c-f are evaluated from a saved hierarchical von Mises fit of the block-averaged body orientations (4 chains x 1,000 draws, zero divergent transitions); the 'group' in c-d is the finite focal group, not a population parameter.</desc><title id="figure-title">Zebra escape response</title><metadata>
+ <desc id="figure-description">Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. (a) Georeferenced trajectories of the 18 tracked zebra on the aerial orthomosaic of the grazing site: the focal animal of this panel in black, the rest of the group in white, with the focal animal's body orientation every 5 m of straight-line travel as arrows (orange before the approach stimulus, purple after). The circular insets (orange / purple) magnify the moments indicated by each callout and show the body-heading arrow drawn at that moment. (b) A Grevy's zebra. (c) Posterior distribution of the equally weighted mean direction of the 18 focal zebras before and after the approach: the loop traces the relative density of the group-mean-direction posterior draws (radial scale 0 to 1) and the marker the posterior mean direction. (d) Group-level alignment: the resultant length of the 18 fitted individual mean directions, with the posterior mean before and after the approach. (e) Individual-level mean directions: the posterior density of each fitted individual mean direction (loops) and each animal's observed circular-mean heading (markers). Panels c and e show model angles clockwise from 0° at the top. Panel a uses geographic compass bearings. (f) Individual-level concentration: each animal's posterior mean resultant length with 90% HDI, before and after the approach, paired within animal across conditions. Panels c-f are evaluated from a saved hierarchical von Mises fit of the block-averaged body orientations (4 chains x 1,000 draws, zero divergent transitions); the 'group' in c-d is the finite focal group, not a population parameter.</desc><title id="figure-title">Zebra escape response</title><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -13007,10 +13007,10 @@
     </g>
    </g>
    <g id="LineCollection_3">
-    <path d="M 743.35 458.267037  L 743.35 448.624134  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #de8f05; stroke-opacity: 0.95; stroke-width: 2" />
+    <path d="M 743.35 456.896157  L 743.35 448.863031  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #de8f05; stroke-opacity: 0.95; stroke-width: 2" />
    </g>
    <g id="LineCollection_4">
-    <path d="M 826.05 465.222001  L 826.05 451.02152  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #cc78bc; stroke-opacity: 0.95; stroke-width: 2" />
+    <path d="M 826.05 463.626583  L 826.05 451.820584  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #cc78bc; stroke-opacity: 0.95; stroke-width: 2" />
    </g>
    <g id="patch_158">
     <path d="M 702 649.7  L 702 439.2  " style="fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: miter; stroke-linecap: square" />
@@ -13359,112 +13359,112 @@
     <path d="M 735.163079 905.095295  L 817.863079 954.162674  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linecap: square" />
    </g>
    <g id="LineCollection_5">
-    <path d="M 731.07995 937.969785  L 731.07995 902.815493  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 731.07995 935.579113  L 731.07995 905.787142  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_6">
-    <path d="M 738.787607 945.835741  L 738.787607 909.634729  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 738.787607 943.205428  L 738.787607 912.606654  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_7">
-    <path d="M 759.326713 985.950722  L 759.326713 948.58441  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 759.326713 982.572214  L 759.326713 951.372176  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_8">
-    <path d="M 745.756253 919.457014  L 745.756253 885.14976  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 745.756253 916.054844  L 745.756253 887.346459  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_9">
-    <path d="M 754.765464 882.843879  L 754.765464 855.783474  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 754.765464 879.748785  L 754.765464 857.005475  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_10">
-    <path d="M 750.508973 933.333189  L 750.508973 897.698923  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 750.508973 930.632773  L 750.508973 900.709681  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_11">
-    <path d="M 735.454668 948.295831  L 735.454668 911.019025  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 735.454668 945.498118  L 735.454668 913.971123  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_12">
-    <path d="M 750.072917 996.794435  L 750.072917 962.976345  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 750.072917 993.994459  L 750.072917 965.568696  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_13">
-    <path d="M 739.422633 944.230534  L 739.422633 908.366508  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 739.422633 941.00459  L 739.422633 910.414883  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_14">
-    <path d="M 739.350763 1000.567726  L 739.350763 973.641011  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 739.350763 999.676813  L 739.350763 976.764179  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_15">
-    <path d="M 744.555361 945.513434  L 744.555361 909.36345  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 744.555361 943.436078  L 744.555361 912.726175  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_16">
-    <path d="M 724.420833 913.517688  L 724.420833 880.198194  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 724.420833 909.44202  L 724.420833 881.857042  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_17">
-    <path d="M 758.138821 958.071284  L 758.138821 918.668745  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 758.138821 955.408037  L 758.138821 922.164656  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_18">
-    <path d="M 735.025133 959.158638  L 735.025133 921.930815  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 735.025133 955.84527  L 735.025133 924.511648  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_19">
-    <path d="M 755.758342 952.90606  L 755.758342 916.255678  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 755.758342 949.919638  L 755.758342 919.011928  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_20">
-    <path d="M 745.041064 926.036062  L 745.041064 891.189737  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 745.041064 922.527605  L 745.041064 893.188252  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_21">
-    <path d="M 762.35487 931.357994  L 762.35487 896.029288  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 762.35487 927.406484  L 762.35487 897.713958  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_22">
-    <path d="M 735.163079 922.140768  L 735.163079 887.363765  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
+    <path d="M 735.163079 919.977106  L 735.163079 891.223299  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #de8f05; stroke-width: 2" />
    </g>
    <g id="LineCollection_23">
-    <path d="M 813.77995 948.544415  L 813.77995 903.072055  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 813.77995 943.144962  L 813.77995 904.918245  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_24">
-    <path d="M 821.487607 989.784384  L 821.487607 940.887145  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 821.487607 984.600253  L 821.487607 943.355045  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_25">
-    <path d="M 842.026713 957.102311  L 842.026713 908.295414  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 842.026713 955.408781  L 842.026713 914.390311  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_26">
-    <path d="M 828.456253 960.333184  L 828.456253 913.222592  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 828.456253 954.183279  L 828.456253 914.554679  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_27">
-    <path d="M 837.465464 1002.813209  L 837.465464 961.061068  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 837.465464 1002.086078  L 837.465464 966.439089  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_28">
-    <path d="M 833.208973 963.216212  L 833.208973 915.398891  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 833.208973 959.386553  L 833.208973 919.085143  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_29">
-    <path d="M 818.154668 948.876525  L 818.154668 902.694198  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 818.154668 944.901174  L 818.154668 905.762518  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_30">
-    <path d="M 832.772917 997.476291  L 832.772917 946.547349  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 832.772917 994.740053  L 832.772917 950.724129  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_31">
-    <path d="M 822.122633 972.187024  L 822.122633 922.859537  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 822.122633 970.566556  L 822.122633 929.109712  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_32">
-    <path d="M 822.050763 954.798747  L 822.050763 906.21831  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 822.050763 950.041644  L 822.050763 909.193909  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_33">
-    <path d="M 827.255361 905.418098  L 827.255361 867.622746  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 827.255361 902.345893  L 827.255361 870.556005  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_34">
-    <path d="M 807.120833 933.228592  L 807.120833 890.080096  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 807.120833 928.47673  L 807.120833 892.500728  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_35">
-    <path d="M 840.838821 942.74432  L 840.838821 896.991588  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 840.838821 939.278895  L 840.838821 900.713566  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_36">
-    <path d="M 817.725133 956.241299  L 817.725133 909.834405  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 817.725133 952.30751  L 817.725133 912.669046  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_37">
-    <path d="M 838.458342 963.079124  L 838.458342 915.538282  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 838.458342 957.962601  L 838.458342 918.049836  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_38">
-    <path d="M 827.741064 963.489968  L 827.741064 916.093677  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 827.741064 960.116542  L 827.741064 919.58183  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_39">
-    <path d="M 845.05487 923.565978  L 845.05487 881.654937  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 845.05487 919.573783  L 845.05487 884.023849  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="LineCollection_40">
-    <path d="M 817.863079 981.47304  L 817.863079 928.920807  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
+    <path d="M 817.863079 976.367498  L 817.863079 932.548345  " clip-path="url(#mpl-clip-5)" style="fill: none; stroke: #cc78bc; stroke-width: 2" />
    </g>
    <g id="matplotlib.axis_9">
     <g id="xtick_19">

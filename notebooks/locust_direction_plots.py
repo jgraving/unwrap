@@ -1001,7 +1001,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
     """Cartesian 2x2 population check. Rows: the estimate (top: 16-bin
     bootstrap histogram, bottom: von Mises KDE); columns: the model.
     Each cell shows the model's replicated predictive density (median +
-    2.5/97.5 band across the shared draws) in the model colour. The
+    5/95 band across the shared draws) in the model colour. The
     black observed-bootstrap overlay is split by row, as in the R twin:
     the histogram row carries the histogram error bars and the KDE row
     carries the dashed KDE line with a light band."""
@@ -1068,7 +1068,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
                                  save_path="figures/locust/population_predictive_models_polar_pair.pdf"):
     """Population predictive check as a pair of polar plots, one per model:
     each polar carries one model's replicated population heading density
-    (median + 2.5/97.5 band across the shared replicates, in the model
+    (median + 5/95 band across the shared replicates, in the model
     colour) against the observed bootstrap von Mises KDE, on the radius
     convention of ``plot_directional_validation_polar`` - density zero sits
     on the reference circle at ``r = 0.5``.
@@ -1128,7 +1128,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 
     fig.text(0.5, 0.01,
              "Black: observed bootstrap (solid). Colour: one model's "
-             "replicates, median + 2.5/97.5 band.", ha="center", fontsize=6)
+             "replicates, median + 5/95 band.", ha="center", fontsize=6)
     plt.tight_layout(rect=(0, 0.03, 1, 1))
     _save(fig, save, save_path)
 
@@ -1137,7 +1137,7 @@ def plot_predictive_both_models_individual(trace_bimodal, trace_unimodal, df,
                                            *, save=True,
                                            save_path="figures/locust/individual_predictive_both_models.pdf"):
     """52-disk polar grid, one disk per animal: both models' replicated
-    densities (median + 2.5/97.5 band) on the shared radius convention -
+    densities (median + 5/95 band) on the shared radius convention -
     density zero sits on the ring at r = 1 and the shared peak (largest
     model median over all animals and both models) on the ring at
     r = 2, so the two models' peaks are directly comparable; the
