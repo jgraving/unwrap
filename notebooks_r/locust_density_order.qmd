@@ -23,13 +23,13 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # How stimulus order and density relate to locust alignment
 
-When a locust moves among others, two features of its surroundings can vary independently: how densely its neighbors are distributed and how consistently they move in the same direction. This example asks how those two features relate to the focal locust's own movement. Does a coherent virtual group elicit more consistent movement along its reference direction? Does that response depend on the group's spatial density?
+When a locust moves among others, two features of its surroundings can vary independently. One is how densely its neighbors are distributed, and the other is how consistently they move in the same direction. This example asks how those two features relate to the focal locust's own movement. Does a coherent virtual group elicit more consistent movement along its reference direction? Does that response depend on the group's spatial density?
 
-The data come from the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832). A real, untethered desert locust moved while surrounded by a controlled virtual group. **Stimulus order** describes the coherence of the virtual locusts' headings: order 0 is disordered and order 1 is fully aligned. **Virtual density** is measured in virtual locusts per square metre. In the published experiment, the virtual bands contained 64 locusts; changing density altered their spatial distribution. Density therefore describes how closely the virtual animals were distributed, rather than simply how many animals existed in the scene.
+The data come from the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832). A real, untethered desert locust moved while surrounded by a controlled virtual group. **Stimulus order** describes the coherence of the virtual locusts' headings: order 0 is disordered and order 1 is fully aligned. **Virtual density** is measured in virtual locusts per square metre. In the published experiment, the virtual bands contained 64 locusts, and changing density altered their spatial distribution. Density therefore describes how closely the virtual animals were spaced, not how many animals were in the scene.
 
-The response is the real locust's **heading**, measured relative to the experimental reference march direction. A heading of 0 points along that reference, a quarter turn points sideways, and a half turn points against it. At stimulus order 0 there is no coherent virtual group heading, although the same reference axis is retained for measuring the response. Stimulus order and focal alignment must be kept distinct: one describes the imposed virtual scene, and the other describes the real animal's movement.
+The response is the real locust's **heading**, measured relative to the experimental reference march direction. A heading of 0 points along that reference, a quarter turn points sideways, and a half turn points against it. At stimulus order 0 there is no coherent virtual group heading, although the same reference axis is retained for measuring the response. Stimulus order and focal alignment must be kept distinct. One describes the imposed virtual scene, and the other describes the real animal's movement.
 
-We summarize focal alignment by the mean cosine of its headings. A value near 1 means movement mainly along the reference direction; a negative value means a tendency to move against it. A value near 0 can result from broadly distributed headings, consistent sideways movement, or directions that cancel. It does not by itself establish a uniform distribution.
+We summarize focal alignment by the mean cosine of its headings. A value near 1 means movement mainly along the reference direction, and a negative value means a tendency to move against it. A value near 0 can result from broadly distributed headings, consistent sideways movement, or directions that cancel. It does not by itself establish a uniform distribution.
 
 For a von Mises distribution with mean direction $\mu$ and concentration $\kappa$, expected alignment is
 
@@ -37,7 +37,7 @@ $$
 \mathcal A=E[\cos Y]=\frac{I_1(\kappa)}{I_0(\kappa)}\cos\mu,
 $$
 
-where $I_0$ and $I_1$ are modified Bessel functions. The ratio describes how concentrated the headings are; $\cos\mu$ describes where that concentration points relative to the reference. Strong positive alignment requires both a direction near the reference and sufficiently concentrated headings. Modeling $\mu$ and $\kappa$ separately lets us distinguish these contributions.
+where $I_0$ and $I_1$ are modified Bessel functions. The ratio describes how concentrated the headings are, and $\cos\mu$ describes where that concentration points relative to the reference. Strong positive alignment requires both a direction near the reference and sufficiently concentrated headings. Modeling $\mu$ and $\kappa$ separately lets us distinguish these contributions.
 
 The analysis has two stages. First, one mean direction per recording provides a compact comparison of candidate predictor sets. Second, a hierarchical model uses all retained headings and allows concentration to differ among recordings. These stages answer related questions at different levels of the data.
 
@@ -45,7 +45,7 @@ The analysis has two stages. First, one mean direction per recording provides a 
 ## Setup
 
 Follow the [R setup](../getting-started-r.md) page once, and run all cells in order. The setup cell checks
-that the pinned packages and CmdStan are available; it stops with a
+that the pinned packages and CmdStan are available, and stops with a
 pointer to the setup page if the one-time setup has not been run.
 Running the notebook records versions, diagnostics, inline PNGs, and
 vector PDFs.
@@ -134,7 +134,7 @@ c(R = as.character(getRversion()),
 
 ## Reading directions in the figures
 
-The analysis uses radians, while some figure labels express directions in degrees. In either notation, zero is the experimental reference march direction; 90 degrees is a quarter turn and 180 degrees is the opposite direction. Compare panels using their labelled density and order values. A change in plotting orientation or display scale does not change the reference used to calculate alignment.
+The analysis uses radians, while some figure labels express directions in degrees. In either notation, zero is the experimental reference march direction, 90 degrees is a quarter turn, and 180 degrees is the opposite direction. Compare panels using their labelled density and order values. A change in plotting orientation or display scale does not change the reference used to calculate alignment.
 
 
 ```{r}
@@ -161,27 +161,27 @@ data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
 
 ## Data and observational units
 
-The raw data contain planar trajectories and the virtual density and order assigned to each recording. Tracking files are storage parts, so they are combined before trajectories are grouped by their recording identifier, `fname`. Each retained recording is associated with one density–order condition. The model calls this grouping variable `animal_id`; here we use **recording** when counting these groups and explaining the repeated observations.
+The raw data contain planar trajectories and the virtual density and order assigned to each recording. Tracking files are storage parts, so they are combined before trajectories are grouped by their recording identifier, `fname`. Each retained recording is associated with one density–order condition. The model calls this grouping variable `animal_id`, but here we use **recording** when counting these groups and explaining the repeated observations.
 
 Positions and displacements are measured in metres. Each displacement supplies a heading, $\theta=\operatorname{atan2}(dY,dX)$, in radians relative to the reference march direction. Repeated headings from the same recording share the same experimental condition and are grouped together in the hierarchical model.
 
-The tracking parts are stored in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data), rather than bundled with this repository. The loader downloads approximately 870 MB on first use and subsequently reuses the local files. Reading the saved notebook figures does not require downloading or refitting the data.
+The tracking parts are stored in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data) and are not bundled with this repository. The loader downloads approximately 870 MB on first use and subsequently reuses the local files. Reading the saved notebook figures does not require downloading or refitting the data.
 
 ## Retained sample and stimulus conditions
 
 The current preprocessing starts with 470 recording identifiers and retains **440 recordings containing 18,641 headings**. The observed density levels are $1,4,8,16,32,64$ virtual locusts per square metre, and the order levels are $0,0.2,0.4,0.6,0.8,1$. These give a $6\times6$ grid of possible conditions. The number of recordings and the number of headings need not be equal across that grid.
 
-The two sample sizes have different roles. The screening models use 440 recording summaries. The final model uses 18,641 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory; it does not turn those headings into the same number of independently sampled animals.
+The two sample sizes have different roles. The screening models use 440 recording summaries. The final model uses 18,641 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory, but it does not turn those headings into the same number of independently sampled animals.
 
 ## From trajectories to headings
 
 The trajectories are first densely interpolated. Starting from a selected position, the procedure chooses a later interpolated position whose straight-line separation is nearest six body lengths, using a body length of 0.04 m. The target separation is therefore $6\times0.04=0.24$ m. A curved path can cover more ground between those positions, so this criterion is different from measuring cumulative distance travelled along the curve.
 
-The direction of each selected displacement becomes one heading. This gives observations at approximately comparable spatial separations and reduces the dominance that densely sampled portions of the raw track would otherwise have. The resulting distribution describes headings along the resampled path; it is not a time budget of how long the animal faced each direction.
+The direction of each selected displacement becomes one heading. This gives observations at approximately comparable spatial separations and reduces the dominance that densely sampled portions of the raw track would otherwise have. The resulting distribution describes headings along the resampled path. It is not a time budget of how long the animal faced each direction.
 
-Missing positions are removed, and recordings with too few usable or resampled positions cannot supply headings. The saved counts alone do not identify the reason for every omitted recording. Spatial separation also does not establish independence: successive headings may remain related, and the likelihood and ordinary within-recording resampling used below do not explicitly model that temporal structure.
+Missing positions are removed, and recordings with too few usable or resampled positions cannot supply headings. The saved counts alone do not identify the reason for every omitted recording. Spatial separation also does not establish independence. Successive headings may remain related, and the likelihood and ordinary within-recording resampling used below do not explicitly model that temporal structure.
 
-The trajectory and mean-vector grids show summaries of the retained observations. The dot-and-walk drawings and synthetic condition grid are illustrations of the stimulus dimensions, rather than additional observed trajectories.
+The trajectory and mean-vector grids show summaries of the retained observations. The dot-and-walk drawings and synthetic condition grid only illustrate the stimulus dimensions. They are not additional observed trajectories.
 
 
 ```{r}
@@ -284,9 +284,9 @@ $$
 \mathbf v_i=\frac{(\overline{dX}_i,\overline{dY}_i)}{0.24}.
 $$
 
-The ray points along the recording's mean displacement direction. Its length is the magnitude of that average displacement in target-length units. Headings that reinforce one another produce a longer ray; displacements in differing directions tend to cancel. Because the selected displacement lengths are only approximately equal, this is approximately, rather than exactly, the circular resultant obtained by averaging unit heading vectors.
+The ray points along the recording's mean displacement direction. Its length is the magnitude of that average displacement in target-length units. Headings that reinforce one another produce a longer ray, and displacements in differing directions tend to cancel. Because the selected displacement lengths are only approximately equal, this is close to, but not exactly, the circular resultant obtained by averaging unit heading vectors.
 
-A short ray also warns that its angle may be poorly determined: small changes in a nearly cancelling vector can rotate its direction substantially. The subsequent screening models use the ray's angle alone. They do not use its length or the number of headings as a separate response or precision weight.
+A short ray also warns that its angle may be poorly determined, because small changes in a nearly cancelling vector can rotate its direction substantially. The subsequent screening models use the ray's angle alone. They do not use its length or the number of headings as a separate response or precision weight.
 
 The synthetic drawings in this section serve a different purpose. Their dots and generated walks illustrate density and directional coherence. Their paths are not measured responses, and the number of dots drawn should not be read as the actual number of virtual animals in the experiment.
 
@@ -338,7 +338,7 @@ save_figure(patchwork::wrap_plots(p_vectors, p_key, widths = c(8.6, 1.35)),
 
 ## An illustration of the stimulus grid
 
-The synthetic $6\times6$ grid is a guide to the experimental factors. Moving between order levels changes how consistently the illustrated directions point together; moving between density levels changes the depicted spatial crowding. Use it to understand which feature is being varied. It is not a reconstruction of the stimulus movies or evidence about how the real locust responded.
+The synthetic $6\times6$ grid is a guide to the experimental factors. Moving between order levels changes how consistently the illustrated directions point together, and moving between density levels changes the depicted spatial crowding. Use it to understand which feature is being varied. It is not a reconstruction of the stimulus movies or evidence about how the real locust responded.
 
 
 ```{r}
@@ -383,7 +383,7 @@ $$
 
 This is a displacement-length-weighted mean direction. With approximately equal displacement lengths it is close to the usual circular mean, but recordings with short, nearly cancelling mean vectors can have uncertain summary directions. The screening analysis gives every retained summary one likelihood contribution without carrying that uncertainty forward explicitly.
 
-Both density and order can enter the model for the distribution's mean direction and its concentration. At this stage, concentration describes how strongly the **recording mean directions agree with one another**, conditional on the predictors. It does not describe the full variation of headings within each recording. The first fitted alignment illustration is derived from this distribution of recording summaries and uses 68% intervals; the later hierarchical figures describe the heading-level model.
+Both density and order can enter the model for the distribution's mean direction and its concentration. At this stage, concentration describes how strongly the **recording mean directions agree with one another**, conditional on the predictors. It does not describe the full variation of headings within each recording. The first fitted alignment illustration is derived from this distribution of recording summaries and uses 68% intervals. The later hierarchical figures describe the heading-level model.
 
 Density is modeled on a logarithmic scale because the tested values span a wide range. The scaled predictors are
 
@@ -391,7 +391,7 @@ $$
 x_d=\frac{\log_2 d}{3}-1,\qquad x_o=2o-1,
 $$
 
-where $d$ is virtual density and $o$ is stimulus order. Both range from $-1$ to $1$ over the experimental range. A doubling of density increases $x_d$ by $1/3$; increasing order from 0 to 1 increases $x_o$ by 2. Thus a density coefficient describes a response to multiplicative changes in crowding, rather than a constant effect of adding one virtual locust per square metre.
+where $d$ is virtual density and $o$ is stimulus order. Both range from $-1$ to $1$ over the experimental range. A doubling of density increases $x_d$ by $1/3$, and increasing order from 0 to 1 increases $x_o$ by 2. So a density coefficient describes a response to multiplicative changes in crowding, not a constant effect of adding one virtual locust per square metre.
 
 The candidate models contain neither predictor, density alone, order alone, both predictors additively, or both main effects and their interaction. The interaction allows the association with order to vary with density. Each candidate uses its selected terms in **both** the direction and concentration components, so this comparison does not isolate a predictor's contribution to just one of those components.
 
@@ -495,13 +495,13 @@ save_figure(screen_alignment_plot(screen_alignment_df), "order_density_alignment
 
 ## Comparing predictive performance of the screening models
 
-Leave-one-out prediction asks how well a model predicts a recording's mean direction after that summary is withheld. Expected log predictive density, or ELPD, rewards assigning higher predictive density to the held-out direction. The comparison plot places the best saved model at zero; more negative differences mean worse predictive performance. The standard error describes uncertainty in the paired difference across recording summaries, rather than uncertainty in a regression coefficient.
+Leave-one-out prediction asks how well a model predicts a recording's mean direction after that summary is withheld. Expected log predictive density, or ELPD, rewards assigning higher predictive density to the held-out direction. The comparison plot places the best saved model at zero, and more negative differences mean worse predictive performance. The standard error describes uncertainty in the paired difference across recording summaries, not uncertainty in a regression coefficient.
 
 The saved R comparison ranks the interaction model first, with the additive density-plus-order model only **2.04 ELPD units lower**, a difference with standard error **2.67**. The order-only model is 9.01 units lower, with standard error 5.77. The density-only and intercept-only models are much farther behind. Thus the saved results favor including order, while the additive and interaction models are close enough that the interaction's extra predictive value is less settled.
 
 We retain the interaction as a flexible final specification. Its first-place rank is not evidence that it is uniquely necessary, that density has exactly no effect, or that the focal animal follows a particular behavioral rule. Because the same predictor sets enter both mean direction and concentration, the model comparison also does not tell us that order acts exclusively through one component.
 
-The numerical comparison remains conditional on adequate sampling and a reliable leave-one-out approximation. The R convergence helper requires an iteration-by-chain dimension check before its printed diagnostics can establish convergence. The Python version additionally has a likelihood-coordinate issue; agreement between the two saved tables is not an independent validation of those implementation details.
+The numerical comparison remains conditional on adequate sampling and a reliable leave-one-out approximation. The R convergence helper requires an iteration-by-chain dimension check before its printed diagnostics can establish convergence. The Python version also has a likelihood-coordinate issue, so agreement between the two saved tables is not an independent validation of those implementation details.
 
 Here the held-out unit is one recording summary. This differs from predicting the full heading distribution of an unseen recording and from the conditional heading-level leave-one-out calculation used later.
 
@@ -548,7 +548,7 @@ save_figure(p_selection, "order_density_model_selection", 1.8,
 
 ## A hierarchical model for the retained headings
 
-The final model returns to the 18,641 headings rather than fitting only 440 mean directions. It uses the same density and order predictors to describe the direction and concentration of headings, while allowing recordings to differ in concentration. For heading $j$ in recording $i$,
+The final model goes back to all 18,641 headings instead of the 440 mean directions. It uses the same density and order predictors to describe the direction and concentration of headings, while allowing recordings to differ in concentration. For heading $j$ in recording $i$,
 
 $$
 Y_{ij}\sim\operatorname{vonMises}(\mu_i,\kappa_i),
@@ -567,13 +567,13 @@ $$
 \qquad b_i\sim\mathcal N(0,\sigma_\kappa^2).
 $$
 
-Wrapping expresses a direction on the circle. The softplus function, $\operatorname{softplus}(z)=\log(1+e^z)$, keeps concentration positive. Higher concentration means headings are more tightly clustered around the fitted mean direction. A positive recording offset $b_i$ therefore describes greater consistency than the condition's reference prediction; a negative offset describes a broader distribution.
+Wrapping expresses a direction on the circle. The softplus function, $\operatorname{softplus}(z)=\log(1+e^z)$, keeps concentration positive. Higher concentration means headings are more tightly clustered around the fitted mean direction. A positive recording offset $b_i$ therefore describes greater consistency than the condition's reference prediction, and a negative offset describes a broader distribution.
 
 **Mean direction is estimated, not fixed at zero.** Zero is the experimental reference axis. Recordings at the same density and order share an estimated mean direction in this model, while their concentration can differ. There is no recording-specific mean-direction offset. Consequently, the model can accommodate a recording that is more scattered than its peers more readily than one that consistently points in a different direction. The individual predictive checks are important for assessing that restriction.
 
-Each recording has only one density–order condition, so it supplies no within-recording comparison of stimulus levels from which to estimate its own density or order slope. Omitting a recording-specific mean direction is a separate modeling choice, rather than a mathematical consequence of using circular data or defining a reference direction.
+Each recording has only one density–order condition, so it supplies no within-recording comparison of stimulus levels from which to estimate its own density or order slope. Omitting a recording-specific mean direction is a separate modeling choice, not a mathematical consequence of using circular data or defining a reference direction.
 
-The priors favor directions around the reference and regularize changes with density and order, with tighter regularization for interactions. A learned positive scale controls variation in the concentration offsets and shares information across recordings. This partial pooling is especially useful for recordings with few headings, whose concentration would be difficult to estimate in isolation. Longer recordings supply more heading-level likelihood information; the likelihood is not an equal-weight average of recording summaries.
+The priors favor directions around the reference and regularize changes with density and order, with tighter regularization for interactions. A learned positive scale controls variation in the concentration offsets and shares information across recordings. This partial pooling is especially useful for recordings with few headings, whose concentration would be difficult to estimate in isolation. Longer recordings supply more heading-level likelihood information, so the likelihood is not an equal-weight average of recording summaries.
 
 The equations use the original scaled predictors defined above. With these coordinates, the intercept describes density 8 and order 0.5. Software may center design columns internally for fitting, but predictions must transform intercepts and predictors consistently. Concentration coefficients act before softplus, and an interaction makes each main effect depend on the other predictor. We therefore interpret condition-specific predictions alongside the coefficients.
 
@@ -629,7 +629,7 @@ if (is.null(fit)) {
 
 ## Sampling diagnostics and limits of conditional leave-one-out prediction
 
-Sampling diagnostics assess exploration of the fitted posterior, rather than biological adequacy. The saved summary reports no flagged parameters at its displayed thresholds, but the diagnostic helper must be checked before that result can establish convergence. Its extraction of each parameter must retain an **iterations-by-chains** matrix; the current conversion can flatten the chain structure. Between-chain R-hat and effective-sample-size calculations need to be recomputed with dimensions verified explicitly. Divergence flags are reported as unavailable, which is different from observing zero divergences.
+Sampling diagnostics assess exploration of the fitted posterior, not biological adequacy. The saved summary reports no flagged parameters at its displayed thresholds, but the diagnostic helper must be checked before that result can establish convergence. Its extraction of each parameter must retain an **iterations-by-chains** matrix, and the current conversion can flatten the chain structure. Between-chain R-hat and effective-sample-size calculations need to be recomputed with dimensions verified explicitly. Divergence flags are reported as unavailable, which is different from observing zero divergences.
 
 The saved final leave-one-out calculation flags **41 of 18,641 headings** with Pareto $k>0.7$, including **23 with $k>1$**. These values can make the importance-sampling approximation unreliable, even though the affected headings form a small fraction of the dataset. The warnings require targeted assessment rather than being dismissed through the overall sample size.
 
@@ -684,9 +684,9 @@ This R implementation obtains the linear predictors from the fitted model before
 
 The alignment curves summarize $E[\cos Y]$. Read a curve across order to ask how alignment changes as the virtual headings become more coherent, holding density fixed. Read across density to ask how the response changes with spatial crowding at a fixed order. A density axis on a logarithmic scale makes multiplicative changes comparable. These two views are slices through the same fitted surface.
 
-Alignment combines where the distribution points and how narrowly it is concentrated. It can increase because the mean direction moves toward zero, because headings become more concentrated around a direction already near zero, or through both changes. The final analytic alignment plots use 90% posterior intervals for the reference prediction. These intervals describe uncertainty in that expected alignment, rather than the spread of individual headings.
+Alignment combines where the distribution points and how narrowly it is concentrated. It can increase because the mean direction moves toward zero, because headings become more concentrated around a direction already near zero, or through both changes. The final analytic alignment plots use 90% posterior intervals for the reference prediction. These intervals describe uncertainty in that expected alignment, not the spread of individual headings.
 
-The next quantity is the **density at the reference direction**, $f(0)$. It asks how strongly the fitted distribution concentrates near zero. Its units are probability density per radian; the uniform reference is $1/(2\pi)$. It is not the probability of an exactly zero heading. For a continuous distribution that point probability is zero, while probabilities for finite angular ranges are obtained by integrating the density.
+The next quantity is the **density at the reference direction**, $f(0)$. It asks how strongly the fitted distribution concentrates near zero. Its units are probability density per radian, and the uniform reference is $1/(2\pi)$. It is not the probability of an exactly zero heading. For a continuous distribution that point probability is zero, while probabilities for finite angular ranges are obtained by integrating the density.
 
 The density-at-zero calculation works on the log scale for numerical stability. Its central curve is $\exp\{E[\log f(0)]\}$, a geometric posterior summary, and its 90% intervals are formed on the log-density scale and transformed back. It is not the arithmetic posterior mean of $f(0)$, and it is not a held-out ELPD score. A high density at zero and a high mean cosine are related but different properties of a circular distribution.
 
@@ -694,13 +694,13 @@ The polar panels show the fitted distribution across all directions for each den
 
 ### Reading the direction and concentration coefficients
 
-The coefficient figure separates the mean-direction terms from the concentration terms and displays 95% intervals. The mean-direction coefficients change an angle in radians before wrapping. The concentration coefficients change the predictor before softplus; a coefficient is therefore not an additive change of the same numerical size in $\kappa$.
+The coefficient figure separates the mean-direction terms from the concentration terms and displays 95% intervals. The mean-direction coefficients change an angle in radians before wrapping. The concentration coefficients change the predictor before softplus, so a coefficient is not an additive change of the same numerical size in $\kappa$.
 
 With an interaction, the order slope in the concentration predictor is $\alpha_o+\alpha_{do}x_d$, and the density slope is $\alpha_d+\alpha_{do}x_o$. Main-effect coefficients describe the slope where the other scaled predictor is zero, corresponding to density 8 or order 0.5. Their interpretation changes across the stimulus grid, and the density slope is measured against log density.
 
 In the saved fit, the positive concentration coefficient for order is the most prominent of the displayed concentration slopes. This is consistent with headings becoming more concentrated as the virtual directions become more coherent, within the selected model. The density and interaction terms describe how that tendency varies with crowding. They should not be translated into a claim that density is irrelevant or that the same additive effect applies everywhere. Mean direction and concentration must still be combined to interpret alignment.
 
-The combined figure places the earlier screening comparison next to these final-model coefficients. Its panels answer different questions: the left compares predictions of recording mean directions; the right describes parameters of the model for all retained headings. A coefficient interval is not an ELPD difference, and a coefficient that differs from zero does not by itself establish that including its term produces a decisive predictive improvement.
+The combined figure places the earlier screening comparison next to these final-model coefficients. Its panels answer different questions. The left compares predictions of recording mean directions, and the right describes parameters of the model for all retained headings. A coefficient interval is not an ELPD difference, and a coefficient that differs from zero does not by itself establish that including its term produces a decisive predictive improvement.
 
 
 ```{r}
@@ -747,13 +747,13 @@ The condition summary then averages those recording alignments equally. A longer
 
 The empirical hierarchical bootstrap resamples recordings within a condition and then resamples headings within each selected recording. It describes variability in this equal-recording alignment statistic under that resampling scheme. The within-recording resampling treats headings as exchangeable, so it does not preserve serial dependence along a trajectory.
 
-Posterior predictive checks instead use fitted parameters to simulate headings, retain the observed recording sizes, and recalculate the alignment statistic. The condition check also resamples recordings and headings when forming its replicated summaries. Recording concentration offsets are included in these checks. They therefore concern the recorded groups, rather than a fresh set of animals whose offsets have never been estimated.
+Posterior predictive checks instead use fitted parameters to simulate headings, retain the observed recording sizes, and recalculate the alignment statistic. The condition check also resamples recordings and headings when forming its replicated summaries. Recording concentration offsets are included in these checks. They therefore concern the recorded groups, not a fresh set of animals whose offsets have never been estimated.
 
-A data-bootstrap interval and a posterior predictive interval have different meanings. The former describes variation from resampling the observations; the latter also incorporates the fitted model and simulated headings. Overlap is a useful descriptive comparison, not a significance test or a general certificate that the model is correct. These plots check mean cosine alignment; they do not by themselves check the entire heading distribution or temporal sequence.
+A data-bootstrap interval and a posterior predictive interval have different meanings. The bootstrap describes variation from resampling the observations. The predictive interval also includes the fitted model and simulated headings. Overlap is a useful descriptive comparison, not a significance test or a general certificate that the model is correct. These plots check mean cosine alignment. They do not by themselves check the entire heading distribution or temporal sequence.
 
 ### Why the individual and condition checks are both needed
 
-The recording-level panels compare each observed recording's bootstrapped alignment with simulated alignment from its fitted distribution. These panels are especially informative because recordings at the same condition share a mean direction. A recording that consistently moves against that direction cannot receive its own fitted mean; the model can mainly respond by lowering concentration. The saved panels show cases where observed alignment is strongly negative while the model's expected alignment is nearer zero. Those discrepancies should remain visible in the interpretation.
+The recording-level panels compare each observed recording's bootstrapped alignment with simulated alignment from its fitted distribution. These panels are especially informative because recordings at the same condition share a mean direction. A recording that consistently moves against that direction cannot receive its own fitted mean, so the model can mainly respond by lowering concentration. The saved panels show cases where observed alignment is strongly negative while the model's expected alignment is nearer zero. Those discrepancies should remain visible in the interpretation.
 
 The following condition-level figure averages recordings equally and compares the empirical bootstrap with replicated summaries that use the recorded sample sizes and fitted offsets. Its saved results broadly reproduce the increase in alignment with stimulus order, while variation and uncertainty differ across conditions. This agreement at the condition level does not remove the individual discrepancies. The two plots answer complementary questions about aggregate response and the variation among recorded trajectories.
 
@@ -823,7 +823,7 @@ The observed summaries show a greater tendency to move along the reference direc
 
 The hierarchical analysis separates a shared directional response from variation in consistency among recordings. Its concentration component provides a useful account of changing alignment, but a concentration offset cannot represent every form of individual variation. In particular, consistently different preferred directions can be obscured by a condition average. The predictive checks therefore matter as much for the discrepancies they reveal as for the trends they reproduce.
 
-The original study already reported a strong relationship with stimulus order and no statistically significant density dependence in its analysis. This notebook examines the direction and concentration of the response with a different statistical description. Neither the original nonsignificant density result nor a close screening comparison establishes an exactly zero density effect. Interpret density and interaction terms within the tested range and the selected model, rather than extrapolating a universal response.
+The original study already reported a strong relationship with stimulus order and no statistically significant density dependence in its analysis. This notebook examines the direction and concentration of the response with a different statistical description. Neither the original nonsignificant density result nor a close screening comparison establishes an exactly zero density effect. Interpret density and interaction terms within the tested range and the selected model, and do not extrapolate them to a universal response.
 
 These are responses to imposed virtual stimuli. They do not establish that locusts explicitly copy their neighbors' velocities, identify a unique interaction rule, or demonstrate a self-organized phase transition in a freely interacting swarm. Those mechanistic claims require evidence beyond a fitted association between stimulus conditions and headings.
 

@@ -20,7 +20,7 @@ p(y_n\mid\Theta)
 $$
 
 $\omega_n$ is the probability that an observation comes from the directed
-component; $1-\omega_n$ is the probability of the uniform component.
+component, and $1-\omega_n$ is the probability of the uniform component.
 $\kappa_n$ describes consistency **within the directed component**. The model
 can therefore separate a change in the prevalence of directed headings from
 a change in their precision, rather than making one concentration absorb both.
@@ -56,11 +56,11 @@ $$
 This **responsibility** is a probability of component membership under the
 model. Evaluate it for each posterior draw and summarize across draws to
 include parameter uncertainty. A component's biological interpretation
-depends on the experiment; membership alone does not establish a behavioral
+depends on the experiment, and membership alone does not establish a behavioral
 mechanism. If $\kappa_n$ is near zero, the directed component also becomes
 nearly uniform, making its weight difficult to distinguish from concentration.
 
-![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4; the black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg)
+![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg)
 
 Headings near the directed mean are most likely, but never certain, to come
 from the directed component, because the uniform component has density in
@@ -81,8 +81,8 @@ $$
 
 Each component has a mean direction and concentration, with its own predictor
 effects if needed. The weight uses the same inverse-logit mapping as above.
-Two components need not produce two visibly separate peaks if they overlap;
-they describe candidate directional processes, and the fitted density should
+Two components need not produce two visibly separate peaks if they overlap.
+They describe candidate directional processes, and the fitted density should
 be checked against the observations. The mean of the whole mixture can lie
 between its preferred directions or be undefined when their effects cancel.
 Inspect the predictive density and component-specific predictions as well.
@@ -111,7 +111,7 @@ directions from animals that consistently choose different directions.
 Priors on the weight offsets matter: narrow distributions favor similar
 weights among animals, while wider distributions allow weights close to
 zero or one. Check what those priors imply on the probability scale.
-This mixture specifies component probabilities for observations; temporal
+This mixture specifies component probabilities for observations. Temporal
 persistence or transitions between states require additional structure.
 
 ## More than two components
@@ -148,10 +148,10 @@ Adding the same constant to every weight predictor leaves all weights
 unchanged. Fix one reference predictor, such as $\eta_{\pi,nK}=0$, or impose
 a sum-to-zero constraint to remove this redundancy. This is separate from
 the component-label issue below. For numerical stability, subtract the
-largest weight predictor before evaluating the exponentials; the weights
+largest weight predictor before evaluating the exponentials. The weights
 are unchanged. The [optic-flow vs. vectorial encoding analysis in
 marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts)
-uses two components; additional components require more data and careful evaluation.
+uses two components. Additional components require more data and careful evaluation.
 
 ## Component labels and interpretation
 
@@ -170,7 +170,7 @@ at both animal and population levels before assigning biological meaning.
 
 The
 [`VonMisesMixture` helper](../api.md#distributions-unwrapdistributions)
-combines von Mises components; component regressions, weight links,
+combines von Mises components. Component regressions, weight links,
 priors, and identifying structure belong in the model specification. The
 vMU equation also requires a uniform component.
 

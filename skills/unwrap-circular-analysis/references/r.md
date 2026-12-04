@@ -96,15 +96,15 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
   per observation (draws by observations). Wrap the mean with
   `mod_circular` and pass the concentration through `softplus`
   yourself, then check a few values against the Stan fit. brms
-  handles the centring of design columns here; do not rebuild
+  handles the centring of design columns here. Do not rebuild
   predictions from the coefficients by hand.
 - `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicate
   headings for predictive checks of `circ_mean` and `resultant`.
-- `loo(fit)` for PSIS-LOO; the custom family's `log_lik` is defined in
+- `loo(fit)` for PSIS-LOO. The custom family's `log_lik` is defined in
   `unwrap_functions.R`.
 
 ## Saved fits
 
 The repository's own study fits are published in `jgraving/unwrap-data`
-under `fit_cache/`; see "Skip the refit with the saved fits" on the R
+under `fit_cache/`. See "Skip the refit with the saved fits" on the R
 setup page. Use them to reproduce the worked examples, not for new data.

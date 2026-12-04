@@ -46,17 +46,17 @@ the checkpoint summaries into the deliverable instead.
   columns, missing values, and counts per condition and per group
   (animal, trial, colony, session).
 - Establish the angle convention: degrees or radians, where zero points,
-  which way is positive (compass bearings are clockwise from north;
-  maths angles are counterclockwise from east), and whether the angle is
+  which way is positive (compass bearings are clockwise from north,
+  maths angles counterclockwise from east), and whether the angle is
   relative to a cue or goal. Ask if it is ambiguous. A wrong convention
   silently mirrors or rotates every result.
 - Classify the outcome:
-  - a **direction** (0° and 360° are the same, 180° is the opposite):
-    von Mises;
-  - an **axis** with no head or tail (0° and 180° are the same): double
-    the angles, model them, then halve the estimated directions;
-  - a **non-angular outcome with a periodic predictor** (activity over a
-    24-hour day, for example): not a circular outcome. Put the
+  - A direction (0° and 360° are the same, 180° is the opposite) gets a
+    von Mises model.
+  - For an axis with no head or tail (0° and 180° are the same), double
+    the angles, model them, then halve the estimated directions.
+  - A non-angular outcome with a periodic predictor (activity over a
+    24-hour day, for example) is not a circular outcome. Put the
     periodicity in the predictor with sine and cosine terms, as in
     unwrap's "Periodic but not circular" example.
 - Plot the raw angles on the circle, per condition and per group, before
@@ -100,7 +100,7 @@ structure, and which example it follows, in a sentence each.
 - Say what every prior means on the scale of headings. Defaults that
   are reasonable for a Gaussian regression can be badly scaled here.
 - Mean-direction intercept: circular uniform (`CircularUniformPrior()`
-  in Python; `unwrap_von_mises(0, 2.220446049250313e-16)` in R) unless
+  in Python, `unwrap_von_mises(0, 2.220446049250313e-16)` in R) unless
   there is prior knowledge of the direction.
 - Angular treatment shifts: von Mises centred on zero. Continuous
   mean-direction slopes are angular rates and can exceed pi per unit:
@@ -148,7 +148,7 @@ plainly whether the model is fit for interpretation.
   length per condition, and contrasts as **wrapped circular
   differences** computed per draw, with credible intervals (circular
   HDIs for angles).
-- Keep apart: the precision of the estimated mean direction (posterior
+- Keep apart the precision of the estimated mean direction (posterior
   uncertainty), the consistency of headings (`kappa`), and agreement
   between animals (`kappa_mu`). They answer different questions.
 - Say what the design cannot support, and list limitations from the fit
@@ -156,8 +156,8 @@ plainly whether the model is fit for interpretation.
 
 ### Figures
 
-Pick the plot a reader understands fastest; the house style is in
-[references/plotting.md](references/plotting.md). In short:
+Pick the plot a reader understands fastest. The house style is in
+[references/plotting.md](references/plotting.md), and the main points are below.
 
 - Polar plots for distributions over direction (raw headings, the
   posterior of a mean direction, predictive distributions), drawn as ring
@@ -171,7 +171,7 @@ Pick the plot a reader understands fastest; the house style is in
 - 90% HDIs, named in the caption.
 - Priors and posteriors over the parameters themselves, not as densities
   multiplied on the circle.
-- Arial, thin axes, outward ticks, no grid; grey for the reference and
+- Arial, thin axes, outward ticks and no grid. Grey for the reference and
   priors, amber for the treatment, blue for estimates.
 - Plot the raw data first.
 

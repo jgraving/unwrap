@@ -25,8 +25,8 @@ These questions can be addressed with **Bayesian generalized linear models
 treatment or neighbor density. The circular GLMs here use a von Mises
 distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
 treated as nearby directions. Predictors can explain **mean direction** and
-**directional concentration** together: where animals point and how tightly
-their headings cluster.
+**directional concentration** together, which is where animals point and how
+tightly their headings cluster.
 
 Most experiments measure each animal more than once. A **multilevel GLM**
 (also called a hierarchical model) gives each animal its own baseline and
@@ -73,8 +73,8 @@ See [Bayesian basics](bayes-basics.md) for a visual walkthrough from prior
 expectations through observed headings to a posterior.
 
 **Mean direction** tells you where observations tend to cluster. **Concentration**
-tells you how tightly they cluster: near zero, directions are nearly uniform;
-larger values mean greater directional consistency. Concentration is not the
+tells you how tightly they cluster. Near zero, directions are nearly uniform,
+and larger values mean greater directional consistency. Concentration is not the
 same as certainty about an estimated mean. Both estimates have uncertainty.
 
 Bayesian models combine **priors**, which describe plausible parameter values
@@ -87,7 +87,7 @@ and whether observations simulated from the fitted model resemble the measured
 behavior. This comparison is a **posterior predictive check**.
 
 A multilevel GLM also accounts for repeated measurements within animals. This
-separates consistency within an animal from alignment between animals: animals
+separates consistency within an animal from alignment between animals. Animals
 can each hold a steady heading while pointing in different directions.
 
 ## Go further

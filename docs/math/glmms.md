@@ -33,7 +33,7 @@ y_{in}\mid\mathbf{x}_{in},\boldsymbol{\beta}_i,\boldsymbol{\alpha}_i
 $$
 
 The inverse links are the same circular-modulo and softplus functions used in
-the GLM. The sampling unit can also be a trial, site, or social group; choose
+the GLM. The sampling unit can also be a trial, site, or social group, so choose
 the grouping and varying effects to match the experiment.
 
 ## Partial pooling on the predictor scale
@@ -112,6 +112,6 @@ links are nonlinear. In particular, observation concentration and between-animal
 dispersion both shape the distribution of headings pooled across animals.
 Posterior predictive checks at both levels help distinguish these patterns.
 
-![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4; its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg)
 
 **Next:** [Extend the observation model with mixtures](mixtures.md).
