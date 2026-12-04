@@ -38,7 +38,6 @@ plugins:
           - getting-started-r.md: Pinned R environment, CmdStan, running the R notebooks
         Models and API:
           - models.md: Circular GLMs and multilevel GLMs in Bambi and PyMC, and how to interpret effects
-          - links.md: Link functions, backends, registry names and aliases
           - api.md: Python API by model component
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
           - languages.md: R (brms) and MATLAB implementations
@@ -52,6 +51,7 @@ plugins:
           - math/glms.md: Circular GLMs
           - math/glmms.md: Multilevel circular GLMs
           - math/mixtures.md: Mixture extensions
+          - links.md: Circular and positive link functions, backends, registry names and aliases
         Examples:
           - examples.md: All worked examples and what each demonstrates
         Optional:
@@ -103,14 +103,15 @@ nav:
       - Visual guide to circular regression: regression-basics.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
+      - Mathematical guide:
+          - 1. Von Mises distribution: math/von-mises.md
+          - 2. Circular GLMs: math/glms.md
+          - 3. Multilevel circular GLMs: math/glmms.md
+          - 4. Mixture extensions: math/mixtures.md
+          - 5. Circular links: links.md
   - Python setup: getting-started.md
   - R setup: getting-started-r.md
   - Circular GLMs and multilevel GLMs: models.md
-  - Mathematical guide:
-      - 1. Von Mises distribution: math/von-mises.md
-      - 2. Circular GLMs: math/glms.md
-      - 3. Multilevel circular GLMs: math/glmms.md
-      - 4. Mixture extensions: math/mixtures.md
   - Examples:
       - Overview: examples.md
       - Circular regression tutorial:
@@ -137,7 +138,6 @@ nav:
       - Von Mises navigation policy:
           - Python: notebooks/von_mises_policy.ipynb
           - R: notebooks_r/von_mises_policy.ipynb
-  - Circular links: links.md
   - Python API guide: api.md
   - R and MATLAB: languages.md
   - Development: development.md
