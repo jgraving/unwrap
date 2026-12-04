@@ -16,7 +16,7 @@ Each section defines the notation alongside its biological interpretation.
 
 A **generalized linear model (GLM)** relates a measured outcome to explanatory
 variables, called **predictors**. Here the outcome is an angle, and predictors
-could include cue presence, neighbor density, or their interaction: whether
+could include cue presence, neighbor density, or their interaction, which asks whether
 the response to the cue depends on density.
 
 The **von Mises likelihood** describes the distribution of headings around a
@@ -68,7 +68,7 @@ import bambi as bmb
 formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 ```
 
-`heading` and `cue` are columns in your data: headings in radians and a
+`heading` and `cue` are columns in your data, holding headings in radians and a
 treatment indicator or category. `heading ~ cue` asks whether the cue changes
 mean direction, and `kappa ~ cue` asks whether it changes directional consistency.
 Pass the formula to `bmb.Model` with `family="vonmises"`, `unwrap`'s

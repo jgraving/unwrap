@@ -85,7 +85,7 @@ inform both parameters.
 
 ## Each parameter value is a whole distribution of headings
 
-A point in parameter space is easy to misread as a heading. It is not: each
+A point in parameter space is easy to misread as a heading, but it is not one. Each
 $(\mu,\kappa)$ pair describes a complete von Mises distribution over
 headings. Drawing a few of those distributions on the arena circle shows
 what the prior and posterior mean for the beetles themselves.
@@ -137,7 +137,7 @@ to find out.
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
 [MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
-checks the concentration: rotating every heading leaves the MRL unchanged,
+checks the concentration. Rotating every heading leaves the MRL unchanged,
 so it tests $\kappa$ independently of $\mu$. Here the observed mean of 43°
 sits in the middle of the posterior simulations, and 41% of simulated sets
 are at least as tight as the observed MRL of 0.81. Nothing suggests a
