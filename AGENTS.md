@@ -34,7 +34,7 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
 | `unwrap/preprocess.py` | Trajectory re-discretization used by the locust and bat studies. |
-| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks; Colab bootstrap. |
+| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes); Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
 | `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`; never edit them by hand. |
 | `R/` | `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`), `unwrap_functions.R`, and a standalone `brms_example.R`. |
@@ -106,6 +106,9 @@ extras in `setup.py`; R versions are pinned in `renv.lock` (see
   evaluation.
 - ArviZ 1.x dropped `circ_var_names` from `az.summary`; use
   `unwrap.circular.circular_summary`.
+- Wrapping a predicted direction or its interval into (−180°, 180°] and
+  plotting it on a linear axis makes lines jump across the plot at the
+  seam. Use `circular_band` + `plot_wrapped_band` (see "Figure style").
 - A concentration slope is not a constant change in `kappa`; compare
   predicted `kappa` (or mean resultant length) at predictor values.
 - The study datasets are not in this repository. They come from
@@ -148,8 +151,10 @@ Choose the plot that reads best:
   density outward from a ring at radius 1 (not from the centre, which
   distorts the shape), data as dots on an outer rim.
 - Ordinary axes for the rest, including effects of continuous predictors,
-  `kappa`, mean resultant length and ELPD. Keep wrapped directions away
-  from the ±180° seam.
+  `kappa`, mean resultant length and ELPD. Draw directions on a linear
+  axis with `unwrap.circular.circular_band` and
+  `unwrap.plots.plot_wrapped_band` so lines and bands cross the ±180°
+  seam without jumping; do not wrap the values yourself.
 - 90% HDIs: capped arcs on polar plots, error bars or bands elsewhere.
 - Priors and posteriors over the parameters (`mu`, `kappa`), not as
   densities multiplied on the circle.

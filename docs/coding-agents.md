@@ -144,8 +144,10 @@ Do not rely on memory of unwrap's API. Read:
   posterior of a mean direction, predictive distributions): zero at the
   top and clockwise unless my convention differs, density drawn outward
   from a ring at radius 1, data as dots on an outer rim. Use ordinary axes
-  for everything else, including effects of continuous predictors, and
-  keep wrapped directions away from the +-180 degree seam.
+  for everything else, including effects of continuous predictors. For a
+  direction on a linear axis, use unwrap.circular.circular_band and
+  unwrap.plots.plot_wrapped_band (or the same idea in R) so the line and
+  its interval cross the +-180 degree seam without jumping.
 - Show 90% HDIs. Show priors and posteriors over the parameters, not as
   densities multiplied on the circle.
 - Arial, thin axes, outward ticks, no grid; grey for the reference and
