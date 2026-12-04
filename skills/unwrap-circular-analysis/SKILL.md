@@ -165,7 +165,9 @@ Pick the plot a reader understands fastest; the house style is in
   radius 1, data as dots on an outer rim.
 - Ordinary axes for the rest: effects of continuous predictors,
   contrasts, `kappa`, mean resultant length, ELPD, and many conditions
-  side by side. Keep wrapped directions away from the ±180° seam.
+  side by side. For directions on a linear axis use
+  `unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`,
+  so lines and bands cross the ±180° seam without jumping.
 - 90% HDIs, named in the caption.
 - Priors and posteriors over the parameters themselves, not as densities
   multiplied on the circle.

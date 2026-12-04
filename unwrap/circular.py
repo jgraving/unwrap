@@ -43,6 +43,7 @@ __all__ = [
     "circ_hdi_centered",
     "circ_hdi",
     "circ_xerr_from_interval",
+    "circular_band",
     "circular_summary",
     "stack_posterior_1d",
     "bootstrap_track_condition",
@@ -231,6 +232,35 @@ def circ_xerr_from_interval(m, lo, hi):
     w_lo = abs(float(circ_mod(np.asarray(m) - np.asarray(lo))))
     w_hi = abs(float(circ_mod(np.asarray(hi) - np.asarray(m))))
     return np.degrees(w_lo), np.degrees(w_hi)
+
+
+def circular_band(draws, prob=0.9):
+    """Centre line and pointwise HDI band of angular draws along a grid.
+
+    ``draws`` has shape ``(n_draws, n_points)``: posterior draws of an angle
+    (radians) at each point of an ordered grid, such as a predicted mean
+    direction at each value of a continuous predictor. Returns
+    ``(center, lo, hi)``, each of length ``n_points``:
+
+    * ``center`` is the circular mean at each point, **unwrapped along the
+      grid** (``np.unwrap``), so it is a continuous curve that may leave
+      ``(-pi, pi]`` instead of jumping by ``2*pi`` at the seam;
+    * ``lo`` and ``hi`` are ``center`` plus the shortest ``prob`` interval
+      of the draws' wrapped deviations from it, so the band is contiguous
+      on the circle and continuous along the grid.
+
+    The grid must be fine enough that the centre moves less than ``pi``
+    between neighbouring points. Pass the result to
+    :func:`unwrap.plots.plot_wrapped_band`, which draws it on a fixed
+    360-degree axis without vertical jumps.
+    """
+    a = np.asarray(draws, float)
+    if a.ndim != 2:
+        raise ValueError("draws must have shape (n_draws, n_points)")
+    center = np.unwrap(np.angle(np.exp(1j * a).mean(axis=0)))
+    dev = circ_mod(a - center)
+    lo_hi = np.array([linear_hdi(dev[:, j], prob) for j in range(a.shape[1])])
+    return center, center + lo_hi[:, 0], center + lo_hi[:, 1]
 
 
 def _circular_mcse(samples, batches=5):
