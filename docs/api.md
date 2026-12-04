@@ -42,7 +42,6 @@ formula = bmb.Formula("y ~ x", "kappa ~ x")
 model = bmb.Model(
     formula, data, family="vonmises",
     link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
-    center_predictors=False,
 )
 ```
 
@@ -213,40 +212,50 @@ neighbouring points. Draw the result with
 
 ## Predictions and model comparison: `unwrap.inference`
 
-### Response parameters from a Bambi fit
+### Response parameters and log-likelihood of a Bambi fit
 
-Bambi's `model.predict(kind="response_params")` applies the mean-direction
-link to every response parameter of the `vonmises` family, so the `kappa`
-it returns is wrong
+Use Bambi 0.22 or newer. Earlier versions apply the mean-direction link to
+every response parameter of the `vonmises` family in
+`model.predict(kind="response_params")`, so the `kappa` they return is a
+wrapped angle
 ([bambinos/bambi#1084](https://github.com/bambinos/bambi/issues/1084)).
-Read `mu` and `kappa` from the PyMC graph instead. These helpers need a
-model built with `center_predictors=False`: with Bambi's default
-centering, the stored posterior intercepts are on the uncentred scale
-while the graph uses centred predictors, and the values come out wrong.
 
 - `graph_response_params(idata, model, var_names, *, progressbar=False)`
-  takes the fitted Bambi model and evaluates the named deterministics (for example `["mu", "kappa"]`) over
-  the posterior through their actual links and returns
-  `{name: DataArray}` with dimensions `(chain, draw, <observation dims>)`.
-  It raises if any value is not finite.
-- `graph_free_rvs(idata, model)` returns a copy of the fit whose posterior
-  holds every free variable of the PyMC graph. Bambi stores non-centred
-  group effects without their `*_offset` factors; this rebuilds them so
-  `pm.compute_deterministics` and `pm.compute_log_likelihood` can run.
-  `graph_response_params` calls it for you.
+  takes the fitted `bmb.Model` and returns the named response parameters
+  (for example `["mu", "kappa"]`) as `{name: DataArray}` with dimensions
+  `(chain, draw, <observation dims>)`, through each parameter's actual
+  link. It does not modify `idata`, and raises if any value is not
+  finite.
+- `graph_log_likelihood(idata, model, *, progressbar=False)` returns a
+  copy of the fit with the pointwise `log_likelihood` group added, for
+  `az.loo`. The posterior is left as stored.
+- `graph_free_rvs(idata, model)` prepares a fit for evaluating its PyMC
+  graph directly with `pm.compute_deterministics` or
+  `pm.compute_log_likelihood`. Bambi stores intercepts on the uncentred
+  scale while the graph uses centred predictors (the default
+  `center_predictors=True`), and it drops the `*_offset` factors of
+  non-centred group effects; this converts the intercepts and rebuilds
+  the offsets. Its posterior is for graph evaluation only, so never
+  summarise it or keep it as your fit.
 - `crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
   rtol=1e-10, atol=1e-10)` checks that the von Mises log density of the
   observations `theta` under `mu` and `kappa` matches the log-likelihood
-  stored in `idata.log_likelihood[response]`, and returns it. A pass
-  confirms that the graph evaluation used the right links.
+  stored in `idata.log_likelihood[response]`, and returns it.
 
 ```python
-from unwrap.inference import graph_response_params, crosscheck_vonmises_loglike
+from unwrap.inference import (crosscheck_vonmises_loglike, graph_log_likelihood,
+                              graph_response_params)
 
-params = graph_response_params(idata, model, ["mu", "kappa"])   # model: the bmb.Model
+idata = graph_log_likelihood(idata, model)                       # model: the bmb.Model
+params = graph_response_params(idata, model, ["mu", "kappa"])
 crosscheck_vonmises_loglike(idata, params["mu"], params["kappa"],
                             data["y"].to_numpy(), response="y")
 ```
+
+To predict at new predictor values from a stored posterior, use
+`model.predict(idata, data=new_data, kind="response_params")`, or the raw
+predictors with the stored coefficients. Do not subtract the predictor
+means: the stored intercepts already account for them.
 
 ### PSIS-LOO bookkeeping
 
