@@ -4,9 +4,9 @@
     900.0,
     844.0
   ],
-  "code_revision": "41f78815e80870545243c30e4f3c5e3abc3cebee",
+  "code_revision": "48e45b6fe816ef21ca8973a9107d51d2413aa05c",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "86c41b5f43eb61191405b9bc85baf730a492a06f",
+  "data_revision": "48008e77ae4526da02a8da147a9731a4d108f155",
   "font_family": "Arial",
   "fonts": {
     "normal": "Arial.ttf",
@@ -151,7 +151,7 @@
     "the panel letters and titles are not replayed from panel_a.json: the reference page's four letters and three titles are filtered out of the span replay and redrawn - the flow, and every title, is ours (panel a's \"Experimental design\" has no counterpart on the reference page).  Sizes and offsets are the reference's - 32 pt bold letters and 17 pt titles at 13.74 and 21.465 pt from the row top - but the titles are bold, matching the bat composite's panel titles.  d's title is the one long name of the six; kept at 17 pt it would run off the right page edge, so it goes on two lines and starts at the top of its panel letter (y = 12.639) rather than the title offset.",
     "panel d's arrows are drawn as a shaft plus a 16.8 pt triangular head in page points, i.e. panel a's arrow style; matplotlib's \"-|>\" head is blunter and shorter at the same nominal size.",
     "panel d's polar tick labels are placed at their reference page positions: matplotlib puts polar tick labels on the grid circle, which lands \"\u00b1180\u00b0\" on top of the 180\u00b0 grid line.",
-    "panel b labels the ELPD axis every 100 units (-3550, -3450, -3350) and widens its range to -3330 (35 past the bimodal whisker) to bring the third label on: five labels at 50-unit pitch crowd any axes this narrow - a 17 pt label is 46 pt wide - so the labels spread evenly across the range instead, and the axes grows to 260 pt wide, the width e and f use.",
+    "panel b fits its ELPD axis to the plotted values: the range runs 10 ELPD past each whisker and the labels sit on the smallest round step that keeps at most three on the axis - more crowd an axes this narrow, as a 17 pt label is 46 pt wide - and the axes is 260 pt wide, the width e and f use.",
     "panel a draws at 0.85 of the reference size, scaled about the centre of its measured content (x = 209, bottom y = 348): the panel now carries a title - \"Experimental design\", centred over it like every other panel's - and the scale is what makes room for it.  Photo sampling, stroke widths, dash rhythms and the artwork's own labels scale with it; the shifted, scaled content spans x = 83.0-368.0, y = 67.9-348.",
     "panel b's forest axes draw 226 pt wide and the right column's (e's dots, f's swarm) 260, against the reference page's measured 284.8 and 296, both at the measured axes centres (285, 725.2): two forest rows and two dots read lost across the measured widths, and the wide axes pulled the titles and row labels apart from the marks.  f shares e's width - it is the same test on the same rows - and 260 is as narrow as the swarm can go without its dense vectorial-encoding stack gaining a row (the packing is done in points).",
     "the third row starts at y = 556, 44 pt into the whitespace under the reference page's second row, and the page is 844 pt tall rather than 900: the reference page has nothing below y = 545, so the gap the first builds left between the rows' content read as a hole.  The row pitch from the reference page's second row is 197.3 pt.  The page came down a further 20 pt when f's swarm went to the linear scale (the stacks flatten) and c's key closed on the polars: the bottom margin stays in step with the top ones.",
@@ -160,7 +160,7 @@
   "known_differences": [
     "The page is 900 x 844 pt against the reference's 900 x 600: panels c and f are new in a third row starting 197.3 pt under the reference page's second row, and the letters follow this figure's flow of information (setup, model selection, predictive check, then hypothesis testing at three levels), so the reference page's c and d are d and e here.  Their internal geometry (radii, ticks, weights, dash rhythms) is kept exactly as measured, as is b's; what differs is where content sits inside a column - panel a's artwork shifts right and scales to 0.85, panel d's polar shifts right to centre on the panels below it, and the d, e and f titles centre over the same x - and in the two axes widths above (b 226 against 284.8, the right column 260 against 296).",
     "Text is set in Arial; the reference page uses Helvetica Neue, whose glyph widths differ by 1-4% at the same size and position.",
-    "Panel b's cached unimodal fit gives ELPD -3533.40 +/- 38.34 where the reference page prints -3502.0 +/- 38.8; the bimodal fit matches (-3404.51 +/- 39.27 against -3403.8 +/- 39.2)."
+    "Panel b's cached fits give ELPD unimodal -4073.85 +/- 37.33 (reference page -3502.0 +/- 38.8); bimodal -3742.72 +/- 41.54 (reference page -3403.8 +/- 39.2). The reference page predates the trajectory rediscretization fix (unwrap PR #171), which raised the directional data from 2,435 to 2,669 headings, so its ELPDs are not on the same data and differ accordingly."
   ],
   "verification": {
     "panel_d_against_the_previous_build": {
@@ -179,8 +179,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "17d3b7273a5cb43736e9a4a3e031148c11d40861de755c1931ba518d28730043",
-    ".png": "7f86c5135f9296be0954ab6f168f544753f8d7403d3031251961f1c2e197d6eb",
-    ".svg": "72b6e1c81ac236ee51da907c7807a4c2290a584852074447ea736b9e6382b3cf"
+    ".pdf": "194e4f740e1c46ec6a06240cf1f089a7508e488195307f5e992a67c0824102f5",
+    ".png": "0ea7e149652b6d603dbbb2c7e33e76724c18b15f4621a685e365bf7779417dd9",
+    ".svg": "438807d40336a5a17497468929c455fe4636e2c44f74a28ede61fd72f37b6d68"
   }
 }
