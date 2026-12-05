@@ -1232,3 +1232,77 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
                bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
     _save(fig, save, save_path)
     return fig
+
+
+def plot_ppc(pop, indiv, *, save=True,
+             save_path="figures/zebra/zebra_group_ppc.pdf"):
+    """Posterior predictive check of the "Approach × group" model.
+
+    Mean resultant length of the heading measured from the group direction:
+    open markers are the data (bootstrap mean and 90% interval), filled
+    markers the posterior predictive (mean and 90% HDI), orange before and
+    purple after the approach.
+
+    * **a. Population:** by group-alignment bin (hierarchical bootstrap:
+      zebras, then steps).
+    * **b. Individuals:** each zebra before and after (bootstrap of its
+      steps), zebras ordered by their observed value before the approach.
+    """
+    fig = plt.figure(figsize=(3.6, 3.9))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
+                          right=0.97, top=0.92, bottom=0.17)
+    ax_pop = fig.add_subplot(gs[0])
+    ax_ind = fig.add_subplot(gs[1])
+    conds = (("pre-approach", PRE_COLOR, PRE_MARK), ("post-approach", POST_COLOR, POST_MARK))
+
+    def pair(ax, xpos, row, color, mark, dx):
+        ax.errorbar(xpos - dx, row["boot_mean"],
+                    yerr=[[row["boot_mean"] - row["boot_low"]], [row["boot_high"] - row["boot_mean"]]],
+                    fmt=mark, mfc="white", mec=color, ecolor=color, ms=3.2,
+                    mew=0.8, elinewidth=0.8, capsize=0)
+        ax.errorbar(xpos + dx, row["ppc_mean"],
+                    yerr=[[row["ppc_mean"] - row["ppc_low"]], [row["ppc_high"] - row["ppc_mean"]]],
+                    fmt=mark, color=color, ecolor=color, ms=3.2,
+                    elinewidth=0.8, capsize=0)
+
+    for cond, color, mark in conds:
+        for _, row in pop[pop["Condition"] == cond].iterrows():
+            pair(ax_pop, row["alignment"], row, color, mark, 0.008)
+    ax_pop.set_xlim(0, 1)
+    ax_pop.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_pop.set_xlabel("Group alignment")
+    ax_pop.set_title("Population", fontweight="bold", pad=6)
+
+    order = (indiv[indiv["Condition"] == "pre-approach"]
+             .sort_values("observed")["Track"].tolist())
+    order += [t for t in indiv["Track"].unique() if t not in order]
+    pos = {t: i for i, t in enumerate(order)}
+    for (cond, color, mark), off in zip(conds, (-0.2, 0.2)):
+        for _, row in indiv[indiv["Condition"] == cond].iterrows():
+            pair(ax_ind, pos[row["Track"]] + off, row, color, mark, 0.09)
+    ax_ind.set_xlim(-0.7, len(order) - 0.3)
+    ax_ind.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
+    ax_ind.tick_params(axis="x", labelsize=5.5)
+    ax_ind.set_xlabel("Zebra (ordered by pre-approach alignment)")
+    ax_ind.set_title("Individuals", fontweight="bold", pad=6)
+
+    for ax, letter in ((ax_pop, "a."), (ax_ind, "b.")):
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+        ax.set_ylabel("Mean resultant length")
+        _despine(ax)
+        _restore_ticks(ax)
+        p = ax.get_position()
+        fig.text(0.02, p.y1 + 0.02, letter, fontsize=10, fontweight="bold",
+                 ha="left", va="bottom")
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=0, marker=PRE_MARK, ms=LEGEND_MS, label="Pre"),
+        Line2D([0], [0], color=POST_COLOR, lw=0, marker=POST_MARK, ms=LEGEND_MS, label="Post"),
+        Line2D([0], [0], color="0.3", lw=0, marker="o", mfc="white", ms=LEGEND_MS, label="Data"),
+        Line2D([0], [0], color="0.3", lw=0, marker="o", ms=LEGEND_MS, label="Posterior predictive"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=0.9, handletextpad=0.3)
+    _save(fig, save, save_path)
+    return fig

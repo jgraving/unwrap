@@ -390,3 +390,29 @@ save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summar
             3.6, 5.7)
 
 ```
+
+## Check the model against the data
+
+A posterior predictive check asks whether the fitted model can produce
+data that look like the observations. For each of 400 posterior draws we
+simulate a new travel direction for every observed step. Each simulated
+step uses that step's own group direction and alignment, the approach, and
+the zebra's own direction and concentration offsets. We then summarize the
+simulated and the observed steps the same way, as the mean resultant
+length of the heading measured from the group direction.
+
+- **a. Population:** in eight group-alignment bins, before and after the
+  approach. The uncertainty of the data comes from a hierarchical bootstrap
+  (resample zebras, then steps within each zebra).
+- **b. Individuals:** each zebra before and after, with a bootstrap of its
+  steps.
+
+Open markers show the data (bootstrap mean and 90% interval). Filled markers
+show the posterior predictive (mean and 90% HDI).
+
+```{r}
+#| cell-id: "e74d9110"
+set.seed(SEED + 10L)
+ppc <- zebra_ppc_stats(fits[["Approach \u00d7 group"]], df_steps)
+save_figure(zebra_ppc_plot(ppc), "zebra_group_ppc", 3.6, 3.9)
+```
