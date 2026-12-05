@@ -491,12 +491,18 @@ they cluster elsewhere.
 
 The sector occupies $90^\circ/360^\circ=25\%$ of the circle, so the
 dashed line shows the prediction if all bearings were equally likely.
-The final panel subtracts off from on within each draw. The points and
-bars are posterior means and 89% highest-density intervals, conditional
-on the chosen reference bearing. They do not include uncertainty in the
-lamp's actual position. The pinned Python fit used for the publication
-figure gives about 23% off, 78% on, and a 55 percentage-point increase
-(89% interval: 11–93 points). These are Python-cache summaries, not
+The final panel subtracts off from on within each draw. The large points
+and bars are posterior means and 90% highest-density intervals,
+conditional on the chosen reference bearing. They do not include
+uncertainty in the lamp's actual position. The small points repeat the
+calculation for each beetle, using its own fitted direction and
+concentration (the population effects plus that beetle's offsets), and
+show its posterior mean. The model gives both levels from the same fit:
+the population estimate describes a typical beetle, and the individual
+estimates show how much beetles differ around it. The pinned Python fit
+used for the publication figure gives about 23% off, 78% on, and a 55
+percentage-point increase (90% interval: 7–94 points). These are
+Python-cache summaries, not
 precomputed results for the R fit. Recompute the summaries when rebaking.
 The sector centre matters: see the sensitivity check in
 [the figure notes](../notebooks/BEETLE_FIGURE.md#sector-centre-sensitivity)
@@ -579,16 +585,14 @@ save_figure(p_mu, "treat_polar_mu_kde_clean", 3.0, 3.0)
 # the observed individuals or a marginal prediction for a new individual.
 population_kappa <- cbind(softplus(fixed$b_kappa_Intercept),
   softplus(fixed$b_kappa_Intercept + fixed$b_kappa_Light))
-arc <- seq(FLOOD_DIR - FLOOD_HALFWIDTH, FLOOD_DIR + FLOOD_HALFWIDTH, length.out = 181)
-delta <- diff(arc)[1]
-flood_mass <- matrix(0, nrow = nrow(population_mu), ncol = 2)
-for (j in 1:2) {
-  weights <- c(0.5, rep(1, length(arc) - 2), 0.5)
-  for (a in seq_along(arc)) {
-    flood_mass[, j] <- flood_mass[, j] + weights[a] * delta *
-      exp(vm_logpdf(arc[a], population_mu[, j], population_kappa[, j]))
-  }
-}
+flood_mass <- sector_mass(population_mu, population_kappa, FLOOD_DIR,
+  FLOOD_HALFWIDTH)
+# Each beetle's own sector mass from its fitted draw matrices (twin of
+# Python's floodlight_estimands()["mass_individual"]): population effects
+# plus that beetle's offsets on both mu and kappa.
+mass_individual <- list(
+  off = sector_mass(mu[, pre], kappa[, pre], FLOOD_DIR, FLOOD_HALFWIDTH),
+  on = sector_mass(mu[, post], kappa[, post], FLOOD_DIR, FLOOD_HALFWIDTH))
 within_R <- A1_safe(population_kappa)
 mass <- flood_mass
 treatment_statistics <- list("within-individual R(kappa)" = within_R,
@@ -601,12 +605,41 @@ treatment_statistics <- list("within-individual R(kappa)" = within_R,
 # per condition (Off grey / On gold), mean marker + 89% HDI with caps,
 # value on a 0-1 y axis.
 p_concentration <- treatment_hdi_row(population_kappa, group_alignment,
-  flood_mass, condition_colors)
+  flood_mass, condition_colors, mass_individual = mass_individual)
 save_figure(p_concentration, "treat_concentration_plus_floodlight", 8, 3)
 mass_delta <- data.frame(delta = mass[, 2] - mass[, 1])
 p_mass_delta <- mass_delta_plot(mass_delta)
 save_figure(p_mass_delta, "floodlight_mass_change", 6, 3)
 
+```
+
+### The same comparison as density at the lamp bearing
+
+The sector probability integrates the predictive distribution over
+±45°. The predictive density at the lamp bearing itself summarizes the
+same prediction at a single direction, with no window width. Density is
+per radian, so the dashed line marks the uniform value $1/(2\pi)$. The
+two summaries agree here: both place about 0.94–0.95 posterior
+probability on an increase with the light on. This figure complements
+the floodlight panels above.
+
+```{r}
+#| cell-id: "7c37790e"
+# Twin of the Python density supplement (beetles_plots.py,
+# plot_floodlight_density): predictive density at the lamp bearing itself
+# (per radian) instead of the mass inside the +-45 deg sector, with the
+# same population-versus-individual reading: population fixed effects
+# (bars) and each beetle's own fitted direction and concentration
+# (points).
+population_density <- cbind(
+  exp(vm_logpdf(FLOOD_DIR, population_mu[, 1], population_kappa[, 1])),
+  exp(vm_logpdf(FLOOD_DIR, population_mu[, 2], population_kappa[, 2])))
+individual_density <- list(
+  off = exp(vm_logpdf(FLOOD_DIR, mu[, pre], kappa[, pre])),
+  on = exp(vm_logpdf(FLOOD_DIR, mu[, post], kappa[, post])))
+p_density <- floodlight_density_plot(population_density, individual_density,
+  condition_colors)
+save_figure(p_density, "floodlight_point_density", 4.4, 3.0)
 ```
 
 ## Check the circular summaries against the observations
@@ -624,7 +657,7 @@ panel compares the circular average of the resampled beetle means
 with the population direction estimated by the model. The upper
 right panel compares agreement among beetles. In the
 lower panels, compare each beetle's mean direction and its within-beetle
-resultant length. The 95% intervals describe uncertainty from resampling
+resultant length. The 90% intervals describe uncertainty from resampling
 for the open markers and uncertainty under the fitted model for the
 filled markers. Both approaches show a tighter grouping of individual
 bearings with the lamp on. With the lamp off, the group direction is
@@ -676,7 +709,7 @@ values reflect both uncertainty in the fitted parameters and the
 trial-to-trial variation expected in a new set of exits.
 
 The open circles show observed resultant lengths. The filled circles
-and bars show the means and 95% highest-density intervals of the
+and bars show the means and 90% highest-density intervals of the
 replicated lengths. Look for a pattern of observed points above or
 below the intervals. The saved figure shows no consistent mismatch
 across beetles or conditions in this measure of within-beetle spread.

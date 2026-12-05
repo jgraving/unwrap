@@ -336,15 +336,15 @@ MARK_SCALE = 2.09   # marker/cap/elinewidth factor in the reference figure's dot
 #: sit 10 ELPD inside the axis (reference left/right edges -3549.6/-3355.7
 #: against whiskers at -3540.8/-3365.2), panel d's 0.0115 density units
 #: inside (0.0462/0.3152 against 0.0576/0.3034).
-#: b's labels sit every 100 ELPD - at the 260 pt axis width that is ~93 pt
-#: pitch, enough for the 46 pt wide 17 pt labels to breathe.  The whiskers
-#: span 206.5 ELPD, so the axis is widened to -3330 (45 past the bimodal
-#: whisker) to bring a third label, -3350, onto it: the labels then spread
-#: evenly across the range (the gap right of it, 35 ELPD, mirrors the
-#: reference page's own margin past its last label).
-PANEL_B_XTICKS = [-3550.0, -3450.0, -3350.0]
-PANEL_B_XRIGHT = -3330.0
+#: b's ELPD axis is fitted to the plotted LOO values, not pinned: the
+#: whiskers set the range (PANEL_B_PAD past each end) and the labels sit on
+#: round values, at most PANEL_B_MAX_TICKS of them, spread across the axis
+#: (``_round_ticks``) - a 17 pt label is 46 pt wide, so more than three
+#: crowd the 260 pt axes.  A refit that moves the ELPDs therefore cannot
+#: strand the marks off the labelled range.
 PANEL_B_PAD = 10.0
+PANEL_B_MAX_TICKS = 3
+PANEL_B_TICK_STEPS = (10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0)
 PANEL_D_XTICKS = [0.1, 0.2, 0.3]
 PANEL_D_PAD = 0.0115
 #: the gap from panel e's dashed uniform line to its rotated "Uniform" label,
@@ -985,6 +985,20 @@ def _place(ax, rect):
     ax.set_position([x / PAGE_W, (PAGE_H - y - h) / PAGE_H, w / PAGE_W, h / PAGE_H])
 
 
+def _round_ticks(lo, hi, steps=PANEL_B_TICK_STEPS, max_ticks=PANEL_B_MAX_TICKS):
+    """Round tick positions inside ``[lo, hi]``: the smallest step in
+    ``steps`` whose multiples there number two to ``max_ticks``, or - when an
+    odd count overshoots - every other one of them, which keeps both end
+    labels and spreads them evenly (e.g. -4100/-3900/-3700)."""
+    for step in steps:
+        ticks = np.arange(np.ceil(lo / step), np.floor(hi / step) + 1) * step
+        if 2 <= len(ticks) <= max_ticks:
+            return ticks.tolist()
+        if len(ticks) % 2 and (len(ticks) + 1) // 2 <= max_ticks:
+            return ticks[::2].tolist()
+    return [lo, hi]
+
+
 class _house_panel:
     """Run a house plotting function so it draws onto ``fig`` at ``rect``.
 
@@ -1130,8 +1144,8 @@ def build_figure():
     rows = posthoc.loo_elpd_rows(models)
     lo = min(r[1] - r[2] for r in rows)
     hi = max(r[1] + r[2] for r in rows)
-    panel_b.ax.set_xlim(lo - PANEL_B_PAD, max(hi + PANEL_B_PAD, PANEL_B_XRIGHT))
-    panel_b.ax.set_xticks(PANEL_B_XTICKS)
+    panel_b.ax.set_xlim(lo - PANEL_B_PAD, hi + PANEL_B_PAD)
+    panel_b.ax.set_xticks(_round_ticks(lo - PANEL_B_PAD, hi + PANEL_B_PAD))
 
     with _house_panel(fig, PANEL_D, dash=UNIFORM_DASH) as panel_d:
         plots.plot_hypothesis_density(trace_bimodal, save=False,
@@ -1260,6 +1274,24 @@ def _fit_spec(name):
             "sha256": info.get("sha256"), **info.get("extra", {})}
 
 
+#: panel b's ELPDs as printed on the reference page (pre-rediscretization data)
+REFERENCE_PAGE_ELPD = {"Unimodal": (-3502.0, 38.8), "Bimodal": (-3403.8, 39.2)}
+
+
+def _panel_b_elpd_note(loo_elpd):
+    """Provenance line comparing panel b's plotted ELPDs with the reference
+    page's, read from the plotted values so a refit cannot leave it stale."""
+    got = {row["model"]: (row["elpd"], row["se"]) for row in loo_elpd}
+    parts = [f"{name.lower()} {got[name][0]:.2f} +/- {got[name][1]:.2f} "
+             f"(reference page {ref[0]:.1f} +/- {ref[1]:.1f})"
+             for name, ref in REFERENCE_PAGE_ELPD.items()]
+    return ("Panel b's cached fits give ELPD " + "; ".join(parts) + ". The "
+            "reference page predates the trajectory rediscretization fix "
+            "(unwrap PR #171), which raised the directional data from 2,435 to "
+            "2,669 headings, so its ELPDs are not on the same data and differ "
+            "accordingly.")
+
+
 def provenance(plotted):
     data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
                                             str(pathlib.Path.home() / ".cache" / "unwrap-data")))
@@ -1311,11 +1343,10 @@ def provenance(plotted):
             "panel d's polar tick labels are placed at their reference page "
             "positions: matplotlib puts polar tick labels on the grid circle, which "
             "lands \"±180°\" on top of the 180° grid line.",
-            "panel b labels the ELPD axis every 100 units (-3550, -3450, -3350) "
-            "and widens its range to -3330 (35 past the bimodal whisker) to "
-            "bring the third label on: five labels at 50-unit pitch crowd any "
-            "axes this narrow - a 17 pt label is 46 pt wide - so the labels "
-            "spread evenly across the range instead, and the axes grows to "
+            "panel b fits its ELPD axis to the plotted values: the range runs "
+            "10 ELPD past each whisker and the labels sit on the smallest round "
+            "step that keeps at most three on the axis - more crowd an axes "
+            "this narrow, as a 17 pt label is 46 pt wide - and the axes is "
             "260 pt wide, the width e and f use.",
             "panel a draws at 0.85 of the reference size, scaled about the centre "
             "of its measured content (x = 209, bottom y = 348): the panel now "
@@ -1367,9 +1398,7 @@ def provenance(plotted):
             "right column 260 against 296).",
             "Text is set in Arial; the reference page uses Helvetica Neue, whose "
             "glyph widths differ by 1-4% at the same size and position.",
-            "Panel b's cached unimodal fit gives ELPD -3533.40 +/- 38.34 where "
-            "the reference page prints -3502.0 +/- 38.8; the bimodal fit matches "
-            "(-3404.51 +/- 39.27 against -3403.8 +/- 39.2).",
+            _panel_b_elpd_note(plotted["loo_elpd"]),
         ],
         "verification": {
             "panel_d_against_the_previous_build": {
