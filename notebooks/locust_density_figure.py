@@ -35,7 +35,7 @@ from unwrap.link.numpy import circular_modulo, softplus
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).parent / "assets/locust_density_order"
-DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
+DATA_REVISION = "8298752a3e5ca6af4032c3809ba60f60c8abfb77"
 INPUT_HASHES = {
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
