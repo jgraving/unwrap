@@ -609,34 +609,33 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 # ===========================================================================
 #
 # The notebook's models of the step table from
-# ``zebra_preprocess.build_zebra_step_table``. M0 models the absolute travel
-# direction; every other model the direction relative to the neighbors'
-# heading. The von Mises log density is unchanged by rotating the data and
-# the mean by the same known angle, so all of these log-likelihoods are on
-# the same scale and PSIS-LOO compares them directly.
+# ``zebra_preprocess.build_zebra_step_table``. Every model has the same
+# response (the step's travel direction), so PSIS-LOO compares them directly.
 
 #: ``name -> (response, mu formula rhs, kappa formula rhs, question)``.
-#: Each model adds one idea: a discrete predictor (period), the group as a
-#: reference direction, a continuous predictor (alignment), and their
-#: interaction.
+#: The first model uses the approach (0 before, 1 after) only. The second
+#: adds the group: its
+#: direction to the mean-direction submodel, as an offset (a fixed
+#: coefficient of 1, so the zebra's mean direction is the group direction
+#: plus a fitted shift), and its alignment to the concentration submodel.
+#: The third adds the approach x alignment interaction to the concentration.
 MODELS = {
-    "M0 Period": (
-        "Heading", "PostStimulus + (1 + PostStimulus | Track)",
-        "PostStimulus + (1 | Track)",
-        "Absolute direction, before vs after the approach"),
-    "M1 Group": (
-        "RelHeading", "PostStimulus + (1 | Track)",
-        "PostStimulus + (1 | Track)",
-        "Does measuring steps from the group heading predict them better?"),
-    "M2 + alignment": (
-        "RelHeading", "PostStimulus + (1 | Track)",
-        "PostStimulus + AlignmentZ + (1 | Track)",
-        "Do zebras follow more closely when the group is aligned?"),
-    "M3 Period x alignment": (
-        "RelHeading", "PostStimulus + (1 | Track)",
-        "PostStimulus * AlignmentZ + (1 | Track)",
-        "Does the alignment effect change after the approach?"),
+    "Approach": (
+        "Heading", "Approach + (1 + Approach | Track)",
+        "Approach + (1 | Track)",
+        "Do zebras head somewhere else after the approach?"),
+    "Approach + group": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
+        "Approach + AlignmentZ + (1 | Track)",
+        "Do steps follow the group direction, more closely when the group is aligned?"),
+    "Approach × group": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
+        "Approach * AlignmentZ + (1 | Track)",
+        "Does the effect of group alignment change after the approach?"),
 }
+
+#: Short codes for the fit-cache file names (``zebra_group_M0`` ...).
+CACHE_CODES = {"Approach": "M0", "Approach + group": "M1", "Approach × group": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
 #: zebra fit: 4 chains x 1,000 draws, tune 2,000, target_accept 0.8).
@@ -647,11 +646,12 @@ def model_priors(mu_rhs, kappa_rhs):
     """Priors for one model, following the original zebra model.
 
     Mean direction: a circular-uniform intercept, a mild VonMises(0, 2)
-    period shift and per-zebra VonMises offsets whose concentration has a
-    LogNormal(log 30, 0.5) hyperprior. Concentration (pre-softplus scale):
-    Normal(inverse_softplus(2), 1) intercept, Normal(0, 2) for the period,
-    Normal(0, 1) for the standardized alignment slope and the interaction,
-    and non-centered per-zebra intercepts with a HalfNormal(2) scale.
+    approach shift and per-zebra VonMises offsets whose
+    concentration has a LogNormal(log 30, 0.5) hyperprior. Concentration
+    (pre-softplus scale): Normal(inverse_softplus(2), 1) intercept,
+    Normal(0, 2) for the approach, Normal(0, 1) for the standardized
+    alignment slope and the interaction, and non-centered per-zebra
+    intercepts with a HalfNormal(2) scale.
     """
     import bambi as bmb
     from unwrap.link.numpy import inverse_softplus
@@ -659,11 +659,11 @@ def model_priors(mu_rhs, kappa_rhs):
     re_mu = bmb.Prior("VonMises", mu=0,
                       kappa=bmb.Prior("LogNormal", mu=np.log(30.0), sigma=0.5))
     pri = {"Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6)}
-    if "PostStimulus" in mu_rhs:
-        pri["PostStimulus"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
+    if "Approach" in mu_rhs:
+        pri["Approach"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
     pri["1|Track"] = re_mu
-    if "PostStimulus | Track" in mu_rhs:
-        pri["PostStimulus|Track"] = re_mu
+    if "Approach | Track" in mu_rhs:
+        pri["Approach|Track"] = re_mu
 
     k = {
         "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2), sigma=1.0),
@@ -671,12 +671,12 @@ def model_priors(mu_rhs, kappa_rhs):
                              sigma=bmb.Prior("HalfNormal", sigma=2.0),
                              noncentered=True),
     }
-    if "PostStimulus" in kappa_rhs:
-        k["PostStimulus"] = bmb.Prior("Normal", mu=0, sigma=2.0)
+    if "Approach" in kappa_rhs:
+        k["Approach"] = bmb.Prior("Normal", mu=0, sigma=2.0)
     if "AlignmentZ" in kappa_rhs:
         k["AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
-    if "PostStimulus * AlignmentZ" in kappa_rhs:
-        k["PostStimulus:AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
+    if "Approach * AlignmentZ" in kappa_rhs:
+        k["Approach:AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     pri["kappa"] = k
     return pri
 
@@ -701,7 +701,8 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_group",
     """Fit the models and attach their pointwise log-likelihoods.
 
     Returns ``{name: (model, idata)}``. With ``fit_cache`` (the notebooks'
-    ``fit_cache`` module) each fit is stored as ``<cache_prefix>_<M#>``,
+    ``fit_cache`` module) each fit is stored as
+    ``<cache_prefix>_<CACHE_CODES[name]>``,
     validated against its formulas, seed, data size and sampling settings;
     the cache is a no-op unless ``UNWRAP_PY_FIT_CACHE=1``. Prints the
     divergence count of every fit.
@@ -720,7 +721,7 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_group",
 
         if fit_cache is not None:
             idata = fit_cache.load_or_fit(
-                f"{cache_prefix}_{name.split()[0]}", _fit,
+                f"{cache_prefix}_{CACHE_CODES[name]}", _fit,
                 meta={"model": f"zebra_group {name}",
                       "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
                       "seed": int(seed), "n_obs": int(len(df)),
@@ -792,11 +793,11 @@ def _draws(idata, var):
 def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
     """Population-level mean resultant length against group alignment.
 
-    For each period, evaluates the kappa linear predictor of a model with
-    ``AlignmentZ`` (and optionally ``PostStimulus:AlignmentZ``) over a grid
+    For pre- and post-approach, evaluates the kappa linear predictor of a model with
+    ``AlignmentZ`` (and optionally ``Approach:AlignmentZ``) over a grid
     of raw alignment values spanning the data, with the zebra offsets at
     zero. Returns the
-    grid and, per period, the posterior mean and HDI of the mean resultant
+    grid and, before and after the approach, the posterior mean and HDI of the mean resultant
     length ``A(kappa)`` of the relative heading (1 = always moves exactly
     with the group).
     """
@@ -809,10 +810,10 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
     z = (grid - mean) / sd
 
     b0 = _draws(idata, "kappa_Intercept")
-    bp = _draws(idata, "kappa_PostStimulus") if "kappa_PostStimulus" in post else 0.0
+    bp = _draws(idata, "kappa_Approach") if "kappa_Approach" in post else 0.0
     ba = _draws(idata, "kappa_AlignmentZ")
-    bpa = (_draws(idata, "kappa_PostStimulus:AlignmentZ")
-           if "kappa_PostStimulus:AlignmentZ" in post else np.zeros_like(b0))
+    bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
+           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
     out = {"grid": grid}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :]
@@ -825,8 +826,8 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
 def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
     """Mean resultant length A(kappa) at chosen alignments, before and after.
 
-    The readable version of the concentration coefficients: for each period
-    and each raw group alignment in ``alignments``, the posterior mean and
+    The readable version of the concentration coefficients: before and
+    after the approach, at each raw group alignment in ``alignments``, the posterior mean and
     HDI of the population-level mean resultant length of the
     heading relative to the group (1 = every step goes the group's way).
     """
@@ -836,17 +837,17 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
     a_raw = df["GroupAlignment"].to_numpy(float)
     mean, sd = a_raw.mean(), a_raw.std(ddof=1)
     b0 = _draws(idata, "kappa_Intercept")
-    bp = _draws(idata, "kappa_PostStimulus")
+    bp = _draws(idata, "kappa_Approach")
     ba = _draws(idata, "kappa_AlignmentZ")
-    bpa = (_draws(idata, "kappa_PostStimulus:AlignmentZ")
-           if "kappa_PostStimulus:AlignmentZ" in post else np.zeros_like(b0))
+    bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
+           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
     rows = []
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         for a in alignments:
             z = (a - mean) / sd
             R = _A_of_kappa(softplus(b0 + p * bp + z * (ba + p * bpa)))
             lo, hi = _linear_hdi(R, hdi_prob)
-            rows.append({"period": label, "group alignment": a,
+            rows.append({"approach": label, "group alignment": a,
                          "mean resultant length": R.mean(),
                          f"{int(hdi_prob * 100)}% HDI low": lo,
                          f"{int(hdi_prob * 100)}% HDI high": hi})
@@ -854,7 +855,7 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
 
 
 def observed_alignment_bins(df, n_bins=8):
-    """Observed mean resultant length of ``RelHeading`` in alignment bins, per period."""
+    """Observed mean resultant length of ``RelHeading`` in alignment bins, before and after the approach."""
     edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
     rows = []
     for cond, g in df.groupby("Condition", observed=True):

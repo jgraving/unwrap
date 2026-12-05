@@ -1031,8 +1031,8 @@ def plot_loo_comparison(table, *, save=True,
     density-order model-selection figure (``locust_density_plots.
     plot_model_selection``) with the zebra palette.
 
-    Models of the heading relative to the group are purple circles and the
-    absolute-heading model an orange square; error bars are +/- 1 per-zebra
+    Models with the group direction in the mean are purple circles and
+    the approach-only model an orange square; error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
     ``table`` is ``zebra_posthoc.loo_comparison``'s output (best first).
     """
@@ -1041,15 +1041,15 @@ def plot_loo_comparison(table, *, save=True,
     res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
     labels = [textwrap.fill(str(n), width=40) for n in res["model"]]
-    rel = res["response"] == "RelHeading"
+    rel = res["mu"].str.contains("GroupHeading")
     g_rel, g_abs = res[rel].copy(), res[~rel].copy()
     g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
 
     fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
                      dpi=_plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
-    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "Heading relative to group"),
-                                    (g_abs, "s", PRE_COLOR, "Absolute heading")):
+    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "With group"),
+                                    (g_abs, "s", PRE_COLOR, "Approach only")):
         ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
                     fmt=marker, color=color, ecolor=color, capsize=3,
                     elinewidth=1, markersize=5, label=label)
@@ -1071,7 +1071,8 @@ def plot_alignment_response(idata, df, *, save=True,
     Lines and 90% HDI bands: the population-level mean resultant length of
     the heading relative to the group, ``A(kappa)``, before (orange) and after
     (purple) the approach. Points: the observed resultant length of
-    ``RelHeading`` in eight alignment bins per period (area ~ steps).
+    ``RelHeading`` in eight alignment bins before and after the approach
+    (area ~ steps).
     """
     curves = alignment_response(idata, df)
     obs = observed_alignment_bins(df)
