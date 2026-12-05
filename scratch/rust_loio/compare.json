@@ -1,0 +1,170 @@
+[
+ {
+  "run": "rust_suff",
+  "sample_s": 2.81,
+  "compile_s": 0.0,
+  "grad_evals": 182010,
+  "us_per_grad": 61.7,
+  "div": 0,
+  "min_ess": 271,
+  "med_ess": 2825,
+  "min_ess_per_s": 96.6,
+  "max_rhat": 1.0158,
+  "max_abs_dmean_over_sd": 0.125,
+  "sd_ratio_range": [
+   0.875,
+   1.107
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.169,
+   -0.013,
+   0.229,
+   1.016,
+   0.511,
+   2.382,
+   0.697,
+   1.922
+  ]
+ },
+ {
+  "run": "rust_obsg",
+  "sample_s": 23.96,
+  "compile_s": 0.0,
+  "grad_evals": 180618,
+  "us_per_grad": 530.7,
+  "div": 0,
+  "min_ess": 242,
+  "med_ess": 2832,
+  "min_ess_per_s": 10.1,
+  "max_rhat": 1.0162,
+  "max_abs_dmean_over_sd": 0.086,
+  "sd_ratio_range": [
+   0.9,
+   1.136
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.169,
+   -0.013,
+   0.229,
+   1.017,
+   0.495,
+   2.372,
+   0.671,
+   1.92
+  ]
+ },
+ {
+  "run": "rust_obs",
+  "sample_s": 105.21,
+  "compile_s": 0.0,
+  "grad_evals": 190234,
+  "us_per_grad": 2212.2,
+  "div": 0,
+  "min_ess": 255,
+  "med_ess": 2976,
+  "min_ess_per_s": 2.4,
+  "max_rhat": 1.0242,
+  "max_abs_dmean_over_sd": 0.102,
+  "sd_ratio_range": [
+   0.89,
+   1.215
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.169,
+   -0.013,
+   0.23,
+   1.014,
+   0.51,
+   2.372,
+   0.677,
+   1.917
+  ]
+ },
+ {
+  "run": "nutpie_suff",
+  "sample_s": 4.14,
+  "compile_s": 10.4,
+  "grad_evals": 185561,
+  "us_per_grad": 89.2,
+  "div": 0,
+  "min_ess": 266,
+  "med_ess": 2839,
+  "min_ess_per_s": 64.3,
+  "max_rhat": 1.0146,
+  "max_abs_dmean_over_sd": 0.125,
+  "sd_ratio_range": [
+   0.9,
+   1.173
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.169,
+   -0.013,
+   0.23,
+   1.022,
+   0.515,
+   2.372,
+   0.678,
+   1.924
+  ]
+ },
+ {
+  "run": "nutpie_bambi",
+  "sample_s": 146.35,
+  "compile_s": 7.2,
+  "grad_evals": 181225,
+  "us_per_grad": 3230.3,
+  "div": 0,
+  "min_ess": 288,
+  "med_ess": 2868,
+  "min_ess_per_s": 2.0,
+  "max_rhat": 1.0082,
+  "max_abs_dmean_over_sd": 0.0,
+  "sd_ratio_range": [
+   1.0,
+   1.0
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.169,
+   -0.014,
+   0.23,
+   1.022,
+   0.5,
+   2.378,
+   0.672,
+   1.916
+  ]
+ },
+ {
+  "run": "pymc_bambi",
+  "sample_s": 148.8,
+  "compile_s": 0.0,
+  "grad_evals": 174959,
+  "us_per_grad": 3402.0,
+  "div": 0,
+  "min_ess": 268,
+  "med_ess": 2715,
+  "min_ess_per_s": 1.8,
+  "max_rhat": 1.0332,
+  "max_abs_dmean_over_sd": 0.184,
+  "sd_ratio_range": [
+   0.909,
+   1.092
+  ],
+  "fixed_means": [
+   -0.023,
+   -0.168,
+   -0.013,
+   0.229,
+   1.006,
+   0.513,
+   2.379,
+   0.672,
+   1.93
+  ]
+ }
+]
