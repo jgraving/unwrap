@@ -382,7 +382,9 @@ loader takes `data_root=` to read from another location instead.
 
 Headings from tracked trajectories depend on how often the track was
 sampled. Rediscretizing resamples a track at a fixed step length, so each
-heading covers the same distance travelled.
+heading covers the same distance travelled. [Rediscretizing
+trajectories](rediscretization.md) explains why, with figures, and how to
+choose the step length.
 
 `rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE)` returns
 `(new_x, new_y)`, starting at the first point. The track is first
