@@ -966,7 +966,8 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        legend_anchor=(0.02, 0.5), fancybox=False,
                        framealpha=0.9, scale_bar=True, compass=True,
                        legend_loc="center left", legend_arrow_size=8,
-                       legend_arrow_edge_width=None):
+                       legend_arrow_edge_width=None,
+                       period_labels=("Pre-stimulus", "Post-stimulus")):
     """Equal aspect, panel limits, legend, scale bar and compass.
 
     ``tight_layout`` runs ``plt.tight_layout()`` on the current figure at
@@ -989,10 +990,10 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                label="Non-focal"),
         Line2D([], [], color=arrow_pre_color, marker=">", lw=0,
                ms=legend_arrow_size, mew=legend_arrow_edge_width,
-               label="Pre-stimulus"),
+               label=period_labels[0]),
         Line2D([], [], color=arrow_post_color, marker=">", lw=0,
                ms=legend_arrow_size, mew=legend_arrow_edge_width,
-               label="Post-stimulus"),
+               label=period_labels[1]),
     ]
     ax.legend(handles=handles, loc=legend_loc, bbox_to_anchor=legend_anchor,
               frameon=True, framealpha=framealpha, facecolor="lightgrey",
