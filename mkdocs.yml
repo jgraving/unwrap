@@ -44,6 +44,7 @@ plugins:
           - api-matlab.md: MATLAB API (native HMC and MatlabStan routes, helper functions)
         Foundations:
           - angle-basics.md: Angles, mean resultant length, conventions and wrapping
+          - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
           - bayes-basics.md: Bayesian updating for headings
           - regression-basics.md: Visual guide to circular regression and partial pooling
           - mcmc.md: How MCMC explores a posterior
@@ -100,6 +101,7 @@ nav:
   - Use a coding agent: coding-agents.md
   - Foundations:
       - Angle basics: angle-basics.md
+      - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
       - Choosing priors: priors.md
