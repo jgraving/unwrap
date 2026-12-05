@@ -1177,8 +1177,9 @@ def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,
     return pd.DataFrame(rows)
 
 
-def ppc_direction_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
-                        hdi_prob=SUMMARY_HDI_PROB, seed=123):
+def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
+                        n_boot=1000, n_bins=8, hdi_prob=SUMMARY_HDI_PROB,
+                        seed=123):
     """Posterior predictive check of the mean direction ("Approach × group").
 
     The companion of :func:`ppc_stats` for the circular mean of the heading
@@ -1190,6 +1191,13 @@ def ppc_direction_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
     :func:`_simulate_rel_heading`. Means are circular; intervals are the
     shortest ``hdi_prob`` interval of the deviations from that mean, so
     they stay contiguous across +-180 deg.
+
+    ``by`` chooses the population bins: ``"alignment"`` (quantiles of group
+    alignment, column ``alignment``; alignment is not in the mean model, so
+    a flat offset is what the model predicts) or ``"group_direction"``
+    (quantiles of the group's compass heading, the mean model's offset,
+    unwrapped around its circular mean; column ``group_direction`` holds
+    the bin's circular-mean compass bearing in degrees, ``[0, 360)``).
     """
     rng = np.random.default_rng(seed)
     rel_pp = _simulate_rel_heading(idata, df, n_draws, rng)
@@ -1197,8 +1205,16 @@ def ppc_direction_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
     tracks = _track_draws(idata, "1|Track")[1]
     j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     x = df["Approach"].to_numpy(float)
-    edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
-    bins = np.clip(np.digitize(df["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
+    gh = df["GroupHeading"].to_numpy(float)
+    if by == "alignment":
+        key = df["GroupAlignment"].to_numpy(float)
+    elif by == "group_direction":
+        centre = np.arctan2(np.sin(gh).mean(), np.cos(gh).mean())
+        key = np.angle(np.exp(1j * (gh - centre)))
+    else:
+        raise ValueError(f"by must be 'alignment' or 'group_direction', not {by!r}")
+    edges = np.quantile(key, np.linspace(0, 1, n_bins + 1))
+    bins = np.clip(np.digitize(key, edges[1:-1]), 0, n_bins - 1)
     cells = [(c, k) for c in (0, 1) for k in range(n_bins)]
     cell_of = {ck: np.flatnonzero((x == ck[0]) & (bins == ck[1])) for ck in cells}
     cells = [ck for ck in cells if cell_of[ck].size]
@@ -1232,8 +1248,14 @@ def ppc_direction_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
     label = {0: "pre-approach", 1: "post-approach"}
     al = df["GroupAlignment"].to_numpy(float)
     keys = ("mean", "low", "high")
+
+    def where(idx):
+        if by == "alignment":
+            return {"alignment": float(al[idx].mean())}
+        return {"group_direction": float(np.rad2deg(M(gh[idx])) % 360.0)}
+
     pop = pd.DataFrame([
-        {"Condition": label[c], "alignment": float(al[cell_of[(c, k)]].mean()),
+        {"Condition": label[c], **where(cell_of[(c, k)]),
          "n": int(cell_of[(c, k)].size),
          "observed": float(np.rad2deg(M(rel_obs[cell_of[(c, k)]]))),
          **dict(zip([f"boot_{q}" for q in keys], summ(bs_cell[:, i]))),
