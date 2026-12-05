@@ -119,6 +119,9 @@ features):
   with a hierarchical-bootstrap interval; g: each zebra's steps in thirds
   of its own alignment range, `zebra_posthoc.ppc_individual_alignment`).
 
+The map is lighter than the published artwork (`G_MAP`): the mosaic is
+desaturated and darkened slightly so the tracks read first, non-focal
+tracks are fainter, and the focal arrows are finer and every 8 m.
 The map key reads Pre-approach / Post-approach, and the Pre/Post key at
 the bottom has an "Approach" title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
