@@ -1,5 +1,8 @@
+import os as _os
+HERE=_os.path.dirname(_os.path.abspath(__file__))
+NB=_os.path.join(HERE,"..","..","notebooks")
 import sys, numpy as np, pandas as pd, bambi as bmb, pymc as pm
-sys.path.insert(0, "/home/user/unwrap/notebooks")
+sys.path.insert(0, NB)
 from unwrap.link import inverse_softplus
 from unwrap.link.bambi import circular_modulo, softplus
 from pymc.distributions.transforms import LogExpM1 as Softplus
@@ -28,7 +31,7 @@ def build(df):
     return m
 
 def load():
-    return pd.read_pickle("/home/user/bench/fit_table.pkl")
+    return pd.read_pickle(_os.path.join(HERE,"fit_table.pkl"))
 
 if __name__ == "__main__":
     df = load()
