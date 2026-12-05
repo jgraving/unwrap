@@ -34,7 +34,7 @@ Panels:
      twin is ``plot_hypothesis_density_swarm``.
 
 Data and fits: trajectories from ``unwrap-data`` through
-``unwrap.datasets.load_directional`` + ``rediscretize_directional``; the
+``unwrap.datasets.load_directional`` + ``rediscretize_parallel``; the
 bimodal and unimodal fits load from the pinned fit cache in the same
 repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
 models are rebuilt only to attach the per-observation log-likelihood the
@@ -98,7 +98,7 @@ sys.path.insert(0, str(HERE))
 import unwrap  # noqa: E402
 from unwrap.datasets import ensure_clone, load_directional  # noqa: E402
 from unwrap.link.pymc import circular_modulo  # noqa: E402
-from unwrap.preprocess import rediscretize_directional  # noqa: E402
+from unwrap.preprocess import rediscretize_parallel  # noqa: E402
 
 import fit_cache  # noqa: E402
 import locust_posthoc as posthoc  # noqa: E402
@@ -364,7 +364,7 @@ UNIFORM_DASH = (7.74302, 3.3483332)
 def load_data():
     checkout = ensure_clone(data_root=os.environ.get("UNWRAP_DATA_ROOT")).root
     raw = load_directional(data_root=checkout)
-    df = rediscretize_directional(raw)
+    df = rediscretize_parallel(raw)
     df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
     return df
 

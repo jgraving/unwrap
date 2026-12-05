@@ -85,3 +85,13 @@ def test_short_track_does_not_warn():
         warnings.simplefilter("error", RuntimeWarning)
         xr, _ = rediscretize_trajectory(x, y, 0.05)
     assert len(xr) == 1
+
+
+def test_rediscretize_directional_is_a_deprecated_alias():
+    pd = pytest.importorskip("pandas")
+    t = np.linspace(0, 3, 400)
+    df = pd.DataFrame({"X": t, "Y": np.sin(t), "fname": "a"})
+    expected = pre.rediscretize_parallel(df, step_length=0.24, n_jobs=1)
+    with pytest.warns(DeprecationWarning, match="rediscretize_parallel"):
+        old = pre.rediscretize_directional(df, step_length=0.24, n_jobs=1)
+    pd.testing.assert_frame_equal(old, expected)
