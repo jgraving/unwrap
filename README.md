@@ -45,8 +45,9 @@ more consistent without changing their mean direction. Modelling both
 parameters is called **distributional regression**. It extends the usual GLM
 approach beyond modelling only the mean.
 
-The [model guide](docs/models.md) connects these biological questions to GLM
-and multilevel GLM formulas, links, and interpretation. The
+The [visual regression guide](docs/regression-basics.md) shows what GLMs and
+multilevel GLMs estimate, and the [Python API guide](docs/api.md#model-formulas-with-bambi)
+writes them as Bambi formulas. The
 [mathematical guide](docs/math/von-mises.md)
 builds from the von Mises likelihood through GLMs, multilevel GLMs, and mixture
 extensions, with equations and biological interpretations at each level.
@@ -179,7 +180,7 @@ a model. The [notebook guide](notebooks/README.md) describes the biological
 analyses and their data requirements.
 
 The [documentation](https://jgraving.github.io/unwrap/) includes installation,
-[circular GLMs and multilevel GLMs](docs/models.md), biological interpretation, circular
+[a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
 links, and API guides for Python, R and MATLAB. Readers familiar with GLMs can go directly
 to the [link conventions](docs/links.md) and
 [API guide](docs/api.md).

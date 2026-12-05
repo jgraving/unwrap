@@ -41,8 +41,9 @@ priors and PyMC performing Bayesian inference. Both mean direction and
 directional concentration depend on a predictor. The tutorial shows how to
 display uncertainty and compare model predictions with observations.
 
-The [model guide](models.md) explains GLM formulas and their extension to
-multilevel GLMs for repeated observations of animals or groups.
+The [Python API guide](api.md#model-formulas-with-bambi) shows the Bambi formulas
+for GLMs and their extension to multilevel GLMs for repeated observations of
+animals or groups.
 
 For an existing analysis environment, install just the package with:
 

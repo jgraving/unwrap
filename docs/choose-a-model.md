@@ -38,7 +38,7 @@ checks to decide whether another component is warranted.
   to mean direction and concentration.
 - **I know circular statistics.** Start with [Bayesian basics](bayes-basics.md)
   to see what changes after you observe headings. Then read the
-  [circular GLM guide](models.md#from-a-biological-question-to-a-glm) to see
+  [visual regression guide](regression-basics.md#two-equations-one-set-of-headings) to see
   where predictors enter the model.
 - **I’m new to statistical modeling.** Start with the
   [biological questions](index.md#start-with-a-biological-question), then
