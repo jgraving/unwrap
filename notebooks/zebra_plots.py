@@ -32,7 +32,13 @@ from matplotlib.transforms import offset_copy
 from unwrap import plots as _plots
 from unwrap.circular import circ_xerr_from_interval as _circ_xerr
 
-from zebra_posthoc import ppc_bootstrap_stats, summary_stats
+from zebra_posthoc import (
+    alignment_response,
+    group_summary_stats,
+    observed_alignment_bins,
+    ppc_bootstrap_stats,
+    summary_stats,
+)
 
 #: Publication figures for this study live in
 #: <repo>/figures/zebra/, anchored on this file's location so the output does
@@ -236,7 +242,7 @@ def plot_summary(idata, df_blocks, *, save=True,
     ax_R_ind.set_ylim(0, 1.0)
     ax_R_ind.set_yticks([0.0, 0.5, 1.0])
     ax_R_ind.set_ylabel("Mean resultant length")
-    ax_R_ind.set_title("Individual-level\nconcentration", pad=15)
+    ax_R_ind.set_title("Individual level:\nalignment", pad=12)
     _despine(ax_R_ind)
 
     _restore_ticks(ax_R_group)
@@ -1011,3 +1017,292 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                     N_offset_pt=(0, 4))
     if tight_layout:
         plt.tight_layout()
+
+
+# ---------------------------------------------------------------------------
+# Group-response models: model comparison and the alignment effect
+# ---------------------------------------------------------------------------
+ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
+OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
+
+
+def plot_loo_comparison(table, *, save=True,
+                        save_path="figures/zebra/zebra_group_loo.pdf"):
+    """Delta-ELPD forest of the models, in the layout of the locust
+    density-order model-selection figure (``locust_density_plots.
+    plot_model_selection``) with the zebra palette.
+
+    Models with the group direction in the mean are purple circles and
+    the approach-only model an orange square; error bars are +/- 1 per-zebra
+    SE (``se_delta_track``); the best model sits at zero, at the top.
+    ``table`` is ``zebra_posthoc.loo_comparison``'s output (best first).
+    """
+    import textwrap
+
+    res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    y = np.arange(len(res))
+    labels = [textwrap.fill(str(n), width=40) for n in res["model"]]
+    rel = res["mu"].str.contains("GroupHeading")
+    g_rel, g_abs = res[rel].copy(), res[~rel].copy()
+    g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
+
+    fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
+                     dpi=_plots.DEFAULT_DISPLAY_DPI)
+    ax = fig.gca()
+    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "With group"),
+                                    (g_abs, "s", PRE_COLOR, "Approach only")):
+        ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
+                    fmt=marker, color=color, ecolor=color, capsize=3,
+                    elinewidth=1, markersize=5, label=label)
+    ax.axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
+    ax.set_yticks(y, labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("ELPD difference")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
+              borderaxespad=0.0, handletextpad=0.4)
+    _despine(ax)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_alignment_response(idata, df, *, save=True,
+                            save_path="figures/zebra/zebra_group_alignment.pdf"):
+    """How closely zebras move with the group, against group alignment.
+
+    Lines and 90% HDI bands: the population-level mean resultant length of
+    the heading relative to the group, ``A(kappa)``, before (orange) and after
+    (purple) the approach. Points: the observed resultant length of
+    ``RelHeading`` in eight alignment bins before and after the approach
+    (area ~ steps).
+    """
+    curves = alignment_response(idata, df)
+    obs = observed_alignment_bins(df)
+    fig, ax = plt.subplots(figsize=(3.2, 2.6))
+    for label, color, mark in (("pre-approach", PRE_COLOR, PRE_MARK),
+                               ("post-approach", POST_COLOR, POST_MARK)):
+        c = curves[label]
+        ax.fill_between(curves["grid"], c["low"], c["high"], color=color,
+                        alpha=0.25, lw=0)
+        ax.plot(curves["grid"], c["mean"], color=color, lw=1.2,
+                label=label.replace("-", " ").capitalize())
+        o = obs[obs["Condition"] == label]
+        ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
+                   marker=mark, facecolor="none", edgecolor=color, lw=0.7)
+    ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
+    ax.set_ylabel("Mean resultant length A(κ)")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.legend(frameon=False, loc="lower right")
+    _despine(ax)
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_group_summary(idata, df, loo_table=None, *, save=True,
+                       save_path="figures/zebra/zebra_group_summary.pdf"):
+    """Main summary of the group model, in the style of the published zebra
+    figure (panels c-f of :mod:`zebra_publication_figure`), updated for the
+    step-level models.
+
+    * **a. Model selection** (if ``loo_table`` is given): ELPD difference
+      from the best model, +/- 1 by-zebra SE.
+    * **Group level** (top row): the population mean direction (posterior
+      density ring, radius 1 + density / peak, with its posterior mean on
+      the rim) as compass bearings, and the population mean resultant
+      length against group alignment (posterior mean, 90% HDI band).
+    * **Individual level** (bottom row): one density ring per zebra with
+      its observed circular mean of travel direction on the rim, and one
+      posterior-mean alignment curve per zebra over the alignment range it
+      experienced.
+
+    Orange is before the approach and purple after. Directions are compass
+    bearings (0° = north, clockwise), the group direction over each zebra's
+    steps plus the fitted shift and the zebra's own offset, so they can be
+    read against the map.
+    """
+    prep = group_summary_stats(idata, df)
+    theta = prep["theta"]
+    r_dot, rmax = 2.25, 2.5
+    has_loo = loo_table is not None
+    fig = plt.figure(figsize=(3.6, 5.7 if has_loo else 4.3))
+    if has_loo:
+        gs = fig.add_gridspec(3, 2, height_ratios=[0.55, 1, 1], wspace=0.65,
+                              hspace=1.15, left=0.14, right=0.97, top=0.95,
+                              bottom=0.11)
+        ax_loo = fig.add_subplot(gs[0, :])
+        rows = (1, 2)
+    else:
+        gs = fig.add_gridspec(2, 2, wspace=0.65, hspace=0.75, left=0.14,
+                              right=0.97, top=0.88, bottom=0.14)
+        rows = (0, 1)
+    ax_mu_group = fig.add_subplot(gs[rows[0], 0], projection="polar")
+    ax_R_group = fig.add_subplot(gs[rows[0], 1])
+    ax_mu_ind = fig.add_subplot(gs[rows[1], 0], projection="polar")
+    ax_R_ind = fig.add_subplot(gs[rows[1], 1])
+
+    def style_polar(ax):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, rmax)
+        ax.set_rticks([1.0, 2.0])
+        ax.set_yticklabels(["0", "1.0"], color="black")
+        ax.set_rlabel_position(22.5)
+        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
+        ax.spines["polar"].set_visible(False)
+        ax.tick_params(axis="x", which="major", labelsize=6.5, pad=-1, colors="black")
+        ax.tick_params(axis="y", which="major", labelsize=5.5, pad=0, colors="black")
+
+    marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
+    for ax in (ax_mu_group, ax_mu_ind):
+        style_polar(ax)
+    for k, color, mark in marks:
+        ax_mu_group.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.4)
+        ax_mu_group.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
+                            color=color, marker=mark, zorder=5, clip_on=False)
+        for r in prep[f"r_ind_{k}"]:
+            ax_mu_ind.plot(theta, r, color=color, lw=0.6, alpha=0.5)
+        ax_mu_ind.scatter(prep[f"emp_ind_{k}"], np.full(prep[f"emp_ind_{k}"].size, r_dot),
+                          s=S_EMP_POLAR, color=color, marker=mark, zorder=5,
+                          clip_on=False)
+
+    for k, color, _ in marks:
+        g = prep[f"R_group_{k}"]
+        ax_R_group.fill_between(g["grid"], g["low"], g["high"], color=color,
+                                alpha=0.25, linewidth=0)
+        ax_R_group.plot(g["grid"], g["mean"], color=color, lw=1.4)
+        for gj, rj in prep[f"R_ind_{k}"]:
+            ax_R_ind.plot(gj, rj, color=color, lw=0.6, alpha=0.6)
+    for ax in (ax_R_group, ax_R_ind):
+        ax.set_xlim(0, 1)
+        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+        ax.set_xlabel("Group alignment")
+        ax.set_ylabel("Mean resultant length")
+        _despine(ax)
+        _restore_ticks(ax)
+
+    # Column titles once (top row), row headings centred above each row.
+    ax_mu_group.set_title("Mean direction", pad=20)
+    ax_R_group.set_title("Alignment effect", pad=20)
+    fig.canvas.draw()
+    for label, ax in (("Group level", ax_mu_group), ("Individual level", ax_mu_ind)):
+        top = ax.get_position().y1
+        pad = 0.075 if ax is ax_mu_group else 0.045
+        fig.text(0.5, top + pad, label, ha="center", va="bottom",
+                 fontsize=FONT_SZ + 1, fontweight="bold")
+
+    letters = []
+    if has_loo:
+        res = loo_table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+        group = res["mu"].str.contains("GroupHeading").to_numpy()
+        y = np.arange(len(res))
+        for sel, color, marker in ((group, "#3a3a3a", "o"), (~group, "#9e9e9e", "s")):
+            ax_loo.errorbar(res.loc[sel, "delta_elpd"], y[sel],
+                            xerr=res.loc[sel, "se_delta_track"].fillna(0),
+                            fmt=marker, color=color, ecolor=color, capsize=2.5,
+                            elinewidth=1, markersize=4)
+        ax_loo.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
+        ax_loo.set_yticks(y, res["model"].tolist())
+        ax_loo.set_ylim(len(res) - 0.5, -0.5)
+        ax_loo.set_xlabel("ELPD difference")
+        ax_loo.set_title("Model selection", fontsize=FONT_SZ + 1,
+                         fontweight="bold", pad=6)
+        _despine(ax_loo)
+        _restore_ticks(ax_loo)
+        # Narrow the forest so its model labels sit inside the figure.
+        pos = ax_loo.get_position()
+        ax_loo.set_position([0.42, pos.y0, 0.50, pos.height])
+        letters.append(ax_loo)
+    letters += [ax_mu_group, ax_R_group, ax_mu_ind, ax_R_ind]
+    for letter, ax in zip("abcde", letters):
+        pos = ax.get_position()
+        x = 0.02 if ax in (ax_loo if has_loo else None, ax_mu_group, ax_mu_ind) else pos.x0 - 0.12
+        fig.text(x, pos.y1 + 0.01, f"{letter}.", fontsize=10,
+                 fontweight="bold", ha="left", va="bottom")
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
+               markersize=LEGEND_MS, label="Pre"),
+        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
+               markersize=LEGEND_MS, label="Post"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=True,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_ppc(pop, indiv, *, save=True,
+             save_path="figures/zebra/zebra_group_ppc.pdf"):
+    """Posterior predictive check of the "Approach × group" model.
+
+    Mean resultant length of the heading measured from the group direction:
+    open markers are the data (bootstrap mean and 90% interval), filled
+    markers the posterior predictive (mean and 90% HDI), orange before and
+    purple after the approach.
+
+    * **a. Population:** by group-alignment bin (hierarchical bootstrap:
+      zebras, then steps).
+    * **b. Individuals:** each zebra before and after (bootstrap of its
+      steps), zebras ordered by their observed value before the approach.
+    """
+    fig = plt.figure(figsize=(3.6, 3.9))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
+                          right=0.97, top=0.92, bottom=0.17)
+    ax_pop = fig.add_subplot(gs[0])
+    ax_ind = fig.add_subplot(gs[1])
+    conds = (("pre-approach", PRE_COLOR, PRE_MARK), ("post-approach", POST_COLOR, POST_MARK))
+
+    def pair(ax, xpos, row, color, mark, dx):
+        ax.errorbar(xpos - dx, row["boot_mean"],
+                    yerr=[[row["boot_mean"] - row["boot_low"]], [row["boot_high"] - row["boot_mean"]]],
+                    fmt=mark, mfc="white", mec=color, ecolor=color, ms=3.2,
+                    mew=0.8, elinewidth=0.8, capsize=0)
+        ax.errorbar(xpos + dx, row["ppc_mean"],
+                    yerr=[[row["ppc_mean"] - row["ppc_low"]], [row["ppc_high"] - row["ppc_mean"]]],
+                    fmt=mark, color=color, ecolor=color, ms=3.2,
+                    elinewidth=0.8, capsize=0)
+
+    for cond, color, mark in conds:
+        for _, row in pop[pop["Condition"] == cond].iterrows():
+            pair(ax_pop, row["alignment"], row, color, mark, 0.008)
+    ax_pop.set_xlim(0, 1)
+    ax_pop.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_pop.set_xlabel("Group alignment")
+    ax_pop.set_title("Population", fontweight="bold", pad=6)
+
+    order = (indiv[indiv["Condition"] == "pre-approach"]
+             .sort_values("observed")["Track"].tolist())
+    order += [t for t in indiv["Track"].unique() if t not in order]
+    pos = {t: i for i, t in enumerate(order)}
+    for (cond, color, mark), off in zip(conds, (-0.2, 0.2)):
+        for _, row in indiv[indiv["Condition"] == cond].iterrows():
+            pair(ax_ind, pos[row["Track"]] + off, row, color, mark, 0.09)
+    ax_ind.set_xlim(-0.7, len(order) - 0.3)
+    ax_ind.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
+    ax_ind.tick_params(axis="x", labelsize=5.5)
+    ax_ind.set_xlabel("Zebra (ordered by pre-approach alignment)")
+    ax_ind.set_title("Individuals", fontweight="bold", pad=6)
+
+    for ax, letter in ((ax_pop, "a."), (ax_ind, "b.")):
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+        ax.set_ylabel("Mean resultant length")
+        _despine(ax)
+        _restore_ticks(ax)
+        p = ax.get_position()
+        fig.text(0.02, p.y1 + 0.02, letter, fontsize=10, fontweight="bold",
+                 ha="left", va="bottom")
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=0, marker=PRE_MARK, ms=LEGEND_MS, label="Pre"),
+        Line2D([0], [0], color=POST_COLOR, lw=0, marker=POST_MARK, ms=LEGEND_MS, label="Post"),
+        Line2D([0], [0], color="0.3", lw=0, marker="o", mfc="white", ms=LEGEND_MS, label="Data"),
+        Line2D([0], [0], color="0.3", lw=0, marker="o", ms=LEGEND_MS, label="Posterior predictive"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=0.9, handletextpad=0.3)
+    _save(fig, save, save_path)
+    return fig

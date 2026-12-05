@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "Grevy's zebra body orientation during an escape response"
+title: "Grevy's zebra: moving with the group during an escape response"
 format: html
 ---
 
@@ -21,32 +21,41 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# Grevy's zebra body orientation during an escape response
+# Grevy's zebra: moving with the group during an escape response
 
 Grazing animals can respond to a disturbance detected by a group member
-by reorienting together. A group that already faces roughly the same
-way can turn as a group while remaining just as aligned. Tracking each
-animal's body orientation lets us ask whether a disturbance changes
-the direction the group faces, how closely its members agree, and how
-steadily each animal faces its own preferred direction.
+by moving off together. Do individuals move the way the rest of the group
+is facing, and does that change when the group is disturbed? This
+notebook builds a circular regression one predictor at a time to ask
+those questions: the approach (before or after), then the group (the
+average direction of the other zebras and how closely they agree), then
+the interaction of the two, compared with leave-one-out cross-validation.
+This is the R twin of the Python notebook: the same step table and the
+same three models, written in brms with the `unwrap_von_mises` family. The
+map of the grazing site is drawn only in the Python notebook.
 
 We follow 18 Grevy's zebras (*Equus grevyi*) in a focal group at Mpala
 Conservancy in Laikipia, Kenya. Overhead drone footage spans about 50
-minutes across three flights. The first two captured baseline behavior,
-and the third included an approaching human observer. We compare body
-orientations before and after the approach began. This is one approach
-to one focal group, so the results describe this escape episode.
+minutes, and during it a human observer approached the group. This is one
+approach to one focal group, so the results describe this escape episode.
 
-We measure each zebra's bearing from the base of the tail toward the
-base of the neck. This gives the direction the animal's body faces,
-whether it is standing, foraging, or moving. [Koger et al. (2023)](https://doi.org/10.1111/1365-2656.13904)
-describe the drone and tracking methods.
+Positions and body orientations come from automated tracking of the
+drone video. Each zebra's body orientation is its bearing from the base
+of the tail toward the base of the neck, available in every frame whether
+the animal is standing, grazing, or moving. The recordings are from
+B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
+and I. D. Couzin, "Quantifying the movement, behaviour and
+environmental context of group-living animals using drones and computer
+vision," *Journal of Animal Ecology* **92**(6), 1415-1433 (2023);
+[doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904).
+The per-frame body orientations come from automated tracking (tracked
+with DeepPoseKit; J. M. Graving et al., *eLife* **8**, e47994 (2019);
+[doi:10.7554/eLife.47994](https://doi.org/10.7554/eLife.47994)).
 
 
 ## Setup
 
 [R setup guide](https://jgraving.github.io/unwrap/getting-started-r/)
-
 
 ```{r}
 #| cell-id: "zebra-escape-02"
@@ -56,7 +65,8 @@ describe the drone and tracking methods.
 # could silently drift from the verified set. Run the one-time setup on
 # the R setup page first (docs/getting-started-r.md).
 
-required <- c("brms", "posterior", "loo", "circular", "ggplot2", "ragg", "arrow")
+required <- c("brms", "posterior", "loo", "circular", "ggplot2", "patchwork",
+  "ragg", "arrow")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
@@ -74,13 +84,14 @@ if (!cmdstan_ok)
 ```
 
 ```{r}
-#| cell-id: "zebra-escape-03"
+#| cell-id: "52945800"
 suppressPackageStartupMessages({
     library(brms)
     library(posterior)
     library(loo)
     library(circular)
     library(ggplot2)
+    library(patchwork)
     library(arrow)
 })
 
@@ -89,34 +100,29 @@ suppressPackageStartupMessages({
 # defines the brms custom family, unwrap_functions.R is the legacy R
 # library, unwrap_helpers.R is the shared layer (figure plumbing, circular
 # statistics, the von Mises model components and the diagnostic gate),
-# and the zebra scripts below hold this example's post-fit analysis and
-# figures.
+# and the zebra scripts hold this example's step table, models and figures.
 repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
     if (file.exists(file.path("R", "unwrap_family.R"))) "." else
     stop("Run this notebook from notebooks_r/ or from the repository root.")
 source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
+source(file.path(repo_root, "notebooks_r", "zebra_preprocess.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_plots.R"))
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "zebra_escape")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-theme_set(theme_minimal(base_size = 12))
 
 SEED <- 42
 set.seed(SEED)
-quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
+# Sampling settings of the Python twin: 4 chains of 1,000 draws after
+# 2,000 warmup iterations, target acceptance 0.8.
 CHAINS <- 4L
-# Hierarchical models need longer adaptation and more retained draws than
-# the introductory GLM. Quick mode keeps the full data and model, shortening only
-# sampling and Monte Carlo plotting/bootstrapping budgets.
-ITER <- if (quick_run) 6000L else 8000L
-WARMUP <- if (quick_run) 2250L else 3000L
-ADAPT_DELTA <- 0.97
-# The tighter adapt_delta protects the grouped concentration geometry;
-# these are execution budgets, not a claim of verified convergence.
+WARMUP <- 2000L
+ITER <- 3000L
+ADAPT_DELTA <- 0.8
 
 c(R = as.character(getRversion()),
   brms = as.character(packageVersion("brms")),
@@ -125,521 +131,288 @@ c(R = as.character(getRversion()),
   loo = as.character(packageVersion("loo")),
   circular = as.character(packageVersion("circular")),
   ggplot2 = as.character(packageVersion("ggplot2")),
+  patchwork = as.character(packageVersion("patchwork")),
   ragg = as.character(packageVersion("ragg")),
   arrow = as.character(packageVersion("arrow")))
-
 ```
 
 ## Read the before-and-after comparison
 
-Orange marks the baseline before the approach, and purple marks the
-period after it began. In the polar figures, north is 0° and bearings
-increase clockwise. The two colors let us follow the same group and
-the same animals across the two periods.
+Orange marks steps before the approach, and purple marks steps after it
+began. Bearings are compass bearings: north is 0° and bearings increase
+clockwise.
 
+## Turn each track into steps of equal length
+
+Like the locust and bat examples, we resample each zebra's path in space
+rather than in time. Starting from the first position, each step ends
+where the path first moves 2 m away from the previous point (a little
+under one body length). A zebra that stands grazing for a minute then
+contributes no steps until it moves, so every observation is a real
+movement decision. The response is the step's travel direction, as a
+compass bearing (0 = north, clockwise).
+
+Spatial steps take different amounts of time, so the zebras' steps do not
+line up with each other. To keep the group question aligned in time, every
+step remembers the first and last video frame it spans. Over exactly those
+frames we summarize the **other 17 zebras** (the focal zebra is left out):
+
+- the **group direction**, the circular mean of the neighbors' body
+  orientations;
+- the **group alignment**, the resultant length of those orientations,
+  from 0 (facing every way) to 1 (all facing the same way).
+
+The tracked positions contain a few one- to three-frame glitches, so they
+are smoothed with a 0.5 s rolling median before resampling. Steps that
+span the start of the approach are dropped.
 
 ```{r}
-#| cell-id: "zebra-escape-05"
-# Display conventions from the Python figures; the required palette is set
-# in the data cell. These helpers change only plotting copies of summaries.
-condition_shapes <- c("pre-approach" = 15, "post-approach" = 16)
-ppc_shapes <- c("pre-approach / data bootstrap" = 0,
-  "pre-approach / posterior" = 15,
-  "post-approach / data bootstrap" = 1,
-  "post-approach / posterior" = 16)
-ppc_display <- function(x) {
-  angular <- grepl("direction", x$quantity, fixed = TRUE)
-  x[angular, c("mean", "low", "high")] <-
-    x[angular, c("mean", "low", "high")] * 180 / pi
-  x$quantity <- sub("(rad)", "(deg)", x$quantity, fixed = TRUE)
-  x$condition <- factor(x$condition, levels = condition_labels)
-  x
-}
-ppc_display_support <- function(x) {
-  # Reference axes cover a full angular turn and the mathematical R domain.
-  # Train each facet without censoring intervals that cross the angular seam.
-  lo <- hi <- x[!duplicated(x[c("quantity", "condition")]), , drop = FALSE]
-  angular <- grepl("direction", lo$quantity, fixed = TRUE)
-  lo$mean <- ifelse(angular, -180, 0)
-  hi$mean <- ifelse(angular, 180, 1)
-  rbind(lo, hi)
-}
-
-# Same published source files as the Python loaders; keep their local
-# checkout under the repository root, reachable from notebooks_r/ too.
-# An existing checkout can be supplied through UNWRAP_DATA_ROOT.
+#| cell-id: "7bc5bc70"
+# Build the step table end to end from the raw positions and bearings in
+# unwrap-data (the same files and constants as the Python twin; see
+# zebra_preprocess.R). An existing checkout can be supplied through
+# UNWRAP_DATA_ROOT.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
-
-```
-
-## Summarize repeated body orientations
-
-Successive video frames often capture nearly the same posture. To
-reduce short-term dependence, we average each zebra's bearings over
-non-overlapping 10-second windows. Successive bearings can still
-be similar when a zebra faces the same way for longer.
-
-We use a circular mean because angles wrap around. Represent each
-bearing as a unit arrow and take the direction of the average arrow.
-For example, the mean of 359° and 1° is 0°, or north. Averaging the
-degree values directly would give 180°, on the opposite side of the
-circle.
-
-The analysis includes zebras observed both before and after the onset
-of the approach. Comparing the same animals across periods helps
-separate a change in orientation from differences among individuals.
-Repeated bearings in each period show how consistently each zebra
-faced its own typical direction.
-
-The analysis uses 5,417 bearings from 18 zebras, with repeated
-measurements for each zebra before and after the approach.
-
-
-```{r}
-#| cell-id: "zebra-escape-07"
 data_dir <- ensure_data("zebra_bearings")
-data <- as.data.frame(arrow::read_parquet(file.path(data_dir,
-                                              "zebra_bearings_blocks.parquet")))
-needed <- c("Track", "Observation", "Condition", "HeadingRadians", "PostStimulus")
-stopifnot(all(needed %in% names(data)), !anyNA(data[needed]))
-data$Track <- factor(data$Track)
-data$PostStimulus <- as.integer(data$PostStimulus)
-data$HeadingRadians <- mod_circular(data$HeadingRadians)
-condition_labels <- c("pre-approach", "post-approach")
-condition_colors <- c("pre-approach" = "#E69F00", "post-approach" = "#7B3294")
-data$condition <- factor(data$PostStimulus, levels = 0:1, labels = condition_labels)
-stopifnot(nlevels(data$Track) == 18L,
-          all(table(data$Track, data$PostStimulus) > 0),
-          all(is.finite(data$HeadingRadians)))
-head(data)
-
+df_steps <- build_zebra_step_table(data_dir)
+df_steps$Track <- factor(df_steps$Track, levels = unique(df_steps$Track))
+stopifnot(nrow(df_steps) == 6072L, nlevels(df_steps$Track) == 18L)
+head(df_steps)
 ```
 
-## Model direction and concentration together
-
-For zebra $i$ in period $x$, a von Mises distribution describes the
-bearings around its mean direction $\mu_i(x)$.
-The concentration $\kappa_i(x)$ controls how tightly those orientations
-cluster around that mean. At $\kappa=0$, all directions are equally
-likely. Larger values put more probability near the preferred
-direction. Modeling both parameters lets a zebra turn while its
-orientation remains just as consistent, or become more or less
-consistent about the same direction.
-
-### Give each zebra its own baseline and response
-
-Let $x=0$ before the approach and $x=1$ after it begins. The model uses
-two predictors, with separate coefficients for direction and
-concentration.
-
-$$
-\begin{aligned}
-\mu_i(x) &= \operatorname{wrap}\bigl(\beta_0+\beta_1 x+b_{0,i}+b_{1,i}x\bigr),\\
-\kappa_i(x) &= \operatorname{softplus}\bigl(\alpha_0+\alpha_1 x+a_{0,i}+a_{1,i}x\bigr).
-\end{aligned}
-$$
-
-The population terms $\beta_0$ and $\beta_1$ give a common baseline
-direction and a common angular shift. The offsets $b_{0,i}$ and
-$b_{1,i}$ let each zebra start at its own bearing and turn by a
-different amount. Wrapping the sum makes angles a full turn apart
-equivalent. The $\alpha$ and $a$ terms play corresponding roles for
-concentration. Softplus maps their sum to a positive $\kappa$, so
-compare the transformed values before and after the approach to
-interpret how consistency changes.
-
-### Share information across zebras
-
-Individual offsets are centered at zero. Their estimated spread
-controls how strongly individual estimates are pulled toward the
-shared baseline and response. This partial pooling is especially
-helpful when an individual has few bearings in one period or when
-its bearings point in many directions.
-
-Before seeing the data, the direction priors give nearly equal weight
-to all baseline bearings and favor smaller turns. The prior for the
-population baseline concentration is centered near $\kappa=2$. The
-concentration change coefficient is centered at zero before softplus,
-allowing the approach to be associated with either greater or lower
-consistency.
-
+Count the steps before and after the approach, and look at the group alignment.
 
 ```{r}
-#| cell-id: "zebra-escape-09"
-# Preserve independent circular intercept and slope deviations. brms's
-# ordinary (1 + PostStimulus | Track) mu term would impose Gaussian effects.
-# Following the Rmd, represent them as nonlinear coefficient vectors.
-form_vonmises <- bf(HeadingRadians ~ mu,
-  nlf(mu ~ beta0 + bias0 + PostStimulus * bias1),
-  beta0 ~ 1 + PostStimulus,
-  bias0 ~ 0 + Track,
-  bias1 ~ 0 + Track,
-  kappa ~ 0 + Intercept + PostStimulus + (1 + PostStimulus || Track),
-  family = unwrap_von_mises)
-
-# One LogNormal(log(30), 0.5) hyperprior for each direction-effect vector,
-# as in Python. Direct positive parameters need no softplus Jacobian.
-stan_direction_priors <- stanvar(scode = "
-  real<lower=0> kmu_intercept;
-  real<lower=0> kmu_slope;
-", block = "parameters") + stan_unwrap_vector_lpdf
-prior_vonmises <- (
-  # The direction coefficients are unconstrained reals, matching the
-  # Python twin's circ_mod parameterization: its von Mises coefficient
-  # priors are periodic over the real line and carry no +-pi bounds.
-  # Each coefficient's prior is its von Mises log density, added as an
-  # explicit target term (the weak-kappa 1e-6 intercept term is
-  # effectively flat over any 2*pi window; a uniform prior is NOT used:
-  # bounded uniform boxes pin NUTS chains against the +-pi walls). The
-  # generated Stan for this prior set is free of brms's default Gaussian
-  # on the direction coefficients (verified at build time in the fit
-  # cell).
-  vm_target_prior("b_beta0[1]", "0", "1e-6") +
-  vm_target_prior("b_beta0[2]", "0", "2") +
-  vm_vector_target_prior("b_bias0", "0", "kmu_intercept") +
-  vm_vector_target_prior("b_bias1", "0", "kmu_slope") +
-  lognormal_target_prior("kmu_intercept", "log(30)", "0.5") +
-  lognormal_target_prior("kmu_slope", "log(30)", "0.5") +
-  prior("normal(log(exp(2) - 1), 1)", class = "b", dpar = "kappa",
-        coef = "Intercept") +
-  prior("normal(0, 2)", class = "b", dpar = "kappa",
-        coef = "PostStimulus") +
-  prior("normal(0, 2)", class = "sd", dpar = "kappa")
-)
-# EQUIVALENCE NOTE: || removes brms's default intercept/slope correlation;
-# the Python priors are separate independent effects, with no LKJ term.
-# Gaussian kappa effects use brms's non-centered parameterization and
-# positive sd bounds turn normal(0, 2) into HalfNormal(2).
-# The nonlinear mu vectors retain centered von Mises effects, not normal
-# random effects. Verify their generated names/bounds/priors when baking.
-prior_vonmises
+#| cell-id: "b5c65f2c"
+do.call(rbind, lapply(split(df_steps, df_steps$Condition), function(g) {
+  data.frame(Condition = g$Condition[1], steps = nrow(g),
+             zebras = length(unique(g$Track)),
+             median_step_s = median(g$StepSeconds),
+             mean_alignment = mean(g$GroupAlignment))
+}))
 ```
 
-## Estimate the posterior
+## Build the model one predictor at a time
 
-Each posterior draw combines information from the priors and the
-observed orientations in one plausible set of directions and
-concentrations. Calculate the pre- and post-approach summaries from
-the same draw so that both share the population and individual
-baseline terms. Repeating the calculation across draws carries uncertainty
-in those shared terms into the group and individual summaries.
+Every model describes the same response, each step's travel direction
+$\theta$, with a von Mises distribution whose mean direction $\mu$ and
+concentration $\kappa$ each have their own submodel. The approach is
+coded 0 before and 1 after.
 
+### Put the group into the model
+
+The group enters both submodels.
+
+- **Group direction, in the mean-direction submodel.** The group direction
+  $\bar g$ is itself an angle, so it cannot take an ordinary coefficient:
+  scaling an angle depends on where 0° is. It enters as an offset, with its
+  coefficient fixed at 1,
+  $$
+  \mu = \operatorname{wrap}\bigl(\bar g + \beta_0 + \beta_1\,\mathrm{approach} + b_i\bigr),
+  $$
+  so a zebra's mean direction is the group direction plus a fitted shift.
+  A shift near 0 means zebras move the way the group faces.
+- **Group alignment, in the concentration submodel.** Alignment $R$ is an
+  ordinary number between 0 and 1, so it takes a slope,
+  $$
+  \kappa = \operatorname{softplus}\bigl(\alpha_0 + \alpha_1\,\mathrm{approach} + \alpha_2 R_z + a_i\bigr),
+  $$
+  where $R_z$ is alignment standardized to a z-score. A positive slope
+  means steps cluster more tightly around the group direction when the
+  group agrees.
+
+We report concentration as the mean resultant length
+$A(\kappa)=I_1(\kappa)/I_0(\kappa)$: 1 means every step goes exactly the
+predicted way, 0 means the prediction says nothing about the step.
+
+### Three models
+
+| Model | Mean direction $\mu$ | Concentration $\kappa$ | Question |
+| --- | --- | --- | --- |
+| Approach | approach, per-zebra shift | approach | Do zebras head somewhere else after the approach? (as in the beetle example) |
+| Approach + group | group direction (offset) + approach | approach + alignment | Do steps follow the group direction, more closely when the group is aligned? |
+| Approach × group | group direction (offset) + approach | approach × alignment | Does the effect of alignment change after the approach? |
+
+Every model also has a per-zebra offset on both submodels. The
+interaction lives in the concentration submodel: the group direction's
+coefficient is fixed at 1, so it cannot differ before and after.
+
+In brms the mean direction is a nonlinear formula: `beta0` holds the
+intercept and the approach shift, `bias0` (and in the first model
+`bias1`, the per-zebra change after the approach) holds one von Mises
+offset per zebra, and `GroupHeading` is added as data, so its coefficient
+is fixed at 1.
+
+The priors follow the original zebra model: a circular-uniform mean
+direction intercept, a mild VonMises(0, 2) shift for the approach,
+per-zebra direction offsets with concentration near 30, a concentration
+intercept centered near $\kappa=2$, Normal(0, 2) for the approach on
+concentration, Normal(0, 1) for the alignment slope and the interaction,
+and non-centered per-zebra concentration offsets.
 
 ```{r}
-#| cell-id: "zebra-escape-11"
-# Inspect the generated Stan before sampling: every direction
-# coefficient must be an UNCONSTRAINED real (the Python circ_mod
-# geometry - periodic von Mises priors, no +-pi bounds) and each
-# coefficient's von Mises prior must appear as a target term.
-stan_code <- make_stancode(form_vonmises, data = data,
-  prior = prior_vonmises,
-  stanvars = stan_unwrap_fun + modulo_circular_fun + stan_direction_priors)
-stopifnot(grepl("vector[K_beta0] b_beta0;", stan_code, fixed = TRUE),
-          grepl("vector[K_bias0] b_bias0;", stan_code, fixed = TRUE),
-          grepl("vector[K_bias1] b_bias1;", stan_code, fixed = TRUE),
-          !grepl("uniform_lpdf", stan_code, fixed = TRUE),
-          grepl("kmu_intercept", stan_code, fixed = TRUE),
-          grepl("unwrap_von_mises_vect_lpdf", stan_code, fixed = TRUE))
-
-# The von Mises priors and the likelihood depend on the direction
-# coefficients only modulo 2*pi, so the total posterior is a countable
-# family of 2*pi-equivalent classes with equal mass; a chain converged
-# within the class it starts in. With the default start, different
-# chains can land in different classes and read as non-mixed even
-# though every chain is individually converged. All chains therefore
-# start in one shared class - the prior-preferred vicinity of the
-# origin, jitter too small to cross into a neighbouring class. This
-# changes only the sampler's path, never the posterior.
-n_track <- length(levels(data$Track))
-stopifnot(n_track == 18L)
-mk_init <- function(anchor_seed) {
-  set.seed(anchor_seed)
-  j <- function(n) runif(n, -0.25, 0.25)
-  list(b_beta0 = as.numeric(j(2)),
-    b_bias0 = as.numeric(j(n_track)),
-    b_bias1 = as.numeric(j(n_track)),
-    kmu_intercept = 30, kmu_slope = 30)
+#| cell-id: "b8417d9c"
+# The three models as brms formulas. The per-zebra direction offsets
+# (bias0, bias1) get von Mises priors with a LogNormal(log 30, 0.5)
+# concentration through explicit target terms (zebra_priors).
+for (name in names(ZEBRA_MODELS)) {
+  cat("\n", name, "\n", sep = "")
+  print(zebra_formula(name))
 }
-# v1 identifies the model under this budget: bump the suffix whenever
-# the formula, priors or the sampling spec changes.
-fit <- unwrap_brms_fit("zebra_main_v1", SEED, ITER, WARMUP, function() {
-  brm(form_vonmises, data = data,
-    stanvars = stan_unwrap_fun + modulo_circular_fun + stan_direction_priors,
-    prior = prior_vonmises, backend = "cmdstanr",
-    chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-    seed = SEED,
-    init = lapply(seq_len(CHAINS), function(k) mk_init(SEED + k)),
-    control = list(adapt_delta = ADAPT_DELTA))
-})
+```
+
+### Fit the models
+
+Every model uses the sampling settings of the Python twin (4 chains of
+1,000 draws after 2,000 warmup iterations, target acceptance 0.8) and the
+same seed. The direction coefficients repeat every full turn, so all
+chains start near zero, in the same turn; this changes only the
+sampler's path, never the posterior.
+
+```{r}
+#| cell-id: "cc0fecf2"
+fits <- zebra_fit_models(df_steps, seed = SEED, chains = CHAINS,
+                         iter = ITER, warmup = WARMUP,
+                         adapt_delta = ADAPT_DELTA)
 ```
 
 ## Check the posterior estimates
 
-Before interpreting the response, check how well the sampling chains
-explore the posterior. $\hat R$ near 1 suggests that the chains agree,
-and effective sample size estimates how many independent draws would
-provide comparable precision. Divergences can signal difficulty
-exploring parts of the posterior. For angular parameters, read
-intervals on the circle. An interval can cross the wrap point even
-when its endpoints look far apart on a signed degree or radian scale.
-
-The saved table of flagged $\hat R$ and effective sample size values
-is empty. The saved diagnostic output gives no divergence count.
-
+Before comparing models, check that every chain explored its posterior.
+$\hat R$ near 1 suggests that the chains agree, effective sample size
+estimates how many independent draws give comparable precision, and
+divergences can signal parts of the posterior the sampler could not reach.
+Angular parameters are summarized on the circle. The table lists, for each
+model, its divergences and how many parameters fail the notebook's gate
+(bulk ESS below 400 or $\hat R$ above 1.01).
 
 ```{r}
-#| cell-id: "zebra-escape-13"
-
-available <- posterior::variables(posterior::as_draws_array(fit))
-circular_parameters <- available[grepl("^b_(beta0|bias0|bias1)_", available)]
-summary_frame <- diagnose_fit(fit, circular_parameters)
-summary_frame
-
-```
-
-```{r}
-#| cell-id: "zebra-escape-14"
-summary_frame[!is.finite(summary_frame$rhat) | summary_frame$rhat >= 1.01 |
-              !is.finite(summary_frame$ess_bulk) | summary_frame$ess_bulk <= 400, ]
-
-```
-
-```{r}
-#| cell-id: "zebra-escape-15"
-trace_parameters <- c("b_beta0_Intercept", "b_beta0_PostStimulus",
-  "b_kappa_Intercept", "b_kappa_PostStimulus", "kmu_intercept", "kmu_slope")
-
-p_trace <- trace_plot(fit, trace_parameters, circular_parameters)
-save_figure(p_trace, "trace", 9, 6)
-
-```
-
-## Interpret the group and individual responses
-
-### Which way did the group turn?
-
-In each posterior draw, give each of the 18 zebras a unit arrow
-pointing along its fitted mean direction. The direction of the
-average arrow gives the mean orientation of this focal group.
-Each zebra has equal weight, even if some contribute more bearings
-to the fit. The group polar curves show how these mean directions
-vary across posterior draws, and the markers summarize the curves'
-directions. The group mean moves from about 105° before the approach
-to about 230° after it began, a clockwise shift of roughly 125°.
-
-### Did the zebras become more aligned with one another?
-
-The length of that same average arrow measures between-individual
-alignment. If the arrows point the same way, their average has length
-1. If they cancel, it is close to 0. Alignment is high in both
-periods, around 0.9. The main change is where the group faces.
-Its members' preferred directions remain about as closely clustered
-after the turn as before it.
-
-### How consistently did each zebra face its own direction?
-
-On the individual polar plot, the curves show uncertainty about
-each zebra's fitted mean direction, and the outer markers show the
-circular means of its observed bearings. The separate concentration
-figure shows how much each zebra's bearings vary around its own
-mean direction. It reports the expected
-resultant length $R(\kappa_i)=I_1(\kappa_i)/I_0(\kappa_i)$ of each
-zebra's fitted von Mises distribution. A value near one means the
-zebra tends to face its own mean direction consistently. Group
-alignment uses one mean direction per zebra, while this quantity
-describes variation among one zebra's bearings.
-
-Compare the pre- and post-approach points for the same animal.
-Some individuals become more consistent, and others less so. For
-example, track 2's estimated concentration rises while track 12's
-falls. The points and bars in the concentration and alignment
-summaries give posterior means and 95% highest-density intervals.
-
-
-```{r}
-#| cell-id: "zebra-escape-17"
-
-
-# Draw x individual-condition matrices from the fitted model; the
-# per-draw direction and concentration matrices feed the summary panels,
-# the alignment statistic and the PPC below (twin of zebra_posthoc.py).
-posterior <- posterior_directions(fit, data, condition_labels)
-prediction_data <- posterior$prediction_data
-mu <- posterior$mu
-kappa <- posterior$kappa
-J <- posterior$J
-pre <- posterior$pre
-post <- posterior$post
-group_alignment <- posterior$group_alignment
-individual_summary <- posterior$individual_summary
-# Keep the per-track tile layout, but retain Python's condition markers
-# and the full mathematical R(kappa) domain in the concentration facet.
-r_support <- data.frame(id = individual_summary$id[1],
-  quantity = "within-individual R(kappa)", mean = c(0, 1))
-p_individual <- individual_plot(individual_summary, condition_colors) +
-  aes(shape = condition) + scale_shape_manual(values = condition_shapes) +
-  geom_blank(data = r_support, aes(id, mean), inherit.aes = FALSE)
-save_figure(p_individual, "individual_posteriors", 10, 6)
-
-```
-
-```{r}
-#| cell-id: "zebra-escape-18"
-# As in Python's main summary, group direction here is the equal-track
-# circular mean of conditional track directions. The PPC below instead
-# uses population fixed effects for its group-direction comparison.
-group_mu <- cbind(apply(mu[, pre, drop = FALSE], 1, circ_mean),
-                   apply(mu[, post, drop = FALSE], 1, circ_mean))
-# Polar KDE panels follow the Python twin (zebra_plots.py, plot_summary):
-# the plotted radius is 1 + kde/max_kde, where max_kde is the shared peak
-# of all group and per-track curves; the inner ring (radius 1, labelled
-# "0") therefore sits at density zero instead of the origin, the outer
-# ring (radius 2, "1.0") at the shared peak. 0 degrees is at the top and
-# the angle axis runs clockwise with a label every 45 degrees;
-# empirical circular means sit at fixed radius 2.25, away from the curves.
-theta <- seq(-pi, pi, length.out = 201)
-group_kde <- do.call(rbind, lapply(1:2, function(c) {
-  data.frame(theta = theta %% (2 * pi),
-    density = vapply(theta, function(t) mean(exp(vm_logpdf(t, group_mu[, c], 500))), numeric(1)),
-    condition = factor(condition_labels[c], levels = condition_labels))
+#| cell-id: "4945a8bd"
+gate <- do.call(rbind, lapply(names(fits), function(name) {
+  s <- diagnose_fit(fits[[name]], zebra_angular_parameters(fits[[name]]))
+  data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
+             flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400),
+             max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk))
 }))
-track_kde <- do.call(rbind, lapply(seq_len(nrow(prediction_data)), function(j) {
-  data.frame(theta = theta %% (2 * pi),
-    density = vapply(theta, function(t) mean(exp(vm_logpdf(t, mu[, j], 300))), numeric(1)),
-    Track = prediction_data$Track[j], condition = prediction_data$condition[j])
-}))
-max_kde <- max(group_kde$density, track_kde$density)
-group_kde$r <- 1 + group_kde$density / max_kde
-track_kde$r <- 1 + track_kde$density / max_kde
-empirical_group <- do.call(rbind, lapply(1:2, function(c) data.frame(
-  theta = circ_mean(group_mu[, c]) %% (2 * pi), r = 2.25,
-  condition = factor(condition_labels[c], levels = condition_labels),
-  shape = if (c == 2L) "filled circle" else "filled square")))
-p_group_mu <- polar_direction_plot(group_kde, empirical_group,
-  "group mean direction", condition_colors) +
-  # ggplot2's zero start is north and direction = 1 is clockwise.
-  coord_polar(start = 0, direction = 1) +
-  scale_shape_manual(values = c("filled square" = 15, "filled circle" = 16))
-save_figure(p_group_mu, "group_direction", 5, 5)
-alignment_df <- do.call(rbind, lapply(1:2, function(c) {
-  data.frame(condition = factor(condition_labels[c], levels = condition_labels),
-    as.list(interval_row(group_alignment[, c])))
-}))
-p_alignment <- alignment_plot(alignment_df, condition_colors) +
-  aes(shape = condition) + scale_shape_manual(values = condition_shapes) +
-  scale_x_discrete(limits = condition_labels) +
-  # Python explicitly uses the full resultant-length domain, not a zoom.
-  scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1))
-save_figure(p_alignment, "group_alignment", 5, 4)
-
-# Per-track polar direction posteriors, with empirical circular means.
-empirical <- do.call(rbind, lapply(split(data, list(data$Track, data$condition),
-  drop = TRUE), function(g) data.frame(Track = g$Track[1],
-    condition = g$condition[1], theta = circ_mean(g$HeadingRadians) %% (2 * pi),
-    r = 2.25,
-    shape = if (g$condition[1] == condition_labels[2]) "filled circle" else
-      "filled square")))
-p_track_mu <- polar_direction_plot(track_kde, empirical,
-  "track mean direction", condition_colors, track = TRUE) +
-  coord_polar(start = 0, direction = 1) +
-  scale_shape_manual(values = c("filled square" = 15, "filled circle" = 16))
-save_figure(p_track_mu, "track_direction_polar", 11, 9)
-
+gate
 ```
 
-## Check the circular summaries against the observations
+## Compare the models
 
-Do summaries of the observed bearings show the same patterns as the
-fitted model? Open markers show bootstrap summaries. For the group
-comparisons, resample zebras with replacement, keeping both periods
-for each selected zebra. Then resample the bearings within each zebra
-and period. Each selected zebra contributes one circular mean to the
-group summaries. For individual comparisons, resample bearings within
-that zebra and period.
+PSIS-LOO estimates how well each model predicts a held-out step (expected
+log predictive density, ELPD). The table ranks the models against the
+best one. Steps of the same zebra are not independent, so besides the
+usual pointwise standard error of each difference (`se_delta`) we also
+sum the differences within each zebra and take the standard error across
+the 18 zebras (`se_delta_track`). Read differences against that second,
+more conservative error: a gain of less than about twice it is not
+convincing. Pareto $k$ above 0.7 flags steps whose leave-one-out estimate
+is unreliable.
 
-Filled markers show posterior summaries with 95% intervals. The
-group direction in this comparison comes from the model's population
-baseline and approach shift. The main figure averages the
-fitted directions of the 18 focal zebras. Agreement with the bootstrap
-group direction shows that the turn is visible with either way of
-summarizing direction.
+Read the table in two steps. "Approach + group" vs "Approach" asks whether
+the group predicts steps better than the approach and each zebra's own
+preferred direction. "Approach × group" vs "Approach + group" asks whether
+the interaction helps. These are held-out-step comparisons within this
+recorded group, not predictions for a new herd.
 
-The fitted and bootstrap estimates both show high alignment, although
-the posterior estimates are higher. Sampling variation can spread
-out the zebras’ observed mean bearings and lower bootstrap alignment. At the individual level,
-look for wide intervals when a zebra's mean orientation is weakly
-determined. For example, the pre-approach bootstrap mean for track 17
-has a broad interval, while its fitted direction lies closer to the
-group mean. This illustrates how partial pooling can stabilize an
-uncertain direction estimate.
+```{r}
+#| cell-id: "2ae19bd3"
+loos <- lapply(fits, zebra_loo, data = df_steps)
+loo_table <- zebra_loo_comparison(loos, df_steps)
+loo_table[, c("model", "elpd", "se", "p_loo", "delta_elpd", "se_delta",
+              "se_delta_track", "pareto_k_max", "n_k_over_0.7")]
+```
+
+```{r}
+#| cell-id: "85f618c4"
+p_loo <- zebra_loo_plot(loo_table)
+save_figure(p_loo, "zebra_group_loo", 3.0, 1.5)
+```
+
+## Read the effects as mean resultant length
+
+The concentration coefficients are on the pre-softplus scale, so they are
+hard to read directly. Instead, compute the mean resultant length
+$A(\kappa)$ that the interaction model predicts at two typical group
+alignments, 0.6 (about the pre-approach average) and 0.8 (about the
+post-approach average), before and after the approach. Zebra-specific
+offsets are set to zero, so these are population-level predictions.
+
+```{r}
+#| cell-id: "f53fefa2"
+zebra_resultant_length_table(fits[["Approach \u00d7 group"]], df_steps)
+```
+
+Lines and bands show the posterior mean and 90% HDI of the mean resultant
+length before (orange) and after (purple) the approach, across the
+observed range of group alignment. Open markers show the observed mean
+resultant length of steps measured from the group direction, in eight
+alignment bins before and after the approach, sized by the number of
+steps. Rising lines mean zebras followed the group direction more closely
+when the group was aligned; a purple line above the orange means they
+followed more closely after the approach at the same alignment. These are
+associations within one observed approach, not causal effects.
+
+```{r}
+#| cell-id: "13d7017d"
+response <- zebra_alignment_response(fits[["Approach \u00d7 group"]], df_steps)
+bins <- zebra_observed_alignment_bins(df_steps)
+save_figure(zebra_alignment_plot(response, bins), "zebra_group_alignment", 3.0, 2.4)
+```
+
+## Summarize the group and individual responses
+
+The main figure brings the comparison and the interaction model together,
+in the style of the published zebra figure.
+
+- **a. Model selection:** the ELPD difference from the best model, with
+  error bars of one by-zebra standard error (from the comparison above).
+- **Mean direction (b, d):** compass bearings, read against the map (0° is
+  north, clockwise). A step's predicted direction is the group direction
+  over that step plus the fitted shift and the zebra's own offset, averaged
+  over its steps before and after the approach. The rings are posterior
+  densities. The group ring (b) averages the zebras, with its posterior mean on
+  the rim. The individual rings (d) are one per zebra, with each zebra's
+  observed mean travel direction on the rim.
+- **Alignment effect (c, e):** mean resultant length against group
+  alignment. Panel c shows the population curves with 90% HDI bands. Panel e
+  shows one posterior-mean curve per zebra, which adds its own concentration
+  offset, over the alignment range that zebra experienced.
+
+Orange is before the approach and purple after.
 
 
 ```{r}
-#| cell-id: "zebra-escape-20"
-# Python's supplemental PPC compares data bootstraps with fitted response
-# parameters (not with a new stochastic dataset). Reproduce that check,
-# then add a conventional replicated-data check below.
-B_GROUP <- if (quick_run) 200L else 2000L
-B_INDIV <- if (quick_run) 150L else 1500L
-ys <- lapply(seq_len(nrow(prediction_data)), function(j) {
-  data$HeadingRadians[as.character(data$Track) ==
-    as.character(prediction_data$Track[j]) &
-    data$PostStimulus == prediction_data$PostStimulus[j]]
-})
-stopifnot(all(lengths(ys) > 0L))
-# The data-bootstrap vs posterior comparison (Python's supplemental PPC)
-# runs in the sourced posthoc script; the seed stays here.
+#| cell-id: "779b2b1d"
+summary_m2 <- zebra_group_summary(fits[["Approach × group"]], df_steps)
+save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summary",
+            3.6, 5.7)
+
+```
+
+## Check the model against the data
+
+A posterior predictive check asks whether the fitted model can produce
+data that look like the observations. For each of 400 posterior draws we
+simulate a new travel direction for every observed step. Each simulated
+step uses that step's own group direction and alignment, the approach, and
+the zebra's own direction and concentration offsets. We then summarize the
+simulated and the observed steps the same way, as the mean resultant
+length of the heading measured from the group direction.
+
+- **a. Population:** in eight group-alignment bins, before and after the
+  approach. The uncertainty of the data comes from a hierarchical bootstrap
+  (resample zebras, then steps within each zebra).
+- **b. Individuals:** each zebra before and after, with a bootstrap of its
+  steps.
+
+Open markers show the data (bootstrap mean and 90% interval). Filled markers
+show the posterior predictive (mean and 90% HDI).
+
+```{r}
+#| cell-id: "e74d9110"
 set.seed(SEED + 10L)
-ppc_boot <- ppc_bootstrap_stats(fit, prediction_data, ys, J,
-  B_GROUP, B_INDIV, condition_labels, group_alignment, individual_summary)
-ppc_group_display <- ppc_display(ppc_boot$ppc_group)
-p_group_ppc <- group_ppc_plot(ppc_group_display, condition_colors) +
-  aes(shape = interaction(condition, source, sep = " / ")) +
-  scale_shape_manual(values = ppc_shapes, name = "condition / source") +
-  scale_x_discrete(limits = condition_labels) +
-  geom_blank(data = ppc_display_support(ppc_group_display),
-    aes(condition, mean), inherit.aes = FALSE)
-save_figure(p_group_ppc, "ppc_group", 8, 4)
-
-ppc_individual_display <- ppc_display(ppc_boot$ppc_individual)
-p_ind_ppc <- individual_ppc_plot(ppc_individual_display) +
-  # Colour encodes condition; open/filled markers encode data/posterior.
-  aes(colour = condition,
-    shape = interaction(condition, source, sep = " / "), group = source) +
-  scale_colour_manual(values = condition_colors, breaks = condition_labels) +
-  scale_shape_manual(values = ppc_shapes, name = "condition / source") +
-  geom_blank(data = ppc_display_support(ppc_individual_display),
-    aes(id, mean), inherit.aes = FALSE)
-save_figure(p_ind_ppc, "ppc_individual", 11, 7)
-
-```
-
-### Check concentration in replicated observations
-
-Would the fitted model generate bearings with as much spread as we
-observed? For each sampled posterior draw, use each zebra's fitted
-direction and concentration to simulate as many bearings as were
-observed for that zebra in that period. Calculate the resultant length
-of the simulated bearings just as for the observed bearings. The
-simulated lengths reflect both uncertainty in the fitted parameters
-and variation among bearings.
-
-Open circles show the observed resultant lengths. The filled circles
-and bars summarize the means and 95% highest-density intervals of the
-replicated lengths. The observed values are generally within the
-simulated ranges in both periods. This check assesses whether the
-model can reproduce the spread of each zebra's bearings.
-
-
-```{r}
-#| cell-id: "zebra-escape-22"
-# Same observed sample sizes, each animal's own conditional likelihood.
-# Limit simulation draws only; MCMC fitting still uses the budgets above.
-set.seed(SEED + 20L)
-draw_ids <- sample.int(nrow(mu), min(nrow(mu), if (quick_run) 100L else 400L))
-rep_stats <- replicated_stats(mu, kappa, ys, draw_ids, prediction_data)
-p_replicates <- replicated_r_plot(rep_stats, condition_colors)
-save_figure(p_replicates, "ppc_replicated", 10, 4)
-
+ppc <- zebra_ppc_stats(fits[["Approach \u00d7 group"]], df_steps)
+save_figure(zebra_ppc_plot(ppc), "zebra_group_ppc", 3.6, 3.9)
 ```
