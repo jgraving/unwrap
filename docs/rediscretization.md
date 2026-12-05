@@ -190,7 +190,7 @@ headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 
 Keep `tolerance` well below the step length. The default is `1e-4` in the
 units of `x` and `y`. For a whole dataset of tracks,
-`rediscretize_directional` applies this to every animal in parallel. See
+`rediscretize_parallel` applies this to every animal in parallel. See
 [Trajectory rediscretization](api.md#trajectory-rediscretization-unwrappreprocess)
 in the Python API guide for its arguments and outputs. GPS tracks in
 latitude and longitude need distances on the sphere: the bat example's
