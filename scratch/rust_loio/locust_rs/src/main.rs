@@ -106,7 +106,7 @@ pub struct Data {
 }
 
 impl Data {
-    fn load(path: &str, holdout: i64) -> Result<Data> {
+    fn load(path: &str, holdout: i64, mask: [f64; 3]) -> Result<Data> {
         let bytes = std::fs::read(path)?;
         let f: Vec<f64> = bytes
             .chunks_exact(8)
@@ -130,7 +130,7 @@ impl Data {
         };
         for j in 0..n_obs {
             let gj = g_all[j] as usize;
-            let xj = [x_all[3 * j], x_all[3 * j + 1], x_all[3 * j + 2]];
+            let xj = [x_all[3 * j] * mask[0], x_all[3 * j + 1] * mask[1], x_all[3 * j + 2] * mask[2]];
             d.xa[gj] = xj;
             if gj as i64 == holdout {
                 continue;
@@ -341,7 +341,15 @@ fn main() -> Result<()> {
     let suff = a[3] == "suff";
     let gb_mode = a[3] == "obsg";
     let holdout: i64 = a[4].parse()?;
-    let data = Arc::new(Data::load(data_path, holdout)?);
+    // optional column mask (e.g. "110" = Density + Order): a masked coefficient
+    // drops out of the likelihood and is sampled from its prior only.
+    let mut mask = [1.0f64; 3];
+    if let Ok(m) = std::env::var("LOCUST_MASK") {
+        for (i, ch) in m.chars().take(3).enumerate() {
+            mask[i] = if ch == '1' { 1.0 } else { 0.0 };
+        }
+    }
+    let data = Arc::new(Data::load(data_path, holdout, mask)?);
     let mut f = LocustLogp::new(data.clone(), suff);
     f.group_bessel = gb_mode;
     let dim = f.dim();
