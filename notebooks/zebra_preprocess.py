@@ -132,16 +132,12 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
     * ``GroupHeading``: the circular mean of each neighbor's mean body
       orientation over the window (each neighbor weighted equally);
     * ``GroupAlignment``: the resultant length of those neighbor
-      orientations (0 = facing every way, 1 = all the same way);
-    * ``NNHeading``: the mean body orientation of the nearest neighbor at
-      the window's middle frame;
-    * ``NNDistance``: the focal animal's mean nearest-neighbor distance (m)
-      over the window.
+      orientations (0 = facing every way, 1 = all the same way).
 
     The response ``Heading`` is the step's travel direction in compass
     radians (``atan2(dx, dy)``), the convention of the published
-    ``HeadingRadians``; ``RelHeading`` and ``RelHeadingNN`` are it minus
-    ``GroupHeading`` / ``NNHeading``, wrapped to ``[-pi, pi)``. Steps whose
+    ``HeadingRadians``; ``RelHeading`` is it minus ``GroupHeading``,
+    wrapped to ``[-pi, pi)``. Steps whose
     window spans the approach onset are dropped.
     """
     tracks = list(tracks)
@@ -154,18 +150,6 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
     cum_c = _cumulative(np.where(valid_b, np.cos(bearings), 0.0))
     cum_s = _cumulative(np.where(valid_b, np.sin(bearings), 0.0))
     cum_n = _cumulative(valid_b.astype(float))
-
-    # Nearest-neighbor distance per animal and frame.
-    diff = positions[:, None, :, :] - positions[None, :, :, :]
-    dist = np.hypot(diff[..., 0], diff[..., 1])           # (T, T, F)
-    dist[np.arange(n_tracks), np.arange(n_tracks), :] = np.nan
-    with np.errstate(all="ignore"):
-        all_nan = np.all(np.isnan(dist), axis=1)
-        nn_dist = np.where(all_nan, np.nan,
-                           np.nanmin(np.where(np.isnan(dist), np.inf, dist), axis=1))
-    valid_d = np.isfinite(nn_dist)
-    cum_d = _cumulative(np.where(valid_d, nn_dist, 0.0))
-    cum_dn = _cumulative(valid_d.astype(float))
 
     rows = []
     for t, track in enumerate(tracks):
@@ -198,20 +182,6 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
         group_heading = np.arctan2(mx, my)
         alignment = np.hypot(mx, my)
 
-        # Nearest neighbor at the window's middle frame.
-        fm = (f0 + f1) // 2
-        d_mid = dist[t][others][:, fm]                        # (T-1, steps)
-        d_mid = np.where(np.isfinite(d_mid) & np.isfinite(ux), d_mid, np.inf)
-        nn = np.argmin(d_mid, axis=0)
-        cols = np.arange(f0.size)
-        nn_ok = np.isfinite(d_mid[nn, cols])
-        nn_heading = np.where(nn_ok, np.arctan2(ux[nn, cols], uy[nn, cols]), np.nan)
-
-        dsum = _window_sums(cum_d[[t]], f0, f1)[0]
-        dn = _window_sums(cum_dn[[t]], f0, f1)[0]
-        with np.errstate(invalid="ignore", divide="ignore"):
-            nn_distance = np.where(dn > 0, dsum / dn, np.nan)
-
         heading = np.arctan2(dx, dy)
         post0, post1 = post_stimulus[f0], post_stimulus[f1]
         rows.append(pd.DataFrame({
@@ -226,27 +196,21 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
             "Heading": wrap_pi(heading),
             "GroupHeading": group_heading,
             "GroupAlignment": alignment,
-            "NNHeading": nn_heading,
-            "NNDistance": nn_distance,
             "NNeighbors": n_nb,
             "_straddles": post0 != post1,
         }))
 
     df = pd.concat(rows, ignore_index=True)
     df = df[~df.pop("_straddles")]
-    df = df.dropna(subset=["Heading", "GroupHeading", "NNHeading", "NNDistance"])
-    df = df[df["NNDistance"] > 0]
+    df = df.dropna(subset=["Heading", "GroupHeading"])
     df["Condition"] = pd.Categorical(
         np.where(df["PostStimulus"] == 1, "post-approach", "pre-approach"),
         categories=["pre-approach", "post-approach"], ordered=True)
     df["RelHeading"] = wrap_pi(df["Heading"] - df["GroupHeading"])
-    df["RelHeadingNN"] = wrap_pi(df["Heading"] - df["NNHeading"])
     df["StepSeconds"] = (df["FrameEnd"] - df["FrameStart"]) / FPS
-    # Standardized continuous predictors (z-scores over the table), so the
-    # kappa intercept is the concentration at average alignment / distance.
-    log_d = np.log(df["NNDistance"])
+    # Standardized alignment (z-score over the table), so the kappa
+    # intercept is the concentration at average alignment.
     df["AlignmentZ"] = (df["GroupAlignment"] - df["GroupAlignment"].mean()) / df["GroupAlignment"].std()
-    df["LogNNDistanceZ"] = (log_d - log_d.mean()) / log_d.std()
     return df.reset_index(drop=True)
 
 

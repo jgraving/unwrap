@@ -1027,26 +1027,39 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
-    """Delta-ELPD of each ladder model against the best, with error bars.
+    """Delta-ELPD forest of the ladder, in the layout of the locust
+    density-order model-selection figure (``locust_density_plots.
+    plot_model_selection``) with the zebra palette.
 
-    Thick bars are +/- 1 per-zebra SE (``se_delta_track``), thin bars
-    +/- 2; the best model sits at zero. ``table`` is
-    ``zebra_posthoc.loo_comparison``'s output.
+    Models of the group-relative heading are purple circles and the
+    absolute-heading model an orange square; error bars are +/- 1 per-zebra
+    SE (``se_delta_track``); the best model sits at zero, at the top.
+    ``table`` is ``zebra_posthoc.loo_comparison``'s output (best first).
     """
-    t = table.iloc[::-1].reset_index(drop=True)
-    fig, ax = plt.subplots(figsize=(3.6, 0.32 * len(t) + 0.7))
-    y = np.arange(len(t))
-    d, se = t["delta_elpd"].to_numpy(), t["se_delta_track"].fillna(0).to_numpy()
-    ax.axvline(0, color="#9e9e9e", lw=0.6, zorder=0)
-    ax.hlines(y, d - 2 * se, d + 2 * se, color=ESTIMATE_COLOR, lw=0.6)
-    ax.hlines(y, d - se, d + se, color=ESTIMATE_COLOR, lw=1.6)
-    ax.scatter(d, y, s=14, color=ESTIMATE_COLOR, zorder=3)
-    ax.set_yticks(y, t["model"])
-    ax.set_xlabel("ΔELPD vs best model (PSIS-LOO)")
+    import textwrap
+
+    res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    y = np.arange(len(res))
+    labels = [textwrap.fill(str(n), width=40) for n in res["model"]]
+    rel = res["response"] == "RelHeading"
+    g_rel, g_abs = res[rel].copy(), res[~rel].copy()
+    g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
+
+    fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
+                     dpi=_plots.DEFAULT_DISPLAY_DPI)
+    ax = fig.gca()
+    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "Group-relative heading"),
+                                    (g_abs, "s", PRE_COLOR, "Absolute heading")):
+        ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
+                    fmt=marker, color=color, ecolor=color, capsize=3,
+                    elinewidth=1, markersize=5, label=label)
+    ax.axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
+    ax.set_yticks(y, labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("ELPD difference")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
+              borderaxespad=0.0, handletextpad=0.4)
     _despine(ax)
-    ax.tick_params(axis="y", length=0)
-    ax.spines["left"].set_visible(False)
-    _tight_layout(fig)
     _save(fig, save, save_path)
     return fig
 

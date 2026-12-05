@@ -22,10 +22,10 @@ N_FRAMES = 301
 
 
 def _three_zebras(onset=None):
-    """Focal walks north at 0.1 m/frame; two neighbors stand still.
+    """Focal walks north at 0.1 m/frame; two neighbors walk beside it.
 
-    Neighbor A faces east (90 deg) 3 m east of the focal start line,
-    neighbor B faces north (0 deg) 10 m west. ``onset``: first post frame.
+    Neighbor A faces east (90 deg) 3 m east of the focal, neighbor B faces
+    north (0 deg) 10 m west. ``onset``: first post frame.
     """
     f = np.arange(N_FRAMES)
     pos = np.zeros((3, N_FRAMES, 2))
@@ -66,10 +66,6 @@ def test_group_predictors_are_leave_one_out():
     assert focal["GroupHeading"] == pytest.approx(np.pi / 4)
     assert focal["GroupAlignment"] == pytest.approx(np.cos(np.pi / 4))
     assert focal["RelHeading"] == pytest.approx(-np.pi / 4)
-    # Nearest neighbor is A (3 m east), facing east.
-    assert focal["NNDistance"] == pytest.approx(3.0)
-    assert focal["NNHeading"] == pytest.approx(np.pi / 2)
-    assert focal["RelHeadingNN"] == pytest.approx(-np.pi / 2)
     assert focal["NNeighbors"] == 2
 
     # For neighbor A the others are the focal (north) and B (north).
@@ -91,10 +87,10 @@ def test_onset_flag_and_straddling_steps():
 
 def test_wraps_and_standardizes():
     df = _table(onset=150)
-    for col in ("Heading", "GroupHeading", "RelHeading", "RelHeadingNN"):
+    for col in ("Heading", "GroupHeading", "RelHeading"):
         assert df[col].between(-np.pi, np.pi).all()
     assert df["AlignmentZ"].mean() == pytest.approx(0.0, abs=1e-12)
-    assert df["LogNNDistanceZ"].std() == pytest.approx(1.0)
+    assert df["AlignmentZ"].std() == pytest.approx(1.0)
 
 
 def test_missing_bearings_drop_a_neighbor():
@@ -105,10 +101,7 @@ def test_missing_bearings_drop_a_neighbor():
     focal = df[df["Track"] == "z-0"].iloc[0]
     assert focal["NNeighbors"] == 1
     assert focal["GroupHeading"] == pytest.approx(0.0, abs=1e-9)
-    # The nearest neighbor with a bearing is now B, 10 m away; the distance
-    # predictor still uses positions, so A (3 m) remains the closest.
-    assert focal["NNHeading"] == pytest.approx(0.0, abs=1e-9)
-    assert focal["NNDistance"] == pytest.approx(3.0)
+    assert focal["GroupAlignment"] == pytest.approx(1.0)
 
 
 def test_smooth_positions_removes_short_glitches():
