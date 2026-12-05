@@ -190,3 +190,50 @@ zebra_group_summary_plot <- function(summary, loo_table) {
     ncol = 1, heights = c(0.7, 0.12, 1, 0.12, 1, 0.12)) &
     theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
+
+# Posterior predictive check (twin of Python's plot_ppc): mean resultant
+# length of the heading from the group direction; open markers are the data
+# (bootstrap mean, 90% interval), filled markers the posterior predictive
+# (mean, 90% HDI). a. by group-alignment bin; b. per zebra, ordered by its
+# observed pre-approach value.
+zebra_ppc_plot <- function(ppc) {
+  long <- function(df, xvar, dx) rbind(
+    data.frame(df[c("condition")], x = df[[xvar]] - dx, source = "Data",
+               mean = df$boot_mean, low = df$boot_low, high = df$boot_high),
+    data.frame(df[c("condition")], x = df[[xvar]] + dx,
+               source = "Posterior predictive",
+               mean = df$ppc_mean, low = df$ppc_low, high = df$ppc_high))
+  shapes <- c("pre-approach.Data" = 22, "post-approach.Data" = 21,
+              "pre-approach.Posterior predictive" = 15,
+              "post-approach.Posterior predictive" = 16)
+  layer <- function(df) list(
+    geom_linerange(data = df, aes(x, ymin = low, ymax = high, colour = condition),
+                   linewidth = 0.35),
+    geom_point(data = df, aes(x, mean, colour = condition,
+                              shape = interaction(condition, source)),
+               fill = "white", size = 1.2, stroke = 0.5),
+    scale_colour_manual(values = zebra_condition_colors, guide = "none"),
+    scale_shape_manual(values = shapes, guide = "none"),
+    scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
+                       labels = c("0", "0.5", "1.0")),
+    zebra_theme(),
+    theme(plot.title = element_text(face = "bold", size = 8)))
+  pop <- long(ppc$population, "alignment", 0.008)
+  p_a <- ggplot() + layer(pop) +
+    scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
+                       labels = c("0", "0.5", "1.0")) +
+    labs(x = "Group alignment", y = "Mean resultant length",
+         title = "Population", tag = "a.")
+  ind <- ppc$individual
+  pre <- ind[ind$condition == "pre-approach", ]
+  ord <- pre$Track[order(pre$observed)]
+  ord <- c(ord, setdiff(unique(ind$Track), ord))
+  ind$pos <- match(ind$Track, ord) + ifelse(ind$condition == "pre-approach", -0.2, 0.2)
+  p_b <- ggplot() + layer(long(ind, "pos", 0.09)) +
+    scale_x_continuous(breaks = seq_along(ord), labels = seq_along(ord)) +
+    labs(x = "Zebra (ordered by pre-approach alignment)",
+         y = "Mean resultant length", title = "Individuals", tag = "b.") +
+    theme(axis.text.x = element_text(size = 5.5))
+  patchwork::wrap_plots(p_a, p_b, ncol = 1) &
+    theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
+}

@@ -315,3 +315,99 @@ zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
        observed = do.call(rbind, observed), band = do.call(rbind, band),
        curves = do.call(rbind, curves))
 }
+
+# Vectorized von Mises sampler (Best & Fisher 1979), one draw per element.
+rvonmises_vec <- function(mu, kappa) {
+  n <- length(mu)
+  out <- numeric(n)
+  todo <- seq_len(n)
+  tau <- 1 + sqrt(1 + 4 * kappa^2)
+  rho <- (tau - sqrt(2 * tau)) / (2 * kappa)
+  r <- (1 + rho^2) / (2 * rho)
+  while (length(todo)) {
+    u1 <- runif(length(todo)); u2 <- runif(length(todo)); u3 <- runif(length(todo))
+    zz <- cos(pi * u1)
+    f <- (1 + r[todo] * zz) / (r[todo] + zz)
+    cc <- kappa[todo] * (r[todo] - f)
+    ok <- (cc * (2 - cc) - u2 > 0) | (log(cc / u2) + 1 - cc >= 0)
+    out[todo[ok]] <- sign(u3[ok] - 0.5) * acos(pmin(1, pmax(-1, f[ok])))
+    todo <- todo[!ok]
+  }
+  mod_circular(out + mu)
+}
+
+# Posterior predictive check of the interaction model (twin of Python's
+# ppc_stats): simulate a travel direction for every observed step from the
+# full model for n_draws posterior draws and compare with the data on the
+# mean resultant length of the heading from the group direction, by
+# group-alignment bin (hierarchical bootstrap: zebras, then steps) and per
+# zebra (bootstrap of its steps).
+zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
+                            n_bins = 8L, prob = 0.9) {
+  d <- posterior::as_draws_df(fit)
+  tracks <- levels(data$Track)
+  b_i <- sapply(tracks, function(t)
+    d[[paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))]])
+  a_i <- sapply(tracks, function(t)
+    d[[sprintf("r_Track__kappa[%s,Intercept]", t)]])
+  j <- match(as.character(data$Track), tracks)
+  x <- data$Approach; g <- data$GroupHeading; z <- data$AlignmentZ
+  edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L),
+                    names = FALSE)
+  bins <- pmin(pmax(findInterval(data$GroupAlignment, edges[2:n_bins]), 0L),
+               n_bins - 1L)
+  cells <- unique(data.frame(c = x, k = bins))
+  cells <- cells[order(cells$c, cells$k), ]
+  cell_of <- lapply(seq_len(nrow(cells)), function(i)
+    which(x == cells$c[i] & bins == cells$k[i]))
+  ind <- unique(data.frame(t = j, c = x))
+  ind <- ind[order(ind$t, ind$c), ]
+  ind_of <- lapply(seq_len(nrow(ind)), function(i)
+    which(j == ind$t[i] & x == ind$c[i]))
+  R <- function(a) sqrt(mean(cos(a))^2 + mean(sin(a))^2)
+
+  draws <- sample.int(nrow(d), min(n_draws, nrow(d)))
+  pp_cell <- matrix(NA_real_, length(draws), length(cell_of))
+  pp_ind <- matrix(NA_real_, length(draws), length(ind_of))
+  for (s in seq_along(draws)) {
+    i <- draws[s]
+    mu <- g + d$b_beta0_Intercept[i] + x * d$b_beta0_Approach[i] + b_i[i, j]
+    kappa <- softplus(d$b_kappa_Intercept[i] + x * d$b_kappa_Approach[i] +
+      z * (d$b_kappa_AlignmentZ[i] + x * d[["b_kappa_Approach:AlignmentZ"]][i]) +
+      a_i[i, j])
+    rel <- rvonmises_vec(mu, kappa) - g
+    pp_cell[s, ] <- vapply(cell_of, function(ii) R(rel[ii]), numeric(1))
+    pp_ind[s, ] <- vapply(ind_of, function(ii) R(rel[ii]), numeric(1))
+  }
+  rel_obs <- data$RelHeading
+  by_track <- split(seq_along(j), j)
+  bs_cell <- t(replicate(n_boot, {
+    pick <- sample.int(length(tracks), replace = TRUE)
+    idx <- unlist(lapply(pick, function(t) {
+      ii <- by_track[[as.character(t)]]
+      ii[sample.int(length(ii), replace = TRUE)]
+    }))
+    vapply(seq_len(nrow(cells)), function(i) {
+      sel <- idx[x[idx] == cells$c[i] & bins[idx] == cells$k[i]]
+      if (length(sel)) R(rel_obs[sel]) else NA_real_
+    }, numeric(1))
+  }))
+  bs_ind <- t(replicate(n_boot, vapply(ind_of, function(ii)
+    R(rel_obs[ii[sample.int(length(ii), replace = TRUE)]]), numeric(1))))
+  summ <- function(v, prefix) {
+    v <- v[is.finite(v)]
+    iv <- interval_row(v, prob = prob)
+    setNames(as.list(iv), paste0(prefix, c("_mean", "_low", "_high")))
+  }
+  label <- c("pre-approach", "post-approach")
+  pop <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) data.frame(
+    condition = label[cells$c[i] + 1L],
+    alignment = mean(data$GroupAlignment[cell_of[[i]]]),
+    n = length(cell_of[[i]]), observed = R(rel_obs[cell_of[[i]]]),
+    summ(bs_cell[, i], "boot"), summ(pp_cell[, i], "ppc"))))
+  indiv <- do.call(rbind, lapply(seq_len(nrow(ind)), function(i) data.frame(
+    Track = tracks[ind$t[i]], condition = label[ind$c[i] + 1L],
+    n = length(ind_of[[i]]), observed = R(rel_obs[ind_of[[i]]]),
+    summ(bs_ind[, i], "boot"), summ(pp_ind[, i], "ppc"))))
+  list(population = pop, individual = indiv)
+}
