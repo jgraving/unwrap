@@ -868,3 +868,84 @@ def observed_alignment_bins(df, n_bins=8):
                              "R": float(np.hypot(np.cos(r).mean(), np.sin(r).mean())),
                              "n": int(r.size)})
     return pd.DataFrame(rows)
+
+
+def _track_draws(idata, var):
+    """``(S, n_tracks)`` draws of a per-zebra term, plus the track labels."""
+    da = idata.posterior[var]
+    dim = [d for d in da.dims if d not in ("chain", "draw")][0]
+    st = da.stack(sample=("chain", "draw")).transpose("sample", dim)
+    return st.to_numpy(), [str(t) for t in da[dim].to_numpy()]
+
+
+def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB):
+    """Group- and individual-level quantities of the "Approach × group" model.
+
+    Everything is relative to the group direction (0 = the way the other
+    zebras face) and at average group alignment (``AlignmentZ`` = 0):
+
+    * group level: the population mean direction ``Intercept`` (+
+      ``Approach`` after) with HDI, and mean resultant length of
+      ``softplus(kappa_Intercept`` (+ ``kappa_Approach``)) with HDI, next to
+      a kernel density of the observed headings relative to the group;
+    * individual level: each zebra's mean direction (adding its ``1|Track``
+      offset) and mean resultant length (adding its ``kappa_1|Track``
+      offset) with HDIs, plus each zebra's observed circular mean of
+      ``RelHeading`` before and after.
+    """
+    from unwrap.link import softplus
+
+    b0 = _draws(idata, "Intercept")
+    b1 = _draws(idata, "Approach")
+    a0 = _draws(idata, "kappa_Intercept")
+    a1 = _draws(idata, "kappa_Approach")
+    b_i, tracks = _track_draws(idata, "1|Track")
+    a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
+    if tracks_k != tracks:
+        order = [tracks_k.index(t) for t in tracks]
+        a_i = a_i[:, order]
+    nT = len(tracks)
+
+    mu_g = {"pre": _circ_mod(b0), "post": _circ_mod(b0 + b1)}
+    R_g = {"pre": _A_of_kappa(softplus(a0)), "post": _A_of_kappa(softplus(a0 + a1))}
+    mu_i = {"pre": _circ_mod(b0[:, None] + b_i),
+            "post": _circ_mod((b0 + b1)[:, None] + b_i)}
+    R_i = {"pre": _A_of_kappa(softplus(a0[:, None] + a_i)),
+           "post": _A_of_kappa(softplus((a0 + a1)[:, None] + a_i))}
+
+    theta = np.linspace(-np.pi, np.pi, 360)
+    # Observed step headings relative to the group direction (data, not a
+    # posterior): a von Mises kernel density per condition.
+    kde_obs = {}
+    for k, flag in (("pre", 0), ("post", 1)):
+        rel = df.loc[df["Approach"] == flag, "RelHeading"].to_numpy()
+        kde_obs[k] = np.mean(vonmises_pdf(theta[:, None], rel[None, :], 50), axis=1)
+    top = max(v.max() for v in kde_obs.values())
+
+    def _r(kde):
+        return 1.0 + 0.6 * kde / (top + 1e-12)
+
+    def _summ(x):
+        lo, hi = _linear_hdi(x, prob=hdi_prob)
+        return float(np.mean(x)), float(lo), float(hi)
+
+    emp = {"pre": [], "post": []}
+    for t in tracks:
+        d = df[df["Track"] == t]
+        for k, flag in (("pre", 0), ("post", 1)):
+            r = d.loc[d["Approach"] == flag, "RelHeading"].to_numpy()
+            emp[k].append(np.arctan2(np.sin(r).mean(), np.cos(r).mean()) if r.size else np.nan)
+
+    out = {"nT": nT, "tracks": tracks, "theta": theta}
+    for k in ("pre", "post"):
+        out[f"r_obs_{k}"] = _r(kde_obs[k])
+        out[f"mu_group_{k}"] = _circ_hdi_centered(mu_g[k], prob=hdi_prob)
+        ind = np.array([_circ_hdi_centered(mu_i[k][:, j], prob=hdi_prob) for j in range(nT)])
+        out[f"mu_ind_{k}_mean"] = ind[:, 0]
+        out[f"mu_ind_{k}_hdi"] = ind[:, 1:]
+        out[f"R_group_{k}"] = _summ(R_g[k])
+        out[f"R_ind_{k}_mean"] = R_i[k].mean(axis=0)
+        out[f"R_ind_{k}_hdi"] = np.array([_linear_hdi(R_i[k][:, j], prob=hdi_prob)
+                                          for j in range(nT)])
+        out[f"emp_mu_{k}"] = np.array(emp[k])
+    return out
