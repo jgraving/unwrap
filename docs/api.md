@@ -408,7 +408,7 @@ with warnings.catch_warnings():
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_directional(df, step_length=STEP_LENGTH, n_jobs=-1)` applies
+`rediscretize_parallel(df, step_length=STEP_LENGTH, n_jobs=-1)` applies
 this to every animal of `load_directional()` in parallel and returns
 columns `X, Y, dX, dY, fname, direction, animal_id, file_path`, where
 `direction` is the heading of each step. Tracks too short for two points
