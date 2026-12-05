@@ -81,7 +81,7 @@ uncertainty.
 
 With the specified links, the corresponding Bambi formula is
 `bmb.Formula("heading ~ cue", "kappa ~ cue")`. The
-[conceptual guide](../models.md#express-the-model-with-bambi-or-pymc) connects
+[Python API guide](../api.md#model-formulas-with-bambi) connects
 this formula to Bambi and PyMC, and the
 [README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python)
 shows a complete model specification with priors.
