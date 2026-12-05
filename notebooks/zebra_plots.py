@@ -1236,7 +1236,7 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
 
 
 def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
-             dir_ind=None, *, save=True,
+             dir_ind=None, dir_pop_group=None, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
     """Posterior predictive check of the "Approach × group" model.
 
@@ -1249,13 +1249,18 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       group-alignment bins (hierarchical bootstrap: zebras, then steps),
       with the population curve (posterior mean, 90% HDI band) when
       ``stats`` is given.
-    * **b. Population mean direction** (with ``dir_pop`` from
-      :func:`zebra_posthoc.ppc_direction_stats`): the circular mean heading
-      relative to the group direction in the same bins.
-    * **c, d. Individuals:** each zebra's mean resultant length and mean
+    * **b. Mean direction by group direction** (with ``dir_pop_group``
+      from :func:`zebra_posthoc.ppc_direction_stats` ``by="group_direction"``):
+      the circular mean heading relative to the group direction in bins of
+      the group's compass heading, the predictor of the mean.
+    * **c. Mean direction by alignment** (with ``dir_pop``, the default
+      ``by="alignment"``): the same summary in the alignment bins of a.
+      Alignment is not in the mean model, so the model predicts a flat
+      offset here; this checks for an effect it leaves out.
+    * **d, e. Individuals:** each zebra's mean resultant length and mean
       direction before and after (bootstrap of its steps), zebras numbered
       by their observed concentration before the approach.
-    * **e. Each zebra's alignment effect** (with ``ind_align`` from
+    * **f. Each zebra's alignment effect** (with ``ind_align`` from
       :func:`zebra_posthoc.ppc_individual_alignment` and ``stats``): one
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
       data and posterior predictive in thirds of its own alignment range.
@@ -1264,7 +1269,8 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
     """
     conds = (("pre-approach", "pre", PRE_COLOR, PRE_MARK),
              ("post-approach", "post", POST_COLOR, POST_MARK))
-    full = all(v is not None for v in (ind_align, stats, dir_pop, dir_ind))
+    full = all(v is not None for v in (ind_align, stats, dir_pop, dir_ind,
+                                       dir_pop_group))
     order = (indiv[indiv["Condition"] == "pre-approach"]
              .sort_values("observed")["Track"].tolist())
     order += [t for t in indiv["Track"].unique() if t not in order]
@@ -1273,14 +1279,15 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
     if full:
         n_col = 6
         n_row = int(np.ceil(len(order) / n_col))
-        fig = plt.figure(figsize=(7.2, 2 * 2.2 + 1.25 * n_row + 1.2))
-        outer = fig.add_gridspec(3, 1, height_ratios=[2.2, 2.2, 1.25 * n_row],
-                                 hspace=0.5, left=0.08, right=0.985,
+        fig = plt.figure(figsize=(7.2, 2.0 + 2.2 + 1.25 * n_row + 1.2))
+        outer = fig.add_gridspec(3, 1, height_ratios=[2.0, 2.2, 1.25 * n_row],
+                                 hspace=0.52, left=0.08, right=0.985,
                                  top=0.965, bottom=0.075)
-        row1 = outer[0].subgridspec(1, 2, wspace=0.28)
+        row1 = outer[0].subgridspec(1, 3, wspace=0.42)
         row2 = outer[1].subgridspec(1, 2, wspace=0.28)
         ax_pop = fig.add_subplot(row1[0])
-        ax_dpop = fig.add_subplot(row1[1])
+        ax_gdir = fig.add_subplot(row1[1])
+        ax_dpop = fig.add_subplot(row1[2])
         ax_ind = fig.add_subplot(row2[0])
         ax_dind = fig.add_subplot(row2[1])
         grid = outer[2].subgridspec(n_row, n_col, hspace=0.55, wspace=0.28)
@@ -1362,20 +1369,31 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         ax_ind.set_title("Individuals", fontweight="bold", pad=6)
         letters = [(ax_pop, "a."), (ax_ind, "b.")]
     else:
-        # b. population mean direction
+        # b. population mean direction by the group's compass heading
+        for cond, _, color, mark in conds:
+            sub = dir_pop_group[dir_pop_group["Condition"] == cond]
+            for _, row in sub.iterrows():
+                pair(ax_gdir, row["group_direction"], row, color, mark, 2.5)
+        ax_gdir.set_xlim(0, 360)
+        ax_gdir.set_xticks([0, 90, 180, 270, 360], ["N", "E", "S", "W", "N"])
+        ax_gdir.set_xlabel("Group direction")
+        # c. population mean direction by alignment
         for cond, _, color, mark in conds:
             for _, row in dir_pop[dir_pop["Condition"] == cond].iterrows():
                 pair(ax_dpop, row["alignment"], row, color, mark, 0.008)
         unit_x(ax_dpop)
         ax_dpop.set_xlabel("Group alignment")
-        direction_y(ax_dpop, [dir_pop])
-        finish(ax_dpop)
+        for ax in (ax_gdir, ax_dpop):
+            direction_y(ax, [dir_pop, dir_pop_group])
+            finish(ax)
+        ax_dpop.set_ylabel("")
         # d. individuals' mean direction
         by_zebra(ax_dind, dir_ind, None)
         direction_y(ax_dind, [dir_ind])
         finish(ax_dind)
-        for ax, title in ((ax_pop, "Population: concentration"),
-                          (ax_dpop, "Population: mean direction"),
+        for ax, title in ((ax_pop, "Concentration"),
+                          (ax_gdir, "Direction"),
+                          (ax_dpop, "Direction"),
                           (ax_ind, "Individuals: concentration"),
                           (ax_dind, "Individuals: mean direction")):
             ax.set_title(title, fontweight="bold", pad=6)
@@ -1409,12 +1427,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         fig.text(x_mid, axes[0].get_position().y1 + 0.022,
                  "Each zebra: concentration against group alignment",
                  ha="center", va="bottom", fontweight="bold")
-        letters = [(ax_pop, "a."), (ax_dpop, "b."), (ax_ind, "c."),
-                   (ax_dind, "d."), (axes[0], "e.")]
+        letters = [(ax_pop, "a."), (ax_gdir, "b."), (ax_dpop, "c."),
+                   (ax_ind, "d."), (ax_dind, "e."), (axes[0], "f.")]
 
     for ax, letter in letters:
         p = ax.get_position()
-        x = (p.x0 - 0.07) if full else 0.02
+        x = (p.x0 - (0.065 if p.x1 - p.x0 > 0.3 else 0.06)) if full else 0.02
         dy = 0.012 if full else 0.02
         if full and ax is letters[-1][0]:
             dy = 0.022
