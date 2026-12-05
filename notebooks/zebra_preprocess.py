@@ -106,7 +106,7 @@ def _cumulative(a):
     return np.concatenate([pad, np.cumsum(a, axis=1)], axis=1)
 
 
-def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
+def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
                                  step_length=STEP_LENGTH_M,
                                  tolerance=TOLERANCE_M,
                                  observation=OBSERVATION):
@@ -121,7 +121,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
     bearings : ndarray, shape (n_tracks, n_frames)
         Body orientation per frame in compass radians (clockwise from
         north), NaN where missing.
-    post_stimulus : ndarray of bool, shape (n_frames,)
+    approach : ndarray of bool, shape (n_frames,)
         True for frames after the approach began.
 
     Each animal's path is rediscretized into steps of ``step_length``
@@ -143,7 +143,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
     tracks = list(tracks)
     positions = np.asarray(positions, float)
     bearings = np.asarray(bearings, float)
-    post_stimulus = np.asarray(post_stimulus, bool)
+    approach = np.asarray(approach, bool)
     n_tracks, n_frames = bearings.shape
 
     valid_b = np.isfinite(bearings)
@@ -183,7 +183,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
         alignment = np.hypot(mx, my)
 
         heading = np.arctan2(dx, dy)
-        post0, post1 = post_stimulus[f0], post_stimulus[f1]
+        post0, post1 = approach[f0], approach[f1]
         rows.append(pd.DataFrame({
             "Track": track,
             "Observation": observation,
@@ -192,7 +192,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
             "FrameEnd": f1,
             "X": xr[1:],
             "Y": yr[1:],
-            "PostStimulus": post1.astype(int),
+            "Approach": post1.astype(int),
             "Heading": wrap_pi(heading),
             "GroupHeading": group_heading,
             "GroupAlignment": alignment,
@@ -204,7 +204,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, post_stimulus, *,
     df = df[~df.pop("_straddles")]
     df = df.dropna(subset=["Heading", "GroupHeading"])
     df["Condition"] = pd.Categorical(
-        np.where(df["PostStimulus"] == 1, "post-approach", "pre-approach"),
+        np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
         categories=["pre-approach", "post-approach"], ordered=True)
     df["RelHeading"] = wrap_pi(df["Heading"] - df["GroupHeading"])
     df["StepSeconds"] = (df["FrameEnd"] - df["FrameStart"]) / FPS

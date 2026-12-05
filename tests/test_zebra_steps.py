@@ -80,17 +80,18 @@ def test_onset_flag_and_straddling_steps():
     # The step spanning frame 150 is dropped (frames 140-160).
     assert len(focal) == 14
     assert not ((focal["FrameStart"] < 150) & (focal["FrameEnd"] >= 150)).any()
-    assert (focal.loc[focal["FrameEnd"] < 150, "PostStimulus"] == 0).all()
-    assert (focal.loc[focal["FrameStart"] >= 150, "PostStimulus"] == 1).all()
+    assert (focal.loc[focal["FrameEnd"] < 150, "Approach"] == 0).all()
+    assert (focal.loc[focal["FrameStart"] >= 150, "Approach"] == 1).all()
     assert list(df["Condition"].cat.categories) == ["pre-approach", "post-approach"]
 
 
-def test_wraps_and_standardizes():
+def test_angles_are_wrapped():
     df = _table(onset=150)
     for col in ("Heading", "GroupHeading", "RelHeading"):
         assert df[col].between(-np.pi, np.pi).all()
     assert df["AlignmentZ"].mean() == pytest.approx(0.0, abs=1e-12)
     assert df["AlignmentZ"].std() == pytest.approx(1.0)
+
 
 
 def test_missing_bearings_drop_a_neighbor():
