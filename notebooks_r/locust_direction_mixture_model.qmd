@@ -164,11 +164,11 @@ Orange identifies the two-component fit and blue the one-component fit in the co
 
 The trajectories are represented by successive displacements of approximately six body lengths, or 0.24 m. Each displacement's bearing supplies one heading. Positions are selected by their straight-line separation, so a curved path may travel farther between them. This reduces the duplication in densely sampled tracking data and gives headings at approximately comparable spatial separations.
 
-Two of the 54 recordings yield no qualifying displacements. The retained dataset contains **2,435 headings from 52 locusts**. Headings are measured in radians, with zero along the forward march direction and $-\pi$ and $+\pi$ representing the same direction. The underlying trajectories are available from [the accompanying data repository](https://github.com/jgraving/unwrap-data).
+Two of the 54 recordings yield no qualifying displacements. The retained dataset contains **2,669 headings from 52 locusts**. Headings are measured in radians, with zero along the forward march direction and $-\pi$ and $+\pi$ representing the same direction. The underlying trajectories are available from [the accompanying data repository](https://github.com/jgraving/unwrap-data).
 
 The model treats an animal's headings as conditionally independent given its parameters. Preprocessing reduces short-range repetition, but temporal dependence remaining after conditioning on the animal's parameters is not modeled.
 
-The animals contribute between **3 and 204 headings** each. A few observations can reveal a broad preference, but provide little information about the width or relative prominence of two possible peaks. The hierarchy allows such animals to share information with the others while retaining individual differences. Animals with many headings inform their own distributions more strongly, and estimates for sparsely observed animals depend more on the shared pattern.
+The animals contribute between **1 and 198 headings** each. A few observations can reveal a broad preference, but provide little information about the width or relative prominence of two possible peaks. The hierarchy allows such animals to share information with the others while retaining individual differences. Animals with many headings inform their own distributions more strongly, and estimates for sparsely observed animals depend more on the shared pattern.
 
 The trajectory plots help relate those distributions back to movement. A population with leftward and rightward headings could contain animals that mostly favor one side, animals that use both directions, or a combination of the two. The individual models and plots let us examine that variation instead of treating the population histogram as the behavior of every animal.
 
@@ -202,7 +202,9 @@ head(raw)
 #| cell-id: "locust-r-013"
 rediscretize_trajectory <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
   if (length(x) < 2L) return(data.frame(X = x, Y = y))
-  counts <- pmax(as.integer(sqrt(diff(x)^2 + diff(y)^2) / tolerance), 2L)
+  # One point per tolerance interval (ceil + endpoints), so consecutive dense
+  # points are never more than `tolerance` apart and the walk cannot stall.
+  counts <- as.integer(ceiling(sqrt(diff(x)^2 + diff(y)^2) / tolerance)) + 1L
   n_dense <- sum(counts) - length(counts) + 1L
   dense_x <- dense_y <- numeric(n_dense)
   cursor <- 1L
@@ -231,6 +233,15 @@ rediscretize_trajectory <- function(x, y, step_length = 6 * 0.04, tolerance = 0.
     dense_y <- dense_y[keep]
     if (j == 1L) break
   }
+  remaining <- sqrt((tail(x, 1L) - tail(new_x, 1L))^2 +
+                    (tail(y, 1L) - tail(new_y, 1L))^2)
+  if (remaining > step_length) {
+    warning(sprintf(paste("rediscretize_trajectory stopped early: the end of the",
+                          "trajectory is still %s from the last point after %d",
+                          "step(s) of length %s (tolerance=%s)"),
+                    format(remaining, digits = 6), length(new_x) - 1L,
+                    format(step_length), format(tolerance)), call. = FALSE)
+  }
   data.frame(X = new_x, Y = new_y)
 }
 rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
@@ -256,8 +267,8 @@ summary_table <- data.frame(animal_id = seq_len(num_individuals) - 1L,
 cat("Surviving animals:", num_individuals, "heading steps:", nrow(df), "\n")
 cat("Steps per animal:", range(summary_table$num_steps), "\n")
 stopifnot(identical(sort(unique(df$animal_id)), seq_len(num_individuals) - 1L),
-          num_individuals == 52L, nrow(df) == 2435L,
-          min(summary_table$num_steps) == 3L, max(summary_table$num_steps) == 204L,
+          num_individuals == 52L, nrow(df) == 2669L,
+          min(summary_table$num_steps) == 1L, max(summary_table$num_steps) == 198L,
           all(sqrt(df$dX^2 + df$dY^2) >= 0.24 - 0.0001 - 1e-10))
 # Reference counts are from the Python study text; they are checked here
 # during local execution, not claimed to have been reproduced in this draft.
