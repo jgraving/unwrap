@@ -217,6 +217,10 @@ MAP_LEGEND_ANCHOR = (0.25, 0.5)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
+#: Map styling of the "group" style (lighter than the published artwork).
+G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.6,
+             other_alpha=0.5, other_lw=0.6, focal_lw=1.8,
+             ring_lw=2.2, cone_lw=1.1, saturation=0.75, brightness=0.9)
 
 # scale bar and north arrow, measured
 SCALE_RECTS = ((296.5, 1014.2, 22.5, 8.7), (319.0, 1014.2, 22.6, 8.7))
@@ -880,6 +884,16 @@ def _embed_artwork(svg, ctx, *, caption):
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
+def _muted_mosaic(img):
+    """Desaturate and darken the RGB(A) mosaic by :data:`G_MAP` factors."""
+    a = np.asarray(img).astype(float)
+    rgb = a[..., :3]
+    grey = rgb @ np.array([0.299, 0.587, 0.114])
+    rgb = grey[..., None] + G_MAP["saturation"] * (rgb - grey[..., None])
+    a[..., :3] = np.clip(rgb * G_MAP["brightness"], 0, 255)
+    return a.astype(np.uint8)
+
+
 def _draw_group_panels(fig, g, sizes):
     """Panels c-g of the "group" style (see :data:`GROUP_CAPTION`)."""
     import zebra_plots as plots
@@ -1073,21 +1087,32 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         # -- panel a: the escape map ----------------------------------------
         map_ax = fig.add_axes(_figure_rect(MAP_RECT), aspect="equal",
                               zorder=4)
+        # The group style lightens the map: a muted mosaic so the tracks
+        # read first, fainter non-focal tracks, and fewer, finer arrows.
+        a_scale = G_MAP["arrow_scale"] if group else MAP_ARROW_SCALE
         plots.draw_escape_map(
-            map_ax, ctx["img"], ctx["extent"], ctx["df_pos"],
+            map_ax, _muted_mosaic(ctx["img"]) if group else ctx["img"],
+            ctx["extent"], ctx["df_pos"],
             ctx["df_bearings"], FOCAL_TRACK,
-            arrow_mode="distance", arrows_every_m=5.0, arrow_length=12.0,
-            tail_width_pt=1.2 * MAP_ARROW_SCALE,
-            head_width_pt=6.0 * MAP_ARROW_SCALE,
-            head_length_pt=7.5 * MAP_ARROW_SCALE,
-            arrow_shrink_pt=2.0 * MAP_ARROW_SCALE,
-            arrow_edge_width=0.7 * MAP_ARROW_SCALE, arrow_alpha=0.87,
+            arrow_mode="distance",
+            arrows_every_m=G_MAP["arrows_every_m"] if group else 5.0,
+            arrow_length=12.0,
+            tail_width_pt=1.2 * a_scale,
+            head_width_pt=6.0 * a_scale,
+            head_length_pt=7.5 * a_scale,
+            arrow_shrink_pt=2.0 * a_scale,
+            arrow_edge_width=(G_MAP["arrow_edge"] if group
+                              else 0.7 * MAP_ARROW_SCALE),
+            arrow_alpha=1.0 if group else 0.87,
+            other_alpha=G_MAP["other_alpha"] if group else 0.7,
+            other_lw=G_MAP["other_lw"] if group else 0.8,
+            focal_lw=G_MAP["focal_lw"] if group else 2.2,
             other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
             decimate_m=MAP_VERTEX_SPACING_M)
         map_ax.images[0].set_interpolation("none")
         plots._finish_escape_map(
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
-            "black", FOCAL_LW, "white", pre, post,
+            "black", G_MAP["focal_lw"] if group else FOCAL_LW, "white", pre, post,
             tight_layout=False, legend_loc="center",
             legend_anchor=MAP_LEGEND_ANCHOR, fancybox=True,
             legend_arrow_size=9 if companion else 8 * MAP_ARROW_SCALE,
@@ -1197,8 +1222,10 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
-                        cone_lw=1.75 if companion else CONE_LW,
-                        ring_lw=3.0 if companion else RING_LW)
+                        cone_lw=(G_MAP["cone_lw"] if group else
+                                 1.75 if companion else CONE_LW),
+                        ring_lw=(G_MAP["ring_lw"] if group else
+                                 3.0 if companion else RING_LW))
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
