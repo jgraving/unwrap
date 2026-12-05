@@ -25,8 +25,52 @@ trace_plot <- function(fit, parameters) {
 
 bearing_degrees <- function(theta) (pi/2 + mod_circular(theta - pi/2)) * 180/pi
 
+# Unwrap a sequence of angles so successive points move less than pi
+# (numpy.unwrap): a continuous curve in angle that may leave (-pi, pi].
+unwrap_angles <- function(theta) {
+  cumsum(c(theta[1], mod_circular(diff(theta))))
+}
+
+# R twin of unwrap.circular.circular_band: the circular mean at each grid
+# point, unwrapped along the grid, plus the shortest interval (HDI) of the
+# wrapped deviations from it, added back to the centre. Returns continuous
+# angles (radians) whose band is contiguous on the circle and continuous
+# along the grid; display with wrapped_curve().
+circular_band <- function(draws, prob = 0.90) {
+  center <- unwrap_angles(Arg(colMeans(exp(1i * draws))))
+  deviations <- mod_circular(sweep(draws, 2, center, "-"))
+  offsets <- apply(deviations, 2, function(z)
+    as.numeric(hdi(z, prob = prob)))
+  list(center = center, low = center + offsets[1, ],
+    high = center + offsets[2, ])
+}
+
+# R twin of unwrap.plots.plot_wrapped_band: rather than wrapping values,
+# which makes lines and bands jump from top to bottom at the seam, emit
+# the curve (and optional band) once per whole-turn shift that overlaps
+# the display window; coord_cartesian() then clips the pieces, so a band
+# crossing the top edge leaves the plot and re-enters from the bottom.
+# Angles are degrees.
+wrapped_curve <- function(x, center, low = NULL, high = NULL, lower = -90,
+  period = 360) {
+  low_v <- if (is.null(low)) center else low
+  high_v <- if (is.null(high)) center else high
+  k_min <- floor((lower - max(high_v)) / period)
+  k_max <- ceiling((lower + period - min(low_v)) / period)
+  pieces <- lapply(seq(k_min, k_max), function(k) {
+    shift <- k * period
+    if (max(high_v) + shift < lower || min(low_v) + shift > lower + period) {
+      return(NULL)
+    }
+    data.frame(x = x, value = center + shift, low = low_v + shift,
+      high = high_v + shift)
+  })
+  do.call(rbind, pieces[!vapply(pieces, is.null, logical(1))])
+}
+
 # Draws occupy rows. Center angles before taking quantiles so a band can
-# cross the signed-angle boundary at 180 degrees.
+# cross the signed-angle boundary at 180 degrees (equal-tailed version,
+# used by the replicated-data figure, twin of the Python _direction_summary).
 direction_band <- function(x, draws) {
   center <- Arg(colMeans(exp(1i * draws)))
   deviations <- mod_circular(sweep(draws, 2, center, "-"))
@@ -40,6 +84,17 @@ linear_band <- function(x, draws) {
   data.frame(x, value = q[2, ], low = q[1, ], high = q[3, ])
 }
 
+# Median with the shortest (HDI) interval, as the Python twin's predictions
+# figure draws the concentration band (linear_hdi); the PPC figure keeps
+# the equal-tailed linear_band above.
+hdi_band <- function(x, draws) {
+  q <- t(apply(draws, 2, function(z) {
+    iv <- as.numeric(hdi(z, prob = 0.90))
+    c(iv[1], iv[2], median(z))
+  }))
+  data.frame(x, value = q[, 3], low = q[, 1], high = q[, 2])
+}
+
 cue_facets <- function(p, labels) {
   p + facet_wrap(~ panel, scales = "free_y", labeller = as_labeller(labels)) +
     scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
@@ -49,21 +104,74 @@ cue_facets <- function(p, labels) {
 }
 
 predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
-  mu <- transform(direction_band(grid_x, pred$mu), panel = "A", truth = bearing_degrees(true_mu))
-  kappa <- transform(linear_band(grid_x, pred$kappa), panel = "B", truth = true_kappa)
-  curves <- rbind(mu, kappa)
-  observed <- data.frame(x = data$x, value = bearing_degrees(data$y), panel = "A")
-  limits <- data.frame(x = 0, value = c(-90, 270, 0), panel = c("A", "A", "B"))
-  p <- ggplot(curves, aes(x, value)) +
-    geom_blank(data = limits) +
-    geom_point(data = observed, size = 1, alpha = 0.24, colour = "grey35") +
+  degrees <- 180 / pi
+  band <- circular_band(pred$mu, prob = 0.90)
+  fitted <- wrapped_curve(grid_x, degrees * band$center, degrees * band$low,
+    degrees * band$high)
+  truth <- wrapped_curve(grid_x, degrees * unwrap_angles(true_mu))
+  kappa <- transform(hdi_band(grid_x, pred$kappa), truth = true_kappa)
+  observed <- data.frame(x = data$x, value = bearing_degrees(data$y))
+  colours <- c("Individual headings" = "#616161", "Fitted" = "#086b72",
+    "90% HDI" = "#086b72", "Generating curve" = "#a33b12")
+  linetypes <- c("Individual headings" = 1, "Fitted" = 1, "90% HDI" = 1,
+    "Generating curve" = 2)
+  cue_axes <- function(p) p +
+    scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
+    labs(x = "Cue strength (x)") +
+    theme_classic(base_size = 10) +
+    theme(panel.grid.major.y = element_line(colour = "grey90",
+      linewidth = 0.5), panel.grid.minor = element_blank(),
+      plot.title = element_text(size = 11))
+  p_bearing <- ggplot() +
+    geom_point(data = observed, aes(x, value), size = 1, alpha = 0.25,
+      colour = "#616161") +
+    geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high),
+      fill = "#086b72", alpha = 0.24) +
+    geom_line(data = fitted, aes(x, value), colour = "#086b72",
+      linewidth = 0.9) +
+    geom_line(data = truth, aes(x, value), colour = "#a33b12",
+      linetype = 2, linewidth = 0.7) +
+    scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
+    coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
+    labs(title = "Where do animals point?", y = "Bearing (degrees)")
+  p_kappa <- ggplot(kappa, aes(x, value)) +
     geom_ribbon(aes(ymin = low, ymax = high), fill = "#086b72", alpha = 0.24) +
-    geom_line(aes(colour = "Fitted"), linewidth = 0.9) +
-    geom_line(aes(y = truth, colour = "Generating curve"), linetype = 2, linewidth = 0.7) +
-    scale_colour_manual(values = c("Fitted" = "#086b72", "Generating curve" = "#a33b12"),
-                        name = NULL) +
-    labs(caption = "Grey points: individual headings. Shading: pointwise 90% credible band.")
-  cue_facets(p, c(A = "Preferred bearing (degrees)", B = "Concentration (kappa)"))
+    geom_line(colour = "#086b72", linewidth = 0.9) +
+    geom_line(aes(y = truth), colour = "#a33b12", linetype = 2,
+      linewidth = 0.7) +
+    coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
+    labs(title = "How tightly do they align?", y = "Concentration (\u03ba)")
+  # One-row legend strip mirroring the twin's handles: the observed
+  # points, the fitted line, the HDI band (a faint thick segment stands
+  # in for the filled interval) and the dashed generating curve.
+  strip_data <- data.frame(x = c(0, 1), y = 0)
+  legend_plot <- ggplot() +
+    geom_point(data = data.frame(x = 0, y = 0),
+      aes(x, y, colour = "Individual headings"), size = 1.5) +
+    geom_line(data = strip_data,
+      aes(x, y, colour = "Fitted", linetype = "Fitted"), linewidth = 0.9) +
+    geom_line(data = strip_data,
+      aes(x, y, colour = "90% HDI", linetype = "90% HDI"), linewidth = 3,
+      alpha = 0.24) +
+    geom_line(data = strip_data,
+      aes(x, y, colour = "Generating curve", linetype = "Generating curve"),
+      linewidth = 0.7) +
+    scale_colour_manual(name = NULL, breaks = names(colours),
+      values = colours) +
+    scale_linetype_manual(name = NULL,
+      breaks = c("Fitted", "90% HDI", "Generating curve"),
+      values = linetypes[c("Fitted", "90% HDI", "Generating curve")]) +
+    # The strip data sits outside these limits: it exists only to
+    # register the legend keys and stays clipped away.
+    coord_cartesian(xlim = c(-10, -9), ylim = c(-10, -9)) +
+    guides(colour = guide_legend(nrow = 1, keywidth = grid::unit(1.6, "cm"),
+      override.aes = list(linetype = c(1, 1, 1, 2))), linetype = "none") +
+    theme_void(base_size = 9) +
+    theme(legend.position = "bottom", legend.key = element_blank(),
+      legend.margin = margin())
+  patchwork::wrap_plots(
+    patchwork::wrap_plots(cue_axes(p_bearing), cue_axes(p_kappa), ncol = 2),
+    legend_plot, ncol = 1, heights = c(10, 1.2))
 }
 
 ppc_plot <- function(levels, observed, predicted) {

@@ -103,6 +103,20 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out
 }
 
+# Predictive mass within +/- halfwidth of flood_dir by trapezoid quadrature
+# over a fixed arc grid. Matrix inputs are draws x unit and the result keeps
+# that shape (twin of Python's _vonmises_interval_mass).
+sector_mass <- function(mu, kappa, flood_dir, halfwidth, n = 181L) {
+  arc <- seq(flood_dir - halfwidth, flood_dir + halfwidth, length.out = n)
+  delta <- arc[2] - arc[1]
+  weights <- c(0.5, rep(1, n - 2L), 0.5)
+  mass <- matrix(0, nrow(mu), ncol(mu))
+  for (a in seq_along(arc)) {
+    mass <- mass + weights[a] * delta * exp(vm_logpdf(arc[a], mu, kappa))
+  }
+  mass
+}
+
 # Per-draw individual-condition direction posteriors: the mu/kappa draw
 # matrices over the per-individual x 2 conditions grid, the
 # between-individual alignment and the individual summary table.
@@ -129,10 +143,11 @@ posterior_directions <- function(fit, data, condition_labels) {
   individual_summary <- do.call(rbind, lapply(seq_len(nrow(prediction_data)), function(j) {
     rbind(data.frame(id = as.character(prediction_data$Individual[j]),
       condition = prediction_data$condition[j], quantity = "mean direction (rad)",
-      as.list(interval_row(mu[, j], angular = TRUE))),
+      # Python twin reports the per-individual intervals at 90% HDI.
+      as.list(interval_row(mu[, j], angular = TRUE, prob = 0.90))),
       data.frame(id = as.character(prediction_data$Individual[j]),
       condition = prediction_data$condition[j], quantity = "within-individual R(kappa)",
-      as.list(interval_row(A1_safe(kappa[, j])))))
+      as.list(interval_row(A1_safe(kappa[, j]), prob = 0.90))))
   }))
   list(ids = ids, prediction_data = prediction_data, mu = mu,
     kappa = kappa, J = J, pre = pre, post = post,
@@ -179,7 +194,7 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
     yrep <- simulate_angles(rep_mu, rep_kappa)
     data.frame(id = as.character(prediction_data$Individual[j]),
       condition = prediction_data$condition[j],
-      as.list(interval_row(apply(yrep, 1, resultant))),
+      as.list(interval_row(apply(yrep, 1, resultant), prob = 0.90)),
       observed = resultant(ys[[j]]))
   }))
 }
