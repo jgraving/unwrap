@@ -316,6 +316,10 @@ preferred direction. "Approach × group" vs "Approach + group" asks whether
 the interaction helps. These are held-out-step comparisons within this
 recorded group, not predictions for a new herd.
 
+In this run, ELPD was −8495.18 for Approach, −5945.16 for Approach +
+group, and −5907.47 for Approach × group.
+
+
 ```{r}
 #| cell-id: "2ae19bd3"
 loos <- lapply(fits, zebra_loo, data = df_steps)
@@ -338,6 +342,11 @@ $A(\kappa)$ that the interaction model predicts at two typical group
 alignments, 0.6 (about the pre-approach average) and 0.8 (about the
 post-approach average), before and after the approach. Zebra-specific
 offsets are set to zero, so these are population-level predictions.
+
+At alignment 0.6, the predicted mean resultant length was 0.709 before
+and 0.781 after the approach. At alignment 0.8, it was 0.801 before and
+0.882 after.
+
 
 ```{r}
 #| cell-id: "f53fefa2"
