@@ -64,8 +64,42 @@ from unwrap.link import inverse_softplus
 kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 ```
 
-[Circular links](links.md) lists every registry name and alias, the
-`link`/`linkinv` convention and the boundary behaviour of each function.
+`NUMPY_LINKS`, `PYMC_LINKS` and `BAMBI_LINKS` are also available from
+`unwrap.link`. Importing that package currently loads all three backends.
+
+### Names and aliases
+
+| Registry name | Inverse-link operation | Aliases |
+| --- | --- | --- |
+| `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
+| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
+| `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
+| `rectifier` | Floor at float64 machine epsilon | `relu` |
+| `atan2` | `atan2(sin(eta), cos(eta))` | None |
+
+These are registry keys, so pass any of them to the Bambi `LINKS` mapping or
+to `generate_circular_regression_data`. Not every alias is exported as a
+standalone NumPy function. Bambi exports `Link` objects under every registry
+name. `shifted_modulo` and `rotated_modulo` are exact aliases of
+`circular_modulo`, without any adjustable shift or rotation argument.
+
+In a Bambi `Link`, `link` maps a response parameter to the predictor scale
+and `linkinv` maps the linear predictor to the response-parameter scale.
+For softplus, `linkinv` is `softplus` and `link` is `inverse_softplus`.
+The circular wrappers and the rectifier have no global inverse, so their
+registry entries use the same function in both slots by convention.
+
+### Boundaries and numerical limits
+
+- `circular_modulo` maps both `-pi` and `pi` to `-pi`. `atan2` may give
+  either sign at the boundary because of floating-point rounding.
+- `rectifier` floors at float64 machine epsilon rather than zero.
+- `softplus` and `inverse_softplus` use stable formulas, but very negative
+  inputs to `softplus` can still underflow to zero, and `inverse_softplus`
+  needs a positive input for a finite result.
+
+[Circular links](links.md) gives the mathematics of each link and why
+smooth, bounded gradients matter for sampling.
 
 ## Prior helpers: `unwrap.prior`
 
