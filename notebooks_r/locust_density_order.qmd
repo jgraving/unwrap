@@ -114,7 +114,12 @@ CHAINS <- 4L
 # The final fit keeps its full sampling budget even in quick mode: its
 # R-hat/ESS gate needs the ESS the full budget provides (the same convention
 # as the mixture notebook).
-ITER <- 3000L
+# Budget decision (2026-12-05): on the corrected rediscretization the gate
+# table flagged b_kappa_Intercept (ESS bulk 291.7) and b_kappa_t_density
+# (332.1) with R-hat 1.002 - plenty of draws in wall-clock terms, too
+# autocorrelated for the ESS gate. Retained draws per chain go 1000 -> 7000
+# (ITER 3000 -> 9000, warmup unchanged).
+ITER <- 9000L
 WARMUP <- 2000L
 ADAPT_DELTA <- 0.97
 # The tighter adapt_delta protects the grouped concentration geometry;
@@ -169,9 +174,9 @@ The tracking parts are stored in [jgraving/unwrap-data](https://github.com/jgrav
 
 ## Retained sample and stimulus conditions
 
-The current preprocessing starts with 470 recording identifiers and retains **440 recordings containing 18,641 headings**. The observed density levels are $1,4,8,16,32,64$ virtual locusts per square metre, and the order levels are $0,0.2,0.4,0.6,0.8,1$. These give a $6\times6$ grid of possible conditions. The number of recordings and the number of headings need not be equal across that grid.
+The current preprocessing starts with 470 recording identifiers and retains **444 recordings containing 23,740 headings**. The observed density levels are $1,4,8,16,32,64$ virtual locusts per square metre, and the order levels are $0,0.2,0.4,0.6,0.8,1$. These give a $6\times6$ grid of possible conditions. The number of recordings and the number of headings need not be equal across that grid.
 
-The two sample sizes have different roles. The screening models use 440 recording summaries. The final model uses 18,641 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory; it does not turn those headings into the same number of independently sampled animals.
+The two sample sizes have different roles. The screening models use 444 recording summaries. The final model uses 23,740 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory; it does not turn those headings into the same number of independently sampled animals.
 
 ## From trajectories to headings
 
@@ -213,7 +218,9 @@ sort(unique(raw$order))
 ```{r}
 #| cell-id: "locust-density-order-08"
 rediscretize_trajectory <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
-  counts <- pmax(as.integer(sqrt(diff(x)^2 + diff(y)^2) / tolerance), 2L)
+  # One point per tolerance interval (ceil + endpoints), so consecutive dense
+  # points are never more than `tolerance` apart and the walk cannot stall.
+  counts <- as.integer(ceiling(sqrt(diff(x)^2 + diff(y)^2) / tolerance)) + 1L
   n_dense <- sum(counts) - length(counts) + 1L
   dense_x <- dense_y <- numeric(n_dense)
   cursor <- 1L
@@ -243,6 +250,15 @@ rediscretize_trajectory <- function(x, y, step_length = 6 * 0.04, tolerance = 0.
     dense_y <- dense_y[keep]
     if (j == 1L) break
   }
+  remaining <- sqrt((tail(x, 1L) - tail(new_x, 1L))^2 +
+                    (tail(y, 1L) - tail(new_y, 1L))^2)
+  if (remaining > step_length) {
+    warning(sprintf(paste("rediscretize_trajectory stopped early: the end of the",
+                          "trajectory is still %s from the last point after %d",
+                          "step(s) of length %s (tolerance=%s)"),
+                    format(remaining, digits = 6), length(new_x) - 1L,
+                    format(step_length), format(tolerance)), call. = FALSE)
+  }
   data.frame(X = new_x, Y = new_y)
 }
 raw_ids <- unique(raw$fname)
@@ -267,10 +283,10 @@ invisible(gc())
 cat("Modeling animals:", nlevels(merged_df$animal_id),
     " Steps:", nrow(merged_df), "\n")
 # EQUIVALENCE NOTE: compare these counts and per-animal headings against
-# Python's 440 animals / 18,641 steps when baking. The R port intentionally
+# Python's 444 recordings / 23,740 steps when baking. The R port intentionally
 # reproduces the dense-point nearest-distance algorithm, not an alternative
 # geometric approximation. Floating-point ties need local comparison.
-stopifnot(nlevels(merged_df$animal_id) == 440L, nrow(merged_df) == 18641L)
+stopifnot(nlevels(merged_df$animal_id) == 444L, nrow(merged_df) == 23740L)
 
 ```
 
@@ -402,7 +418,7 @@ screen_df <- vectors[order(vectors$order, vectors$density, vectors$fname), ]
 screen_df$y <- mod_circular(atan2(screen_df$dY, screen_df$dX))
 screen_df$t_order <- 2 * screen_df$order - 1
 screen_df$t_density <- 2 * log2(screen_df$density) / log2(64) - 1
-stopifnot(nrow(screen_df) == 440L,
+stopifnot(nrow(screen_df) == 444L,
           all(abs(screen_df$t_order) <= 1), all(abs(screen_df$t_density) <= 1))
 head(screen_df)
 
@@ -548,7 +564,7 @@ save_figure(p_selection, "order_density_model_selection", 1.8,
 
 ## A hierarchical model for the retained headings
 
-The final model returns to the 18,641 headings rather than fitting only 440 mean directions. It uses the same density and order predictors to describe the direction and concentration of headings, while allowing recordings to differ in concentration. For heading $j$ in recording $i$,
+The final model returns to the 23,740 headings rather than fitting only 444 mean directions. It uses the same density and order predictors to describe the direction and concentration of headings, while allowing recordings to differ in concentration. For heading $j$ in recording $i$,
 
 $$
 Y_{ij}\sim\operatorname{vonMises}(\mu_i,\kappa_i),
@@ -827,6 +843,6 @@ The original study already reported a strong relationship with stimulus order an
 
 These are responses to imposed virtual stimuli. They do not establish that locusts explicitly copy their neighbors' velocities, identify a unique interaction rule, or demonstrate a self-organized phase transition in a freely interacting swarm. Those mechanistic claims require evidence beyond a fitted association between stimulus conditions and headings.
 
-Finally, the published protocol describes testing each focal locust once under one condition, whereas the current analysis identifies groups through recording filenames. The correspondence between the 440 retained recordings and physical animals, and the difference from the original publication's 421 retained trials, require a source-metadata reconciliation. The current counts refer to this notebook's preprocessing. Residual dependence among headings, influential observations, the omitted recording-specific direction offsets, and the implementation checks above also limit how broadly the results can be generalized.
+Finally, the published protocol describes testing each focal locust once under one condition, whereas the current analysis identifies groups through recording filenames. The correspondence between the 444 retained recordings and physical animals, and the difference from the original publication's 421 retained trials, require a source-metadata reconciliation. The current counts refer to this notebook's preprocessing. Residual dependence among headings, influential observations, the omitted recording-specific direction offsets, and the implementation checks above also limit how broadly the results can be generalized.
 
 For the statistical framework and environment, see the [model guide](../models.md), [multilevel GLM guide](../math/glmms.md), and [R setup](../getting-started-r.md).

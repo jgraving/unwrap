@@ -15,7 +15,7 @@ explicit_loo <- function(fit, newdata, response = "y") {
   draw_index <- posterior::as_draws_df(fit)
   log_lik <- matrix(0, nrow = nrow(draw_index), ncol = nrow(newdata))
   # Keep only the full log-likelihood matrix, evaluating response parameters
-  # in observation blocks to limit memory in the 18,641-step final model.
+  # in observation blocks to limit memory in the 23,740-step final model.
   for (start in seq.int(1L, nrow(newdata), by = 256L)) {
     ii <- seq.int(start, min(start + 255L, nrow(newdata)))
     block <- newdata[ii, , drop = FALSE]
@@ -143,7 +143,7 @@ coefficient_summary <- function(fit, trace_parameters) {
 
 individual_ppc_simulation <- function(fit, data) {
   draw_ids <- sample.int(posterior::ndraws(posterior::as_draws_array(fit)), N_REPLICATES)
-  # Subset before allocating draw x observation matrices (~18,641 columns).
+  # Subset before allocating draw x observation matrices (~23,740 columns).
   mu_obs <- mod_circular(posterior_linpred(fit, dpar = "mu", transform = FALSE, draw_ids = draw_ids))
   k_obs <- posterior_linpred(fit, dpar = "kappa", transform = TRUE, draw_ids = draw_ids)
   yrep <- simulate_angles(mu_obs, k_obs)
