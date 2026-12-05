@@ -2,94 +2,216 @@
 
 In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns
-that sum into a parameter of the von Mises distribution. For example,
-`circular_modulo` turns a predicted angle into a direction on the circle, and
-`softplus` turns a concentration predictor into a positive `kappa`. This lets
-the same regression framework describe both reorientation and changes in
-directional consistency. See the [model guide](models.md) for GLM and multilevel GLM
+that sum into a parameter of the von Mises distribution:
+
+$$
+\mu = g_\mu^{-1}(\eta_\mu),
+\qquad
+\kappa = g_\kappa^{-1}(\eta_\kappa).
+$$
+
+The mean-direction link wraps the real line onto the circle, and the
+concentration link maps it to positive values. This lets the same regression
+framework describe both reorientation and changes in directional
+consistency. See the [model guide](models.md) for GLM and multilevel GLM
 formulas and their biological interpretation, and the
 [GLM chapter](math/glms.md) for the equations.
 
-## What the inverse links do
+## Why gradients matter
 
-A circular inverse link wraps any real-valued prediction onto one turn of the
-circle. Predictions that differ by whole turns give the same direction, so a
-mean-direction coefficient can move the prediction across the ±180° seam
-without any jump in the model itself. Only the displayed range wraps.
-`circular_modulo` reports directions in $[-\pi,\pi)$, `modulo` in
-$[0,2\pi)$, and `atan2` matches `circular_modulo` apart from the sign at the
-boundary.
+The posterior is sampled with Hamiltonian Monte Carlo (HMC) and its adaptive
+variant, the No-U-Turn Sampler (NUTS). These samplers move through the
+unconstrained coefficients by following the gradient of the log posterior.
+Every gradient with respect to a coefficient passes through the inverse link
+by the chain rule:
+
+$$
+\frac{\partial \log p}{\partial \beta_m}
+= \frac{\partial \log p}{\partial \mu}\,
+  \frac{\partial \mu}{\partial \eta_\mu}\, x_m,
+\qquad
+\frac{\partial \log p}{\partial \alpha_m}
+= \frac{\partial \log p}{\partial \kappa}\,
+  \frac{\partial \kappa}{\partial \eta_\kappa}\, x_m.
+$$
+
+The link derivative $\partial\mu/\partial\eta_\mu$ or
+$\partial\kappa/\partial\eta_\kappa$ multiplies every gradient. If it
+grows without bound, the posterior becomes steep on the predictor scale and the
+sampler needs very small steps, which brings divergences and low effective
+sample sizes. If it falls to zero, the likelihood stops informing the
+coefficient in that region and the sampler drifts on the prior alone. A good
+inverse link keeps this derivative bounded and away from zero wherever the
+posterior puts its mass. Variational inference and other methods built on
+automatic differentiation depend on the same derivative.
+
+## Mean direction: the circular modulo
+
+The circular modulo wraps any real-valued predictor onto one turn of the
+circle:
+
+$$
+g_\mu^{-1}(\eta) = \bigl((\eta+\pi) \bmod 2\pi\bigr) - \pi
+= \eta - 2\pi\left\lfloor \frac{\eta+\pi}{2\pi} \right\rfloor,
+$$
+
+which lies in $[-\pi,\pi)$. Predictions that differ by whole turns give the
+same direction, so a mean-direction coefficient can move the prediction
+across the ±180° seam without any jump in the model itself. Only the displayed
+range wraps. The function $\operatorname{atan2}(\sin\eta,\cos\eta)$ returns the same
+direction, $\arg(e^{i\eta})$. It differs only in which end of the
+interval it reports at $\pm\pi$, and it needs a sine, a cosine and an
+arctangent where the modulo needs an addition, a remainder and a subtraction.
 
 ![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°, and on the right modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
 
-A positive inverse link turns the concentration predictor into a
-positive `kappa`. Softplus is close to zero for very negative predictors and
-close to the identity for large ones, so equal steps on the predictor scale
-give unequal changes in `kappa`, and smaller still in mean resultant length
-once concentration is high. Report concentration effects as predicted
-`kappa` or mean resultant length at chosen predictor values. The rectifier has a
-kink at zero and no gradient below it.
+Within each turn the circular modulo is the identity shifted by a whole number
+of turns, so its derivative is
+
+$$
+\frac{\partial \mu}{\partial \eta_\mu} = 1
+\quad\text{for } \eta_\mu \ne (2k+1)\pi,\ k\in\mathbb{Z}.
+$$
+
+The gradient is the same everywhere. It does not depend on how far the
+predictor has travelled or how many turns it has made. At the wrap points
+$\eta_\mu=\pm\pi,\pm3\pi,\ldots$ the wrapped value jumps from just below
+$\pi$ to $-\pi$, and the derivative is undefined there. The jump is an
+artefact of reporting directions in one interval, not a feature of the
+likelihood. The von Mises density depends on $\mu$ only through
+$\cos(y-\mu)$, which is periodic, so
+
+$$
+\cos\bigl(y - g_\mu^{-1}(\eta_\mu)\bigr) = \cos(y - \eta_\mu)
+\quad\text{for every } \eta_\mu.
+$$
+
+The log likelihood, and its gradient with respect to $\eta_\mu$, are therefore
+smooth across the wrap points. A sampler that carries the mean-direction
+coefficients around the circle sees a continuous surface. This also makes the
+model invariant to where zero is placed on the circle: rotating every
+observation by a constant shifts the intercept and leaves the fit otherwise
+unchanged.
+
+The bounded link $2\arctan(\eta)$, used in older circular regressions, does
+not wrap. It maps the predictor into $(-\pi,\pi)$ with derivative
+
+$$
+\frac{\partial \mu}{\partial \eta_\mu} = \frac{2}{1+\eta_\mu^2},
+$$
+
+which falls towards zero as $|\eta_\mu|$ grows. Directions near the seam
+need large predictors, where the gradient vanishes and the posterior
+flattens. A direction just past $\pi$ cannot be reached by a small step,
+because the link has to travel back across the whole circle. Results then
+depend on where zero is placed on the circle.
+
+## Concentration: softplus
+
+Softplus maps the concentration predictor to positive values:
+
+$$
+g_\kappa^{-1}(\eta) = \log\bigl(1+e^{\eta}\bigr).
+$$
+
+It behaves like $e^{\eta}$ for very negative predictors and approaches the
+identity for large ones. Its first two derivatives are bounded:
+
+$$
+\frac{\partial \kappa}{\partial \eta_\kappa}
+= \frac{1}{1+e^{-\eta_\kappa}} \in (0,1),
+\qquad
+\frac{\partial^2 \kappa}{\partial \eta_\kappa^2}
+= \frac{e^{-\eta_\kappa}}{\left(1+e^{-\eta_\kappa}\right)^2} \le \tfrac14.
+$$
+
+The first derivative is the logistic function. It is positive everywhere, so
+every coefficient keeps a gradient, and it never exceeds 1, so the link
+cannot make the posterior steeper on the predictor scale than it is on the
+$\kappa$ scale. Softplus can be computed stably with `log1p`-style formulas,
+without overflow for large predictors.
 
 ![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg)
 
-In the API, `link` maps a response parameter to predictor scale, and `linkinv`
-maps the linear predictor to response-parameter scale. Softplus is an inverse
-link, and inverse softplus reverses that mapping for positive inputs. A
-concentration coefficient is therefore interpreted before softplus, not as a
-constant additive change in `kappa`.
+The exponential (log) link $\kappa=e^{\eta_\kappa}$ also keeps $\kappa$
+positive, but
 
-## Backends
+$$
+\frac{\partial \kappa}{\partial \eta_\kappa}
+= \frac{\partial^2 \kappa}{\partial \eta_\kappa^2}
+= e^{\eta_\kappa} = \kappa.
+$$
 
-| Import | Provides |
-| --- | --- |
-| `unwrap.link` or `unwrap.link.numpy` | NumPy functions for scalars and arrays |
-| `unwrap.link.pymc` | Functions usable in symbolic PyTensor expressions |
-| `unwrap.link.bambi.LINKS` | Bambi Link objects combining both backends |
+The gradient is multiplied by $\kappa$ itself. Where the data support tightly
+concentrated headings, the likelihood already changes sharply with
+$\kappa$, and the exponential link amplifies that curvature further. This
+forces small integrator steps and raises the risk of divergences and of
+NUTS hitting its maximum tree depth.
 
-`NUMPY_LINKS`, `PYMC_LINKS`, and `BAMBI_LINKS` are also available from
-`unwrap.link`. Importing that package currently loads all three backends.
+The rectifier $\kappa=\max(\eta_\kappa,\epsilon)$, with $\epsilon$ a small
+positive floor, is the identity above the floor. It is not differentiable at
+$\eta_\kappa=\epsilon$, and its gradient is zero below it:
 
-```python
-import numpy as np
-from unwrap.link import circular_modulo
-from unwrap.link.bambi import LINKS
+$$
+\frac{\partial \kappa}{\partial \eta_\kappa}
+= \begin{cases} 1, & \eta_\kappa > \epsilon,\\ 0, & \eta_\kappa < \epsilon. \end{cases}
+$$
 
-angles = circular_modulo(np.deg2rad(np.array([179, 181])))
-links = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
-# Pass links to bmb.Model(..., family="vonmises", link=links).
-```
+A coefficient whose predictor falls below the floor receives no gradient from
+the likelihood. This can be acceptable when the only aim is to keep $\kappa$
+positive and the posterior stays well above $\epsilon$.
 
-## Names and aliases
+### Reading concentration effects
 
-| Registry name | Inverse-link operation | Aliases |
-| --- | --- | --- |
-| `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
-| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
-| `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
-| `rectifier` | Floor at float64 machine epsilon | `relu` |
-| `atan2` | `atan2(sin(eta), cos(eta))` | None |
+Softplus is nonlinear, so equal steps on the predictor scale give unequal
+changes in $\kappa$. In the figure, one unit from 0 to 1 raises $\kappa$ by
+0.62, and one unit from 3 to 4 raises it by 0.97. The change in mean
+resultant length is smaller still once concentration is high. A concentration
+coefficient is therefore read on the predictor scale, not as a constant
+additive change in $\kappa$. Report concentration effects as predicted
+$\kappa$ or mean resultant length at chosen predictor values.
 
-These are registry keys. Not every alias is exported as a standalone NumPy
-function. Bambi exports Link objects under every registry name.
+### Inverse softplus for priors
 
-`inverse_softplus` (also importable as `inv_softplus`, the name the R
-helpers use) is the mathematical inverse of softplus,
-`log(exp(kappa) - 1)`. Use it to put a positive value on the predictor
-scale, for example `inverse_softplus(2.0)` as the prior mean of a
-concentration intercept that should sit near `kappa = 2`.
-`shifted_modulo` and `rotated_modulo` are exact aliases of `circular_modulo`,
-without any adjustable shift or rotation argument.
+For positive $\kappa$, softplus has the inverse
 
-## Boundaries and numerical limits
+$$
+\eta_\kappa = \log\bigl(e^{\kappa}-1\bigr),
+\qquad
+\frac{\partial \eta_\kappa}{\partial \kappa} = \frac{1}{1-e^{-\kappa}},
+$$
 
-Both -pi and pi map to -pi under `circular_modulo`. `atan2` may give either boundary
-sign because of floating-point rounding. All circular wrappers are many-to-one,
-with discontinuities at the branch cut. They have no global mathematical inverse, so
-the registries use the wrapper in both slots as a modeling convention.
+which maps a concentration back to the predictor scale. Use it to place a
+prior: a concentration intercept centred at $\log(e^{2}-1)\approx1.85$ puts
+the prior median of $\kappa$ at 2 at the intercept's reference predictor
+values, because softplus is increasing and preserves medians.
 
-The rectifier also has no inverse and floors at epsilon rather than zero.
-Softplus and its inverse use stable formulas, but finite-precision limits still
-apply: very negative inputs can underflow to zero. The inverse requires a positive
-input for a finite real result.
+## Summary
+
+| Inverse link | $g^{-1}(\eta)$ | $\partial g^{-1}/\partial\eta$ | Range of the derivative | Behaviour for sampling |
+| --- | --- | --- | --- | --- |
+| Circular modulo | $((\eta+\pi)\bmod 2\pi)-\pi$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Constant gradient. The likelihood is smooth across the wrap |
+| atan2 | $\operatorname{atan2}(\sin\eta,\cos\eta)$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same direction as the circular modulo, with extra trigonometric steps |
+| $2\arctan$ | $2\arctan(\eta)$ | $2/(1+\eta^2)$ | $(0,2]$ | Vanishing gradient for large $\lvert\eta\rvert$. Not periodic |
+| Softplus | $\log(1+e^{\eta})$ | $1/(1+e^{-\eta})$ | $(0,1)$ | Smooth and bounded. The default for $\kappa$ |
+| Exponential | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Gradient grows with $\kappa$, so high concentrations become steep |
+| Rectifier | $\max(\eta,\epsilon)$ | 1 above $\epsilon$, 0 below | $\{0,1\}$ almost everywhere | Not differentiable at $\epsilon$, with zero gradient below it |
+
+## Boundaries
+
+The circular wraps are many-to-one: every direction is reached by infinitely
+many predictors, one per turn. They have no global inverse. A predictor can be
+recovered from a direction only up to a whole number of turns. The endpoint is
+a convention. The circular modulo reports $-\pi$ for both $-\pi$ and $\pi$,
+and the plain modulo $\eta \bmod 2\pi$ reports directions in $[0,2\pi)$.
+
+Softplus is one-to-one and its inverse is defined for every $\kappa>0$. The
+inverse diverges to $-\infty$ as $\kappa\to0$, and in finite precision very
+negative predictors give a $\kappa$ that underflows to zero. The rectifier
+has no inverse below its floor.
+
+The [Python API guide](api.md#links-unwraplink) lists the functions,
+registry names and aliases that implement these links, and the
+[R guide](api-r.md) the Stan and R versions.
 
 **Back to:** [the von Mises distribution](math/von-mises.md), the start of the mathematical guide.
