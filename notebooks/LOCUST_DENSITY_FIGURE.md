@@ -154,7 +154,7 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Model comparison.** Five specifications are compared on **440 recording
+**f — Model comparison.** Five specifications are compared on **444 recording
 mean directions**, one per retained recording. The numerical input is the
 saved output of cell 23 in the Python notebook at unwrap revision
 `075cb7274f8d80f284346dbe30bdc3e0f20dfd89`, automatically parsed into
@@ -171,8 +171,8 @@ original recomputation path remains `locust_density_posthoc.model_sweep` on
 the notebook's original preprocessing. This requires the full raw tracking
 parts and repeats the five original fits. No new screening run is claimed.
 
-**g — Fixed effects.** The saved hierarchical fit models **18,641 retained
-headings grouped into 440 recordings**. Points and bars show population
+**g — Fixed effects.** The saved hierarchical fit models **23,740 retained
+headings grouped into 444 recordings**. Points and bars show population
 fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor

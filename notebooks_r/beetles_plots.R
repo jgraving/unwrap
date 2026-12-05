@@ -129,42 +129,62 @@ polar_mu_kde_plot <- function(mu_kde, theta, r_pts, flood_arc, flood_ticks,
 # within-individual concentration, between-individual concentration,
 # floodlight attraction (dashed Uniform reference at the 25% sector mass)
 # and the ON-minus-OFF change in that mass. Vertical error bars per
-# condition (Off grey / On gold), mean marker + 89% HDI with caps, value on
-# a 0-1 y axis, extended below zero when the difference interval needs it.
+# condition (Off grey / On gold), mean marker + 90% HDI with caps, value
+# on a 0-1 y axis, extended below zero when the difference interval needs
+# it. With mass_individual (per-condition draws x beetle matrices of each
+# beetle's own predictive sector mass) the two floodlight panels also show
+# each beetle's posterior mean in a narrow strip left of the population
+# bar, and the population bars shift right to make room (Python twin:
+# floodlight_estimands + _individual_means).
 treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
-  condition_colors) {
+  condition_colors, mass_individual = NULL) {
   off_idx <- 1L
   on_idx <- 2L
   cond2_colors <- c(Off = condition_colors[["light OFF"]],
     On = condition_colors[["light ON"]])
   add_hdi <- function(samples, cond, pos) {
-    iv <- interval_row(samples, prob = 0.89)
+    iv <- interval_row(samples, prob = 0.90)
     data.frame(pos = pos, cond = cond, value = iv[["mean"]],
       low = iv[["low"]], high = iv[["high"]], kind = "post")
   }
   # Per-row fills keyed on the actual row keys, so single-condition
   # panels (e.g. the "On - Off" treatment effect) work with a 1-entry cols.
-  hdi_fill_values <- function(rows, cols) {
-    vals <- vapply(rows$key, function(k) {
-      if (startsWith(k, "boot_")) "white" else cols[[sub("^post_", "", k)]]
+  hdi_fill_values <- function(keys, cols) {
+    vals <- vapply(keys, function(k) {
+      if (startsWith(k, "boot_")) "white"
+      else cols[[sub("^(post|ind)_", "", k)]]
     }, character(1))
-    names(vals) <- rows$key
+    names(vals) <- keys
     vals
   }
-  hdi_bar <- function(rows, title, ylab, cols, xlims) {
+  # Rank-spread strip of per-beetle posterior means (twin of Python's
+  # _individual_means): beetles sit at x plus a rank-proportional offset
+  # inside a 0.16-wide strip, ordered left to right by value.
+  indiv_strip <- function(mat, cond, x) {
+    means <- colMeans(as.matrix(mat))
+    spread <- (order(order(means)) - 1) / max(length(means) - 1, 1) * 0.16
+    data.frame(pos = x + spread - 0.08, value = as.numeric(means), cond = cond)
+  }
+  hdi_bar <- function(rows, title, ylab, cols, xlims, indiv = NULL) {
     rows$key <- paste(rows$kind, rows$cond, sep = "_")
-    y_min <- min(0, floor(min(rows$low, rows$value) * 5) / 5)
+    if (!is.null(indiv)) indiv$key <- paste0("ind_", indiv$cond)
+    y_min <- min(0, floor(min(rows$low, rows$value,
+      if (is.null(indiv)) Inf else indiv$value) * 5) / 5)
+    fill_keys <- if (is.null(indiv)) rows$key else c(rows$key, indiv$key)
     p <- ggplot(rows, aes(x = pos, y = value, colour = cond, fill = key)) +
       geom_errorbar(aes(ymin = low, ymax = high), width = 0.16,
         linewidth = 0.3) +
       geom_point(shape = 16, size = 1.5) +
+      { if (is.null(indiv)) NULL else geom_point(data = indiv,
+          aes(x = pos, y = value, fill = key), shape = 21, colour = "white",
+          stroke = 0.25, size = 1.1, alpha = 0.85) } +
       scale_x_continuous(limits = xlims, breaks = unique(rows$pos),
         labels = rows$cond[order(rows$pos)], expand = c(0, 0)) +
       scale_y_continuous(limits = c(y_min, 1), expand = c(0, 0),
         breaks = seq(y_min, 1, by = 0.2),
         labels = function(v) format(v, digits = 1)) +
       scale_colour_manual(values = cols, guide = "none") +
-      scale_fill_manual(values = hdi_fill_values(rows, cols), guide = "none") +
+      scale_fill_manual(values = hdi_fill_values(fill_keys, cols), guide = "none") +
       labs(x = "", y = ylab, title = title) +
       theme_classic(base_size = 10) +
       theme(plot.title = element_text(hjust = 0.5, size = 11))
@@ -175,27 +195,113 @@ treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
                      add_hdi(A1_safe(population_kappa[, on_idx]), "On", 2L))
   between_df <- rbind(add_hdi(group_alignment[, off_idx], "Off", 1L),
                       add_hdi(group_alignment[, on_idx], "On", 2L))
-  mass_df <- rbind(add_hdi(flood_mass[, off_idx], "Off", 1L),
-                   add_hdi(flood_mass[, on_idx], "On", 2L))
+  # Population estimates sit right of centre when individuals are shown
+  # (Python's shift); the beetle strips stay at 0.2 left of nominal.
+  shift <- if (is.null(mass_individual)) 0 else 0.15
+  mass_df <- rbind(add_hdi(flood_mass[, off_idx], "Off", 1 + shift),
+                   add_hdi(flood_mass[, on_idx], "On", 2 + shift))
   delta_df <- add_hdi(flood_mass[, on_idx] - flood_mass[, off_idx],
-    "On - Off", 1L)
-  xlim2 <- c(0.75, 2.25)
-  xlim1 <- c(0.25, 1.75)
+    "On - Off", 1 + shift)
+  indiv_mass <- indiv_delta <- NULL
+  if (!is.null(mass_individual)) {
+    indiv_mass <- rbind(
+      indiv_strip(mass_individual$off, "Off", 0.8),
+      indiv_strip(mass_individual$on, "On", 1.8))
+    indiv_delta <- indiv_strip(as.matrix(mass_individual$on) -
+      as.matrix(mass_individual$off), "On - Off", 0.8)
+  }
+  xlim2 <- if (shift > 0) c(0.45, 2.45) else c(0.75, 2.25)
+  xlim1 <- if (shift > 0) c(0.5, 1.5) else c(0.25, 1.75)
   p_conc_within <- hdi_bar(within_df, "Within-individual\nconcentration",
     "Mean resultant length", cond2_colors, xlim2)
   p_conc_between <- hdi_bar(between_df, "Between-individual\nconcentration",
     "Mean resultant length", cond2_colors, xlim2)
   p_conc_attract <- hdi_bar(mass_df, "Floodlight\nattraction",
-    "Predictive mass (+-45 deg)", cond2_colors, xlim2) +
+    "Predictive mass (+-45 deg)", cond2_colors, xlim2,
+    indiv = indiv_mass) +
     geom_hline(yintercept = 0.25, linetype = "dashed", linewidth = 0.35) +
     annotate("text", x = 2.22, y = 0.22, label = "Uniform",
       hjust = 1, vjust = 1, size = 3.3, colour = "black")
   p_conc_delta <- hdi_bar(delta_df, "Floodlight\ntreatment effect",
     "Difference in\npredictive mass (+-45 deg)",
-    c("On - Off" = cond2_colors[["On"]]), xlim1)
+    c("On - Off" = cond2_colors[["On"]]), xlim1, indiv = indiv_delta)
   p_concentration <- patchwork::wrap_plots(p_conc_within, p_conc_between,
   p_conc_attract, p_conc_delta, ncol = 4)
   p_concentration
+}
+
+# Twin of the Python point-density supplement (beetles_plots.py,
+# plot_floodlight_density): predictive density at the lamp bearing itself
+# per radian, per condition and as the paired ON-minus-OFF change. Bars
+# are the population (fixed-effect) estimate with 90% HDI; the small
+# points are each beetle's posterior mean from its own fitted direction
+# and concentration. Density is per radian, so the dashed line marks the
+# uniform value 1/(2 pi). population_density is a draws x 2 matrix;
+# individual_density a list of draws x beetle matrices ($off, $on).
+floodlight_density_plot <- function(population_density, individual_density,
+  condition_colors) {
+  cond2_colors <- c(Off = condition_colors[["light OFF"]],
+    On = condition_colors[["light ON"]])
+  uniform <- 1 / (2 * pi)
+  strip <- function(mat, cond, x) {
+    means <- colMeans(as.matrix(mat))
+    spread <- (order(order(means)) - 1) / max(length(means) - 1, 1) * 0.16
+    data.frame(pos = x + spread - 0.08, value = as.numeric(means), cond = cond)
+  }
+  point_range <- function(x, cond, pos) {
+    iv <- interval_row(x, prob = 0.90)
+    data.frame(pos = pos, cond = cond, value = iv[["mean"]],
+      low = iv[["low"]], high = iv[["high"]], key = paste0("post_", cond))
+  }
+  panel <- function(rows, indiv, title, ylab, cols, xlims, ylims,
+    reference = NULL, zero = FALSE) {
+    indiv$key <- paste0("ind_", indiv$cond)
+    fill_vals <- vapply(c(rows$key, indiv$key), function(k) {
+      cols[[sub("^(post|ind)_", "", k)]]
+    }, character(1))
+    p <- ggplot(rows, aes(x = pos, y = value, colour = cond, fill = key)) +
+      geom_errorbar(aes(ymin = low, ymax = high), width = 0.16,
+        linewidth = 0.3) +
+      geom_point(shape = 16, size = 1.5) +
+      geom_point(data = indiv, aes(x = pos, y = value, fill = key),
+        shape = 21, colour = "white", stroke = 0.25, size = 1.1,
+        alpha = 0.85) +
+      scale_colour_manual(values = cols, guide = "none") +
+      scale_fill_manual(values = fill_vals, guide = "none") +
+      scale_x_continuous(limits = xlims, breaks = rows$pos,
+        labels = rows$cond, expand = c(0, 0)) +
+      scale_y_continuous(limits = ylims, expand = c(0, 0)) +
+      labs(x = "", y = ylab, title = title) +
+      theme_classic(base_size = 10) +
+      theme(plot.title = element_text(hjust = 0.5, size = 11))
+    if (!is.null(reference)) p <- p +
+      geom_hline(yintercept = reference, linetype = "dashed",
+        linewidth = 0.35, colour = "black") +
+      annotate("text", x = Inf, y = reference, label = "Uniform", hjust =
+        1.02, vjust = -0.35, size = 3.3, colour = "black")
+    if (zero) p <- p + geom_hline(yintercept = 0, linewidth = 0.4,
+      colour = "black")
+    p
+  }
+  rows <- rbind(point_range(population_density[, 1], "Off", 1.15),
+    point_range(population_density[, 2], "On", 2.15))
+  indiv <- rbind(strip(individual_density$off, "Off", 0.8),
+    strip(individual_density$on, "On", 1.8))
+  top <- max(c(indiv$value, rows$high)) * 1.05
+  p_left <- panel(rows, indiv, "Density at\nthe floodlight",
+    "Predictive density at lamp\nbearing (per radian)", cond2_colors,
+    c(0.45, 2.45), c(0, top), reference = uniform)
+  d_rows <- point_range(population_density[, 2] - population_density[, 1],
+    "On - Off", 1.15)
+  d_indiv <- strip(as.matrix(individual_density$on) -
+    as.matrix(individual_density$off), "On - Off", 0.8)
+  bottom <- min(0, d_rows$low, min(d_indiv$value))
+  p_right <- panel(d_rows, d_indiv, "Floodlight\ntreatment effect",
+    "Difference in predictive\ndensity (per radian)",
+    c("On - Off" = cond2_colors[["On"]]), c(0.5, 1.5),
+    c(if (bottom < 0) 1.1 * bottom else 0,
+      max(c(d_rows$high, max(d_indiv$value))) * 1.05), zero = TRUE)
+  patchwork::wrap_plots(p_left, p_right, ncol = 2)
 }
 
 # Density of the posterior ON-minus-OFF change in floodlight-sector mass.
@@ -219,8 +325,10 @@ ppc_twin_plot <- function(J, ids, individual_summary, boot_individual,
   on_idx <- 2L
   nT <- J
 to360 <- function(rad) (rad * 180 / pi + 360) %% 360
-  dir_iv <- function(samples) interval_row(samples, angular = TRUE)
-  lin_iv <- function(samples) interval_row(samples)
+  # Python twin reports every bootstrap/posterior interval at 90% HDI
+  # (beetles_plots.py's PPC_HDI_PROB).
+  dir_iv <- function(samples) interval_row(samples, angular = TRUE, prob = 0.90)
+  lin_iv <- function(samples) interval_row(samples, prob = 0.90)
   ppc_cond_colors <- c(Off = condition_colors[["light OFF"]],
     On = condition_colors[["light ON"]])
   ppc_fill_vals <- c(boot_Off = "white", post_Off = ppc_cond_colors[["Off"]],
@@ -388,7 +496,7 @@ individual_plot <- function(individual_summary, condition_colors) {
       position = position_dodge(width = 0.5), linewidth = 0.25) +
     facet_wrap(~ quantity, scales = "free_y", ncol = 1) +
     scale_colour_manual(values = condition_colors) +
-    labs(x = "individual", y = "posterior mean and 95% HDI") +
+    labs(x = "individual", y = "posterior mean and 90% HDI") +
     theme(axis.text.x = element_text(angle = 90, hjust = 1),
           legend.position = "bottom")
   p_individual
@@ -401,7 +509,7 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
     geom_pointrange(aes(ymin = low, ymax = high)) +
     geom_point(aes(y = observed), shape = 1) +
     facet_wrap(~ condition) + scale_colour_manual(values = condition_colors) +
-    labs(x = "individual", y = "replicated R, 95% HDI; open = observed") +
+    labs(x = "individual", y = "replicated R, 90% HDI; open = observed") +
     theme(axis.text.x = element_text(angle = 90, hjust = 1),
           legend.position = "bottom")
   p_replicates
