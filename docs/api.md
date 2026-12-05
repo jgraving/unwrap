@@ -10,14 +10,14 @@ languages.
 
 | Model component | What it does | Python interface |
 | --- | --- | --- |
-| Regression formulas | Relate mean direction and concentration to treatments or continuous predictors; add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
-| Circular and positive links | Map linear predictors to a mean direction on the circle and a positive concentration | `unwrap.link.bambi.LINKS` for Bambi; `unwrap.link.pymc` for PyMC |
+| Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
+| Circular and positive links | Map linear predictors to a mean direction on the circle and a positive concentration | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence on the circle, read predictions, compare models | `model.fit()` or `pm.sample()`; `unwrap.circular`, `unwrap.inference` and ArviZ |
+| Fitting and checking | Sample the posterior, check convergence on the circle, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
-degrees. The top-level package only re-exports `unwrap.link`; import
+degrees. The top-level package only re-exports `unwrap.link`. Import
 everything else from its module, for example
 `from unwrap.circular import circ_mean`.
 
@@ -54,8 +54,52 @@ mu = pm.Deterministic("mu", circular_modulo(alpha + beta * x))
 kappa = pm.Deterministic("kappa", softplus(alpha_k + beta_k * x))
 ```
 
-[Circular links](links.md) lists every registry name and alias, the
-`link`/`linkinv` convention and the boundary behaviour of each function.
+To set a prior on the concentration's linear predictor, map a target
+`kappa` to the predictor scale with `inverse_softplus` (alias
+`inv_softplus`), the mathematical inverse of softplus:
+
+```python
+from unwrap.link import inverse_softplus
+
+kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
+```
+
+`NUMPY_LINKS`, `PYMC_LINKS` and `BAMBI_LINKS` are also available from
+`unwrap.link`. Importing that package currently loads all three backends.
+
+### Names and aliases
+
+| Registry name | Inverse-link operation | Aliases |
+| --- | --- | --- |
+| `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
+| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
+| `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
+| `rectifier` | Floor at float64 machine epsilon | `relu` |
+| `atan2` | `atan2(sin(eta), cos(eta))` | None |
+
+These are registry keys, so pass any of them to the Bambi `LINKS` mapping or
+to `generate_circular_regression_data`. Not every alias is exported as a
+standalone NumPy function. Bambi exports `Link` objects under every registry
+name. `shifted_modulo` and `rotated_modulo` are exact aliases of
+`circular_modulo`, without any adjustable shift or rotation argument.
+
+In a Bambi `Link`, `link` maps a response parameter to the predictor scale
+and `linkinv` maps the linear predictor to the response-parameter scale.
+For softplus, `linkinv` is `softplus` and `link` is `inverse_softplus`.
+The circular wrappers and the rectifier have no global inverse, so their
+registry entries use the same function in both slots by convention.
+
+### Boundaries and numerical limits
+
+- `circular_modulo` maps both `-pi` and `pi` to `-pi`. `atan2` may give
+  either sign at the boundary because of floating-point rounding.
+- `rectifier` floors at float64 machine epsilon rather than zero.
+- `softplus` and `inverse_softplus` use stable formulas, but very negative
+  inputs to `softplus` can still underflow to zero, and `inverse_softplus`
+  needs a positive input for a finite result.
+
+[Circular links](links.md) gives the mathematics of each link and why
+smooth, bounded gradients matter for sampling.
 
 ## Prior helpers: `unwrap.prior`
 
@@ -74,10 +118,10 @@ priors = {"Intercept": CircularUniformPrior(), "x": bmb.Prior("Normal", mu=0, si
 `SoftplusNormalPrior(mu, sigma, *, mu_is_on_positive_scale=True)` returns
 a Normal prior on the pre-softplus scale with PyMC's `LogExpM1`
 transform attached. With `mu_is_on_positive_scale=True`, `mu` is a target
-concentration and is converted with the inverse softplus; with `False` it
+concentration and is converted with the inverse softplus. With `False` it
 is already on the pre-softplus scale. `sigma` is always on the
 pre-softplus scale. The transform changes PyMC's internal sampling
-coordinates; it does not by itself make Normal draws positive, so check
+coordinates. It does not by itself make Normal draws positive, so check
 the implied prior before using it. The worked examples use an ordinary
 Normal prior on the concentration's linear predictor and let the softplus
 link keep `kappa` positive.
@@ -126,7 +170,7 @@ with pm.Model():
 | `circ_mean(a, axis=None)` | Circular mean in `[0, 2*pi)` |
 | `circular_mean(theta)` | Circular mean in `[-pi, pi)` |
 | `resultant_length_angles(a, axis=-1)` | Mean resultant length `R` in `[0, 1]` |
-| `A_of_kappa(kappa)` | `I1(kappa) / I0(kappa)`, the mean resultant length of a von Mises distribution; vectorised and finite for large `kappa` |
+| `A_of_kappa(kappa)` | `I1(kappa) / I0(kappa)`, the mean resultant length of a von Mises distribution. Vectorised and finite for large `kappa` |
 | `vonmises_kappa_from_R(R)` | Concentration that gives mean resultant length `R` (inverse of `A_of_kappa`) |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
@@ -139,7 +183,7 @@ the one that matches the axis you plot on, or wrap the result.
 
 | Function | Result |
 | --- | --- |
-| `circ_hdi(samples, prob=0.95)` | Shortest circular interval `(lo, hi)`, in `(-pi, pi]`; `lo > hi` when the interval crosses ±pi |
+| `circ_hdi(samples, prob=0.95)` | Shortest circular interval `(lo, hi)`, in `(-pi, pi]`. `lo > hi` when the interval crosses ±pi |
 | `circ_hdi_centered(samples, prob=0.95)` | `(mean, lo, hi)`: the circular mean (in `[0, 2*pi)`) and the shortest interval of the wrapped deviations around it, with endpoints wrapped to `[-pi, pi)` |
 | `linear_hdi(samples, prob=0.95)` | Shortest interval of linear samples, `(nan, nan)` for empty input |
 | `linear_hdi_mean(x, hdi_prob=0.95)` | `(mean, lo, hi)` for linear samples |
@@ -195,7 +239,7 @@ interval jump from the top of the plot to the bottom.
 shape `(n_draws, n_points)` along an ordered grid and returns
 `(center, lo, hi)` in radians, each of length `n_points`. `center` is the
 circular mean at each point, unwrapped along the grid so it is a
-continuous curve that may leave `[-pi, pi)`; `lo` and `hi` are the
+continuous curve that may leave `[-pi, pi)`. `lo` and `hi` are the
 shortest `prob` interval of the wrapped deviations around it. The grid
 must be fine enough that the centre moves less than pi between
 neighbouring points. Draw the result with
@@ -205,10 +249,10 @@ neighbouring points. Draw the result with
 
 | Function | Result |
 | --- | --- |
-| `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws; raises `KeyError` if it is missing |
+| `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws. Raises `KeyError` if it is missing |
 | `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
 | `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
-| `hierarchical_bootstrap_group(df, B=1500, seed=123)` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R`, before and after a stimulus. Expects columns `Track`, `PostStimulus` (0/1) and `HeadingRadians`; returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks` |
+| `hierarchical_bootstrap_group(df, B=1500, seed=123)` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R`, before and after a stimulus. Expects columns `Track`, `PostStimulus` (0/1) and `HeadingRadians`. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks` |
 
 ## Predictions and model comparison: `unwrap.inference`
 
@@ -234,7 +278,7 @@ wrapped angle
   `pm.compute_log_likelihood`. Bambi stores intercepts on the uncentred
   scale while the graph uses centred predictors (the default
   `center_predictors=True`), and it drops the `*_offset` factors of
-  non-centred group effects; this converts the intercepts and rebuilds
+  non-centred group effects. This converts the intercepts and rebuilds
   the offsets. Its posterior is for graph evaluation only, so never
   summarise it or keep it as your fit.
 - `crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
@@ -265,14 +309,14 @@ means: the stored intercepts already account for them.
 | `elpd_diff_from_pointwise(model_elpd_i, base_elpd_i)` | `(diff, se)`: summed ELPD difference (positive favours the first model) and its standard error |
 | `se_of_sum(values)` | `sqrt(n * var(values))` over the finite values, `nan` with fewer than two |
 | `pareto_k_report(pareto_k, threshold=0.7)` | Dict with `n`, `n_gt` (count above `threshold`), `max_k`, `mean_excess` and `max_excess` |
-| `aggregate_by_group(values_i, se_i, group, n_groups)` | Per-group sums of pointwise values with SEs combined as `sqrt(sum(se_i**2))`; `group` holds codes `0..n_groups-1` |
+| `aggregate_by_group(values_i, se_i, group, n_groups)` | Per-group sums of pointwise values with SEs combined as `sqrt(sum(se_i**2))`. `group` holds codes `0..n_groups-1` |
 
 ## Concentration conversion: `unwrap.bessel`
 
 `bessel_ratio(kappa)` maps a nonnegative scalar concentration to the von
 Mises mean resultant length `I1(kappa) / I0(kappa)`, using exponentially
 scaled Bessel functions so large values stay finite. Positive infinity
-maps to one; negative inputs and NaN raise `ValueError`.
+maps to one. Negative inputs and NaN raise `ValueError`.
 
 `inverse_bessel_ratio(R, tolerance=1e-10, max_iterations=1000)` inverts
 this for `0 <= R < 1` by bisection. Zero maps to zero. `tolerance` is
@@ -293,7 +337,7 @@ mean_slope, conc_intercept, conc_slope, mean_link, conc_link, seed=42)`
 simulates one predictor `x`, drawn uniformly from `x_range`, and a von
 Mises response. `mean_link` and `conc_link` are registry names such as
 `"circular_modulo"` and `"softplus"`. The returned DataFrame has columns
-`x`, `y`, `mean` and `concentration`; the last two are the generating
+`x`, `y`, `mean` and `concentration`. The last two are the generating
 values, for comparison with a fit.
 
 ```python
@@ -311,7 +355,7 @@ data = generate_circular_regression_data(
 The study datasets live in the separate
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data)
 repository. The first loader call clones it (shallow) into
-`~/.cache/unwrap-data/unwrap-data`; later calls read the local files. Every
+`~/.cache/unwrap-data/unwrap-data`. Later calls read the local files. Every
 loader takes `data_root=` to read from another location instead.
 
 - `ensure_clone(repo="jgraving/unwrap-data", data_root=None, *,
@@ -324,11 +368,11 @@ loader takes `data_root=` to read from another location instead.
 | --- | --- |
 | `load_beetle_security_light(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
 | `load_zebra_bearings(data_root=None, *, columns_only=None)` | Zebra escape bearings in blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
-| `load_zebra_bearings_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames); only needed to reproduce the block preprocessing |
+| `load_zebra_bearings_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
 | `load_zebra_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
 | `load_zebra_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bats_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
-| `load_bats_info(data_root=None, *, columns_only=None)` | Per-bat metadata; join to the tracks on `tag` |
+| `load_bats_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bats_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
 | `bats_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
 | `load_directional(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
@@ -349,7 +393,7 @@ walk ends when no remaining point is at least `step_length - tolerance`
 away. If it ends while the end of the track is still more than
 `step_length` from the last point, the result is truncated and a
 `RuntimeWarning` reports how far the end remains. Keep `tolerance` well
-below `step_length`; the default `TOLERANCE` is `1e-4` in the units of
+below `step_length`. The default `TOLERANCE` is `1e-4` in the units of
 `x` and `y`.
 
 ```python
@@ -382,7 +426,7 @@ axis showing one turn, `[lower, lower + 360)` degrees (or radians with
 radians, as returned by `circular_band`. Instead of wrapping the values,
 it draws a copy shifted by a whole turn wherever the curve or band
 leaves the window, so they leave at one edge and re-enter at the other
-without a vertical jump. It returns `(line, band)` for a legend; `band`
+without a vertical jump. It returns `(line, band)` for a legend, and `band`
 is `None` without `lo` and `hi`. Extra keyword arguments go to
 `ax.plot`.
 
@@ -400,7 +444,7 @@ plot_wrapped_band(ax, x_grid, center, lo, hi, lower=-180)
 ```
 
 Choose `lower` so the bulk of the data sits away from the window edges.
-Polar ring plots suit distributions over direction; ordinary axes with
+Polar ring plots suit distributions over direction. Ordinary axes with
 `plot_wrapped_band` suit effects of continuous predictors. The
 [agent plotting guide](https://github.com/jgraving/unwrap/blob/main/skills/unwrap-circular-analysis/references/plotting.md)
 covers the full figure style.
@@ -420,7 +464,7 @@ covers the full figure style.
 `install_colab(extras=(), scripts=(), ref="main")` installs the
 `[notebook]` dependencies when running in Google Colab and does nothing
 elsewhere, so the first cell of an example notebook is safe to run
-anywhere. `extras` adds packages for one notebook; `scripts` fetches the
+anywhere. `extras` adds packages for one notebook, and `scripts` fetches the
 notebook's helper scripts (for example `"beetles_plots.py"`) from the
 repository at `ref` into `scripts_dir()`, the folder the notebooks add to
 `sys.path`. `notebook_extra_requirements()` lists the `[notebook]`

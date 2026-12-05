@@ -3,11 +3,11 @@
 Answer each item in the deliverable. Mark anything you could not do.
 
 ## Data
-- [ ] Original data untouched; every transformation is in code.
+- [ ] Original data untouched, with every transformation in code.
 - [ ] Angle units, zero direction and positive sense stated.
 - [ ] Outcome classified: direction, axis, or periodic predictor.
-- [ ] Counts per condition and per group reported; raw angles plotted
-      on the circle.
+- [ ] Counts per condition and per group reported, and raw angles
+      plotted on the circle.
 
 ## Model
 - [ ] Closest worked example named, and how this design differs.
@@ -30,12 +30,12 @@ Answer each item in the deliverable. Mark anything you could not do.
 - [ ] Model comparison, if any, by PSIS-LOO with Pareto-k reported.
 
 ## Figures
-- [ ] Raw angles, estimates and predictive checks plotted; polar ring
-      plots for distributions over direction (density from radius 1,
+- [ ] Raw angles, estimates and predictive checks plotted, with polar
+      ring plots for distributions over direction (density from radius 1,
       orientation stated), Cartesian axes where they read better
       (continuous predictors, non-angular quantities).
-- [ ] 90% HDIs shown and named in captions; priors and posteriors shown
-      in parameter space.
+- [ ] 90% HDIs shown and named in captions, and priors and posteriors
+      shown in parameter space.
 - [ ] Arial, consistent role colours, saved as vector and PNG.
 
 ## Results

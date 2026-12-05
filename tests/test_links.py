@@ -34,7 +34,7 @@ def test_backend_and_bambi_link_agreement(name):
     assert_allclose(LINKS[name].linkinv_backend(pt.as_tensor_variable(eta)).eval(), expected, atol=1e-12)
 
 
-@pytest.mark.parametrize("name", ["softplus", "reciprocal_softplus"])
+@pytest.mark.parametrize("name", ["softplus"])
 def test_positive_link_roundtrip(name):
     eta = np.linspace(-10, 10, 21)
     for backend in (np_links, pt_links):
@@ -71,7 +71,7 @@ def test_symbolic_inverse_softplus_gradient_at_large_input():
 def test_public_registry_names_and_bambi_exports():
     from unwrap.link import bambi as bambi_links
     expected = {
-        "softplus", "logexpm1", "log1pexp", "reciprocal_softplus", "inv_softplus",
+        "softplus", "logexpm1", "log1pexp",
         "modulo", "mod", "shifted_modulo", "shift_mod", "rotated_modulo",
         "rot_mod", "circular_modulo", "circ_mod", "rectifier", "relu", "atan2",
     }
@@ -83,7 +83,7 @@ def test_public_registry_names_and_bambi_exports():
 
 @pytest.mark.parametrize("alias,canonical", [
     ("logexpm1", "softplus"), ("log1pexp", "softplus"),
-    ("inv_softplus", "reciprocal_softplus"), ("mod", "modulo"),
+    ("mod", "modulo"),
     ("shifted_modulo", "circular_modulo"), ("shift_mod", "circular_modulo"),
     ("rotated_modulo", "circular_modulo"), ("rot_mod", "circular_modulo"),
     ("circ_mod", "circular_modulo"), ("relu", "rectifier"),
@@ -92,3 +92,26 @@ def test_aliases_use_the_canonical_transforms(alias, canonical):
     for backend in (np_links, pt_links):
         assert backend.LINKS[alias].link is backend.LINKS[canonical].link
         assert backend.LINKS[alias].linkinv is backend.LINKS[canonical].linkinv
+
+
+@pytest.mark.parametrize("backend", [np_links, pt_links])
+def test_inv_softplus_is_the_mathematical_inverse(backend):
+    """inv_softplus is an alias of inverse_softplus, never 1 / softplus."""
+    assert backend.inv_softplus is backend.inverse_softplus
+    kappa = np.array([1e-3, 0.5, 1.0, 2.0, 15.0, 300.0])
+    eta = backend.inv_softplus(kappa)
+    back = backend.softplus(eta)
+    if backend is pt_links:
+        back = back.eval()
+    assert_allclose(back, kappa, rtol=1e-12)
+
+
+def test_reciprocal_softplus_is_gone():
+    import unwrap.link as link_pkg
+    from unwrap.link import bambi as bambi_links
+    for module in (np_links, pt_links, link_pkg, bambi_links):
+        assert not hasattr(module, "reciprocal_softplus")
+        assert not hasattr(module, "inverse_reciprocal_softplus")
+    for registry in (np_links.LINKS, pt_links.LINKS, LINKS):
+        assert "reciprocal_softplus" not in registry
+        assert "inv_softplus" not in registry

@@ -1,37 +1,35 @@
 # Reading a circular regression
 
-Suppose a beetle leaves an arena several times with a light off and several
-more times with it on. Three questions follow. Does the light **turn** the
-beetle? Does it make the beetle's exits more **repeatable**? And do **all
-beetles** respond alike? A circular regression answers all three from the
-same set of headings. This page shows what such a model estimates and how
-to read its output.
+Consider beetles that each leave an arena several times with a light off
+and several times with it on. A circular regression can estimate from the
+same headings whether the light rotates the mean heading, whether it makes
+headings more consistent, and how much individual beetles differ in their
+response. This page shows what such a model estimates and how to read its
+output.
 
-## A cue can turn headings, tighten them, or do both
+## A cue can turn headings, concentrate them, or do both
 
 A circular generalized linear model (GLM) assigns a [von Mises
 distribution](math/von-mises.md) to the heading observed on each trial. The
 distribution has two parameters, and a predictor can act on each of them
 separately.
 
-- The **mean direction** $\mu$ is where the peak points. A change in $\mu$
+- The **mean direction** $\mu$ is the direction of the peak. A change in $\mu$
   is a **turn**.
 - The **concentration** $\kappa$ is how sharp the peak is. A change in
   $\kappa$ is a change in **consistency**: animals head the same way more
   or less reliably.
 
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Tightening keeps the peak at −45° and raises the concentration to 6. The combined effect does both.](assets/regression-cue-effects.svg)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg)
 
-Each plot is a compass with 0° at the top and bearings increasing
-clockwise. Density is drawn outward from the inner ring, which marks zero,
-so the farther a curve reaches toward the rim, the more likely headings are
-in that direction.
+The polar plots use compass bearings, with 0° at the top and clockwise
+positive, and density is drawn outward from the inner ring.
 
-These are different biological effects. A light that turns beetles changes
-*where* they go. A light that tightens headings changes *how reliably* they
-go there, as you might expect if it gives them a better reference. A model
-that estimates only the mean direction cannot tell tightening from no
-effect at all.
+These are different biological effects. A shift in $\mu$ changes where
+the beetles go, and an increase in $\kappa$ changes how consistently they
+go there, as expected if the light gives them a better reference. A model
+of the mean direction alone cannot distinguish an increase in
+concentration from no effect.
 
 ## Two equations, one set of headings
 
@@ -45,10 +43,9 @@ $$
 \end{aligned}
 $$
 
-The [inverse links](links.md) translate each linear predictor onto the
-scale its parameter needs. `wrap` keeps $\mu$ on the circle, and
-`softplus` keeps $\kappa$ positive. That gives each coefficient a direct
-reading.
+The [inverse links](links.md) map each linear predictor onto the scale
+of its parameter. `wrap` keeps $\mu$ on the circle, and `softplus` keeps
+$\kappa$ positive. The coefficients then read as follows.
 
 - $\beta_0$ is the mean direction with the light off.
 - $\beta_1$ is the **turn** caused by the light, in radians. In the
@@ -58,7 +55,7 @@ reading.
 - $\alpha_1$ is the change in consistency, also on the scale before
   softplus. In the figure it raises the concentration from 2 to 6.
 
-A pure turn has $\alpha_1=0$, and pure tightening has $\beta_1=0$.
+A pure turn has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
 
 The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
@@ -66,7 +63,7 @@ distribution at every predictor value.
 
 ![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The curves are the true values used to simulate the data, not a fit. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg)
 
-The curves are the true μ(x) and κ(x) used to simulate the headings; no
+The curves are the true μ(x) and κ(x) used to simulate the headings. No
 model has been fitted, so there is no credible interval here. The shaded
 band shows where 90% of individual headings fall. The heading axis wraps:
 its top and bottom edges, ±180°, are the same
@@ -99,9 +96,9 @@ the light experiment:
    highest density interval.
 
 To **check the fit**, simulate a new heading for every trial from each
-draw and compare the replicated headings with the data in each condition.
-Can the model reproduce both their circular mean and their
-[MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)?
+draw and check that the replicated headings match the circular mean and
+the [MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
+of the data in each condition.
 The [MCMC explorer](mcmc.md) shows how a sampler produces the draws.
 
 ## How repeated headings share information
@@ -116,12 +113,12 @@ and its cue response $\beta_1+b_{1i}$. A separate offset $a_i$ in
 $\operatorname{softplus}(\alpha_0+a_i+\alpha_1 x)$ lets some beetles be
 more consistent than others under the same light. The offsets come from
 shared **population distributions**, whose spread is estimated from the
-data. If animals turn out to be very similar, the offsets are small; if
+data. If animals turn out to be very similar, the offsets are small, and if
 they differ, the offsets are large.
 
 This structure produces **partial pooling**. Each animal's estimate is a
-compromise between its own data and the population. To see the mechanics,
-hold the cue fixed and look at one animal's mean direction.
+weighted combination of its own data and the population. The simplest case
+is one animal's mean direction with the cue held fixed.
 
 ![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
 
@@ -136,24 +133,25 @@ mean with concentration 2.
 - With **twelve headings**, the data dominate. The estimate stays near the
   animal's own mean, at −145°, and the interval is half as wide.
 
-With both concentrations known, the arithmetic is simple arrow addition.
-Each heading contributes an arrow of length 2 (the within-animal
-concentration) pointing along it, and the population contributes an arrow
-of length 5 (the between-animal concentration) pointing at 165°. Their sum
-points in the animal's estimated direction, and its length is the
-posterior concentration. With more headings, the animal's own arrows
-outweigh the population arrow.
+With both concentrations known, the posterior for the animal's mean is a
+von Mises distribution whose parameters come from a vector sum. Each
+heading contributes a vector of length 2 (the within-animal concentration)
+along its direction, and the population contributes a vector of length 5
+(the between-animal concentration) at 165°. The direction of the sum is the
+posterior mean direction, and its length is the posterior concentration.
+With more headings, the animal's own vectors outweigh the population
+term.
 
 The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals; animals with many headings barely move.](assets/regression-shrinkage.svg)
+![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg)
 
-This **shrinkage** is a feature. An animal's raw mean from two headings is
-an unreliable guess, and borrowing from the population makes it more
-accurate on average. In a fitted model the population mean and spread are
-uncertain too and are learned along with everything else; the
+This is **shrinkage**. An animal's raw mean from two headings is a noisy
+estimate, and pooling with the population makes it more accurate on
+average. In a fitted model the population mean and spread are
+uncertain too and are learned along with everything else. The
 [multilevel GLM guide](math/glmms.md) covers both circular offsets and
 offsets on the linear predictor scale.
 
@@ -167,8 +165,8 @@ offsets on the linear predictor scale.
 The difference matters. Predictions for a new animal include the
 animal-to-animal variation, so they are wider. Keeping the same offsets
 across a simulated beetle's trials preserves the distinction between how
-steadily one beetle points and how much preferred headings vary across
-beetles.
+concentrated one beetle's headings are and how much preferred headings vary
+across beetles.
 
 ## Next steps
 

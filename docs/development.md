@@ -28,7 +28,7 @@ unit suite above never triggers it:
 
 ```bash
 uv pip install -e ".[notebook]"  # nbclient/nbformat + notebook stack
-# everything (hours; research notebooks download data and fit full models):
+# everything (takes hours, since research notebooks download data and fit full models):
 UNWRAP_TEST_NOTEBOOKS=1 uv run --no-project python -m pytest tests/test_notebooks.py -v
 # a subset, by notebook stem:
 UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetles \
@@ -36,7 +36,7 @@ UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetles \
 ```
 
 The R notebooks need the `ir` kernelspec (see the
-[R setup](getting-started-r.md)); set `UNWRAP_R_QUICK=1` for the short
+[R setup](getting-started-r.md)). Set `UNWRAP_R_QUICK=1` for the short
 smoke budget (reduced draws) while iterating. Before a change that touches a
 notebook is merged, that notebook is rerun end to end from the checkout
 this way, and the outputs stored in the repository come from that run.
@@ -60,7 +60,7 @@ project.
 
 The setup script on the [R setup](getting-started-r.md) page and the
 environment job in `.github/workflows/r-env.yml` run the same restore
-calls — the workflow joins them into one `Rscript -e` line — and both
+calls (the workflow joins them into one `Rscript -e` line), and both
 pin the restore to a dated
 [RSPM](https://packagemanager.posit.co/cran) CRAN snapshot, currently
 **2026-11-03**. The green three-OS CI run restored the locked versions,
@@ -73,7 +73,7 @@ grep -rn "packagemanager.posit.co/cran/" docs/getting-started-r.md .github/workf
 ```
 
 The Quarto files `notebooks_r/*.qmd` are generated from the `.ipynb`
-source of truth; never edit a `.qmd` by hand. After any R notebook
+source of truth, so never edit a `.qmd` by hand. After any R notebook
 change, regenerate and commit them:
 
 ```bash
@@ -92,23 +92,23 @@ uv run --no-project --python .venv-docs mkdocs build --strict
 uv run --no-project --python .venv-docs mkdocs serve
 ```
 
-The study notebooks render on the site from their committed outputs only -
-the docs build never executes a notebook, and the files the build reads are
-plain copies made by `sync_docs_notebooks.py` (gitignored; the notebooks in
-`notebooks/` are the source of truth).
+The study notebooks render on the site from their committed outputs only.
+The docs build never executes a notebook. The files the build reads are
+gitignored copies made by `sync_docs_notebooks.py`, and the notebooks in
+`notebooks/` are the source of truth.
 
 `mkdocs-jupyter` 0.27 also appends a broken CSS footer to each notebook
 page: a `<style>` block whose content is the Python repr of the page's
 list of styles instead of CSS. `docs_hooks/notebook_css.py`, registered in
 `mkdocs.yml`, strips it from the rendered page. The strip has to run at
-`on_page_content` rather than `on_page_markdown`: with
+`on_page_content`, not `on_page_markdown`. With
 `markdown_cell_processor: jupyter` (which this repo uses to avoid a
 double-escaping bug in notebook math) the plugin renders notebook pages
 through nbconvert's HTML instead of the markdown pipeline, so
 markdown-stage hooks never see them. The hook's regex matches only the
 trailing list repr, so it becomes a no-op once the plugin stops emitting
 the footer. The bug is fixed upstream (danielfrg/mkdocs-jupyter#287,
-merged 2026-11-16) but not yet in a stable release; 0.27.0 (2026-10-22)
+merged 2026-11-16) but not yet in a stable release. 0.27.0 (2026-10-22)
 is the newest release and still contains it. To drop the hook, bump
 `requirements-docs.txt` past 0.27 to the first release that includes
 #287, delete `docs_hooks/notebook_css.py` and its `hooks:` entry in

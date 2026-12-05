@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="446.4pt" height="255.6pt" viewBox="0 0 446.4 255.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, pointing in all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.</desc>
+ <desc id="desc">Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.</desc>
  <title id="title">Each parameter draw is a distribution of headings</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

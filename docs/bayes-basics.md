@@ -1,11 +1,11 @@
 # Bayesian basics
 
-Suppose you release ten beetles one at a time in a circular arena and record
-the direction each one leaves, measured clockwise from a reference cue. Two
-questions follow. Where do beetles *tend* to head under these conditions,
-and how consistently? And where is the *next* beetle likely to go? Bayesian
-inference answers both with probability distributions instead of single
-numbers, so each answer also says how sure we can be.
+The example on this page uses ten beetles released one at a time in a
+circular arena, with each exit direction measured clockwise from a
+reference cue. We want to estimate the beetles' mean direction and how
+consistently they hold it, and to predict the heading of the next beetle.
+Bayesian inference gives each of these as a probability distribution, so
+the uncertainty comes with the estimate.
 
 ## The model has two unknowns
 
@@ -15,12 +15,11 @@ circular counterpart of the normal distribution. It has two parameters:
 - the **mean direction** $\mu$, where headings tend to cluster, and
 - the **concentration** $\kappa$, how tightly they cluster around $\mu$.
 
-Neither is known before the experiment, and the two are learned
-*together*. That matters for how we draw things. The prior, the likelihood
-and the posterior are all statements about **pairs of values** $(\mu,\kappa)$,
-not about headings. Headings live on the arena's circle. Parameter values
-live in their own space, where every point is a complete candidate
-description of the beetles' behavior.
+Both are unknown and are estimated jointly. The prior, the likelihood
+and the posterior are distributions over **pairs of values**
+$(\mu,\kappa)$, not over headings. A heading is a point on the circle,
+while each point in parameter space specifies a complete distribution of
+headings.
 
 Give each parameter a prior:
 
@@ -31,19 +30,18 @@ $$
 $$
 
 The prior on $\mu$ leans weakly toward the cue but allows any direction. The
-prior on $\kappa$ puts 90% of its mass between about 0.7 and 3.4: beetles
-are expected to show some directional preference, but neither a perfectly
-uniform scatter nor near-identical headings. The [prior guide](priors.md)
+prior on $\kappa$ puts 90% of its mass between about 0.7 and 3.4. It
+expects some directional preference, but neither a uniform scatter nor
+near-identical headings. The [prior guide](priors.md)
 explains these choices.
 
 ## Prior, likelihood and posterior in parameter space
 
-The figure below shows the whole update: the data, what we believed before
-seeing them (prior), what the data alone say (likelihood), and what we
-believe after combining the two (posterior). The top row treats both
-parameters together, and the rows below take each one on its own.
+The figure shows the data, the prior, the likelihood and the posterior,
+first for both parameters jointly and then for each parameter on its
+own.
 
-![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ; the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg)
+![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg)
 
 **Both parameters together.** In the top-row polar plots, the angle is a
 candidate mean direction $\mu$ and the distance from the inner ring is a
@@ -71,11 +69,9 @@ probability.
 For these data the posterior mean direction is about 41°, with a 90% HDI
 from 19° to 63°. The concentration has a 90% HDI from 1.3 to 3.5. Given
 the model, the priors and these ten headings, there is a 90% probability
-that the beetles' mean direction lies between 19° and 63°. That is a direct
-statement about the quantity of interest, which is the main practical
-appeal of a Bayesian analysis.
+that the mean direction lies between 19° and 63°.
 
-Two details show why the joint view matters. First, the posterior HDI for
+Two details show how prior and data interact. First, the posterior HDI for
 $\mu$ (19° to 63°) is slightly *wider* on the cue side than the
 likelihood's (24° to 63°), because the prior gives a little extra weight to
 directions near the cue. Second, the posterior for $\kappa$ is *narrower*
@@ -85,18 +81,18 @@ inform both parameters.
 
 ## Each parameter value is a whole distribution of headings
 
-A point in parameter space is easy to misread as a heading. It is not: each
+A point in parameter space is easy to misread as a heading, but it is not one. Each
 $(\mu,\kappa)$ pair describes a complete von Mises distribution over
 headings. Drawing a few of those distributions on the arena circle shows
 what the prior and posterior mean for the beetles themselves.
 
-![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, pointing in all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
+![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
 
-Before the data, plausible heading distributions point anywhere and range
-from almost flat to fairly peaked. After the data, they all point roughly
-where the beetles went and have similar widths. The spread among the
-posterior curves is the posterior uncertainty, expressed in the units we
-care about.
+Under the prior, the implied heading distributions are centred anywhere and
+range from almost flat to fairly peaked. Under the posterior, they are centred
+roughly where the beetles went and have similar widths. The spread among
+the posterior curves is the posterior uncertainty, expressed on the scale
+of headings.
 
 ## Predict a new heading
 
@@ -114,30 +110,27 @@ curves above.
 The predictive interval, −37° to 119°, is far wider than the interval for
 the mean direction. It combines two sources of variation: uncertainty about
 $\mu$ and $\kappa$, and the beetle-to-beetle scatter that $\kappa$
-describes. Collecting more headings shrinks the first source toward zero,
-but not the second. Even with thousands of beetles, an individual heading
-stays as variable as the beetles themselves.
+describes. More data shrinks the first source toward zero but not the
+second, which is a property of the beetles.
 
 ## Check what the model can reproduce
 
-A model can be precise and still wrong. Simulating data from it and
-comparing the simulations with the real observations is the most direct way
-to find out.
+A model can give precise estimates and still describe the data poorly.
+The direct check is to simulate data from the model and compare the
+simulations with the observations.
 
-- **Before fitting, simulate from the prior.** Draw $(\mu,\kappa)$ from the
-  prior, simulate ten headings, and repeat. Do the simulated sets look like
-  something beetles in this arena could plausibly do? If not, revise the
-  prior or the model before looking at the data.
-- **After fitting, simulate from the posterior.** Repeat with draws from the
-  posterior and compare summaries of the simulated sets with the same
-  summaries of the observed headings.
+Before fitting, draw $(\mu,\kappa)$ from the prior, simulate ten
+headings, and repeat. If the simulated sets are not plausible for beetles
+in this arena, revise the prior or the model before looking at the data.
+After fitting, repeat with draws from the posterior and compare summaries
+of the simulated sets with the same summaries of the observed headings.
 
-![Left, a ring histogram: circular means of ten headings simulated from the prior spread around the whole circle, while posterior simulations cluster near the observed mean of 43°. Right: MRLs of simulated sets. The prior allows anything from scattered to tight sets; posterior sets resemble the data, and 41% are at least as tight as the observed MRL of 0.81.](assets/bayes-predictive-check.svg)
+![Left, a ring histogram: circular means of ten headings simulated from the prior spread around the whole circle, while posterior simulations cluster near the observed mean of 43°. Right: MRLs of simulated sets. The prior allows anything from scattered to tight sets. Posterior sets resemble the data, and 41% are at least as tight as the observed MRL of 0.81.](assets/bayes-predictive-check.svg)
 
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
-[MRL](angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
-checks the concentration: rotating every heading leaves the MRL unchanged,
+[MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
+checks the concentration. Rotating every heading leaves the MRL unchanged,
 so it tests $\kappa$ independently of $\mu$. Here the observed mean of 43°
 sits in the middle of the posterior simulations, and 41% of simulated sets
 are at least as tight as the observed MRL of 0.81. Nothing suggests a
@@ -152,8 +145,8 @@ conditions.
 
 With only two parameters, the posterior can be computed exactly on a fine
 grid of $(\mu,\kappa)$ values, which is how these figures were made
-(`tools/draw_bayes_basics.py`). Real models have many more parameters, and
-a grid becomes impossibly large. Samplers such as the Markov chain Monte
+(`tools/draw_bayes_basics.py`). Grids do not scale to models with many
+parameters. Samplers such as the Markov chain Monte
 Carlo methods used by PyMC and Stan produce draws like the dots above
 without ever building the grid.
 

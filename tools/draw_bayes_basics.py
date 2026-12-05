@@ -227,7 +227,7 @@ def heading_curves(g, rng, n=40):
                 color=TEXT[name])
     save(fig, "bayes-heading-curves", "Each parameter draw is a distribution of headings",
          f"Left: {n} prior draws of the mean direction and concentration, each drawn as a "
-         f"von Mises density over headings, pointing in all directions with varied widths. "
+         f"von Mises density over headings, centred on all directions with varied widths. "
          f"Right: {n} posterior draws, all peaking near 43° with similar widths, matching the "
          f"ten observed headings on the rim.")
 

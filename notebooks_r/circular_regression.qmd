@@ -38,7 +38,7 @@ Set up the R side once: the [R setup](https://jakegraving.com/unwrap/getting-sta
 installs the CRAN packages, CmdStan, and the Jupyter R kernel against
 the pinned `renv.lock` versions. The first code cell below re-checks
 the environment and stops with a pointer to the setup page if the
-one-time setup has not been run; on a set-up machine it is a no-op.
+one-time setup has not been run. On a set-up machine it does nothing.
 
 
 ```{r}
@@ -157,7 +157,7 @@ $$
 p(y\mid x)=\frac{\exp\{\kappa(x)\cos[y-\mu(x)]\}}{2\pi I_0(\kappa(x))}.
 $$
 
-Circular similarity, measured by the cosine, is greatest at the mean direction and unchanged by a full turn. Concentration determines how strongly nearby directions are favored; near zero, the distribution approaches uniformity. The denominator normalizes the density.
+Circular similarity, measured by the cosine, is greatest at the mean direction and unchanged by a full turn. Concentration determines how strongly nearby directions are favored. Near zero, the distribution approaches uniformity. The denominator normalizes the density.
 
 The formulas `y ~ x` and `kappa ~ x` give each parameter an additive predictor, transformed as
 
@@ -169,7 +169,7 @@ $$
 
 The intercept $\beta_0$ sets the mean direction at $x=0$, and $\beta_1$ sets its rotation in radians for a one-unit increase in $x$. The first transformation wraps those predictions onto the circle. The second, softplus, keeps concentration positive and grows approximately linearly for large positive inputs. Concentration coefficients describe change before softplus: $\alpha_0=2$ gives $\kappa(0)\approx2.13$, and $\alpha_1$ is not a constant change in concentration on its natural scale.
 
-Priors express plausible effects before observing the angles. The mean-intercept prior is approximately uniform around the circle; slope priors are scaled for this predictor's range. Combining priors with the likelihood gives a posterior distribution over the four coefficients, carrying uncertainty into the predicted relationships. Prior predictive simulation helps check these choices for new data.
+Priors express plausible effects before observing the angles. The mean-intercept prior is approximately uniform around the circle, and slope priors are scaled for this predictor's range. Combining priors with the likelihood gives a posterior distribution over the four coefficients, carrying uncertainty into the predicted relationships. Prior predictive simulation helps check these choices for new data.
 
 
 ```{r}
@@ -294,7 +294,7 @@ show_figure(p_ppc, "ppc", 9, 4)
 
 ## Next steps
 
-This example uses one generative model to learn where angles point and how consistently they point there. Posterior draws connect uncertainty about the coefficients to uncertainty about those relationships and to new simulated observations.
+This example uses one generative model to learn the mean direction of the angles and how concentrated they are around it. Posterior draws connect uncertainty about the coefficients to uncertainty about those relationships and to new simulated observations.
 
 The beetle, zebra, and locust notebooks extend the approach to biological questions, repeated observations, treatments, and mixtures. For your study, define the directional reference, the independent observational unit, and the predictor effects that answer the question. These choices guide extensions beyond this independent-observation example.
 

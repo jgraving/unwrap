@@ -3,11 +3,11 @@
 **Every example is available in Python and in R.** The Python notebooks
 live under `notebooks/`, built on **PyMC** (with **Bambi** for the formula
 interface), and the site's "Open in Colab" button launches them in the
-cloud; the R notebooks live under `notebooks_r/` next to their Python
+cloud. The R notebooks live under `notebooks_r/` next to their Python
 counterparts, fitted with [brms](https://paulbuerkner.com/brms/) on
 CmdStan. The biological studies use the same observations across languages. The
 simulated regression tutorials draw independent samples from the same model. The [Python setup page](getting-started.md) covers the
-Python environment and the [R setup page](getting-started-r.md) the R one;
+Python environment and the [R setup page](getting-started-r.md) the R one.
 the [R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the R helpers
 and the MATLAB examples.
 
@@ -184,7 +184,7 @@ behavior that the fitted mean direction and concentration describe in the
 
 The docs display the outputs saved in each notebook. Run it locally to
 reproduce the figures with the current source. The
-[Python setup guide](getting-started.md) covers the environment; the R
+[Python setup guide](getting-started.md) covers the environment. The R
 notebooks follow the [R setup guide](getting-started-r.md) and load the same
 published data through a Git-managed local checkout. The
 animal-behavior notebooks load their observations through the
