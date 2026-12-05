@@ -1175,3 +1175,74 @@ def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,
                          "ppc_mean": pm, "ppc_low": plo, "ppc_high": phi,
                          "inside": bool(plo <= obs <= phi)})
     return pd.DataFrame(rows)
+
+
+def ppc_direction_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
+                        hdi_prob=SUMMARY_HDI_PROB, seed=123):
+    """Posterior predictive check of the mean direction ("Approach × group").
+
+    The companion of :func:`ppc_stats` for the circular mean of the heading
+    measured from the group direction (degrees, 0 = travelling with the
+    group, positive = clockwise of it), on the same summaries: the
+    ``n_bins`` group-alignment bins before and after the approach (data
+    from a hierarchical bootstrap of zebras, then steps) and each zebra
+    before and after (bootstrap of its steps). Replicates come from
+    :func:`_simulate_rel_heading`. Means are circular; intervals are the
+    shortest ``hdi_prob`` interval of the deviations from that mean, so
+    they stay contiguous across +-180 deg.
+    """
+    rng = np.random.default_rng(seed)
+    rel_pp = _simulate_rel_heading(idata, df, n_draws, rng)
+    rel_obs = df["RelHeading"].to_numpy(float)
+    tracks = _track_draws(idata, "1|Track")[1]
+    j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
+    x = df["Approach"].to_numpy(float)
+    edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
+    bins = np.clip(np.digitize(df["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
+    cells = [(c, k) for c in (0, 1) for k in range(n_bins)]
+    cell_of = {ck: np.flatnonzero((x == ck[0]) & (bins == ck[1])) for ck in cells}
+    cells = [ck for ck in cells if cell_of[ck].size]
+    ind = [(t, c) for t in range(len(tracks)) for c in (0, 1)]
+    ind_of = {tc: np.flatnonzero((j == tc[0]) & (x == tc[1])) for tc in ind}
+    ind = [tc for tc in ind if ind_of[tc].size]
+
+    def M(a, axis=-1):
+        return np.arctan2(np.sin(a).mean(axis=axis), np.cos(a).mean(axis=axis))
+
+    def summ(a):
+        a = a[np.isfinite(a)]
+        m = float(M(a))
+        dev = np.angle(np.exp(1j * (a - m)))
+        lo, hi = _linear_hdi(dev, hdi_prob)
+        return tuple(float(np.rad2deg(v)) for v in (m, m + lo, m + hi))
+
+    pp_cell = np.stack([M(rel_pp[:, cell_of[ck]]) for ck in cells], axis=1)
+    pp_ind = np.stack([M(rel_pp[:, ind_of[tc]]) for tc in ind], axis=1)
+    by_track = [np.flatnonzero(j == t) for t in range(len(tracks))]
+    bs_cell = np.empty((n_boot, len(cells)))
+    for b in range(n_boot):
+        pick = rng.integers(0, len(tracks), len(tracks))
+        idx = np.concatenate([rng.choice(by_track[t], by_track[t].size) for t in pick])
+        xb, kb, rb = x[idx], bins[idx], rel_obs[idx]
+        bs_cell[b] = [M(rb[(xb == c) & (kb == k)]) if np.any((xb == c) & (kb == k))
+                      else np.nan for c, k in cells]
+    bs_ind = np.array([[M(rel_obs[rng.choice(ind_of[tc], ind_of[tc].size)])
+                        for tc in ind] for _ in range(n_boot)])
+
+    label = {0: "pre-approach", 1: "post-approach"}
+    al = df["GroupAlignment"].to_numpy(float)
+    keys = ("mean", "low", "high")
+    pop = pd.DataFrame([
+        {"Condition": label[c], "alignment": float(al[cell_of[(c, k)]].mean()),
+         "n": int(cell_of[(c, k)].size),
+         "observed": float(np.rad2deg(M(rel_obs[cell_of[(c, k)]]))),
+         **dict(zip([f"boot_{q}" for q in keys], summ(bs_cell[:, i]))),
+         **dict(zip([f"ppc_{q}" for q in keys], summ(pp_cell[:, i])))}
+        for i, (c, k) in enumerate(cells)])
+    indiv = pd.DataFrame([
+        {"Track": tracks[t], "Condition": label[c], "n": int(ind_of[(t, c)].size),
+         "observed": float(np.rad2deg(M(rel_obs[ind_of[(t, c)]]))),
+         **dict(zip([f"boot_{q}" for q in keys], summ(bs_ind[:, i]))),
+         **dict(zip([f"ppc_{q}" for q in keys], summ(pp_ind[:, i])))}
+        for i, (t, c) in enumerate(ind)])
+    return pop, indiv
