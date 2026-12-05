@@ -4,7 +4,7 @@
 and leaves the model itself to **Bambi** (formulas) or **PyMC** (explicit
 models). Write and fit the model with those libraries, and import the
 `unwrap` helpers you need from their defining modules. The
-[model guide](models.md) shows how the pieces fit together, and the
+[formula section](#model-formulas-with-bambi) shows how the pieces fit together, and the
 [R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the other two
 languages.
 
@@ -20,6 +20,50 @@ All angles are in **radians** unless a function name or argument says
 degrees. The top-level package only re-exports `unwrap.link`. Import
 everything else from its module, for example
 `from unwrap.circular import circ_mean`.
+
+## Model formulas with Bambi
+
+A Bambi formula for a circular GLM holds two regressions fitted together to
+the same headings:
+
+```python
+import bambi as bmb
+
+formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
+```
+
+`heading` and `cue` are columns in your data, holding headings in radians
+and a treatment indicator or category. `heading ~ cue` asks whether the cue
+changes mean direction, and `kappa ~ cue` asks whether it changes
+directional consistency. The formula only specifies the relationships. Pass
+it to `bmb.Model` with `family="vonmises"`, the circular links below and
+suitable priors, as in the
+[README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python).
+
+When each animal is measured several times, add animal-specific effects to
+make a multilevel GLM:
+
+```python
+formula = bmb.Formula(
+    "heading ~ cue + (1 + cue | animal)",
+    "kappa ~ cue + (1 | animal)",
+)
+```
+
+`(1 + cue | animal)` lets baseline direction and the cue response vary
+among animals, and `(1 | animal)` lets baseline concentration vary. This
+design assumes the cue varies within animals, so that each animal's
+response can be estimated. Choose the grouping to match the experiment.
+These group effects act on the predictor scale. The
+[multilevel GLM chapter](math/glmms.md#circular-offsets-between-animal-alignment)
+explains how they differ from circular offsets, which you specify
+explicitly in PyMC.
+
+See Bambi's
+[model building guide](https://bambinos.github.io/bambi/notebooks/how_bambi_works.html)
+for formula syntax and distributional models, and the
+[PyMC documentation](https://www.pymc.io/projects/docs/en/stable/) for
+explicit model construction.
 
 ## Links: `unwrap.link`
 
