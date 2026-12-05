@@ -1019,7 +1019,7 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
 
 
 # ---------------------------------------------------------------------------
-# Group-response ladder: model comparison and the alignment effect
+# Group-response models: model comparison and the alignment effect
 # ---------------------------------------------------------------------------
 ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
@@ -1027,11 +1027,11 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
-    """Delta-ELPD forest of the ladder, in the layout of the locust
+    """Delta-ELPD forest of the models, in the layout of the locust
     density-order model-selection figure (``locust_density_plots.
     plot_model_selection``) with the zebra palette.
 
-    Models of the group-relative heading are purple circles and the
+    Models of the heading relative to the group are purple circles and the
     absolute-heading model an orange square; error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
     ``table`` is ``zebra_posthoc.loo_comparison``'s output (best first).
@@ -1048,7 +1048,7 @@ def plot_loo_comparison(table, *, save=True,
     fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
                      dpi=_plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
-    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "Group-relative heading"),
+    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "Heading relative to group"),
                                     (g_abs, "s", PRE_COLOR, "Absolute heading")):
         ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
                     fmt=marker, color=color, ecolor=color, capsize=3,
@@ -1069,7 +1069,7 @@ def plot_alignment_response(idata, df, *, save=True,
     """How closely zebras move with the group, against group alignment.
 
     Lines and 90% HDI bands: the population-level mean resultant length of
-    the group-relative heading, ``A(kappa)``, before (orange) and after
+    the heading relative to the group, ``A(kappa)``, before (orange) and after
     (purple) the approach. Points: the observed resultant length of
     ``RelHeading`` in eight alignment bins per period (area ~ steps).
     """
@@ -1087,7 +1087,7 @@ def plot_alignment_response(idata, df, *, save=True,
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
     ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Following strength A(κ)")
+    ax.set_ylabel("Mean resultant length A(κ)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")

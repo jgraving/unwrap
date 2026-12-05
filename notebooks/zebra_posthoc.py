@@ -605,7 +605,7 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 
 
 # ===========================================================================
-# Group-response model ladder (spatial steps, time-aligned neighbors)
+# Group-response models (spatial steps, time-aligned neighbors)
 # ===========================================================================
 #
 # The notebook's models of the step table from
@@ -619,7 +619,7 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: Each model adds one idea: a discrete predictor (period), the group as a
 #: reference direction, a continuous predictor (alignment), and their
 #: interaction.
-LADDER = {
+MODELS = {
     "M0 Period": (
         "Heading", "PostStimulus + (1 + PostStimulus | Track)",
         "PostStimulus + (1 | Track)",
@@ -638,13 +638,13 @@ LADDER = {
         "Does the alignment effect change after the approach?"),
 }
 
-#: Sampling settings shared by every ladder fit (those of the original
+#: Sampling settings shared by every model fit (those of the original
 #: zebra fit: 4 chains x 1,000 draws, tune 2,000, target_accept 0.8).
-LADDER_SAMPLING = {"tune": 2000, "draws": 1000, "chains": 4, "target_accept": 0.8}
+MODEL_SAMPLING = {"tune": 2000, "draws": 1000, "chains": 4, "target_accept": 0.8}
 
 
-def ladder_priors(mu_rhs, kappa_rhs):
-    """Priors for one ladder model, following the original zebra model.
+def model_priors(mu_rhs, kappa_rhs):
+    """Priors for one model, following the original zebra model.
 
     Mean direction: a circular-uniform intercept, a mild VonMises(0, 2)
     period shift and per-zebra VonMises offsets whose concentration has a
@@ -681,24 +681,24 @@ def ladder_priors(mu_rhs, kappa_rhs):
     return pri
 
 
-def build_ladder_model(name, df):
-    """The Bambi model for ladder entry ``name`` on the step table ``df``."""
+def build_model(name, df):
+    """The Bambi model ``name`` from :data:`MODELS` on the step table ``df``."""
     import bambi as bmb
     from unwrap.link.bambi import LINKS
 
-    response, mu_rhs, kappa_rhs, _ = LADDER[name]
+    response, mu_rhs, kappa_rhs, _ = MODELS[name]
     formula = bmb.Formula(f"{response} ~ {mu_rhs}", f"kappa ~ {kappa_rhs}")
     return bmb.Model(
         formula, df, family="vonmises",
-        priors=ladder_priors(mu_rhs, kappa_rhs),
+        priors=model_priors(mu_rhs, kappa_rhs),
         link={"mu": LINKS["circ_mod"], "kappa": LINKS["softplus"]},
         center_predictors=False, dropna=True, noncentered=False,
     )
 
 
-def fit_ladder(df, names=None, *, seed=42, cache_prefix="zebra_group",
+def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_group",
                fit_cache=None):
-    """Fit ladder models and attach their pointwise log-likelihoods.
+    """Fit the models and attach their pointwise log-likelihoods.
 
     Returns ``{name: (model, idata)}``. With ``fit_cache`` (the notebooks'
     ``fit_cache`` module) each fit is stored as ``<cache_prefix>_<M#>``,
@@ -708,15 +708,15 @@ def fit_ladder(df, names=None, *, seed=42, cache_prefix="zebra_group",
     """
     from unwrap.inference import graph_log_likelihood
 
-    names = list(LADDER) if names is None else list(names)
+    names = list(MODELS) if names is None else list(names)
     out = {}
     for name in names:
-        model = build_ladder_model(name, df)
-        response, mu_rhs, kappa_rhs, _ = LADDER[name]
+        model = build_model(name, df)
+        response, mu_rhs, kappa_rhs, _ = MODELS[name]
 
         def _fit(model=model):
             return model.fit(random_seed=seed, progressbar=False,
-                             **LADDER_SAMPLING)
+                             **MODEL_SAMPLING)
 
         if fit_cache is not None:
             idata = fit_cache.load_or_fit(
@@ -724,7 +724,7 @@ def fit_ladder(df, names=None, *, seed=42, cache_prefix="zebra_group",
                 meta={"model": f"zebra_group {name}",
                       "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
                       "seed": int(seed), "n_obs": int(len(df)),
-                      **LADDER_SAMPLING},
+                      **MODEL_SAMPLING},
                 label=f"zebra {name}",
             )
             if fit_cache.enabled():
@@ -746,7 +746,7 @@ def elpd_by_track(elpd_i, tracks):
 
 
 def loo_comparison(fits, df):
-    """PSIS-LOO table for the ladder, ranked best first.
+    """PSIS-LOO table for the models, ranked best first.
 
     ``delta_elpd`` is each model minus the best. ``se_delta`` is the usual
     pointwise SE of the difference; ``se_delta_track`` sums the pointwise
@@ -760,7 +760,7 @@ def loo_comparison(fits, df):
     for name, (_, idata) in fits.items():
         elpd_i, k, loo = loo_pointwise(idata)
         pointwise[name] = elpd_i
-        response, mu_rhs, kappa_rhs, question = LADDER[name]
+        response, mu_rhs, kappa_rhs, question = MODELS[name]
         rows.append({
             "model": name, "response": response,
             "mu": mu_rhs, "kappa": kappa_rhs, "question": question,
@@ -790,7 +790,7 @@ def _draws(idata, var):
 
 
 def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
-    """Population-level following strength against group alignment.
+    """Population-level mean resultant length against group alignment.
 
     For each period, evaluates the kappa linear predictor of a model with
     ``AlignmentZ`` (and optionally ``PostStimulus:AlignmentZ``) over a grid
@@ -822,13 +822,13 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
     return out
 
 
-def following_strength_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
-    """Following strength A(kappa) at chosen alignments, before and after.
+def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
+    """Mean resultant length A(kappa) at chosen alignments, before and after.
 
     The readable version of the concentration coefficients: for each period
     and each raw group alignment in ``alignments``, the posterior mean and
     HDI of the population-level mean resultant length of the
-    group-relative heading (1 = every step goes the group's way).
+    heading relative to the group (1 = every step goes the group's way).
     """
     from unwrap.link import softplus
 
@@ -847,7 +847,7 @@ def following_strength_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
             R = _A_of_kappa(softplus(b0 + p * bp + z * (ba + p * bpa)))
             lo, hi = _linear_hdi(R, hdi_prob)
             rows.append({"period": label, "group alignment": a,
-                         "following strength": R.mean(),
+                         "mean resultant length": R.mean(),
                          f"{int(hdi_prob * 100)}% HDI low": lo,
                          f"{int(hdi_prob * 100)}% HDI high": hi})
     return pd.DataFrame(rows)
