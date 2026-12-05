@@ -529,7 +529,9 @@ cat(uni_stan)
 
 ### Sampling diagnostics
 
-The displayed convergence and effective-sample-size checks flag no parameters in the R fits. The fit objects report divergence information as unavailable, so these summaries do not establish that the sampler encountered zero divergences. These checks concern exploration of the posterior, and the leave-one-out diagnostics below assess a separate approximation used for predictive comparison.
+The mixture's convergence and effective-sample-size checks flag no parameters. The fit objects report divergence information as unavailable, so these summaries do not establish that the sampler encountered zero divergences.
+
+The one-component fit does not converge in the usual sense, and no sampler setting can make it do so. Many animals head both left and right, so the single mean direction of such an animal can sit on either side, and chains settle in different places. Its posterior therefore has several modes. This is the feature of the data that the mixture is built to describe. We keep the one-component model, with priors matched to the mixture, as the baseline for the predictive comparison. Its parameter checks are printed but not enforced. Instead, the predictive comparison below is checked in every mode: each chain's leave-one-out score is computed on its own, and the mixture must exceed even the best of them by more than four standard errors.
 
 
 ```{r}
@@ -544,7 +546,9 @@ if (is.null(fit_unimodal)) {
   unwrap_save_fit_cache("locust_mix_unimodal", fit_unimodal, SEED, ITER, WARMUP)
 }
 state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
-summary_unimodal <- diagnose_fit(fit_unimodal, state_unimodal)
+# Printed, not gated: the posterior has several modes (see above); the
+# gate is the per-chain ELPD check in the predictive comparison.
+summary_unimodal <- diagnose_fit(fit_unimodal, state_unimodal, gate = FALSE)
 ```
 
 ```{r}
@@ -580,6 +584,11 @@ delta_pointwise <- loo_bimodal$pointwise[, "elpd_loo"] - loo_unimodal$pointwise[
 print(elpd_table)
 print(data.frame(comparison = "Bimodal - Unimodal", delta_elpd = sum(delta_pointwise),
                  se = sqrt(length(delta_pointwise) * var(delta_pointwise))))
+# Gate for the one-component baseline: the mixture must beat each of its
+# chains, scored on its own, by more than 4 SE of the paired difference.
+elpd_by_chain <- per_chain_elpd(loo_bimodal, state_unimodal)
+print(elpd_by_chain)
+stopifnot(all(elpd_by_chain$reference_minus_chain > 4 * elpd_by_chain$diff_se))
 p_elpd <- elpd_plot(elpd_table)
 save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 6, 3)
 

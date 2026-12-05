@@ -172,7 +172,10 @@ chain_matrix <- function(x, draws) {
   do.call(cbind, lapply(ids, function(ii) x[ii[order(draws[[".iteration"]][ii])]]))
 }
 
-diagnose_fit <- function(fit, state) {
+# gate = FALSE prints the R-hat/ESS failures without stopping. The
+# one-component baseline uses it: its posterior has several modes (see the
+# notebook), so it is gated on per-chain ELPD (per_chain_elpd) instead.
+diagnose_fit <- function(fit, state, gate = TRUE) {
   # Same retained-flag probe as the P1 helpers; absence is not zero.
   divergences <- tryCatch({
     samples <- fit$fit@sim$samples
@@ -204,11 +207,11 @@ diagnose_fit <- function(fit, state) {
   failed <- table[!is.finite(table$rhat) | table$rhat >= 1.01 |
     !is.finite(table$ess_bulk) | table$ess_bulk <= 400, , drop = FALSE]
   print(failed, row.names = FALSE)
-  stopifnot(nrow(failed) == 0L, is.na(divergences) || divergences == 0)
+  stopifnot(!gate || nrow(failed) == 0L, is.na(divergences) || divergences == 0)
   table
 }
 
-explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
+pointwise_log_lik <- function(state, bimodal = TRUE, chunk_size = 128L) {
   S <- nrow(state$draws)
   ll <- matrix(NA_real_, nrow = S, ncol = nrow(df))
   for (start in seq.int(1L, nrow(df), by = chunk_size)) {
@@ -225,6 +228,11 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
     }
   }
   stopifnot(all(is.finite(ll)))
+  ll
+}
+
+explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
+  ll <- pointwise_log_lik(state, bimodal, chunk_size)
   # Scale each likelihood column before exponentiating; relative_eff is
   # invariant to this scaling. Preserve chain IDs rather than flattening.
   likelihood <- exp(sweep(ll, 2, apply(ll, 2, max), "-"))
@@ -235,6 +243,31 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
   print(result)
   print(loo::pareto_k_table(result))
   result
+}
+
+# PSIS-LOO of the one-component baseline computed separately for each
+# chain, against the mixture's LOO over all chains. Each row gives the
+# chain's elpd_loo and SE, and the paired difference
+# (mixture minus that chain) with its SE. The notebook gates on the
+# smallest difference: the comparison must hold in every mode.
+per_chain_elpd <- function(loo_reference, state, bimodal = FALSE,
+                           chunk_size = 128L) {
+  ll <- pointwise_log_lik(state, bimodal, chunk_size)
+  chains <- state$draws[[".chain"]]
+  reference <- loo_reference$pointwise[, "elpd_loo"]
+  do.call(rbind, lapply(sort(unique(chains)), function(ch) {
+    rows <- which(chains == ch)
+    ll_chain <- ll[rows, , drop = FALSE]
+    likelihood <- exp(sweep(ll_chain, 2, apply(ll_chain, 2, max), "-"))
+    r_eff <- loo::relative_eff(likelihood, chain_id = rep(1L, length(rows)))
+    result <- suppressWarnings(loo::loo(ll_chain, r_eff = r_eff))
+    diff <- reference - result$pointwise[, "elpd_loo"]
+    data.frame(chain = ch,
+      elpd_loo = result$estimates["elpd_loo", "Estimate"],
+      se = result$estimates["elpd_loo", "SE"],
+      reference_minus_chain = sum(diff),
+      diff_se = sqrt(length(diff) * var(diff)))
+  }))
 }
 
 # The 52 animal sections of the predictive check are independent, so
