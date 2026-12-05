@@ -35,23 +35,27 @@ Repeated observations of the same animals call for multilevel GLMs, which
 estimate how individuals vary alongside the population-level effects. The [model guide](models.md) connects these
 terms to biological questions and model formulas.
 
-### Grevy's zebra body orientation during an escape response
+### Grevy's zebra: moving with the group during an escape response
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/zebra_escape.ipynb">Python</a>
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/zebra_escape.ipynb">R</a>
 </p>
 
-How does a group of Grevy's zebra (*Equus grevyi*) reorient when a person
-approaches? A drone filmed a focal group grazing at the Mpala Conservancy in
-Laikipia, Kenya, and in the final flight a human observer approached it.
-The model compares body orientation, averaged on the circle over 10 s
-windows, before and after the approach. It separates three parts of the
-response: a shift in the group's mean direction, how closely individuals'
-mean directions agree, and how consistently each zebra holds its own
-direction. The Python notebook also maps the tracks and the focal animal's
-body orientation over an aerial image of the site. These maps show the
-recorded data, not model output.
+Do Grevy's zebras (*Equus grevyi*) move the way the rest of their group
+faces, and does that change when a person approaches? A drone filmed a focal
+group grazing at the Mpala Conservancy in Laikipia, Kenya, while a human
+observer approached it. Each zebra's track is resampled into 2 m steps, as in
+the locust and bat examples, and every step keeps the video frames it spans
+so the other group members can be summarized over exactly the same time.
+Modeling each step relative to the group's heading turns the group into a
+predictor. A ladder of models then adds the period (before or after the
+approach), group alignment (a continuous predictor) and their interaction,
+and compares them with leave-one-out cross-validation. The Python notebook
+also maps the tracks and the focal animal's body orientation over an aerial
+image of the site. These maps show the recorded data, not model output.
+The R notebook still fits the earlier before-and-after model of 10 s
+body-orientation blocks.
 
 Data: B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
 and I. D. Couzin, "Quantifying the movement, behaviour and environmental

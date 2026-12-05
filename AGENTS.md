@@ -33,7 +33,7 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
-| `unwrap/preprocess.py` | Trajectory re-discretization used by the locust and bat studies. |
+| `unwrap/preprocess.py` | Trajectory re-discretization used by the locust, bat and zebra studies (`method="first_crossing"` and `return_index=True` keep steps tied to their frames). |
 | `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes) and the Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
 | `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`, so never edit them by hand. |

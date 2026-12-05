@@ -32,7 +32,12 @@ from matplotlib.transforms import offset_copy
 from unwrap import plots as _plots
 from unwrap.circular import circ_xerr_from_interval as _circ_xerr
 
-from zebra_posthoc import ppc_bootstrap_stats, summary_stats
+from zebra_posthoc import (
+    alignment_response,
+    observed_alignment_bins,
+    ppc_bootstrap_stats,
+    summary_stats,
+)
 
 #: Publication figures for this study live in
 #: <repo>/figures/zebra/, anchored on this file's location so the output does
@@ -1011,3 +1016,69 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                     N_offset_pt=(0, 4))
     if tight_layout:
         plt.tight_layout()
+
+
+# ---------------------------------------------------------------------------
+# Group-response ladder: model comparison and the alignment effect
+# ---------------------------------------------------------------------------
+ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
+OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
+
+
+def plot_loo_comparison(table, *, save=True,
+                        save_path="figures/zebra/zebra_group_loo.pdf"):
+    """Delta-ELPD of each ladder model against the best, with error bars.
+
+    Thick bars are +/- 1 per-zebra SE (``se_delta_track``), thin bars
+    +/- 2; the best model sits at zero. ``table`` is
+    ``zebra_posthoc.loo_comparison``'s output.
+    """
+    t = table.iloc[::-1].reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(3.6, 0.32 * len(t) + 0.7))
+    y = np.arange(len(t))
+    d, se = t["delta_elpd"].to_numpy(), t["se_delta_track"].fillna(0).to_numpy()
+    ax.axvline(0, color="#9e9e9e", lw=0.6, zorder=0)
+    ax.hlines(y, d - 2 * se, d + 2 * se, color=ESTIMATE_COLOR, lw=0.6)
+    ax.hlines(y, d - se, d + se, color=ESTIMATE_COLOR, lw=1.6)
+    ax.scatter(d, y, s=14, color=ESTIMATE_COLOR, zorder=3)
+    ax.set_yticks(y, t["model"])
+    ax.set_xlabel("ΔELPD vs best model (PSIS-LOO)")
+    _despine(ax)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_alignment_response(idata, df, *, save=True,
+                            save_path="figures/zebra/zebra_group_alignment.pdf"):
+    """How closely zebras move with the group, against group alignment.
+
+    Lines and 90% HDI bands: the population-level mean resultant length of
+    the group-relative heading, ``A(kappa)``, before (orange) and after
+    (purple) the approach. Points: the observed resultant length of
+    ``RelHeading`` in eight alignment bins per period (area ~ steps).
+    """
+    curves = alignment_response(idata, df)
+    obs = observed_alignment_bins(df)
+    fig, ax = plt.subplots(figsize=(3.2, 2.6))
+    for label, color, mark in (("pre-approach", PRE_COLOR, PRE_MARK),
+                               ("post-approach", POST_COLOR, POST_MARK)):
+        c = curves[label]
+        ax.fill_between(curves["grid"], c["low"], c["high"], color=color,
+                        alpha=0.25, lw=0)
+        ax.plot(curves["grid"], c["mean"], color=color, lw=1.2,
+                label=label.replace("-", " ").capitalize())
+        o = obs[obs["Condition"] == label]
+        ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
+                   marker=mark, facecolor="none", edgecolor=color, lw=0.7)
+    ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
+    ax.set_ylabel("Following strength A(κ)")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.legend(frameon=False, loc="lower right")
+    _despine(ax)
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
