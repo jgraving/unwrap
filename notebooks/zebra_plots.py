@@ -34,6 +34,7 @@ from unwrap.circular import circ_xerr_from_interval as _circ_xerr
 
 from zebra_posthoc import (
     alignment_response,
+    group_summary_stats,
     observed_alignment_bins,
     ppc_bootstrap_stats,
     summary_stats,
@@ -241,7 +242,7 @@ def plot_summary(idata, df_blocks, *, save=True,
     ax_R_ind.set_ylim(0, 1.0)
     ax_R_ind.set_yticks([0.0, 0.5, 1.0])
     ax_R_ind.set_ylabel("Mean resultant length")
-    ax_R_ind.set_title("Individual-level\nconcentration", pad=15)
+    ax_R_ind.set_title("Individual level:\nalignment", pad=12)
     _despine(ax_R_ind)
 
     _restore_ticks(ax_R_group)
@@ -1093,6 +1094,127 @@ def plot_alignment_response(idata, df, *, save=True,
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
     _despine(ax)
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_group_summary(idata, df, *, save=True,
+                       save_path="figures/zebra/zebra_group_summary.pdf"):
+    """Two-by-two summary of the "Approach × group" model, in the layout of
+    the original zebra figure (:func:`plot_summary`).
+
+    Directions are relative to the group direction (0 at the top = the way
+    the other zebras face; clockwise positive), and concentrations are at
+    average group alignment.
+
+    * Group-level heading: density ring of the observed step headings
+      relative to the group, before (orange) and after (purple) the
+      approach, with the population mean direction and its 90% HDI (capped
+      arcs) on the rim.
+    * Group-level alignment: population mean resultant length A(kappa) with
+      90% HDI (how tightly a typical zebra lines up with the group).
+    * Individual-level heading: each zebra's mean direction with 90% HDI
+      arc, and its observed circular mean (hollow grey) on the same rim.
+    * Individual-level alignment: each zebra's A(kappa) with 90% HDI,
+      joined before and after.
+    """
+    prep = group_summary_stats(idata, df)
+    nT, theta = prep["nT"], prep["theta"]
+    r_dot, rmax = 2.25, 2.5
+    fig = plt.figure(figsize=(3.2, 4.1))
+    gs = fig.add_gridspec(2, 2, wspace=0.9, hspace=0.80)
+    ax_mu_group = fig.add_subplot(gs[0, 0], projection="polar")
+    ax_R_group = fig.add_subplot(gs[0, 1])
+    ax_mu_ind = fig.add_subplot(gs[1, 0], projection="polar")
+    ax_R_ind = fig.add_subplot(gs[1, 1])
+
+    def style_polar(ax):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, rmax + 0.3)
+        ax.set_rticks([1.0, 2.0])
+        ax.set_yticklabels([])
+        ax.set_xticks(np.deg2rad([0, 90, 180, 270]))
+        ax.set_xticklabels(["0°", "90°", "180°", "−90°"])
+        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
+        ax.spines["polar"].set_visible(False)
+        ax.tick_params(axis="x", which="major", labelsize=7, pad=0, colors="black")
+
+    style_polar(ax_mu_group)
+    style_polar(ax_mu_ind)
+
+    def arc(ax, lo, hi, r, color, lw, cap=0.07):
+        span = (hi - lo) % (2 * np.pi)
+        t = lo + np.linspace(0.0, span, 60)
+        ax.plot(t, np.full_like(t, r), color=color, lw=lw, solid_capstyle="butt", zorder=4)
+        for e in (lo, hi):
+            ax.plot([e, e], [r - cap * r_cap, r + cap * r_cap], color=color, lw=lw, zorder=4)
+
+    r_cap = 2.5
+    radii = {"pre": 1.75, "post": 2.25}
+    for k, color, mark in (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK)):
+        r = radii[k]
+        ax_mu_group.plot(theta, prep[f"r_obs_{k}"], color=color, lw=1.2)
+        m, lo, hi = prep[f"mu_group_{k}"]
+        arc(ax_mu_group, lo, hi, r, color, 1.4)
+        ax_mu_group.scatter(m, r, s=S_GROUP_POLAR, color=color, marker=mark, zorder=5)
+        for j in range(nT):
+            lo, hi = prep[f"mu_ind_{k}_hdi"][j]
+            arc(ax_mu_ind, lo, hi, r, color, 0.6, cap=0.03)
+        ax_mu_ind.scatter(prep[f"mu_ind_{k}_mean"], np.full(nT, r), s=S_INDIV_POINTS,
+                          color=color, marker=mark, zorder=5, edgecolor="white", linewidth=0.3)
+        emp = prep[f"emp_mu_{k}"]
+        emp = emp[np.isfinite(emp)]
+        ax_mu_ind.scatter(emp, np.full(emp.size, r),
+                          s=S_EMP_POLAR * 0.6, facecolor="none", edgecolor=OBS_COLOR,
+                          linewidth=0.5, marker=mark, zorder=3)
+    ax_mu_group.set_title("Group level:\nheading", pad=12)
+    ax_mu_ind.set_title("Individual level:\nheading", pad=12)
+    for ax in (ax_mu_group, ax_mu_ind):
+        ax.text(0.5, -0.27, "0° = group direction", transform=ax.transAxes,
+                ha="center", va="top", fontsize=6, color="0.35")
+
+    for x, k, color, mark in ((0, "pre", PRE_COLOR, PRE_MARK), (1, "post", POST_COLOR, POST_MARK)):
+        m, lo, hi = prep[f"R_group_{k}"]
+        ax_R_group.vlines(x, lo, hi, color=color, lw=1.4, zorder=2)
+        ax_R_group.scatter([x], [m], s=S_GROUP_ALIGN, color=color, marker=mark, zorder=3)
+    ax_R_group.set_title("Group level:\nalignment", pad=12)
+
+    rng = np.random.default_rng(123)
+    delta = rng.normal(0.0, 0.15, size=nT)
+    for j in range(nT):
+        ax_R_ind.plot([delta[j], 1 + delta[j]],
+                      [prep["R_ind_pre_mean"][j], prep["R_ind_post_mean"][j]],
+                      color="k", lw=0.8, zorder=0)
+    for x0, k, color, mark in ((0.0, "pre", PRE_COLOR, PRE_MARK), (1.0, "post", POST_COLOR, POST_MARK)):
+        for j in range(nT):
+            lo, hi = prep[f"R_ind_{k}_hdi"][j]
+            ax_R_ind.vlines(x0 + delta[j], lo, hi, color=color, lw=0.8, zorder=1)
+            ax_R_ind.scatter(x0 + delta[j], prep[f"R_ind_{k}_mean"][j], s=S_INDIV_POINTS,
+                             color=color, marker=mark, zorder=2)
+    ax_R_ind.set_title("Individual level:\nalignment", pad=12)
+
+    for ax in (ax_R_group, ax_R_ind):
+        ax.set_xlim(-0.5, 1.5)
+        ax.set_xticks([0, 1])
+        ax.set_xticklabels(["Pre", "Post"])
+        ax.set_ylim(0, 1.0)
+        ax.set_yticks([0.0, 0.5, 1.0])
+        ax.set_ylabel("Mean resultant length A(κ)")
+        _despine(ax)
+        _restore_ticks(ax)
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
+               markersize=LEGEND_MS, label="Pre"),
+        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
+               markersize=LEGEND_MS, label="Post"),
+        Line2D([0], [0], color=OBS_COLOR, lw=0, marker="o", markerfacecolor="none",
+               markeredgewidth=0.5, markersize=LEGEND_MS, label="Observed"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=True,
+               bbox_to_anchor=(0.5, 0.01), columnspacing=1.2, handletextpad=0.6)
     _tight_layout(fig)
     _save(fig, save, save_path)
     return fig
