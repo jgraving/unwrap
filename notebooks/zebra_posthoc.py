@@ -878,20 +878,28 @@ def _track_draws(idata, var):
     return st.to_numpy(), [str(t) for t in da[dim].to_numpy()]
 
 
-def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB):
+def _circmean_rows(a, axis=-1):
+    """Circular mean along ``axis`` (radians, in ``(-pi, pi]``)."""
+    return np.arctan2(np.mean(np.sin(a), axis=axis), np.mean(np.cos(a), axis=axis))
+
+
+def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
     """Group- and individual-level quantities of the "Approach × group" model.
 
-    Everything is relative to the group direction (0 = the way the other
-    zebras face) and at average group alignment (``AlignmentZ`` = 0):
+    **Directions** are compass bearings, as on the map. A step's predicted
+    mean direction is the group direction over that step plus the fitted
+    shift (``Intercept`` + ``Approach``) and the zebra's ``1|Track``
+    offset. A zebra's direction in a period is the circular mean of that
+    over its steps, which is exactly the circular mean of the group
+    direction over those steps plus the shift and offset. The group-level
+    direction is the circular mean over zebras (each zebra weighted
+    equally). Both are per draw, so they carry the posterior uncertainty.
+    The observed counterparts are circular means of ``Heading``.
 
-    * group level: the population mean direction ``Intercept`` (+
-      ``Approach`` after) with HDI, and mean resultant length of
-      ``softplus(kappa_Intercept`` (+ ``kappa_Approach``)) with HDI, next to
-      a kernel density of the observed headings relative to the group;
-    * individual level: each zebra's mean direction (adding its ``1|Track``
-      offset) and mean resultant length (adding its ``kappa_1|Track``
-      offset) with HDIs, plus each zebra's observed circular mean of
-      ``RelHeading`` before and after.
+    **Alignment** is the mean resultant length ``A(kappa)`` against group
+    alignment: the population curve (zebra offsets at zero) with HDI
+    bands, and one posterior-mean curve per zebra (adding its
+    ``kappa_1|Track`` offset) over the alignment range it experienced.
     """
     from unwrap.link import softplus
 
@@ -899,53 +907,56 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB):
     b1 = _draws(idata, "Approach")
     a0 = _draws(idata, "kappa_Intercept")
     a1 = _draws(idata, "kappa_Approach")
+    ba = _draws(idata, "kappa_AlignmentZ")
+    bpa = _draws(idata, "kappa_Approach:AlignmentZ")
     b_i, tracks = _track_draws(idata, "1|Track")
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
-        order = [tracks_k.index(t) for t in tracks]
-        a_i = a_i[:, order]
+        a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
     nT = len(tracks)
-
-    mu_g = {"pre": _circ_mod(b0), "post": _circ_mod(b0 + b1)}
-    R_g = {"pre": _A_of_kappa(softplus(a0)), "post": _A_of_kappa(softplus(a0 + a1))}
-    mu_i = {"pre": _circ_mod(b0[:, None] + b_i),
-            "post": _circ_mod((b0 + b1)[:, None] + b_i)}
-    R_i = {"pre": _A_of_kappa(softplus(a0[:, None] + a_i)),
-           "post": _A_of_kappa(softplus((a0 + a1)[:, None] + a_i))}
+    a_mean, a_sd = df["GroupAlignment"].mean(), df["GroupAlignment"].std()
 
     theta = np.linspace(-np.pi, np.pi, 360)
-    # Observed step headings relative to the group direction (data, not a
-    # posterior): a von Mises kernel density per condition.
-    kde_obs = {}
-    for k, flag in (("pre", 0), ("post", 1)):
-        rel = df.loc[df["Approach"] == flag, "RelHeading"].to_numpy()
-        kde_obs[k] = np.mean(vonmises_pdf(theta[:, None], rel[None, :], 50), axis=1)
-    top = max(v.max() for v in kde_obs.values())
-
-    def _r(kde):
-        return 1.0 + 0.6 * kde / (top + 1e-12)
-
-    def _summ(x):
-        lo, hi = _linear_hdi(x, prob=hdi_prob)
-        return float(np.mean(x)), float(lo), float(hi)
-
-    emp = {"pre": [], "post": []}
-    for t in tracks:
-        d = df[df["Track"] == t]
-        for k, flag in (("pre", 0), ("post", 1)):
-            r = d.loc[d["Approach"] == flag, "RelHeading"].to_numpy()
-            emp[k].append(np.arctan2(np.sin(r).mean(), np.cos(r).mean()) if r.size else np.nan)
-
     out = {"nT": nT, "tracks": tracks, "theta": theta}
-    for k in ("pre", "post"):
-        out[f"r_obs_{k}"] = _r(kde_obs[k])
-        out[f"mu_group_{k}"] = _circ_hdi_centered(mu_g[k], prob=hdi_prob)
-        ind = np.array([_circ_hdi_centered(mu_i[k][:, j], prob=hdi_prob) for j in range(nT)])
-        out[f"mu_ind_{k}_mean"] = ind[:, 0]
-        out[f"mu_ind_{k}_hdi"] = ind[:, 1:]
-        out[f"R_group_{k}"] = _summ(R_g[k])
-        out[f"R_ind_{k}_mean"] = R_i[k].mean(axis=0)
-        out[f"R_ind_{k}_hdi"] = np.array([_linear_hdi(R_i[k][:, j], prob=hdi_prob)
-                                          for j in range(nT)])
-        out[f"emp_mu_{k}"] = np.array(emp[k])
+    kde = {}
+    for k, x in (("pre", 0), ("post", 1)):
+        gbar = np.full(nT, np.nan)
+        emp = np.full(nT, np.nan)
+        for j, t in enumerate(tracks):
+            d = df[(df["Track"] == t) & (df["Approach"] == x)]
+            if len(d):
+                gbar[j] = _circmean_rows(d["GroupHeading"].to_numpy())
+                emp[j] = _circmean_rows(d["Heading"].to_numpy())
+        ok = np.isfinite(gbar)
+        mu_i = _circ_mod(gbar[None, ok] + (b0 + x * b1)[:, None] + b_i[:, ok])   # (S, n)
+        mu_g = _circmean_rows(mu_i, axis=1)                                      # (S,)
+        kde[f"group_{k}"] = np.mean(vonmises_pdf(theta[None, :], mu_g[:, None], 500), axis=0)
+        kde[f"ind_{k}"] = np.array([np.mean(vonmises_pdf(theta[None, :], mu_i[:, j][:, None], 300), axis=0)
+                                    for j in range(mu_i.shape[1])])
+        out[f"mu_group_{k}"] = _circ_hdi_centered(mu_g, prob=hdi_prob)
+        out[f"emp_ind_{k}"] = emp[ok]
+        out[f"emp_group_{k}"] = float(_circmean_rows(emp[ok]))
+
+        # Alignment curves.
+        lo, hi = np.quantile(df["GroupAlignment"], [0.02, 0.98])
+        grid = np.linspace(lo, hi, grid_size)
+        z = (grid - a_mean) / a_sd
+        eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]      # (S, G)
+        R = _A_of_kappa(softplus(eta))
+        hdi = np.array([_linear_hdi(R[:, g], hdi_prob) for g in range(grid_size)])
+        out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
+                               "low": hdi[:, 0], "high": hdi[:, 1]}
+        curves = []
+        for j, t in enumerate(tracks):
+            al = df.loc[(df["Track"] == t) & (df["Approach"] == x), "GroupAlignment"].to_numpy()
+            if al.size < 5:
+                continue
+            gj = np.linspace(*np.quantile(al, [0.05, 0.95]), grid_size)
+            zj = (gj - a_mean) / a_sd
+            eta_j = (a0 + x * a1 + a_i[:, j])[:, None] + zj[None, :] * (ba + x * bpa)[:, None]
+            curves.append((gj, _A_of_kappa(softplus(eta_j)).mean(axis=0)))
+        out[f"R_ind_{k}"] = curves
+    top = max(v.max() for v in kde.values())
+    for key, v in kde.items():
+        out[f"r_{key}"] = 1.0 + v / (top + 1e-12)
     return out

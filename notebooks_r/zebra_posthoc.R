@@ -237,48 +237,81 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
   }))
 }
 
-# Group- and individual-level quantities of the interaction model, relative
-# to the group direction and at average group alignment (AlignmentZ = 0):
-# the population mean direction and A(kappa), each zebra's mean direction
-# (adding its direction offset) and A(kappa) (adding its kappa offset), all
-# with HDIs, plus each zebra's observed circular mean of RelHeading and a
-# kernel density of the observed relative headings.
-zebra_group_summary <- function(fit, data, prob = 0.9) {
+# Group- and individual-level summaries of the interaction model (twin of
+# Python's group_summary_stats).
+# Directions are compass bearings, as on the map. A step's predicted mean
+# direction is the group direction over that step plus the fitted shift and
+# the zebra's own offset. A zebra's direction in a period is the circular
+# mean over its steps, which is exactly the circular mean of the group
+# direction over those steps plus the shift and offset. The group direction
+# is the circular mean over zebras (equal weights). Both are computed per
+# draw. Rings are kernel densities of those draws; observed counterparts
+# are circular means of Heading.
+# Alignment: A(kappa) against group alignment, the population curve with
+# HDI band and one posterior-mean curve per zebra (adding its kappa offset)
+# over the alignment range it experienced.
+zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
   d <- posterior::as_draws_df(fit)
   tracks <- levels(data$Track)
   b0 <- d[["b_beta0_Intercept"]]; b1 <- d[["b_beta0_Approach"]]
   a0 <- d[["b_kappa_Intercept"]]; a1 <- d[["b_kappa_Approach"]]
-  conds <- c(pre = 0, post = 1)
-  group <- do.call(rbind, lapply(names(conds), function(k) {
-    x <- conds[[k]]
-    mu <- interval_row(mod_circular(b0 + x * b1), angular = TRUE, prob = prob)
-    R <- interval_row(A1_safe(softplus(a0 + x * a1)), prob = prob)
-    data.frame(condition = k, mu = mu[["mean"]], mu_low = mu[["low"]],
-               mu_high = mu[["high"]], R = R[["mean"]], R_low = R[["low"]],
-               R_high = R[["high"]])
-  }))
-  individual <- do.call(rbind, lapply(tracks, function(t) {
-    # brms drops or renames characters in coefficient names ("-" -> "M").
-    bi <- d[[paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))]]
-    ai <- d[[sprintf("r_Track__kappa[%s,Intercept]", t)]]
-    stopifnot(!is.null(bi), !is.null(ai))
-    do.call(rbind, lapply(names(conds), function(k) {
-      x <- conds[[k]]
-      mu <- interval_row(mod_circular(b0 + x * b1 + bi), angular = TRUE, prob = prob)
-      R <- interval_row(A1_safe(softplus(a0 + x * a1 + ai)), prob = prob)
-      obs <- data$RelHeading[data$Track == t & data$Approach == x]
-      data.frame(Track = t, condition = k, mu = mu[["mean"]],
-                 mu_low = mu[["low"]], mu_high = mu[["high"]],
-                 R = R[["mean"]], R_low = R[["low"]], R_high = R[["high"]],
-                 observed_mu = if (length(obs)) circ_mean(obs) else NA_real_)
-    }))
-  }))
+  ba <- d[["b_kappa_AlignmentZ"]]; bpa <- d[["b_kappa_Approach:AlignmentZ"]]
+  b_i <- sapply(tracks, function(t)
+    d[[paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))]])
+  a_i <- sapply(tracks, function(t)
+    d[[sprintf("r_Track__kappa[%s,Intercept]", t)]])
+  a_mean <- mean(data$GroupAlignment); a_sd <- sd(data$GroupAlignment)
   theta <- seq(-pi, pi, length.out = 360L)
-  density <- do.call(rbind, lapply(names(conds), function(k) {
-    rel <- data$RelHeading[data$Approach == conds[[k]]]
-    dens <- vapply(theta, function(t) mean(exp(vm_logpdf(t, rel, 50))), numeric(1))
-    data.frame(condition = k, theta = theta, density = dens)
-  }))
-  density$r <- 1 + 0.6 * density$density / max(density$density)
-  list(group = group, individual = individual, density = density)
+  ring <- function(draws, kappa)
+    vapply(theta, function(t) mean(exp(vm_logpdf(t, draws, kappa))), numeric(1))
+  kde <- list(); group_mu <- list(); observed <- list()
+  curves <- list(); band <- list()
+  for (k in c("pre", "post")) {
+    x <- as.integer(k == "post")
+    gbar <- emp <- rep(NA_real_, length(tracks))
+    for (j in seq_along(tracks)) {
+      dj <- data[data$Track == tracks[j] & data$Approach == x, ]
+      if (nrow(dj)) {
+        gbar[j] <- circ_mean(dj$GroupHeading)
+        emp[j] <- circ_mean(dj$Heading)
+      }
+    }
+    ok <- which(is.finite(gbar))
+    mu_i <- mod_circular(outer(b0 + x * b1, gbar[ok], "+") + b_i[, ok, drop = FALSE])
+    mu_g <- atan2(rowMeans(sin(mu_i)), rowMeans(cos(mu_i)))
+    kde[[k]] <- rbind(
+      data.frame(level = "group", id = k, theta = theta, density = ring(mu_g, 500)),
+      do.call(rbind, lapply(seq_along(ok), function(j)
+        data.frame(level = "individual", id = paste(k, tracks[ok[j]]),
+                   theta = theta, density = ring(mu_i[, j], 300)))))
+    kde[[k]]$condition <- k
+    group_mu[[k]] <- data.frame(condition = k, mu = circ_mean(mu_g))
+    observed[[k]] <- data.frame(condition = k, mu = emp[ok])
+
+    grid <- seq(quantile(data$GroupAlignment, 0.02, names = FALSE),
+                quantile(data$GroupAlignment, 0.98, names = FALSE),
+                length.out = grid_size)
+    z <- (grid - a_mean) / a_sd
+    R <- A1_safe(softplus(outer(a0 + x * a1, rep(1, grid_size)) +
+                          outer(ba + x * bpa, z)))
+    iv <- t(apply(R, 2, interval_row, prob = prob))
+    band[[k]] <- data.frame(condition = k, alignment = grid, mean = iv[, "mean"],
+                            low = iv[, "low"], high = iv[, "high"])
+    curves[[k]] <- do.call(rbind, lapply(seq_along(tracks), function(j) {
+      al <- data$GroupAlignment[data$Track == tracks[j] & data$Approach == x]
+      if (length(al) < 5L) return(NULL)
+      gj <- seq(quantile(al, 0.05, names = FALSE), quantile(al, 0.95, names = FALSE),
+                length.out = grid_size)
+      zj <- (gj - a_mean) / a_sd
+      Rj <- A1_safe(softplus(outer(a0 + x * a1 + a_i[, j], rep(1, grid_size)) +
+                             outer(ba + x * bpa, zj)))
+      data.frame(condition = k, Track = tracks[j], alignment = gj,
+                 R = colMeans(Rj))
+    }))
+  }
+  rings <- do.call(rbind, kde)
+  rings$r <- 1 + rings$density / max(rings$density)
+  list(rings = rings, group_mu = do.call(rbind, group_mu),
+       observed = do.call(rbind, observed), band = do.call(rbind, band),
+       curves = do.call(rbind, curves))
 }

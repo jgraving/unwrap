@@ -361,27 +361,32 @@ bins <- zebra_observed_alignment_bins(df_steps)
 save_figure(zebra_alignment_plot(response, bins), "zebra_group_alignment", 3.0, 2.4)
 ```
 
-## Group and individual alignment
+## Summarize the group and individual responses
 
-The interaction model gives the same two quantities at two levels: a
-population (group-level) estimate and one estimate per zebra from its
-per-zebra offsets (`bias0` and the kappa `(1 | Track)` term). Both are measured against the group direction, so
-0° at the top of the polar panels is the way the other zebras face, and
-alignment is the mean resultant length $A(\kappa)$ at average group
-alignment (`AlignmentZ` = 0).
+The main figure brings the comparison and the interaction model together,
+in the style of the published zebra figure.
 
-- **Group level, heading:** the ring shows the observed step headings
-  relative to the group direction before (orange) and after (purple) the
-  approach. Markers and capped arcs on the rim are the posterior
-  population mean direction and its 90% HDI.
-- **Group level, alignment:** the population $A(\kappa)$ with 90% HDI.
-- **Individual level, heading:** each zebra's posterior mean direction and
-  90% HDI, with its observed circular mean (hollow grey) on the same rim.
-- **Individual level, alignment:** each zebra's $A(\kappa)$ with 90% HDI,
-  joined before and after.
+- **a. Model selection:** the ELPD difference from the best model, with
+  error bars of one by-zebra standard error (from the comparison above).
+- **Mean direction (b, d):** compass bearings, read against the map (0° is
+  north, clockwise). A step's predicted direction is the group direction
+  over that step plus the fitted shift and the zebra's own offset, averaged
+  over its steps before and after the approach. The rings are posterior
+  densities. The group ring (b) averages the zebras, with its posterior mean on
+  the rim. The individual rings (d) are one per zebra, with each zebra's
+  observed mean travel direction on the rim.
+- **Alignment effect (c, e):** mean resultant length against group
+  alignment. Panel c shows the population curves with 90% HDI bands. Panel e
+  shows one posterior-mean curve per zebra, which adds its own concentration
+  offset, over the alignment range that zebra experienced.
+
+Orange is before the approach and purple after.
+
 
 ```{r}
 #| cell-id: "779b2b1d"
-summary_m2 <- zebra_group_summary(fits[["Approach \u00d7 group"]], df_steps)
-save_figure(zebra_group_summary_plot(summary_m2), "zebra_group_summary", 3.6, 4.2)
+summary_m2 <- zebra_group_summary(fits[["Approach × group"]], df_steps)
+save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summary",
+            3.6, 5.7)
+
 ```
