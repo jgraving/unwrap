@@ -46,7 +46,7 @@ library.
 
 The first run fetches only `locust_density_hier.nc` and its metadata (about
 29 MB) from `jgraving/unwrap-data` revision
-`31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`. SHA-256 checksums are verified
+`8298752a3e5ca6af4032c3809ba60f60c8abfb77`. SHA-256 checksums are verified
 before reading. Subsequent runs work offline. Existing files are never
 overwritten by a download. No fitting, notebook execution, or full tracking
 download is required. The cache has four chains × 1,000 retained draws and
@@ -154,7 +154,7 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Model comparison.** Five specifications are compared on **440 recording
+**f — Model comparison.** Five specifications are compared on **444 recording
 mean directions**, one per retained recording. The numerical input is the
 saved output of cell 23 in the Python notebook at unwrap revision
 `075cb7274f8d80f284346dbe30bdc3e0f20dfd89`, automatically parsed into
@@ -171,8 +171,8 @@ original recomputation path remains `locust_density_posthoc.model_sweep` on
 the notebook's original preprocessing. This requires the full raw tracking
 parts and repeats the five original fits. No new screening run is claimed.
 
-**g — Fixed effects.** The saved hierarchical fit models **18,641 retained
-headings grouped into 440 recordings**. Points and bars show population
+**g — Fixed effects.** The saved hierarchical fit models **23,740 retained
+headings grouped into 444 recordings**. Points and bars show population
 fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor

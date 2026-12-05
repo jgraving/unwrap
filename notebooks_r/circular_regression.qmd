@@ -236,15 +236,16 @@ summary_frame
 # post-warmup iteration, one panel per parameter - the same view as the
 # Python tutorial's traceplot.
 p_trace <- trace_plot(fit, parameters)
-ggsave(file.path(FIG_DIR, "trace.pdf"), p_trace, width = 7, height = 3.5)
+ggsave(file.path(FIG_DIR, "trace.pdf"), p_trace, width = 7, height = 3.5,
+  device = grDevices::cairo_pdf)
 show_figure(p_trace, "trace", 7, 3.5)
 ```
 
 ## 4. Recover the two generating curves
 
-The fit sees only $x$ and the observed heading. Compare each fitted curve (solid) and its pointwise 90% credible band with the known generating curve (dashed). For direction, we average the posterior unit vectors, then take quantiles of angular deviations about that mean. For concentration, we apply softplus to **each draw** before computing the median and interval.
+The fit sees only $x$ and the observed heading. Compare each fitted curve (solid) and its pointwise 90% highest density interval (HDI) band with the known generating curve (dashed). For direction, we average the posterior unit vectors, then take the shortest interval holding 90% of the angular deviations about that mean (`circular_band`). For concentration, we apply softplus to **each draw** before computing the median and HDI.
 
-The bearing axis spans one turn, from $-90^\circ$ to $270^\circ$, so you can follow a continuous turn through $180^\circ$. The grey points are individual headings. Their spread can be much wider than the band for the mean bearing. The second panel estimates $\kappa$ from those same observations. The printed probabilities quantify the evidence for increasing rotation on the unwrapped predictor and increasing concentration across the cue range.
+The bearing axis spans one turn, from $-90^\circ$ to $270^\circ$, so you can follow a continuous turn through $180^\circ$. Where a curve or band leaves the top of this window it re-enters at the bottom (`wrapped_curve`), since both edges are the same direction. The grey points are individual headings. Their spread can be much wider than the band for the mean bearing. The second panel estimates $\kappa$ from those same observations. The printed probabilities quantify the evidence for increasing rotation on the unwrapped predictor and increasing concentration across the cue range.
 
 ```{r}
 #| cell-id: "c13"
@@ -262,7 +263,8 @@ cat("P(kappa at +1 > kappa at -1) =",
 
 p_pred <- predictions_plot(data, grid_x, pred, generating_mu(grid_x),
                            generating_kappa(grid_x))
-ggsave(file.path(FIG_DIR, "predictions.pdf"), p_pred, width = 9, height = 4)
+ggsave(file.path(FIG_DIR, "predictions.pdf"), p_pred, width = 9, height = 4,
+  device = grDevices::cairo_pdf)
 show_figure(p_pred, "predictions", 9, 4)
 ```
 
@@ -288,7 +290,8 @@ observed_vectors <- vapply(levels_x, function(z)
     mean(exp(1i * data$y[data$x == z])), complex(1))
 
 p_ppc <- ppc_plot(levels_x, observed_vectors, predicted_vectors)
-ggsave(file.path(FIG_DIR, "ppc.pdf"), p_ppc, width = 9, height = 4)
+ggsave(file.path(FIG_DIR, "ppc.pdf"), p_ppc, width = 9, height = 4,
+  device = grDevices::cairo_pdf)
 show_figure(p_ppc, "ppc", 9, 4)
 ```
 

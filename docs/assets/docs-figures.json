@@ -152,6 +152,38 @@
         "docs/assets/prior-mixture.png"
       ]
     },
+    "rediscretization-chord-arc": {
+      "title": "Two ways to measure a step on a curving track",
+      "script": "tools/draw_rediscretization.py",
+      "files": [
+        "docs/assets/rediscretization-chord-arc.svg",
+        "docs/assets/rediscretization-chord-arc.png"
+      ]
+    },
+    "rediscretization-how": {
+      "title": "How a track is resampled to equal steps",
+      "script": "tools/draw_rediscretization.py",
+      "files": [
+        "docs/assets/rediscretization-how.svg",
+        "docs/assets/rediscretization-how.png"
+      ]
+    },
+    "rediscretization-step-length": {
+      "title": "What the step length trades off",
+      "script": "tools/draw_rediscretization.py",
+      "files": [
+        "docs/assets/rediscretization-step-length.svg",
+        "docs/assets/rediscretization-step-length.png"
+      ]
+    },
+    "rediscretization-why": {
+      "title": "Headings from every fix versus headings from equal steps",
+      "script": "tools/draw_rediscretization.py",
+      "files": [
+        "docs/assets/rediscretization-why.svg",
+        "docs/assets/rediscretization-why.png"
+      ]
+    },
     "regression-continuous": {
       "title": "A circular GLM with a continuous predictor",
       "script": "tools/draw_regression_basics.py",

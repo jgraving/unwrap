@@ -5,8 +5,8 @@ from observation to observation. The von Mises distribution describes this
 pattern on the circle. It is the observation model used throughout the
 [GLM](glms.md), [multilevel GLM](glmms.md), and [mixture](mixtures.md) extensions below.
 
-The [conceptual guide](../models.md) introduces the same ideas through
-biological questions and Bambi formulas.
+The [visual regression guide](../regression-basics.md) introduces the same ideas
+through figures and biological questions.
 
 | Level | Biological question | Model |
 | --- | --- | --- |

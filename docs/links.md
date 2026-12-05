@@ -13,8 +13,8 @@ $$
 The mean-direction link wraps the real line onto the circle, and the
 concentration link maps it to positive values. This lets the same regression
 framework describe both reorientation and changes in directional
-consistency. See the [model guide](models.md) for GLM and multilevel GLM
-formulas and their biological interpretation, and the
+consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
+multilevel GLMs estimate, and the
 [GLM chapter](math/glms.md) for the equations.
 
 ## Why gradients matter

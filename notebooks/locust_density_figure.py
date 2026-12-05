@@ -35,10 +35,10 @@ from unwrap.link.numpy import circular_modulo, softplus
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).parent / "assets/locust_density_order"
-DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
+DATA_REVISION = "8298752a3e5ca6af4032c3809ba60f60c8abfb77"
 INPUT_HASHES = {
-    "fit_cache/locust_density_hier.nc": "af8df700a42354c59fa673e8635d25e4c11f038f404cdb9513aaf5b853176498",
-    "fit_cache/locust_density_hier.meta.json": "ebbbd2a67f5145961da05357a32c1cb9f48181b37bd598050a48c4efaeaeec49",
+    "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
+    "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
 }
 INK, MUTED = "#262626", "#686868"
 MU_COLOR, KAPPA_COLOR = "#8c564b", "#2ca02c"
@@ -53,11 +53,11 @@ CAPTION = (
     "projection screen raised. (d) Real and virtual swarms; arrow indicates "
     "the virtual march direction. (e) Seeded illustrations of density and "
     "motion order; these are stimulus schematics, not recorded trajectories. "
-    "(f) Five screening specifications fitted to 440 recording mean directions; "
+    "(f) Five screening specifications fitted to 444 recording mean directions; "
     "points show PSIS-LOO ELPD differences from the best model, bars ±1 standard "
     "error. Values reproduce the versioned Python notebook's saved screening "
     "table, printed to six decimals. (g) Population fixed-effect coefficients "
-    "from the saved hierarchical fit to 18,641 headings from 440 recordings. "
+    "from the saved hierarchical fit to 23,740 headings from 444 recordings. "
     "Points show posterior means (circular for the direction intercept), bars "
     "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
     "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
@@ -267,6 +267,19 @@ def style_axis(ax):
     ax.grid(False)
 
 
+def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3):
+    """Round tick positions inside ``[lo, hi]``: the smallest step whose
+    multiples there number two to ``max_ticks``, or every other one of an
+    odd count that overshoots (keeps both end labels, evenly spread)."""
+    for step in steps:
+        ticks = np.arange(np.ceil(lo / step), np.floor(hi / step) + 1) * step
+        if 2 <= len(ticks) <= max_ticks:
+            return ticks.tolist()
+        if len(ticks) % 2 and (len(ticks) + 1) // 2 <= max_ticks:
+            return ticks[::2].tolist()
+    return [lo, hi]
+
+
 def draw_figure(stats, selection, *, family="Arial"):
     """Polish the manuscript's 750 × 525-point multipanel layout.
 
@@ -302,7 +315,14 @@ def draw_figure(stats, selection, *, family="Arial"):
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2); ax.set_xlim(-95, 5); ax.set_xticks([-50, 0])
+        ax.set_ylim(-.2, 4.2)
+        # Fit the ELPD axis to the plotted whiskers (5% of their span past
+        # each end, never short of 0) so a refit cannot clip a model's bar.
+        lo = min(r["delta"] - r["se"] for r in rows)
+        hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
+        pad = .05 * (hi - lo)
+        ax.set_xlim(lo - pad, hi + pad)
+        ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
         ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
                            for c, m, t in (("#1f77b4", "o", "Order included"),
