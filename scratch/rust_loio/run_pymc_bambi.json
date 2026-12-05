@@ -1,0 +1,1 @@
+{"backend": "pymc", "model": "bambi", "sample_s": 148.8032044790001, "compile_s": 0.0, "grad_evals": 174959, "divergences": 0, "total_s": 148.81483567600003}

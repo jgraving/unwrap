@@ -1,0 +1,1 @@
+{"backend": "nutpie", "model": "suff", "compile_s": 10.439338195999994, "sample_s": 4.137138668000034, "grad_evals": 185561, "divergences": 0, "total_s": 14.589210606999927}
