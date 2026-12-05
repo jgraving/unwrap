@@ -49,11 +49,16 @@ concentration and overstate the amount of data.
 
 ## How the resampling works
 
-`unwrap.preprocess.rediscretize_trajectory` walks along the track with a
-fixed stride, in the spirit of the constant step length resampling used to
-analyse animal paths as correlated random walks
-([Bovet & Benhamou 1988](https://doi.org/10.1016/S0022-5193(88)80038-9);
-[Benhamou 2004](https://doi.org/10.1016/j.jtbi.2004.03.016)).
+`unwrap.preprocess.rediscretize_trajectory` follows the spatial
+rediscretization of [Bovet & Benhamou
+(1988)](https://doi.org/10.1016/S0022-5193(88)80038-9). They pointed out
+that the steps between recorded fixes come from the animal's speed
+combined with the recorder's sampling rate, not from anything the animal
+does, and resampled paths with a constant step length so that the result
+no longer depends on the recording equipment. Their algorithm starts at
+the first fix and looks for the first point along the path exactly $R$
+away in a straight line, then repeats from that point. Here that step
+length is called $L$.
 
 ![a: irregular raw fixes on a curved track, joined by straight lines and filled with closely spaced points. b: starting from the first fix, a circle of radius L, the step length, is drawn, and the next kept point is where the track crosses it; this repeats from each kept point. c: the kept points joined by equal arrows, with the compass angle θ of one arrow marked.](assets/rediscretization-how.svg)
 
@@ -97,7 +102,11 @@ both.
 On fairly straight paths the two give nearly the same headings. They
 differ where the path bends on the scale of the step, and then neither is
 wrong: they define the observation slightly differently, and the methods
-should say which was used.
+should say which was used. With either method, turns much sharper than
+one step are cut across, so the resampled path is smoother than the
+recorded one. [Benhamou (2004)](https://doi.org/10.1016/j.jtbi.2004.03.016)
+calls this the grazing effect: the turning angles come out more
+concentrated than they would on the path itself.
 
 ## Choosing the step length
 
@@ -112,7 +121,9 @@ each other.
   the tracker.
 - **Dependence between headings (b).** Successive headings along a path
   are correlated, because animals turn gradually. Longer steps reduce that
-  correlation, but no finite step removes it.
+  correlation. Benhamou (2004) shows the same for turning angles: on a
+  path recorded at a high rate, successive turns tend to go the same way,
+  and resampling at a larger scale removes that dependence.
 - **Number of headings and resolution (c).** The number of headings falls
   in proportion to $1/L$, and changes of direction shorter than one step
   are averaged away. Steps much longer than the turns you care about hide
@@ -121,13 +132,25 @@ each other.
 The curves come from a simulated animal, and their numbers depend on its
 assumed noise and turning. For real data, a practical recipe is:
 
-1. Start from the animal's scale. The locust studies use six body lengths
+1. Record at the highest rate the tracker allows. A coarse recording
+   forces a long step, which loses detail and leaves fewer headings
+   (Bovet & Benhamou 1988).
+2. Start from the animal's scale. The locust studies use six body lengths
    (0.24 m) and the bat study 60 m of flight.
-2. Check that $L$ is well above the tracking error, for example several
+3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
+   the straight lines drawn between distant fixes and produce runs of
+   identical headings, which Bovet & Benhamou (1988) call artefactual
+   alignments.
+4. Check that $L$ is well above the tracking error, for example several
    times the spread of positions recorded while an animal is stationary.
-3. Look at how many headings each animal keeps. Tracks too short for one
+5. Check the dependence. Benhamou (2004) suggests resampling at
+   increasing step lengths, starting near the average distance between
+   fixes, and using the shortest step at which successive turning angles
+   are no longer significantly correlated. Shorter steps keep more
+   headings, so the shortest adequate step is the most informative.
+6. Look at how many headings each animal keeps. Tracks too short for one
    step are dropped, and a long step can remove many animals.
-4. Refit at about half and double the chosen $L$. If the conclusions
+7. Refit at about half and double the chosen $L$. If the conclusions
    change, report that sensitivity.
 
 ## What it does not do
