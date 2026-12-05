@@ -236,7 +236,8 @@ summary_frame
 # post-warmup iteration, one panel per parameter - the same view as the
 # Python tutorial's traceplot.
 p_trace <- trace_plot(fit, parameters)
-ggsave(file.path(FIG_DIR, "trace.pdf"), p_trace, width = 7, height = 3.5)
+ggsave(file.path(FIG_DIR, "trace.pdf"), p_trace, width = 7, height = 3.5,
+  device = grDevices::cairo_pdf)
 show_figure(p_trace, "trace", 7, 3.5)
 ```
 
@@ -262,7 +263,8 @@ cat("P(kappa at +1 > kappa at -1) =",
 
 p_pred <- predictions_plot(data, grid_x, pred, generating_mu(grid_x),
                            generating_kappa(grid_x))
-ggsave(file.path(FIG_DIR, "predictions.pdf"), p_pred, width = 9, height = 4)
+ggsave(file.path(FIG_DIR, "predictions.pdf"), p_pred, width = 9, height = 4,
+  device = grDevices::cairo_pdf)
 show_figure(p_pred, "predictions", 9, 4)
 ```
 
@@ -288,7 +290,8 @@ observed_vectors <- vapply(levels_x, function(z)
     mean(exp(1i * data$y[data$x == z])), complex(1))
 
 p_ppc <- ppc_plot(levels_x, observed_vectors, predicted_vectors)
-ggsave(file.path(FIG_DIR, "ppc.pdf"), p_ppc, width = 9, height = 4)
+ggsave(file.path(FIG_DIR, "ppc.pdf"), p_ppc, width = 9, height = 4,
+  device = grDevices::cairo_pdf)
 show_figure(p_ppc, "ppc", 9, 4)
 ```
 
