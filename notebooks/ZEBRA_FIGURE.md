@@ -95,6 +95,38 @@ for reproducing the reference composite.
 
 [Preview the companion style in Arial](../assets/zebra-companion/zebra_companion_preview.jpg).
 
+### Group-model panels (`--style group`)
+
+`--style group` keeps panels a (map, insets, scale bar, north arrow) and
+b (photo) and replaces the old panels c–f with the step-level group
+models of `zebra_escape.ipynb` (2 m spatial steps, time-aligned group
+features):
+
+- c: model selection, PSIS-LOO ELPD difference to the best model with
+  by-zebra standard errors (Approach, Approach + group, Approach × group).
+- d, e: group level. The posterior mean direction before and after the
+  approach in compass bearings (zero at north, clockwise) and the
+  population mean resultant length against group alignment, with 90% HDIs.
+- f, g: individual level. Each zebra's direction (its posterior offset
+  added to the population direction, with its observed circular mean on
+  the rim) and its alignment curve over the zebra's own 5–95% alignment
+  range.
+
+The fits are the `zebra_group_M0..M2` caches from `jgraving/unwrap-data`
+(revision and SHA-256 pinned in `GROUP_FIT_REVISION` / `GROUP_FIT_HASHES`).
+Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
+ESS ≥ 400 with circular diagnostics on angular parameters) before the
+figure is drawn.
+
+```bash
+python notebooks/zebra_publication_figure.py --style group \
+    --group-fit-dir /path/to/fit_cache --font-dir /path/to/arial-fonts
+```
+
+Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
+the LOO table, the group mean directions and HDIs, the observed
+per-zebra directions and the population alignment curve.
+
 ## Fit and data
 
 - Fit: hierarchical von Mises GLM on the 5,417 block-averaged headings

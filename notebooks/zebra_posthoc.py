@@ -1058,3 +1058,47 @@ def ppc_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
          **dict(zip(("ppc_mean", "ppc_low", "ppc_high"), summ(pp_ind[:, i])))}
         for i, (t, c) in enumerate(ind)])
     return pop, indiv
+
+
+def pointwise_log_likelihood(idata, df):
+    """``(chain, draw, step)`` von Mises log-likelihood of a stored fit.
+
+    Evaluates the three models of :data:`MODELS` directly from their
+    posterior draws (no Bambi graph), with the raw predictors exactly as
+    the models were fitted (``center_predictors=False``): the mean
+    direction is ``GroupHeading`` (if the model has it) + ``Intercept`` +
+    ``Approach`` + the zebra's ``1|Track`` (and ``Approach|Track``)
+    offsets; the concentration is ``softplus`` of the kappa terms. Used by
+    the publication figure, which reads cached fits without Bambi.
+    """
+    from scipy.special import i0e
+    from unwrap.link import softplus
+
+    post = idata.posterior
+    tracks = [str(t) for t in post["1|Track"].coords[
+        [d for d in post["1|Track"].dims if d not in ("chain", "draw")][0]].to_numpy()]
+    j = np.array([tracks.index(str(t)) for t in df["Track"]])
+    x = df["Approach"].to_numpy(float)
+    z = df["AlignmentZ"].to_numpy(float)
+    y = df["Heading"].to_numpy(float)
+
+    def v(name):
+        return post[name].to_numpy() if name in post else None
+
+    def per_track(name):
+        a = v(name)
+        return None if a is None else a[..., j]
+
+    mu = v("Intercept")[..., None] + v("Approach")[..., None] * x + per_track("1|Track")
+    if "Approach|Track" in post:
+        mu = mu + per_track("Approach|Track") * x
+    if "kappa_AlignmentZ" in post:          # group models carry the offset
+        mu = mu + df["GroupHeading"].to_numpy(float)
+    eta = v("kappa_Intercept")[..., None] + v("kappa_Approach")[..., None] * x \
+        + per_track("kappa_1|Track")
+    if "kappa_AlignmentZ" in post:
+        eta = eta + v("kappa_AlignmentZ")[..., None] * z
+    if "kappa_Approach:AlignmentZ" in post:
+        eta = eta + v("kappa_Approach:AlignmentZ")[..., None] * x * z
+    kappa = softplus(eta)
+    return kappa * (np.cos(y - mu) - 1.0) - np.log(2 * np.pi * i0e(kappa))

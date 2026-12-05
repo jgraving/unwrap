@@ -1,0 +1,1228 @@
+{
+  "figure": "zebra_circ_stats_figure",
+  "style": "group",
+  "layout": "Published 900 x 1080-point composite geometry, measured from the reference PDF (see ZEBRA_FIGURE.md)",
+  "data_repository": "jgraving/unwrap-data",
+  "data_revision": "86c41b5f43eb61191405b9bc85baf730a492a06f",
+  "inputs_sha256": {
+    "fit_cache/zebra_escape_fit.meta.json": "324d49f261c5deebdcbe0c6dfb3607a4bc34a68183dbf8856929b8390652e23a",
+    "fit_cache/zebra_escape_fit.nc": "0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b",
+    "zebra_bearings/mosaic/manifest.json": "b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3",
+    "zebra_bearings/mosaic/tile_000.png": "bebd6a8ce262377a130c90dc4f853e0109275ee6e07fea4ffdadc3ce3ef09bb8",
+    "zebra_bearings/mosaic/tile_001.png": "d49774d1977608374b97ee123573705155c8963e4a1dc338937d1046ba55705e",
+    "zebra_bearings/mosaic/tile_002.png": "1798bae732618d9b8d3ef856ad3148cae88581d674914ae9b6a4dd1a33cfc0a2",
+    "zebra_bearings/mosaic/tile_003.png": "eb4729f4dbc851fd592a2e42e24f2112b307d0f23cde738794a21097dc3a3327",
+    "zebra_bearings/mosaic/tile_004.png": "8d30110bad0939dc1938052477f632bcd78ccd94a23a7f79640f37f3e39a0c45",
+    "zebra_bearings/mosaic/tile_005.png": "ae3f1fc72c0e0019c5dc424f583386b86f7d9e48d97eae71b58ce8e9959100dc",
+    "zebra_bearings/mosaic/tile_006.png": "c471cc957edc439ba17a3288007e7bf10bcb4f91c92f6d6915b5e4fb03ccb507",
+    "zebra_bearings/mosaic/tile_007.png": "9099290a363c3c379fb95a5a39b75302bf19a5a0b9bdb65a3f7c95c56f79ceeb",
+    "zebra_bearings/postures/observation088-0.parquet": "2c57928ab2d74c8b044ffcf3098488cd2a05e3188878c18175b9e79b7b28881d",
+    "zebra_bearings/postures/observation088-1.parquet": "c118f5f35d7a71800c4bfc0bc29d86561e9f45c27b7f40ffc9fce10fc004af49",
+    "zebra_bearings/postures/observation088-10.parquet": "2a28a61d208e83a5d37081763510d9bffe660d437c6e29fa9d162dbaded46cd8",
+    "zebra_bearings/postures/observation088-11.parquet": "d1a11113260e2302fcb35f549dfd2462d16c989d67478601f167bb28ff9b9ba3",
+    "zebra_bearings/postures/observation088-12.parquet": "e49500ef46b085de061d2a59e3e79502866de6bf9b80f67bec6dcc473b9bafc5",
+    "zebra_bearings/postures/observation088-13.parquet": "6c9d9560e76ddfab2dd2bb7a2b18b9dee37c7157323a260a1c79e1b62af11b04",
+    "zebra_bearings/postures/observation088-14.parquet": "8a3b8a7f02f6284f9621c892e99292ede5a167da39b984ee6b6d0fc255e32a58",
+    "zebra_bearings/postures/observation088-15.parquet": "2bd1946e4e535d0f1c4e534a8c7be3d6b38c1359d97e3a4ac5011bb9757113a0",
+    "zebra_bearings/postures/observation088-16.parquet": "1f4827307b4ba14733ac5eba7af424d426e62a06f4b1a8c8ad7a87d56e30760b",
+    "zebra_bearings/postures/observation088-17.parquet": "774c47eb96726d0b57190c362476e69b745a4642e987be9a28e9388a2ca8d484",
+    "zebra_bearings/postures/observation088-2.parquet": "ef0a78d89288abcfccbf1073ea72f766556adcbb30f9d657d21e7a9b1f48f5a3",
+    "zebra_bearings/postures/observation088-3.parquet": "da6abd0a0b6c69e473901509e185b48fb44bb38df5b2b4a89588902a19cb2591",
+    "zebra_bearings/postures/observation088-4.parquet": "b4b1533242ab8c6ade1a6e649910799106e5ae693f6323e9d38cf593645f7c0e",
+    "zebra_bearings/postures/observation088-5.parquet": "3655f9116b01d83262f7f29cdd83e112c0a104d5409a4ea44d9b08745e26487f",
+    "zebra_bearings/postures/observation088-6.parquet": "6f7d6653b6bd5824c9eee19db77e98c2c0e706f1937ea9503b838f02da851aac",
+    "zebra_bearings/postures/observation088-7.parquet": "e213126655a389e9910ad9c7c5878dedff961cafeeb82477f562d237f2a075fe",
+    "zebra_bearings/postures/observation088-8.parquet": "098bb98ad180678c00b23f9643831c96a5e42985e8ec848663cccf79bfc693f9",
+    "zebra_bearings/postures/observation088-9.parquet": "8b3d2588ab80e2139fd47ef78f419428f35e9bbe20cd348fd36ee85abc36739b",
+    "zebra_bearings/raw/observation088-0.parquet": "852ccd30371ae568e5f25d9688b946c912ed35e62d0f1b3058c3b16d223e017e",
+    "zebra_bearings/raw/observation088-1.parquet": "7dbcafada56e5a115f7faaed3fc7bac4df4571fb6f4ee0475b46168858f7b7cf",
+    "zebra_bearings/raw/observation088-10.parquet": "a38fa10ae36f52087cc633e5d448fd925e4958a7c5610e8cfdcb93758d15952b",
+    "zebra_bearings/raw/observation088-11.parquet": "5d4a20700eb3bff4a79ca54133cd2d2fd26532e16b64b074d6dfd06997a8d9a4",
+    "zebra_bearings/raw/observation088-12.parquet": "8fdbff49f1abf9ee6219795d2ef30303a8cb718a40a7d1c317ca7558c8e49899",
+    "zebra_bearings/raw/observation088-13.parquet": "f0e3cb808f6c7921cd95dcbfd4fd655896a06dfe56783e081c6e2ace3a3f53eb",
+    "zebra_bearings/raw/observation088-14.parquet": "6405d60e6037c2c66460586df41be54a563e30c3a5ceb240f2894fa1ac74a55c",
+    "zebra_bearings/raw/observation088-15.parquet": "25bbadfd189c77e8dc0b1b8ef8b468a115eb3f9e86171858651a8b6f52860ca4",
+    "zebra_bearings/raw/observation088-16.parquet": "5e54e45feace1d3b090605136a8c1782b0a520a1b4cf44e140db78daf2059538",
+    "zebra_bearings/raw/observation088-17.parquet": "8543418cd2ca19e11aa1080b0f123f2620623c02190741230dde35cc8fc798b2",
+    "zebra_bearings/raw/observation088-2.parquet": "c4206d9b977aeb761d9c99dbf193cd6691ff46ec23f56ffb4b11a83060a19271",
+    "zebra_bearings/raw/observation088-3.parquet": "f1c22717c6168f11d925d2bb7a012b79ad02bdb3bf70fa78ef5f8e6bf42ba631",
+    "zebra_bearings/raw/observation088-4.parquet": "989d098018db81079c3f4680416ea63a77cd0e471ca6ef072db64793dfba7af8",
+    "zebra_bearings/raw/observation088-5.parquet": "cf7c327ac064f8c331fa7002ada51ecdcebfaafb83a75fe5b1f43e0bb09cebe6",
+    "zebra_bearings/raw/observation088-6.parquet": "58b07d05619eee249371d255aba6016057dd78afd66d85302c5587b92ba78f7b",
+    "zebra_bearings/raw/observation088-7.parquet": "f22b91eb524142b6b2d54c8d84b2b713f4edb19ce46db282957429444198eefa",
+    "zebra_bearings/raw/observation088-8.parquet": "6a0175fd6e7151830c888eeb38cbf9414df728be4368dcb6c09f36771136fbd2",
+    "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
+    "zebra_bearings/zebra_bearings_blocks.parquet": "51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d"
+  },
+  "code_revision": "2f95316d37fb5cad154fff5fc17508a95b196445",
+  "python": "3.12.3",
+  "font_family": "Arial",
+  "fonts": {
+    "normal": {
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    },
+    "bold": {
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+    }
+  },
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "xarray": "2026.12.0",
+    "h5netcdf": "1.8.3",
+    "h5py": "3.16.0",
+    "arviz": "1.3.0",
+    "cairosvg": "2.9.1",
+    "pymupdf": "2.2"
+  },
+  "posterior_chains": 4,
+  "posterior_draws_per_chain": 1000,
+  "fit_meta": {
+    "extra": {
+      "draws": 1000,
+      "model": "zebra_escape",
+      "seed": 42,
+      "target_accept": 0.8,
+      "tune": 2000
+    },
+    "n_posterior_vars": 12,
+    "posterior_shapes": {
+      "1|Track": [
+        4,
+        1000,
+        18
+      ],
+      "1|Track_kappa": [
+        4,
+        1000
+      ],
+      "Intercept": [
+        4,
+        1000
+      ],
+      "PostStimulus": [
+        4,
+        1000
+      ],
+      "PostStimulus|Track": [
+        4,
+        1000,
+        18
+      ],
+      "PostStimulus|Track_kappa": [
+        4,
+        1000
+      ],
+      "kappa_1|Track": [
+        4,
+        1000,
+        18
+      ],
+      "kappa_1|Track_sigma": [
+        4,
+        1000
+      ],
+      "kappa_Intercept": [
+        4,
+        1000
+      ],
+      "kappa_PostStimulus": [
+        4,
+        1000
+      ],
+      "kappa_PostStimulus|Track": [
+        4,
+        1000,
+        18
+      ],
+      "kappa_PostStimulus|Track_sigma": [
+        4,
+        1000
+      ]
+    },
+    "posterior_vars": [
+      "1|Track",
+      "1|Track_kappa",
+      "Intercept",
+      "PostStimulus",
+      "PostStimulus|Track",
+      "PostStimulus|Track_kappa",
+      "kappa_1|Track",
+      "kappa_1|Track_sigma",
+      "kappa_Intercept",
+      "kappa_PostStimulus",
+      "kappa_PostStimulus|Track",
+      "kappa_PostStimulus|Track_sigma"
+    ],
+    "sha256": "0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b"
+  },
+  "divergences": 0,
+  "convergence": {
+    "max_rhat_split": 1.0042051089388604,
+    "max_rhat_rank": 1.0042051089388604,
+    "min_ess_bulk": 1351.4942345577363,
+    "min_ess_tail": 1886.3667054018863,
+    "arviz": "1.3.0"
+  },
+  "notebook_gate_flagged_rows": 0,
+  "map_window": {
+    "observation": "observation088",
+    "focal_track": "observation088-5",
+    "frame_max": 90698,
+    "xlim": [
+      267525.0,
+      267680.0
+    ],
+    "ylim": [
+      37300.0,
+      37770.0
+    ],
+    "mosaic_qlim": [
+      37290.0,
+      37770.0
+    ],
+    "mosaic_max_side_px": 2600,
+    "mosaic_embed_side_px": 1940,
+    "trajectory_vertex_spacing_m": 1.0
+  },
+  "artwork": {
+    "source_sha256": "d056e63a799530e9efb89f96db0b69a1c69eccce50984cd38908292d2104ce38",
+    "author_files_sha256": {
+      "zebra_circ_stats_figure(1).pdf": "0747eb1c18e1eecea18b9a77c2e0d0d94c2fa7cb1239495b591fd619e6e580ec",
+      "2009_Jul30_IMG_5242.JPG": "fd625f63d5070816442cea00b4a7fc65180c641b3818d525c60dd76e6961a342",
+      "WhatsApp Image 2026-02-03 at 09.32.58.jpeg": "3b3054bdeb47d6a194a84f00e429f362aa08c2e705aa454a7472a41de3ad9d16",
+      "WhatsApp Image 2026-02-03 at 09.35.58.jpeg": "a43e27e80d0b609fd8f68f56d8fdb7caa749d3ef04461af559ac19f985903f49"
+    },
+    "images": {
+      "drone_inset_post.jpg": {
+        "sha256": "a43e27e80d0b609fd8f68f56d8fdb7caa749d3ef04461af559ac19f985903f49",
+        "width": 160,
+        "height": 160
+      },
+      "drone_inset_pre.jpg": {
+        "sha256": "3b3054bdeb47d6a194a84f00e429f362aa08c2e705aa454a7472a41de3ad9d16",
+        "width": 160,
+        "height": 160
+      },
+      "zebra_photo.jpg": {
+        "sha256": "e67a183182474c4d008d0ed1dfc0ed8a4fd581ed28b2f6e6b84ea2eea8cf2119",
+        "width": 1600,
+        "height": 1066
+      }
+    }
+  },
+  "inset_layout": {
+    "pre": {
+      "center": [
+        115.04,
+        331.45
+      ],
+      "r": 65.25,
+      "side": 208.7775,
+      "rotation": -90,
+      "arrow": [
+        [
+          81.36,
+          316.29
+        ],
+        [
+          129.57,
+          342.03
+        ]
+      ],
+      "anchor_frame": 17623,
+      "asset": "drone_inset_pre.jpg"
+    },
+    "post": {
+      "center": [
+        115.04,
+        743.02
+      ],
+      "r": 67.16,
+      "side": 214.9035,
+      "rotation": -45,
+      "arrow": [
+        [
+          149.63,
+          713.68
+        ],
+        [
+          108.58,
+          750.25
+        ]
+      ],
+      "anchor_frame": 80780,
+      "asset": "drone_inset_post.jpg"
+    }
+  },
+  "inset_anchors": {
+    "pre": {
+      "frame": 17623,
+      "pos": [
+        267610.04465948074,
+        37709.33224792272
+      ],
+      "arrow_bearing_deg": 93.17608800577074,
+      "n_window": 31
+    },
+    "post": {
+      "frame": 80780,
+      "pos": [
+        267637.5390379121,
+        37387.12781527472
+      ],
+      "arrow_bearing_deg": 214.1184177538376,
+      "n_window": 31
+    }
+  },
+  "inset_anchor_note": "Anchor frames back-solved from the published callout cone apexes: frame 17623 sits ~7.8 m from the apex fitted to the paper's pre-cone, frame 80780 ~5 m from the post-cone apex at the path bend. The paper's hand-drawn cone lines deviate 2.5-4 degrees from the exact tangents from the anchor positions. Measured compass bearings are recorded in inset_anchors. The two inset arrows follow the animals in the rotated photographs as drawn in the reference.",
+  "scare_frame_note": "The per-frame pre_scare flag (used for the map's pre/post arrow splitting, as in PR #154) flips at frame 53902 for all 18 observation088 tracks. scare_frames.csv lists observation088 at frame 72703; the figure follows the per-frame flag and the discrepancy is recorded as published.",
+  "summary_numbers": {
+    "group_mean_direction_deg": {
+      "pre": 104.50717961258448,
+      "post": 232.03594402671112
+    },
+    "group_alignment": {
+      "R_group_pre_mean": 0.9338364757172101,
+      "R_group_pre_lo": 0.9159327457651647,
+      "R_group_pre_hi": 0.954094862911127,
+      "R_group_post_mean": 0.9116100035861492,
+      "R_group_post_lo": 0.8839592261304081,
+      "R_group_post_hi": 0.9400447296806895
+    },
+    "individual_concentration": {
+      "R_mean_pre": [
+        0.41283656652130507,
+        0.38079724992412733,
+        0.1917344579531818,
+        0.504105570354478,
+        0.6608425748186308,
+        0.43731441290900175,
+        0.3735528857205943,
+        0.13363982021268714,
+        0.39212352897101876,
+        0.09503888298733906,
+        0.38260308494375644,
+        0.5291012600358952,
+        0.32480060768558255,
+        0.3174055077223338,
+        0.3479501911625838,
+        0.473693690091836,
+        0.4487215160112934,
+        0.48695821631504155
+      ],
+      "R_mean_post": [
+        0.39385752510515076,
+        0.20955209626357088,
+        0.35021354797347387,
+        0.3440363827807622,
+        0.11894396143094936,
+        0.32521433441060876,
+        0.3896552179643038,
+        0.17059178826209206,
+        0.2773571539621753,
+        0.37385640961992295,
+        0.5777322496129953,
+        0.45730918592626296,
+        0.4186174833679489,
+        0.35260720815568347,
+        0.32689365144924615,
+        0.3184126406323406,
+        0.49611218233042437,
+        0.25385903108995544
+      ],
+      "R_hdi_pre": [
+        [
+          0.34214198177314253,
+          0.48367153439692645
+        ],
+        [
+          0.30591245385286125,
+          0.4512748036959493
+        ],
+        [
+          0.11889684627590273,
+          0.267115551769774
+        ],
+        [
+          0.4348938523333642,
+          0.571275729245141
+        ],
+        [
+          0.6073691934670006,
+          0.7154134214555964
+        ],
+        [
+          0.3656400338719488,
+          0.5077924895061365
+        ],
+        [
+          0.2950208181278315,
+          0.44479276498327275
+        ],
+        [
+          0.06463439728144635,
+          0.1996736548934589
+        ],
+        [
+          0.31636774317064986,
+          0.46168701847472093
+        ],
+        [
+          0.03763984101858152,
+          0.14648846161413934
+        ],
+        [
+          0.3048167313128401,
+          0.45070700823031407
+        ],
+        [
+          0.46630869392665775,
+          0.5973537201509783
+        ],
+        [
+          0.24794281678874375,
+          0.4058686174215456
+        ],
+        [
+          0.24586570248014106,
+          0.39471901021225503
+        ],
+        [
+          0.274015971598249,
+          0.42084594546739634
+        ],
+        [
+          0.404144395264946,
+          0.5435237422514092
+        ],
+        [
+          0.3809668236914298,
+          0.5220239506568727
+        ],
+        [
+          0.41626078124830423,
+          0.5528584360885676
+        ]
+      ],
+      "R_hdi_post": [
+        [
+          0.3061997067563579,
+          0.48779931295309803
+        ],
+        [
+          0.10926245593150578,
+          0.30520168644507406
+        ],
+        [
+          0.24793928307690474,
+          0.4428013738871396
+        ],
+        [
+          0.2537611460298064,
+          0.44202052813819387
+        ],
+        [
+          0.02619440163328023,
+          0.19553877040554785
+        ],
+        [
+          0.22904250283984373,
+          0.42049813436347344
+        ],
+        [
+          0.29785665659532934,
+          0.4837885127167538
+        ],
+        [
+          0.06109238307724648,
+          0.27019416231317067
+        ],
+        [
+          0.17593085095268207,
+          0.3728754797632703
+        ],
+        [
+          0.2734363719214051,
+          0.46748737025370735
+        ],
+        [
+          0.5000195113798307,
+          0.651040357997364
+        ],
+        [
+          0.3758825196011044,
+          0.5467898921207848
+        ],
+        [
+          0.32456581952842933,
+          0.5077740350268748
+        ],
+        [
+          0.2626721633921014,
+          0.4509784021972548
+        ],
+        [
+          0.23580712065296944,
+          0.42541645725079286
+        ],
+        [
+          0.22557462411546897,
+          0.4181385750712539
+        ],
+        [
+          0.4181768039255658,
+          0.5870601001081296
+        ],
+        [
+          0.1483729302590673,
+          0.3565399283721016
+        ]
+      ]
+    },
+    "empirical_mean_direction_deg": {
+      "pre": [
+        97.76502417500332,
+        119.7748231507941,
+        108.9669740764708,
+        134.77640929093036,
+        108.21336559543616,
+        105.0309910025043,
+        72.0722144848034,
+        131.10507696246893,
+        104.59736194843492,
+        334.10208161308174,
+        75.93908029329644,
+        103.03171331624574,
+        168.68790243638537,
+        96.55742099678123,
+        93.39015323762776,
+        90.61574103665107,
+        135.6442817095386,
+        58.962012178437426
+      ],
+      "post": [
+        278.2309582577599,
+        220.30627990075692,
+        213.26819678796008,
+        230.41336967396836,
+        310.8977186618788,
+        222.07259108120158,
+        223.30996483750053,
+        263.00782422182897,
+        207.2985306182536,
+        241.21353076999168,
+        194.89381828907722,
+        258.0397989742965,
+        259.59928241808296,
+        233.57859720567075,
+        235.3495670931929,
+        199.40423484822423,
+        188.71789108185266,
+        267.7606709156705
+      ]
+    },
+    "observed_headings_n": {
+      "pre": 3222,
+      "post": 2195
+    },
+    "paired_permanent_turn_deg": 130.92989533569033,
+    "tracks": [
+      "observation088-0",
+      "observation088-1",
+      "observation088-10",
+      "observation088-11",
+      "observation088-12",
+      "observation088-13",
+      "observation088-14",
+      "observation088-15",
+      "observation088-16",
+      "observation088-17",
+      "observation088-2",
+      "observation088-3",
+      "observation088-4",
+      "observation088-5",
+      "observation088-6",
+      "observation088-7",
+      "observation088-8",
+      "observation088-9"
+    ],
+    "nT": 18
+  },
+  "caption": "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. (a) Georeferenced trajectories of the 18 tracked zebra on the aerial orthomosaic of the grazing site: the focal animal of this panel in black, the rest of the group in white, with the focal animal's body orientation every 5 m of straight-line travel as arrows (orange before the approach stimulus, purple after). The circular insets magnify the moments indicated by each callout. (b) A Grevy's zebra. (c-g) Each track was resampled into 2 m steps; the response is each step's travel direction, and the group direction and alignment are the circular mean and resultant length of the other 17 zebras' body orientations over that step's frames. (c) Model selection: PSIS-LOO ELPD difference from the best model, with one standard error of the by-zebra summed differences. Adding the group (its direction as an offset in the mean direction, its alignment in the concentration) improves prediction by about 2,550; the approach x alignment interaction adds about 38 (1.5 standard errors). (d, f) Mean direction of travel as compass bearings: the group direction over each zebra's steps plus the fitted shift and the zebra's own offset. Loops are posterior densities (radial scale 0 to 1, relative density); in d, the equally weighted mean of the 18 zebras with its posterior mean on the rim; in f, one loop per zebra with its observed circular-mean travel direction on the rim. (e, g) Alignment effect: the mean resultant length of travel around the group direction against group alignment; in e, the population curve (posterior mean, 90% HDI band); in g, each zebra's posterior-mean curve over the alignment range it experienced. Panels c-g come from the interaction model (4 chains x 1,000 draws, zero divergent transitions) unless stated.",
+  "group_models": {
+    "fit_revision": "f8f0d2aaf4c4fa64bfcc2611c2e2780bd2249600",
+    "fit_sha256": {
+      "zebra_group_M0.nc": "b3fa7fd1326ad269f6af0837a1d0140c989b12763b51f9283ea0deba6b8848b3",
+      "zebra_group_M0.meta.json": "152b251a793e5dc773eed283ffdcfa9c9d1099dbc9ea105937ef7fc2345558e5",
+      "zebra_group_M1.nc": "dd4d3a689cdb864497df0b4391ac1da0fb4f38452fc4a2846d37bdf818ac487e",
+      "zebra_group_M1.meta.json": "738fd8cadd3ebfb8c3f4c135f00e2cb4aa61c3463ac0f3b4c96d29c856b3227c",
+      "zebra_group_M2.nc": "6d025cfeeee24022d880f9087f38030cdf220b6896ee3a5790be150147f59687",
+      "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23"
+    },
+    "gates": {
+      "Approach": {
+        "divergences": 0,
+        "max_r_hat": 1.0040989634777968,
+        "min_ess_bulk": 1110.5650542147341,
+        "meta": {
+          "extra": {
+            "chains": 4,
+            "draws": 1000,
+            "formula": "Heading ~ Approach + (1 + Approach | Track) | kappa ~ Approach + (1 | Track)",
+            "model": "zebra_group Approach",
+            "n_obs": 6072,
+            "seed": 42,
+            "target_accept": 0.8,
+            "tune": 2000
+          },
+          "n_posterior_vars": 10,
+          "posterior_shapes": {
+            "1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "1|Track_kappa": [
+              4,
+              1000
+            ],
+            "Approach": [
+              4,
+              1000
+            ],
+            "Approach|Track": [
+              4,
+              1000,
+              18
+            ],
+            "Approach|Track_kappa": [
+              4,
+              1000
+            ],
+            "Intercept": [
+              4,
+              1000
+            ],
+            "kappa_1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "kappa_1|Track_sigma": [
+              4,
+              1000
+            ],
+            "kappa_Approach": [
+              4,
+              1000
+            ],
+            "kappa_Intercept": [
+              4,
+              1000
+            ]
+          },
+          "posterior_vars": [
+            "1|Track",
+            "1|Track_kappa",
+            "Approach",
+            "Approach|Track",
+            "Approach|Track_kappa",
+            "Intercept",
+            "kappa_1|Track",
+            "kappa_1|Track_sigma",
+            "kappa_Approach",
+            "kappa_Intercept"
+          ],
+          "sha256": "b3fa7fd1326ad269f6af0837a1d0140c989b12763b51f9283ea0deba6b8848b3"
+        }
+      },
+      "Approach + group": {
+        "divergences": 0,
+        "max_r_hat": 1.0051438859457063,
+        "min_ess_bulk": 417.11583244684584,
+        "meta": {
+          "extra": {
+            "chains": 4,
+            "draws": 1000,
+            "formula": "Heading ~ offset(GroupHeading) + Approach + (1 | Track) | kappa ~ Approach + AlignmentZ + (1 | Track)",
+            "model": "zebra_group Approach + group",
+            "n_obs": 6072,
+            "seed": 42,
+            "target_accept": 0.8,
+            "tune": 2000
+          },
+          "n_posterior_vars": 9,
+          "posterior_shapes": {
+            "1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "1|Track_kappa": [
+              4,
+              1000
+            ],
+            "Approach": [
+              4,
+              1000
+            ],
+            "Intercept": [
+              4,
+              1000
+            ],
+            "kappa_1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "kappa_1|Track_sigma": [
+              4,
+              1000
+            ],
+            "kappa_AlignmentZ": [
+              4,
+              1000
+            ],
+            "kappa_Approach": [
+              4,
+              1000
+            ],
+            "kappa_Intercept": [
+              4,
+              1000
+            ]
+          },
+          "posterior_vars": [
+            "1|Track",
+            "1|Track_kappa",
+            "Approach",
+            "Intercept",
+            "kappa_1|Track",
+            "kappa_1|Track_sigma",
+            "kappa_AlignmentZ",
+            "kappa_Approach",
+            "kappa_Intercept"
+          ],
+          "sha256": "dd4d3a689cdb864497df0b4391ac1da0fb4f38452fc4a2846d37bdf818ac487e"
+        }
+      },
+      "Approach \u00d7 group": {
+        "divergences": 0,
+        "max_r_hat": 1.0099535679154128,
+        "min_ess_bulk": 734.5592161006042,
+        "meta": {
+          "extra": {
+            "chains": 4,
+            "draws": 1000,
+            "formula": "Heading ~ offset(GroupHeading) + Approach + (1 | Track) | kappa ~ Approach * AlignmentZ + (1 | Track)",
+            "model": "zebra_group Approach \u00d7 group",
+            "n_obs": 6072,
+            "seed": 42,
+            "target_accept": 0.8,
+            "tune": 2000
+          },
+          "n_posterior_vars": 10,
+          "posterior_shapes": {
+            "1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "1|Track_kappa": [
+              4,
+              1000
+            ],
+            "Approach": [
+              4,
+              1000
+            ],
+            "Intercept": [
+              4,
+              1000
+            ],
+            "kappa_1|Track": [
+              4,
+              1000,
+              18
+            ],
+            "kappa_1|Track_sigma": [
+              4,
+              1000
+            ],
+            "kappa_AlignmentZ": [
+              4,
+              1000
+            ],
+            "kappa_Approach": [
+              4,
+              1000
+            ],
+            "kappa_Approach:AlignmentZ": [
+              4,
+              1000
+            ],
+            "kappa_Intercept": [
+              4,
+              1000
+            ]
+          },
+          "posterior_vars": [
+            "1|Track",
+            "1|Track_kappa",
+            "Approach",
+            "Intercept",
+            "kappa_1|Track",
+            "kappa_1|Track_sigma",
+            "kappa_AlignmentZ",
+            "kappa_Approach",
+            "kappa_Approach:AlignmentZ",
+            "kappa_Intercept"
+          ],
+          "sha256": "6d025cfeeee24022d880f9087f38030cdf220b6896ee3a5790be150147f59687"
+        }
+      }
+    },
+    "n_steps": 6072,
+    "loo": [
+      {
+        "model": "Approach \u00d7 group",
+        "elpd": -5906.882994368864,
+        "se": 70.76793979616198,
+        "p_loo": 38.71931197448427,
+        "delta_elpd": 0.0,
+        "se_delta": 0.0,
+        "se_delta_track": 0.0,
+        "pareto_k_max": 0.24202097914182955
+      },
+      {
+        "model": "Approach + group",
+        "elpd": -5944.7497499741185,
+        "se": 71.1702531398343,
+        "p_loo": 38.288765879918486,
+        "delta_elpd": -37.86675560525478,
+        "se_delta": 10.045890976709604,
+        "se_delta_track": 26.082374256889164,
+        "pareto_k_max": 0.20008535944101485
+      },
+      {
+        "model": "Approach",
+        "elpd": -8495.144002351855,
+        "se": 64.45033620510851,
+        "p_loo": 40.774679149766925,
+        "delta_elpd": -2588.2610079829915,
+        "se_delta": 74.26077202875182,
+        "se_delta_track": 262.8155409165556,
+        "pareto_k_max": 0.1935535464721719
+      }
+    ],
+    "group_mean_direction_compass_deg": {
+      "pre": 117.37638006507544,
+      "post": 201.8478919381287
+    },
+    "group_mean_direction_hdi_compass_deg": {
+      "pre": [
+        115.65223103712829,
+        119.01358341432814
+      ],
+      "post": [
+        201.07365502701523,
+        202.57579801932533
+      ]
+    },
+    "observed_mean_direction_compass_deg": {
+      "pre": [
+        121.30708778609679,
+        132.69250458701237,
+        140.20598314690352,
+        128.6847337765361,
+        105.6168212166624,
+        127.4735204088606,
+        117.92383959440761,
+        139.45583051364642,
+        141.52418043541203,
+        140.4720053230414,
+        149.8207728769258,
+        120.54826149751453,
+        129.80549823294913,
+        128.77494430151572,
+        129.9218512727987,
+        128.48351547251312,
+        147.80450164423863,
+        118.6531046907688
+      ],
+      "post": [
+        198.6589330932213,
+        199.11092860724224,
+        196.70399095717528,
+        199.16757563450776,
+        198.05649856523732,
+        200.60776719031168,
+        198.58274840211666,
+        194.450619404879,
+        200.3000490101935,
+        196.45262146734606,
+        204.28732896192602,
+        199.1733662932596,
+        200.59411218672432,
+        199.0616788438656,
+        197.00125604050442,
+        200.15168073345185,
+        199.3591909158071,
+        197.2277454922714
+      ]
+    },
+    "population_alignment_curve": {
+      "pre": {
+        "grid": [
+          0.16391408498349236,
+          0.18465460408667878,
+          0.20539512318986516,
+          0.22613564229305155,
+          0.24687616139623797,
+          0.2676166804994244,
+          0.28835719960261075,
+          0.30909771870579716,
+          0.3298382378089836,
+          0.35057875691217,
+          0.3713192760153564,
+          0.3920597951185428,
+          0.4128003142217292,
+          0.4335408333249156,
+          0.45428135242810197,
+          0.4750218715312884,
+          0.4957623906344748,
+          0.5165029097376612,
+          0.5372434288408476,
+          0.557983947944034,
+          0.5787244670472205,
+          0.5994649861504069,
+          0.6202055052535932,
+          0.6409460243567796,
+          0.661686543459966,
+          0.6824270625631524,
+          0.7031675816663389,
+          0.7239081007695253,
+          0.7446486198727116,
+          0.765389138975898,
+          0.7861296580790844,
+          0.8068701771822708,
+          0.8276106962854572,
+          0.8483512153886437,
+          0.8690917344918301,
+          0.8898322535950165,
+          0.9105727726982029,
+          0.9313132918013892,
+          0.9520538109045756,
+          0.972794330007762
+        ],
+        "mean": [
+          0.3321549228117865,
+          0.3514508756123372,
+          0.37112847394728704,
+          0.3911081568008995,
+          0.4113044577248052,
+          0.4316274670520344,
+          0.4519845072878893,
+          0.4722819597563463,
+          0.4924271673285325,
+          0.5123303297747147,
+          0.5319063061514807,
+          0.5510762431876726,
+          0.5697689596059339,
+          0.5879220326675325,
+          0.6054825532652137,
+          0.6224075375241584,
+          0.6386640039293776,
+          0.6542287435299974,
+          0.6690878253039292,
+          0.683235888452919,
+          0.6966752780460945,
+          0.709415080425673,
+          0.7214701109428616,
+          0.732859899956577,
+          0.7436077147120435,
+          0.753739645745053,
+          0.7632837776704281,
+          0.7722694562232193,
+          0.7807266566072701,
+          0.7886854527442828,
+          0.7961755829194883,
+          0.8032261044876845,
+          0.8098651285655712,
+          0.8161196247925395,
+          0.8220152860876808,
+          0.8275764436758212,
+          0.832826023335918,
+          0.8377855347063672,
+          0.8424750864591568,
+          0.846913421151201
+        ],
+        "low": [
+          0.2466857318216121,
+          0.26769497274565823,
+          0.2845254572872459,
+          0.30504091806273254,
+          0.32790399861096353,
+          0.3545192071873425,
+          0.3760497038502239,
+          0.3984782922622784,
+          0.4206399080376339,
+          0.44109675094363116,
+          0.4625901525027098,
+          0.4849051046903129,
+          0.506156781070261,
+          0.529163592359297,
+          0.5494003777442399,
+          0.5687322422636824,
+          0.5875887788395807,
+          0.6051917390844481,
+          0.622662169217038,
+          0.6396779482130063,
+          0.6570357860029901,
+          0.6715063545055966,
+          0.684615875211793,
+          0.6980261159674396,
+          0.7098005151298143,
+          0.7216514974976217,
+          0.7327698521129792,
+          0.7415330876804905,
+          0.7536143905054777,
+          0.7614189991343031,
+          0.770038009990919,
+          0.7787721415147917,
+          0.7854999116578888,
+          0.7927487967157449,
+          0.8002136578051792,
+          0.8067239708631497,
+          0.8117564850387994,
+          0.817235372310436,
+          0.8226380453780201,
+          0.8274133246516614
+        ],
+        "high": [
+          0.41929775784311313,
+          0.43945660339306014,
+          0.455408088926604,
+          0.47403212666863387,
+          0.4947237945941914,
+          0.5179712393752395,
+          0.5349444653095609,
+          0.5530927345423541,
+          0.5702156703774762,
+          0.5850433710589391,
+          0.600325927042492,
+          0.6172005315681367,
+          0.6335396918327334,
+          0.6512265001798119,
+          0.6660452052947127,
+          0.6791771234549516,
+          0.692991342752387,
+          0.7052518507047846,
+          0.717247780160026,
+          0.7293507123901711,
+          0.7420987674056114,
+          0.7517287498716636,
+          0.7609435873527192,
+          0.7711104707665328,
+          0.7793378711345125,
+          0.7876540614424196,
+          0.795720081558532,
+          0.8015343757990455,
+          0.8107468028200912,
+          0.8159375021526362,
+          0.8223385130264632,
+          0.8290000260968544,
+          0.8338930682992503,
+          0.8391877497477838,
+          0.8448384265077608,
+          0.8497737655723752,
+          0.8534316558600985,
+          0.8575264227917166,
+          0.8617499250787791,
+          0.8653440843126734
+        ]
+      },
+      "post": {
+        "grid": [
+          0.16391408498349236,
+          0.18465460408667878,
+          0.20539512318986516,
+          0.22613564229305155,
+          0.24687616139623797,
+          0.2676166804994244,
+          0.28835719960261075,
+          0.30909771870579716,
+          0.3298382378089836,
+          0.35057875691217,
+          0.3713192760153564,
+          0.3920597951185428,
+          0.4128003142217292,
+          0.4335408333249156,
+          0.45428135242810197,
+          0.4750218715312884,
+          0.4957623906344748,
+          0.5165029097376612,
+          0.5372434288408476,
+          0.557983947944034,
+          0.5787244670472205,
+          0.5994649861504069,
+          0.6202055052535932,
+          0.6409460243567796,
+          0.661686543459966,
+          0.6824270625631524,
+          0.7031675816663389,
+          0.7239081007695253,
+          0.7446486198727116,
+          0.765389138975898,
+          0.7861296580790844,
+          0.8068701771822708,
+          0.8276106962854572,
+          0.8483512153886437,
+          0.8690917344918301,
+          0.8898322535950165,
+          0.9105727726982029,
+          0.9313132918013892,
+          0.9520538109045756,
+          0.972794330007762
+        ],
+        "mean": [
+          0.08597961913109953,
+          0.10315130074341035,
+          0.12325144429345374,
+          0.14656788711513918,
+          0.17333058511891564,
+          0.2036742130061757,
+          0.23759730681374241,
+          0.27492367728503103,
+          0.3152742624283744,
+          0.35805872864106614,
+          0.4024947056344421,
+          0.44765782239732643,
+          0.4925583007371004,
+          0.5362320079630908,
+          0.5778287609829399,
+          0.6166808114408807,
+          0.6523400620674136,
+          0.6845813357399588,
+          0.7133773498840885,
+          0.7388560743120942,
+          0.7612519894867469,
+          0.7808604025722474,
+          0.7980002392375393,
+          0.8129871997977196,
+          0.8261166948733631,
+          0.8376546978766303,
+          0.8478343026520441,
+          0.8568559761832356,
+          0.8648899307360567,
+          0.8720795049655581,
+          0.8785448402480646,
+          0.8843864360154765,
+          0.8896883713367437,
+          0.8945211086052445,
+          0.8989438701724294,
+          0.9030066181779524,
+          0.9067516851634425,
+          0.9102151076053335,
+          0.9134277122495484,
+          0.9164159997308396
+        ],
+        "low": [
+          0.05175559166940008,
+          0.0633943182297061,
+          0.07819865147600448,
+          0.09495494326565103,
+          0.1135767876311047,
+          0.1385506507202537,
+          0.16498571504862813,
+          0.19887093527697858,
+          0.23542205691070386,
+          0.27577763154324564,
+          0.3183143708497057,
+          0.3657580870913514,
+          0.41366567424158507,
+          0.46609094179740596,
+          0.5074025260059029,
+          0.5555507725787646,
+          0.5977772218998074,
+          0.6362163885791202,
+          0.6729308568085381,
+          0.7030331016309835,
+          0.7304077691243063,
+          0.7547161145183026,
+          0.7749151871904365,
+          0.7934576690636902,
+          0.8093153096214061,
+          0.8222487856722006,
+          0.8340175157007761,
+          0.8449303375351447,
+          0.8544927539035624,
+          0.862504796506436,
+          0.8685950566070135,
+          0.8757563272570935,
+          0.8816229997941898,
+          0.8866756054800349,
+          0.8918981873254879,
+          0.896261258115896,
+          0.9007775935473624,
+          0.9046663333503494,
+          0.9083352112546682,
+          0.9112874714883052
+        ],
+        "high": [
+          0.12469318895957188,
+          0.14719715471748873,
+          0.17368162444532265,
+          0.2029554629997069,
+          0.23437565774290453,
+          0.27163902539700857,
+          0.31009252173454654,
+          0.35380009812054536,
+          0.3983346393954606,
+          0.4432749893305998,
+          0.48712666373792646,
+          0.5319611392053094,
+          0.5733564113014964,
+          0.616824193306767,
+          0.6468646566755076,
+          0.6819481119344919,
+          0.7103144480200166,
+          0.7357390251449776,
+          0.760112563505497,
+          0.7788872703833977,
+          0.7963632955755066,
+          0.8118758306890627,
+          0.8245416586464978,
+          0.8365545718600442,
+          0.8471410964426577,
+          0.8554953516895514,
+          0.8634877710952318,
+          0.8710571512156112,
+          0.8780141527503645,
+          0.8838317034914959,
+          0.8880057563066873,
+          0.8935430737512345,
+          0.8980021030603584,
+          0.9018271996154524,
+          0.9059976941695128,
+          0.9094035159463134,
+          0.9130628438656413,
+          0.9162825864930005,
+          0.919347271571418,
+          0.9217638489316372
+        ]
+      }
+    }
+  },
+  "outputs_sha256": {
+    ".svg": "be9a1f49ef1891918328f94253cc077f8cd34ac70eff4e7caf269684c9fdee87",
+    ".pdf": "76b036abba4605fe8bb51dd14d215c0b301e9d5175d47a312d020c6c70586042",
+    ".png": "85af193d0c46c61c4504fd49216074889d4da93bd4f588dec4aec575b0c23460",
+    ".html": "652ea85288d0f49a12551cdc80be0616bdd769772016b107e55de7a4d8ae7ece"
+  }
+}
