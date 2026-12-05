@@ -332,9 +332,12 @@ GROUP_FIT_HASHES = {
     "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23",
 }
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-G_LOO_RECT = (590.0, 382.0, 752.0, 446.0)  # c: model selection axes
-G_LOO_ZOOM_RECT = (792.0, 382.0, 860.0, 446.0)  # c: zoom on the group models
-G_LOO_ZOOM_STEP = 50.0                      # inset x span rounds to this
+G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
+G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
+G_LOO_SPLIT = 0.38      # c: share of the panel width on the far (approach) side
+G_LOO_GAP = 10.0         # c: gap (pt) at the axis break
+G_LOO_XLABEL_DY = 30.0   # c: x label baseline below the axes (pt)
+G_LOO_TITLE_DY = 10.0    # c: title above the axes (pt)
 G_POLAR_D = (503.6, 622.0)                 # d: group mean direction centre
 G_POLAR_F = (503.6, 902.0)                 # f: individual directions centre
 G_POLAR_EDGE_PT = 70.0
@@ -375,13 +378,7 @@ GROUP_CAPTION = (
     "of travel around the group direction against group alignment; in e, "
     "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
     "posterior-mean curve over the alignment range it experienced. "
-    "Posterior predictive checks in e and g: bars are the 90% HDI of the "
-    "mean resultant length of 400 replicated data sets (every step "
-    "simulated from the full model) in bins of group alignment, open "
-    "markers the observed values; in e, eight population bins with a "
-    "hierarchical bootstrap interval (zebras, then steps); in g, each "
-    "zebra's steps split into thirds of its own alignment range. The inset "
-    "in c magnifies the two group models. Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
+    "Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
     "divergent transitions) unless stated."
 )
 
@@ -532,10 +529,8 @@ def load_group_context(root, group_fit_dir=None):
     loo = posthoc.loo_comparison(fits, df)
     best = fits["Approach \u00d7 group"][1]
     stats = posthoc.group_summary_stats(best, df)
-    ppc_pop, _ = posthoc.ppc_stats(best, df)
-    ppc_ind = posthoc.ppc_individual_alignment(best, df)
     return {"df": df, "loo": loo, "stats": stats, "gates": gates,
-            "ppc_pop": ppc_pop, "ppc_ind": ppc_ind, "fit_dir": str(fit_dir)}
+            "fit_dir": str(fit_dir)}
 
 
 def fit_diagnostics(idata):
@@ -730,6 +725,11 @@ def _figure_rect(rect):
     x0, y0, x1, y1 = rect
     return [x0 / PAGE_W, (PAGE_H - y1) / PAGE_H,
             (x1 - x0) / PAGE_W, (y1 - y0) / PAGE_H]
+
+
+def _figure_point(point):
+    """PDF page point (x, y, y down) -> matplotlib figure fraction."""
+    return point[0] / PAGE_W, (PAGE_H - point[1]) / PAGE_H
 
 
 def _tangent_endpoints(apex, center, radius):
@@ -936,56 +936,55 @@ def _draw_group_panels(fig, g, sizes):
                       labelpad=6)
         return ax
 
-    # c: model selection
-    ax_c = fig.add_axes(_figure_rect(G_LOO_RECT), zorder=5)
-    _style_bar(ax_c, tick_color="0.22", tick_lw=1.0)
+    # c: model selection on a broken ELPD axis: the approach-only model
+    # sits ~2,600 below the group models, so each side gets its own scale
+    # and the ~40 difference between the two group models stays readable.
     res = loo.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
     with_group = res["mu"].str.contains("GroupHeading").to_numpy()
-    for sel, color, marker in ((with_group, "#3a3a3a", "o"),
-                               (~with_group, "#9e9e9e", "s")):
-        ax_c.errorbar(res.loc[sel, "delta_elpd"], y[sel],
-                      xerr=res.loc[sel, "se_delta_track"].fillna(0),
-                      fmt=marker, color=color, ecolor=color, capsize=3,
-                      elinewidth=1.4, markersize=7)
+    se = res["se_delta_track"].fillna(0.0).to_numpy()
+    d = res["delta_elpd"].to_numpy()
+
+    def nice(v, step):
+        return step * np.ceil(v / step)
+
+    near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
+    far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
+    far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
+                 * 1.25, 100.0)
+    x0, y0, x1, y1 = G_LOO_RECT
+    xm = x0 + G_LOO_SPLIT * (x1 - x0)
+    ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
+    ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
+    for ax in (ax_far, ax_c):
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        for sel, color, marker in ((with_group, "#3a3a3a", "o"),
+                                   (~with_group, "#9e9e9e", "s")):
+            ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
+                        ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
+        ax.set_ylim(len(res) - 0.5, -0.5)
+        ax.tick_params(axis="y", length=0)
+    ax_far.set_xlim(far_c - far_w, far_c + far_w)
+    ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
+    ax_far.set_yticks(y, res["model"].tolist())
+    ax_c.set_xlim(-near_w, 0.2 * near_w)
+    near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
+    ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
+                                 for t in near_ticks])
     ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-    ax_c.set_yticks(y, res["model"].str.replace("×", "×").tolist())
-    ax_c.set_ylim(len(res) - 0.5, -0.5)
-    ax_c.set_xticks([-2000, -1000, 0], ["−2000", "", "0"])
-    ax_c.set_xlabel("ELPD difference", fontsize=sizes["axis"], labelpad=4)
-    ax_c.tick_params(axis="y", length=0)
-    ax_c.set_title("Model selection", fontsize=sizes["title"],
-                   weight="bold", pad=8)
-    # Zoom on the two group models, beside the main axes on the same rows.
-    grp = res[with_group]
-    lo = float((grp["delta_elpd"] - grp["se_delta_track"].fillna(0)).min())
-    span = G_LOO_ZOOM_STEP * np.ceil(-lo * 1.15 / G_LOO_ZOOM_STEP)
-    ax_z = fig.add_axes(_figure_rect(G_LOO_ZOOM_RECT), zorder=5)
-    _style_bar(ax_z, tick_color="0.22", tick_lw=1.0)
-    for row in grp.index:
-        r = res.loc[row]
-        se = r["se_delta_track"]
-        ax_z.errorbar(r["delta_elpd"], y[row], xerr=0 if np.isnan(se) else se,
-                      fmt="o", color="#3a3a3a", ecolor="#3a3a3a", capsize=3,
-                      elinewidth=1.4, markersize=7)
-    ax_z.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-    ax_z.set_xlim(-span, 0.15 * span)
-    ax_z.set_ylim(ax_c.get_ylim())
-    ax_z.set_yticks([])
-    ax_z.spines["left"].set_visible(False)
-    ticks = [-span, 0.0]
-    ax_z.set_xticks(ticks, [f"\u2212{abs(t):.0f}" if t else "0" for t in ticks])
-    zoom_box = (-span, grp.index.min() - 0.35, 1.15 * span,
-                grp.index.max() - grp.index.min() + 0.7)
-    ax_c.add_patch(Rectangle(zoom_box[:2], zoom_box[2], zoom_box[3],
-                             fill=False, edgecolor="0.55", linewidth=0.7,
-                             clip_on=False, zorder=1))
-    for yy in (zoom_box[1], zoom_box[1] + zoom_box[3]):
-        fig.add_artist(ConnectionPatch((0.15 * span, yy), (-span, yy),
-                                       coordsA=ax_c.transData,
-                                       coordsB=ax_z.transData,
-                                       color="0.55", linewidth=0.7))
-    ax_z.set_title("Zoom", fontsize=sizes["degree"], pad=8)
+    ax_c.set_yticks([])
+    ax_c.spines["left"].set_visible(False)
+    # Break marks on the x axis between the two scales.
+    for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
+        ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
+                markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
+                linestyle="none", zorder=6)
+    fig.text(*_figure_point(((x0 + x1) / 2, y1 + G_LOO_XLABEL_DY)),
+             "ELPD difference", ha="center", va="top",
+             fontsize=sizes["axis"])
+    fig.text(*_figure_point(((x0 + x1) / 2, y0 - G_LOO_TITLE_DY)),
+             "Model selection", ha="center", va="bottom",
+             fontsize=sizes["title"], weight="bold")
 
     # d, f: mean direction (compass bearings)
     ax_d = polar_axes(G_POLAR_D)
@@ -1013,26 +1012,6 @@ def _draw_group_panels(fig, g, sizes):
         ax_e.plot(band["grid"], band["mean"], color=color, lw=2.4)
         for gj, rj in prep[f"R_ind_{k}"]:
             ax_g.plot(gj, rj, color=color, lw=0.9, alpha=0.7)
-
-    # Posterior predictive checks on e and g: the 90% HDI of the replicated
-    # mean resultant length in each alignment bin (bars) and the observed
-    # value (open markers; in e with its hierarchical-bootstrap interval).
-    cond = {"pre": "pre-approach", "post": "post-approach"}
-    for k, color, marker, *_ in marks:
-        pop = g["ppc_pop"][g["ppc_pop"]["Condition"] == cond[k]]
-        ax_e.vlines(pop["alignment"], pop["ppc_low"], pop["ppc_high"],
-                    color=color, lw=4.0, alpha=0.35, zorder=3)
-        ax_e.errorbar(pop["alignment"], pop["observed"],
-                      yerr=[pop["observed"] - pop["boot_low"],
-                            pop["boot_high"] - pop["observed"]],
-                      fmt=marker, mfc="white", mec=color, mew=1.0, ms=4.0,
-                      ecolor=color, elinewidth=0.7, capsize=0, zorder=4)
-        ind = g["ppc_ind"][g["ppc_ind"]["Condition"] == cond[k]]
-        ax_g.vlines(ind["alignment"], ind["ppc_low"], ind["ppc_high"],
-                    color=color, lw=1.6, alpha=0.3, zorder=3)
-        ax_g.scatter(ind["alignment"], ind["observed"], s=9, marker=marker,
-                     facecolor="white", edgecolor=color, linewidth=0.7,
-                     zorder=4)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):
@@ -1261,6 +1240,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                                  borderpad=0.1, labelspacing=0.2)
             if group:
                 key.get_title().set_fontweight("bold")
+                # Space between the "Approach" title and the Pre/Post entries.
+                key._legend_box.sep = G_KEY_TITLE_SEP
         else:
             bx0, by0, bx1, by1 = LEGEND_BOX
             overlay.add_patch(FancyBboxPatch(
@@ -1590,9 +1571,6 @@ def main(argv=None):
             "observed_mean_direction_compass_deg": {
                 k: [float(np.rad2deg(v) % 360.0) for v in st[f"emp_ind_{k}"]]
                 for k in ("pre", "post")},
-            "ppc_population": g["ppc_pop"].to_dict(orient="records"),
-            "ppc_individual": g["ppc_ind"].to_dict(orient="records"),
-            "ppc_individual_coverage": float(g["ppc_ind"]["inside"].mean()),
             "population_alignment_curve": {
                 k: {key: [float(v) for v in st[f"R_group_{k}"][key]]
                     for key in ("grid", "mean", "low", "high")}

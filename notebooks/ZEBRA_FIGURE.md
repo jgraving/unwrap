@@ -104,7 +104,8 @@ features):
 
 - c: model selection, PSIS-LOO ELPD difference to the best model with
   by-zebra standard errors (Approach, Approach + group, Approach × group),
-  with a zoomed axis beside it for the two group models.
+  on a broken axis so the ~40 difference between the two group models is
+  readable next to the ~2,600 gap to the approach-only model.
 - d, e: group level. The posterior mean direction before and after the
   approach in compass bearings (zero at north, clockwise) and the
   population mean resultant length against group alignment, with 90% HDIs.
@@ -112,12 +113,8 @@ features):
   added to the population direction, with its observed circular mean on
   the rim) and its alignment curve over the zebra's own 5–95% alignment
   range.
-- e, g also carry posterior predictive checks of the "Approach × group"
-  model (400 replicates of every step): bars are the 90% HDI of the
-  replicated mean resultant length in alignment bins and open markers the
-  observed values (e: eight population bins, `zebra_posthoc.ppc_stats`,
-  with a hierarchical-bootstrap interval; g: each zebra's steps in thirds
-  of its own alignment range, `zebra_posthoc.ppc_individual_alignment`).
+- The posterior predictive checks are in the notebook's supplementary
+  PPC figure (`zebra_plots.plot_ppc`), not on this figure.
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
@@ -139,9 +136,7 @@ python notebooks/zebra_publication_figure.py --style group \
 
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
 the LOO table, the group mean directions and HDIs, the observed
-per-zebra directions, the population alignment curve and both PPC tables
-(with the share of per-zebra bins whose observed value is inside its 90%
-predictive HDI).
+per-zebra directions and the population alignment curve.
 
 ## Fit and data
 

@@ -1235,67 +1235,137 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     return fig
 
 
-def plot_ppc(pop, indiv, *, save=True,
+def plot_ppc(pop, indiv, ind_align=None, stats=None, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
     """Posterior predictive check of the "Approach × group" model.
 
-    Mean resultant length of the heading measured from the group direction:
-    open markers are the data (bootstrap mean and 90% interval), filled
-    markers the posterior predictive (mean and 90% HDI), orange before and
-    purple after the approach.
+    Mean resultant length of the heading measured from the group direction,
+    orange before and purple after the approach. Data are open markers
+    (bootstrap mean and 90% interval), the posterior predictive filled
+    markers or shaded bars (mean and 90% HDI of 400 replicated data sets).
 
-    * **a. Population:** by group-alignment bin (hierarchical bootstrap:
-      zebras, then steps).
+    * **a. Population alignment effect:** the population curve (posterior
+      mean, 90% HDI band) with the data and the posterior predictive in
+      eight group-alignment bins (hierarchical bootstrap: zebras, then
+      steps).
     * **b. Individuals:** each zebra before and after (bootstrap of its
-      steps), zebras ordered by their observed value before the approach.
+      steps), zebras numbered by their observed value before the approach.
+    * **c. Each zebra's alignment effect** (with ``ind_align`` from
+      :func:`zebra_posthoc.ppc_individual_alignment` and ``stats`` from
+      :func:`zebra_posthoc.group_summary_stats`): one panel per zebra, its
+      posterior-mean curve with 90% HDI band, and the data and posterior
+      predictive in thirds of its own alignment range.
+
+    Without ``ind_align`` and ``stats`` only a and b are drawn (a without
+    the curve).
     """
-    fig = plt.figure(figsize=(3.6, 3.9))
-    gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
-                          right=0.97, top=0.92, bottom=0.17)
-    ax_pop = fig.add_subplot(gs[0])
-    ax_ind = fig.add_subplot(gs[1])
-    conds = (("pre-approach", PRE_COLOR, PRE_MARK), ("post-approach", POST_COLOR, POST_MARK))
-
-    def pair(ax, xpos, row, color, mark, dx):
-        ax.errorbar(xpos - dx, row["boot_mean"],
-                    yerr=[[row["boot_mean"] - row["boot_low"]], [row["boot_high"] - row["boot_mean"]]],
-                    fmt=mark, mfc="white", mec=color, ecolor=color, ms=3.2,
-                    mew=0.8, elinewidth=0.8, capsize=0)
-        ax.errorbar(xpos + dx, row["ppc_mean"],
-                    yerr=[[row["ppc_mean"] - row["ppc_low"]], [row["ppc_high"] - row["ppc_mean"]]],
-                    fmt=mark, color=color, ecolor=color, ms=3.2,
-                    elinewidth=0.8, capsize=0)
-
-    for cond, color, mark in conds:
-        for _, row in pop[pop["Condition"] == cond].iterrows():
-            pair(ax_pop, row["alignment"], row, color, mark, 0.008)
-    ax_pop.set_xlim(0, 1)
-    ax_pop.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    ax_pop.set_xlabel("Group alignment")
-    ax_pop.set_title("Population", fontweight="bold", pad=6)
-
+    conds = (("pre-approach", "pre", PRE_COLOR, PRE_MARK),
+             ("post-approach", "post", POST_COLOR, POST_MARK))
+    full = ind_align is not None and stats is not None
     order = (indiv[indiv["Condition"] == "pre-approach"]
              .sort_values("observed")["Track"].tolist())
     order += [t for t in indiv["Track"].unique() if t not in order]
-    pos = {t: i for i, t in enumerate(order)}
-    for (cond, color, mark), off in zip(conds, (-0.2, 0.2)):
-        for _, row in indiv[indiv["Condition"] == cond].iterrows():
-            pair(ax_ind, pos[row["Track"]] + off, row, color, mark, 0.09)
-    ax_ind.set_xlim(-0.7, len(order) - 0.3)
-    ax_ind.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
-    ax_ind.tick_params(axis="x", labelsize=5.5)
-    ax_ind.set_xlabel("Zebra (ordered by pre-approach alignment)")
-    ax_ind.set_title("Individuals", fontweight="bold", pad=6)
+    number = {t: i + 1 for i, t in enumerate(order)}
 
-    for ax, letter in ((ax_pop, "a."), (ax_ind, "b.")):
+    if full:
+        n_col = 6
+        n_row = int(np.ceil(len(order) / n_col))
+        fig = plt.figure(figsize=(7.2, 2.35 + 1.25 * n_row + 0.8))
+        outer = fig.add_gridspec(2, 1, height_ratios=[2.35, 1.25 * n_row],
+                                 hspace=0.42, left=0.08, right=0.985,
+                                 top=0.955, bottom=0.1)
+        top = outer[0].subgridspec(1, 2, width_ratios=[1, 1.35], wspace=0.28)
+        ax_pop = fig.add_subplot(top[0])
+        ax_ind = fig.add_subplot(top[1])
+        grid = outer[1].subgridspec(n_row, n_col, hspace=0.55, wspace=0.28)
+    else:
+        fig = plt.figure(figsize=(3.6, 3.9))
+        gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
+                              right=0.97, top=0.92, bottom=0.17)
+        ax_pop = fig.add_subplot(gs[0])
+        ax_ind = fig.add_subplot(gs[1])
+
+    def pair(ax, xpos, row, color, mark, dx, ms=3.2):
+        ax.errorbar(xpos - dx, row["boot_mean"],
+                    yerr=[[row["boot_mean"] - row["boot_low"]], [row["boot_high"] - row["boot_mean"]]],
+                    fmt=mark, mfc="white", mec=color, ecolor=color, ms=ms,
+                    mew=0.8, elinewidth=0.8, capsize=0, zorder=4)
+        ax.errorbar(xpos + dx, row["ppc_mean"],
+                    yerr=[[row["ppc_mean"] - row["ppc_low"]], [row["ppc_high"] - row["ppc_mean"]]],
+                    fmt=mark, color=color, ecolor=color, ms=ms,
+                    elinewidth=0.8, capsize=0, zorder=4)
+
+    def unit_axes(ax, *, xlabels=True, ylabels=True):
+        ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
-        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_ylabel("Mean resultant length")
+        ax.set_xticks([0, 0.5, 1], (["0", "0.5", "1.0"] if not full or ax in (ax_pop,)
+                                    else ["0", "0.5", "1"]) if xlabels else [])
+        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"] if ylabels else [])
         _despine(ax)
         _restore_ticks(ax)
+
+    # a. population
+    for cond, k, color, mark in conds:
+        if full:
+            band = stats[f"R_group_{k}"]
+            ax_pop.fill_between(band["grid"], band["low"], band["high"],
+                                color=color, alpha=0.2, lw=0, zorder=1)
+            ax_pop.plot(band["grid"], band["mean"], color=color, lw=1.4, zorder=2)
+        for _, row in pop[pop["Condition"] == cond].iterrows():
+            pair(ax_pop, row["alignment"], row, color, mark, 0.008)
+    unit_axes(ax_pop)
+    ax_pop.set_xlabel("Group alignment")
+    ax_pop.set_ylabel("Mean resultant length")
+    ax_pop.set_title("Population", fontweight="bold", pad=6)
+
+    # b. individuals before and after
+    for (cond, _, color, mark), off in zip(conds, (-0.2, 0.2)):
+        for _, row in indiv[indiv["Condition"] == cond].iterrows():
+            pair(ax_ind, number[row["Track"]] - 1 + off, row, color, mark, 0.09)
+    ax_ind.set_xlim(-0.7, len(order) - 0.3)
+    ax_ind.set_ylim(0, 1)
+    ax_ind.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
+    ax_ind.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_ind.tick_params(axis="x", labelsize=5.5 if not full else 6.5)
+    ax_ind.set_xlabel("Zebra (numbered by pre-approach value)")
+    ax_ind.set_ylabel("Mean resultant length")
+    ax_ind.set_title("Individuals", fontweight="bold", pad=6)
+    _despine(ax_ind)
+    _restore_ticks(ax_ind)
+
+    letters = [(ax_pop, "a."), (ax_ind, "b.")]
+    if full:
+        # c. one panel per zebra
+        axes = []
+        for i, t in enumerate(order):
+            r, c = divmod(i, n_col)
+            ax = fig.add_subplot(grid[r, c])
+            axes.append(ax)
+            for cond, k, color, mark in conds:
+                tr = stats[f"R_ind_tracks_{k}"]
+                if t in tr:
+                    j = tr.index(t)
+                    gj, mj = stats[f"R_ind_{k}"][j]
+                    lo, hi = stats[f"R_ind_hdi_{k}"][j]
+                    ax.fill_between(gj, lo, hi, color=color, alpha=0.2, lw=0, zorder=1)
+                    ax.plot(gj, mj, color=color, lw=1.1, zorder=2)
+                sub = ind_align[(ind_align["Track"] == t) & (ind_align["Condition"] == cond)]
+                for _, row in sub.iterrows():
+                    pair(ax, row["alignment"], row, color, mark, 0.012, ms=2.6)
+            unit_axes(ax, xlabels=r == n_row - 1, ylabels=c == 0)
+            ax.set_title(f"Zebra {number[t]}", fontsize=7, pad=2)
+        fig.text(0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1),
+                 axes[-1].get_position().y0 - 0.035, "Group alignment",
+                 ha="center", va="top")
+        fig.text(0.015, 0.5 * (axes[0].get_position().y1 + axes[-1].get_position().y0),
+                 "Mean resultant length", rotation=90, ha="left", va="center")
+        letters.append((axes[0], "c."))
+
+    for ax, letter in letters:
         p = ax.get_position()
-        fig.text(0.02, p.y1 + 0.02, letter, fontsize=10, fontweight="bold",
-                 ha="left", va="bottom")
+        x = 0.005 if (full and ax is not ax_ind) else (p.x0 - 0.075 if full else 0.02)
+        fig.text(x, p.y1 + (0.025 if ax is not ax_pop or not full else 0.02), letter,
+                 fontsize=10, fontweight="bold", ha="left", va="bottom")
 
     handles = [
         Line2D([0], [0], color=PRE_COLOR, lw=0, marker=PRE_MARK, ms=LEGEND_MS, label="Pre"),
@@ -1303,7 +1373,9 @@ def plot_ppc(pop, indiv, *, save=True,
         Line2D([0], [0], color="0.3", lw=0, marker="o", mfc="white", ms=LEGEND_MS, label="Data"),
         Line2D([0], [0], color="0.3", lw=0, marker="o", ms=LEGEND_MS, label="Posterior predictive"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+    if full:
+        handles.append(Line2D([0], [0], color="0.3", lw=1.4, label="Model (90% HDI band)"))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
                bbox_to_anchor=(0.5, 0.0), columnspacing=0.9, handletextpad=0.3)
     _save(fig, save, save_path)
     return fig
