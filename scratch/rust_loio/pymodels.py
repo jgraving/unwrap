@@ -1,9 +1,12 @@
+import os as _os
+HERE=_os.path.dirname(_os.path.abspath(__file__))
+NB=_os.path.join(HERE,"..","..","notebooks")
 import numpy as np, pymc as pm, pytensor.tensor as pt
 from pymc.distributions.transforms import LogExpM1
 from pymc.distributions.dist_math import i0e
 
 def suff_stats(holdout=-1):
-    D=np.load("/home/user/bench/data.npz"); y,Xc,g=D["y"],D["Xc"],D["g"]
+    D=np.load(_os.path.join(HERE,"data.npz")); y,Xc,g=D["y"],D["Xc"],D["g"]
     G=g.max()+1
     keep = g!=holdout
     n=np.bincount(g[keep],minlength=G).astype(float)
