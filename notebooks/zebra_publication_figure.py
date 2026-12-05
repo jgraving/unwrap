@@ -56,7 +56,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
-from matplotlib.patches import (ArrowStyle, Circle, FancyArrowPatch,
+from matplotlib.patches import (ArrowStyle, Circle, ConnectionPatch, FancyArrowPatch,
                                 FancyBboxPatch, Rectangle)
 import numpy as np
 
@@ -328,7 +328,9 @@ GROUP_FIT_HASHES = {
     "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23",
 }
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
+G_LOO_RECT = (590.0, 382.0, 752.0, 446.0)  # c: model selection axes
+G_LOO_ZOOM_RECT = (792.0, 382.0, 860.0, 446.0)  # c: zoom on the group models
+G_LOO_ZOOM_STEP = 50.0                      # inset x span rounds to this
 G_POLAR_D = (503.6, 622.0)                 # d: group mean direction centre
 G_POLAR_F = (503.6, 902.0)                 # f: individual directions centre
 G_POLAR_EDGE_PT = 70.0
@@ -349,7 +351,7 @@ GROUP_CAPTION = (
     "orthomosaic of the grazing site: the focal animal of this panel in "
     "black, the rest of the group in white, with the focal animal's body "
     "orientation every 5 m of straight-line travel as arrows (orange before "
-    "the approach stimulus, purple after). The circular insets magnify the "
+    "the approach, purple after). The circular insets magnify the "
     "moments indicated by each callout. (b) A Grevy's zebra. "
     "(c-g) Each track was resampled into 2 m steps; the response is each "
     "step's travel direction, and the group direction and alignment are the "
@@ -368,8 +370,14 @@ GROUP_CAPTION = (
     "direction on the rim. (e, g) Alignment effect: the mean resultant length "
     "of travel around the group direction against group alignment; in e, "
     "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
-    "posterior-mean curve over the alignment range it experienced. Panels "
-    "c-g come from the interaction model (4 chains x 1,000 draws, zero "
+    "posterior-mean curve over the alignment range it experienced. "
+    "Posterior predictive checks in e and g: bars are the 90% HDI of the "
+    "mean resultant length of 400 replicated data sets (every step "
+    "simulated from the full model) in bins of group alignment, open "
+    "markers the observed values; in e, eight population bins with a "
+    "hierarchical bootstrap interval (zebras, then steps); in g, each "
+    "zebra's steps split into thirds of its own alignment range. The inset "
+    "in c magnifies the two group models. Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
     "divergent transitions) unless stated."
 )
 
@@ -520,8 +528,10 @@ def load_group_context(root, group_fit_dir=None):
     loo = posthoc.loo_comparison(fits, df)
     best = fits["Approach \u00d7 group"][1]
     stats = posthoc.group_summary_stats(best, df)
+    ppc_pop, _ = posthoc.ppc_stats(best, df)
+    ppc_ind = posthoc.ppc_individual_alignment(best, df)
     return {"df": df, "loo": loo, "stats": stats, "gates": gates,
-            "fit_dir": str(fit_dir)}
+            "ppc_pop": ppc_pop, "ppc_ind": ppc_ind, "fit_dir": str(fit_dir)}
 
 
 def fit_diagnostics(idata):
@@ -927,11 +937,41 @@ def _draw_group_panels(fig, g, sizes):
     ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
     ax_c.set_yticks(y, res["model"].str.replace("×", "×").tolist())
     ax_c.set_ylim(len(res) - 0.5, -0.5)
-    ax_c.set_xticks([-2000, -1000, 0], ["−2000", "−1000", "0"])
+    ax_c.set_xticks([-2000, -1000, 0], ["−2000", "", "0"])
     ax_c.set_xlabel("ELPD difference", fontsize=sizes["axis"], labelpad=4)
     ax_c.tick_params(axis="y", length=0)
     ax_c.set_title("Model selection", fontsize=sizes["title"],
                    weight="bold", pad=8)
+    # Zoom on the two group models, beside the main axes on the same rows.
+    grp = res[with_group]
+    lo = float((grp["delta_elpd"] - grp["se_delta_track"].fillna(0)).min())
+    span = G_LOO_ZOOM_STEP * np.ceil(-lo * 1.15 / G_LOO_ZOOM_STEP)
+    ax_z = fig.add_axes(_figure_rect(G_LOO_ZOOM_RECT), zorder=5)
+    _style_bar(ax_z, tick_color="0.22", tick_lw=1.0)
+    for row in grp.index:
+        r = res.loc[row]
+        se = r["se_delta_track"]
+        ax_z.errorbar(r["delta_elpd"], y[row], xerr=0 if np.isnan(se) else se,
+                      fmt="o", color="#3a3a3a", ecolor="#3a3a3a", capsize=3,
+                      elinewidth=1.4, markersize=7)
+    ax_z.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
+    ax_z.set_xlim(-span, 0.15 * span)
+    ax_z.set_ylim(ax_c.get_ylim())
+    ax_z.set_yticks([])
+    ax_z.spines["left"].set_visible(False)
+    ticks = [-span, 0.0]
+    ax_z.set_xticks(ticks, [f"\u2212{abs(t):.0f}" if t else "0" for t in ticks])
+    zoom_box = (-span, grp.index.min() - 0.35, 1.15 * span,
+                grp.index.max() - grp.index.min() + 0.7)
+    ax_c.add_patch(Rectangle(zoom_box[:2], zoom_box[2], zoom_box[3],
+                             fill=False, edgecolor="0.55", linewidth=0.7,
+                             clip_on=False, zorder=1))
+    for yy in (zoom_box[1], zoom_box[1] + zoom_box[3]):
+        fig.add_artist(ConnectionPatch((0.15 * span, yy), (-span, yy),
+                                       coordsA=ax_c.transData,
+                                       coordsB=ax_z.transData,
+                                       color="0.55", linewidth=0.7))
+    ax_z.set_title("Zoom", fontsize=sizes["degree"], pad=8)
 
     # d, f: mean direction (compass bearings)
     ax_d = polar_axes(G_POLAR_D)
@@ -959,6 +999,26 @@ def _draw_group_panels(fig, g, sizes):
         ax_e.plot(band["grid"], band["mean"], color=color, lw=2.4)
         for gj, rj in prep[f"R_ind_{k}"]:
             ax_g.plot(gj, rj, color=color, lw=0.9, alpha=0.7)
+
+    # Posterior predictive checks on e and g: the 90% HDI of the replicated
+    # mean resultant length in each alignment bin (bars) and the observed
+    # value (open markers; in e with its hierarchical-bootstrap interval).
+    cond = {"pre": "pre-approach", "post": "post-approach"}
+    for k, color, marker, *_ in marks:
+        pop = g["ppc_pop"][g["ppc_pop"]["Condition"] == cond[k]]
+        ax_e.vlines(pop["alignment"], pop["ppc_low"], pop["ppc_high"],
+                    color=color, lw=4.0, alpha=0.35, zorder=3)
+        ax_e.errorbar(pop["alignment"], pop["observed"],
+                      yerr=[pop["observed"] - pop["boot_low"],
+                            pop["boot_high"] - pop["observed"]],
+                      fmt=marker, mfc="white", mec=color, mew=1.0, ms=4.0,
+                      ecolor=color, elinewidth=0.7, capsize=0, zorder=4)
+        ind = g["ppc_ind"][g["ppc_ind"]["Condition"] == cond[k]]
+        ax_g.vlines(ind["alignment"], ind["ppc_low"], ind["ppc_high"],
+                    color=color, lw=1.6, alpha=0.3, zorder=3)
+        ax_g.scatter(ind["alignment"], ind["observed"], s=9, marker=marker,
+                     facecolor="white", edgecolor=color, linewidth=0.7,
+                     zorder=4)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):
@@ -1032,7 +1092,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             legend_anchor=MAP_LEGEND_ANCHOR, fancybox=True,
             legend_arrow_size=9 if companion else 8 * MAP_ARROW_SCALE,
             legend_arrow_edge_width=MAP_ARROW_SCALE,
-            framealpha=0.85, scale_bar=False, compass=False)
+            framealpha=0.85, scale_bar=False, compass=False,
+            period_labels=(("Pre-approach", "Post-approach") if group
+                           else ("Pre-stimulus", "Post-stimulus")))
 
         if group:
             _draw_group_panels(fig, ctx["group"], sizes)
@@ -1163,9 +1225,15 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                 for col, marker, label in (
                     (pre, plots.PRE_MARK, "Pre"), (post, plots.POST_MARK, "Post"))
             ]
-            overlay.legend(handles=handles, loc="center",
-                           bbox_to_anchor=(0.71, 0.022), ncols=2,
-                           frameon=False, fontsize=sizes["bottom_legend"])
+            key = overlay.legend(handles=handles, loc="center",
+                                 bbox_to_anchor=(0.71, 0.026 if group else 0.022),
+                                 ncols=2, frameon=False,
+                                 fontsize=sizes["bottom_legend"],
+                                 title="Approach" if group else None,
+                                 title_fontsize=sizes["bottom_legend"],
+                                 borderpad=0.1, labelspacing=0.2)
+            if group:
+                key.get_title().set_fontweight("bold")
         else:
             bx0, by0, bx1, by1 = LEGEND_BOX
             overlay.add_patch(FancyBboxPatch(
@@ -1495,6 +1563,9 @@ def main(argv=None):
             "observed_mean_direction_compass_deg": {
                 k: [float(np.rad2deg(v) % 360.0) for v in st[f"emp_ind_{k}"]]
                 for k in ("pre", "post")},
+            "ppc_population": g["ppc_pop"].to_dict(orient="records"),
+            "ppc_individual": g["ppc_ind"].to_dict(orient="records"),
+            "ppc_individual_coverage": float(g["ppc_ind"]["inside"].mean()),
             "population_alignment_curve": {
                 k: {key: [float(v) for v in st[f"R_group_{k}"][key]]
                     for key in ("grid", "mean", "low", "high")}

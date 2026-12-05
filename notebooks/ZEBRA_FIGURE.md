@@ -103,7 +103,8 @@ models of `zebra_escape.ipynb` (2 m spatial steps, time-aligned group
 features):
 
 - c: model selection, PSIS-LOO ELPD difference to the best model with
-  by-zebra standard errors (Approach, Approach + group, Approach × group).
+  by-zebra standard errors (Approach, Approach + group, Approach × group),
+  with a zoomed axis beside it for the two group models.
 - d, e: group level. The posterior mean direction before and after the
   approach in compass bearings (zero at north, clockwise) and the
   population mean resultant length against group alignment, with 90% HDIs.
@@ -111,6 +112,16 @@ features):
   added to the population direction, with its observed circular mean on
   the rim) and its alignment curve over the zebra's own 5–95% alignment
   range.
+- e, g also carry posterior predictive checks of the "Approach × group"
+  model (400 replicates of every step): bars are the 90% HDI of the
+  replicated mean resultant length in alignment bins and open markers the
+  observed values (e: eight population bins, `zebra_posthoc.ppc_stats`,
+  with a hierarchical-bootstrap interval; g: each zebra's steps in thirds
+  of its own alignment range, `zebra_posthoc.ppc_individual_alignment`).
+
+The map key reads Pre-approach / Post-approach, and the Pre/Post key at
+the bottom has an "Approach" title. The data hold only the approach frame,
+not where the approach came from, so the map does not mark it.
 
 The fits are the `zebra_group_M0..M2` caches from `jgraving/unwrap-data`
 (revision and SHA-256 pinned in `GROUP_FIT_REVISION` / `GROUP_FIT_HASHES`).
@@ -125,7 +136,9 @@ python notebooks/zebra_publication_figure.py --style group \
 
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
 the LOO table, the group mean directions and HDIs, the observed
-per-zebra directions and the population alignment curve.
+per-zebra directions, the population alignment curve and both PPC tables
+(with the share of per-zebra bins whose observed value is inside its 90%
+predictive HDI).
 
 ## Fit and data
 
