@@ -267,6 +267,19 @@ def style_axis(ax):
     ax.grid(False)
 
 
+def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3):
+    """Round tick positions inside ``[lo, hi]``: the smallest step whose
+    multiples there number two to ``max_ticks``, or every other one of an
+    odd count that overshoots (keeps both end labels, evenly spread)."""
+    for step in steps:
+        ticks = np.arange(np.ceil(lo / step), np.floor(hi / step) + 1) * step
+        if 2 <= len(ticks) <= max_ticks:
+            return ticks.tolist()
+        if len(ticks) % 2 and (len(ticks) + 1) // 2 <= max_ticks:
+            return ticks[::2].tolist()
+    return [lo, hi]
+
+
 def draw_figure(stats, selection, *, family="Arial"):
     """Polish the manuscript's 750 × 525-point multipanel layout.
 
@@ -302,7 +315,14 @@ def draw_figure(stats, selection, *, family="Arial"):
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2); ax.set_xlim(-95, 5); ax.set_xticks([-50, 0])
+        ax.set_ylim(-.2, 4.2)
+        # Fit the ELPD axis to the plotted whiskers (5% of their span past
+        # each end, never short of 0) so a refit cannot clip a model's bar.
+        lo = min(r["delta"] - r["se"] for r in rows)
+        hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
+        pad = .05 * (hi - lo)
+        ax.set_xlim(lo - pad, hi + pad)
+        ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
         ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
                            for c, m, t in (("#1f77b4", "o", "Order included"),
