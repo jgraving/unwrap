@@ -49,7 +49,7 @@ observer approached it. Each zebra's track is resampled into 2 m steps, as in
 the locust and bat examples, and every step keeps the video frames it spans
 so the other group members can be summarized over exactly the same time.
 Modeling each step relative to the group's heading turns the group into a
-predictor. A ladder of models then adds the period (before or after the
+predictor. A sequence of models, each adding one predictor, then brings in the period (before or after the
 approach), group alignment (a continuous predictor) and their interaction,
 and compares them with leave-one-out cross-validation. The Python notebook
 also maps the tracks and the focal animal's body orientation over an aerial

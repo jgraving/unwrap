@@ -93,7 +93,7 @@ Do not rely on memory of unwrap's API. Read:
   (treatment within animals, multilevel), locust_density_order
   (continuous predictors, multilevel, LOO comparison), zebra_escape
   (discrete and continuous predictors with an interaction, a circular group
-  predictor as a relative heading, LOO model ladder), goldshtein_bats and
+  predictor as a relative heading, LOO comparison of a few models), goldshtein_bats and
   locust_direction_mixture_model (mixtures), periodic_not_circular
   (periodic predictor, non-circular outcome).
 
