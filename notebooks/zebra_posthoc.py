@@ -946,7 +946,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
         hdi = np.array([_linear_hdi(R[:, g], hdi_prob) for g in range(grid_size)])
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
                                "low": hdi[:, 0], "high": hdi[:, 1]}
-        curves = []
+        curves, curve_tracks, curve_bands = [], [], []
         for j, t in enumerate(tracks):
             al = df.loc[(df["Track"] == t) & (df["Approach"] == x), "GroupAlignment"].to_numpy()
             if al.size < 5:
@@ -954,8 +954,14 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
             gj = np.linspace(*np.quantile(al, [0.05, 0.95]), grid_size)
             zj = (gj - a_mean) / a_sd
             eta_j = (a0 + x * a1 + a_i[:, j])[:, None] + zj[None, :] * (ba + x * bpa)[:, None]
-            curves.append((gj, _A_of_kappa(softplus(eta_j)).mean(axis=0)))
+            Rj = _A_of_kappa(softplus(eta_j))
+            curves.append((gj, Rj.mean(axis=0)))
+            curve_tracks.append(t)
+            hj = np.array([_linear_hdi(Rj[:, g], hdi_prob) for g in range(grid_size)])
+            curve_bands.append((hj[:, 0], hj[:, 1]))
         out[f"R_ind_{k}"] = curves
+        out[f"R_ind_tracks_{k}"] = curve_tracks
+        out[f"R_ind_hdi_{k}"] = curve_bands
     top = max(v.max() for v in kde.values())
     for key, v in kde.items():
         out[f"r_{key}"] = 1.0 + v / (top + 1e-12)
