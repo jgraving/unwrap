@@ -32,8 +32,8 @@ generate their own data.
 
 The biological examples extend the same framework to real experiments.
 Repeated observations of the same animals call for multilevel GLMs, which
-estimate how individuals vary alongside the population-level effects. The [model guide](models.md) connects these
-terms to biological questions and model formulas.
+estimate how individuals vary alongside the population-level effects. The [visual regression guide](regression-basics.md#how-repeated-headings-share-information)
+shows how repeated headings share information.
 
 ### Grevy's zebra: moving with the group during an escape response
 

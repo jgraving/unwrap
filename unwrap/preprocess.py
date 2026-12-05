@@ -20,7 +20,7 @@ separated by approximately ``STEP_LENGTH``.
 
 Main entry point
 ----------------
-:func:`rediscretize_directional` -- takes the raw per-animal DataFrame
+:func:`rediscretize_parallel` -- takes the raw per-animal DataFrame
 (from :func:`unwrap.datasets.load_directional`) and returns the
 same ``merged_df`` the original notebook produced, i.e. columns
 ``X, Y, dX, dY, fname, direction, animal_id, file_path``.
@@ -228,7 +228,7 @@ def _process_one(x, y, fname, step_length):
     )
 
 
-def rediscretize_directional(
+def rediscretize_parallel(
     df: pd.DataFrame,
     step_length: float = STEP_LENGTH,
     n_jobs: int | None = -1,
@@ -292,3 +292,13 @@ def rediscretize_directional(
     # ``bimodal_locust.parquet`` (X, Y, dX, dY, direction, animal_id)
     # so downstream code that selects columns by name keeps working.
     return merged[["X", "Y", "dX", "dY", "fname", "direction", "animal_id", "file_path"]].reset_index(drop=True)
+
+
+def rediscretize_directional(*args, **kwargs):
+    """Deprecated name for :func:`rediscretize_parallel`."""
+    warnings.warn(
+        "rediscretize_directional is deprecated; use rediscretize_parallel",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return rediscretize_parallel(*args, **kwargs)

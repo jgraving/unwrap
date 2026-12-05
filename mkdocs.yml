@@ -14,6 +14,10 @@ plugins:
   # Agent-facing Markdown: /llms.txt (an index of the pages below) and
   # /llms-full.txt (their full text in one file), per https://llmstxt.org.
   # The repository's AGENTS.md links to both.
+  # Retired pages redirect to where their content now lives.
+  - redirects:
+      redirect_maps:
+        models.md: api.md#model-formulas-with-bambi
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -37,13 +41,13 @@ plugins:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: Pinned R environment, CmdStan, running the R notebooks
         Models and API:
-          - models.md: Circular GLMs and multilevel GLMs in Bambi and PyMC, and how to interpret effects
           - api.md: Python API by model component
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
           - api-r.md: R API by component (brms family, circular helpers, priors, diagnostics)
           - api-matlab.md: MATLAB API (native HMC and MatlabStan routes, helper functions)
         Foundations:
           - angle-basics.md: Angles, mean resultant length, conventions and wrapping
+          - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
           - bayes-basics.md: Bayesian updating for headings
           - regression-basics.md: Visual guide to circular regression and partial pooling
           - mcmc.md: How MCMC explores a posterior
@@ -100,6 +104,7 @@ nav:
   - Use a coding agent: coding-agents.md
   - Foundations:
       - Angle basics: angle-basics.md
+      - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
       - Choosing priors: priors.md
@@ -112,7 +117,6 @@ nav:
           - 5. Circular links: links.md
   - Python setup: getting-started.md
   - R setup: getting-started-r.md
-  - Circular GLMs and multilevel GLMs: models.md
   - Examples:
       - Overview: examples.md
       - Circular regression tutorial:

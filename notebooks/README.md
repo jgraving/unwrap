@@ -108,7 +108,7 @@ are distinct quantities. Read the notebook's figure descriptions to see which
 level is being summarised.
 
 For the statistical framework and biological context, see the
-[model guide](../docs/models.md) and
+[visual regression guide](../docs/regression-basics.md) and
 [mathematical guide](../docs/math/von-mises.md).
 The locust density–order publication figure has a saved-fit
 renderer with original source images: [reproduction instructions](LOCUST_DENSITY_FIGURE.md).

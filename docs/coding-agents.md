@@ -196,5 +196,5 @@ Before relying on the results, check that the agent did the following.
   direction, ordinary axes where they read better, and 90% HDIs.
 - It said which steps ran and which it skipped.
 
-The [model chooser](choose-a-model.md), the [model guide](models.md), and
+The [model chooser](choose-a-model.md), the [visual regression guide](regression-basics.md), and
 [Choosing priors](priors.md) explain the decisions behind each phase.

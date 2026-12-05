@@ -287,6 +287,11 @@ ppc_worker <- function(i, state, draws, n, theta_grid, bins, bin_widths,
   }
   set.seed(rng_seed)
   y_rep <- lapply(draws, rep_head)
+  # ``circular::density.circular`` fails on a single observation ("dim(X)
+  # must have a positive length"). Duplicating a lone replicate heading
+  # leaves the circular mean and resultant length unchanged, which is the
+  # n = 1 limit of the estimator, and leaves histogram weights identical.
+  y_rep <- lapply(y_rep, function(y) if (length(y) == 1L) c(y, y) else y)
   list(hist = vapply(y_rep, bin_heading_density,
                      numeric(length(bin_centers))),
     population = vapply(y_rep, function(y) {

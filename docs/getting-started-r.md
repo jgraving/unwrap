@@ -122,9 +122,9 @@ interface and the repository's custom von Mises family
 (`R/unwrap_family.R`): a modulo mean link for the direction and a
 softplus link for the concentration, with both depending on a
 predictor.
-The [model guide](models.md) explains GLM formulas and their
-extension to multilevel GLMs for repeated observations of animals or
-groups.
+The [visual regression guide](regression-basics.md) shows what GLMs and
+multilevel GLMs for repeated observations of animals or groups estimate,
+and the [R guide](api-r.md) shows how to write them with brms.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions. Steps 4 and 5 run once per machine.

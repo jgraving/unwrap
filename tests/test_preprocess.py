@@ -134,3 +134,13 @@ def test_first_crossing_follows_a_path_that_returns():
 def test_unknown_method_rejected():
     with pytest.raises(ValueError, match="method"):
         rediscretize_trajectory(np.arange(3.0), np.zeros(3), 1.0, method="bogus")
+
+
+def test_rediscretize_directional_is_a_deprecated_alias():
+    pd = pytest.importorskip("pandas")
+    t = np.linspace(0, 3, 400)
+    df = pd.DataFrame({"X": t, "Y": np.sin(t), "fname": "a"})
+    expected = pre.rediscretize_parallel(df, step_length=0.24, n_jobs=1)
+    with pytest.warns(DeprecationWarning, match="rediscretize_parallel"):
+        old = pre.rediscretize_directional(df, step_length=0.24, n_jobs=1)
+    pd.testing.assert_frame_equal(old, expected)
