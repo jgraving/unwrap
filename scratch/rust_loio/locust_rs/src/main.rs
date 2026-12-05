@@ -13,7 +13,7 @@ use std::{collections::HashMap, io::Write, sync::Arc, time::Instant};
 
 use anyhow::Result;
 use nuts_rs::{
-    Chain, CpuLogpFunc, CpuMath, CpuMathError, DiagGradNutsSettings, LogpError, Settings, Storable,
+    Chain, CpuLogpFunc, CpuMath, CpuMathError, DiagGradNutsSettings, LowRankNutsSettings, LogpError, Settings, Storable,
 };
 use nuts_storable::HasDims;
 use rand::{SeedableRng, rngs::SmallRng};
@@ -400,14 +400,8 @@ fn main() -> Result<()> {
             let seed: u64 = a[8].parse()?;
             let target: f64 = a[9].parse()?;
             let out = &a[10];
-            let mut settings = DiagGradNutsSettings::default();
-            settings.num_tune = tune;
-            settings.num_draws = draws;
-            settings.num_chains = chains;
-            settings.seed = seed;
-            settings.adapt_options.step_size_settings.target_accept = target;
-            let t0 = Instant::now();
-            let handles: Vec<_> = (0..chains)
+            fn run_chains<S: Settings>(settings: S, data: Arc<Data>, suff: bool, gb_mode: bool, dim: usize, tune: u64, draws: u64, chains: usize, seed: u64) -> Vec<std::thread::JoinHandle<Result<(Vec<f64>, u64, u64)>>> {
+                (0..chains)
                 .map(|c| {
                     let data = data.clone();
                     std::thread::spawn(move || -> Result<(Vec<f64>, u64, u64)> {
@@ -436,7 +430,20 @@ fn main() -> Result<()> {
                         Ok((out, div, steps))
                     })
                 })
-                .collect();
+                .collect()
+            }
+            let t0 = Instant::now();
+            let handles = if std::env::var("LOCUST_LOWRANK").map(|v| v == "1").unwrap_or(false) {
+                let mut st = LowRankNutsSettings::default();
+                st.num_tune = tune; st.num_draws = draws; st.num_chains = chains; st.seed = seed;
+                st.adapt_options.step_size_settings.target_accept = target;
+                run_chains(st, data.clone(), suff, gb_mode, dim, tune, draws, chains, seed)
+            } else {
+                let mut st = DiagGradNutsSettings::default();
+                st.num_tune = tune; st.num_draws = draws; st.num_chains = chains; st.seed = seed;
+                st.adapt_options.step_size_settings.target_accept = target;
+                run_chains(st, data.clone(), suff, gb_mode, dim, tune, draws, chains, seed)
+            };
             let mut file = std::fs::File::create(out)?;
             let (mut divs, mut steps) = (vec![], 0u64);
             for h in handles {
