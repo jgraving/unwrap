@@ -46,7 +46,7 @@ library.
 
 The first run fetches only `locust_density_hier.nc` and its metadata (about
 29 MB) from `jgraving/unwrap-data` revision
-`31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`. SHA-256 checksums are verified
+`8298752a3e5ca6af4032c3809ba60f60c8abfb77`. SHA-256 checksums are verified
 before reading. Subsequent runs work offline. Existing files are never
 overwritten by a download. No fitting, notebook execution, or full tracking
 download is required. The cache has four chains × 1,000 retained draws and
