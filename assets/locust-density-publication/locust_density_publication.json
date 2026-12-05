@@ -1,13 +1,13 @@
 {
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc",
+  "data_revision": "8298752a3e5ca6af4032c3809ba60f60c8abfb77",
   "inputs_sha256": {
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "48e45b6fe816ef21ca8973a9107d51d2413aa05c",
+  "code_revision": "d1c930a39fefaee205337e73f35dd94d07874ff1",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "4ffe2bf3b93270ee3a8dfbffe60ddc628f943b1835d27d79680ced762e113bb8",
+    "notebooks/locust_density_figure.py": "a77b95755e1ff28c2e11f04932152e80d884b776d9873c485d9ef33c2fc8eeb8",
     "tools/prepare_locust_figure_assets.py": "2a4631ae4ae2aeec97c2c76039a890b401573bc11fa12dd96389aa6125963320",
     "unwrap/link/numpy.py": "05024a6dc4b74e0c43c0c6bc0161f8bd5d1af3552e68b87a2fb2b69372926d58",
     "unwrap/circular.py": "b27e733652d97453be93f2946d30ee3f951ceea5eec45ca0e10fa82e27650856",
@@ -25,7 +25,7 @@
     "notebooks/assets/locust_density_order/virtual_swarm.jpeg": "2ccc19712be2e4e348f2031be0adb5ad3189e6765b2e752217d23c267f0553d9",
     "notebooks/assets/locust_density_order/vr_arena.jpeg": "37cdc7a9d643a3382b2be89a2a1660b821b6515bf9972664ee23229e40ec53c4"
   },
-  "python": "3.12.15",
+  "python": "3.12.16",
   "font_family": "Arial",
   "fonts": {
     "normal": {
