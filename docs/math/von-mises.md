@@ -31,7 +31,7 @@ $$
 | $\mu$ | Mean direction, around which observations cluster |
 | $\kappa$ | Concentration (larger values give tighter clustering) |
 | $I_0(\kappa)$ | The modified Bessel function of the first kind, order zero |
-| $2\pi I_0(\kappa)$ | The normalising factor, also written $Z(\kappa)$; it makes the density integrate to one |
+| $2\pi I_0(\kappa)$ | The normalising factor, also written $Z(\kappa)$. It makes the density integrate to one |
 
 The cosine measures agreement between an observation and the mean direction.
 It treats directions a full turn apart as identical. Concentration controls
@@ -39,7 +39,7 @@ how strongly observations cluster around that mean. At $\kappa=0$, the density
 is uniform, $1/(2\pi)$, and no mean direction is preferred. Positive values
 describe progressively stronger directional consistency.
 
-![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°; the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
 
 Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
 without moving it. Shifting $\mu$ by a quarter turn moves the peak and
@@ -47,7 +47,7 @@ leaves its shape unchanged. The two parameters describe separate features
 of the headings.
 
 This is a **probability density** over angles. A probability for an angular
-range is found by integrating the density over that range; the height at an
+range is found by integrating the density over that range. The height at an
 exact direction is not a probability.
 
 ## Angular conventions
@@ -78,12 +78,12 @@ from 0.86 to 0.94, as the curve approaches its upper limit of one.
 
 ![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl.svg)
 
-The [sample MRL](../angle-basics.md#where-do-the-headings-point-and-how-tightly-do-they-cluster)
+The [sample MRL](../angle-basics.md#mean-direction-and-mean-resultant-length)
 varies from sample to sample. For independent observations from a single
 von Mises distribution, a sample with $0<\bar R<1$ has a maximum-likelihood
 concentration estimate given by $R(\hat\kappa)=\bar R$. Exact cancellation gives $\hat\kappa=0$. If all headings
 coincide, $\bar R=1$ and the estimate tends to infinity. This conversion
-assumes one common mean and concentration. Pooling across conditions that point in different directions
+assumes one common mean and concentration. Pooling across conditions with different mean directions
 can shorten the sample mean vector, even when each condition has tightly
 clustered observations.
 

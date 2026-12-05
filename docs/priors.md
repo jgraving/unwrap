@@ -1,11 +1,10 @@
 # Choosing priors for circular models
 
-Before collecting a single heading, what turns would you believe an animal
-could make? How consistently might it repeat them? In a [circular
-regression](regression-basics.md), priors are how you answer those
-questions. This page covers each kind of parameter in turn and ends with a
-way to check what your priors imply before you fit anything. Model angles
-are in radians; the figures label them in degrees. For the full treatment,
+Priors in a [circular regression](regression-basics.md) state which
+rotations and which levels of consistency are plausible before any headings
+are observed. This page covers each kind of parameter in turn and ends with
+a way to check what your priors imply before fitting. Model angles
+are in radians, but the figures label them in degrees. For the full treatment,
 see the priors appendices of the [unwrap paper](index.md#citation).
 
 ## Mean direction and angular change
@@ -17,11 +16,11 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis; two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
 
 *The cue-centered prior has concentration 4. The two slopes on the right
 differ by a full turn per unit, so data from only the ends of the predictor
-range cannot tell them apart: both predict a 90° shift. Halfway, they
+range cannot tell them apart, because both predict a 90° shift. Halfway, they
 predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
@@ -57,13 +56,13 @@ but the same slope gives a different change from a different starting
 value. Scales of 1–3 allow larger changes. Check the heading spread implied
 at both ends of your design before choosing one.
 
-## How tightly do animal means cluster?
+## Between-animal concentration of mean directions
 
 In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
 animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
-heading reliably even if the animals point in different directions.
+heading reliably even if the animals move in different directions.
 
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
 
@@ -89,7 +88,7 @@ prior favoring small numbers is applied to a concentration. When several
 Gaussian offsets vary together, give their correlation matrix an LKJ prior
 and their scales separate priors.
 
-## Could one animal use both modes?
+## Mixture weights for individual animals
 
 In a [two-component mixture](math/mixtures.md), an animal with weight
 $\omega_i=0.5$ chooses either component equally often. One with
@@ -100,19 +99,15 @@ headings look similar after pooling animals.
 ![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
 
 *Both directional components have concentration 6 and centers at −90° and
-+90°; only the weight differs.*
++90°. Only the weight differs.*
 
 Use tighter Normal offsets on the logit scale when you expect each animal
 to switch between strategies, and wider or heavier-tailed offsets when
 you expect different animals to commit to different strategies. A baseline prior
 centered at $\operatorname{logit}(0.9)$ gives a median weight of 0.9 when
-one strategy is expected to dominate. For more than two components, a
-softmax with a reference component or sum-to-zero constraint converts
-predictors into weights that sum to one. A fixed weight vector can instead
-use a symmetric Dirichlet prior with parameter below one when a few
-components are expected to dominate. If there is independent reason to
-expect distinct directions, center the component means on evenly spaced
-angles with a shared, unknown rotation.
+one strategy is expected to dominate. Mixtures with more than two
+components are much harder to specify and fit, and are not covered here;
+see [More than two components](math/mixtures.md#more-than-two-components).
 
 ## Simulate before fitting
 
@@ -147,9 +142,9 @@ for value, sample in zip(x, mrl.T):
 ```
 
 At baseline the median simulated [mean resultant length](angle-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Does that range
-include the directional consistency you would expect in a group of that
-size? Repeat with your predictor range and trial counts. For a hierarchical
+0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
+covers the directional consistency you would expect in a group of that
+size, then repeat with your predictor range and trial counts. For a hierarchical
 model, draw each animal's offset once and reuse it for all of its trials.
 For a mixture, also check the fraction of animals with weights below 0.1
 or above 0.9. These checks need no observations or fitted chains.

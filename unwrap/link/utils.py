@@ -10,7 +10,6 @@ LinksContainer.linkinv.__doc__ = "Inverse link: linear predictor to response par
 # Function names are shared; implementations remain backend-specific.
 _TRANSFORMS = {
     "softplus": ("inverse_softplus", "softplus"),
-    "reciprocal_softplus": ("inverse_reciprocal_softplus", "reciprocal_softplus"),
     "modulo": ("modulo", "modulo"),
     "circular_modulo": ("circular_modulo", "circular_modulo"),
     "rectifier": ("rectifier", "rectifier"),
@@ -22,8 +21,6 @@ _NAMES = {
     "softplus": "softplus",
     "logexpm1": "softplus",
     "log1pexp": "softplus",
-    "reciprocal_softplus": "reciprocal_softplus",
-    "inv_softplus": "reciprocal_softplus",
     "modulo": "modulo",
     "mod": "modulo",
     "shifted_modulo": "circular_modulo",

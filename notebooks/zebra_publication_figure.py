@@ -1011,6 +1011,15 @@ def draw_figure(ctx, *, family="Arial", style="published"):
 # ---------------------------------------------------------------------------
 _PDF_ID_RE = re.compile(rb"/ID\[<([0-9A-Fa-f]{32})>"
                         rb"<([0-9A-Fa-f]{32})>\]")
+# MuPDF writes each /ID slot as a hex string, but when the random bytes
+# allow it, it writes a slot as a literal string instead, e.g.
+# ``/ID[<C291...>(2ywf\250...)]``. Match either form in either slot.
+_PDF_ID_SLOT = rb"(?:<[0-9A-Fa-f]*>|\((?:\\.|[^\\)])*\))"
+_PDF_ANY_ID_RE = re.compile(rb"/ID\[" + _PDF_ID_SLOT + rb"\s*" + _PDF_ID_SLOT
+                            + rb"\]", re.DOTALL)
+# The hashed base zeroes everything between the outer brackets of the
+# hex array, ``<`` + 66 zeros + ``>``, as earlier exports did.
+_ZEROED_ID = b"/ID[<" + b"0" * 66 + b">]"
 
 
 def _stabilize_pdf_id(data):
@@ -1019,18 +1028,31 @@ def _stabilize_pdf_id(data):
     MuPDF derives the /ID from write-time details, the last
     non-deterministic bytes of the export. Both slots are set to the
     16-byte (slot-width) truncation of the SHA-256 of the document
-    with the ID region zeroed, so the file is a pure function of its
-    content.
+    with the ID array zeroed, so the file is a
+    pure function of its content.
+
+    MuPDF sometimes writes a slot as a literal string rather than hex.
+    The array is then rewritten in hex, which can change its length.
+    That is only safe in a classic trailer dictionary, which follows the
+    cross-reference table, so no byte offset in the file points past it.
     """
-    matches = _PDF_ID_RE.findall(data)
+    matches = _PDF_ANY_ID_RE.findall(data)
     if len(matches) != 1:
         raise ValueError(f"expected one trailer /ID, found {len(matches)}")
-    m = _PDF_ID_RE.search(data)
-    region = m.end(2) - m.start(1)
-    base = data[:m.start(1)] + b"0" * region + data[m.end(2):]
+    m = _PDF_ANY_ID_RE.search(data)
+    resized = _PDF_ID_RE.fullmatch(m.group(0)) is None
+    if resized:
+        trailer = data.rfind(b"trailer")
+        startxref = data.rfind(b"startxref")
+        if not (0 <= trailer < m.start() and m.end() <= startxref):
+            raise ValueError(
+                "a literal-string /ID outside the trailer dictionary "
+                "cannot be resized safely")
+    head, tail = data[:m.start()], data[m.end():]
+    base = head + _ZEROED_ID + tail
     digest = hashlib.sha256(base).hexdigest()[:32].upper().encode("ascii")
-    out = data[:m.start(1)] + digest + b"><" + digest + data[m.end(2):]
-    if len(out) != len(data):
+    out = head + b"/ID[<" + digest + b"><" + digest + b">]" + tail
+    if not resized and len(out) != len(data):
         raise ValueError("ID stabilisation changed the byte length")
     return out
 

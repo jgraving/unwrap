@@ -4,6 +4,8 @@ A single von Mises distribution has one preferred direction. Some data
 instead combine directed and undirected headings, or contain competing
 preferred directions. Mixtures extend the [GLM](glms.md) and [multilevel GLM](glmms.md)
 framework by combining observation densities with estimated weights.
+This chapter covers the two mixtures used in the worked examples: a
+directed component plus a uniform one, and two von Mises components.
 
 Here $\mathcal{M}$ denotes the [von Mises density](von-mises.md), $n$ indexes
 observations, and $i$ identifies an animal.
@@ -20,7 +22,7 @@ p(y_n\mid\Theta)
 $$
 
 $\omega_n$ is the probability that an observation comes from the directed
-component; $1-\omega_n$ is the probability of the uniform component.
+component, and $1-\omega_n$ is the probability of the uniform component.
 $\kappa_n$ describes consistency **within the directed component**. The model
 can therefore separate a change in the prevalence of directed headings from
 a change in their precision, rather than making one concentration absorb both.
@@ -56,11 +58,11 @@ $$
 This **responsibility** is a probability of component membership under the
 model. Evaluate it for each posterior draw and summarize across draws to
 include parameter uncertainty. A component's biological interpretation
-depends on the experiment; membership alone does not establish a behavioral
+depends on the experiment, and membership alone does not establish a behavioral
 mechanism. If $\kappa_n$ is near zero, the directed component also becomes
 nearly uniform, making its weight difficult to distinguish from concentration.
 
-![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4; the black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg)
+![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg)
 
 Headings near the directed mean are most likely, but never certain, to come
 from the directed component, because the uniform component has density in
@@ -81,8 +83,8 @@ $$
 
 Each component has a mean direction and concentration, with its own predictor
 effects if needed. The weight uses the same inverse-logit mapping as above.
-Two components need not produce two visibly separate peaks if they overlap;
-they describe candidate directional processes, and the fitted density should
+Two components need not produce two visibly separate peaks if they overlap.
+They describe candidate directional processes, and the fitted density should
 be checked against the observations. The mean of the whole mixture can lie
 between its preferred directions or be undefined when their effects cancel.
 Inspect the predictive density and component-specific predictions as well.
@@ -111,47 +113,38 @@ directions from animals that consistently choose different directions.
 Priors on the weight offsets matter: narrow distributions favor similar
 weights among animals, while wider distributions allow weights close to
 zero or one. Check what those priors imply on the probability scale.
-This mixture specifies component probabilities for observations; temporal
+This mixture specifies component probabilities for observations. Temporal
 persistence or transitions between states require additional structure.
 
 ## More than two components
 
-For $K$ directional components, the general model is
+Mixtures with three or more von Mises components are possible in principle,
+but this guide does not cover them, and no example in this repository fits
+or validates one. They are not a routine extension of the two-component
+model. Problems that are manageable with two components become severe:
 
-$$
-p(y_n\mid\Theta)
-=\sum_{k=1}^{K}\pi_{nk}\,\mathcal{M}(y_n\mid\mu_{nk},\kappa_{nk}),
-\qquad \sum_{k=1}^{K}\pi_{nk}=1.
-$$
+- **Label switching and identifiability.** The number of equivalent
+  relabellings grows with the number of components, and components with
+  similar means or concentrations cannot be told apart from the data.
+- **Multimodal posteriors.** Chains can settle in different modes, so
+  convergence diagnostics and posterior summaries become hard to trust.
+- **Collapsing or overlapping components.** Two components can merge into
+  one direction, or one can take almost no weight or a concentration near
+  zero, leaving parameters the data barely inform.
+- **Prior sensitivity.** Priors on weights, directions and concentrations
+  shape which configurations the sampler explores, and their joint
+  implications on the circle are hard to anticipate.
+- **Exceptional data.** Even when such a model can be fitted, estimating
+  more than two components reliably takes exceptionally good data: many
+  headings, usually many animals, and components that are well separated
+  in direction. Each extra component needs its own direction,
+  concentration and weight to be informed by the observations.
 
-The weights $\pi_{nk}$ are positive probabilities. Each component can use
-regressions for its mean and concentration, with the same links as before:
-
-$$
-\begin{aligned}
-\mu_{nk}&=g_\mu^{-1}(\mathbf{x}_n^\top\boldsymbol{\beta}_k),\\
-\kappa_{nk}&=g_\kappa^{-1}(\mathbf{x}_n^\top\boldsymbol{\alpha}_k).
-\end{aligned}
-$$
-
-The **softmax** inverse link maps weight predictors to probabilities that sum
-to one:
-
-$$
-\eta_{\pi,nk}=\mathbf{x}_n^\top\boldsymbol{\gamma}_k,
-\qquad
-\pi_{nk}=\frac{\exp(\eta_{\pi,nk})}
-{\sum_{j=1}^{K}\exp(\eta_{\pi,nj})}.
-$$
-
-Adding the same constant to every weight predictor leaves all weights
-unchanged. Fix one reference predictor, such as $\eta_{\pi,nK}=0$, or impose
-a sum-to-zero constraint to remove this redundancy. This is separate from
-the component-label issue below. For numerical stability, subtract the
-largest weight predictor before evaluating the exponentials; the weights
-are unchanged. The [optic-flow vs. vectorial encoding analysis in
-marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts)
-uses two components; additional components require more data and careful evaluation.
+If an experiment seems to call for more than two directions, first check
+whether a two-component or von Mises–uniform model, or a different design,
+answers the scientific question. The [optic-flow vs. vectorial encoding
+analysis in marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts)
+is the worked two-component example.
 
 ## Component labels and interpretation
 
@@ -170,7 +163,7 @@ at both animal and population levels before assigning biological meaning.
 
 The
 [`VonMisesMixture` helper](../api.md#distributions-unwrapdistributions)
-combines von Mises components; component regressions, weight links,
+combines von Mises components. Component regressions, weight links,
 priors, and identifying structure belong in the model specification. The
 vMU equation also requires a uniform component.
 

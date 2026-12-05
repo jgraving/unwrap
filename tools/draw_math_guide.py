@@ -19,7 +19,7 @@ from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
 from unwrap.bessel import bessel_ratio
-from unwrap.link.numpy import circular_modulo, modulo, rectifier, reciprocal_softplus, softplus
+from unwrap.link.numpy import circular_modulo, modulo, rectifier, softplus
 from unwrap.plots import plot_wrapped_band
 
 import matplotlib.pyplot as plt
@@ -88,7 +88,6 @@ def link_positive():
 
     ax = fig.add_subplot(gs[0])
     ax.plot(eta, rectifier(eta), color=GREY, lw=1.4, ls=(0, (4, 2)), label="rectifier")
-    ax.plot(eta, reciprocal_softplus(eta), color=AMBER, lw=1.6, label="reciprocal_softplus")
     ax.plot(eta, softplus(eta), color=BLUE, lw=1.9, label="softplus", zorder=4)
     for a in (0.0, 3.0):  # equal steps in eta, unequal steps in kappa
         k0, k1 = softplus(a), softplus(a + 1)
@@ -115,11 +114,11 @@ def link_positive():
     ax.set_xticks([-4, -2, 0, 2, 4, 6, 8], ["−4", "−2", "0", "2", "4", "6", "8"])
     ax.set_title("Softplus, then concentration to R", loc="left", size=10)
     save(fig, "link-positive", "Positive inverse links for the concentration",
-         "Left: softplus, the reciprocal softplus and the rectifier plotted against the "
+         "Left: softplus and the rectifier plotted against the "
          "linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for "
          "negative predictors and close to the identity for large ones; one unit from 0 to "
-         "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. The "
-         "reciprocal softplus falls as the predictor rises. Right: the population mean "
+         "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: "
+         "the population mean "
          "resultant length implied by the softplus concentration rises along an S-shaped "
          "curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.")
 
@@ -186,11 +185,11 @@ def animal_means(kappa_mu, n=6, centre=0.0):
 
 def glmm_alignment():
     rng = np.random.default_rng(4)
-    cases = [("Steady animals, low alignment", 8.0, 0.5),
-             ("Variable animals, high alignment", 2.0, 15.0)]
+    cases = [("Consistent within animals,\nvariable between them", 8.0, 0.5),
+             ("Variable within animals,\nconsistent between them", 2.0, 15.0)]
     scale, rim = 0.75, 2.1
-    fig = plt.figure(figsize=(7.2, 3.9))
-    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.25)
+    fig = plt.figure(figsize=(7.2, 4.2))
+    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.8, bottom=0.19, wspace=0.25)
     for i, (title, k_in, k_mu) in enumerate(cases):
         ax = ring_axes(fig, gs[i], rim=rim, labels=SIGNED)
         for m in animal_means(k_mu):
@@ -210,7 +209,7 @@ def glmm_alignment():
     ], y=0.0)
     save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration 8), but the animals point in very different directions "
+         "narrow (concentration 8), but the animals move in very different directions "
          "because their mean directions, marked by short grey ticks inside the ring, are "
          "spread widely (alignment 0.5). Right: each animal's headings are broad "
          "(concentration 2), but all six animals share almost the same mean direction "

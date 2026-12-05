@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-`unwrap` helps you explain where animals tend to point, how consistent their
+`unwrap` helps you explain which direction animals tend to move in, how consistent their
 directions are, and how these patterns change with experimental conditions.
 It brings circular data into **Bayesian generalized linear models (GLMs)**:
 regression models that relate an outcome, such as heading, to predictors such
@@ -42,7 +42,7 @@ the normal distribution that treats 359° and 1° as neighbouring directions.
 Predictors can influence mean direction, concentration, or both. For example,
 animals might turn toward a cue without becoming more consistent, or become
 more consistent without changing their mean direction. Modelling both
-parameters is called **distributional regression**; it extends the usual GLM
+parameters is called **distributional regression**. It extends the usual GLM
 approach beyond modelling only the mean.
 
 The [model guide](docs/models.md) connects these biological questions to GLM
@@ -98,7 +98,7 @@ This example generates synthetic angles and fits a circular GLM in which both
 mean direction (`mu`) and concentration (`kappa`) depend on a predictor `x`.
 In a biological study, `x` might be a standardised measure of neighbour density
 and `y` the animal's heading. Bambi's formulas `y ~ x` and `kappa ~ x` specify
-the two relationships; `unwrap` supplies their links and a circular prior.
+the two relationships, and `unwrap` supplies their links and a circular prior.
 
 ```python
 import numpy as np
@@ -151,16 +151,16 @@ print(
 ```
 
 Angles are in **radians**. The `circular_modulo` link wraps the mean predictor
-to `[-pi, pi)`; the `softplus` link maps the concentration predictor to positive
+to `[-pi, pi)`. The `softplus` link maps the concentration predictor to positive
 values. Larger `kappa` means a more concentrated distribution of angles.
 These **inverse links** turn the intercept-plus-slope predictions into valid
 directions and concentrations. The mean slope describes angular change in
-radians per unit of `x` before wrapping; the concentration slope is on the
+radians per unit of `x` before wrapping. The concentration slope is on the
 pre-softplus scale, so interpret its size through predicted `kappa` values.
 `CircularUniformPrior()` approximates a uniform distribution on the circle
 using a von Mises distribution with near-zero concentration.
 
-Priors express plausible parameter values before fitting; those above are
+Priors express plausible parameter values before fitting. Those above are
 illustrative and should be adapted to the scale of your predictors. Inspect
 sampling diagnostics and use posterior predictive checks, comparing observations
 simulated from the fitted model with your data, before interpreting results.
@@ -186,7 +186,7 @@ to the [link conventions](docs/links.md) and
 
 ## R and MATLAB
 
-The R and MATLAB implementations have separate one-time setup requirements;
+The R and MATLAB implementations have separate one-time setup requirements.
 installing the Python package does not install the R or MATLAB dependencies.
 The R study notebooks analyze the same biological datasets as their Python
 counterparts. The two simulated regression tutorials draw independent samples
@@ -195,15 +195,15 @@ from the same model (see the [examples](docs/examples.md)).
 ### R
 
 The full R study notebooks live under
-[`notebooks_r/`](notebooks_r/) — runnable end to end with a pinned, one-time
-package environment (see the [R setup](docs/getting-started-r.md) page;
-`renv.lock` pins the exact recorded versions). Each example can be
+[`notebooks_r/`](notebooks_r/). They run end to end with a pinned, one-time
+package environment, described on the [R setup](docs/getting-started-r.md)
+page, and `renv.lock` pins the exact recorded versions. Each example can be
 run in RStudio/Quarto (the `.qmd` file, plain R) or in Jupyter (the
 `.ipynb` file, R kernel).
 
 The standalone example [`R/brms_example.R`](R/brms_example.R) uses
 [`R/unwrap_family.R`](R/unwrap_family.R) to define the custom von Mises family
-for brms — the same machinery the R notebooks build on. It loads `brms` and
+for brms, the same machinery the R notebooks build on. It loads `brms` and
 `circular` and uses [`R/vonmises_data.csv`](R/vonmises_data.csv). Its relative
 paths assume that the working directory is `R/`. Additional functions and
 analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),

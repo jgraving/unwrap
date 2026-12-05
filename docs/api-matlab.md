@@ -84,7 +84,7 @@ A model is a struct that holds the data, design matrices and priors.
 | `indexModel(m)` | Add parameter counts and indices to a model struct (called by `fitUnwrapModel`) |
 | `unwrapLogPosterior(theta, m)` | Log posterior and analytic gradient |
 | `unwrapLogLik(theta, m)`, `pointwiseLogLik(th, m)` | Pointwise log-likelihood for one parameter vector, or a draws × observations matrix for many |
-| `priorLogPdf(x, pr)` | Prior log density and gradient; `pr = [1 mean sd]` is Normal, `[2 mu kappa]` is von Mises |
+| `priorLogPdf(x, pr)` | Prior log density and gradient. `pr = [1 mean sd]` is Normal, `[2 mu kappa]` is von Mises |
 | `randomEffects(theta, m)` | Individual effects on `kappa` from the non-centred parameters |
 | `derivedDraws(th, m)` | Named draws on the scale brms reports, with a flag for circular parameters |
 | `subsetModel(m, keep)`, `setY(m, y)` | Drop observations (for exact LOO refits) or replace the response |
@@ -135,7 +135,7 @@ report results.
 | `A1(k)` | Mean resultant length `I1(k)/I0(k)` of a von Mises distribution |
 | `logBesselI0(k)` | Stable `log(I0(k))` |
 | `softplus(x)`, `logistic(x)`, `logSumExp(x)` | Stable link and numeric helpers |
-| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation); needs `normcdf` |
+| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation). Needs `normcdf` |
 
 ### Plots
 
