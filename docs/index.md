@@ -57,8 +57,9 @@ regression tutorial in [Python](../notebooks/circular_regression.ipynb) or
 [R](../notebooks_r/circular_regression.ipynb). It generates its own
 observations and shows how to fit a model, interpret its predictions, and
 check how well it describes the data.
-The [model guide](models.md) explains how these questions become GLM and multilevel GLM
-formulas, with biological interpretations alongside the statistical terms.
+The [visual regression guide](regression-basics.md) shows what GLMs and multilevel GLMs
+estimate, and the [Python](api.md#model-formulas-with-bambi) and [R](api-r.md) guides
+write them as model formulas.
 
 Every analysis on this site, the tutorial and all the
 [biological examples](examples.md), runs in both **Python** (PyMC and
@@ -94,7 +95,6 @@ the mean directions vary between animals.
 ## Go further
 
 - [Examples](examples.md): the tutorial, the biological studies, and the method examples.
-- [Circular GLMs and multilevel GLMs](models.md): connect biological questions to model formulas.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
 - [Circular links](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
