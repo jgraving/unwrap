@@ -1274,6 +1274,24 @@ def _fit_spec(name):
             "sha256": info.get("sha256"), **info.get("extra", {})}
 
 
+#: panel b's ELPDs as printed on the reference page (pre-rediscretization data)
+REFERENCE_PAGE_ELPD = {"Unimodal": (-3502.0, 38.8), "Bimodal": (-3403.8, 39.2)}
+
+
+def _panel_b_elpd_note(loo_elpd):
+    """Provenance line comparing panel b's plotted ELPDs with the reference
+    page's, read from the plotted values so a refit cannot leave it stale."""
+    got = {row["model"]: (row["elpd"], row["se"]) for row in loo_elpd}
+    parts = [f"{name.lower()} {got[name][0]:.2f} +/- {got[name][1]:.2f} "
+             f"(reference page {ref[0]:.1f} +/- {ref[1]:.1f})"
+             for name, ref in REFERENCE_PAGE_ELPD.items()]
+    return ("Panel b's cached fits give ELPD " + "; ".join(parts) + ". The "
+            "reference page predates the trajectory rediscretization fix "
+            "(unwrap PR #171), which raised the directional data from 2,435 to "
+            "2,669 headings, so its ELPDs are not on the same data and differ "
+            "accordingly.")
+
+
 def provenance(plotted):
     data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
                                             str(pathlib.Path.home() / ".cache" / "unwrap-data")))
@@ -1380,9 +1398,7 @@ def provenance(plotted):
             "right column 260 against 296).",
             "Text is set in Arial; the reference page uses Helvetica Neue, whose "
             "glyph widths differ by 1-4% at the same size and position.",
-            "Panel b's cached unimodal fit gives ELPD -3533.40 +/- 38.34 where "
-            "the reference page prints -3502.0 +/- 38.8; the bimodal fit matches "
-            "(-3404.51 +/- 39.27 against -3403.8 +/- 39.2).",
+            _panel_b_elpd_note(plotted["loo_elpd"]),
         ],
         "verification": {
             "panel_d_against_the_previous_build": {
