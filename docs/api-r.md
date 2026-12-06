@@ -179,8 +179,10 @@ ggplot(copies, aes(x)) +
 
 | Function | Use |
 | --- | --- |
-| `unwrap_brms_fit(name, seed, iter, warmup, fit_call)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
-| `unwrap_load_fit_cache(name, seed, iter, warmup)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match |
+| `unwrap_brms_fit(name, seed, iter, warmup, fit_call, data = NULL)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
+| `unwrap_load_fit_cache(name, seed, iter, warmup, data = NULL)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = NULL)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match and, with `data`, the hash of the input data matches too |
+| `unwrap_data_hash(data)` | sha256 of a model's input data (a data frame or a list of vectors) |
+| `unwrap_stamp_fit_cache_data_hash(name, data)` | Record the data hash on a cached fit saved before data hashing, so it is reused instead of refit |
 | `unwrap_fit_cache_enabled()`, `unwrap_fit_cache_path(name)` | Whether the cache is on, and where a fit is stored |
 | `ensure_data(subdir)` | Sparse-clone `jgraving/unwrap-data` into `data_root` and return the path of `subdir` |
 | `show_figure(plot, name, width, height, res = 110)` | Render a plot to `FIG_DIR/<name>.png` and display it inline in Jupyter |
@@ -189,7 +191,13 @@ ggplot(copies, aes(x)) +
 The cache is off unless the environment variable `UNWRAP_R_FIT_CACHE=1`
 is set, and fits are then stored in `UNWRAP_R_FIT_CACHE_DIR` (default
 `~/.unwrap_fit_cache`). Change `name` whenever the model changes, because
-the cache does not compare formulas or priors. `ensure_data`,
+the cache does not compare formulas or priors. Pass the model's input data
+as `data`: then a fit to different data (for example from an older
+`unwrap-data` checkout) is refit instead of reused. A cached fit saved
+before data hashing is refit when `data` is passed, unless
+`UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1` is set (reuse it and record the
+current data hash) or `unwrap_stamp_fit_cache_data_hash()` was run on it.
+Only do either when you know the fit used the current data. `ensure_data`,
 `show_figure` and `save_figure` read the variables `data_root` and
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
