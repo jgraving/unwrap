@@ -41,15 +41,29 @@ $$
 $$
 
 Adding a whole turn changes neither $\sin\theta$ nor $\cos\theta$, so
-chains a turn apart agree, and the result does not depend on where zero is.
-Chains that sit on genuinely different directions still disagree on at
-least one projection, so the check still catches real failures to
-converge. Each projection uses the rank-normalised split R-hat of
-Vehtari et al. (2021).
+chains a turn apart agree. Chains that settle on different single
+directions disagree on at least one projection, so the check still catches
+that kind of failure. Each projection uses the rank-normalised split R-hat
+of Vehtari et al. (2021).
+
+This R-hat is not fully rotation invariant. Sine and cosine are only two
+projections, so its value can change with the angular origin, and some
+multimodal disagreements are invisible at a given origin. For example,
+chains that each split between 45° and 225°, and chains that each split
+between −45° and 135°, have identical sine and cosine distributions: the
+circular R-hat is about 1.00. Rotate the same draws by 45° and it is about
+1.7. It takes every chain being split between a pair of opposite
+(antipodal) modes, mirrored between chains; in unimodal posteriors, the
+usual case for regression coefficients, it does not arise. Adding R-hat on
+the second harmonics, $\sin 2\theta$ and $\cos 2\theta$, would catch this
+case; `unwrap` does not currently compute it.
 
 ESS is computed on the deviations from the circular mean,
 $\operatorname{wrap}(\theta - \bar\theta)$, which moves the draws away from
-the seam and removes whole-turn offsets between chains.
+the seam and removes whole-turn offsets between chains. Rotating the origin
+rotates the circular mean with the draws, so this ESS is rotation invariant.
+In the two-mode example above it is about 18 at every rotation, so the ESS
+gate catches what the R-hat misses there. Apply both gates together.
 
 On the Bambi fits above, the circular R-hat was 1.00 for every intercept and
 contrast, in Python and R alike, where the linear R-hat was 1.5 to 2.4.
@@ -110,7 +124,8 @@ behaviour, for comparison only.
 ## What R-hat cannot show
 
 A posterior spread evenly around the circle passes the circular R-hat, as
-long as each chain explores all of it. Look at trace plots of the angles
+long as each chain explores all of it, and, as above, some multimodal
+disagreements between chains can pass it at a given origin. Look at trace plots of the angles
 (on the circle, or unwrapped around the circular mean) and at posterior
 predictive checks, especially for mixtures, where label switching can
 produce chains that disagree for reasons R-hat alone does not explain.

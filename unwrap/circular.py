@@ -307,9 +307,19 @@ def circular_rhat(x):
     the same direction a whole turn (``2*pi``) apart. Linear R-hat on the
     raw draws reads that as non-convergence (we have seen 1.5 to 2.4 on
     well-mixed intercepts and contrasts); the circular R-hat does not,
-    because ``sin`` and ``cos`` do not change by a whole turn. It still
-    flags chains that sit on genuinely different directions. It does not
-    depend on where zero is.
+    because ``sin`` and ``cos`` do not change by a whole turn. It flags
+    chains that settle on different single directions.
+
+    It is not fully rotation invariant. ``sin`` and ``cos`` are only two
+    projections, so its value can change with the angular origin, and some
+    multimodal disagreements are invisible at a given origin: chains split
+    between 45 and 225 degrees and chains split between -45 and 135 degrees
+    have identical sine and cosine distributions (R-hat about 1.00), but
+    after a 45 degree rotation the same draws give about 1.7. This needs
+    every chain split between mirrored antipodal modes; R-hat on
+    ``sin 2x`` and ``cos 2x`` would catch it but is not computed. Read it with
+    :func:`circular_ess` (which is rotation invariant and is low in that
+    example) and with trace plots, especially for mixtures.
 
     Continuous slopes of the mean direction are not angles (a unit change
     in the predictor can turn by more than a full circle), and
@@ -371,10 +381,11 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     ``max(rhat(sin x), rhat(cos x))``, and both ESS columns are
     :func:`circular_ess`, computed on the deviations from the circular
     mean (tail ESS at 0.05/0.95). This matches the R twins'
-    ``diagnose_fit`` and ``Rhat_unwrap(x, method = "sine")``. These
-    diagnostics do not depend on where zero is, so chains that agree on a
-    direction but sit a whole turn (``2*pi``) apart, which the periodic
-    von Mises likelihood allows, are not misread as unconverged.
+    ``diagnose_fit`` and ``Rhat_unwrap(x, method = "sine")``. Chains that
+    agree on a direction but sit a whole turn (``2*pi``) apart, which the
+    periodic von Mises likelihood allows, are not misread as unconverged.
+    The ESS columns are rotation invariant; the R-hat is not in every
+    multimodal case (see :func:`circular_rhat`).
     ``"linear"`` reproduces arviz 0.23 exactly: ``r_hat`` and ESS on the
     raw angles, which can report R-hat well above 1.01 for a well-mixed
     angle. Use it only to reproduce old output.
