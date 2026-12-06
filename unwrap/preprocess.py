@@ -1,6 +1,10 @@
 """
 Rediscretization pipeline for the locust directional dataset.
 
+:func:`rediscretize_trajectory` is shared with the zebra notebook, which
+uses ``method="first_crossing"`` and ``return_index=True`` to keep each
+spatial step tied to the frames it spans.
+
 Ported from ``jgraving/sayin_locust_mixture_model/locust_mixture_model.ipynb``
 (cells defining ``densely_interpolate``, ``find_next_point``,
 ``rediscretize_trajectory``, ``process_individual``, and the per-animal
@@ -88,39 +92,91 @@ def find_next_point(x, y, start_x, start_y, step_length):
     return x[index], y[index], index
 
 
-def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE):
+def _dense_source_index(x, y, tolerance):
+    """Position of each :func:`densely_interpolate` point along the input.
+
+    Returns a float array, one entry per dense point, giving its location
+    in units of input samples (``2.25`` is a quarter of the way from input
+    point 2 to input point 3). Rounding it gives the nearest input sample,
+    which is how :func:`rediscretize_trajectory` maps a step back to the
+    frames (times) of the original trajectory.
+    """
+    seg = np.hypot(np.diff(x), np.diff(y))
+    counts = (np.ceil(seg / tolerance) + 1).astype(np.int64)
+    # Segment 0 keeps its start point; later segments drop theirs (it is
+    # the previous segment's end point), exactly as densely_interpolate.
+    kept = counts.copy()
+    kept[1:] -= 1
+    seg_id = np.repeat(np.arange(len(counts)), kept)
+    first = np.repeat(np.cumsum(kept) - kept, kept)
+    k = np.arange(seg_id.size) - first
+    k[seg_id > 0] += 1
+    denom = np.maximum(counts[seg_id] - 1, 1)
+    return seg_id + k / denom
+
+
+def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
+                            method="nearest", return_index=False):
     """Rediscretize a trajectory into points at approximately equal intervals.
 
     The trajectory is densely interpolated (spacing at most ``tolerance``)
-    and walked from its first point: each new point is the dense point
-    whose distance from the previous one is closest to ``step_length``.
-    The walk stops when no remaining point is at least
-    ``step_length - tolerance`` away.
+    and walked from its first point. How each next point is chosen depends
+    on ``method``:
+
+    ``"nearest"`` (default, the original locust pipeline)
+        the remaining dense point whose distance from the previous one is
+        closest to ``step_length``. The walk stops when no remaining point
+        is at least ``step_length - tolerance`` away. On a long path that
+        comes back near itself this can jump ahead to a later pass, skipping
+        the stretch in between.
+    ``"first_crossing"``
+        the first remaining dense point at least ``step_length`` from the
+        previous one, i.e. where the path first leaves the circle of radius
+        ``step_length``. Steps then follow the path in time order, which is
+        what time-aligned analyses (the zebra notebook) need. The walk
+        stops when the path never leaves that circle again.
 
     A :class:`RuntimeWarning` is raised if the walk stops while the end of
     the trajectory is still more than ``step_length`` away from the last
     accepted point, since the result would then be truncated.
+
+    With ``return_index=True`` a third array is returned: for every output
+    point, the index of the nearest input sample, so steps can be mapped
+    back to the frames (times) of the input.
     """
+    if method not in ("nearest", "first_crossing"):
+        raise ValueError(f"method must be 'nearest' or 'first_crossing', got {method!r}")
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
 
     dense_x, dense_y = densely_interpolate(x, y, tolerance)
     new_x = [x[0]]
     new_y = [y[0]]
+    dense_pos = [0]
+    offset = 0
 
     while True:
         if len(dense_x) == 0:
             break
-        next_x, next_y, index = find_next_point(
-            dense_x, dense_y, new_x[-1], new_y[-1], step_length
-        )
-
-        last_distance = np.sqrt((new_x[-1] - next_x) ** 2 + (new_y[-1] - next_y) ** 2)
-        if last_distance < step_length - tolerance:
-            break
+        if method == "first_crossing":
+            dist = np.hypot(dense_x - new_x[-1], dense_y - new_y[-1])
+            beyond = np.flatnonzero(dist >= step_length)
+            if beyond.size == 0:
+                break
+            index = int(beyond[0])
+            next_x, next_y = dense_x[index], dense_y[index]
+        else:
+            next_x, next_y, index = find_next_point(
+                dense_x, dense_y, new_x[-1], new_y[-1], step_length
+            )
+            last_distance = np.sqrt((new_x[-1] - next_x) ** 2 + (new_y[-1] - next_y) ** 2)
+            if last_distance < step_length - tolerance:
+                break
 
         new_x.append(next_x)
         new_y.append(next_y)
+        offset += int(index)
+        dense_pos.append(offset)
 
         dense_x = dense_x[index:]
         dense_y = dense_y[index:]
@@ -139,6 +195,13 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE):
             stacklevel=2,
         )
 
+    if return_index:
+        if len(x) > 1:
+            src = _dense_source_index(x, y, tolerance)
+            idx = np.rint(src[np.asarray(dense_pos)]).astype(np.int64)
+        else:
+            idx = np.zeros(1, dtype=np.int64)
+        return np.array(new_x), np.array(new_y), idx
     return np.array(new_x), np.array(new_y)
 
 

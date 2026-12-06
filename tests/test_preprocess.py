@@ -87,6 +87,55 @@ def test_short_track_does_not_warn():
     assert len(xr) == 1
 
 
+# ---------------------------------------------------------------------------
+# method="first_crossing" and return_index (used by the zebra notebook)
+# ---------------------------------------------------------------------------
+def test_return_index_maps_steps_to_input_samples():
+    # Constant speed along x: sample k sits at x = 0.01 k.
+    x = np.arange(0, 1.0001, 0.01)
+    y = np.zeros_like(x)
+    for method in ("nearest", "first_crossing"):
+        xr, yr, idx = rediscretize_trajectory(x, y, 0.1, tolerance=1e-3,
+                                              method=method, return_index=True)
+        assert idx.shape == xr.shape
+        assert idx[0] == 0
+        assert np.all(np.diff(idx) > 0)
+        np.testing.assert_allclose(x[idx], xr, atol=0.006)
+
+
+def test_return_index_skips_stationary_samples():
+    # The animal stands still for 50 samples in the middle of the path.
+    x = np.concatenate([np.linspace(0, 1, 11), np.full(50, 1.0), np.linspace(1, 2, 11)[1:]])
+    y = np.zeros_like(x)
+    xr, _, idx = rediscretize_trajectory(x, y, 0.5, tolerance=1e-3,
+                                         method="first_crossing", return_index=True)
+    np.testing.assert_allclose(xr, [0, 0.5, 1.0, 1.5, 2.0], atol=2e-3)
+    # The step from x=1.0 to 1.5 starts at the first sample at x = 1.0 ...
+    assert idx[2] in (10, 11)
+    # ... and ends after the 50 stationary samples.
+    assert idx[3] >= 60
+
+
+def test_first_crossing_follows_a_path_that_returns():
+    # Out 2 units along x, step 0.2 north, and back: "nearest" may jump
+    # across to the return leg, "first_crossing" walks the path in order.
+    out = np.linspace(0, 2, 201)
+    x = np.concatenate([out, out[::-1]])
+    y = np.concatenate([np.zeros_like(out), np.full_like(out, 0.2)])
+    xr, yr, idx = rediscretize_trajectory(x, y, 0.5, tolerance=1e-3,
+                                          method="first_crossing", return_index=True)
+    steps = np.hypot(np.diff(xr), np.diff(yr))
+    assert np.all(steps >= 0.5 - 1e-9) and np.all(steps <= 0.5 + 2e-3)
+    assert np.all(np.diff(idx) > 0)
+    # It reaches the far end before coming back.
+    assert xr.max() >= 2.0 - 0.5
+
+
+def test_unknown_method_rejected():
+    with pytest.raises(ValueError, match="method"):
+        rediscretize_trajectory(np.arange(3.0), np.zeros(3), 1.0, method="bogus")
+
+
 def test_rediscretize_directional_is_a_deprecated_alias():
     pd = pytest.importorskip("pandas")
     t = np.linspace(0, 3, 400)
