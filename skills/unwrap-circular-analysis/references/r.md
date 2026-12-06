@@ -85,7 +85,7 @@ same when the posterior straddles the +-pi seam.
 diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta0_treat"))
 ```
 
-It reports divergences, circular (sine) R-hat for the named angular
+It reports divergences, circular (harmonic) R-hat for the named angular
 parameters, linear R-hat for the rest, and bulk ESS. Gates: zero
 divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 

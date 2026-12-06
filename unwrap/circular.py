@@ -296,9 +296,10 @@ def circular_rhat(x):
     """R-hat for an angle, measured on the circle.
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
-    Returns ``max(rhat(sin x), rhat(cos x))``, rank-normalised split R-hat
-    from ArviZ on each projection, the same as ``Rhat_unwrap(x, method =
-    "sine")`` in the R helpers.
+    Returns the largest rank-normalised split R-hat (ArviZ) over the first
+    and second circular harmonics,
+    ``max(rhat(sin x), rhat(cos x), rhat(sin 2x), rhat(cos 2x))``, the same
+    as ``Rhat_unwrap(x)`` / ``circular_rhat(x)`` in the R helpers.
 
     Use it for every angle in a model: mean-direction intercepts,
     categorical contrasts on the mean direction, group-level direction
@@ -307,9 +308,20 @@ def circular_rhat(x):
     the same direction a whole turn (``2*pi``) apart. Linear R-hat on the
     raw draws reads that as non-convergence (we have seen 1.5 to 2.4 on
     well-mixed intercepts and contrasts); the circular R-hat does not,
-    because ``sin`` and ``cos`` do not change by a whole turn. It still
-    flags chains that sit on genuinely different directions. It does not
-    depend on where zero is.
+    because none of the four projections changes by a whole turn. It flags
+    chains that settle on different directions.
+
+    Why the second harmonics: ``sin x`` and ``cos x`` alone can miss chains
+    that are each split between two opposite (antipodal) modes, mirrored
+    between chains. Chains split between 45 and 225 degrees and chains
+    split between -45 and 135 degrees have identical sine and cosine
+    distributions (first-harmonic R-hat about 1.00, or about 1.7 after a
+    45 degree rotation of the same draws), but ``sin 2x`` differs in sign
+    between them, so this R-hat flags them at any origin. It is still a
+    finite set of projections, not a fully rotation-invariant statistic:
+    chains split among three or more symmetric modes would need higher
+    harmonics. Read it with :func:`circular_ess` (rotation invariant) and
+    with trace plots, especially for mixtures.
 
     Continuous slopes of the mean direction are not angles (a unit change
     in the predictor can turn by more than a full circle), and
@@ -321,7 +333,8 @@ def circular_rhat(x):
     arr = _chain_draw(x)
     # float() raises rather than silently picking one chain if a
     # diagnostic ever stops returning a single scalar.
-    return max(float(az.rhat(np.sin(arr))), float(az.rhat(np.cos(arr))))
+    return max(float(az.rhat(f(k * arr)))
+               for k in (1, 2) for f in (np.sin, np.cos))
 
 
 def circular_ess(x, method="bulk"):
@@ -367,14 +380,17 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
 
     ``circ_diag`` selects the ``r_hat``/ESS treatment for the rows named
     in ``circ_var_names``. The default, ``"circular"``, measures them on
-    the circle: ``r_hat`` is :func:`circular_rhat`,
-    ``max(rhat(sin x), rhat(cos x))``, and both ESS columns are
+    the circle: ``r_hat`` is :func:`circular_rhat`, the largest R-hat
+    over ``sin x``, ``cos x``, ``sin 2x`` and ``cos 2x``, and both ESS
+    columns are
     :func:`circular_ess`, computed on the deviations from the circular
     mean (tail ESS at 0.05/0.95). This matches the R twins'
-    ``diagnose_fit`` and ``Rhat_unwrap(x, method = "sine")``. These
-    diagnostics do not depend on where zero is, so chains that agree on a
-    direction but sit a whole turn (``2*pi``) apart, which the periodic
-    von Mises likelihood allows, are not misread as unconverged.
+    ``diagnose_fit`` and ``circular_rhat``. Chains that
+    agree on a direction but sit a whole turn (``2*pi``) apart, which the
+    periodic von Mises likelihood allows, are not misread as unconverged.
+    The ESS columns are rotation invariant; the R-hat includes the second
+    harmonics so that chains split between mirrored opposite modes are
+    flagged too (see :func:`circular_rhat`).
     ``"linear"`` reproduces arviz 0.23 exactly: ``r_hat`` and ESS on the
     raw angles, which can report R-hat well above 1.01 for a well-mixed
     angle. Use it only to reproduce old output.
