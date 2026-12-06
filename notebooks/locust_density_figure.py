@@ -68,7 +68,7 @@ CAPTION = (
     "coefficients, correcting the notebook helper's extra centering. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
-    "(manuscript states used with permission). Model selection (screening PSIS-LOO on individual mean directions and exact leave-one-animal-out CV) is in "
+    "(manuscript states used with permission). Model selection (screening PSIS-LOO on individual mean directions and exact leave-one-individual-out CV) is in "
     "the figure supplement drawn by locust_density_elpd_supplement.py."
 )
 
