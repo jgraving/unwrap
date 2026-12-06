@@ -55,12 +55,12 @@ CAPTION = (
     "the virtual march direction. (e) Seeded illustrations of density and "
     "motion order; these are stimulus schematics, not recorded trajectories. "
     "(f) Population fixed-effect coefficients "
-    "from the saved hierarchical fit to 23,740 headings from 444 recordings. "
+    "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
     "Points show posterior means (circular for the direction intercept), bars "
     "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
     "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
     "pre-link scale. (g) Reference density at the march direction, f(0), with "
-    "the recording concentration offset set to zero. Curves are exp(mean(log "
+    "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
     "probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). "
@@ -68,7 +68,7 @@ CAPTION = (
     "coefficients, correcting the notebook helper's extra centering. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
-    "(manuscript states used with permission). Model selection (screening PSIS-LOO on recording mean directions and exact leave-one-animal-out CV) is in "
+    "(manuscript states used with permission). Model selection (screening PSIS-LOO on individual mean directions and exact leave-one-animal-out CV) is in "
     "the figure supplement drawn by locust_density_elpd_supplement.py."
 )
 

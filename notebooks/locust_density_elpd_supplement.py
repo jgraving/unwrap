@@ -1,6 +1,6 @@
 """Figure supplement: locust density/order model selection, two ways.
 
-(a) Screening PSIS-LOO on one mean direction per recording (444 recordings),
+(a) Screening PSIS-LOO on one mean direction per individual (444 individuals),
     from the notebook's saved screening table (assets/locust_density_order/selection.json).
 (b) Exact leave-one-animal-out CV of the step-level hierarchical model
     (444 refits per specification, every refit passing R-hat <= 1.01,
@@ -68,7 +68,7 @@ def main(argv=None):
     with mpl.rc_context({"font.family": "Arial", "font.size": 9, "text.color": INK,
                          "axes.labelcolor": INK, "pdf.fonttype": 42, "svg.fonttype": "path"}):
         fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True)
-        panel(axes[0], screen, "a  Recording means, PSIS-LOO")
+        panel(axes[0], screen, "a  Individual means, PSIS-LOO")
         panel(axes[1], loio, "b  Exact leave-one-animal-out")
         axes[1].legend(handles=[Line2D([], [], color=c, marker=m, ls="none", label=t, ms=5.5)
                                 for c, m, t in ((INCL, "o", "Order included"), (EXCL, "s", "Order excluded"))],
