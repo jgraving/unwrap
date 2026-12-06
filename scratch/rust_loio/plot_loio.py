@@ -12,7 +12,7 @@ SPECS=[("Intercept-only","000",[]),("Density","100",["t_density"]),("Order","010
        ("Density + Order","110",["t_density","t_order"]),("Density × Order","111",["t_density","t_order","t_density:t_order"])]
 L={}; rows=[]
 for name,mask,terms in SPECS:
-    f=f"loio_results_{mask}.json"
+    f=f"gated_{mask}.json"
     if not os.path.exists(f): continue
     L[name]=np.array([r["elpd"] for r in json.load(open(f))])
 for name,mask,terms in SPECS:
@@ -30,5 +30,7 @@ plt.show=lambda *a,**k:None
 fig_path="order_density_model_selection_loio.pdf"
 plots.plot_model_selection(df, save=False)
 fig=plt.gcf()
+for lg in list(fig.legends): lg.remove()
+fig.axes[0].legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)  # keep the legend off the top tick label
 for ext in ["pdf","png"]:
     fig.savefig(f"{out}/order_density_model_selection_loio.{ext}", dpi=300, bbox_inches="tight")
