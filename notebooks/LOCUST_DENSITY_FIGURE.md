@@ -247,3 +247,16 @@ exactly as in the original.
 The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
+
+## Model selection is a figure supplement
+
+The main figure no longer has a model-selection panel. The population-level coefficients take over the freed slot as panel f, and the population summary becomes panel g. The letters are relabelled in the original artwork, so no glyph is redrawn.
+
+`locust_density_elpd_supplement.py` draws the comparison as a two-panel figure supplement:
+
+- **(a)** The screening PSIS-LOO on one mean direction per recording (444 recordings), from `assets/locust_density_order/selection.json`.
+- **(b)** Exact leave-one-animal-out CV of the step-level hierarchical model, from `assets/locust_density_order/loio_selection.csv`. That file is copied from `scratch/rust_loio/loio_model_selection.csv` on the `scratch/rust-loio-bench` branch (PR #196). It covers 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences.
+
+```bash
+python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+```
