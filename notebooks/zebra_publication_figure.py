@@ -316,8 +316,8 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
-#: The three cached step-level fits of zebra_escape.ipynb ("Approach",
-#: "Approach + group", "Approach x group"), pooled over the four flights
+#: The three cached step-level fits of zebra_escape.ipynb ("Group direction",
+#: "+ alignment", "x alignment"), pooled over the four flights
 #: (``zebra_pooled_M0..M2``). They are read from ``--group-fit-dir``
 #: (default: ``<data-root>/fit_cache``); nothing is refit. Fill in the
 #: revision and hashes once the validated caches are stored in
@@ -532,7 +532,7 @@ def load_group_context(root, group_fit_dir=None):
                        "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
                                           .read_text())}
     loo = posthoc.loo_comparison(fits, df)
-    best = fits["Approach \u00d7 group"][1]
+    best = fits["\u00d7 alignment"][1]
     # Compass directions only mean something within one flight: panels d-g
     # show the mapped flight, with its fitted flight offsets.
     stats = posthoc.group_summary_stats(
@@ -951,9 +951,10 @@ def _draw_group_panels(fig, g, sizes):
                       labelpad=6)
         return ax
 
-    # c: model selection on a broken ELPD axis: the approach-only model
-    # sits ~2,600 below the group models, so each side gets its own scale
-    # and the ~40 difference between the two group models stays readable.
+    # c: model selection. With an approach-only model (single-flight fits)
+    # it sits ~2,600 below the group models, so a broken axis gives each
+    # side its own scale; the pooled fits are all group models and share
+    # one axis.
     res = loo.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
     with_group = res["mu"].str.contains("GroupHeading").to_numpy()
@@ -963,37 +964,56 @@ def _draw_group_panels(fig, g, sizes):
     def nice(v, step):
         return step * np.ceil(v / step)
 
-    near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
-    far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
-    far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
-                 * 1.25, 100.0)
     x0, y0, x1, y1 = G_LOO_RECT
-    xm = x0 + G_LOO_SPLIT * (x1 - x0)
-    ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
-    ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
-    for ax in (ax_far, ax_c):
-        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        for sel, color, marker in ((with_group, "#3a3a3a", "o"),
-                                   (~with_group, "#9e9e9e", "s")):
-            ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
-                        ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
-        ax.set_ylim(len(res) - 0.5, -0.5)
-        ax.tick_params(axis="y", length=0)
-    ax_far.set_xlim(far_c - far_w, far_c + far_w)
-    ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
-    ax_far.set_yticks(y, res["model"].tolist())
-    ax_c.set_xlim(-near_w, 0.2 * near_w)
-    near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
-    ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
-                                 for t in near_ticks])
-    ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-    ax_c.set_yticks([])
-    ax_c.spines["left"].set_visible(False)
-    # Break marks on the x axis between the two scales.
-    for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
-        ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
-                markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
-                linestyle="none", zorder=6)
+    if not (~with_group).any():
+        # Pooled fits: every model is measured from the group direction, so
+        # one ELPD axis holds them all.
+        span = -(d - se).min() * 1.15
+        step = 10.0 ** np.floor(np.log10(max(span, 1.0)))
+        step = step * (2.5 if span / step > 5 else 1.0)
+        near_w = nice(span, step)
+        ax_c = fig.add_axes(_figure_rect((x0, y0, x1, y1)), zorder=5)
+        _style_bar(ax_c, tick_color="0.22", tick_lw=1.0)
+        ax_c.errorbar(d, y, xerr=se, fmt="o", color="#3a3a3a", ecolor="#3a3a3a",
+                      capsize=3, elinewidth=1.4, markersize=7)
+        ax_c.set_ylim(len(res) - 0.5, -0.5)
+        ax_c.tick_params(axis="y", length=0)
+        ax_c.set_yticks(y, res["model"].tolist())
+        ax_c.set_xlim(-near_w, 0.2 * near_w)
+        ticks = -np.arange(0.0, near_w + step / 2, step)[::-1]
+        ax_c.set_xticks(ticks, [f"\u2212{-t:g}" if t else "0" for t in ticks])
+        ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
+    else:
+        near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
+        far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
+        far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
+                     * 1.25, 100.0)
+        xm = x0 + G_LOO_SPLIT * (x1 - x0)
+        ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
+        ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
+        for ax in (ax_far, ax_c):
+            _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+            for sel, color, marker in ((with_group, "#3a3a3a", "o"),
+                                       (~with_group, "#9e9e9e", "s")):
+                ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
+                            ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
+            ax.set_ylim(len(res) - 0.5, -0.5)
+            ax.tick_params(axis="y", length=0)
+        ax_far.set_xlim(far_c - far_w, far_c + far_w)
+        ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
+        ax_far.set_yticks(y, res["model"].tolist())
+        ax_c.set_xlim(-near_w, 0.2 * near_w)
+        near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
+        ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
+                                     for t in near_ticks])
+        ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
+        ax_c.set_yticks([])
+        ax_c.spines["left"].set_visible(False)
+        # Break marks on the x axis between the two scales.
+        for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
+            ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
+                    markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
+                    linestyle="none", zorder=6)
     fig.text(*_figure_point(((x0 + x1) / 2, y1 + G_LOO_XLABEL_DY)),
              "ELPD difference", ha="center", va="top",
              fontsize=sizes["axis"])

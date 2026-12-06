@@ -621,28 +621,36 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: plus a fitted shift), and its alignment to the concentration submodel.
 #: The third adds the approach x alignment interaction to the concentration.
 MODELS = {
-    "Approach": (
-        "Heading", "Observation * Approach + (1 + Approach | Track)",
-        "Approach + (1 | Observation) + (1 | Track)",
-        "Do zebras head somewhere else after the approach?"),
-    "Approach + group": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Observation) + (1 | Track)",
-        "Approach + AlignmentZ + (1 | Observation) + (1 | Track)",
-        "Do steps follow the group direction, more closely when the group is aligned?"),
-    "Approach × group": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Observation) + (1 | Track)",
-        "Approach * AlignmentZ + (1 | Observation) + (1 | Track)",
+    "Group direction": (
+        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
+        "Observation + Approach + (1 | Track)",
+        "Do steps follow the group direction, more closely after the approach?"),
+    "+ alignment": (
+        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
+        "Observation + Approach + AlignmentZ + (1 | Track)",
+        "Do steps follow the group direction more closely when the group is aligned?"),
+    "× alignment": (
+        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
+        "Observation + Approach * AlignmentZ + (1 | Track)",
         "Does the effect of group alignment change after the approach?"),
 }
 #: The models pool every flight (``Observation``), with zebras (``Track``)
-#: nested in flights. Without the group, each flight gets its own
-#: direction before and after the approach (fixed effects: the flights
-#: fled in unrelated compass directions); with the group, the direction
-#: is measured from the group, so flights share it up to a small
-#: per-flight offset (``1 | Observation``).
+#: nested in flights. Compass bearings differ between flights, so every
+#: model measures direction from the group (``offset(GroupHeading)``); an
+#: approach-only model on compass bearings would mostly measure that the
+#: flights fled different ways. Flights enter as fixed effects on both
+#: submodels: with four flights a flight-level variance is barely
+#: identified, and in a test fit a ``(1 | Observation)`` term traded off
+#: against the intercepts (bulk ESS about 170 of 1,600 draws on
+#: ``Intercept`` and ``1|Observation``; seed 42, 4 x 400 draws, tune 600).
+#: With fixed flight effects the same test ("+ alignment") gave 0
+#: divergences, max R-hat 1.01 and min bulk ESS 377 of 1,600
+#: (``kappa_Observation``; ``Intercept`` 446). ``Intercept`` is therefore
+#: flight 066's value and ``Observation`` the other flights' differences
+#: from it.
 
 #: Short codes for the fit-cache file names (``zebra_pooled_M0`` ...).
-CACHE_CODES = {"Approach": "M0", "Approach + group": "M1", "Approach × group": "M2"}
+CACHE_CODES = {"Group direction": "M0", "+ alignment": "M1", "× alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
 #: zebra fit: 4 chains x 1,000 draws, tune 2,000, target_accept 0.8).
@@ -660,11 +668,9 @@ def model_priors(mu_rhs, kappa_rhs):
     alignment slope and the interaction, and non-centered per-zebra
     intercepts with a HalfNormal(2) scale.
 
-    Flight terms of the pooled models: circular-uniform per-flight
-    directions and approach shifts (fixed ``Observation`` effects, model
-    "Approach"); a VonMises per-flight offset from the group direction with
-    a LogNormal(log 10, 1) hyperprior; and non-centered per-flight
-    concentration intercepts with a HalfNormal(1) scale.
+    Flight terms of the pooled models (fixed effects, differences from
+    flight 066): VonMises(0, 2) on the shift from the group direction and
+    Normal(0, 2) on the concentration.
     """
     import bambi as bmb
     from unwrap.link.numpy import inverse_softplus
@@ -674,18 +680,10 @@ def model_priors(mu_rhs, kappa_rhs):
     pri = {"Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6)}
     if "Approach" in mu_rhs:
         pri["Approach"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
-    if "Observation * Approach" in mu_rhs:
-        # Each flight's own direction and its change after the approach:
-        # circular-uniform, the flights fled in unrelated directions.
-        pri["Observation"] = bmb.Prior("VonMises", mu=0, kappa=1e-6)
-        pri["Observation:Approach"] = bmb.Prior("VonMises", mu=0, kappa=1e-6)
-    if "1 | Observation" in mu_rhs:
-        # Per-flight offset from the group direction. Four flights cannot
-        # pin the spread down, so the hyperprior is wider than the zebras'
-        # (median kappa 10, sd about 18 deg; 90% range kappa 2-52).
-        pri["1|Observation"] = bmb.Prior(
-            "VonMises", mu=0,
-            kappa=bmb.Prior("LogNormal", mu=np.log(10.0), sigma=1.0))
+    if "Observation" in mu_rhs:
+        # Flight differences in the shift from the group direction: as mild
+        # as the approach shift.
+        pri["Observation"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
     pri["1|Track"] = re_mu
     if "Approach | Track" in mu_rhs:
         pri["Approach|Track"] = re_mu
@@ -702,11 +700,9 @@ def model_priors(mu_rhs, kappa_rhs):
         k["AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     if "Approach * AlignmentZ" in kappa_rhs:
         k["Approach:AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
-    if "1 | Observation" in kappa_rhs:
-        # Per-flight concentration offset, half the zebras' scale.
-        k["1|Observation"] = bmb.Prior("Normal", mu=0,
-                                       sigma=bmb.Prior("HalfNormal", sigma=1.0),
-                                       noncentered=True)
+    if "Observation" in kappa_rhs:
+        # Flight differences in concentration, as wide as the approach's.
+        k["Observation"] = bmb.Prior("Normal", mu=0, sigma=2.0)
     pri["kappa"] = k
     return pri
 
@@ -832,13 +828,37 @@ def _draws(idata, var):
     return idata.posterior[var].stack(sample=("chain", "draw")).to_numpy().reshape(-1)
 
 
-def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
+def _flight_kappa_terms(idata, df, flight=None):
+    """Draws of each flight's concentration term, for flight-level curves.
+
+    Returns a list of ``(S,)`` arrays (or ``[0.0]`` for a fit without
+    flight terms): the flight ``flight`` alone, else every flight in
+    ``df``. Curves are averaged over the list, so with several flights they
+    describe the average flight, each weighted equally.
+    """
+    post = idata.posterior
+    names = [n for n in ("kappa_Observation", "kappa_1|Observation") if n in post]
+    if not names or "Observation" not in df:
+        return [0.0]
+    flights = [flight] if flight is not None else \
+        [str(o) for o in pd.unique(df["Observation"].astype(str))]
+    S = post.sizes["chain"] * post.sizes["draw"]
+    out = []
+    for f in flights:
+        t = sum(_level_draws(post, n, [f], draws=np.arange(S))[:, 0] for n in names)
+        out.append(t)
+    return out
+
+
+def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
     """Population-level mean resultant length against group alignment.
 
     For pre- and post-approach, evaluates the kappa linear predictor of a model with
     ``AlignmentZ`` (and optionally ``Approach:AlignmentZ``) over a grid
     of raw alignment values spanning the data, with the zebra offsets at
-    zero. Returns the
+    zero. In a pooled fit the curve is that of ``flight``, or with
+    ``flight=None`` the equally weighted average over the flights in ``df``
+    (:func:`_flight_kappa_terms`). Returns the
     grid and, before and after the approach, the posterior mean and HDI of the mean resultant
     length ``A(kappa)`` of the relative heading (1 = always moves exactly
     with the group).
@@ -859,19 +879,23 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9):
     out = {"grid": grid}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :]
-        R = _A_of_kappa(softplus(eta))
+        R = np.mean([_A_of_kappa(softplus(eta + np.atleast_1d(t)[None, :]))
+                     for t in _flight_kappa_terms(idata, df, flight)], axis=0)
         hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
         out[label] = {"mean": R.mean(axis=1), "low": hdi[:, 0], "high": hdi[:, 1]}
     return out
 
 
-def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
+def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9,
+                           flight=None):
     """Mean resultant length A(kappa) at chosen alignments, before and after.
 
     The readable version of the concentration coefficients: before and
     after the approach, at each raw group alignment in ``alignments``, the posterior mean and
     HDI of the population-level mean resultant length of the
     heading relative to the group (1 = every step goes the group's way).
+    In a pooled fit, for ``flight`` or the average flight (as in
+    :func:`alignment_response`).
     """
     from unwrap.link import softplus
 
@@ -887,7 +911,8 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9):
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         for a in alignments:
             z = (a - mean) / sd
-            R = _A_of_kappa(softplus(b0 + p * bp + z * (ba + p * bpa)))
+            R = np.mean([_A_of_kappa(softplus(b0 + p * bp + z * (ba + p * bpa) + t))
+                         for t in _flight_kappa_terms(idata, df, flight)], axis=0)
             lo, hi = _linear_hdi(R, hdi_prob)
             rows.append({"approach": label, "group alignment": a,
                          "mean resultant length": R.mean(),
@@ -951,7 +976,7 @@ def _observation_terms(post, df, x, *, draws=None):
     ``mu_add`` is the flight's direction (``Observation`` and
     ``Observation:Approach`` fixed effects) or its offset from the group
     direction (``1|Observation``); ``eta_add`` is the flight's
-    concentration offset (``kappa_1|Observation``). Zero when the fit has
+    concentration offset (``kappa_Observation`` or ``kappa_1|Observation``). Zero when the fit has
     no flight terms (a single-flight fit) or the table no ``Observation``.
     """
     if "Observation" not in df:
@@ -963,9 +988,10 @@ def _observation_terms(post, df, x, *, draws=None):
         a = _level_draws(post, name, labels, draws=draws)
         if a is not None:
             mu_add = mu_add + a * w
-    a = _level_draws(post, "kappa_1|Observation", labels, draws=draws)
-    if a is not None:
-        eta_add = a
+    for name in ("kappa_Observation", "kappa_1|Observation"):
+        a = _level_draws(post, name, labels, draws=draws)
+        if a is not None:
+            eta_add = eta_add + a
     return mu_add, eta_add
 
 
@@ -974,8 +1000,9 @@ def _circmean_rows(a, axis=-1):
     return np.arctan2(np.mean(np.sin(a), axis=axis), np.mean(np.cos(a), axis=axis))
 
 
-def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
-    """Group- and individual-level quantities of the "Approach × group" model.
+def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
+                        flight=None):
+    """Group- and individual-level quantities of the "× alignment" model.
 
     **Directions** are compass bearings, as on the map. A step's predicted
     mean direction is the group direction over that step plus the fitted
@@ -992,8 +1019,10 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
     bands, and one posterior-mean curve per zebra (adding its
     ``kappa_1|Track`` offset) over the alignment range it experienced.
     In a pooled fit each zebra's direction and curve also include its
-    flight's offsets (``1|Observation``, ``kappa_1|Observation``); the
-    population curve is for a typical flight (offsets at zero).
+    flight's terms (``Observation``, ``kappa_Observation``), and the
+    population curve is that of the flight ``flight``, or the equally
+    weighted average over the flights in ``df`` (one flight for the main
+    figure).
     """
     from unwrap.link import softplus
 
@@ -1009,14 +1038,23 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
     nT = len(tracks)
     a_mean, a_sd = _alignment_scale(df)
-    # Pooled fits: each zebra also carries its flight's offsets.
-    if "Observation" in df and "1|Observation" in idata.posterior:
+    # Pooled fits: each zebra also carries its flight's terms, and the
+    # population curve is that of ``flight`` or of the average flight in df.
+    post = idata.posterior
+    S = b_i.shape[0]
+    if "Observation" in df:
         obs_of = df.groupby(df["Track"].astype(str), observed=True)["Observation"].first()
         labels = obs_of.reindex(tracks).astype(str).to_numpy()
-        S = b_i.shape[0]
-        b_i = b_i + _level_draws(idata.posterior, "1|Observation", labels, draws=np.arange(S))
-        a_i = a_i + _level_draws(idata.posterior, "kappa_1|Observation", labels,
-                                 draws=np.arange(S))
+        keep = ~pd.isna(obs_of.reindex(tracks)).to_numpy()
+        for name in ("Observation", "1|Observation"):
+            t = _level_draws(post, name, labels, draws=np.arange(S))
+            if t is not None:
+                b_i = b_i + np.where(keep, t, 0.0)
+        for name in ("kappa_Observation", "kappa_1|Observation"):
+            t = _level_draws(post, name, labels, draws=np.arange(S))
+            if t is not None:
+                a_i = a_i + np.where(keep, t, 0.0)
+    flight_terms = _flight_kappa_terms(idata, df, flight)
 
     theta = np.linspace(-np.pi, np.pi, 360)
     out = {"nT": nT, "tracks": tracks, "theta": theta}
@@ -1044,7 +1082,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40):
         grid = np.linspace(lo, hi, grid_size)
         z = (grid - a_mean) / a_sd
         eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]      # (S, G)
-        R = _A_of_kappa(softplus(eta))
+        R = np.mean([_A_of_kappa(softplus(eta + np.atleast_1d(t)[:, None]))
+                     for t in flight_terms], axis=0)
         hdi = np.array([_linear_hdi(R[:, g], hdi_prob) for g in range(grid_size)])
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
                                "low": hdi[:, 0], "high": hdi[:, 1]}
@@ -1074,7 +1113,7 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
     """``(n_draws, n_steps)`` posterior predictive headings relative to the group direction.
 
     Each replicate simulates a travel direction for every observed step from
-    the full "Approach × group" model (the step's group direction and
+    the full "× alignment" model (the step's group direction and
     alignment, the approach, and the zebra's direction and concentration
     offsets) for one posterior draw.
     """
@@ -1106,7 +1145,7 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
 
 def ppc_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
               hdi_prob=SUMMARY_HDI_PROB, seed=123):
-    """Posterior predictive check of the "Approach × group" model.
+    """Posterior predictive check of the "× alignment" model.
 
     Simulates a new travel direction for every observed step from the full
     model (the step's own group direction and alignment, the approach, and
@@ -1241,7 +1280,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,
     ``n_bins`` bins at the quantiles of its own group alignment, and
     compares the observed mean resultant length of the heading relative to
     the group direction in each bin (with a bootstrap of the bin's steps)
-    with the "Approach × group" posterior predictive (``n_draws``
+    with the "× alignment" posterior predictive (``n_draws``
     replicates of every step, as in :func:`ppc_stats`). Returns one row per
     zebra, period and bin with the mean alignment, the observed value and
     the bootstrap and posterior predictive means and HDIs, and an
@@ -1289,7 +1328,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,
 def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
                         n_boot=1000, n_bins=8, hdi_prob=SUMMARY_HDI_PROB,
                         seed=123):
-    """Posterior predictive check of the mean direction ("Approach × group").
+    """Posterior predictive check of the mean direction ("× alignment").
 
     The companion of :func:`ppc_stats` for the circular mean of the heading
     measured from the group direction (degrees, 0 = travelling with the
