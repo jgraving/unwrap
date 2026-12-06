@@ -18,7 +18,7 @@ between animals while estimating population-level responses.
 
 The Python package targets **PyMC** for flexible model construction and Bayesian
 inference, and **Bambi**, a high-level, formula-based interface built on PyMC
-for GLMs and multilevel GLMs. `unwrap` supplies circular links and prior helpers for these existing
+for GLMs and multilevel GLMs. `unwrap` supplies the softplus link for concentration, circular priors, a function that wraps angles for reporting, and circular summaries and convergence checks for these existing
 APIs. The repository also includes examples in **R** and **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
@@ -118,7 +118,7 @@ data = generate_circular_regression_data(
     mean_slope=2,
     conc_intercept=2,
     conc_slope=2,
-    mean_link="circular_modulo",
+    mean_link="identity",
     conc_link="softplus",
     seed=42,
 )
@@ -127,7 +127,7 @@ model = bmb.Model(
     bmb.Formula("y ~ x", "kappa ~ x"),
     data,
     family="vonmises",
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
     priors={
         "Intercept": CircularUniformPrior(),
         "x": bmb.Prior("Normal", mu=0, sigma=0.5 * np.pi),
@@ -150,12 +150,16 @@ print(
 )
 ```
 
-Angles are in **radians**. The `circular_modulo` link wraps the mean predictor
-to `[-pi, pi)`. The `softplus` link maps the concentration predictor to positive
+Angles are in **radians**. The mean direction uses the `identity` link: the
+von Mises likelihood depends on `mu` only through `cos(theta - mu)`, so the
+mean predictor can stay unwrapped on the real line, and the likelihood wraps it
+onto the circle. Wrap posterior draws and predictions of `mu` to `[-pi, pi)`
+with `circular_modulo` (or `unwrap.circular.circ_mod`) when you report them.
+The `softplus` link maps the concentration predictor to positive
 values. Larger `kappa` means a more concentrated distribution of angles.
 These **inverse links** turn the intercept-plus-slope predictions into valid
 directions and concentrations. The mean slope describes angular change in
-radians per unit of `x` before wrapping. The concentration slope is on the
+radians per unit of `x`. The concentration slope is on the
 pre-softplus scale, so interpret its size through predicted `kappa` values.
 `CircularUniformPrior()` approximates a uniform distribution on the circle
 using a von Mises distribution with near-zero concentration.

@@ -205,7 +205,7 @@ from the exported coefficients use the **original** design columns.
 `tests/test_locust_density_figure.py` verifies this against both components
 of a built Bambi/PyMC graph, without sampling, using an unbalanced design
 where the interaction mean differs from the product of marginal means.
-It evaluates the actual circular-modulo and softplus links, bypassing the
+It evaluates the actual mean and softplus links, bypassing the
 known Bambi von Mises prediction special case.
 
 This correction affects the new publication curves. The existing notebook

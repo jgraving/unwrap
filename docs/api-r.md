@@ -32,15 +32,20 @@ radians unless a name says degrees.
 
 | Object | What it is |
 | --- | --- |
-| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity` because wrapping happens inside the likelihood. The `kappa` link is `softplus` |
-| `modulo_circular_fun` | `stanvar` defining the Stan function `modulo_circular(y) = fmod(y + pi(), 2*pi()) - pi()`, which wraps the mean direction |
-| `stan_unwrap_fun` | `stanvar` defining `unwrap_von_mises_lpdf(y | mu, kappa)` and `unwrap_von_mises_rng(mu, kappa)`, the von Mises density and sampler with `mu` wrapped by `modulo_circular` |
+| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity`: the von Mises likelihood is periodic, so `mu` needs no wrapping. The `kappa` link is `softplus` |
+| `modulo_circular_fun` | `stanvar` defining the Stan function `modulo_circular(y) = y - 2*pi()*floor((y + pi())/(2*pi()))`, which wraps any angle to `[-pi, pi)` for reporting and for ordering mixture components |
+| `stan_unwrap_fun` | `stanvar` defining `unwrap_von_mises_lpdf(y | mu, kappa)` and `unwrap_von_mises_rng(mu, kappa)`, the von Mises density and sampler with the identity link for `mu` |
 
-Pass both `stanvar`s to every `brm()` call that uses the family. The
-direction coefficients are unbounded reals. The likelihood wraps the
-linear predictor onto the circle, which is the circular modulo link of the
-Python models. Concentration coefficients are on the pre-softplus scale,
+Pass `stan_unwrap_fun` to every `brm()` call that uses the family. Add
+`modulo_circular_fun` only if your Stan code calls `modulo_circular`, for
+example to order mixture components. The direction coefficients are
+unbounded reals. The mean direction uses the identity link, as in the Python
+models, because the von Mises likelihood is periodic. Concentration coefficients are on the pre-softplus scale,
 as in Python.
+Raw draws of a mean-direction intercept can sit $2\pi$ apart between chains
+that agree on the direction. `Rhat_unwrap` treats them as the same
+direction, and wrapping the draws with `wrap()` puts them back in
+`[-pi, pi)` for reporting.
 
 ```r
 form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)

@@ -179,29 +179,29 @@ We can gain more information about any potential differences between the mean di
 
 ## Fit the model
 
-In order to fit a circular model using the circular modulo and softplus links, we need to define a custom family.
-This family requires two `Stan` functions.
-One executes the circular modulo transform and the other uses this transform on estimates of $\mu$ before calculating the log-probability of data $y$ using the von Mises log-probability-density function (LPDF).
-This function will be called whenever the family is used, or the prior for a variable is set to `unwrap_von_mises`.
-Since this applies the circular modulo link function, so we set the link function for $\mu$ to "identity", and the link function for $\kappa$ to "softplus" ($\log(\exp(x)+1))$), which ensures estimates of $\kappa$ remain strictly positive.
+In order to fit a circular model with the identity link for $\mu$ and the softplus link for $\kappa$, we define a custom family.
+The von Mises density depends on $\mu$ only through $\cos(y-\mu)$, so it is periodic in $\mu$ and the mean direction needs no wrapping link: the likelihood wraps it onto the circle.
+The family uses a `Stan` function that calculates the log-probability of data $y$ with the von Mises log-probability-density function (LPDF); it is called whenever the family is used, or the prior for a variable is set to `unwrap_von_mises`.
+A second function, `modulo_circular`, wraps angles to −π to π for reporting.
+The link function for $\mu$ is "identity", and the link function for $\kappa$ is "softplus" ($\log(\exp(x)+1)$), which ensures estimates of $\kappa$ remain strictly positive.
 
 ```{r Set up the circular model custom family}
 #set up required Stan functions
-#circular modulo in Stan code
+#circular modulo in Stan code (wraps angles for reporting)
 modulo_circular_fun = stanvar(scode = "
   real modulo_circular(real y) {
-    return fmod(y + pi(), 2*pi()) - pi();
+    return y - 2*pi()*floor((y + pi())/(2*pi()));
   }
 ",
                            block = 'functions')
 
-#custom likelihood function using the shifted modulo link
+#custom likelihood with the identity link for mu (the density is periodic in mu)
 stan_unwrap_fun = stanvar(scode = "
   real unwrap_von_mises_lpdf(real y, real mu, real kappa) {
-    return von_mises_lpdf(y | modulo_circular(mu), kappa);
+    return von_mises_lpdf(y | mu, kappa);
   }
   real unwrap_von_mises_rng(real mu, real kappa) {
-    return von_mises_rng( modulo_circular(mu) , kappa);
+    return von_mises_rng(mu, kappa);
   }
 ",
                           block = 'functions') 
@@ -1034,10 +1034,10 @@ real kappa_mu = log1p_exp(softkappamu);
 #update the unwrap function to account for vectors
 stan_unwrap_fun = stanvar(scode = "
     real unwrap_von_mises_lpdf(real y, real mu, real kappa) {
-      return von_mises_lpdf(y | modulo_circular(mu), kappa);
+      return von_mises_lpdf(y | mu, kappa);
     }
     real unwrap_von_mises_rng(real mu, real kappa) {
-      return von_mises_rng( modulo_circular(mu) , kappa);
+      return von_mises_rng(mu, kappa);
     }
     real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
     real tmp = 0;

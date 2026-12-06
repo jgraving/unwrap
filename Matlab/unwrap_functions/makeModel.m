@@ -1,6 +1,6 @@
 function m = makeModel(Y, varargin)
     % Generic unwrap model:
-    %  mu    = Xmu*b_mu + Zb*b_i                     (circular modulo link)
+    %  mu    = Xmu*b_mu + Zb*b_i                     (identity link)
     %  kappa = softplus(Xk*b_kappa + sum(Zr .* r_ID)) (softplus link)
     %  y ~ vonMises(mu, kappa)
     % Individual biases b_i have von Mises priors, defined in groups as
