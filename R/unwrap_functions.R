@@ -785,21 +785,26 @@ CI_unwrap = function(data,
 }
 
 # R-hat for an angular parameter, measured on the circle. x holds the draws
-# shaped [iteration, chain]. The default "sine" is max(rhat(sin x),
-# rhat(cos x)), the same as unwrap.circular.circular_rhat in Python. The von
-# Mises likelihood is periodic in mu, so chains can agree on a direction a
-# whole turn (2*pi) apart; linear R-hat on the raw draws reads that as
-# non-convergence, the circular R-hat does not. Use it for intercepts,
-# categorical contrasts, group-level direction offsets and mixture means;
-# continuous slopes and kappa coefficients keep posterior::rhat. "mean" and
-# "median" compute R-hat on the draws re-centred on the circular mean or
-# median instead.
+# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
+# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
+# in Python. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
+# reads that as non-convergence, the circular R-hat does not. The second
+# harmonics catch chains each split between mirrored opposite modes (e.g.
+# 45/225 deg vs -45/135 deg), which have identical sine and cosine
+# distributions. Use it for intercepts, categorical contrasts, group-level
+# direction offsets and mixture means; continuous slopes and kappa
+# coefficients keep posterior::rhat. "sine" is the first harmonic only
+# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
+# draws re-centred on the circular mean or median.
 Rhat_unwrap = function(x,
-                       method = 'sine')
+                       method = 'harmonic')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
          median = rhat(unwrap_circular_median(x)),
+         harmonic = max(rhat(sin(x)), rhat(cos(x)),
+                         rhat(sin(2 * x)), rhat(cos(2 * x))),
          sine = max(rhat(sin(x)), rhat(cos(x))),
          rhat(unwrap_circular(x)) )
          
@@ -809,7 +814,7 @@ Rhat_unwrap = function(x,
 # chains (a draws_df column is one long chain, which hides exactly the
 # between-chain disagreement R-hat is meant to catch).
 UnwrapRhats = function(uwmod,
-                       method = 'sine', # or mean, median
+                       method = 'harmonic', # or sine, mean, median
                        variable = '^b_betai',
                        regex = TRUE,
                        digits = 5,
