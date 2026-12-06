@@ -317,20 +317,20 @@ SCARE_FRAME_NOTE = (
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
 #: The three cached step-level fits of zebra_escape.ipynb ("Approach",
-#: "Approach + group", "Approach x group"), validated end to end in
-#: jgraving/unwrap PR #193 and stored by jgraving/unwrap-data PR #13
-#: (branch zebra-validated-caches, commit f8f0d2a). They are read from
-#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``) and checked
-#: against these hashes; nothing is refit.
-GROUP_FIT_REVISION = "f8f0d2aaf4c4fa64bfcc2611c2e2780bd2249600"
+#: "Approach + group", "Approach x group"), pooled over the four flights
+#: (``zebra_pooled_M0..M2``). They are read from ``--group-fit-dir``
+#: (default: ``<data-root>/fit_cache``); nothing is refit. Fill in the
+#: revision and hashes once the validated caches are stored in
+#: unwrap-data; until then (a ``None`` hash) the files are hashed and the
+#: hashes recorded in the provenance JSON but not checked.
+GROUP_FIT_PREFIX = "zebra_pooled"
+GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_group_M0.nc": "b3fa7fd1326ad269f6af0837a1d0140c989b12763b51f9283ea0deba6b8848b3",
-    "zebra_group_M0.meta.json": "152b251a793e5dc773eed283ffdcfa9c9d1099dbc9ea105937ef7fc2345558e5",
-    "zebra_group_M1.nc": "dd4d3a689cdb864497df0b4391ac1da0fb4f38452fc4a2846d37bdf818ac487e",
-    "zebra_group_M1.meta.json": "738fd8cadd3ebfb8c3f4c135f00e2cb4aa61c3463ac0f3b4c96d29c856b3227c",
-    "zebra_group_M2.nc": "6d025cfeeee24022d880f9087f38030cdf220b6896ee3a5790be150147f59687",
-    "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23",
+    f"{GROUP_FIT_PREFIX}_{code}{ext}": None
+    for code in ("M0", "M1", "M2") for ext in (".nc", ".meta.json")
 }
+#: Flight whose compass directions panels d-g show (the mapped flight).
+GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
 G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
@@ -477,7 +477,8 @@ def load_fit(root):
 def load_group_context(root, group_fit_dir=None):
     """Load and check the three step-level fits and build panels c-g's data.
 
-    The fits are verified against :data:`GROUP_FIT_HASHES`, must have zero
+    The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
+    where pinned), must have zero
     divergences and pass the notebook's gate (bulk ESS >= 400 and R-hat
     <= 1.01 on every estimate). The step table is rebuilt from the pinned
     positions and bearings (the notebook's ``build_zebra_step_table``),
@@ -496,21 +497,25 @@ def load_group_context(root, group_fit_dir=None):
     from unwrap.circular import circular_summary
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
+    fit_hashes = {}
     for name, expected in GROUP_FIT_HASHES.items():
         path = fit_dir / name
         if not path.is_file():
             raise FileNotFoundError(
-                f"Missing {path}; pass --group-fit-dir (unwrap-data "
-                f"{GROUP_FIT_REVISION[:7]}, fit_cache/)")
-        if sha256(path) != expected:
+                f"Missing {path}; pass --group-fit-dir (the notebook's "
+                f"fit cache, {GROUP_FIT_PREFIX}_M0..M2)")
+        fit_hashes[name] = sha256(path)
+        if expected is not None and fit_hashes[name] != expected:
             raise ValueError(f"Checksum mismatch: {path}")
 
     df = preprocess.build_zebra_step_table(data_root=Path(root))
     fits, gates = {}, {}
     for name, code in posthoc.CACHE_CODES.items():
-        idata = az.from_netcdf(fit_dir / f"zebra_group_{code}.nc")
+        idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
         divergences = int(idata.sample_stats.diverging.values.sum())
-        circ = [v for v in ("Intercept", "Approach", "1|Track", "Approach|Track")
+        circ = [v for v in ("Intercept", "Approach", "Observation",
+                            "Observation:Approach", "1|Observation",
+                            "1|Track", "Approach|Track")
                 if v in idata.posterior]
         summ = circular_summary(idata, circ_var_names=circ)
         flagged = int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum())
@@ -524,13 +529,16 @@ def load_group_context(root, group_fit_dir=None):
         gates[name] = {"divergences": divergences,
                        "max_r_hat": float(summ["r_hat"].max()),
                        "min_ess_bulk": float(summ["ess_bulk"].min()),
-                       "meta": json.loads((fit_dir / f"zebra_group_{code}.meta.json")
+                       "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
                                           .read_text())}
     loo = posthoc.loo_comparison(fits, df)
     best = fits["Approach \u00d7 group"][1]
-    stats = posthoc.group_summary_stats(best, df)
+    # Compass directions only mean something within one flight: panels d-g
+    # show the mapped flight, with its fitted flight offsets.
+    stats = posthoc.group_summary_stats(
+        best, df[df["Observation"] == GROUP_DIRECTION_OBS])
     return {"df": df, "loo": loo, "stats": stats, "gates": gates,
-            "fit_dir": str(fit_dir)}
+            "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
 def fit_diagnostics(idata):
@@ -660,6 +668,13 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     df_pos = load_zebra_postures(data_root=root, observation=OBS,
                                  tracks=posture_tracks)
     df_bearings = load_zebra_bearings_raw(data_root=root, tracks=bearing_tracks)
+    if group:
+        # The raw pre_scare flag flips at observation053's frame for every
+        # flight (see SCARE_FRAME_NOTE); the group style splits the map at
+        # this flight's own approach frame instead, as the models do.
+        import zebra_preprocess as preprocess
+        scare = preprocess.load_scare_frames(root)[OBS]
+        df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)
 
     pos = df_pos.loc[df_pos["track_number"] == FOCAL_TRACK] \
                 .sort_values("frame")
@@ -1556,7 +1571,7 @@ def main(argv=None):
         st = g["stats"]
         metadata["group_models"] = {
             "fit_revision": GROUP_FIT_REVISION,
-            "fit_sha256": GROUP_FIT_HASHES,
+            "fit_sha256": ctx["group"]["fit_sha256"],
             "gates": g["gates"],
             "n_steps": int(len(g["df"])),
             "loo": g["loo"][["model", "elpd", "se", "p_loo", "delta_elpd",
