@@ -1,27 +1,21 @@
-"""Figure supplement: other model-selection methods for the locust density/order example.
+"""Figure supplement: exact leave-one-individual-out validation of Figure 5f.
 
 Figure 5f (locust_density_figure.py) shows PSIS leave-one-individual-out from one
-fit per specification. This supplement shows two other comparisons:
-
-(a) exact leave-one-individual-out: each specification of the step-level
-    hierarchical model refitted once per held-out individual (444 refits per
-    specification, every refit passing R-hat <= 1.01, bulk/tail ESS >= 400 and
-    0 divergences);
-(b) the individual-means screening: PSIS-LOO on one mean direction per individual
-    (selection.json, from the notebook's screening table).
-
-(a) comes from assets/locust_density_order/selection_methods.csv, made
-from scratch/rust_loio/{gated_*.json,psis_full.json} on the
-scratch/rust-loio-bench branch (PR #196).
+fit per specification of the step-level hierarchical model. This supplement shows
+the exact comparison it approximates: each specification refitted once per
+held-out individual (444 refits per specification, every refit passing
+R-hat <= 1.01, bulk/tail ESS >= 400 and 0 divergences). Values come from
+assets/locust_density_order/selection_methods.csv, made from
+scratch/rust_loio/{gated_*.json,psis_full.json} on the scratch/rust-loio-bench
+branch (PR #196).
 
 Points are ELPD differences from the best specification, with +/-1 SE bars,
 drawn like Figure 5f. Arial only: the script refuses a font fallback.
 
-    python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial --output-dir figures/locust-density
+    python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial --output-dir assets/locust-density-publication
 """
 import argparse
 import csv
-import json
 from pathlib import Path
 
 import matplotlib as mpl
@@ -37,8 +31,7 @@ INK, MUTED = "#262626", "#686868"
 INCL, EXCL = "#1f77b4", "#ff7f0e"
 
 
-PANELS = (("a", "Exact leave-one-\nindividual-out", "exact_loio"),
-          ("b", "Individual means\n(PSIS-LOO)", "screening"))
+PANELS = (("", "Exact leave-one-\nindividual-out", "exact_loio"),)
 
 
 def load():
@@ -47,8 +40,6 @@ def load():
         for r in csv.DictReader(f):
             tables.setdefault(r["method"], {})[r["name"]] = (
                 float(r["delta"]), float(r["se"]), r["has_order"] == "True")
-    screening = json.loads((ASSETS / "selection.json").read_text())
-    tables["screening"] = {r["name"]: (r["delta"], r["se"], r["has_order"]) for r in screening["models"]}
     return tables
 
 
@@ -64,7 +55,8 @@ def main(argv=None):
     tables = load()
     with mpl.rc_context({"font.family": "Arial", "font.size": 9, "text.color": INK,
                          "axes.labelcolor": INK, "pdf.fonttype": 42, "svg.fonttype": "path"}):
-        fig, axes = plt.subplots(1, len(PANELS), figsize=(5.4, 2.7), sharey=True, gridspec_kw={"wspace": .3})
+        fig, axes = plt.subplots(1, len(PANELS), figsize=(4.2, 2.7), squeeze=False)
+        axes = axes[0]
         for ax, (letter, title, key) in zip(axes, PANELS):
             rows = tables[key]
             for side, spine in ax.spines.items():
@@ -78,8 +70,6 @@ def main(argv=None):
             ax.set_ylim(-.3, len(ORDER) - .7)
             ax.set_xlabel("ELPD difference", labelpad=6)
             ax.set_title(title, fontsize=9, weight="bold", pad=8)
-            ax.text(-.12 if letter != "a" else -.8, 1.12, letter + ".", transform=ax.transAxes,
-                    fontsize=12, weight="bold", ha="left", va="bottom")
         axes[0].set_yticks(range(len(ORDER)), ORDER[::-1])
         axes[-1].legend(handles=[Line2D([], [], color=c, marker=m, ls="none", label=t, ms=5.5)
                                  for c, m, t in ((INCL, "o", "Order included"), (EXCL, "s", "Order excluded"))],
