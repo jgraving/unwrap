@@ -102,7 +102,8 @@ works once that file is sourced.
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
-| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` and `"median"` compute it on the unwrapped draws, `"sine"` uses `max(rhat(sin x), rhat(cos x))` |
+| `circular_rhat(x)` | R-hat for an angular parameter, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
+| `Rhat_unwrap(x, method = "harmonic")` | R-hat for an angular parameter: `"harmonic"` (default) as `circular_rhat`; `"sine"` uses the first harmonic only, `max(rhat(sin x), rhat(cos x))`; `"mean"` and `"median"` compute it on the draws re-centred on the circular mean or median |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
 and `interval_row()`.
@@ -113,19 +114,22 @@ and `interval_row()`.
 of divergent transitions (when the fit object keeps them) and returns a
 data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
-`circular_parameters` get the circular mean and SD, `Rhat_unwrap(...,
-method = "sine")` and ESS of the deviations from their circular mean, so
-chains that agree on the circle are not reported as unconverged because
-they sit on either side of ±pi. Python's
-`circular_summary(..., circ_diag="circular")` uses the same convention.
+`circular_parameters` get the circular mean and SD, `circular_rhat`
+and ESS of the deviations from their circular mean, so
+chains that agree on a direction are not reported as unconverged because
+they sit a whole turn apart or on either side of ±pi. Name every angle:
+mean-direction intercepts, categorical contrasts, group-level direction
+offsets and mixture means. Python's `circular_summary` uses the same
+convention. [Convergence checks for angles](math/diagnostics.md) explains
+why.
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
-`UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
+`UnwrapRhats(uwmod, method = "harmonic", variable = "^b_betai", regex = TRUE,
 digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
-matching variable of a fit.
+matching variable of a fit, keeping the chains apart.
 
 ## Priors added to the Stan target
 

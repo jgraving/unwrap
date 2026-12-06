@@ -171,4 +171,4 @@ See the [biological examples](../examples.md) for the optic-flow vs.
 vectorial encoding analysis in marching locusts, along with its data and
 execution requirements.
 
-**Next:** [Circular and positive link functions](../links.md).
+**Next:** [Convergence checks for angles](diagnostics.md).

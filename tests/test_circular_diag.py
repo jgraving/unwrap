@@ -5,7 +5,7 @@ of angular variables: the ``Rhat_unwrap`` sine convention for ``r_hat``
 and ESS on circular-mean-centred wrapped deviations. These tests pin the
 Python side against that contract (including agreement with the R
 implementation itself when Rscript is available) and keep the default
-arviz-0.23 verbatim behaviour.
+arviz-0.23 verbatim behaviour behind ``circ_diag="linear"``.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def _ar_fixture():
 
 def test_circ_diag_circular_differs_from_linear_at_the_seam():
     idata = _idata(_seam_fixture())
-    lin = circular_summary(idata, circ_var_names=["mu"])
+    lin = circular_summary(idata, circ_var_names=["mu"], circ_diag="linear")
     cir = circular_summary(idata, circ_var_names=["mu"],
                            circ_diag="circular")
     # Same draws: the diagnostics must genuinely differ, and the linear
@@ -62,26 +62,107 @@ def test_circ_diag_is_rotation_invariant():
                          circ_diag="circular")
     b = circular_summary(_idata(wrap_pi(arr + 0.9)), circ_var_names=["mu"],
                          circ_diag="circular")
-    # The centred deviations are identical under rotation, and the sine
-    # max over the two projections is numerically origin-invariant.
+    # The centred deviations are identical under rotation. For this
+    # unimodal fixture the harmonic R-hat barely moves with the origin
+    # (a finite set of projections is not invariant in general).
     assert a.loc["mu", "ess_bulk"] == pytest.approx(b.loc["mu", "ess_bulk"],
                                                     abs=1e-2)
     assert a.loc["mu", "r_hat"] == pytest.approx(b.loc["mu", "r_hat"],
                                                  abs=2e-3)
 
 
-def test_circ_diag_default_is_linear_and_validates():
+def test_circ_diag_default_is_circular_and_validates():
     idata = _idata(_seam_fixture())
     default = circular_summary(idata, circ_var_names=["mu"])
+    circular = circular_summary(idata, circ_var_names=["mu"],
+                                circ_diag="circular")
+    assert default.equals(circular)
+    # "linear" still reproduces arviz 0.23: plain r_hat on the raw angles.
+    import arviz as az
     linear = circular_summary(idata, circ_var_names=["mu"],
                               circ_diag="linear")
-    assert default.equals(linear)
-    # Default r_hat is the plain arviz value on the raw angles.
-    import arviz as az
-    assert default.loc["mu", "r_hat"] == pytest.approx(
+    assert linear.loc["mu", "r_hat"] == pytest.approx(
         round(float(az.rhat(_seam_fixture())), 3), abs=1e-3)
     with pytest.raises(ValueError, match="circ_diag"):
         circular_summary(idata, circ_var_names=["mu"], circ_diag="sine")
+
+
+def _whole_turn_fixture():
+    """Four well-mixed chains on one direction, two of them a turn away.
+
+    This is what an identity-link (or any) von Mises regression coefficient
+    can do, because the likelihood is periodic in mu: chains 3-4 settle
+    on the same direction as chains 1-2, plus 2*pi.
+    """
+    rng = np.random.default_rng(7)
+    arr = 2.5 + 0.1 * rng.normal(size=(4, 1000))
+    arr[2:] += 2 * np.pi
+    return arr
+
+
+def test_circular_rhat_ignores_whole_turn_splits():
+    from unwrap.circular import circular_ess, circular_rhat
+    import arviz as az
+
+    arr = _whole_turn_fixture()
+    assert float(az.rhat(arr)) > 1.5          # linear R-hat: "unconverged"
+    assert circular_rhat(arr) < 1.01          # circular R-hat: converged
+    assert circular_ess(arr, "bulk") > 2000
+    assert circular_ess(arr, "tail") > 1000
+    s = circular_summary(_idata(arr), circ_var_names=["mu"])
+    assert s.loc["mu", "r_hat"] < 1.01
+
+
+def test_circular_rhat_flags_chains_on_different_directions():
+    from unwrap.circular import circular_rhat
+
+    rng = np.random.default_rng(8)
+    arr = 0.1 * rng.normal(size=(4, 1000))
+    arr[2:] += 1.5                            # genuinely different direction
+    assert circular_rhat(arr) > 1.1
+
+
+def test_circular_rhat_flags_mirrored_antipodal_modes_at_any_origin():
+    """Second harmonics catch what sin/cos alone miss.
+
+    Chains split between 45/225 deg and chains split between -45/135 deg
+    have identical sine and cosine distributions, so a first-harmonic
+    R-hat misses the disagreement at this origin (and sees it after a 45
+    deg rotation). sin 2x differs in sign between the two pairs, so
+    circular_rhat flags it at every origin. The centred ESS is rotation
+    invariant and low throughout.
+    """
+    import arviz as az
+    from unwrap.circular import circular_ess, circular_rhat
+
+    rng = np.random.default_rng(0)
+    d = np.deg2rad
+
+    def chain(a, b, n=1000):
+        return np.where(rng.integers(0, 2, n) == 0, a, b) + 0.05 * rng.normal(size=n)
+
+    arr = np.vstack([chain(d(45), d(225)), chain(d(45), d(225)),
+                     chain(d(-45), d(135)), chain(d(-45), d(135))])
+    first_harmonic = max(float(az.rhat(np.sin(arr))), float(az.rhat(np.cos(arr))))
+    assert first_harmonic < 1.01
+    for rot in (0, 15, 30, 45, 90, 137):
+        assert circular_rhat(wrap_pi(arr + d(rot))) > 1.5
+    ess = circular_ess(arr)
+    assert ess < 400
+    assert circular_ess(wrap_pi(arr + d(45))) == pytest.approx(ess, rel=1e-6)
+
+
+def test_circular_rhat_and_ess_validate_input():
+    from unwrap.circular import circular_ess, circular_rhat
+
+    one_chain = _whole_turn_fixture()[0]
+    # A 1-D input is read as a single chain.
+    np.testing.assert_equal(circular_rhat(one_chain),
+                            circular_rhat(one_chain[np.newaxis]))
+    with pytest.raises(ValueError):
+        circular_rhat(np.zeros((2, 2, 10)))
+    with pytest.raises(ValueError, match="method"):
+        circular_ess(one_chain, "mean")
 
 
 def _find_rscript():
@@ -130,7 +211,7 @@ def test_circ_diag_matches_r_twin(tmp_path):
         "args <- commandArgs(trailingOnly = TRUE)\n"
         "source(args[1])\n"
         "x <- as.matrix(read.csv(args[2], header = FALSE))\n"
-        "writeLines(sprintf('%.10f', Rhat_unwrap(x, method = 'sine'))[1])\n"
+        "writeLines(sprintf('%.10f', Rhat_unwrap(x, method = 'harmonic'))[1])\n"
         "writeLines(sprintf('%.10f', "
         "posterior::ess_bulk(wrap(x - circ_mean(x))))[1])\n")
     proc = subprocess.run([rscript, str(runner), str(tmp_path / "rhat.R"),

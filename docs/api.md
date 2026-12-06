@@ -246,32 +246,49 @@ from unwrap.circular import circ_hdi_centered
 mean, lo, hi = circ_hdi_centered(mu_draws, prob=0.9)
 ```
 
-### Posterior summaries
+### Posterior summaries and convergence checks
 
 `circular_summary(idata, var_names=None, circ_var_names=(), *,
-hdi_prob=0.94, skipna=False, group="posterior", circ_diag="linear")`
+hdi_prob=0.94, skipna=False, group="posterior", circ_diag="circular")`
 returns an `az.summary` table (columns `mean, sd, hdi_<lo>%, hdi_<hi>%,
 mcse_mean, mcse_sd, ess_bulk, ess_tail, r_hat`) in which the rows of the
-variables in `circ_var_names` use the circular mean, circular SD,
-circular HDI and circular Monte Carlo error. ArviZ 1.x no longer accepts
-`circ_var_names`, so use this function in its place.
+variables in `circ_var_names` are computed on the circle: circular mean,
+circular SD, circular HDI, circular Monte Carlo error, and circular R-hat
+and ESS. ArviZ 1.x no longer accepts `circ_var_names`, so use this
+function in its place.
+
+Name every angle in `circ_var_names`: mean-direction intercepts,
+categorical contrasts, group-level direction offsets and mixture component
+means. Continuous slopes and concentration coefficients are not angles and
+keep the ordinary columns. [Convergence checks for
+angles](math/diagnostics.md) explains why.
 
 `circ_diag` sets how R-hat and ESS are computed for those rows:
 
-- `"linear"` (default) computes them on the raw angles, as ArviZ 0.23 did.
-  These values depend on where the angle origin sits, and chains that agree
-  on the circle but sit on either side of ±pi can look unconverged.
-- `"circular"` uses `max(rhat(sin x), rhat(cos x))` for R-hat (the
-  `Rhat_unwrap(..., method = "sine")` convention of the R examples) and
-  computes ESS on deviations from the circular mean. Use this for
-  convergence checks on angular parameters.
+- `"circular"` (default) uses `circular_rhat` and `circular_ess`, below.
+  Chains that agree on a direction but sit a whole turn apart, or on either
+  side of ±pi, are not reported as unconverged. The R-hat
+  includes the second harmonics, so chains split between mirrored opposite
+  modes are flagged too; the ESS is rotation invariant. Apply both gates
+  and check trace plots ([details](math/diagnostics.md)). The R helpers
+  (`diagnose_fit`, `circular_rhat`, `Rhat_unwrap`) use the same convention.
+- `"linear"` computes them on the raw angles, as ArviZ 0.23 did. Linear
+  R-hat can exceed 1.5 for an angle whose chains agree. Use it only to
+  reproduce old output.
 
 ```python
 from unwrap.circular import circular_summary
 
-circular_summary(idata, var_names=["Intercept", "x", "kappa_Intercept", "kappa_x"],
-                 circ_var_names=["Intercept"], hdi_prob=0.9, circ_diag="circular")
+summary = circular_summary(
+    idata, var_names=["Intercept", "x", "kappa_Intercept", "kappa_x"],
+    circ_var_names=["Intercept"], hdi_prob=0.9)
+summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 ```
+
+| Function | Returns |
+| --- | --- |
+| `circular_rhat(x)` | R-hat of an angle on the circle, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
+| `circular_ess(x, method="bulk")` | Bulk (or `"tail"`) ESS of the deviations from the circular mean, `wrap_pi(x - circ_mean(x))` |
 
 ### Directions on a linear axis
 
