@@ -378,7 +378,7 @@ GROUP_CAPTION = (
     "of travel around the group direction against group alignment; in e, "
     "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
     "posterior-mean curve over the alignment range it experienced. "
-    "Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
+    "Panels c-g come from the interaction model (4 chains x 2,000 draws, zero "
     "divergent transitions) unless stated."
 )
 

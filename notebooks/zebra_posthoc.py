@@ -653,8 +653,15 @@ MODELS = {
 CACHE_CODES = {"Group direction": "M0", "+ alignment": "M1", "× alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
-#: zebra fit: 4 chains x 1,000 draws, tune 2,000, target_accept 0.8).
-MODEL_SAMPLING = {"tune": 2000, "draws": 1000, "chains": 4, "target_accept": 0.8}
+#: zebra fit, tune 2,000 and target_accept 0.8) with 2,000 draws per chain.
+#: At 4 x 1,000 the pooled "Group direction" fit (identity link, seed 42)
+#: had 0 divergences and min bulk ESS 472 but circular R-hat 1.016 on
+#: Observation[observation088], 1.014 on Intercept and 1.011 on one zebra
+#: offset: each flight's shift trades off against the mean of its zebras'
+#: offsets (posterior correlation about -0.87 in a short test), so the
+#: chains mix slowly along that ridge. More draws, not new priors or
+#: tuning; the 4 x 2,000 result is recorded in the PR.
+MODEL_SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.8}
 
 
 def model_priors(mu_rhs, kappa_rhs):
