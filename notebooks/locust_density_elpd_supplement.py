@@ -69,7 +69,7 @@ def main(argv=None):
                          "axes.labelcolor": INK, "pdf.fonttype": 42, "svg.fonttype": "path"}):
         fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True)
         panel(axes[0], screen, "a  Individual means, PSIS-LOO")
-        panel(axes[1], loio, "b  Exact leave-one-animal-out")
+        panel(axes[1], loio, "b  Exact leave-one-individual-out")
         axes[1].legend(handles=[Line2D([], [], color=c, marker=m, ls="none", label=t, ms=5.5)
                                 for c, m, t in ((INCL, "o", "Order included"), (EXCL, "s", "Order excluded"))],
                        loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, fontsize=9)
