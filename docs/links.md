@@ -201,8 +201,9 @@ values, because softplus is increasing and preserves medians.
 
 | Inverse link | $g^{-1}(\eta)$ | $\partial g^{-1}/\partial\eta$ | Range of the derivative | Behaviour for sampling |
 | --- | --- | --- | --- | --- |
-| Circular modulo | $((\eta+\pi)\bmod 2\pi)-\pi$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Constant gradient. The likelihood is smooth across the wrap |
-| atan2 | $\operatorname{atan2}(\sin\eta,\cos\eta)$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same direction as the circular modulo, with extra trigonometric steps |
+| Identity | $\eta$ | 1 | $\{1\}$ | Constant gradient everywhere. The default for $\mu$: the periodic likelihood wraps it |
+| Circular modulo | $((\eta+\pi)\bmod 2\pi)-\pi$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same likelihood as the identity. Use it to wrap reported angles |
+| atan2 | $\operatorname{atan2}(\sin\eta,\cos\eta)$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same direction as the circular modulo, with extra trigonometric steps. Same likelihood as the identity |
 | $2\arctan$ | $2\arctan(\eta)$ | $2/(1+\eta^2)$ | $(0,2]$ | Vanishing gradient for large $\lvert\eta\rvert$. Not periodic |
 | Softplus | $\log(1+e^{\eta})$ | $1/(1+e^{-\eta})$ | $(0,1)$ | Smooth and bounded. The default for $\kappa$ |
 | Exponential | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Gradient grows with $\kappa$, so high concentrations become steep |
@@ -210,7 +211,7 @@ values, because softplus is increasing and preserves medians.
 
 ## Boundaries
 
-The circular wraps are many-to-one: every direction is reached by infinitely
+The identity link has no boundaries: $\mu$ can take any real value. The circular wraps are many-to-one: every direction is reached by infinitely
 many predictors, one per turn. They have no global inverse. A predictor can be
 recovered from a direction only up to a whole number of turns. The endpoint is
 a convention. The circular modulo reports $-\pi$ for both $-\pi$ and $\pi$,

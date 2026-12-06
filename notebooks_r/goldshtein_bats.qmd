@@ -845,7 +845,7 @@ base_form <- bf(HeadingRadians ~ mu,
   family = unwrap_von_mises)
 base_priors <- (
   # The direction coefficients are unconstrained reals, matching the
-  # Python twin's circ_mod parameterization: its von Mises coefficient
+  # Python twin's identity-link parameterization: its von Mises coefficient
   # priors are periodic over the real line and carry no +-pi bounds; a
   # uniform prior is NOT used (bounded uniform boxes pin NUTS chains
   # against the +-pi walls). Each coefficient's prior is its von Mises
@@ -878,7 +878,7 @@ base_parameter_block <- regmatches(base_stan,
 base_parameter_block <- gsub("[[:space:]]", "", base_parameter_block)
 stopifnot(length(base_parameter_block) == 1L,
   # Unbounded circular coefficient vector: plain real vector (the
-  # Python circ_mod geometry), no +-pi bounds or uniform factors.
+  # Python identity-link geometry), no +-pi bounds or uniform factors.
   grepl("vector[K_beta0]b_beta0;", base_parameter_block, fixed = TRUE),
   base_standata$K_beta0 == 4L,
   identical(colnames(base_standata$X_beta0),
@@ -998,7 +998,7 @@ mix_form <- bf(HeadingRadians ~ mu,
   family = unwrap_vmu)
 mix_priors <- (
   # The direction coefficients are unconstrained reals, matching the
-  # Python twin's circ_mod parameterization: its von Mises coefficient
+  # Python twin's identity-link parameterization: its von Mises coefficient
   # priors are periodic over the real line and carry no +-pi bounds; a
   # uniform prior is NOT used (bounded uniform boxes pin NUTS chains
   # against the +-pi walls). Each coefficient's prior is its von Mises
@@ -1039,7 +1039,7 @@ mix_parameter_block <- regmatches(mix_stan,
 mix_parameter_block <- gsub("[[:space:]]", "", mix_parameter_block)
 stopifnot(length(mix_parameter_block) == 1L,
   # Unbounded circular coefficient vectors: plain real vectors (the
-  # Python circ_mod geometry), no +-pi bounds or uniform factors.
+  # Python identity-link geometry), no +-pi bounds or uniform factors.
   all(vapply(c("mu0", "mutreat", "mutag"), function(p) {
     grepl(paste0("vector[K_", p, "]b_", p, ";"), mix_parameter_block, fixed = TRUE)
   }, logical(1))),

@@ -12,8 +12,8 @@ function [lp, grad] = unwrapLogPosterior(theta, m)
     end
     kappa = softplus(etaK);
 
-    % von Mises likelihood with the circular modulo link:
-    % cos(y - mod(mu)) = cos(y - mu), so the derivatives are unaffected
+    % von Mises likelihood with the identity link for mu: the density
+    % depends on mu only through cos(y - mu), so mu needs no wrapping
     d = m.Y - etaMu;
     lp = sum(kappa.*cos(d) - log(2*pi) - logBesselI0(kappa));
     dMu = kappa.*sin(d);

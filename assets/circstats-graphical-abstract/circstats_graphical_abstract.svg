@@ -18547,7 +18547,7 @@ z
     <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #7847bd" x="317.7245" y="41.461898" transform="rotate(-0 317.7245 41.461898)">import</text>
    </g>
    <g id="text_45">
-    <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #007197" x="332.8613" y="41.461898" transform="rotate(-0 332.8613 41.461898)">circ_mod</text>
+    <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #007197" x="332.8613" y="41.461898" transform="rotate(-0 332.8613 41.461898)">identity</text>
    </g>
    <g id="text_46">
     <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #5a5f77" x="350.1758" y="41.461898" transform="rotate(-0 350.1758 41.461898)">,</text>
@@ -18661,7 +18661,7 @@ z
     <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #5a5f77" x="298.2323" y="69.010398" transform="rotate(-0 298.2323 69.010398)">:</text>
    </g>
    <g id="text_83">
-    <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #007197" x="302.552" y="69.010398" transform="rotate(-0 302.552 69.010398)">circ_mod</text>
+    <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #007197" x="302.552" y="69.010398" transform="rotate(-0 302.552 69.010398)">identity</text>
    </g>
    <g id="text_84">
     <text style="font-size: 3.5938px; font-family: 'DejaVu Sans Mono'; text-anchor: start; fill: #5a5f77" x="319.8546" y="69.010398" transform="rotate(-0 319.8546 69.010398)">,</text>
@@ -26308,7 +26308,7 @@ L 537 136
     <text style="font-size: 4.6px; font-family: 'Arial'; text-anchor: start; fill: #231f20" x="449.15" y="50.4" transform="rotate(-0 449.15 50.4)">μ</text>
    </g>
    <g id="text_121">
-    <text style="font-size: 7px; font-family: 'Arial'; text-anchor: middle; fill: #231f20" x="489" y="49" transform="rotate(-0 489 49)">Circular modulo</text>
+    <text style="font-size: 7px; font-family: 'Arial'; text-anchor: middle; fill: #231f20" x="489" y="49" transform="rotate(-0 489 49)">Identity</text>
    </g>
    <g id="text_122">
     <text style="font-size: 7px; font-family: 'Arial'; text-anchor: middle; fill: #231f20" x="558" y="49" transform="rotate(-0 558 49)">Mean direction μ</text>

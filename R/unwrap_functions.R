@@ -690,18 +690,18 @@ CI_unwrap = function(data,
                              block = 'functions')
   unwrap_von_mises = custom_family(
     "unwrap_von_mises", dpars = c("mu", "kappa"),
-    links = c('identity',#brms cannot accept custom link functions, do via nl instead
+    links = c('identity',#identity link: the periodic likelihood wraps mu
               "softplus"), 
-    lb = c(-pi, 0), ub = c(pi, NA),
+    lb = c(NA, 0), ub = c(NA, NA),
     type = "real",
   )
   
   stan_unwrap_fun = stanvar(scode = "
     real unwrap_von_mises_lpdf(real y, real mu, real kappa) {
-      return von_mises_lpdf(y | mod_circular(mu), kappa);
+      return von_mises_lpdf(y | mu, kappa);
     }
     real unwrap_von_mises_rng(real mu, real kappa) {
-      return von_mises_rng( mod_circular(mu) , kappa);
+      return von_mises_rng(mu, kappa);
     }
   ",
                             block = 'functions') 
