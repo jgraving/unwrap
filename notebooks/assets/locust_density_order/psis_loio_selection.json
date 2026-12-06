@@ -1,0 +1,59 @@
+{
+  "source_repository": "jgraving/unwrap",
+  "source_revision": "e355a4a",
+  "source_path": "scratch/rust_loio/psis_full.json",
+  "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
+  "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 903, 0 divergences",
+  "models": [
+    {
+      "name": "Density × Order",
+      "elpd": -33085.9471,
+      "delta": 0.0,
+      "se": 0.0,
+      "pareto_k_max": 1.4204,
+      "n_refit": 5,
+      "best": "Density × Order",
+      "has_order": true
+    },
+    {
+      "name": "Density + Order",
+      "elpd": -33121.9336,
+      "delta": -35.9865,
+      "se": 56.6824,
+      "pareto_k_max": 1.5509,
+      "n_refit": 5,
+      "best": "Density × Order",
+      "has_order": true
+    },
+    {
+      "name": "Order",
+      "elpd": -33121.9372,
+      "delta": -35.9901,
+      "se": 62.8904,
+      "pareto_k_max": 1.7964,
+      "n_refit": 3,
+      "best": "Density × Order",
+      "has_order": true
+    },
+    {
+      "name": "Density",
+      "elpd": -33211.5695,
+      "delta": -125.6224,
+      "se": 53.2552,
+      "pareto_k_max": 1.2769,
+      "n_refit": 3,
+      "best": "Density × Order",
+      "has_order": false
+    },
+    {
+      "name": "Intercept-only",
+      "elpd": -33208.4202,
+      "delta": -122.473,
+      "se": 58.7878,
+      "pareto_k_max": 0.9103,
+      "n_refit": 1,
+      "best": "Density × Order",
+      "has_order": false
+    }
+  ]
+}
