@@ -74,7 +74,7 @@ if __name__ == "__main__":
         mean_slope=np.pi,
         conc_intercept=1,
         conc_slope=0.5,
-        mean_link="shifted_modulo",
+        mean_link="identity",
         conc_link="softplus",
     )
     print(data_df.head())

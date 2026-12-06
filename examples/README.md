@@ -43,7 +43,7 @@ else in the specification is unchanged from the original figure code:
 bambi's default draw budget (`tune=1000`, `draws=1000`), 4 chains × 4
 cores, pymc's default target acceptance rate, the formula
 `{response_col} ~ distance`, the family-default log link on concentration,
-and a circular-uniform intercept prior on the circular-modulo model only
+and a circular-uniform intercept prior on the identity-link von Mises model only
 (all other priors are bambi defaults).
 
 The seed is not arbitrary: the rotated-frame 2·arctan fit sits on a

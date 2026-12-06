@@ -3,8 +3,8 @@
 The MATLAB code in
 [`Matlab/`](https://github.com/jgraving/unwrap/tree/main/Matlab) fits the
 same circular models as the Python and R examples: a von Mises likelihood
-with the circular modulo link for the mean direction and the softplus link
-for the concentration. There are two routes, and neither depends on the
+with the identity link for the mean direction (the likelihood is periodic,
+so no wrapping link is needed) and the softplus link for the concentration. There are two routes, and neither depends on the
 Python or R environments.
 
 | Route | Files | Needs |
@@ -78,7 +78,7 @@ A model is a struct that holds the data, design matrices and priors.
 
 | Function | Use |
 | --- | --- |
-| `makeModel(Y, Name, Value, ...)` | General model: `mu = Xmu*b_mu + Zb*b_i` (circular modulo link) and `kappa = softplus(Xk*b_kappa + individual effects)`. Name-value pairs set the fields below |
+| `makeModel(Y, Name, Value, ...)` | General model: `mu = Xmu*b_mu + Zb*b_i` (identity link) and `kappa = softplus(Xk*b_kappa + individual effects)`. Name-value pairs set the fields below |
 | `makeIndividualModel(y, ID, Name, Value, ...)` | Multilevel model with a population mean direction, a von Mises bias per individual, and individual effects on `kappa`. Options: `x`, `muTreatment`, `kappaTreatment`, `beta0Prior`, `kappaPrior`, `sdScale`, `betaiKappa` (`NaN` to estimate the concentration of the biases) |
 | `fitUnwrapModel(m, opts, name)` | Run `opts.numChains` chains of `hmcSampler` with dual-averaging step-size tuning, checking the analytic gradient once. Returns a struct with `chains`, `pooled` draws, named `draws`, `names`, `isCirc` and `acceptance` |
 | `indexModel(m)` | Add parameter counts and indices to a model struct (called by `fitUnwrapModel`) |

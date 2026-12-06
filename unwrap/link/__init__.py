@@ -12,6 +12,9 @@ forward/inverse functions with a symbolic ``linkinv_backend`` for fitting.
 
 Names and aliases
 -----------------
+* ``identity``: the default inverse link for the von Mises mean ``mu``. The
+  likelihood depends on ``mu`` only through ``cos(theta - mu)``, so ``mu``
+  needs no constraint; wrap reported values with ``circular_modulo``.
 * ``softplus``: aliases ``logexpm1``, ``log1pexp``. Its forward ``link`` is
   ``inverse_softplus`` (function alias ``inv_softplus``), the mathematical
   inverse, for putting a positive value such as a prior ``kappa`` on the
@@ -33,15 +36,17 @@ Examples
 >>> circular_modulo(np.array([0.0, 2 * np.pi]))
 array([0., 0.])
 
-Pass Bambi link objects to its existing von Mises family::
+Pass Bambi link objects to its existing von Mises family. Bambi's own
+``"identity"`` link is the default for ``mu``::
 
     from unwrap.link.bambi import LINKS
-    links = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
+    links = {"mu": "identity", "kappa": LINKS["softplus"]}
     # bmb.Model(..., family="vonmises", link=links)
 """
 
 # Default: NumPy backend functions
 from .numpy import (
+    identity,
     inverse_softplus,
     softplus,
     inv_softplus,
@@ -60,6 +65,7 @@ from .pymc import LINKS as PYMC_LINKS
 
 __all__ = [
     # Default NumPy link functions
+    "identity",
     "inverse_softplus",
     "softplus",
     "inv_softplus",

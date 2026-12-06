@@ -21,8 +21,8 @@ import circstats_graphical_abstract as ga  # noqa: E402
 
 SVG_NS = "http://www.w3.org/2000/svg"
 
-ARTWORK_SHA = ("d2d6991cb522ac180dea76bf130511049a3562cded5b2b501cb8"
-               "22685a9fd612")
+ARTWORK_SHA = ("c023c301812c2133648c7ec3b390804457ad119d46002c617f93"
+               "4cdda4dc4b95")
 REFERENCE_SHA = ("5874a6da22930ff3b0e53f37c3ffd0074c2e88ddb25c"
                  "dd4b909f7187a9e4e55c")
 FONTS = {"ArialMT", "Arial-BoldMT", "Helvetica",
@@ -156,7 +156,7 @@ def test_svg_is_deterministic_vector_with_editable_text():
     text_nodes = root.findall(f".//{{{SVG_NS}}}text")
     labels = {"".join(node.itertext()) for node in text_nodes}
     assert {"MCMC draws", "Direction predictor", "Concentration predictor",
-            "Circular modulo", "Softplus", "Predictive density",
+            "Identity", "Softplus", "Predictive density",
             "Predictive density · vM(μ, κ)",
             "Observed", "Prior", "Posterior", "Likelihood parameters"} <= labels
     assert labels.isdisjoint({"Posterior draw", "Unconstrained", "Illustrative fit"})

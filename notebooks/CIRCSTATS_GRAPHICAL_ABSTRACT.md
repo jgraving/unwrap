@@ -20,7 +20,8 @@ prior draws from 1.25 to 2.16. The individual curves peak at different
 angles. The package's circular modulo and softplus functions transform
 the predictors to the parameter scale:
 
-- **Direction μ** wraps into `[−π, π)` with circular modulo.
+- **Direction μ** uses the identity link and is drawn wrapped into `[−π, π)`,
+  because the periodic likelihood treats it that way.
 - **Concentration κ** becomes positive with softplus.
 
 Three independent chains start one turn apart. The trace plots show 400

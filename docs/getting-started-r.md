@@ -119,8 +119,8 @@ setup fails fast instead of slowly at the first fit.
 The tutorial creates its own data, so no download is needed. It fits
 a circular generalized linear model (GLM) with `brms`' formula
 interface and the repository's custom von Mises family
-(`R/unwrap_family.R`): a modulo mean link for the direction and a
-softplus link for the concentration, with both depending on a
+(`R/unwrap_family.R`): the identity link for the direction (the periodic
+likelihood wraps it) and a softplus link for the concentration, with both depending on a
 predictor.
 The [visual regression guide](regression-basics.md) shows what GLMs and
 multilevel GLMs for repeated observations of animals or groups estimate,

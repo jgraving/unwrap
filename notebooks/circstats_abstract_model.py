@@ -221,7 +221,7 @@ def _sampling_diagram(fig, page, family, draws):
             "arrowstyle": "->", "color": color, "lw": 0.7, "mutation_scale": 6})
 
     for i, (top, predictor, name_width, subscript, link, support_label, points) in enumerate((
-        (0, "Direction predictor", 49.5, "μ", "Circular modulo",
+        (0, "Direction predictor", 49.5, "μ", "Identity",
          "Mean direction μ", mean_points),
         (63, "Concentration predictor", 63.4, "κ", "Softplus",
          "Concentration κ", kappa_points),

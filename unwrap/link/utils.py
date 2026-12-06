@@ -9,6 +9,7 @@ LinksContainer.linkinv.__doc__ = "Inverse link: linear predictor to response par
 
 # Function names are shared; implementations remain backend-specific.
 _TRANSFORMS = {
+    "identity": ("identity", "identity"),
     "softplus": ("inverse_softplus", "softplus"),
     "modulo": ("modulo", "modulo"),
     "circular_modulo": ("circular_modulo", "circular_modulo"),
@@ -18,6 +19,7 @@ _TRANSFORMS = {
 
 # Preserve the established registry names and insertion order.
 _NAMES = {
+    "identity": "identity",
     "softplus": "softplus",
     "logexpm1": "softplus",
     "log1pexp": "softplus",

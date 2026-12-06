@@ -12,7 +12,8 @@ are hard requirements.
 Bayesian circular regression (von Mises GLMs, multilevel GLMs, and von Mises
 mixtures) of animal headings. The package does **not** wrap the modeling
 API: models are written in **Bambi** (formulas) or **PyMC** (explicit),
-and `unwrap` supplies circular links, circular priors, circular summaries,
+and `unwrap` supplies the softplus concentration link, the identity mean
+link, a wrap function for reporting, circular priors, circular summaries,
 and inference helpers. The R twin uses **brms** on **CmdStan** with a
 custom family in `R/`. Most of the repository by volume is the example
 notebooks, their helper scripts, and publication figures.
@@ -76,8 +77,10 @@ extras in `setup.py`. R versions are pinned in `renv.lock` (see
 
 ## Conventions
 
-- Angles are in **radians** in every model and helper. Mean-direction
-  predictions are wrapped to `[-pi, pi)` with `circular_modulo`.
+- Angles are in **radians** in every model and helper. The mean direction
+  uses the `identity` link (the von Mises likelihood is periodic in `mu`, so
+  no wrapping link is needed). Wrap reported mean-direction draws,
+  predictions and contrasts to `[-pi, pi)` with `circular_modulo`.
   Concentration uses the `softplus` inverse link, so concentration
   coefficients are on the pre-softplus scale.
 - Summarise angular parameters and draws on the circle (`circ_mean`,
