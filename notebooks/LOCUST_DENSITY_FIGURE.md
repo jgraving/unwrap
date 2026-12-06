@@ -247,3 +247,11 @@ exactly as in the original.
 The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
+
+## Figure supplement: exact leave-one-individual-out
+
+Panel f compares models with the individual-means screening (PSIS-LOO on one mean direction per individual). `locust_density_elpd_supplement.py` draws the exact leave-one-individual-out comparison of the step-level hierarchical model as a one-panel figure supplement, in the same style. The data are in `assets/locust_density_order/loio_selection.csv`, copied from `scratch/rust_loio/loio_model_selection.csv` on the `scratch/rust-loio-bench` branch (PR #196). That run made 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences.
+
+```bash
+python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+```
