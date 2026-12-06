@@ -1,18 +1,16 @@
 """Figure supplement: other model-selection methods for the locust density/order example.
 
 Figure 5f (locust_density_figure.py) shows PSIS leave-one-individual-out from one
-fit per specification. This supplement shows three other comparisons:
+fit per specification. This supplement shows two other comparisons:
 
 (a) exact leave-one-individual-out: each specification of the step-level
     hierarchical model refitted once per held-out individual (444 refits per
     specification, every refit passing R-hat <= 1.01, bulk/tail ESS >= 400 and
     0 divergences);
 (b) the individual-means screening: PSIS-LOO on one mean direction per individual
-    (selection.json, from the notebook's screening table);
-(c) per-step PSIS-LOO of the hierarchical model, which predicts new headings
-    from individuals already in the fit.
+    (selection.json, from the notebook's screening table).
 
-(a) and (c) come from assets/locust_density_order/selection_methods.csv, made
+(a) comes from assets/locust_density_order/selection_methods.csv, made
 from scratch/rust_loio/{gated_*.json,psis_full.json} on the
 scratch/rust-loio-bench branch (PR #196).
 
@@ -40,8 +38,7 @@ INCL, EXCL = "#1f77b4", "#ff7f0e"
 
 
 PANELS = (("a", "Exact leave-one-\nindividual-out", "exact_loio"),
-          ("b", "Individual means\n(PSIS-LOO)", "screening"),
-          ("c", "Per-step\nPSIS-LOO", "psis_loo_step"))
+          ("b", "Individual means\n(PSIS-LOO)", "screening"))
 
 
 def load():
@@ -67,7 +64,7 @@ def main(argv=None):
     tables = load()
     with mpl.rc_context({"font.family": "Arial", "font.size": 9, "text.color": INK,
                          "axes.labelcolor": INK, "pdf.fonttype": 42, "svg.fonttype": "path"}):
-        fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.7), sharey=True, gridspec_kw={"wspace": .3})
+        fig, axes = plt.subplots(1, len(PANELS), figsize=(5.4, 2.7), sharey=True, gridspec_kw={"wspace": .3})
         for ax, (letter, title, key) in zip(axes, PANELS):
             rows = tables[key]
             for side, spine in ax.spines.items():

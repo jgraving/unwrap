@@ -252,13 +252,12 @@ and image export; saved numerical summaries and sampling specifications are unch
 
 Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of the step-level hierarchical model per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. The values are in `assets/locust_density_order/psis_loio_selection.json`.
 
-`locust_density_elpd_supplement.py` draws the other three comparisons as a figure supplement:
+`locust_density_elpd_supplement.py` draws two other comparisons as a figure supplement:
 
 - (a) exact leave-one-individual-out: 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences;
-- (b) the individual-means screening (`selection.json`);
-- (c) per-step PSIS-LOO of the same hierarchical fits. It predicts new headings from individuals already in the fit, so their random effects absorb most of the condition effects, and it does not separate order from density.
+- (b) the individual-means screening (`selection.json`).
 
-Panels (a) and (c), and the panel f values, are in `assets/locust_density_order/selection_methods.csv`. That file is made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
+Panel (a) and the panel f values are in `assets/locust_density_order/selection_methods.csv`. That file is made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
 
 ```bash
 python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication

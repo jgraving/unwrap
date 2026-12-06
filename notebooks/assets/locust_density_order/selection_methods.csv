@@ -9,8 +9,3 @@ exact_loio,Density + Order,110,True,-33121.741,-34.2523,56.5199,444,,
 exact_loio,Order,010,True,-33120.6389,-33.1502,62.5827,444,,
 exact_loio,Density,100,False,-33201.7846,-114.2959,53.0716,444,,
 exact_loio,Intercept-only,000,False,-33200.5746,-113.0859,58.4472,444,,
-psis_loo_step,Density × Order,111,True,-32657.471,0.0,0.0,23740,54,3.0774
-psis_loo_step,Density + Order,110,True,-32699.1945,-41.7235,13.987,23740,37,2.1126
-psis_loo_step,Order,010,True,-32712.7431,-55.2721,15.9988,23740,50,2.3263
-psis_loo_step,Density,100,False,-32708.06,-50.589,15.3519,23740,52,2.731
-psis_loo_step,Intercept-only,000,False,-32718.3639,-60.8929,17.0791,23740,45,2.9721
