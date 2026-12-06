@@ -1,0 +1,16 @@
+method,spec,mask,elpd,delta_elpd,se_delta,n_k_gt_0_7,n_points,max_rhat,min_bulk_ess,divergences
+psis_loo_step,Density × Order,111,-32657.47,0.0,0.0,54,23740,1.0064,1509,0
+psis_loo_step,Density + Order,110,-32699.19,-41.72,13.99,37,23740,1.0048,1793,
+psis_loo_step,Order,010,-32712.74,-55.27,16.0,50,23740,1.0053,1692,
+psis_loo_step,Density,100,-32708.06,-50.59,15.35,52,23740,1.0055,1654,
+psis_loo_step,Intercept-only,000,-32718.36,-60.89,17.08,45,23740,1.0047,2069,
+psis_loio,Density × Order,111,-33078.96,0.0,0.0,5,444,1.0064,1509,0
+psis_loio,Density + Order,110,-33114.51,-35.54,56.02,5,444,1.0048,1793,
+psis_loio,Order,010,-33118.88,-39.91,63.93,3,444,1.0053,1692,
+psis_loio,Density,100,-33211.19,-132.22,54.96,3,444,1.0055,1654,
+psis_loio,Intercept-only,000,-33209.87,-130.91,61.11,1,444,1.0047,2069,
+exact_loio,Density × Order,111,-33087.49,0.0,0.0,,444,1.0064,1509,0
+exact_loio,Density + Order,110,-33121.74,-34.25,56.52,,444,1.0048,1793,
+exact_loio,Order,010,-33120.64,-33.15,62.58,,444,1.0053,1692,
+exact_loio,Density,100,-33201.78,-114.3,53.07,,444,1.0055,1654,
+exact_loio,Intercept-only,000,-33200.57,-113.09,58.45,,444,1.0047,2069,
