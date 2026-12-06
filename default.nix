@@ -212,7 +212,7 @@ let
     
     buildInputs = pkgs.lib.flatten [ cmdstanr rpkgs system_packages ];
     shellHook = ''
-    export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (with pkgs; if stdenv.hostPlatform.isLinux then [ zlib gcc.cc glibc stdenv.cc.cc ] else [ zlib stdenv.cc.cc ])}":$LD_LIBRARY_PATH;
+    export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (with pkgs; [ zlib stdenv.cc.cc ])}":$LD_LIBRARY_PATH;
     export CMDSTAN=${pkgs.cmdstan}/opt/cmdstan
     export RENV_ACTIVATE_PROJECT=FALSE
     export UV_PYTHON_PREFERENCE=only-system

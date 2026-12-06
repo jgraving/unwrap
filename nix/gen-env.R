@@ -83,17 +83,18 @@ rix(
   )
 )
 
-# rix adds the Nix glibc to LD_LIBRARY_PATH whenever uv is in
-# system_pkgs, so that pip wheels find their C libraries on Linux. glibc
-# does not exist on macOS, where that line stops the shell from
-# evaluating at all. Keep the line on Linux and drop glibc elsewhere.
+# rix adds zlib, libstdc++ and the Nix glibc to LD_LIBRARY_PATH whenever
+# uv is in system_pkgs, so that pip wheels find their C and C++
+# libraries. The glibc entry breaks the shell: host programs that R and
+# Python start, such as /bin/sh on Ubuntu, then load the Nix libc and
+# die with a symbol lookup error, and on macOS glibc does not exist, so
+# the shell does not even evaluate. The Nix Python already runs on the
+# Nix glibc, so wheels do not need it on the path; keep zlib and
+# libstdc++ only.
 nix_file <- "default.nix"
 nix <- readLines(nix_file)
 rix_libs <- "(with pkgs; [ zlib gcc.cc glibc stdenv.cc.cc ])"
-fixed_libs <- paste0(
-  "(with pkgs; if stdenv.hostPlatform.isLinux ",
-  "then [ zlib gcc.cc glibc stdenv.cc.cc ] else [ zlib stdenv.cc.cc ])"
-)
+fixed_libs <- "(with pkgs; [ zlib stdenv.cc.cc ])"
 hits <- grepl(rix_libs, nix, fixed = TRUE)
 if (sum(hits) != 1)
   stop("Expected one rix LD_LIBRARY_PATH line in default.nix, found ",
