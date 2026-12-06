@@ -5,15 +5,16 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "d1c930a39fefaee205337e73f35dd94d07874ff1",
+  "code_revision": "5a158ebcd7d58ec95a14994a66b915c981f6fa3c",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "a77b95755e1ff28c2e11f04932152e80d884b776d9873c485d9ef33c2fc8eeb8",
+    "notebooks/locust_density_figure.py": "e663b9b9ccec6223dee3289f18baa350287e68493582e72229d84a023b722f36",
     "tools/prepare_locust_figure_assets.py": "2a4631ae4ae2aeec97c2c76039a890b401573bc11fa12dd96389aa6125963320",
     "unwrap/link/numpy.py": "05024a6dc4b74e0c43c0c6bc0161f8bd5d1af3552e68b87a2fb2b69372926d58",
-    "unwrap/circular.py": "b27e733652d97453be93f2946d30ee3f951ceea5eec45ca0e10fa82e27650856",
+    "unwrap/circular.py": "25958422005b2b5e95b60ef9fe2a1cdcf8b39e29b954c98fe1b6c36c7feb87d2",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
     "notebooks/assets/locust_density_order/README.md": "a75e409d1fec61960ac99a9579180f8d0f086c85ca44817798cd96c70b34f153",
     "notebooks/assets/locust_density_order/images.json": "ef6e294e9c97076f1b69e897bf707219b606f500a62f61c4502bf9541a2bdba2",
+    "notebooks/assets/locust_density_order/loio_selection.csv": "7bc5e80e8c779dc46d1ffcf85e0dca92ff7aeee55bb0844797d2364fbbdfe69b",
     "notebooks/assets/locust_density_order/original_panels.svg": "684b95dc0027d4ddd7d253e2988d1bf0f072bc9095fb5ef8f7658212febfc192",
     "notebooks/assets/locust_density_order/real_locust.jpeg": "0146fc66a7b8cc3d7c2ae7d92ab8408752811c5c7e06e386f615af7695260020",
     "notebooks/assets/locust_density_order/real_swarm.jpeg": "0258a39d00fe09d150ce00e1598df3c1f3e56eef9dba404545c6781c662e2ba9",
@@ -25,15 +26,15 @@
     "notebooks/assets/locust_density_order/virtual_swarm.jpeg": "2ccc19712be2e4e348f2031be0adb5ad3189e6765b2e752217d23c267f0553d9",
     "notebooks/assets/locust_density_order/vr_arena.jpeg": "37cdc7a9d643a3382b2be89a2a1660b821b6515bf9972664ee23229e40ec53c4"
   },
-  "python": "3.12.16",
+  "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "Arial.ttf",
+      "file": "Arial.TTF",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arial_Bold.ttf",
+      "file": "Arialbd.TTF",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -120,7 +121,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Five screening specifications fitted to 444 recording mean directions; points show PSIS-LOO ELPD differences from the best model, bars \u00b11 standard error. Values reproduce the versioned Python notebook's saved screening table, printed to six decimals. (g) Population fixed-effect coefficients from the saved hierarchical fit to 23,740 headings from 444 recordings. Points show posterior means (circular for the direction intercept), bars 90% highest-density intervals. Density is log\u2082-scaled from 1\u201364 m\u207b\u00b2 to [\u22121, 1]; order is scaled from 0\u20131 to [\u22121, 1]. Coefficients are on the pre-link scale. (h) Reference density at the march direction, f(0), with the recording concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Population fixed-effect coefficients from the saved hierarchical fit to 23,740 headings from 444 individuals. Points show posterior means (circular for the direction intercept), bars 90% highest-density intervals. Density is log\u2082-scaled from 1\u201364 m\u207b\u00b2 to [\u22121, 1]; order is scaled from 0\u20131 to [\u22121, 1]. Coefficients are on the pre-link scale. (g) Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission). Model selection (screening PSIS-LOO on individual mean directions and exact leave-one-individual-out CV) is in the figure supplement drawn by locust_density_elpd_supplement.py.",
   "summaries": {
     "coefficients": [
       [
@@ -266,9 +267,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "0d431581ce988b4b23ecd5ea1ffab9e02ff2d95f13902319bd1a147a2c63ab24",
-    ".pdf": "a60acd5018a4693de7bed1722419f2813d0995d46141985e1b3279ec6e9e80f7",
-    ".png": "af9d96c52bcb3ac4d4737597d3743c549aa3044511b699fa3d86c0f0eed1db39",
-    ".html": "0d168f2d85238fdb28ca5ebe07a08f99cc5caa4d2e39e17c2d312a4a5d45c84a"
+    ".svg": "8dad4377e5e99244e7198b676a6d1a3cedfd09a2013ed5b7263090dc291fadd0",
+    ".pdf": "5c7df9ef2c83c8a366841295510801e03312215a7c33958a1f57125aeebc9e16",
+    ".png": "5ec85ef6b7aef7bebefea9eef5ba974d19cc2efe22dde8c8fef798bd3a3917b5",
+    ".html": "f6f07bd5bf5888f99dbc32f24531c6bf790dafee1cf7d0118f73b2844b3d4821"
   }
 }
