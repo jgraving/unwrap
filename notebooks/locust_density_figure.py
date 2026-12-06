@@ -46,6 +46,7 @@ ORDER_LEVELS = np.array([0, .2, .4, .6, .8, 1.])
 DENSITY_LEVELS = np.array([1, 4, 8, 16, 32, 64.])
 TERMS = ("Intercept", "t_density", "t_order", "t_density:t_order")
 SVG = "http://www.w3.org/2000/svg"
+XLINK = "http://www.w3.org/1999/xlink"
 CAPTION = (
     "Order and density of a virtual swarm shape locust directional responses. "
     "(a) Real locust. (b) Original front, lateral, and rear renderings of the "
@@ -53,15 +54,12 @@ CAPTION = (
     "projection screen raised. (d) Real and virtual swarms; arrow indicates "
     "the virtual march direction. (e) Seeded illustrations of density and "
     "motion order; these are stimulus schematics, not recorded trajectories. "
-    "(f) Five screening specifications fitted to 444 recording mean directions; "
-    "points show PSIS-LOO ELPD differences from the best model, bars ±1 standard "
-    "error. Values reproduce the versioned Python notebook's saved screening "
-    "table, printed to six decimals. (g) Population fixed-effect coefficients "
+    "(f) Population fixed-effect coefficients "
     "from the saved hierarchical fit to 23,740 headings from 444 recordings. "
     "Points show posterior means (circular for the direction intercept), bars "
     "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
     "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
-    "pre-link scale. (h) Reference density at the march direction, f(0), with "
+    "pre-link scale. (g) Reference density at the march direction, f(0), with "
     "the recording concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
@@ -70,7 +68,8 @@ CAPTION = (
     "coefficients, correcting the notebook helper's extra centering. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
-    "(manuscript states used with permission)."
+    "(manuscript states used with permission). Model selection (screening PSIS-LOO on recording mean directions and exact leave-one-animal-out CV) is in "
+    "the figure supplement drawn by locust_density_elpd_supplement.py."
 )
 
 
@@ -300,36 +299,14 @@ def draw_figure(stats, selection, *, family="Arial"):
         fig = plt.figure(figsize=(width/72, height/72))
         fig.patch.set_visible(False)
         # Retain the original title wording and positions with a common weight.
-        for text, x, y in (("Model selection", 471.45, 198.81),
-                           ("Population-level\ncoefficients", 663.04, 193.39),
+        # The model-selection panel moved to a figure supplement
+        # (locust_density_elpd_supplement.py): the coefficient panel takes
+        # over the freed f slot, and the old g/h letters become f/g.
+        for text, x, y in (("Population-level coefficients", 585.0, 198.81),
                            ("Population-level summary", 547.97, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
-        ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
-        style_axis(ax)
-        rows = selection["models"]
-        for y, row in enumerate(rows[::-1]):
-            color = "#1f77b4" if row["has_order"] else "#ff7f0e"
-            ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
-                        fmt="o" if row["has_order"] else "s", ms=5.7,
-                        capsize=3, elinewidth=1.1, capthick=1)
-        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-        ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2)
-        # Fit the ELPD axis to the plotted whiskers (5% of their span past
-        # each end, never short of 0) so a refit cannot clip a model's bar.
-        lo = min(r["delta"] - r["se"] for r in rows)
-        hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
-        pad = .05 * (hi - lo)
-        ax.set_xlim(lo - pad, hi + pad)
-        ax.set_xticks(round_ticks(lo - pad, hi + pad))
-        ax.set_xlabel("ELPD difference", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
-                           for c, m, t in (("#1f77b4", "o", "Order included"),
-                                           ("#ff7f0e", "s", "Order excluded"))],
-                  loc="upper left", frameon=False, fontsize=9, borderpad=.25,
-                  handlelength=.8, handletextpad=.35, labelspacing=.15)
-        ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
+        ax = axes_at(fig, 465.0, 220.492, 240.0, 116.196)
         style_axis(ax)
         for term, row in enumerate(stats["coefficients"]):
             for j, (color, marker) in enumerate(((MU_COLOR, "D"), (KAPPA_COLOR, "^"))):
@@ -403,6 +380,15 @@ def polish_original_panels(root):
             size, _, _, _, x, y = values
             if abs(size - 19) < .001:
                 ax, ay = min(anchors, key=lambda a: abs(a[0]-x) + 10*abs(a[1]-y))
+                if (ax, ay) == (557.7246, 209.1947):
+                    # old "g." (coefficients) slot is gone: drop the letter
+                    parents[node].remove(node)
+                    changed_letters += 1
+                    continue
+                if (ax, ay) == (349.0309, 392.63349) and node.get("data-text") == "h":
+                    # old "h" (population summary) becomes "g"
+                    node.set(f"{{{XLINK}}}href", "#original-font_64_8")
+                    node.set("data-text", "g")
                 scale = 16/19
                 node.set("transform", f"matrix(16,0,0,-16,{ax+(x-ax)*scale},{ay-1.5})")
                 changed_letters += 1
