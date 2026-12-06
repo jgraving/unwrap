@@ -196,7 +196,17 @@ Inside the shell:
 - For the Jupyter R kernel, run `IRkernel::installspec()` once from
   R inside the shell, and start `jupyter lab` from the shell too.
 
-To leave, type `exit`. Maintainers: see
+If `nix-shell` on macOS stops with "Detected Bash version that isn't
+supported by Nixpkgs (3.2...)", your Nix has no `nixpkgs` entry on its
+search path, so `nix-shell` fell back to the macOS bash. Point it at the
+pinned snapshot and try again:
+
+```bash
+export NIX_PATH=nixpkgs=https://github.com/rstats-on-nix/nixpkgs/archive/2026-11-16.tar.gz
+nix-shell
+```
+
+To leave the shell, type `exit`. Maintainers: see
 [Maintaining the Nix environment](development.md#maintaining-the-nix-environment).
 
 ## Prepare your angles

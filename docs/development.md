@@ -97,7 +97,9 @@ nix-shell --run "Rscript nix/smoke.R"   # builds the shell, then a brms fit
 
 and commit `default.nix`. To move to a newer snapshot, pick a date from
 `rix::available_dates()`, set `SNAPSHOT_DATE` in `nix/gen-env.R`,
-regenerate, and update the version notes on the R setup page.
+regenerate, and update the version notes and the snapshot URL in the
+macOS `NIX_PATH` tip on the R setup page and in the workflow's
+`nix_path`.
 
 The Nix environment workflow (`.github/workflows/nix-env.yml`) runs on
 changes to `default.nix`, `nix/`, `renv.lock` or the workflow itself,

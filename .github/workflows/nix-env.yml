@@ -46,6 +46,11 @@ jobs:
 
       - uses: cachix/install-nix-action@v32
         with:
+          # nix-shell takes its own bash from <nixpkgs>. Without an entry it
+          # falls back to the system bash, which is 3.2 on macOS and too
+          # old for nixpkgs' setup scripts. Point it at the same snapshot
+          # default.nix pins, which is then fetched only once.
+          nix_path: nixpkgs=https://github.com/rstats-on-nix/nixpkgs/archive/2026-11-16.tar.gz
           # Binary cache for the rstats-on-nix snapshot that default.nix
           # pins; without it every R package builds from source.
           extra_nix_config: |
