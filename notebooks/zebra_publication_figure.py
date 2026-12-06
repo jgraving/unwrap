@@ -56,7 +56,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
-from matplotlib.patches import (ArrowStyle, Circle, FancyArrowPatch,
+from matplotlib.patches import (ArrowStyle, Circle, ConnectionPatch, FancyArrowPatch,
                                 FancyBboxPatch, Rectangle)
 import numpy as np
 
@@ -217,6 +217,10 @@ MAP_LEGEND_ANCHOR = (0.25, 0.5)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
+#: Map styling of the "group" style (lighter than the published artwork).
+G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.6,
+             other_alpha=0.5, other_lw=0.6, focal_lw=1.8,
+             ring_lw=2.2, cone_lw=1.1, saturation=0.75, brightness=0.9)
 
 # scale bar and north arrow, measured
 SCALE_RECTS = ((296.5, 1014.2, 22.5, 8.7), (319.0, 1014.2, 22.6, 8.7))
@@ -309,6 +313,76 @@ SCARE_FRAME_NOTE = (
 )
 
 
+# ---------------------------------------------------------------------------
+# "group" style: panels c-g from the step-level group models
+# ---------------------------------------------------------------------------
+#: The three cached step-level fits of zebra_escape.ipynb ("Approach",
+#: "Approach + group", "Approach x group"), validated end to end in
+#: jgraving/unwrap PR #193 and stored by jgraving/unwrap-data PR #13
+#: (branch zebra-validated-caches, commit f8f0d2a). They are read from
+#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``) and checked
+#: against these hashes; nothing is refit.
+GROUP_FIT_REVISION = "f8f0d2aaf4c4fa64bfcc2611c2e2780bd2249600"
+GROUP_FIT_HASHES = {
+    "zebra_group_M0.nc": "b3fa7fd1326ad269f6af0837a1d0140c989b12763b51f9283ea0deba6b8848b3",
+    "zebra_group_M0.meta.json": "152b251a793e5dc773eed283ffdcfa9c9d1099dbc9ea105937ef7fc2345558e5",
+    "zebra_group_M1.nc": "dd4d3a689cdb864497df0b4391ac1da0fb4f38452fc4a2846d37bdf818ac487e",
+    "zebra_group_M1.meta.json": "738fd8cadd3ebfb8c3f4c135f00e2cb4aa61c3463ac0f3b4c96d29c856b3227c",
+    "zebra_group_M2.nc": "6d025cfeeee24022d880f9087f38030cdf220b6896ee3a5790be150147f59687",
+    "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23",
+}
+GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
+G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
+G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
+G_LOO_SPLIT = 0.38      # c: share of the panel width on the far (approach) side
+G_LOO_GAP = 10.0         # c: gap (pt) at the axis break
+G_LOO_XLABEL_DY = 30.0   # c: x label baseline below the axes (pt)
+G_LOO_TITLE_DY = 10.0    # c: title above the axes (pt)
+G_POLAR_D = (503.6, 622.0)                 # d: group mean direction centre
+G_POLAR_F = (503.6, 902.0)                 # f: individual directions centre
+G_POLAR_EDGE_PT = 70.0
+G_LINES_E = (715.0, 552.0, 862.0, 690.0)   # e: group alignment effect
+G_LINES_G = (715.0, 832.0, 862.0, 970.0)   # g: individual alignment effects
+G_HEADINGS = [("Group level", GROUP_GRID_CX, 503.0),
+              ("Individual level", GROUP_GRID_CX, 783.0)]
+G_COLUMN_TITLES = [("Mean direction", 503.6, 521.0),
+                   ("Alignment effect", 788.5, 521.0)]
+G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 408.8, 38.0, "white"),
+             ("c", 390.6, 366.0, "black"), ("d", 390.6, 540.0, "black"),
+             ("e", 649.1, 540.0, "black"), ("f", 390.6, 820.0, "black"),
+             ("g", 649.1, 820.0, "black")]
+GROUP_CAPTION = (
+    "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) "
+    "filmed from overhead drones at the Mpala Conservancy, Kenya. "
+    "(a) Georeferenced trajectories of the 18 tracked zebra on the aerial "
+    "orthomosaic of the grazing site: the focal animal of this panel in "
+    "black, the rest of the group in white, with the focal animal's body "
+    "orientation every 5 m of straight-line travel as arrows (orange before "
+    "the approach, purple after). The circular insets magnify the "
+    "moments indicated by each callout. (b) A Grevy's zebra. "
+    "(c-g) Each track was resampled into 2 m steps; the response is each "
+    "step's travel direction, and the group direction and alignment are the "
+    "circular mean and resultant length of the other 17 zebras' body "
+    "orientations over that step's frames. (c) Model selection: PSIS-LOO "
+    "ELPD difference from the best model, with one standard error of the "
+    "by-zebra summed differences. Adding the group (its direction as an "
+    "offset in the mean direction, its alignment in the concentration) "
+    "improves prediction by about 2,550; the approach x alignment "
+    "interaction adds about 38 (1.5 standard errors). (d, f) Mean direction "
+    "of travel as compass bearings: the group direction over each zebra's "
+    "steps plus the fitted shift and the zebra's own offset. Loops are "
+    "posterior densities (radial scale 0 to 1, relative density); in d, the "
+    "equally weighted mean of the 18 zebras with its posterior mean on the "
+    "rim; in f, one loop per zebra with its observed circular-mean travel "
+    "direction on the rim. (e, g) Alignment effect: the mean resultant length "
+    "of travel around the group direction against group alignment; in e, "
+    "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
+    "posterior-mean curve over the alignment range it experienced. "
+    "Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
+    "divergent transitions) unless stated."
+)
+
+
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -398,6 +472,65 @@ def load_fit(root):
     metadata = json.loads((root / "fit_cache"
                            / "zebra_escape_fit.meta.json").read_text())
     return idata, metadata, divergences
+
+
+def load_group_context(root, group_fit_dir=None):
+    """Load and check the three step-level fits and build panels c-g's data.
+
+    The fits are verified against :data:`GROUP_FIT_HASHES`, must have zero
+    divergences and pass the notebook's gate (bulk ESS >= 400 and R-hat
+    <= 1.01 on every estimate). The step table is rebuilt from the pinned
+    positions and bearings (the notebook's ``build_zebra_step_table``),
+    pointwise log-likelihoods are evaluated from the draws
+    (``zebra_posthoc.pointwise_log_likelihood``) for PSIS-LOO, and the
+    panel summaries come from ``zebra_posthoc.group_summary_stats``.
+    """
+    import sys
+
+    import arviz as az
+    import xarray as xr
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    import zebra_posthoc as posthoc
+    import zebra_preprocess as preprocess
+    from unwrap.circular import circular_summary
+
+    fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
+    for name, expected in GROUP_FIT_HASHES.items():
+        path = fit_dir / name
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Missing {path}; pass --group-fit-dir (unwrap-data "
+                f"{GROUP_FIT_REVISION[:7]}, fit_cache/)")
+        if sha256(path) != expected:
+            raise ValueError(f"Checksum mismatch: {path}")
+
+    df = preprocess.build_zebra_step_table(data_root=Path(root))
+    fits, gates = {}, {}
+    for name, code in posthoc.CACHE_CODES.items():
+        idata = az.from_netcdf(fit_dir / f"zebra_group_{code}.nc")
+        divergences = int(idata.sample_stats.diverging.values.sum())
+        circ = [v for v in ("Intercept", "Approach", "1|Track", "Approach|Track")
+                if v in idata.posterior]
+        summ = circular_summary(idata, circ_var_names=circ)
+        flagged = int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum())
+        if divergences or flagged:
+            raise ValueError(f"{name}: {divergences} divergences, {flagged} "
+                             f"estimates fail the notebook gate")
+        ll = posthoc.pointwise_log_likelihood(idata, df)
+        idata["log_likelihood"] = xr.Dataset(
+            {"Heading": xr.DataArray(ll, dims=("chain", "draw", "step"))})
+        fits[name] = (None, idata)
+        gates[name] = {"divergences": divergences,
+                       "max_r_hat": float(summ["r_hat"].max()),
+                       "min_ess_bulk": float(summ["ess_bulk"].min()),
+                       "meta": json.loads((fit_dir / f"zebra_group_{code}.meta.json")
+                                          .read_text())}
+    loo = posthoc.loo_comparison(fits, df)
+    best = fits["Approach \u00d7 group"][1]
+    stats = posthoc.group_summary_stats(best, df)
+    return {"df": df, "loo": loo, "stats": stats, "gates": gates,
+            "fit_dir": str(fit_dir)}
 
 
 def fit_diagnostics(idata):
@@ -495,7 +628,8 @@ def summary_numbers(idata, df_blocks):
     }
 
 
-def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX):
+def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
+                  group=False, group_fit_dir=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
@@ -561,6 +695,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX):
                          for key, spec in (("pre", INSET_PRE),
                                            ("post", INSET_POST))},
         "fit_meta": fit_meta, "divergences": divergences,
+        "group": load_group_context(root, group_fit_dir) if group else None,
     }
 
 
@@ -590,6 +725,11 @@ def _figure_rect(rect):
     x0, y0, x1, y1 = rect
     return [x0 / PAGE_W, (PAGE_H - y1) / PAGE_H,
             (x1 - x0) / PAGE_W, (y1 - y0) / PAGE_H]
+
+
+def _figure_point(point):
+    """PDF page point (x, y, y down) -> matplotlib figure fraction."""
+    return point[0] / PAGE_W, (PAGE_H - point[1]) / PAGE_H
 
 
 def _tangent_endpoints(apex, center, radius):
@@ -744,13 +884,144 @@ def _embed_artwork(svg, ctx, *, caption):
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
+def _muted_mosaic(img):
+    """Desaturate and darken the RGB(A) mosaic by :data:`G_MAP` factors."""
+    a = np.asarray(img).astype(float)
+    rgb = a[..., :3]
+    grey = rgb @ np.array([0.299, 0.587, 0.114])
+    rgb = grey[..., None] + G_MAP["saturation"] * (rgb - grey[..., None])
+    a[..., :3] = np.clip(rgb * G_MAP["brightness"], 0, 255)
+    return a.astype(np.uint8)
+
+
+def _draw_group_panels(fig, g, sizes):
+    """Panels c-g of the "group" style (see :data:`GROUP_CAPTION`)."""
+    import zebra_plots as plots
+
+    pre, post = plots.PRE_COLOR, plots.POST_COLOR
+    prep, loo = g["stats"], g["loo"]
+    theta = prep["theta"]
+    grid = {"grid_color": "0.81", "grid_lw": 0.85}
+    marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
+             ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
+
+    def polar_axes(center):
+        cx, cy = center
+        e = G_POLAR_EDGE_PT
+        ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
+                          projection="polar", zorder=5)
+        # Compass bearings: zero at north, clockwise; spokes every 90 deg.
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, POLAR_RMAX)
+        ax.set_rticks(POLAR_RTICKS)
+        ax.set_xticks(np.deg2rad([0.0, 90.0, 180.0, 270.0]))
+        ax.set_xticklabels([""] * 4)
+        ax.set_yticklabels([])
+        ax.grid(True, color=grid["grid_color"], linewidth=grid["grid_lw"])
+        ax.spines["polar"].set_edgecolor(grid["grid_color"])
+        ax.spines["polar"].set_linewidth(grid["grid_lw"])
+        ax.tick_params(axis="both", which="major", length=0, pad=0)
+        return ax
+
+    def line_axes(rect):
+        ax = fig.add_axes(_figure_rect(rect), zorder=5)
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax.set_xlim(0.0, 1.0)
+        ax.set_ylim(0.0, 1.0)
+        ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+        ax.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+        ax.set_xlabel("Group alignment", fontsize=sizes["axis"], labelpad=4)
+        ax.set_ylabel("Mean resultant length", fontsize=sizes["axis"],
+                      labelpad=6)
+        return ax
+
+    # c: model selection on a broken ELPD axis: the approach-only model
+    # sits ~2,600 below the group models, so each side gets its own scale
+    # and the ~40 difference between the two group models stays readable.
+    res = loo.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    y = np.arange(len(res))
+    with_group = res["mu"].str.contains("GroupHeading").to_numpy()
+    se = res["se_delta_track"].fillna(0.0).to_numpy()
+    d = res["delta_elpd"].to_numpy()
+
+    def nice(v, step):
+        return step * np.ceil(v / step)
+
+    near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
+    far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
+    far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
+                 * 1.25, 100.0)
+    x0, y0, x1, y1 = G_LOO_RECT
+    xm = x0 + G_LOO_SPLIT * (x1 - x0)
+    ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
+    ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
+    for ax in (ax_far, ax_c):
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        for sel, color, marker in ((with_group, "#3a3a3a", "o"),
+                                   (~with_group, "#9e9e9e", "s")):
+            ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
+                        ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
+        ax.set_ylim(len(res) - 0.5, -0.5)
+        ax.tick_params(axis="y", length=0)
+    ax_far.set_xlim(far_c - far_w, far_c + far_w)
+    ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
+    ax_far.set_yticks(y, res["model"].tolist())
+    ax_c.set_xlim(-near_w, 0.2 * near_w)
+    near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
+    ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
+                                 for t in near_ticks])
+    ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
+    ax_c.set_yticks([])
+    ax_c.spines["left"].set_visible(False)
+    # Break marks on the x axis between the two scales.
+    for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
+        ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
+                markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
+                linestyle="none", zorder=6)
+    fig.text(*_figure_point(((x0 + x1) / 2, y1 + G_LOO_XLABEL_DY)),
+             "ELPD difference", ha="center", va="top",
+             fontsize=sizes["axis"])
+    fig.text(*_figure_point(((x0 + x1) / 2, y0 - G_LOO_TITLE_DY)),
+             "Model selection", ha="center", va="bottom",
+             fontsize=sizes["title"], weight="bold")
+
+    # d, f: mean direction (compass bearings)
+    ax_d = polar_axes(G_POLAR_D)
+    ax_f = polar_axes(G_POLAR_F)
+    for k, color, marker, ms_group, ms_emp in marks:
+        ax_d.plot(theta, prep[f"r_group_{k}"], color=color, lw=3.0)
+        ax_d.scatter([prep[f"mu_group_{k}"][0]], [R_DOT], s=ms_group ** 2,
+                     facecolor=color, edgecolor="none", marker=marker,
+                     zorder=5, clip_on=False)
+        for r in prep[f"r_ind_{k}"]:
+            ax_f.plot(theta, r, color=color, lw=LW_IND_LOOP,
+                      alpha=IND_LOOP_ALPHA)
+        emp = prep[f"emp_ind_{k}"]
+        ax_f.scatter(emp, np.full(emp.size, R_DOT), s=ms_emp ** 2,
+                     facecolor=color, edgecolor="none", marker=marker,
+                     zorder=5, clip_on=False)
+
+    # e, g: alignment effect
+    ax_e = line_axes(G_LINES_E)
+    ax_g = line_axes(G_LINES_G)
+    for k, color, *_ in marks:
+        band = prep[f"R_group_{k}"]
+        ax_e.fill_between(band["grid"], band["low"], band["high"], color=color,
+                          alpha=0.25, linewidth=0)
+        ax_e.plot(band["grid"], band["mean"], color=color, lw=2.4)
+        for gj, rj in prep[f"R_ind_{k}"]:
+            ax_g.plot(gj, rj, color=color, lw=0.9, alpha=0.7)
+
+
 def draw_figure(ctx, *, family="Arial", style="published"):
     """Render the composite to an SVG string (fonts outlined, no text)."""
     import zebra_plots as plots
 
-    if style not in ("published", "companion"):
+    if style not in ("published", "companion", "group"):
         raise ValueError(f"Unknown zebra figure style: {style!r}")
-    companion = style == "companion"
+    group = style == "group"
+    companion = style in ("companion", "group")
     sizes = COMPANION_FS if companion else FS
     polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
                   else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
@@ -795,114 +1066,131 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         # -- panel a: the escape map ----------------------------------------
         map_ax = fig.add_axes(_figure_rect(MAP_RECT), aspect="equal",
                               zorder=4)
+        # The group style lightens the map: a muted mosaic so the tracks
+        # read first, fainter non-focal tracks, and fewer, finer arrows.
+        a_scale = G_MAP["arrow_scale"] if group else MAP_ARROW_SCALE
         plots.draw_escape_map(
-            map_ax, ctx["img"], ctx["extent"], ctx["df_pos"],
+            map_ax, _muted_mosaic(ctx["img"]) if group else ctx["img"],
+            ctx["extent"], ctx["df_pos"],
             ctx["df_bearings"], FOCAL_TRACK,
-            arrow_mode="distance", arrows_every_m=5.0, arrow_length=12.0,
-            tail_width_pt=1.2 * MAP_ARROW_SCALE,
-            head_width_pt=6.0 * MAP_ARROW_SCALE,
-            head_length_pt=7.5 * MAP_ARROW_SCALE,
-            arrow_shrink_pt=2.0 * MAP_ARROW_SCALE,
-            arrow_edge_width=0.7 * MAP_ARROW_SCALE, arrow_alpha=0.87,
+            arrow_mode="distance",
+            arrows_every_m=G_MAP["arrows_every_m"] if group else 5.0,
+            arrow_length=12.0,
+            tail_width_pt=1.2 * a_scale,
+            head_width_pt=6.0 * a_scale,
+            head_length_pt=7.5 * a_scale,
+            arrow_shrink_pt=2.0 * a_scale,
+            arrow_edge_width=(G_MAP["arrow_edge"] if group
+                              else 0.7 * MAP_ARROW_SCALE),
+            arrow_alpha=1.0 if group else 0.87,
+            other_alpha=G_MAP["other_alpha"] if group else 0.7,
+            other_lw=G_MAP["other_lw"] if group else 0.8,
+            focal_lw=G_MAP["focal_lw"] if group else 2.2,
             other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
             decimate_m=MAP_VERTEX_SPACING_M)
         map_ax.images[0].set_interpolation("none")
         plots._finish_escape_map(
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
-            "black", FOCAL_LW, "white", pre, post,
+            "black", G_MAP["focal_lw"] if group else FOCAL_LW, "white", pre, post,
             tight_layout=False, legend_loc="center",
             legend_anchor=MAP_LEGEND_ANCHOR, fancybox=True,
             legend_arrow_size=9 if companion else 8 * MAP_ARROW_SCALE,
             legend_arrow_edge_width=MAP_ARROW_SCALE,
-            framealpha=0.85, scale_bar=False, compass=False)
+            framealpha=0.85, scale_bar=False, compass=False,
+            period_labels=(("Pre-approach", "Post-approach") if group
+                           else ("Pre-stimulus", "Post-stimulus")))
 
-        # -- panel c: group-level mean direction (polar) -------------------
-        ax_c = fig.add_axes(_figure_rect(
-            (POLAR_C[0] - POLAR_R_EDGE_PT, POLAR_C[1] - POLAR_R_EDGE_PT,
-             POLAR_C[0] + POLAR_R_EDGE_PT, POLAR_C[1] + POLAR_R_EDGE_PT)),
-            projection="polar", zorder=5)
-        _style_polar(ax_c, **polar_grid, compass=companion)
-        group_lw = 3.0 if companion else LW_GROUP_LOOP
-        ax_c.plot(theta, prep["r_group_pre"], color=pre, lw=group_lw)
-        ax_c.plot(theta, prep["r_group_post"], color=post, lw=group_lw)
-        ax_c.scatter([prep["mu_group_pre_mean"]], [R_DOT],
-                     s=MS_GROUP_PRE ** 2, facecolor=pre, edgecolor="none",
-                     marker=plots.PRE_MARK, zorder=5)
-        ax_c.scatter([prep["mu_group_post_mean"]], [R_DOT],
-                     s=MS_GROUP_POST ** 2, facecolor=post, edgecolor="none",
-                     marker=plots.POST_MARK, zorder=5)
+        if group:
+            _draw_group_panels(fig, ctx["group"], sizes)
+        else:
+            # -- panel c: group-level mean direction (polar) -------------------
+            ax_c = fig.add_axes(_figure_rect(
+                (POLAR_C[0] - POLAR_R_EDGE_PT, POLAR_C[1] - POLAR_R_EDGE_PT,
+                 POLAR_C[0] + POLAR_R_EDGE_PT, POLAR_C[1] + POLAR_R_EDGE_PT)),
+                projection="polar", zorder=5)
+            _style_polar(ax_c, **polar_grid, compass=companion)
+            group_lw = 3.0 if companion else LW_GROUP_LOOP
+            ax_c.plot(theta, prep["r_group_pre"], color=pre, lw=group_lw)
+            ax_c.plot(theta, prep["r_group_post"], color=post, lw=group_lw)
+            ax_c.scatter([prep["mu_group_pre_mean"]], [R_DOT],
+                         s=MS_GROUP_PRE ** 2, facecolor=pre, edgecolor="none",
+                         marker=plots.PRE_MARK, zorder=5)
+            ax_c.scatter([prep["mu_group_post_mean"]], [R_DOT],
+                         s=MS_GROUP_POST ** 2, facecolor=post, edgecolor="none",
+                         marker=plots.POST_MARK, zorder=5)
 
-        # -- panel d: group-level alignment ---------------------------------
-        ax_d = fig.add_axes(_figure_rect(BAR_D), zorder=5)
-        _style_bar(ax_d, **bar_axes)
-        ax_d.set_xlim(-0.5, 1.5)
-        ax_d.set_ylim(0.0, 1.0)
-        ax_d.set_xticks([0.0, 1.0])
-        ax_d.set_xticklabels(["Pre", "Post"])
-        ax_d.set_yticks([0.0, 0.5, 1.0])
-        ax_d.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
-        ax_d.vlines(0.0, prep["R_group_pre_lo"], prep["R_group_pre_hi"],
-                    color=pre, lw=interval_lw, alpha=0.95, zorder=2)
-        ax_d.vlines(1.0, prep["R_group_post_lo"], prep["R_group_post_hi"],
-                    color=post, lw=interval_lw, alpha=0.95, zorder=2)
-        ax_d.scatter([0.0], [prep["R_group_pre_mean"]], s=MS_GROUP_PRE ** 2,
-                     facecolor=pre, edgecolor="none", marker=plots.PRE_MARK,
-                     zorder=3)
-        ax_d.scatter([1.0], [prep["R_group_post_mean"]], s=MS_GROUP_POST ** 2,
-                     facecolor=post, edgecolor="none",
-                     marker=plots.POST_MARK, zorder=3)
+            # -- panel d: group-level alignment ---------------------------------
+            ax_d = fig.add_axes(_figure_rect(BAR_D), zorder=5)
+            _style_bar(ax_d, **bar_axes)
+            ax_d.set_xlim(-0.5, 1.5)
+            ax_d.set_ylim(0.0, 1.0)
+            ax_d.set_xticks([0.0, 1.0])
+            ax_d.set_xticklabels(["Pre", "Post"])
+            ax_d.set_yticks([0.0, 0.5, 1.0])
+            ax_d.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
+            ax_d.vlines(0.0, prep["R_group_pre_lo"], prep["R_group_pre_hi"],
+                        color=pre, lw=interval_lw, alpha=0.95, zorder=2)
+            ax_d.vlines(1.0, prep["R_group_post_lo"], prep["R_group_post_hi"],
+                        color=post, lw=interval_lw, alpha=0.95, zorder=2)
+            ax_d.scatter([0.0], [prep["R_group_pre_mean"]], s=MS_GROUP_PRE ** 2,
+                         facecolor=pre, edgecolor="none", marker=plots.PRE_MARK,
+                         zorder=3)
+            ax_d.scatter([1.0], [prep["R_group_post_mean"]], s=MS_GROUP_POST ** 2,
+                         facecolor=post, edgecolor="none",
+                         marker=plots.POST_MARK, zorder=3)
 
-        # -- panel e: individual-level mean directions (polar) --------------
-        ax_e = fig.add_axes(_figure_rect(
-            (POLAR_E[0] - POLAR_R_EDGE_PT, POLAR_E[1] - POLAR_R_EDGE_PT,
-             POLAR_E[0] + POLAR_R_EDGE_PT, POLAR_E[1] + POLAR_R_EDGE_PT)),
-            projection="polar", zorder=5)
-        _style_polar(ax_e, **polar_grid, compass=companion)
-        for j in range(nT):
-            ax_e.plot(theta, prep["r_ind_pre"][j], color=pre, lw=LW_IND_LOOP,
-                      alpha=IND_LOOP_ALPHA)
-            ax_e.plot(theta, prep["r_ind_post"][j], color=post,
-                      lw=LW_IND_LOOP, alpha=IND_LOOP_ALPHA)
-        for m_pre, m_post in zip(prep["emp_mu_pre"], prep["emp_mu_post"]):
-            if not np.isnan(m_pre):
-                ax_e.scatter([m_pre], [R_DOT], s=MS_EMP_PRE ** 2,
-                             facecolor=pre, edgecolor="none",
-                             marker=plots.PRE_MARK, zorder=5)
-            if not np.isnan(m_post):
-                ax_e.scatter([m_post], [R_DOT], s=MS_EMP_POST ** 2,
-                             facecolor=post, edgecolor="none",
-                             marker=plots.POST_MARK, zorder=5)
+            # -- panel e: individual-level mean directions (polar) --------------
+            ax_e = fig.add_axes(_figure_rect(
+                (POLAR_E[0] - POLAR_R_EDGE_PT, POLAR_E[1] - POLAR_R_EDGE_PT,
+                 POLAR_E[0] + POLAR_R_EDGE_PT, POLAR_E[1] + POLAR_R_EDGE_PT)),
+                projection="polar", zorder=5)
+            _style_polar(ax_e, **polar_grid, compass=companion)
+            for j in range(nT):
+                ax_e.plot(theta, prep["r_ind_pre"][j], color=pre, lw=LW_IND_LOOP,
+                          alpha=IND_LOOP_ALPHA)
+                ax_e.plot(theta, prep["r_ind_post"][j], color=post,
+                          lw=LW_IND_LOOP, alpha=IND_LOOP_ALPHA)
+            for m_pre, m_post in zip(prep["emp_mu_pre"], prep["emp_mu_post"]):
+                if not np.isnan(m_pre):
+                    ax_e.scatter([m_pre], [R_DOT], s=MS_EMP_PRE ** 2,
+                                 facecolor=pre, edgecolor="none",
+                                 marker=plots.PRE_MARK, zorder=5)
+                if not np.isnan(m_post):
+                    ax_e.scatter([m_post], [R_DOT], s=MS_EMP_POST ** 2,
+                                 facecolor=post, edgecolor="none",
+                                 marker=plots.POST_MARK, zorder=5)
 
-        # -- panel f: individual-level concentration -------------------------
-        ax_f = fig.add_axes(_figure_rect(BAR_F), zorder=5)
-        _style_bar(ax_f, **bar_axes)
-        ax_f.set_xlim(-0.5, 1.5)
-        ax_f.set_ylim(0.0, 1.0)
-        ax_f.set_xticks([0.0, 1.0])
-        ax_f.set_xticklabels(["Pre", "Post"])
-        ax_f.set_yticks([0.0, 0.5, 1.0])
-        ax_f.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
-        rng = np.random.default_rng(JITTER_SEED)
-        delta = rng.normal(0.0, JITTER_SD, size=nT)
-        for j in range(nT):
-            ax_f.plot([delta[j], 1.0 + delta[j]],
-                      [prep["R_ind_pre_mean"][j],
-                       prep["R_ind_post_mean"][j]],
-                      color="0.60" if companion else "black",
-                      lw=0.8 if companion else LW_PAIRED, zorder=0)
-        for j in range(nT):
-            lo, hi = prep["R_ind_pre_hdi"][j]
-            ax_f.vlines(delta[j], lo, hi, color=pre, lw=interval_lw, zorder=1)
-            ax_f.scatter([delta[j]], [prep["R_ind_pre_mean"][j]],
-                         s=MS_CONC_PRE ** 2, facecolor=pre, edgecolor="none",
-                         marker=plots.PRE_MARK, zorder=2)
-        for j in range(nT):
-            lo, hi = prep["R_ind_post_hdi"][j]
-            ax_f.vlines(1.0 + delta[j], lo, hi, color=post, lw=interval_lw,
-                        zorder=1)
-            ax_f.scatter([1.0 + delta[j]], [prep["R_ind_post_mean"][j]],
-                         s=MS_CONC_POST ** 2, facecolor=post, edgecolor="none",
-                         marker=plots.POST_MARK, zorder=2)
+            # -- panel f: individual-level concentration -------------------------
+            ax_f = fig.add_axes(_figure_rect(BAR_F), zorder=5)
+            _style_bar(ax_f, **bar_axes)
+            ax_f.set_xlim(-0.5, 1.5)
+            ax_f.set_ylim(0.0, 1.0)
+            ax_f.set_xticks([0.0, 1.0])
+            ax_f.set_xticklabels(["Pre", "Post"])
+            ax_f.set_yticks([0.0, 0.5, 1.0])
+            ax_f.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
+            rng = np.random.default_rng(JITTER_SEED)
+            delta = rng.normal(0.0, JITTER_SD, size=nT)
+            for j in range(nT):
+                ax_f.plot([delta[j], 1.0 + delta[j]],
+                          [prep["R_ind_pre_mean"][j],
+                           prep["R_ind_post_mean"][j]],
+                          color="0.60" if companion else "black",
+                          lw=0.8 if companion else LW_PAIRED, zorder=0)
+            for j in range(nT):
+                lo, hi = prep["R_ind_pre_hdi"][j]
+                ax_f.vlines(delta[j], lo, hi, color=pre, lw=interval_lw, zorder=1)
+                ax_f.scatter([delta[j]], [prep["R_ind_pre_mean"][j]],
+                             s=MS_CONC_PRE ** 2, facecolor=pre, edgecolor="none",
+                             marker=plots.PRE_MARK, zorder=2)
+            for j in range(nT):
+                lo, hi = prep["R_ind_post_hdi"][j]
+                ax_f.vlines(1.0 + delta[j], lo, hi, color=post, lw=interval_lw,
+                            zorder=1)
+                ax_f.scatter([1.0 + delta[j]], [prep["R_ind_post_mean"][j]],
+                             s=MS_CONC_POST ** 2, facecolor=post, edgecolor="none",
+                             marker=plots.POST_MARK, zorder=2)
+
 
         # -- overlay: insets, scale bar, north arrow, legend, text ----------
         overlay = page_axes(10)
@@ -913,8 +1201,10 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
-                        cone_lw=1.75 if companion else CONE_LW,
-                        ring_lw=3.0 if companion else RING_LW)
+                        cone_lw=(G_MAP["cone_lw"] if group else
+                                 1.75 if companion else CONE_LW),
+                        ring_lw=(G_MAP["ring_lw"] if group else
+                                 3.0 if companion else RING_LW))
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
@@ -941,9 +1231,17 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                 for col, marker, label in (
                     (pre, plots.PRE_MARK, "Pre"), (post, plots.POST_MARK, "Post"))
             ]
-            overlay.legend(handles=handles, loc="center",
-                           bbox_to_anchor=(0.71, 0.022), ncols=2,
-                           frameon=False, fontsize=sizes["bottom_legend"])
+            key = overlay.legend(handles=handles, loc="center",
+                                 bbox_to_anchor=(0.71, 0.026 if group else 0.022),
+                                 ncols=2, frameon=False,
+                                 fontsize=sizes["bottom_legend"],
+                                 title="Approach" if group else None,
+                                 title_fontsize=sizes["bottom_legend"],
+                                 borderpad=0.1, labelspacing=0.2)
+            if group:
+                key.get_title().set_fontweight("bold")
+                # Space between the "Approach" title and the Pre/Post entries.
+                key._legend_box.sep = G_KEY_TITLE_SEP
         else:
             bx0, by0, bx1, by1 = LEGEND_BOX
             overlay.add_patch(FancyBboxPatch(
@@ -966,7 +1264,15 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                              fontsize=sizes["bottom_legend"], color="black",
                              zorder=9)
 
-        for index, (text, tx, ty) in enumerate(TITLES):
+        if group:
+            for text, tx, ty in G_HEADINGS:
+                overlay.text(tx, ty, text, ha="center", va="center",
+                             fontsize=sizes["title"], weight="bold",
+                             color="black", zorder=9)
+            for text, tx, ty in G_COLUMN_TITLES:
+                overlay.text(tx, ty, text, ha="center", va="center",
+                             fontsize=sizes["degree"], color="black", zorder=9)
+        for index, (text, tx, ty) in enumerate([] if group else TITLES):
             if companion:
                 ty = (371.0, 727.0)[index // 2]
             overlay.text(tx, ty, text, ha="center",
@@ -974,15 +1280,20 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                          fontsize=sizes["title"], color="black",
                          weight="bold" if companion else "normal",
                          linespacing=1.05, zorder=9)
-        for character, lx, ly, color in LETTERS:
-            if companion and character in "cdef":
+        for character, lx, ly, color in (G_LETTERS if group else LETTERS):
+            if companion and not group and character in "cdef":
                 ly = 380.0 if character in "cd" else 736.0
                 if character in "df":
                     lx = 649.1
             overlay.text(lx, ly, character + ".", ha="left", va="center",
                          fontsize=sizes["letter"], weight="bold", color=color,
                          zorder=9)
-        if companion:
+        if group:
+            off = G_POLAR_EDGE_PT + 12.0
+            angle_labels = [(text, cx + dx * off / 96.0, cy + dy * off / 96.0)
+                            for cx, cy in (G_POLAR_D, G_POLAR_F)
+                            for text, dx, dy in COMPASS_LABELS]
+        elif companion:
             angle_labels = [(text, cx + dx, cy + dy)
                             for cx, cy in (POLAR_C, POLAR_E)
                             for text, dx, dy in COMPASS_LABELS]
@@ -1002,7 +1313,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    caption = COMPANION_CAPTION if companion else CAPTION
+    caption = (GROUP_CAPTION if group else
+               COMPANION_CAPTION if companion else CAPTION)
     return _embed_artwork(buffer.getvalue(), ctx, caption=caption)
 
 
@@ -1151,9 +1463,13 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path,
                         help="export directory (default: assets/zebra-publication "
                              "or assets/zebra-companion, depending on style)")
-    parser.add_argument("--style", choices=("published", "companion"),
+    parser.add_argument("--style", choices=("published", "companion", "group"),
                         default="published",
-                        help="published reference or companion figure styling")
+                        help="published reference, companion styling, or the "
+                             "step-level group models (panels c-g)")
+    parser.add_argument("--group-fit-dir", type=Path,
+                        help="directory with the zebra_group_M0..M2 fit caches "
+                             "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
     parser.add_argument("--font-family", default="Arial")
@@ -1162,7 +1478,8 @@ def main(argv=None):
     fonts = resolve_fonts(args.font_dir, args.font_family)
     root = prepare_inputs(args.data_root, download=args.download)
     artwork = check_assets()
-    ctx = build_context(root)
+    ctx = build_context(root, group=args.style == "group",
+                        group_fit_dir=args.group_fit_dir)
 
     # the notebook's convergence gate on the cached fit (same read as
     # zebra_escape.ipynb): no estimate may be flagged on bulk ESS or R-hat
@@ -1231,8 +1548,34 @@ def main(argv=None):
         "scare_frame_note": SCARE_FRAME_NOTE,
         "summary_numbers": {k: v for k, v in numbers.items()
                             if k != "stats"},
-        "caption": COMPANION_CAPTION if args.style == "companion" else CAPTION,
+        "caption": {"companion": COMPANION_CAPTION,
+                    "group": GROUP_CAPTION}.get(args.style, CAPTION),
     }
+    if args.style == "group":
+        g = ctx["group"]
+        st = g["stats"]
+        metadata["group_models"] = {
+            "fit_revision": GROUP_FIT_REVISION,
+            "fit_sha256": GROUP_FIT_HASHES,
+            "gates": g["gates"],
+            "n_steps": int(len(g["df"])),
+            "loo": g["loo"][["model", "elpd", "se", "p_loo", "delta_elpd",
+                             "se_delta", "se_delta_track", "pareto_k_max"]]
+                   .to_dict(orient="records"),
+            "group_mean_direction_compass_deg": {
+                k: float(np.rad2deg(st[f"mu_group_{k}"][0]) % 360.0)
+                for k in ("pre", "post")},
+            "group_mean_direction_hdi_compass_deg": {
+                k: [float(np.rad2deg(v) % 360.0) for v in st[f"mu_group_{k}"][1:]]
+                for k in ("pre", "post")},
+            "observed_mean_direction_compass_deg": {
+                k: [float(np.rad2deg(v) % 360.0) for v in st[f"emp_ind_{k}"]]
+                for k in ("pre", "post")},
+            "population_alignment_curve": {
+                k: {key: [float(v) for v in st[f"R_group_{k}"][key]]
+                    for key in ("grid", "mean", "low", "high")}
+                for k in ("pre", "post")},
+        }
     if args.style == "companion":
         group = numbers["group_mean_direction_deg"]
         individual = numbers["empirical_mean_direction_deg"]
@@ -1246,8 +1589,9 @@ def main(argv=None):
         }
     output_dir = args.output_dir
     if output_dir is None:
-        output_dir = ROOT / "assets" / (
-            "zebra-companion" if args.style == "companion" else "zebra-publication")
+        output_dir = ROOT / "assets" / {
+            "companion": "zebra-companion",
+            "group": "zebra-group-publication"}.get(args.style, "zebra-publication")
     stem = write_outputs(output_dir, ctx, svg, metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 

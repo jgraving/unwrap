@@ -89,9 +89,11 @@ Do not rely on memory of unwrap's API. Read:
 - The closest worked example: notebooks/ (Python) or notebooks_r/ (R) in
   the repository. Clone it if you can (git clone --depth 1
   https://github.com/jgraving/unwrap) and read AGENTS.md for the map.
-  Examples: circular_regression (one continuous predictor), beetles and
-  zebra_escape (treatment within animals, multilevel), locust_density_order
-  (continuous predictors, multilevel, LOO comparison), goldshtein_bats and
+  Examples: circular_regression (one continuous predictor), beetles
+  (treatment within animals, multilevel), locust_density_order
+  (continuous predictors, multilevel, LOO comparison), zebra_escape
+  (a treatment, a circular group direction as an offset, a continuous
+  group alignment, an interaction, LOO comparison of three models), goldshtein_bats and
   locust_direction_mixture_model (mixtures), periodic_not_circular
   (periodic predictor, non-circular outcome).
 
