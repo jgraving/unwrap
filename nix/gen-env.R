@@ -78,3 +78,21 @@ rix(
     "export UV_PYTHON_DOWNLOADS=never"
   )
 )
+
+# rix adds the Nix glibc to LD_LIBRARY_PATH whenever uv is in
+# system_pkgs, so that pip wheels find their C libraries on Linux. glibc
+# does not exist on macOS, where that line stops the shell from
+# evaluating at all. Keep the line on Linux and drop glibc elsewhere.
+nix_file <- "default.nix"
+nix <- readLines(nix_file)
+rix_libs <- "(with pkgs; [ zlib gcc.cc glibc stdenv.cc.cc ])"
+fixed_libs <- paste0(
+  "(with pkgs; if stdenv.hostPlatform.isLinux ",
+  "then [ zlib gcc.cc glibc stdenv.cc.cc ] else [ zlib stdenv.cc.cc ])"
+)
+hits <- grepl(rix_libs, nix, fixed = TRUE)
+if (sum(hits) != 1)
+  stop("Expected one rix LD_LIBRARY_PATH line in default.nix, found ",
+       sum(hits), "; check whether rix changed its uv shell hook.")
+nix[hits] <- sub(rix_libs, fixed_libs, nix[hits], fixed = TRUE)
+writeLines(nix, nix_file)
