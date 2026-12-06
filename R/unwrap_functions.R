@@ -784,9 +784,18 @@ CI_unwrap = function(data,
   return(rlst)
 }
 
-#calculate rhat for circular variables with extreme ranges
+# R-hat for an angular parameter, measured on the circle. x holds the draws
+# shaped [iteration, chain]. The default "sine" is max(rhat(sin x),
+# rhat(cos x)), the same as unwrap.circular.circular_rhat in Python. The von
+# Mises likelihood is periodic in mu, so chains can agree on a direction a
+# whole turn (2*pi) apart; linear R-hat on the raw draws reads that as
+# non-convergence, the circular R-hat does not. Use it for intercepts,
+# categorical contrasts, group-level direction offsets and mixture means;
+# continuous slopes and kappa coefficients keep posterior::rhat. "mean" and
+# "median" compute R-hat on the draws re-centred on the circular mean or
+# median instead.
 Rhat_unwrap = function(x,
-                       method = 'mean')
+                       method = 'sine')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
@@ -796,24 +805,24 @@ Rhat_unwrap = function(x,
          
 }
 
+# Rhat_unwrap for every variable matching `variable`. The draws keep their
+# chains (a draws_df column is one long chain, which hides exactly the
+# between-chain disagreement R-hat is meant to catch).
 UnwrapRhats = function(uwmod,
-                       method = 'mean', # median or sine
+                       method = 'sine', # or mean, median
                        variable = '^b_betai',
                        regex = TRUE,
                        digits = 5,
                        ...)
 {
-  rh =   
-    apply(X = as_draws_df(uwmod,
-                          variable = variable, 
-                          regex = regex,
-                          ...),
-          MARGIN = 2,
-          FUN = Rhat_unwrap,
-          method = method)
-  nrh = names(rh)
-  rh = rh[!( nrh %in% c(".chain", ".iteration", ".draw") )]
-  return( round(rh,digits = digits) )
+  draws = posterior::subset_draws(posterior::as_draws_array(uwmod, ...),
+                                  variable = variable,
+                                  regex = regex)
+  rh = vapply(X = posterior::variables(draws),
+              FUN = function(v) Rhat_unwrap(as.matrix(draws[, , v]),
+                                            method = method),
+              FUN.VALUE = numeric(1))
+  return( round(rh, digits = digits) )
 }
 
 #copy of log_lik_von_mises, with helper functions included & removal of circular formatting
