@@ -28,7 +28,7 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
-| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and (with `circ_diag="circular"`) circular R-hat/ESS for angular parameters. |
+| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
 | `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
 | `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |

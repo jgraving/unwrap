@@ -44,6 +44,8 @@ __all__ = [
     "circ_hdi",
     "circ_xerr_from_interval",
     "circular_band",
+    "circular_rhat",
+    "circular_ess",
     "circular_summary",
     "stack_posterior_1d",
     "bootstrap_track_condition",
@@ -280,8 +282,72 @@ def _circular_mcse(samples, batches=5):
     return float(scs.circstd(means, high=np.pi, low=-np.pi)) / np.sqrt(batches)
 
 
+def _chain_draw(x):
+    """``x`` as a float ``[chain, draw]`` array (a 1-D input is one chain)."""
+    arr = np.asarray(x, float)
+    if arr.ndim == 1:
+        arr = arr[np.newaxis, :]
+    if arr.ndim != 2:
+        raise ValueError("expected draws shaped [chain, draw] or [draw]")
+    return arr
+
+
+def circular_rhat(x):
+    """R-hat for an angle, measured on the circle.
+
+    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
+    Returns ``max(rhat(sin x), rhat(cos x))``, rank-normalised split R-hat
+    from ArviZ on each projection, the same as ``Rhat_unwrap(x, method =
+    "sine")`` in the R helpers.
+
+    Use it for every angle in a model: mean-direction intercepts,
+    categorical contrasts on the mean direction, group-level direction
+    offsets, mixture component means, and wrapped predictions. The von
+    Mises likelihood is periodic in ``mu``, so two chains can settle on
+    the same direction a whole turn (``2*pi``) apart. Linear R-hat on the
+    raw draws reads that as non-convergence (we have seen 1.5 to 2.4 on
+    well-mixed intercepts and contrasts); the circular R-hat does not,
+    because ``sin`` and ``cos`` do not change by a whole turn. It still
+    flags chains that sit on genuinely different directions. It does not
+    depend on where zero is.
+
+    Continuous slopes of the mean direction are not angles (a unit change
+    in the predictor can turn by more than a full circle), and
+    concentration coefficients are not angles either: use the ordinary
+    R-hat for those.
+    """
+    import arviz as az
+
+    arr = _chain_draw(x)
+    # float() raises rather than silently picking one chain if a
+    # diagnostic ever stops returning a single scalar.
+    return max(float(az.rhat(np.sin(arr))), float(az.rhat(np.cos(arr))))
+
+
+def circular_ess(x, method="bulk"):
+    """Effective sample size for an angle, measured on the circle.
+
+    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
+    The ESS is computed on the deviations from the circular mean,
+    ``wrap_pi(x - circ_mean(x))``, which keeps the draws away from the
+    ``+-pi`` seam and removes whole-turn offsets between chains, the same
+    centring the R helpers' ``diagnose_fit`` uses. ``method`` is ``"bulk"``
+    or ``"tail"`` (tail ESS at the 5% and 95% quantiles). See
+    :func:`circular_rhat` for which parameters are angles.
+    """
+    import arviz as az
+
+    if method not in ("bulk", "tail"):
+        raise ValueError("method must be 'bulk' or 'tail'")
+    arr = _chain_draw(x)
+    dev = wrap_pi(arr - float(scs.circmean(arr, high=np.pi, low=-np.pi)))
+    if method == "tail":
+        return float(az.ess(dev, method="tail", prob=(0.05, 0.95)))
+    return float(az.ess(dev, method="bulk"))
+
+
 def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
-                     skipna=False, group="posterior", circ_diag="linear"):
+                     skipna=False, group="posterior", circ_diag="circular"):
     """``az.summary`` with the circular columns arviz 1.x dropped.
 
     arviz 0.23's ``az.summary(..., circ_var_names=[...])`` replaced the
@@ -300,16 +366,23 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     rows (rounded the way 0.23's auto rounding did).
 
     ``circ_diag`` selects the ``r_hat``/ESS treatment for the rows named
-    in ``circ_var_names`` (issue #117). The default ``"linear"`` keeps
-    arviz 0.23's verbatim behaviour: both diagnostics on the raw angles,
-    which are not angle-origin invariant. ``"circular"`` mirrors the R
-    twins' ``diagnose_fit``: ``r_hat`` uses the ``Rhat_unwrap`` sine
-    convention, ``max(rhat(sin x), rhat(cos x))``, and both ESS columns
-    are recomputed on the deviations centred on the circular mean,
-    ``wrap(x - circ_mean(x))`` (tail ESS requested at 0.05/0.95). These
-    are invariant to the angle origin, so chains that converged on the
-    circle while sitting in different ``2*pi`` wrap classes are not
-    misread as unconverged near the ``+-pi`` seam.
+    in ``circ_var_names``. The default, ``"circular"``, measures them on
+    the circle: ``r_hat`` is :func:`circular_rhat`,
+    ``max(rhat(sin x), rhat(cos x))``, and both ESS columns are
+    :func:`circular_ess`, computed on the deviations from the circular
+    mean (tail ESS at 0.05/0.95). This matches the R twins'
+    ``diagnose_fit`` and ``Rhat_unwrap(x, method = "sine")``. These
+    diagnostics do not depend on where zero is, so chains that agree on a
+    direction but sit a whole turn (``2*pi``) apart, which the periodic
+    von Mises likelihood allows, are not misread as unconverged.
+    ``"linear"`` reproduces arviz 0.23 exactly: ``r_hat`` and ESS on the
+    raw angles, which can report R-hat well above 1.01 for a well-mixed
+    angle. Use it only to reproduce old output.
+
+    Name every angular quantity in ``circ_var_names``: mean-direction
+    intercepts, categorical contrasts, group-level direction offsets and
+    mixture component means. Continuous slopes and concentration
+    coefficients are not angles and keep the ordinary diagnostics.
     """
     import arviz as az
     from arviz_base.labels import IdxLabeller
@@ -348,25 +421,11 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
             out.loc[label, f"hdi_{pct_hi}%"] = round(float(h_hi), 3)
             out.loc[label, "mcse_mean"] = round(_circular_mcse(a), 3)
             if circ_diag == "circular":
-                # Convergence diagnostics with the R twins' circular
-                # treatment (issue #117); az.rhat/az.ess take the
-                # [chain, draw] array directly. The stored draws keep the
-                # chain dimension even for scalar variables.
-                arr = np.asarray(values, float)
-                if arr.ndim == 1:
-                    arr = arr[np.newaxis, :]
-                # float() raises rather than silently picking one chain if
-                # a diagnostic ever stops returning a single scalar.
-                r_hat = max(float(az.rhat(np.sin(arr))),
-                            float(az.rhat(np.cos(arr))))
-                dev = wrap_pi(arr - float(scs.circmean(a, high=np.pi,
-                                                       low=-np.pi,
-                                                       nan_policy=nan_policy)))
-                out.loc[label, "r_hat"] = round(r_hat, 3)
-                out.loc[label, "ess_bulk"] = round(
-                    float(az.ess(dev, method="bulk")), 3)
-                out.loc[label, "ess_tail"] = round(float(
-                    az.ess(dev, method="tail", prob=(0.05, 0.95))), 3)
+                # The stored draws keep the chain dimension even for
+                # scalar variables, so ``values`` is [chain, draw].
+                out.loc[label, "r_hat"] = round(circular_rhat(values), 3)
+                out.loc[label, "ess_bulk"] = round(circular_ess(values, "bulk"), 3)
+                out.loc[label, "ess_tail"] = round(circular_ess(values, "tail"), 3)
     return out
 
 

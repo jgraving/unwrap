@@ -117,9 +117,18 @@ unwrap_circular_median = function(x)
   unwrx = centx + mux
 }
 
-#calculate rhat for circular variables with extreme ranges
+# R-hat for an angular parameter, measured on the circle. x holds the draws
+# shaped [iteration, chain]. The default "sine" is max(rhat(sin x),
+# rhat(cos x)), the same as unwrap.circular.circular_rhat in Python. The von
+# Mises likelihood is periodic in mu, so chains can agree on a direction a
+# whole turn (2*pi) apart; linear R-hat on the raw draws reads that as
+# non-convergence, the circular R-hat does not. Use it for intercepts,
+# categorical contrasts, group-level direction offsets and mixture means;
+# continuous slopes and kappa coefficients keep posterior::rhat. "mean" and
+# "median" compute R-hat on the draws re-centred on the circular mean or
+# median instead.
 Rhat_unwrap = function(x,
-                       method = 'mean')
+                       method = 'sine')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
@@ -128,6 +137,9 @@ Rhat_unwrap = function(x,
          rhat(unwrap_circular(x)) )
 
 }
+
+# Clearer name for the circular R-hat, matching Python's circular_rhat.
+circular_rhat <- function(x) Rhat_unwrap(x, method = "sine")
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 resultant <- function(a) Mod(mean(exp(1i * a)))
