@@ -40,8 +40,15 @@ from unwrap.datasets import (
 )
 from unwrap.preprocess import rediscretize_trajectory
 
-#: The flight with the approach and the published map panels.
+#: The flight with the published map panels.
 OBSERVATION = "observation088"
+#: Every flight with Grevy's zebra positions and bearings in unwrap-data.
+OBSERVATIONS = ("observation066", "observation074", "observation083",
+                "observation088")
+#: Steps need at least this many neighbors with a bearing in the step's
+#: window: with one or two, alignment is 1 or a coin flip and says little
+#: about the group. (Every observation088 step has 17.)
+MIN_NEIGHBORS = 3
 #: Last usable tracking frame of that flight (the recording runs a few
 #: frames longer); the same cut-off as the notebook's map section.
 FRAME_MAX = 90698
@@ -225,46 +232,72 @@ def smooth_positions(pos, window=SMOOTH_FRAMES):
     return pos
 
 
+def load_scare_frames(data_root=None):
+    """``{observation: frame}`` of the approach from ``scare_frames.csv``.
+
+    The frame marks when the first animal became aware of the observers.
+    The raw bearings' ``pre_scare`` flag is not used: it was built from
+    observation053's frame (53,903) for every observation.
+    """
+    from unwrap.datasets import _resolve_dir
+    path = _resolve_dir("zebra_bearings", data_root) / "scare_frames.csv"
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    return {str(o): int(f) for o, f in zip(df["observation"], df["scare_frame"])}
+
+
+def grevys_tracks(observation, data_root=None):
+    """Grevy's zebra (``gz``) track names of ``observation`` from ``spp_ids.csv``."""
+    from unwrap.datasets import _resolve_dir
+    sp = pd.read_csv(_resolve_dir("zebra_bearings", data_root) / "spp_ids.csv",
+                     encoding="utf-8-sig")
+    sel = sp[(sp["observation"] == observation) & (sp["species"] == "gz")]
+    return sorted(sel["track"].astype(str), key=lambda s: int(s.rsplit("-", 1)[1]))
+
+
 def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
-                           observation=OBSERVATION, frame_max=FRAME_MAX,
+                           observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
-                           data_root=None):
+                           min_neighbors=MIN_NEIGHBORS, data_root=None):
     """Build the notebook's step table from the raw ``unwrap-data`` files.
 
-    Loads the animal centres (posture keypoint 0, UTM meters) and the
-    per-frame body bearings of every tracked animal in ``observation`` up
-    to ``frame_max``, smooths the centres with a ``smooth_frames`` rolling
-    median (:func:`smooth_positions`), then calls
-    :func:`build_step_table_from_arrays`.
-    The approach onset is the raw ``pre_scare`` flag, as in the map section
-    and the published analysis.
+    For each observation, loads the Grevy's zebra centres (posture
+    keypoint 0, UTM meters) and per-frame body bearings, smooths the
+    centres with a ``smooth_frames`` rolling median
+    (:func:`smooth_positions`), and calls :func:`build_step_table_from_arrays`
+    with the approach at the observation's own frame from
+    ``scare_frames.csv`` (:func:`load_scare_frames`). Group features use the
+    other Grevy's of the same observation only. Steps with fewer than
+    ``min_neighbors`` neighbors are dropped. ``frame_max`` caps the frames
+    of observation088 (default :data:`FRAME_MAX`); the other flights use
+    every tracked frame. ``AlignmentZ`` is standardized over the pooled
+    table.
     """
-    pos = load_zebra_postures(data_root, observation=observation)
-    pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
-    pos = smooth_positions(pos[pos["frame"] <= frame_max], smooth_frames)
-    tracks = sorted(pos["track_number"].unique(),
-                    key=lambda s: int(str(s).rsplit("-", 1)[1]))
-    n_frames = int(frame_max) + 1
-    positions = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
-
-    raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
-    raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-    bearings = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
-
-    flag = (raw[(raw["frame"] >= 0) & (raw["frame"] < n_frames)]
-            .groupby("frame")["pre_scare"].agg(["min", "max"]))
-    if (flag["min"] != flag["max"]).any():
-        raise ValueError("pre_scare differs between tracks within a frame")
-    pre = np.ones(n_frames, bool)
-    pre[flag.index.to_numpy(int)] = flag["min"].to_numpy(bool)
-    if not pre[0] or pre[-1]:
-        raise ValueError("expected the flight to start pre-approach and end post-approach")
-    # Frames without any bearing inherit the previous frame's flag.
-    known = np.zeros(n_frames, bool)
-    known[flag.index.to_numpy(int)] = True
-    last = np.maximum.accumulate(np.where(known, np.arange(n_frames), 0))
-    pre = pre[last]
-
-    return build_step_table_from_arrays(
-        tracks, positions, bearings, ~pre,
-        step_length=step_length, tolerance=tolerance, observation=observation)
+    if isinstance(observations, str):
+        observations = (observations,)
+    scare = load_scare_frames(data_root)
+    parts = []
+    for obs in observations:
+        tracks = grevys_tracks(obs, data_root)
+        idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
+        pos = load_zebra_postures(data_root, observation=obs, tracks=idx)
+        pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
+        pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
+        last = int(pos["frame"].max())
+        if obs == OBSERVATION:
+            last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
+        pos = smooth_positions(pos[pos["frame"] <= last], smooth_frames)
+        n_frames = last + 1
+        positions = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+        raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+        raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
+        bearings = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
+        approach = np.arange(n_frames) >= scare[obs]
+        part = build_step_table_from_arrays(
+            tracks, positions, bearings, approach,
+            step_length=step_length, tolerance=tolerance, observation=obs)
+        part = part[part["NNeighbors"] >= min_neighbors]
+        parts.append(part)
+    df = pd.concat(parts, ignore_index=True)
+    df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
+    df["AlignmentZ"] = (df["GroupAlignment"] - df["GroupAlignment"].mean()) / df["GroupAlignment"].std()
+    return df.reset_index(drop=True)
