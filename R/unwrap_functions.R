@@ -684,7 +684,7 @@ CI_unwrap = function(data,
   #set up required Stan functions
   mod_circular_fun = stanvar(scode = "
     real mod_circular(real y) {
-      return fmod(y + pi(), 2*pi()) - pi();
+      return y - 2*pi()*floor((y + pi())/(2*pi()));
     }
   ",
                              block = 'functions')

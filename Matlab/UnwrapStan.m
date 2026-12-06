@@ -47,7 +47,7 @@ unwrap_stan_code = {
     '    return von_mises_rng(mu, kappa);'
     '  }'
     '  real modulo_circular(real y) {'
-    '    return fmod(y + pi(), 2*pi()) - pi();'
+    '    return y - 2*pi()*floor((y + pi())/(2*pi()));'
     '  }'
     '}'
     'data {'

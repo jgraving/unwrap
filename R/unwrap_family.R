@@ -5,7 +5,7 @@ require(brms)
 #ordering mixture components. The likelihood below does not need it.
 modulo_circular_fun = stanvar(scode = "
   real modulo_circular(real y) {
-    return fmod(y + pi(), 2*pi()) - pi();
+    return y - 2*pi()*floor((y + pi())/(2*pi()));
   }
 ",
                            block = 'functions')
