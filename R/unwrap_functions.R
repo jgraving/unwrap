@@ -824,7 +824,7 @@ UnwrapRhats = function(uwmod,
                                   variable = variable,
                                   regex = regex)
   rh = vapply(X = posterior::variables(draws),
-              FUN = function(v) Rhat_unwrap(as.matrix(draws[, , v]),
+              FUN = function(v) Rhat_unwrap(posterior::extract_variable_matrix(draws, v),
                                             method = method),
               FUN.VALUE = numeric(1))
   return( round(rh, digits = digits) )
