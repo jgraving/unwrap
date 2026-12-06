@@ -239,8 +239,18 @@ lognormal_target_prior <- function(param, mu, sigma) {
 # unwrap_load_fit_cache() for a saved snapshot; when none is valid it
 # fits as usual and stores the result with unwrap_save_fit_cache().
 # A snapshot is only reused when name, seed, iter, and warmup all match
-# (and the fixed-effects size still matches), so a stale cache can
-# never sneak into a run.
+# (and the fixed-effects size still matches) and, when the caller passes
+# data =, the stored hash of the model's input data equals the hash of
+# the current data (unwrap_data_hash). The data check is what catches a
+# stale or changed unwrap-data checkout: name, seed and settings alone
+# cannot. Without data = a data change goes unnoticed, and a message
+# says so.
+# Snapshots saved before data hashing have no stored data hash. With
+# data = they count as stale and are refit, unless
+# UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1 is set (reuse them once and stamp
+# the current data hash) or unwrap_stamp_fit_cache_data_hash() is run on
+# them first. Only adopt a snapshot you know was fit to the current data;
+# one whose stored hash differs is never adopted.
 # name is caller-provided, so it must identify the MODEL as well as its
 # budget: a model change (priors/formula/family) under an unchanged name
 # would silently reuse the old snapshot. Bump the name (e.g. a version
@@ -268,9 +278,77 @@ unwrap_fit_cache_path <- function(name) {
   file.path(dir, paste0(name, ".rds"))
 }
 
-unwrap_load_fit_cache <- function(name, seed, iter, warmup) {
+# sha256 of a model's input data (a data frame, or a list of vectors for
+# a model built from several arrays). Column names, types, row order and
+# values count; row names do not, because the models never see them. The
+# encoding is canonical (not serialize()), so the hash does not depend on
+# the R version.
+unwrap_data_hash <- function(data) {
+  chunks <- list()
+  put <- function(kind, payload = raw(0)) {
+    chunks[[length(chunks) + 1L]] <<- c(
+      charToRaw(paste0(kind, ":", length(payload), ":")), payload)
+  }
+  int_raw <- function(x) writeBin(as.integer(x), raw(), size = 4L,
+                                  endian = "little")
+  feed <- function(x) {
+    dims <- dim(x)
+    if (!is.null(dims) && !is.data.frame(x)) {
+      put("dim", int_raw(dims))
+    }
+    if (is.null(x)) {
+      put("null")
+    } else if (is.data.frame(x)) {
+      put("frame", charToRaw(paste(dim(x), collapse = "x")))
+      for (nm in names(x)) {
+        put("col", charToRaw(enc2utf8(nm)))
+        feed(x[[nm]])
+      }
+    } else if (is.factor(x)) {
+      put("factor", charToRaw(as.character(is.ordered(x))))
+      feed(levels(x))
+      feed(as.integer(x))
+    } else if (inherits(x, c("Date", "POSIXct", "difftime"))) {
+      put("time", charToRaw(paste(class(x), collapse = ",")))
+      feed(as.double(unclass(x)))
+    } else if (is.list(x)) {
+      put("list", int_raw(length(x)))
+      feed(if (is.null(names(x))) NULL else names(x))
+      for (el in x) feed(el)
+    } else if (is.character(x)) {
+      na <- is.na(x)
+      s <- enc2utf8(ifelse(na, "", x))
+      put("chr", c(int_raw(length(x)), int_raw(na),
+                   int_raw(nchar(s, type = "bytes")),
+                   charToRaw(paste(s, collapse = ""))))
+    } else if (is.logical(x)) {
+      put("lgl", int_raw(x))
+    } else if (is.integer(x)) {
+      put("int", int_raw(x))
+    } else if (is.double(x)) {
+      put("dbl", writeBin(x, raw(), size = 8L, endian = "little"))
+    } else if (is.complex(x)) {
+      put("cplx", writeBin(c(Re(x), Im(x)), raw(), size = 8L,
+                           endian = "little"))
+    } else {
+      stop("unwrap_data_hash: unsupported input of class ",
+           paste(class(x), collapse = "/"))
+    }
+  }
+  feed(data)
+  digest::digest(do.call(c, chunks), algo = "sha256", serialize = FALSE)
+}
+
+unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   path <- unwrap_fit_cache_path(name)
-  if (is.null(path) || !file.exists(path)) {
+  if (is.null(path)) {
+    return(NULL)
+  }
+  if (is.null(data)) {
+    message("Unwrap fit cache: '", name, "' has no input-data hash ",
+            "(pass data =), so a change in its data will not be detected.")
+  }
+  if (!file.exists(path)) {
     return(NULL)
   }
   entry <- tryCatch(readRDS(path), error = function(e) NULL)
@@ -290,38 +368,105 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup) {
     message("Unwrap fit cache: '", name, "' is stale; refitting.")
     return(NULL)
   }
+  # Last, so a snapshot is only adopted once everything else has passed.
+  if (!is.null(data)) {
+    current <- unwrap_data_hash(data)
+    stored <- meta$data_hash
+    if (is.null(stored)) {
+      if (!identical(Sys.getenv("UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH"), "1")) {
+        message("Unwrap fit cache: '", name, "' predates input-data ",
+                "hashing, so it can't be checked against the current data; ",
+                "refitting. If you know it was fit to this data, keep it ",
+                "with unwrap_stamp_fit_cache_data_hash(\"", name,
+                "\", data) or UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1.")
+        return(NULL)
+      }
+      meta$data_hash <- current
+      attr(entry, "unwrap_fit_cache_meta") <- meta
+      unwrap_write_fit_cache(path, entry)
+      message("Unwrap fit cache: adopting '", name, "', which had no ",
+              "input-data hash, and stamping the current data hash ",
+              substr(current, 1, 12),
+              " (UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1).")
+    } else if (!identical(stored, current)) {
+      message("Unwrap fit cache: '", name, "' input data changed since it ",
+              "was fit (stored data hash ", substr(stored, 1, 12),
+              ", current ", substr(current, 1, 12), "); refitting.")
+      return(NULL)
+    }
+  }
   message("Unwrap fit cache: reusing '", name, "' (seed ", meta$seed,
           ", iter ", meta$iter, ", warmup ", meta$warmup, ").")
   entry
 }
 
-unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup) {
+unwrap_write_fit_cache <- function(path, fit) {
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(path, ".tmp")
+  saveRDS(fit, tmp)
+  file.rename(tmp, path)
+}
+
+unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
+                                  data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
     return(invisible(NULL))
   }
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   n_fixed <- tryCatch(length(fixef(fit)), error = function(e) NA_real_)
   meta <- list(name = name, seed = seed, iter = iter, warmup = warmup,
                n_fixed = n_fixed,
                saved_utc = format(Sys.time(), usetz = TRUE))
+  if (!is.null(data)) {
+    meta$data_hash <- unwrap_data_hash(data)
+  }
   if (is.list(fit)) {
     attr(fit, "unwrap_fit_cache_meta") <- meta
   }
-  tmp <- paste0(path, ".tmp")
-  saveRDS(fit, tmp)
-  file.rename(tmp, path)
+  unwrap_write_fit_cache(path, fit)
   invisible(NULL)
+}
+
+# Backfill the input-data hash of a snapshot saved before data hashing:
+# run it once with the data the snapshot was fit to, and later
+# unwrap_load_fit_cache(..., data = data) calls reuse it instead of
+# refitting. Refuses to overwrite a different hash that is already
+# stored, since that means the data really did change. Returns the hash.
+unwrap_stamp_fit_cache_data_hash <- function(name, data) {
+  path <- unwrap_fit_cache_path(name)
+  if (is.null(path)) {
+    stop("The fit cache is disabled; set UNWRAP_R_FIT_CACHE=1.")
+  }
+  if (!file.exists(path)) {
+    stop("No saved fit snapshot for '", name, "' at ", path, ".")
+  }
+  entry <- readRDS(path)
+  meta <- attr(entry, "unwrap_fit_cache_meta")
+  if (!is.list(meta)) {
+    stop("'", name, "' has no fit-cache metadata.")
+  }
+  current <- unwrap_data_hash(data)
+  if (!is.null(meta$data_hash) && !identical(meta$data_hash, current)) {
+    stop("'", name, "' already records data hash ",
+         substr(meta$data_hash, 1, 12), ", which differs from this data (",
+         substr(current, 1, 12), "); not overwriting.")
+  }
+  meta$data_hash <- current
+  attr(entry, "unwrap_fit_cache_meta") <- meta
+  unwrap_write_fit_cache(path, entry)
+  invisible(current)
 }
 
 # Standard load-or-fit-for this example: reuse a valid cached snapshot
 # when the fit cache is enabled; otherwise run the (quoted) brm() call
 # and store its result. fit_call is only evaluated on a cache miss.
-unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call) {
-  fit <- unwrap_load_fit_cache(name, seed, iter, warmup)
+# data is the model's input data, hashed so a data change is a miss.
+unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
+                            data = NULL) {
+  fit <- unwrap_load_fit_cache(name, seed, iter, warmup, data = data)
   if (is.null(fit)) {
     fit <- fit_call()
-    unwrap_save_fit_cache(name, fit, seed, iter, warmup)
+    unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = data)
   }
   fit
 }
