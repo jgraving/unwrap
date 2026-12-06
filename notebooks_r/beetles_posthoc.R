@@ -94,7 +94,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
     data.frame(parameter = p,
       mean = if (angular) circ_mean(x) else mean(x),
       sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
-      rhat = if (angular) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z),
       row.names = NULL, check.names = FALSE)
   }))

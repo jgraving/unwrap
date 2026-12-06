@@ -92,7 +92,7 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
     data.frame(parameter = p,
       mean = if (is_angle) circ_mean(x) else mean(x),
       sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (is_angle) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z), row.names = NULL)
   }))
   stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
