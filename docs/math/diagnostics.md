@@ -6,9 +6,13 @@ title: Convergence checks for angles
 
 Before reading anything from a fitted model, check that the chains agree:
 R-hat below 1.01, bulk and tail effective sample size (ESS) of at least 400,
-and no divergent transitions. For angles, **compute R-hat and ESS on the
-circle**. The ordinary versions, applied to raw angle draws, can fail a
-model that has converged.
+and no divergent transitions. Angles need **versions of R-hat and ESS that
+account for their circular scale**. The ordinary versions treat every
+parameter as a number on a line, where an angle and the same angle plus a
+full turn look far apart, so they can fail a model that has converged.
+Standard tools (ArviZ in Python, the `posterior` package behind brms in R)
+use the ordinary versions for every parameter. `unwrap` provides the circular
+ones in both languages and uses them by default for the angles you name.
 
 ## Why the ordinary R-hat misreads angles
 
