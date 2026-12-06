@@ -32,8 +32,8 @@ y_{in}\mid\mathbf{x}_{in},\boldsymbol{\beta}_i,\boldsymbol{\alpha}_i
 \end{aligned}
 $$
 
-The inverse links are the same circular-modulo and softplus functions used in
-the GLM. The sampling unit can also be a trial, site, or social group, so choose
+The inverse links are the same identity (for $\mu$) and softplus functions
+used in the GLM. The sampling unit can also be a trial, site, or social group, so choose
 the grouping and varying effects to match the experiment.
 
 ## Partial pooling on the predictor scale
@@ -65,7 +65,7 @@ $$
 b_{i,0}\sim\mathcal{M}(0,\kappa_\mu),
 \qquad
 \mu_i(\mathbf{x}=\mathbf{x}_0)
-=g_\mu^{-1}(\beta_0+b_{i,0}),
+=\beta_0+b_{i,0},
 $$
 
 where $\mathbf{x}_0=(1,0,\ldots,0)^\top$ is the baseline design vector.

@@ -76,8 +76,10 @@ extras in `setup.py`. R versions are pinned in `renv.lock` (see
 
 ## Conventions
 
-- Angles are in **radians** in every model and helper. Mean-direction
-  predictions are wrapped to `[-pi, pi)` with `circular_modulo`.
+- Angles are in **radians** in every model and helper. The mean direction
+  uses the `identity` link (the von Mises likelihood is periodic in `mu`, so
+  no wrapping link is needed). Wrap reported mean-direction draws,
+  predictions and contrasts to `[-pi, pi)` with `circular_modulo`.
   Concentration uses the `softplus` inverse link, so concentration
   coefficients are on the pre-softplus scale.
 - Summarise angular parameters and draws on the circle (`circ_mean`,

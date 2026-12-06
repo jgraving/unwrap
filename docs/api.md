@@ -11,7 +11,7 @@ languages.
 | Model component | What it does | Python interface |
 | --- | --- | --- |
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
-| Circular and positive links | Map linear predictors to a mean direction on the circle and a positive concentration | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
+| Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to one turn | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
 | Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
@@ -71,12 +71,15 @@ Each link is available in three backends with the same names:
 
 | Import | Use it for |
 | --- | --- |
-| `unwrap.link` (`unwrap.link.numpy`) | NumPy functions such as `circular_modulo` and `softplus`, for post-processing draws |
+| `unwrap.link` (`unwrap.link.numpy`) | NumPy functions such as `identity`, `circular_modulo` and `softplus`, for post-processing draws |
 | `unwrap.link.pymc` | PyTensor versions of the same functions, for explicit PyMC models |
 | `unwrap.link.bambi.LINKS` | `bambi.Link` objects to pass to `bmb.Model(link=...)` |
 
-The circular model wraps the mean direction with `circular_modulo` (range
-`[-pi, pi)`) and keeps the concentration positive with `softplus`:
+The circular model uses the identity link for the mean direction and keeps
+the concentration positive with `softplus`. No link is needed for `mu`: the
+von Mises likelihood depends on it only through `cos(theta - mu)`, so it can
+stay unwrapped on the real line. Wrap draws and predictions of `mu` to
+`[-pi, pi)` with `circular_modulo` when you report them:
 
 ```python
 import bambi as bmb
@@ -85,16 +88,16 @@ from unwrap.link.bambi import LINKS
 formula = bmb.Formula("y ~ x", "kappa ~ x")
 model = bmb.Model(
     formula, data, family="vonmises",
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
 )
 ```
 
 In PyMC, apply the inverse links to the linear predictors directly:
 
 ```python
-from unwrap.link.pymc import circular_modulo, softplus
+from unwrap.link.pymc import softplus
 
-mu = pm.Deterministic("mu", circular_modulo(alpha + beta * x))
+mu = alpha + beta * x  # identity link: the likelihood is periodic in mu
 kappa = pm.Deterministic("kappa", softplus(alpha_k + beta_k * x))
 ```
 
@@ -115,6 +118,7 @@ kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 
 | Registry name | Inverse-link operation | Aliases |
 | --- | --- | --- |
+| `identity` | `eta` unchanged (default for the mean direction) | None |
 | `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
 | `modulo` | Wrap to `[0, 2*pi)` | `mod` |
 | `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
@@ -397,7 +401,7 @@ For arrays, use `A_of_kappa` and `vonmises_kappa_from_R` from
 mean_slope, conc_intercept, conc_slope, mean_link, conc_link, seed=42)`
 simulates one predictor `x`, drawn uniformly from `x_range`, and a von
 Mises response. `mean_link` and `conc_link` are registry names such as
-`"circular_modulo"` and `"softplus"`. The returned DataFrame has columns
+`"identity"` and `"softplus"`. The returned DataFrame has columns
 `x`, `y`, `mean` and `concentration`. The last two are the generating
 values, for comparison with a fit.
 
@@ -407,7 +411,7 @@ from unwrap.data import generate_circular_regression_data
 data = generate_circular_regression_data(
     200, (-1, 1), mean_intercept=0.5, mean_slope=1.0,
     conc_intercept=1.0, conc_slope=0.5,
-    mean_link="circular_modulo", conc_link="softplus",
+    mean_link="identity", conc_link="softplus",
 )
 ```
 

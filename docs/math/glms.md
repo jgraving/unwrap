@@ -31,13 +31,13 @@ also be held constant.
 
 ## Map predictions onto the circle and positive values
 
-The circular-modulo and softplus inverse links give
+The identity and softplus inverse links give
 
 $$
 \begin{aligned}
 \mu_n
 &=g_\mu^{-1}(\eta_{\mu,n})
-=\bigl((\eta_{\mu,n}+\pi)\bmod 2\pi\bigr)-\pi,\\
+=\eta_{\mu,n},\\
 \kappa_n
 &=g_\kappa^{-1}(\eta_{\kappa,n})
 =\log\!\left(1+\exp(\eta_{\kappa,n})\right),\\
@@ -46,16 +46,18 @@ y_n\mid\mathbf{x}_n,\boldsymbol{\beta},\boldsymbol{\alpha}
 \end{aligned}
 $$
 
-The circular-modulo operation wraps the predicted angle to $[-\pi,\pi)$.
-Softplus maps the concentration predictor to positive values. These are
-conventionally called inverse links, although circular wrapping is many-to-one and
-has no global mathematical inverse. The [link reference](../links.md)
+The mean direction needs no link: the von Mises density depends on $\mu_n$
+only through $\cos(y_n-\mu_n)$, so the likelihood itself wraps the
+unwrapped predictor onto the circle. Softplus maps the concentration
+predictor to positive values. When you report $\mu$, wrap its draws and
+predictions to $[-\pi,\pi)$ with the circular modulo,
+$\operatorname{wrap}(\eta)=\bigl((\eta+\pi)\bmod 2\pi\bigr)-\pi$. The [link reference](../links.md)
 describes the numerical functions and boundary behavior.
 
-![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. After circular_modulo the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
+![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. Wrapped with circular_modulo for display, the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
 
 Each linear predictor is a straight line in the predictor. The mean direction
-keeps turning at a constant rate, even where its wrapped value passes the
+keeps turning at a constant rate, even where its wrapped (reported) value passes the
 ±180° seam, while concentration bends upward and never reaches zero.
 
 Including predictors for both parameters is **distributional regression**:
@@ -72,7 +74,7 @@ $$
 \end{aligned}
 $$
 
-$\beta_1$ is the treatment's angular shift in radians before wrapping. For a
+$\beta_1$ is the treatment's angular shift in radians. For a
 continuous predictor, it is the change per predictor unit. $\alpha_1$ is a
 change on the pre-softplus scale, so its biological size is best expressed as
 the resulting difference in predicted concentrations. For either effect,

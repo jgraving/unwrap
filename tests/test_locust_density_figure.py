@@ -38,7 +38,7 @@ def test_reference_matches_bambi_pymc_graph(posterior):
                        "t_density": np.log2(density)/3-1})
     model = bmb.Model(bmb.Formula("y ~ t_density*t_order", "kappa ~ t_density*t_order"),
                       df, family="vonmises", center_predictors=True,
-                      link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]})
+                      link={"mu": "identity", "kappa": LINKS["softplus"]})
     model.build()
     stored = xr.DataTree.from_dict({"posterior": posterior})
     internal = model._re_center_intercept(stored)

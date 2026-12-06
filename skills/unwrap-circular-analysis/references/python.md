@@ -46,7 +46,7 @@ model = bmb.Model(
     bmb.Formula("heading ~ x", "kappa ~ x"),
     df,
     family="vonmises",
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
     priors={
         "Intercept": CircularUniformPrior(),
         "x": bmb.Prior("Normal", mu=0, sigma=0.5 * np.pi),  # rate; scale to x's range
@@ -91,7 +91,7 @@ priors = {
     },
 }
 model = bmb.Model(formula, df, family="vonmises", priors=priors,
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
     noncentered=False, center_predictors=False, dropna=True)
 idata = model.fit(tune=2000, draws=2000, target_accept=0.9, random_seed=SEED)
 ```

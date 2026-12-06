@@ -28,7 +28,7 @@ groups of chains about $2\pi$ apart and reports that they disagree. In
 von Mises regressions fitted with Bambi, we saw linear R-hat of 1.5 to 2.4
 on intercepts and group contrasts whose chains all pointed in the same
 direction, including with Bambi's default initialisation. Wrapping the
-mean direction with the circular-modulo link does not prevent this: it
+mean direction with a circular-modulo link would not prevent this: it
 wraps $\mu$, not the coefficients that build it.
 
 Draws that sit near $\pm\pi$ cause a milder version of the same problem.

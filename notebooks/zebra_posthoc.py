@@ -691,7 +691,7 @@ def build_model(name, df):
     return bmb.Model(
         formula, df, family="vonmises",
         priors=model_priors(mu_rhs, kappa_rhs),
-        link={"mu": LINKS["circ_mod"], "kappa": LINKS["softplus"]},
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
         center_predictors=False, dropna=True, noncentered=False,
     )
 

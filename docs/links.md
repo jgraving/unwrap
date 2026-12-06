@@ -1,4 +1,4 @@
-# 5. Circular and positive links
+# 5. Links and wrapping
 
 In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns
@@ -10,8 +10,10 @@ $$
 \kappa = g_\kappa^{-1}(\eta_\kappa).
 $$
 
-The mean-direction link wraps the real line onto the circle, and the
-concentration link maps it to positive values. This lets the same regression
+The mean direction needs no link: the von Mises likelihood is periodic, so the
+identity link leaves its predictor on the real line and the likelihood wraps
+it onto the circle. The concentration link maps its predictor to positive
+values. This lets the same regression
 framework describe both reorientation and changes in directional
 consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
 multilevel GLMs estimate, and the
@@ -45,53 +47,62 @@ inverse link keeps this derivative bounded and away from zero wherever the
 posterior puts its mass. Variational inference and other methods built on
 automatic differentiation depend on the same derivative.
 
-## Mean direction: the circular modulo
+## Mean direction: no link needed
 
-The circular modulo wraps any real-valued predictor onto one turn of the
-circle:
+The von Mises density depends on $\mu$ only through $\cos(y-\mu)$, which
+repeats every full turn. The likelihood therefore wraps the mean direction
+itself, and the mean-direction predictor can stay **unwrapped** on the real
+line. `unwrap` uses the identity link,
 
 $$
-g_\mu^{-1}(\eta) = \bigl((\eta+\pi) \bmod 2\pi\bigr) - \pi
+g_\mu^{-1}(\eta) = \eta,
+\qquad
+\frac{\partial \mu}{\partial \eta_\mu} = 1,
+$$
+
+so the gradient is the same everywhere. It does not depend on how far the
+predictor has travelled or how many turns it has made. A mean-direction
+coefficient can carry the prediction across the ±180° seam, and around the
+circle any number of times, without any jump in the model. This also makes
+the model invariant to where zero is placed on the circle: rotating every
+observation by a constant shifts the intercept and leaves the fit otherwise
+unchanged.
+
+### Wrapping for reporting: the circular modulo
+
+Because $\mu$ lives on the real line, a posterior draw or prediction can fall
+outside one turn, and values that differ by whole turns are the same
+direction. Wrap them before you summarize or plot them. The circular modulo
+wraps any real value onto one turn of the circle:
+
+$$
+\operatorname{wrap}(\eta) = \bigl((\eta+\pi) \bmod 2\pi\bigr) - \pi
 = \eta - 2\pi\left\lfloor \frac{\eta+\pi}{2\pi} \right\rfloor,
 $$
 
-which lies in $[-\pi,\pi)$. Predictions that differ by whole turns give the
-same direction, so a mean-direction coefficient can move the prediction
-across the ±180° seam without any jump in the model itself. Only the displayed
-range wraps. The function $\operatorname{atan2}(\sin\eta,\cos\eta)$ returns the same
+which lies in $[-\pi,\pi)$. The function $\operatorname{atan2}(\sin\eta,\cos\eta)$ returns the same
 direction, $\arg(e^{i\eta})$. It differs only in which end of the
 interval it reports at $\pm\pi$, and it needs a sine, a cosine and an
 arctangent where the modulo needs an addition, a remainder and a subtraction.
 
 ![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°, and on the right modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
 
-Within each turn the circular modulo is the identity shifted by a whole number
-of turns, so its derivative is
+A wrap function can also be used as the mean link inside the model, so that
+the fitted $\mu$ is already in one turn. This changes nothing about the fit.
+Within each turn the circular modulo is the identity shifted by a whole
+number of turns, and because the likelihood is periodic,
 
 $$
-\frac{\partial \mu}{\partial \eta_\mu} = 1
-\quad\text{for } \eta_\mu \ne (2k+1)\pi,\ k\in\mathbb{Z}.
-$$
-
-The gradient is the same everywhere. It does not depend on how far the
-predictor has travelled or how many turns it has made. At the wrap points
-$\eta_\mu=\pm\pi,\pm3\pi,\ldots$ the wrapped value jumps from just below
-$\pi$ to $-\pi$, and the derivative is undefined there. The jump is an
-artefact of reporting directions in one interval, not a feature of the
-likelihood. The von Mises density depends on $\mu$ only through
-$\cos(y-\mu)$, which is periodic, so
-
-$$
-\cos\bigl(y - g_\mu^{-1}(\eta_\mu)\bigr) = \cos(y - \eta_\mu)
+\cos\bigl(y - \operatorname{wrap}(\eta_\mu)\bigr) = \cos(y - \eta_\mu)
 \quad\text{for every } \eta_\mu.
 $$
 
-The log likelihood, and its gradient with respect to $\eta_\mu$, are therefore
-smooth across the wrap points. A sampler that carries the mean-direction
-coefficients around the circle sees a continuous surface. This also makes the
-model invariant to where zero is placed on the circle: rotating every
-observation by a constant shifts the intercept and leaves the fit otherwise
-unchanged.
+The log likelihood, its gradient, the posterior and the coefficients are
+identical to those of the identity link. The jump at the wrap points
+$\eta_\mu=\pm\pi,\pm3\pi,\ldots$ is an artefact of reporting directions in one
+interval, not a feature of the likelihood. Use `circular_modulo` from
+`unwrap.link` (or `circ_mod` from `unwrap.circular`) on draws, predictions
+and contrasts instead.
 
 The bounded link $2\arctan(\eta)$, used in older circular regressions, does
 not wrap. It maps the predictor into $(-\pi,\pi)$ with derivative
