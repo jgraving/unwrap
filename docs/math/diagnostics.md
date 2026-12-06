@@ -27,9 +27,9 @@ The ordinary (linear) R-hat compares the chains' raw draws. It sees two
 groups of chains about $2\pi$ apart and reports that they disagree. In
 von Mises regressions fitted with Bambi, we saw linear R-hat of 1.5 to 2.4
 on intercepts and group contrasts whose chains all pointed in the same
-direction, including with Bambi's default initialisation. Wrapping the
-mean direction with a circular-modulo link would not prevent this: it
-wraps $\mu$, not the coefficients that build it.
+direction, including with Bambi's default initialisation. Wrapping $\mu$
+would not prevent this either: the coefficients that build $\mu$ would still
+sit $2\pi$ apart.
 
 Draws that sit near $\pm\pi$ cause a milder version of the same problem.
 Chains that straddle the seam store values near both $-\pi$ and $\pi$, so
@@ -137,4 +137,4 @@ split among three or more symmetric modes can pass it. Look at trace plots of th
 predictive checks, especially for mixtures, where label switching can
 produce chains that disagree for reasons R-hat alone does not explain.
 
-**Next:** [Circular and positive link functions](../links.md).
+**Next:** [Links and wrapping](../links.md).

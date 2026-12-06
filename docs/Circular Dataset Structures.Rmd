@@ -182,7 +182,7 @@ We can gain more information about any potential differences between the mean di
 In order to fit a circular model with the identity link for $\mu$ and the softplus link for $\kappa$, we define a custom family.
 The von Mises density depends on $\mu$ only through $\cos(y-\mu)$, so it is periodic in $\mu$ and the mean direction needs no wrapping link: the likelihood wraps it onto the circle.
 The family uses a `Stan` function that calculates the log-probability of data $y$ with the von Mises log-probability-density function (LPDF); it is called whenever the family is used, or the prior for a variable is set to `unwrap_von_mises`.
-A second function, `modulo_circular`, wraps angles to one turn for reporting.
+A second function, `modulo_circular`, wraps angles to −π to π for reporting.
 The link function for $\mu$ is "identity", and the link function for $\kappa$ is "softplus" ($\log(\exp(x)+1)$), which ensures estimates of $\kappa$ remain strictly positive.
 
 ```{r Set up the circular model custom family}

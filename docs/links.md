@@ -1,4 +1,4 @@
-# 5. Links and wrapping
+# 6. Links and wrapping
 
 In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns
@@ -10,9 +10,9 @@ $$
 \kappa = g_\kappa^{-1}(\eta_\kappa).
 $$
 
-The mean direction needs no link: the von Mises likelihood is periodic, so the
-identity link leaves its predictor on the real line and the likelihood wraps
-it onto the circle. The concentration link maps its predictor to positive
+The mean direction uses the identity link: the linear predictor is used as
+the mean direction without any transformation. The von Mises likelihood is
+periodic, so it treats the predictor as a direction on the circle. The concentration link maps its predictor to positive
 values. This lets the same regression
 framework describe both reorientation and changes in directional
 consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
@@ -47,10 +47,10 @@ inverse link keeps this derivative bounded and away from zero wherever the
 posterior puts its mass. Variational inference and other methods built on
 automatic differentiation depend on the same derivative.
 
-## Mean direction: no link needed
+## Mean direction: the identity link
 
 The von Mises density depends on $\mu$ only through $\cos(y-\mu)$, which
-repeats every full turn. The likelihood therefore wraps the mean direction
+repeats every $2\pi$ (360°). The likelihood therefore wraps the mean direction
 itself, and the mean-direction predictor can stay **unwrapped** on the real
 line. `unwrap` uses the identity link,
 
@@ -61,7 +61,7 @@ g_\mu^{-1}(\eta) = \eta,
 $$
 
 so the gradient is the same everywhere. It does not depend on how far the
-predictor has travelled or how many turns it has made. A mean-direction
+predictor has travelled or how many multiples of $2\pi$ it has crossed. A mean-direction
 coefficient can carry the prediction across the ±180° seam, and around the
 circle any number of times, without any jump in the model. This also makes
 the model invariant to where zero is placed on the circle: rotating every
@@ -71,9 +71,9 @@ unchanged.
 ### Wrapping for reporting: the circular modulo
 
 Because $\mu$ lives on the real line, a posterior draw or prediction can fall
-outside one turn, and values that differ by whole turns are the same
-direction. Wrap them before you summarize or plot them. The circular modulo
-wraps any real value onto one turn of the circle:
+outside $-\pi$ to $\pi$, and values that differ by a multiple of $2\pi$ are
+the same direction. Wrap them before you summarize or plot them. The circular modulo
+wraps any real value to $-\pi$ to $\pi$ (−180° to 180°):
 
 $$
 \operatorname{wrap}(\eta) = \bigl((\eta+\pi) \bmod 2\pi\bigr) - \pi
@@ -87,22 +87,11 @@ arctangent where the modulo needs an addition, a remainder and a subtraction.
 
 ![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°, and on the right modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
 
-A wrap function can also be used as the mean link inside the model, so that
-the fitted $\mu$ is already in one turn. This changes nothing about the fit.
-Within each turn the circular modulo is the identity shifted by a whole
-number of turns, and because the likelihood is periodic,
-
-$$
-\cos\bigl(y - \operatorname{wrap}(\eta_\mu)\bigr) = \cos(y - \eta_\mu)
-\quad\text{for every } \eta_\mu.
-$$
-
-The log likelihood, its gradient, the posterior and the coefficients are
-identical to those of the identity link. The jump at the wrap points
-$\eta_\mu=\pm\pi,\pm3\pi,\ldots$ is an artefact of reporting directions in one
-interval, not a feature of the likelihood. Use `circular_modulo` from
-`unwrap.link` (or `circ_mod` from `unwrap.circular`) on draws, predictions
-and contrasts instead.
+You can also wrap $\mu$ inside the model, as older versions of unwrap did.
+Because the likelihood is periodic, this gives exactly the same likelihood,
+gradient and posterior as the identity link, so there is no reason to. Use
+`circular_modulo` from `unwrap.link` (or `circ_mod` from `unwrap.circular`)
+on draws, predictions and contrasts instead.
 
 The bounded link $2\arctan(\eta)$, used in older circular regressions, does
 not wrap. It maps the predictor into $(-\pi,\pi)$ with derivative

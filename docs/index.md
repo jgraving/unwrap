@@ -35,7 +35,7 @@ response and how much individuals differ from it at the same time.
 
 The Python package targets **PyMC** for model construction and Bayesian
 inference, and **Bambi** for a high-level formula interface to GLMs and multilevel GLMs.
-`unwrap` supplies circular links and prior helpers that work with their APIs.
+`unwrap` supplies the softplus link for concentration, circular priors, a function that wraps angles for reporting, and circular summaries and convergence checks.
 
 ## Start with a biological question
 
@@ -101,7 +101,7 @@ the mean directions vary between animals.
 - [Examples](examples.md): the tutorial, the biological studies, and the method examples.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
 - [Convergence checks for angles](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
-- [Circular links](links.md): how predictors map to directions and concentration.
+- [Links and wrapping](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
 - [R guide](api-r.md): the brms family and R helpers behind the R versions of the tutorial and every study.
 - [MATLAB guide](api-matlab.md): native MATLAB and MatlabStan versions of the models.

@@ -108,8 +108,9 @@ The same fitted model supports different biological summaries:
 | A new animal from the population | Draw new offsets from the fitted population distributions and propagate their uncertainty |
 
 Setting offsets to zero describes a reference animal. It generally differs
-from the prediction averaged over animal variation, because the inverse
-links are nonlinear. In particular, observation concentration and between-animal
+from the prediction averaged over animal variation, because averaging
+over animals spreads the predicted headings, and because softplus is curved,
+so the average $\kappa$ is not softplus of the average predictor. In particular, observation concentration and between-animal
 dispersion both shape the distribution of headings pooled across animals.
 Posterior predictive checks at both levels help distinguish these patterns.
 

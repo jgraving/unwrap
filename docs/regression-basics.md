@@ -44,9 +44,9 @@ $$
 $$
 
 The [inverse links](links.md) map each linear predictor onto the scale
-of its parameter. $\mu$ needs no link, because the von Mises likelihood
-is periodic and wraps it onto the circle, and `softplus` keeps $\kappa$
-positive. To report $\mu$, wrap it to one turn with
+of its parameter. $\mu$ uses the identity link (no transformation),
+because the von Mises likelihood is periodic, and `softplus` keeps $\kappa$
+positive. To report $\mu$, wrap it to $-\pi$ to $\pi$ with
 $\operatorname{wrap}$. The coefficients then read as follows.
 
 - $\beta_0$ is the mean direction with the light off.

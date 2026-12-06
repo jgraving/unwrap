@@ -11,7 +11,7 @@ languages.
 | Model component | What it does | Python interface |
 | --- | --- | --- |
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
-| Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to one turn | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
+| Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to -pi to pi | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
 | Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
@@ -36,7 +36,7 @@ formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 and a treatment indicator or category. `heading ~ cue` asks whether the cue
 changes mean direction, and `kappa ~ cue` asks whether it changes
 directional consistency. The formula only specifies the relationships. Pass
-it to `bmb.Model` with `family="vonmises"`, the circular links below and
+it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for the mean direction, `softplus` for concentration) and
 suitable priors, as in the
 [README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python).
 
@@ -75,9 +75,9 @@ Each link is available in three backends with the same names:
 | `unwrap.link.pymc` | PyTensor versions of the same functions, for explicit PyMC models |
 | `unwrap.link.bambi.LINKS` | `bambi.Link` objects to pass to `bmb.Model(link=...)` |
 
-The circular model uses the identity link for the mean direction and keeps
-the concentration positive with `softplus`. No link is needed for `mu`: the
-von Mises likelihood depends on it only through `cos(theta - mu)`, so it can
+The mean direction uses the identity link: the linear predictor is used as
+the mean direction without any transformation. `softplus` keeps the
+concentration positive. The von Mises likelihood depends on it only through `cos(theta - mu)`, so it can
 stay unwrapped on the real line. Wrap draws and predictions of `mu` to
 `[-pi, pi)` with `circular_modulo` when you report them:
 
@@ -116,14 +116,24 @@ kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 
 ### Names and aliases
 
-| Registry name | Inverse-link operation | Aliases |
+**Links for fitting:**
+
+| Registry name | Inverse-link operation | Use for | Aliases |
+| --- | --- | --- | --- |
+| `identity` | `eta` unchanged | Mean direction | None |
+| `softplus` | `log(1 + exp(eta))` | Concentration | `logexpm1`, `log1pexp` |
+
+**Wrap functions for reporting:**
+
+| Registry name | Operation | Aliases |
 | --- | --- | --- |
-| `identity` | `eta` unchanged (default for the mean direction) | None |
-| `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
-| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
 | `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
-| `rectifier` | Floor at float64 machine epsilon | `relu` |
-| `atan2` | `atan2(sin(eta), cos(eta))` | None |
+| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
+
+`atan2` (`atan2(sin(eta), cos(eta))`), `rectifier` (floor at float64 machine
+epsilon, alias `relu`) and the extra aliases remain in the registry for
+compatibility. As a link for the mean direction, any wrap gives exactly the
+same fit as `identity`.
 
 These are registry keys, so pass any of them to the Bambi `LINKS` mapping or
 to `generate_circular_regression_data`. Not every alias is exported as a
@@ -146,7 +156,7 @@ registry entries use the same function in both slots by convention.
   inputs to `softplus` can still underflow to zero, and `inverse_softplus`
   needs a positive input for a finite result.
 
-[Circular links](links.md) gives the mathematics of each link and why
+[Links and wrapping](links.md) gives the mathematics of each link and why
 smooth, bounded gradients matter for sampling.
 
 ## Prior helpers: `unwrap.prior`

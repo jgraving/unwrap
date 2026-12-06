@@ -18,7 +18,7 @@ between animals while estimating population-level responses.
 
 The Python package targets **PyMC** for flexible model construction and Bayesian
 inference, and **Bambi**, a high-level, formula-based interface built on PyMC
-for GLMs and multilevel GLMs. `unwrap` supplies circular links and prior helpers for these existing
+for GLMs and multilevel GLMs. `unwrap` supplies the softplus link for concentration, circular priors, a function that wraps angles for reporting, and circular summaries and convergence checks for these existing
 APIs. The repository also includes examples in **R** and **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
