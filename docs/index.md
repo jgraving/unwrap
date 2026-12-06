@@ -85,7 +85,10 @@ describing parameter uncertainty given the data and model. The examples show
 predicted directions and differences between conditions, together with uncertainty
 intervals. Before interpreting a result, check both the sampling diagnostics
 and whether observations simulated from the fitted model resemble the measured
-behavior. This comparison is a **posterior predictive check**.
+behavior. This comparison is a **posterior predictive check**. For angles,
+compute the sampling diagnostics on the circle: the ordinary R-hat can
+report chains that agree on a direction as unconverged
+([convergence checks for angles](math/diagnostics.md)).
 
 A multilevel GLM also accounts for repeated measurements within animals. This
 separates consistency within an animal from alignment between animals. Each
@@ -96,6 +99,7 @@ the mean directions vary between animals.
 
 - [Examples](examples.md): the tutorial, the biological studies, and the method examples.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
+- [Convergence checks for angles](math/diagnostics.md): why R-hat and ESS for directions must be computed on the circle, and how.
 - [Circular links](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
 - [R guide](api-r.md): the brms family and R helpers behind the R versions of the tutorial and every study.

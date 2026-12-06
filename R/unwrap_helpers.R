@@ -117,17 +117,34 @@ unwrap_circular_median = function(x)
   unwrx = centx + mux
 }
 
-#calculate rhat for circular variables with extreme ranges
+# R-hat for an angular parameter, measured on the circle. x holds the draws
+# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
+# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
+# in Python. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
+# reads that as non-convergence, the circular R-hat does not. The second
+# harmonics catch chains each split between mirrored opposite modes (e.g.
+# 45/225 deg vs -45/135 deg), which have identical sine and cosine
+# distributions. Use it for intercepts, categorical contrasts, group-level
+# direction offsets and mixture means; continuous slopes and kappa
+# coefficients keep posterior::rhat. "sine" is the first harmonic only
+# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
+# draws re-centred on the circular mean or median.
 Rhat_unwrap = function(x,
-                       method = 'mean')
+                       method = 'harmonic')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
          median = rhat(unwrap_circular_median(x)),
+         harmonic = max(rhat(sin(x)), rhat(cos(x)),
+                         rhat(sin(2 * x)), rhat(cos(2 * x))),
          sine = max(rhat(sin(x)), rhat(cos(x))),
          rhat(unwrap_circular(x)) )
 
 }
+
+# Clearer name for the circular R-hat, matching Python's circular_rhat.
+circular_rhat <- function(x) Rhat_unwrap(x, method = "harmonic")
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 resultant <- function(a) Mod(mean(exp(1i * a)))
@@ -501,7 +518,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
     data.frame(parameter = p,
       mean = if (angular) circ_mean(x) else mean(x),
       sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
-      rhat = if (angular) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z),
       row.names = NULL, check.names = FALSE)
   }))
