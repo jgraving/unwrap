@@ -717,7 +717,10 @@ def build_model(name, df):
     return bmb.Model(
         formula, df, family="vonmises",
         priors=model_priors(mu_rhs, kappa_rhs),
-        link={"mu": LINKS["circ_mod"], "kappa": LINKS["softplus"]},
+        # Identity link for the mean direction: the von Mises likelihood is
+        # periodic in mu, so the linear predictor needs no wrapping; mu is
+        # wrapped only where it is reported (group_summary_stats).
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
         center_predictors=False, dropna=True, noncentered=False,
     )
 
@@ -1258,7 +1261,9 @@ def pointwise_log_likelihood(idata, df):
     mu = v("Intercept")[..., None] + v("Approach")[..., None] * x + per_track("1|Track")
     if "Approach|Track" in post:
         mu = mu + per_track("Approach|Track") * x
-    if "kappa_AlignmentZ" in post:          # group models carry the offset
+    # Group models carry the offset: every pooled model (they have flight
+    # terms), and the single-flight models with an alignment term.
+    if "kappa_AlignmentZ" in post or "Observation" in post or "1|Observation" in post:
         mu = mu + df["GroupHeading"].to_numpy(float)
     mu_obs, eta_obs = _observation_terms(post, df, x)
     mu = mu + mu_obs
