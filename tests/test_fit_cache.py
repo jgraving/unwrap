@@ -162,3 +162,145 @@ def test_slim_snapshot_roundtrips(tmp_path, monkeypatch):
     np.testing.assert_array_equal(
         out.posterior["mu_treat"].values,
         _tiny_idata().posterior["mu_treat"].values)
+
+
+# --- input-data hashing ------------------------------------------------------
+
+def _frame():
+    import pandas as pd
+
+    return pd.DataFrame({
+        "heading": [0.1, -2.0, 3.0, 1.5],
+        "treat": pd.Categorical(["a", "b", "a", "b"]),
+        "animal": ["x", "y", "y", None],
+        "n": np.array([1, 2, 3, 4], dtype=np.int64),
+    })
+
+
+def test_data_fingerprint_is_stable_and_sensitive():
+    import pandas as pd
+
+    df = _frame()
+    h = fc.data_fingerprint(df)
+    assert h == fc.data_fingerprint(_frame())
+    # the index is not model input
+    assert h == fc.data_fingerprint(df.set_axis([10, 11, 12, 13]))
+    changed = df.copy()
+    changed.loc[2, "heading"] = 3.0000001
+    assert fc.data_fingerprint(changed) != h
+    assert fc.data_fingerprint(df.iloc[:3]) != h            # dropped row
+    assert fc.data_fingerprint(df.iloc[[1, 0, 2, 3]]) != h  # row order
+    assert fc.data_fingerprint(df.rename(columns={"n": "m"})) != h
+    assert fc.data_fingerprint(df.assign(n=df["n"].astype(float))) != h
+    recoded = df.assign(treat=pd.Categorical(["a", "b", "a", "b"],
+                                             categories=["b", "a"]))
+    assert fc.data_fingerprint(recoded) != h
+    # arrays and containers of arrays (PyMC-style inputs)
+    arrs = {"y": df["heading"].to_numpy(), "g": np.array([0, 1, 1, 0])}
+    assert fc.data_fingerprint(arrs) == fc.data_fingerprint(dict(arrs))
+    assert (fc.data_fingerprint(arrs)
+            != fc.data_fingerprint({**arrs, "g": np.array([0, 1, 1, 1])}))
+
+
+def test_load_or_fit_refits_when_data_changes(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    df = _frame()
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=df)
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=_frame())
+    assert calls["n"] == 1
+    assert "FIT-CACHE hit" in capsys.readouterr().out
+
+    stale = df.iloc[:3]  # e.g. an older unwrap-data checkout
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=stale)
+    assert calls["n"] == 2
+    assert "input data changed" in capsys.readouterr().out
+    # the refit stored the new data's hash
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=stale)
+    assert calls["n"] == 2
+
+
+def test_load_or_fit_without_data_warns(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    fc.load_or_fit("tiny", _tiny_idata, meta={"seed": 1})
+    assert "no input-data hash" in capsys.readouterr().out
+
+
+def _legacy_snapshot():
+    """A snapshot saved the old way, with no data hash."""
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1})
+
+
+def test_legacy_snapshot_is_refit_with_a_clear_message(
+        tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    _legacy_snapshot()
+    with pytest.raises(fc.MissingDataHash, match="predates input-data hashing"):
+        fc.load_snapshot("tiny", data_sha256=fc.data_fingerprint(_frame()))
+    # callers that don't ask for a data check are unaffected
+    assert fc.load_snapshot("tiny", expect={"seed": 1}) is not None
+
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=_frame())
+    assert calls["n"] == 1
+    out = capsys.readouterr().out
+    assert "predates input-data hashing" in out and "stamp_data_hash" in out
+
+
+def test_adopt_env_stamps_legacy_snapshot(tmp_path, monkeypatch, capsys):
+    import json
+
+    _cache_env(tmp_path, monkeypatch)
+    monkeypatch.setenv(fc.ENV_ADOPT, "1")
+    _legacy_snapshot()
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    df = _frame()
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=df)
+    assert calls["n"] == 0
+    out = capsys.readouterr().out
+    assert "FIT-CACHE adopt" in out and "FIT-CACHE hit" in out
+    info = json.loads((tmp_path / "tiny.meta.json").read_text())
+    assert info["data_sha256"] == fc.data_fingerprint(df)
+    # once stamped, a different data set is a mismatch even with adopt on
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=df.iloc[:2])
+    assert calls["n"] == 1
+
+
+def test_adopt_env_never_overrides_other_checks(tmp_path, monkeypatch):
+    import json
+
+    _cache_env(tmp_path, monkeypatch)
+    _legacy_snapshot()
+    with pytest.raises(fc.CacheMismatch, match="fit metadata mismatch"):
+        fc.load_snapshot("tiny", expect={"seed": 2},
+                         data_sha256=fc.data_fingerprint(_frame()), adopt=True)
+    info = json.loads((tmp_path / "tiny.meta.json").read_text())
+    assert "data_sha256" not in info
+
+
+def test_stamp_data_hash_backfills_once(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    _legacy_snapshot()
+    df = _frame()
+    digest = fc.stamp_data_hash("tiny", df)
+    assert fc.load_snapshot("tiny", data_sha256=digest) is not None
+    assert fc.stamp_data_hash("tiny", df) == digest  # idempotent
+    with pytest.raises(fc.CacheMismatch, match="not overwriting"):
+        fc.stamp_data_hash("tiny", df.iloc[:2])
+    with pytest.raises(FileNotFoundError):
+        fc.stamp_data_hash("absent", df)
