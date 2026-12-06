@@ -9,8 +9,10 @@ license: See LICENSE.md in the jgraving/unwrap repository
 unwrap fits Bayesian regression models in which the outcome is an angle.
 The von Mises likelihood has a **mean direction** `mu` and a
 **concentration** `kappa`, and predictors can act on either or both.
-In Python, models are written in Bambi or PyMC, and unwrap supplies
-circular links, priors and summaries. In R, models use brms with the
+In Python, models are written in Bambi or PyMC with the identity link
+for `mu` (the likelihood is periodic, so no wrapping link is needed), and
+unwrap supplies the softplus link, circular priors, the `circular_modulo`
+wrap for reporting angles, and circular summaries. In R, models use brms with the
 `unwrap_von_mises` custom family from the repository's `R/` folder.
 
 Your job is to help a researcher answer a scientific question with a

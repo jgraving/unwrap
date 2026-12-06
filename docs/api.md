@@ -11,9 +11,9 @@ languages.
 | Model component | What it does | Python interface |
 | --- | --- | --- |
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
-| Circular and positive links | Map linear predictors to a mean direction on the circle and a positive concentration | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
+| Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to -pi to pi | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence on the circle, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
+| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
@@ -36,7 +36,7 @@ formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 and a treatment indicator or category. `heading ~ cue` asks whether the cue
 changes mean direction, and `kappa ~ cue` asks whether it changes
 directional consistency. The formula only specifies the relationships. Pass
-it to `bmb.Model` with `family="vonmises"`, the circular links below and
+it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for the mean direction, `softplus` for concentration) and
 suitable priors, as in the
 [README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python).
 
@@ -71,12 +71,15 @@ Each link is available in three backends with the same names:
 
 | Import | Use it for |
 | --- | --- |
-| `unwrap.link` (`unwrap.link.numpy`) | NumPy functions such as `circular_modulo` and `softplus`, for post-processing draws |
+| `unwrap.link` (`unwrap.link.numpy`) | NumPy functions such as `identity`, `circular_modulo` and `softplus`, for post-processing draws |
 | `unwrap.link.pymc` | PyTensor versions of the same functions, for explicit PyMC models |
 | `unwrap.link.bambi.LINKS` | `bambi.Link` objects to pass to `bmb.Model(link=...)` |
 
-The circular model wraps the mean direction with `circular_modulo` (range
-`[-pi, pi)`) and keeps the concentration positive with `softplus`:
+The mean direction uses the identity link: the linear predictor is used as
+the mean direction without any transformation. `softplus` keeps the
+concentration positive. The von Mises likelihood depends on it only through `cos(theta - mu)`, so it can
+stay unwrapped on the real line. Wrap draws and predictions of `mu` to
+`[-pi, pi)` with `circular_modulo` when you report them:
 
 ```python
 import bambi as bmb
@@ -85,16 +88,16 @@ from unwrap.link.bambi import LINKS
 formula = bmb.Formula("y ~ x", "kappa ~ x")
 model = bmb.Model(
     formula, data, family="vonmises",
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
 )
 ```
 
 In PyMC, apply the inverse links to the linear predictors directly:
 
 ```python
-from unwrap.link.pymc import circular_modulo, softplus
+from unwrap.link.pymc import softplus
 
-mu = pm.Deterministic("mu", circular_modulo(alpha + beta * x))
+mu = alpha + beta * x  # identity link: the likelihood is periodic in mu
 kappa = pm.Deterministic("kappa", softplus(alpha_k + beta_k * x))
 ```
 
@@ -113,13 +116,24 @@ kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 
 ### Names and aliases
 
-| Registry name | Inverse-link operation | Aliases |
+**Links for fitting:**
+
+| Registry name | Inverse-link operation | Use for | Aliases |
+| --- | --- | --- | --- |
+| `identity` | `eta` unchanged | Mean direction | None |
+| `softplus` | `log(1 + exp(eta))` | Concentration | `logexpm1`, `log1pexp` |
+
+**Wrap functions for reporting:**
+
+| Registry name | Operation | Aliases |
 | --- | --- | --- |
-| `softplus` | `log(1 + exp(eta))` | `logexpm1`, `log1pexp` |
-| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
 | `circular_modulo` | Wrap to `[-pi, pi)` | `circ_mod`, `shifted_modulo`, `shift_mod`, `rotated_modulo`, `rot_mod` |
-| `rectifier` | Floor at float64 machine epsilon | `relu` |
-| `atan2` | `atan2(sin(eta), cos(eta))` | None |
+| `modulo` | Wrap to `[0, 2*pi)` | `mod` |
+
+`atan2` (`atan2(sin(eta), cos(eta))`), `rectifier` (floor at float64 machine
+epsilon, alias `relu`) and the extra aliases remain in the registry for
+compatibility. As a link for the mean direction, any wrap gives exactly the
+same fit as `identity`.
 
 These are registry keys, so pass any of them to the Bambi `LINKS` mapping or
 to `generate_circular_regression_data`. Not every alias is exported as a
@@ -142,7 +156,7 @@ registry entries use the same function in both slots by convention.
   inputs to `softplus` can still underflow to zero, and `inverse_softplus`
   needs a positive input for a finite result.
 
-[Circular links](links.md) gives the mathematics of each link and why
+[Links and wrapping](links.md) gives the mathematics of each link and why
 smooth, bounded gradients matter for sampling.
 
 ## Prior helpers: `unwrap.prior`
@@ -252,7 +266,7 @@ mean, lo, hi = circ_hdi_centered(mu_draws, prob=0.9)
 hdi_prob=0.94, skipna=False, group="posterior", circ_diag="circular")`
 returns an `az.summary` table (columns `mean, sd, hdi_<lo>%, hdi_<hi>%,
 mcse_mean, mcse_sd, ess_bulk, ess_tail, r_hat`) in which the rows of the
-variables in `circ_var_names` are computed on the circle: circular mean,
+variables in `circ_var_names` use circular versions: circular mean,
 circular SD, circular HDI, circular Monte Carlo error, and circular R-hat
 and ESS. ArviZ 1.x no longer accepts `circ_var_names`, so use this
 function in its place.
@@ -287,7 +301,7 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 
 | Function | Returns |
 | --- | --- |
-| `circular_rhat(x)` | R-hat of an angle on the circle, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
+| `circular_rhat(x)` | R-hat of an angle that ignores full turns, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`) ESS of the deviations from the circular mean, `wrap_pi(x - circ_mean(x))` |
 
 ### Directions on a linear axis
@@ -397,7 +411,7 @@ For arrays, use `A_of_kappa` and `vonmises_kappa_from_R` from
 mean_slope, conc_intercept, conc_slope, mean_link, conc_link, seed=42)`
 simulates one predictor `x`, drawn uniformly from `x_range`, and a von
 Mises response. `mean_link` and `conc_link` are registry names such as
-`"circular_modulo"` and `"softplus"`. The returned DataFrame has columns
+`"identity"` and `"softplus"`. The returned DataFrame has columns
 `x`, `y`, `mean` and `concentration`. The last two are the generating
 values, for comparison with a fit.
 
@@ -407,7 +421,7 @@ from unwrap.data import generate_circular_regression_data
 data = generate_circular_regression_data(
     200, (-1, 1), mean_intercept=0.5, mean_slope=1.0,
     conc_intercept=1.0, conc_slope=0.5,
-    mean_link="circular_modulo", conc_link="softplus",
+    mean_link="identity", conc_link="softplus",
 )
 ```
 

@@ -147,24 +147,41 @@ python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order
 ```
 
 The command validates both source checksums and extracts image streams
-without resampling. It also parses the saved screening result used by the
-model-selection figure supplement. Photo credit follows the manuscript: Centre for the Advanced Study
+without resampling. It also parses the saved screening result described
+below. Photo credit follows the manuscript: Centre for the Advanced Study
 of Collective Behaviour, used with permission. No broader licence is
 inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Fixed effects.** The saved hierarchical fit models **23,740 retained
-headings grouped into 444 individuals**. Points and bars show population
+**f — Model comparison.** Five specifications are compared on **444 recording
+mean directions**, one per retained recording. The numerical input is the
+saved output of cell 23 in the Python notebook at unwrap revision
+`075cb7274f8d80f284346dbe30bdc3e0f20dfd89`, automatically parsed into
+`assets/locust_density_order/selection.json`. It includes ELPD, differences
+from the best model, standard errors, maximum Pareto k, and source provenance.
+Bars are ±1 SE. Its six-decimal print precision is retained. Density and
+Order are written out in full, including both interaction labels.
+
+This panel reproduces a **saved screening table**, rather than recomputing
+PSIS-LOO from cached Python draws: unwrap-data contains the separate initial
+screening fit but does not contain the five Python sweep fits. The exact
+original recomputation path remains `locust_density_posthoc.model_sweep` on
+`posthoc.screening_table(merged_df)`, using draws=1000 and seed=123, after
+the notebook's original preprocessing. This requires the full raw tracking
+parts and repeats the five original fits. No new screening run is claimed.
+
+**g — Fixed effects.** The saved hierarchical fit models **23,740 retained
+headings grouped into 444 recordings**. Points and bars show population
 fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor
 coordinates are `o = 2*order - 1`, `d = log2(density)/3 - 1`, and `d*o`.
 The graph check described below confirms the stored coefficient coordinates.
 
-**g — Density in the march direction.** Reference predictions set the
-individual concentration offset to zero. They do not average fitted offsets
-or integrate over a new individual's offset. The curves show
+**h — Density in the march direction.** Reference predictions set the
+recording concentration offset to zero. They do not average fitted offsets
+or integrate over a new recording's offset. The curves show
 `exp(mean(log f(0)))`, with 90% HDIs formed on log density then exponentiated,
 matching the notebook's intended geometric summary. The label explicitly
 uses density per radian. This quantity is neither a probability nor an
@@ -188,7 +205,7 @@ from the exported coefficients use the **original** design columns.
 `tests/test_locust_density_figure.py` verifies this against both components
 of a built Bambi/PyMC graph, without sampling, using an unbalanced design
 where the interaction mean differs from the product of marginal means.
-It evaluates the actual circular-modulo and softplus links, bypassing the
+It evaluates the actual mean and softplus links, bypassing the
 known Bambi von Mises prediction special case.
 
 This correction affects the new publication curves. The existing notebook
@@ -231,14 +248,9 @@ The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
 
-## Model selection is a figure supplement
+## Figure supplement: exact leave-one-individual-out
 
-The main figure no longer has a model-selection panel. The population-level coefficients take over the freed slot as panel f, and the population summary becomes panel g. The letters are relabelled in the original artwork, so no glyph is redrawn.
-
-`locust_density_elpd_supplement.py` draws the comparison as a two-panel figure supplement:
-
-- **(a)** The screening PSIS-LOO on one mean direction per individual (444 individuals), the individual means, from `assets/locust_density_order/selection.json`.
-- **(b)** Exact leave-one-animal-out CV of the step-level hierarchical model, from `assets/locust_density_order/loio_selection.csv`. That file is copied from `scratch/rust_loio/loio_model_selection.csv` on the `scratch/rust-loio-bench` branch (PR #196). It covers 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences.
+Panel f compares models with the individual-means screening (PSIS-LOO on one mean direction per individual). `locust_density_elpd_supplement.py` draws the exact leave-one-individual-out comparison of the step-level hierarchical model as a one-panel figure supplement, in the same style. The data are in `assets/locust_density_order/loio_selection.csv`, copied from `scratch/rust_loio/loio_model_selection.csv` on the `scratch/rust-loio-bench` branch (PR #196). That run made 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences.
 
 ```bash
 python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication

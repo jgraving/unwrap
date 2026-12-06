@@ -622,7 +622,7 @@ def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
         df_track,
         family="vonmises",
         priors=priors,
-        link={"mu": LINKS["circ_mod"], "kappa": LINKS["softplus"]},
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
         center_predictors=False,
         categorical=["tag", "treatment"],
         dropna=True,
@@ -674,8 +674,10 @@ def _vmum_model_graph(df_track, *, sample: bool = False):
         mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0,
                                shape=n_treat - 1)
         mu_treat_full = pt.concatenate([pt.zeros((1,)), mu_treat])
-        mu = pm.Deterministic(
-            "mu", circular_modulo(mu0 + mu_treat_full[treat] + mu_tag[tag]))
+        # identity link for mu: the von Mises likelihood is periodic, so the sum
+        # needs no wrapping; "mu" is stored wrapped to [-pi, pi) for reporting only
+        eta_mu = mu0 + mu_treat_full[treat] + mu_tag[tag]
+        pm.Deterministic("mu", circular_modulo(eta_mu))
 
         eta_kappa0 = pm.Normal("eta_kappa0",
                                mu=inverse_softplus(5.0), sigma=1.0)
@@ -701,7 +703,7 @@ def _vmum_model_graph(df_track, *, sample: bool = False):
         w = pm.Deterministic(
             "p_goal", pm.math.sigmoid(pt.stack([logit_p, -logit_p], axis=1)))
 
-        comp_goal = pm.VonMises.dist(mu=mu, kappa=kappa)
+        comp_goal = pm.VonMises.dist(mu=eta_mu, kappa=kappa)
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore", message="DensityDist has been deprecated.*",

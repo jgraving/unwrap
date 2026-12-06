@@ -38,14 +38,16 @@ linear equation for each parameter:
 
 $$
 \begin{aligned}
-\mu(x) &= \operatorname{wrap}(\beta_0+\beta_1 x),\\
+\mu(x) &= \beta_0+\beta_1 x,\\
 \kappa(x) &= \operatorname{softplus}(\alpha_0+\alpha_1 x).
 \end{aligned}
 $$
 
 The [inverse links](links.md) map each linear predictor onto the scale
-of its parameter. `wrap` keeps $\mu$ on the circle, and `softplus` keeps
-$\kappa$ positive. The coefficients then read as follows.
+of its parameter. $\mu$ uses the identity link (no transformation),
+because the von Mises likelihood is periodic, and `softplus` keeps $\kappa$
+positive. To report $\mu$, wrap it to $-\pi$ to $\pi$ with
+$\operatorname{wrap}$. The coefficients then read as follows.
 
 - $\beta_0$ is the mean direction with the light off.
 - $\beta_1$ is the **turn** caused by the light, in radians. In the

@@ -390,7 +390,10 @@ def build_models(df):
         mu_kappa = pm.Deterministic("mu_kappa", sort(mu_kappa_unsorted, sort_idx))
         mu_unsorted = (pm.VonMises("mu_unsorted", mu=0, kappa=mu_kappa_unsorted,
                                    shape=(n_ind, 2)) + mu_pop_unsorted)
-        mu = pm.Deterministic("mu", circular_modulo(sort(mu_unsorted, sort_idx)))
+        # identity link for mu: the von Mises likelihood is periodic, so the sum
+        # needs no wrapping; "mu" is stored wrapped to [-pi, pi) for reporting only
+        eta_mu = sort(mu_unsorted, sort_idx)
+        mu = pm.Deterministic("mu", circular_modulo(eta_mu))
         kappa_log_pop_unsorted = pm.Normal("kappa_log_pop_unsorted", mu=inverse_softplus(2.0),
                                            sigma=0.5, shape=(2,))
         kappa_pop = pm.Deterministic("kappa_pop", sort(pt.softplus(kappa_log_pop_unsorted), sort_idx))
@@ -407,7 +410,7 @@ def build_models(df):
                          * logit_sigma + weights_logit_pop)
         weights_unsorted = pm.math.sigmoid(pt.stack([weights_logit, -weights_logit], axis=-1))
         weights = pm.Deterministic("weights", sort(weights_unsorted, sort_idx))
-        components = pm.VonMises.dist(mu=mu[individuals], kappa=kappa[individuals])
+        components = pm.VonMises.dist(mu=eta_mu[individuals], kappa=kappa[individuals])
         pm.Mixture("directions_obs", w=weights[individuals], comp_dists=components,
                    observed=directions)
 
@@ -415,13 +418,14 @@ def build_models(df):
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
         mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)
         mu_raw = pm.VonMises("mu_raw", mu=0.0, kappa=mu_kappa, shape=n_ind)
-        mu = pm.Deterministic("mu", circular_modulo(mu_raw + mu_pop))
+        eta_mu = mu_raw + mu_pop  # identity link; "mu" is wrapped for reporting
+        mu = pm.Deterministic("mu", circular_modulo(eta_mu))
         kappa_log_pop = pm.Normal("kappa_log_pop", mu=inverse_softplus(2.0), sigma=0.5)
         kappa_sigma = pm.HalfNormal("kappa_sigma", sigma=1.5)
         kappa_log = (pm.Normal("kappa_log", mu=0.0, sigma=1.0, shape=n_ind)
                      * kappa_sigma + kappa_log_pop)
         kappa = pm.Deterministic("kappa", pt.softplus(kappa_log))
-        pm.VonMises("directions_obs", mu=mu[individuals], kappa=kappa[individuals],
+        pm.VonMises("directions_obs", mu=eta_mu[individuals], kappa=kappa[individuals],
                     observed=directions)
 
     return model_bimodal, model_unimodal

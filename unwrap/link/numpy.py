@@ -31,6 +31,15 @@ inv_softplus = inverse_softplus
 (the name the R helpers use)."""
 
 
+def identity(eta):
+    """Return the predictor unchanged: the default inverse link for ``mu``.
+
+    The von Mises likelihood depends on ``mu`` only through
+    ``cos(theta - mu)``, so ``mu`` needs no constraint. Wrap reported
+    values with :func:`circular_modulo` after fitting."""
+    return eta
+
+
 def softplus(eta):
     """Map a real predictor to a positive value: ``log(1 + exp(eta))``.
 

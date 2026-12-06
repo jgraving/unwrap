@@ -401,7 +401,7 @@ mix_form <- bf(direction ~ mu,
   family = locust_mix)
 mix_priors <- (
   # The direction coefficients are unconstrained reals, matching the
-  # Python twin's circ_mod parameterization: its von Mises coefficient
+  # Python twin's identity-link parameterization: its von Mises coefficient
   # priors are periodic over the real line and carry no +-pi bounds.
   # Each coefficient carries only its von Mises target prior (the weak
   # 1e-6 kappa intercept term is effectively flat over any 2*pi window);
@@ -512,7 +512,7 @@ uni_form <- bf(direction ~ mu,
   kappa ~ 0 + Intercept + (1 | animal), family = locust_vm)
 uni_priors <- (
   # Unconstrained angular coefficients with periodic von Mises target
-  # priors, the same circ_mod geometry as the two-component model and
+  # priors, the same identity-link geometry as the two-component model and
   # the Python twin: no uniform +-pi box (bounded walls pin NUTS chains
   # against the +-pi boundaries).
   set_prior("target += unwrap_von_mises_lpdf(b_popone[1] | 0, 1e-6)", check = FALSE) +

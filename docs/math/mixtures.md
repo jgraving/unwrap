@@ -27,7 +27,7 @@ $\kappa_n$ describes consistency **within the directed component**. The model
 can therefore separate a change in the prevalence of directed headings from
 a change in their precision, rather than making one concentration absorb both.
 
-Use the same circular-modulo and softplus links for $\mu_n$ and $\kappa_n$.
+Use the same identity and softplus links for $\mu_n$ and $\kappa_n$.
 For the weight, define a linear predictor with coefficients $\boldsymbol{\gamma}$:
 
 $$

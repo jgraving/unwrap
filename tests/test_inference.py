@@ -295,7 +295,7 @@ def _centred_fit():
     })
     df["y"] = vonmises.rvs(4.0, loc=0.4 * df["x"], random_state=rng)
     formula = bmb.Formula("y ~ x + cue", "kappa ~ x + cue + (1 | animal)")
-    link = {"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]}
+    link = {"mu": "identity", "kappa": LINKS["softplus"]}
 
     def build(center):
         return bmb.Model(formula, df, family="vonmises", link=link,

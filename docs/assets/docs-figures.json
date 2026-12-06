@@ -81,7 +81,7 @@
       ]
     },
     "link-circular": {
-      "title": "Circular inverse links wrap a linear predictor onto one turn",
+      "title": "Wrap functions report an unwrapped angle in −180° to 180°",
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/link-circular.svg",

@@ -6,9 +6,13 @@ title: Convergence checks for angles
 
 Before reading anything from a fitted model, check that the chains agree:
 R-hat below 1.01, bulk and tail effective sample size (ESS) of at least 400,
-and no divergent transitions. For angles, **compute R-hat and ESS on the
-circle**. The ordinary versions, applied to raw angle draws, can fail a
-model that has converged.
+and no divergent transitions. Angles need **versions of R-hat and ESS that
+account for their circular scale**. The ordinary versions treat every
+parameter as a number on a line, where an angle and the same angle plus a
+full turn look far apart, so they can fail a model that has converged.
+Standard tools (ArviZ in Python, the `posterior` package behind brms in R)
+use the ordinary versions for every parameter. `unwrap` provides the circular
+ones in both languages and uses them by default for the angles you name.
 
 ## Why the ordinary R-hat misreads angles
 
@@ -23,9 +27,9 @@ The ordinary (linear) R-hat compares the chains' raw draws. It sees two
 groups of chains about $2\pi$ apart and reports that they disagree. In
 von Mises regressions fitted with Bambi, we saw linear R-hat of 1.5 to 2.4
 on intercepts and group contrasts whose chains all pointed in the same
-direction, including with Bambi's default initialisation. Wrapping the
-mean direction with the circular-modulo link does not prevent this: it
-wraps $\mu$, not the coefficients that build it.
+direction, including with Bambi's default initialisation. Wrapping $\mu$
+would not prevent this either: the coefficients that build $\mu$ would still
+sit $2\pi$ apart.
 
 Draws that sit near $\pm\pi$ cause a milder version of the same problem.
 Chains that straddle the seam store values near both $-\pi$ and $\pi$, so
@@ -133,4 +137,4 @@ split among three or more symmetric modes can pass it. Look at trace plots of th
 predictive checks, especially for mixtures, where label switching can
 produce chains that disagree for reasons R-hat alone does not explain.
 
-**Next:** [Circular and positive link functions](../links.md).
+**Next:** [Links and wrapping](../links.md).

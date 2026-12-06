@@ -14,7 +14,7 @@ from unwrap.prior import CircularUniformPrior
 def make_data():
     return generate_circular_regression_data(
         num_samples=30, x_range=(-1, 1), mean_intercept=0, mean_slope=1,
-        conc_intercept=2, conc_slope=0.5, mean_link="circular_modulo",
+        conc_intercept=2, conc_slope=0.5, mean_link="identity",
         conc_link="softplus", seed=42,
     )
 
@@ -34,7 +34,7 @@ def test_generated_data_reproducible_and_on_correct_scale():
 def test_bambi_fit_and_circular_summary():
     model = bmb.Model(
         bmb.Formula("y ~ x", "kappa ~ x"), make_data(), family="vonmises",
-        link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
         priors={
             "Intercept": CircularUniformPrior(),
             "x": bmb.Prior("Normal", mu=0, sigma=0.5 * np.pi),

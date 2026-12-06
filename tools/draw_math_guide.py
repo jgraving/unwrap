@@ -59,7 +59,7 @@ def link_circular():
     for i, (title, lower, fn) in enumerate(panels):
         ax = fig.add_subplot(gs[i])
         # The line is the identity in unwrapped angle; plot_wrapped_band
-        # clips it to one turn, which is exactly the wrapped inverse link.
+        # clips it to -180 to 180 degrees, which is exactly the wrap used for reporting.
         plot_wrapped_band(ax, eta_deg, eta, lower=lower, color=BLUE, lw=1.8)
         mapped = np.rad2deg(fn(np.deg2rad(same)))
         for e, m in zip(same, mapped):
@@ -73,7 +73,7 @@ def link_circular():
         ax.set_xlabel(r"Linear predictor $\eta_\mu$")
         ax.set_ylabel(r"Mean direction $\mu$")
         ax.set_title(title, loc="left", size=10)
-    save(fig, "link-circular", "Circular inverse links wrap a linear predictor onto one turn",
+    save(fig, "link-circular", "Wrap functions report an unwrapped angle in −180° to 180°",
          "Two panels plot the mean direction against the linear predictor from −540° to "
          "540°. On the left, circular_modulo wraps it into −180° to 180°; on the right, "
          "modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the "
@@ -148,7 +148,7 @@ def glm_linear_predictors():
     plot_wrapped_band(ax, x, eta_mu, lower=-180, color=BLUE, lw=1.9)
     degree_axis(ax)
     ax.set_ylabel(r"$\mu$")
-    ax.set_title(r"Mean direction $\mu$ = circular_modulo($\eta_\mu$)", loc="left", size=10)
+    ax.set_title(r"Mean direction $\mu = \eta_\mu$, shown wrapped", loc="left", size=10)
 
     ax = axes[1][0]
     ax.plot(x, eta_kappa, color=GREY, lw=1.8)
@@ -167,8 +167,8 @@ def glm_linear_predictors():
             ax.set_xlabel("Predictor x")
     save(fig, "glm-linear-predictors", "Linear predictors become a direction and a concentration",
          "A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction "
-         "linear predictor is a straight line from 30° to 270°; after circular_modulo the "
-         "mean direction rises from 30° to 180°, leaves the top of the axis and continues "
+         "linear predictor is a straight line from 30° to 270°. The mean direction uses the "
+         "identity link and, shown wrapped with circular_modulo, rises from 30° to 180°, leaves the top of the axis and continues "
          "from −180° to −90°. Bottom row: the concentration linear predictor is a straight "
          "line from −1.3 to 2.3; after softplus the concentration curves upward from about "
          "0.24 to 2.4 and stays positive.")
