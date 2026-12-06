@@ -13,7 +13,7 @@ languages.
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
 | Circular and positive links | Map linear predictors to a mean direction on the circle and a positive concentration | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence on the circle, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
+| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
@@ -252,7 +252,7 @@ mean, lo, hi = circ_hdi_centered(mu_draws, prob=0.9)
 hdi_prob=0.94, skipna=False, group="posterior", circ_diag="circular")`
 returns an `az.summary` table (columns `mean, sd, hdi_<lo>%, hdi_<hi>%,
 mcse_mean, mcse_sd, ess_bulk, ess_tail, r_hat`) in which the rows of the
-variables in `circ_var_names` are computed on the circle: circular mean,
+variables in `circ_var_names` use circular versions: circular mean,
 circular SD, circular HDI, circular Monte Carlo error, and circular R-hat
 and ESS. ArviZ 1.x no longer accepts `circ_var_names`, so use this
 function in its place.
@@ -287,7 +287,7 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 
 | Function | Returns |
 | --- | --- |
-| `circular_rhat(x)` | R-hat of an angle on the circle, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
+| `circular_rhat(x)` | R-hat of an angle that ignores full turns, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`) ESS of the deviations from the circular mean, `wrap_pi(x - circ_mean(x))` |
 
 ### Directions on a linear axis

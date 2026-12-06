@@ -293,7 +293,7 @@ def _chain_draw(x):
 
 
 def circular_rhat(x):
-    """R-hat for an angle, measured on the circle.
+    """R-hat for an angle that ignores whole turns between chains.
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     Returns the largest rank-normalised split R-hat (ArviZ) over the first
@@ -338,7 +338,7 @@ def circular_rhat(x):
 
 
 def circular_ess(x, method="bulk"):
-    """Effective sample size for an angle, measured on the circle.
+    """Effective sample size for an angle that ignores whole turns.
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The ESS is computed on the deviations from the circular mean,
