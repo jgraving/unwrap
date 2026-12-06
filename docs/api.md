@@ -266,9 +266,10 @@ angles](math/diagnostics.md) explains why.
 `circ_diag` sets how R-hat and ESS are computed for those rows:
 
 - `"circular"` (default) uses `circular_rhat` and `circular_ess`, below.
-  These do not depend on where zero is, so chains that agree on a direction
-  but sit a whole turn apart, or on either side of ±pi, are not reported as
-  unconverged. The R helpers (`diagnose_fit`, `Rhat_unwrap`) use the same
+  Chains that agree on a direction but sit a whole turn apart, or on either
+  side of ±pi, are not reported as unconverged. The ESS is rotation
+  invariant. The R-hat is not in every multimodal case, so apply both gates
+  and check trace plots ([details](math/diagnostics.md)). The R helpers (`diagnose_fit`, `Rhat_unwrap`) use the same
   convention.
 - `"linear"` computes them on the raw angles, as ArviZ 0.23 did. Linear
   R-hat can exceed 1.5 for an angle whose chains agree. Use it only to

@@ -62,8 +62,9 @@ def test_circ_diag_is_rotation_invariant():
                          circ_diag="circular")
     b = circular_summary(_idata(wrap_pi(arr + 0.9)), circ_var_names=["mu"],
                          circ_diag="circular")
-    # The centred deviations are identical under rotation, and the sine
-    # max over the two projections is numerically origin-invariant.
+    # The centred deviations are identical under rotation. For this
+    # unimodal fixture the sine/cosine max barely moves with the origin
+    # (it is not invariant in general; see the antipodal test below).
     assert a.loc["mu", "ess_bulk"] == pytest.approx(b.loc["mu", "ess_bulk"],
                                                     abs=1e-2)
     assert a.loc["mu", "r_hat"] == pytest.approx(b.loc["mu", "r_hat"],
@@ -119,6 +120,31 @@ def test_circular_rhat_flags_chains_on_different_directions():
     arr = 0.1 * rng.normal(size=(4, 1000))
     arr[2:] += 1.5                            # genuinely different direction
     assert circular_rhat(arr) > 1.1
+
+
+def test_circular_rhat_depends_on_origin_for_antipodal_modes():
+    """Documented limitation: sin/cos are only two projections.
+
+    Chains split between 45/225 deg and chains split between -45/135 deg
+    have identical sine and cosine distributions, so the circular R-hat
+    misses the disagreement at this origin but sees it after a 45 deg
+    rotation. The centred ESS is rotation invariant and low throughout.
+    """
+    from unwrap.circular import circular_ess, circular_rhat
+
+    rng = np.random.default_rng(0)
+    d = np.deg2rad
+
+    def chain(a, b, n=1000):
+        return np.where(rng.integers(0, 2, n) == 0, a, b) + 0.05 * rng.normal(size=n)
+
+    arr = np.vstack([chain(d(45), d(225)), chain(d(45), d(225)),
+                     chain(d(-45), d(135)), chain(d(-45), d(135))])
+    assert circular_rhat(arr) < 1.01
+    assert circular_rhat(wrap_pi(arr + d(45))) > 1.5
+    ess = circular_ess(arr)
+    assert ess < 400
+    assert circular_ess(wrap_pi(arr + d(45))) == pytest.approx(ess, rel=1e-6)
 
 
 def test_circular_rhat_and_ess_validate_input():
