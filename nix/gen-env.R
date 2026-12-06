@@ -17,6 +17,10 @@
 
 library(rix)
 
+# rix and this script sort package names; fix the collation so the
+# output is the same on every machine (and in CI's drift check).
+invisible(Sys.setlocale("LC_COLLATE", "C"))
+
 # A date from rix::available_dates(). 2026-11-16 is the first snapshot
 # after the RSPM CRAN snapshot renv restores against (2026-11-03): it
 # carries R 4.6.2 (renv.lock records R 4.5.3, which no current snapshot
