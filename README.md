@@ -145,7 +145,7 @@ print(
     circular_summary(
         idata,
         var_names=["Intercept", "x", "kappa_Intercept", "kappa_x"],
-        circ_var_names=["Intercept"],  # angles: R-hat and ESS on the circle
+        circ_var_names=["Intercept"],  # angles: circular R-hat and ESS
     )
 )
 ```
@@ -168,9 +168,9 @@ Use circular summaries for angular parameters, as shown for the intercept.
 This includes the convergence checks: because the von Mises likelihood repeats
 every full turn, chains can agree on a direction while sitting `2*pi` apart,
 and the ordinary R-hat then reports values of 1.5 or more for a model that has
-converged. `circular_summary` computes R-hat and ESS for the angles named in
-`circ_var_names` on the circle (in R, `diagnose_fit` with
-`circular_parameters`). See [convergence checks for
+converged. Standard tools compute R-hat and ESS this way for every parameter.
+`circular_summary` instead uses versions that ignore full turns for the angles
+named in `circ_var_names` (in R, `diagnose_fit` with `circular_parameters`). See [convergence checks for
 angles](https://jgraving.github.io/unwrap/math/diagnostics/).
 
 In this simulation the preferred heading crosses the ±180° seam and concentration
