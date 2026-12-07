@@ -319,15 +319,24 @@ SCARE_FRAME_NOTE = (
 #: The three cached step-level fits of zebra_escape.ipynb ("Group direction",
 #: "+ alignment", "x alignment"), pooled over the four flights
 #: (``zebra_pooled_M0..M2``). They are read from ``--group-fit-dir``
-#: (default: ``<data-root>/fit_cache``); nothing is refit. Fill in the
-#: revision and hashes once the validated caches are stored in
-#: unwrap-data; until then (a ``None`` hash) the files are hashed and the
-#: hashes recorded in the provenance JSON but not checked.
+#: (default: ``<data-root>/fit_cache``); nothing is refit. The revision and
+#: hashes pin the validated caches stored in unwrap-data
+#: (``zebra-pooled-caches`` branch, merged as fit_cache/zebra_pooled_*).
 GROUP_FIT_PREFIX = "zebra_pooled"
-GROUP_FIT_REVISION = None
+GROUP_FIT_REVISION = "e2880bff23717963058d756708d3c3fa0edcfabc"
 GROUP_FIT_HASHES = {
-    f"{GROUP_FIT_PREFIX}_{code}{ext}": None
-    for code in ("M0", "M1", "M2") for ext in (".nc", ".meta.json")
+    "zebra_pooled_M0.nc":
+        "adc22c213d21ca55d71cae7ffb967bc24f2b5eea4fe5120db926a7a2bb3e9c90",
+    "zebra_pooled_M0.meta.json":
+        "dc0641d866d8c7220b7eb6e310ce6e05f6ae3eff18f61b8f9f3bfe70794ae7ae",
+    "zebra_pooled_M1.nc":
+        "9854b8aa4b54ed58f0a1f5cc36ac095a71bbce148dacdab31709a67230404d43",
+    "zebra_pooled_M1.meta.json":
+        "7a7a1326eda15465e779fd9f84192f27edbf04da9a5a0e66182cde2baeaf05db",
+    "zebra_pooled_M2.nc":
+        "68b1034ff7e60a6d96364479e1f6271aeff2e64337ed37baa6ffb6e97865530f",
+    "zebra_pooled_M2.meta.json":
+        "207405110597460ff4638fde1fc75fd75c04f4af5bf281f7c2d3da28e9dedf5c",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -352,34 +361,38 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 408.8, 38.0, "white"),
              ("e", 649.1, 540.0, "black"), ("f", 390.6, 820.0, "black"),
              ("g", 649.1, 820.0, "black")]
 GROUP_CAPTION = (
-    "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) "
-    "filmed from overhead drones at the Mpala Conservancy, Kenya. "
-    "(a) Georeferenced trajectories of the 18 tracked zebra on the aerial "
-    "orthomosaic of the grazing site: the focal animal of this panel in "
-    "black, the rest of the group in white, with the focal animal's body "
-    "orientation every 5 m of straight-line travel as arrows (orange before "
-    "the approach, purple after). The circular insets magnify the "
-    "moments indicated by each callout. (b) A Grevy's zebra. "
-    "(c-g) Each track was resampled into 2 m steps; the response is each "
-    "step's travel direction, and the group direction and alignment are the "
-    "circular mean and resultant length of the other 17 zebras' body "
-    "orientations over that step's frames. (c) Model selection: PSIS-LOO "
-    "ELPD difference from the best model, with one standard error of the "
-    "by-zebra summed differences. Adding the group (its direction as an "
-    "offset in the mean direction, its alignment in the concentration) "
-    "improves prediction by about 2,550; the approach x alignment "
-    "interaction adds about 38 (1.5 standard errors). (d, f) Mean direction "
-    "of travel as compass bearings: the group direction over each zebra's "
-    "steps plus the fitted shift and the zebra's own offset. Loops are "
-    "posterior densities (radial scale 0 to 1, relative density); in d, the "
-    "equally weighted mean of the 18 zebras with its posterior mean on the "
-    "rim; in f, one loop per zebra with its observed circular-mean travel "
-    "direction on the rim. (e, g) Alignment effect: the mean resultant length "
-    "of travel around the group direction against group alignment; in e, "
-    "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
-    "posterior-mean curve over the alignment range it experienced. "
-    "Panels c-g come from the interaction model (4 chains x 2,000 draws, zero "
-    "divergent transitions) unless stated."
+    "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from "
+    "overhead drones at the Mpala Conservancy, Kenya. The models pool four "
+    "drone flights (observations 066, 074, 083 and 088; 59 zebras: 18, 12, "
+    "11 and 18 respectively); panels a and d-g show the mapped flight "
+    "(observation088, 18 tracked zebra). (a) Georeferenced trajectories of "
+    "the 18 tracked zebra on the aerial orthomosaic of the grazing site: "
+    "the focal animal of this panel in black, the rest of the group in "
+    "white, with the focal animal's body orientation every 5 m of "
+    "straight-line travel as arrows (orange before the approach, purple "
+    "after). The circular insets magnify the moments indicated by each "
+    "callout. (b) A Grevy's zebra. (c-g) Each track was resampled into 2 m "
+    "steps; the response is each step's travel direction, and the group "
+    "direction and alignment are the circular mean and resultant length of "
+    "the other Grevy's zebras of the same flight's body orientations over "
+    "that step's frames. (c) Model selection: PSIS leave-one-zebra-out "
+    "ELPD difference from the best model, with one standard error across "
+    "zebras. Dropping the approach x alignment interaction costs about 225 "
+    "ELPD points, and using no group alignment at all about 1,513. "
+    "(d, f) Mean direction of travel as compass bearings for the mapped "
+    "flight: the group direction over each zebra's steps plus the fitted "
+    "flight and zebra offsets. Loops are posterior densities (radial scale "
+    "0 to 1, relative density); in d, the equally weighted mean of the 18 "
+    "zebras with its posterior mean on the rim; in f, one loop per zebra "
+    "with its observed circular-mean travel direction on the rim. (e, g) "
+    "Alignment effect: the mean resultant length of travel around the "
+    "group direction against group alignment; in e, the population curve "
+    "for the average flight (posterior mean, 90% HDI band); in g, each "
+    "zebra's posterior-mean curve over the alignment range it experienced. "
+    "The models place the von Mises mean directly on the linear predictor "
+    "(identity link); directions are wrapped to (-180°, 180°] for display "
+    "only. Panels c-g come from the interaction model (4 chains x 2,000 "
+    "draws, zero divergent transitions) unless stated."
 )
 
 
