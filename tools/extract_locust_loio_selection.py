@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks/locust_density_order.ipynb"
 OUT = ROOT / "notebooks/assets/locust_density_order/psis_loio_selection.json"
 NUM = r"(-?\d+\.\d+)"
-ROW = re.compile(r"^\s*(.+?)\s+" + r"\s+".join([NUM] * 6) + r"\s+(\d+)\s+(.+?)\s*$")
+ROW = re.compile(r"^\s*(.+?)\s+" + r"\s+".join([NUM] * 5) + r"\s+(\d+)\s+(.+?)\s*$")
 
 
 def extract(data):
