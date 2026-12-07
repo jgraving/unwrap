@@ -18,8 +18,17 @@ between animals while estimating population-level responses.
 
 The Python package targets **PyMC** for flexible model construction and Bayesian
 inference, and **Bambi**, a high-level, formula-based interface built on PyMC
-for GLMs and multilevel GLMs. `unwrap` supplies circular links and prior helpers for these existing
-APIs. The repository also includes examples in **R** and **MATLAB**.
+for GLMs and multilevel GLMs. You write your model in Bambi or PyMC, and
+`unwrap` adds the pieces they lack for angles:
+
+- a **link function** for concentration, which converts the model's
+  intercept-plus-slope value into a positive number, because concentration
+  cannot be negative,
+- priors that spread evenly around the circle,
+- summaries of the results that treat angles as angles, and
+- convergence checks that work for angles.
+
+The repository also includes examples in **R** and **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
 [Try a worked example](notebooks/circular_regression.ipynb) ·
@@ -40,7 +49,7 @@ different biological responses. The models here estimate both:
 The framework uses the **von Mises distribution**, a circular counterpart of
 the normal distribution that treats 359° and 1° as neighbouring directions.
 Predictors can influence mean direction, concentration, or both. For example,
-animals might turn toward a cue without becoming more consistent, or become
+animals might orient toward a cue without becoming more consistent, or become
 more consistent without changing their mean direction. Modelling both
 parameters is called **distributional regression**. It extends the usual GLM
 approach beyond modelling only the mean.
@@ -118,7 +127,7 @@ data = generate_circular_regression_data(
     mean_slope=2,
     conc_intercept=2,
     conc_slope=2,
-    mean_link="circular_modulo",
+    mean_link="identity",
     conc_link="softplus",
     seed=42,
 )
@@ -127,7 +136,7 @@ model = bmb.Model(
     bmb.Formula("y ~ x", "kappa ~ x"),
     data,
     family="vonmises",
-    link={"mu": LINKS["circular_modulo"], "kappa": LINKS["softplus"]},
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
     priors={
         "Intercept": CircularUniformPrior(),
         "x": bmb.Prior("Normal", mu=0, sigma=0.5 * np.pi),
@@ -145,32 +154,59 @@ print(
     circular_summary(
         idata,
         var_names=["Intercept", "x", "kappa_Intercept", "kappa_x"],
-        circ_var_names=["Intercept"],
-        circ_diag="circular",
+        circ_var_names=["Intercept"],  # angles: circular R-hat and ESS
     )
 )
 ```
 
-Angles are in **radians**. The `circular_modulo` link wraps the mean predictor
-to `[-pi, pi)`. The `softplus` link maps the concentration predictor to positive
-values. Larger `kappa` means a more concentrated distribution of angles.
-These **inverse links** turn the intercept-plus-slope predictions into valid
-directions and concentrations. The mean slope describes angular change in
-radians per unit of `x` before wrapping. The concentration slope is on the
-pre-softplus scale, so interpret its size through predicted `kappa` values.
-`CircularUniformPrior()` approximates a uniform distribution on the circle
-using a von Mises distribution with near-zero concentration.
+Angles are in **radians**.
 
-Priors express plausible parameter values before fitting. Those above are
-illustrative and should be adapted to the scale of your predictors. Inspect
-sampling diagnostics and use posterior predictive checks, comparing observations
-simulated from the fitted model with your data, before interpreting results.
-Use circular summaries for angular parameters, as shown for the intercept.
+- **Mean direction (`mu`)** uses the `identity` link, meaning the model uses
+  the intercept-plus-slope value as it is. The von Mises distribution already
+  treats `mu` and `mu + 2*pi` as the same direction, so `mu` needs no limits
+  while fitting. When you report `mu`, wrap it into `[-pi, pi)` with
+  `unwrap.circular.circ_mod`. The mean slope is the change in direction, in radians,
+  per unit of `x`.
+- **Concentration (`kappa`)** uses the `softplus` link, a smooth function that
+  maps any number to a positive one. Larger `kappa` means directions cluster
+  more tightly. The concentration slope is on the scale before softplus, so
+  judge its size by comparing predicted `kappa` at different values of `x`.
+- `CircularUniformPrior()` is a prior that gives every direction nearly equal
+  weight.
 
-In this simulation the preferred heading crosses the ±180° seam and concentration
+The priors above are examples. Adapt them to the scale of your predictors.
+Before you interpret results, check that the sampler worked and compare data
+simulated from the fitted model with your observations (a posterior predictive
+check).
+
+To check the sampler, list your angle parameters in `circ_var_names`, as the
+example does for the intercept. Two numbers tell you whether the chains
+(independent runs of the sampler) agree: **R-hat** should be close to 1, and the
+**effective sample size (ESS)** says how many independent draws the chains are
+worth. For angles, `circular_summary` measures how far apart chains are around
+the circle, so chains that land on the same direction count as agreeing even if
+their raw values differ by `2*pi`. Without this, a model that has worked can
+look as if it failed. In R, use `diagnose_fit` with `circular_parameters`. See
+[convergence checks for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
+
+In this simulation the preferred heading passes through ±180° and concentration
 rises from 0.69 to 4.02 across the predictor range. The [circular regression
 notebook](notebooks/circular_regression.ipynb) repeats trials at nine cue levels
 and plots fitted curves and predictive checks against that known pattern.
+
+## Comparing models
+
+To choose between models, ask how well each one predicts data it has not
+seen. For repeated observations of animals, the useful question is usually
+how well a model predicts a **new animal**, so each animal's data should be
+left out as a whole. Refitting the model once per animal is slow.
+`unwrap.inference.loo_group_marginal` estimates the same result from a single
+fit (using Pareto smoothed importance sampling, PSIS), and
+`compare_group_loo` ranks the models. It also lists any animals where the
+shortcut is unreliable, so you can refit the model without just those
+animals. The R version, `loo_group_marginal`, is in `R/unwrap_helpers.R`.
+See [leave-one-individual-out](docs/api.md#leave-one-individual-out) for
+how to use it.
 
 ## Examples and documentation
 
@@ -188,7 +224,7 @@ to the [link conventions](docs/links.md) and
 ## R and MATLAB
 
 The R and MATLAB implementations have separate one-time setup requirements.
-installing the Python package does not install the R or MATLAB dependencies.
+Installing the Python package does not install the R or MATLAB dependencies.
 The R study notebooks analyze the same biological datasets as their Python
 counterparts. The two simulated regression tutorials draw independent samples
 from the same model (see the [examples](docs/examples.md)).
@@ -211,6 +247,22 @@ analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),
 [`R/unwrap_helpers.R`](R/unwrap_helpers.R) and
 [the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd). The
 [R guide](docs/api-r.md) documents every helper.
+
+#### Optional: one environment with Nix
+
+On Linux, WSL2 or Apple silicon Macs, you can get R with every pinned package,
+CmdStan, Python 3.12 with uv, and Quarto in one step with
+[Nix](https://nixos.org), without installing anything system-wide. After
+installing Nix, run this from the repository root:
+
+```bash
+nix-shell
+```
+
+This is optional. The usual [R setup](docs/getting-started-r.md) remains the
+tested route on every system. The
+[Nix section of that page](docs/getting-started-r.md#alternative-a-nix-shell)
+covers the one-time setup and how it differs from `renv.lock`.
 
 ### MATLAB
 

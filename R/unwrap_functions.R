@@ -684,24 +684,24 @@ CI_unwrap = function(data,
   #set up required Stan functions
   mod_circular_fun = stanvar(scode = "
     real mod_circular(real y) {
-      return fmod(y + pi(), 2*pi()) - pi();
+      return y - 2*pi()*floor((y + pi())/(2*pi()));
     }
   ",
                              block = 'functions')
   unwrap_von_mises = custom_family(
     "unwrap_von_mises", dpars = c("mu", "kappa"),
-    links = c('identity',#brms cannot accept custom link functions, do via nl instead
+    links = c('identity',#identity link: the periodic likelihood wraps mu
               "softplus"), 
-    lb = c(-pi, 0), ub = c(pi, NA),
+    lb = c(NA, 0), ub = c(NA, NA),
     type = "real",
   )
   
   stan_unwrap_fun = stanvar(scode = "
     real unwrap_von_mises_lpdf(real y, real mu, real kappa) {
-      return von_mises_lpdf(y | mod_circular(mu), kappa);
+      return von_mises_lpdf(y | mu, kappa);
     }
     real unwrap_von_mises_rng(real mu, real kappa) {
-      return von_mises_rng( mod_circular(mu) , kappa);
+      return von_mises_rng(mu, kappa);
     }
   ",
                             block = 'functions') 
@@ -784,36 +784,50 @@ CI_unwrap = function(data,
   return(rlst)
 }
 
-#calculate rhat for circular variables with extreme ranges
+# R-hat for an angular parameter, measured on the circle. x holds the draws
+# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
+# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
+# in Python. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
+# reads that as non-convergence, the circular R-hat does not. The second
+# harmonics catch chains each split between mirrored opposite modes (e.g.
+# 45/225 deg vs -45/135 deg), which have identical sine and cosine
+# distributions. Use it for intercepts, categorical contrasts, group-level
+# direction offsets and mixture means; continuous slopes and kappa
+# coefficients keep posterior::rhat. "sine" is the first harmonic only
+# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
+# draws re-centred on the circular mean or median.
 Rhat_unwrap = function(x,
-                       method = 'mean')
+                       method = 'harmonic')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
          median = rhat(unwrap_circular_median(x)),
+         harmonic = max(rhat(sin(x)), rhat(cos(x)),
+                         rhat(sin(2 * x)), rhat(cos(2 * x))),
          sine = max(rhat(sin(x)), rhat(cos(x))),
          rhat(unwrap_circular(x)) )
          
 }
 
+# Rhat_unwrap for every variable matching `variable`. The draws keep their
+# chains (a draws_df column is one long chain, which hides exactly the
+# between-chain disagreement R-hat is meant to catch).
 UnwrapRhats = function(uwmod,
-                       method = 'mean', # median or sine
+                       method = 'harmonic', # or sine, mean, median
                        variable = '^b_betai',
                        regex = TRUE,
                        digits = 5,
                        ...)
 {
-  rh =   
-    apply(X = as_draws_df(uwmod,
-                          variable = variable, 
-                          regex = regex,
-                          ...),
-          MARGIN = 2,
-          FUN = Rhat_unwrap,
-          method = method)
-  nrh = names(rh)
-  rh = rh[!( nrh %in% c(".chain", ".iteration", ".draw") )]
-  return( round(rh,digits = digits) )
+  draws = posterior::subset_draws(posterior::as_draws_array(uwmod, ...),
+                                  variable = variable,
+                                  regex = regex)
+  rh = vapply(X = posterior::variables(draws),
+              FUN = function(v) Rhat_unwrap(as.matrix(draws[, , v]),
+                                            method = method),
+              FUN.VALUE = numeric(1))
+  return( round(rh, digits = digits) )
 }
 
 #copy of log_lik_von_mises, with helper functions included & removal of circular formatting

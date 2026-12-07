@@ -5,7 +5,7 @@
 % these effects and compare hypotheses about their causes.
 %
 % This uses the same strategy as MatlabOnly.m: the log posterior of the unwrap
-% model (circular modulo link for $\mu$, softplus link for $\kappa$) is written
+% model (identity link for $\mu$, softplus link for $\kappa$) is written
 % out explicitly and sampled with Hamiltonian Monte Carlo (|hmcSampler|,
 % Statistics and Machine Learning Toolbox). No Stan installation is needed.
 %

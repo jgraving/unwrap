@@ -32,15 +32,20 @@ radians unless a name says degrees.
 
 | Object | What it is |
 | --- | --- |
-| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity` because wrapping happens inside the likelihood. The `kappa` link is `softplus` |
-| `modulo_circular_fun` | `stanvar` defining the Stan function `modulo_circular(y) = fmod(y + pi(), 2*pi()) - pi()`, which wraps the mean direction |
-| `stan_unwrap_fun` | `stanvar` defining `unwrap_von_mises_lpdf(y | mu, kappa)` and `unwrap_von_mises_rng(mu, kappa)`, the von Mises density and sampler with `mu` wrapped by `modulo_circular` |
+| `unwrap_von_mises` | `brms::custom_family` with distributional parameters `mu` and `kappa`. The `mu` link is `identity`: the von Mises likelihood is periodic, so `mu` needs no wrapping. The `kappa` link is `softplus` |
+| `modulo_circular_fun` | `stanvar` defining the Stan function `modulo_circular(y) = y - 2*pi()*floor((y + pi())/(2*pi()))`, which wraps any angle to `[-pi, pi)` for reporting and for ordering mixture components |
+| `stan_unwrap_fun` | `stanvar` defining `unwrap_von_mises_lpdf(y | mu, kappa)` and `unwrap_von_mises_rng(mu, kappa)`, the von Mises density and sampler with the identity link for `mu` |
 
-Pass both `stanvar`s to every `brm()` call that uses the family. The
-direction coefficients are unbounded reals. The likelihood wraps the
-linear predictor onto the circle, which is the circular modulo link of the
-Python models. Concentration coefficients are on the pre-softplus scale,
+Pass `stan_unwrap_fun` to every `brm()` call that uses the family. Add
+`modulo_circular_fun` only if your Stan code calls `modulo_circular`, for
+example to order mixture components. The direction coefficients are
+unbounded reals. The mean direction uses the identity link, as in the Python
+models, because the von Mises likelihood is periodic. Concentration coefficients are on the pre-softplus scale,
 as in Python.
+Raw draws of a mean-direction intercept can sit $2\pi$ apart between chains
+that agree on the direction. `Rhat_unwrap` treats them as the same
+direction, and wrapping the draws with `wrap()` puts them back in
+`[-pi, pi)` for reporting.
 
 ```r
 form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
@@ -85,6 +90,33 @@ pointwise log-likelihood of the custom family (with censoring, truncation
 and weights handled as for brms's own von Mises family), so `loo(fit)`
 works once that file is sourced.
 
+### Leave-one-individual-out
+
+`R/unwrap_helpers.R` has the twins of Python's leave-one-individual-out
+helpers, which give the same numbers (see
+[Python API](api.md#leave-one-individual-out)):
+
+| Function | Result |
+| --- | --- |
+| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, n_nodes = 40, threshold = 0.7)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `exact`, `needs_refit`, `log_lik` (draws by groups) and `loo` |
+| `loo_group_with_exact(res, exact)` | `res` with the groups named in `exact` (group label to held-out ELPD) scored by exact refits |
+| `heldout_elpd(ll)` | `log(mean(exp(ll)))`, the held-out score from a refit without the group |
+| `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
+| `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
+
+`mu` and `eta` are draws by observations matrices without the group's own
+terms. The scales are draws vectors:
+
+```r
+mu <- posterior_linpred(fit, dpar = "mu", re_formula = NA)
+eta <- posterior_linpred(fit, dpar = "kappa", re_formula = NA)
+sigma <- as_draws_matrix(fit, variable = "sd_animal_id__kappa_Intercept")[, 1]
+chain <- rep(seq_len(nchains(fit)), each = ndraws(fit) / nchains(fit))
+res <- loo_group_marginal(data$y, data$animal_id, mu, eta = eta,
+                          chain_id = chain, concentration_sigma = sigma)
+res$needs_refit
+```
+
 ## Circular statistics: `R/unwrap_helpers.R`
 
 | Function | Result |
@@ -102,7 +134,8 @@ works once that file is sourced.
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
-| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` and `"median"` compute it on the unwrapped draws, `"sine"` uses `max(rhat(sin x), rhat(cos x))` |
+| `circular_rhat(x)` | R-hat for an angular parameter, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
+| `Rhat_unwrap(x, method = "harmonic")` | R-hat for an angular parameter: `"harmonic"` (default) as `circular_rhat`; `"sine"` uses the first harmonic only, `max(rhat(sin x), rhat(cos x))`; `"mean"` and `"median"` compute it on the draws re-centred on the circular mean or median |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
 and `interval_row()`.
@@ -113,19 +146,22 @@ and `interval_row()`.
 of divergent transitions (when the fit object keeps them) and returns a
 data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
-`circular_parameters` get the circular mean and SD, `Rhat_unwrap(...,
-method = "sine")` and ESS of the deviations from their circular mean, so
-chains that agree on the circle are not reported as unconverged because
-they sit on either side of ±pi. Python's
-`circular_summary(..., circ_diag="circular")` uses the same convention.
+`circular_parameters` get the circular mean and SD, `circular_rhat`
+and ESS of the deviations from their circular mean, so
+chains that agree on a direction are not reported as unconverged because
+they sit a whole turn apart or on either side of ±pi. Name every angle:
+mean-direction intercepts, categorical contrasts, group-level direction
+offsets and mixture means. Python's `circular_summary` uses the same
+convention. [Convergence checks for angles](math/diagnostics.md) explains
+why.
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
-`UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
+`UnwrapRhats(uwmod, method = "harmonic", variable = "^b_betai", regex = TRUE,
 digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
-matching variable of a fit.
+matching variable of a fit, keeping the chains apart.
 
 ## Priors added to the Stan target
 
@@ -179,8 +215,10 @@ ggplot(copies, aes(x)) +
 
 | Function | Use |
 | --- | --- |
-| `unwrap_brms_fit(name, seed, iter, warmup, fit_call)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
-| `unwrap_load_fit_cache(name, seed, iter, warmup)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match |
+| `unwrap_brms_fit(name, seed, iter, warmup, fit_call, data = NULL)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
+| `unwrap_load_fit_cache(name, seed, iter, warmup, data = NULL)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = NULL)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match and, with `data`, the hash of the input data matches too |
+| `unwrap_data_hash(data)` | sha256 of a model's input data (a data frame or a list of vectors) |
+| `unwrap_stamp_fit_cache_data_hash(name, data)` | Record the data hash on a cached fit saved before data hashing, so it is reused instead of refit |
 | `unwrap_fit_cache_enabled()`, `unwrap_fit_cache_path(name)` | Whether the cache is on, and where a fit is stored |
 | `ensure_data(subdir)` | Sparse-clone `jgraving/unwrap-data` into `data_root` and return the path of `subdir` |
 | `show_figure(plot, name, width, height, res = 110)` | Render a plot to `FIG_DIR/<name>.png` and display it inline in Jupyter |
@@ -189,7 +227,13 @@ ggplot(copies, aes(x)) +
 The cache is off unless the environment variable `UNWRAP_R_FIT_CACHE=1`
 is set, and fits are then stored in `UNWRAP_R_FIT_CACHE_DIR` (default
 `~/.unwrap_fit_cache`). Change `name` whenever the model changes, because
-the cache does not compare formulas or priors. `ensure_data`,
+the cache does not compare formulas or priors. Pass the model's input data
+as `data`: then a fit to different data (for example from an older
+`unwrap-data` checkout) is refit instead of reused. A cached fit saved
+before data hashing is refit when `data` is passed, unless
+`UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1` is set (reuse it and record the
+current data hash) or `unwrap_stamp_fit_cache_data_hash()` was run on it.
+Only do either when you know the fit used the current data. `ensure_data`,
 `show_figure` and `save_figure` read the variables `data_root` and
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.

@@ -307,7 +307,7 @@ def model_sweep(screen_df, draws=1000, seed=123):
             data=screen_df,
             family="vonmises",
             priors=priors,
-            link={"mu": BAMBI_LINKS["circular_modulo"], "kappa": BAMBI_LINKS["softplus"]},
+            link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
         )
 
         fit_idata = mdl.fit(

@@ -739,7 +739,8 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled",
     Returns ``{name: (model, idata)}``. With ``fit_cache`` (the notebooks'
     ``fit_cache`` module) each fit is stored as
     ``<cache_prefix>_<CACHE_CODES[name]>``,
-    validated against its formulas, seed, data size and sampling settings;
+    validated against its formulas, seed, data size, sampling settings and
+    a hash of ``df``;
     the cache is a no-op unless ``UNWRAP_PY_FIT_CACHE=1``. Prints the
     divergence count of every fit.
     """
@@ -762,6 +763,7 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled",
                       "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
                       "seed": int(seed), "n_obs": int(len(df)),
                       **MODEL_SAMPLING},
+                data=df,
                 label=f"zebra {name}",
             )
             if fit_cache.enabled():

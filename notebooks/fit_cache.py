@@ -12,6 +12,14 @@ Environment control
     Directory holding the snapshots (default: ``<repo>/fit_cache``,
     mirroring the R fit caches pushed to the unwrap-data repo).
 
+``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH``
+    Migration switch for snapshots saved before input-data hashing
+    existed. When truthy, a snapshot that has no stored data hash but
+    passes every other check is reused once and the current data hash is
+    written into its metadata (loudly). Only set it when you know the
+    snapshot was fit to the data you have now. A snapshot whose stored
+    hash differs from the current data is never adopted.
+
 Snapshots
 ---------
 A fit named ``name`` is stored as two files:
@@ -26,12 +34,22 @@ A fit named ``name`` is stored as two files:
                         from the stored draws on load
 * ``<name>.meta.json``  sha256 of the netCDF file plus validation
                        metadata: the posterior variable list and shapes,
-                       and the caller-supplied fit parameters (seed, tune,
-                       draws, model id, library versions).
+                       the caller-supplied fit parameters (seed, tune,
+                       draws, model id, library versions) and
+                       ``data_sha256``, a fingerprint of the model's input
+                       data (see :func:`data_fingerprint`).
 
-A snapshot is reused only when the sha256 matches and every caller-supplied
-metadata value equals the stored one; any mismatch refits and overwrites
-the snapshot (loudly, on the console).
+A snapshot is reused only when the sha256 matches, every caller-supplied
+metadata value equals the stored one and, when the caller passes
+``data=``, the stored data fingerprint equals the fingerprint of the
+current data. Any mismatch refits and overwrites the snapshot (loudly, on
+the console). The data check is what catches a stale or changed
+unwrap-data checkout: name, seed and settings alone cannot.
+
+Snapshots saved before data hashing have no ``data_sha256``. With
+``data=`` they count as a mismatch and are refit, unless
+``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH`` is set or
+:func:`stamp_data_hash` is run on them first.
 """
 
 from __future__ import annotations
@@ -39,14 +57,18 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
+import numpy as np
 import xarray
 
-__all__ = ["CacheMismatch", "enabled", "cache_dir", "load_or_fit"]
+__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "cache_dir",
+           "data_fingerprint", "stamp_data_hash", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
 ENV_DIR = "UNWRAP_PY_FIT_CACHE_DIR"
+ENV_ADOPT = "UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH"
 
 #: <repo>/fit_cache (this file lives in notebooks/)
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "fit_cache"
@@ -58,9 +80,17 @@ class CacheMismatch(RuntimeError):
     """A snapshot exists but fails sha256 or metadata validation."""
 
 
+class MissingDataHash(CacheMismatch):
+    """A snapshot predates input-data hashing, so its data can't be checked."""
+
+
+def _truthy(var: str) -> bool:
+    return str(os.environ.get(var, "")).strip().lower() in _TRUTHY
+
+
 def enabled() -> bool:
     """True when the caller opted into the cache via the environment."""
-    return str(os.environ.get(ENV_ENABLE, "")).strip().lower() in _TRUTHY
+    return _truthy(ENV_ENABLE)
 
 
 def cache_dir() -> Path:
@@ -77,6 +107,80 @@ def _digest(blob: bytes) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
+def _feed(h, obj) -> None:
+    """Feed a canonical, type-tagged encoding of ``obj`` into hash ``h``."""
+    import pandas as pd
+
+    def tag(kind: str, payload: bytes = b"") -> None:
+        h.update(kind.encode() + b":" + str(len(payload)).encode() + b":")
+        h.update(payload)
+
+    if obj is None:
+        tag("none")
+    elif isinstance(obj, pd.DataFrame):
+        tag("frame", str(obj.shape).encode())
+        for col in obj.columns:
+            tag("col", repr(col).encode())
+            _feed(h, obj[col])
+    elif isinstance(obj, pd.Series):
+        if isinstance(obj.dtype, pd.CategoricalDtype):
+            tag("categorical", str(obj.cat.ordered).encode())
+            _feed(h, list(obj.cat.categories))
+            _feed(h, obj.cat.codes.to_numpy())
+        else:
+            tag("series", str(obj.dtype).encode())
+            vals = obj.to_numpy()
+            if obj.dtype.kind in "biufcmM" and isinstance(obj.dtype, np.dtype):
+                _feed(h, vals)
+            else:
+                _feed(h, vals.astype(object))
+    elif isinstance(obj, np.ndarray):
+        tag("array", f"{obj.dtype.str}{obj.shape}".encode())
+        if obj.dtype.kind in "biufcmM":
+            h.update(np.ascontiguousarray(obj).tobytes())
+        else:
+            for item in obj.ravel(order="C"):
+                _feed(h, item)
+    elif isinstance(obj, Mapping):
+        tag("map", str(len(obj)).encode())
+        for key in sorted(obj, key=repr):
+            _feed(h, key)
+            _feed(h, obj[key])
+    elif isinstance(obj, (list, tuple)):
+        tag("seq", str(len(obj)).encode())
+        for item in obj:
+            _feed(h, item)
+    elif isinstance(obj, (bytes, bytearray)):
+        tag("bytes", bytes(obj))
+    elif isinstance(obj, str):
+        tag("str", obj.encode("utf-8"))
+    elif isinstance(obj, (bool, np.bool_)):
+        tag("bool", str(bool(obj)).encode())
+    elif isinstance(obj, (int, np.integer)):
+        tag("int", str(int(obj)).encode())
+    elif isinstance(obj, (float, np.floating)):
+        tag("float", np.float64(obj).tobytes())
+    elif obj is pd.NA or obj is pd.NaT:
+        tag("na")
+    else:
+        tag(type(obj).__name__, repr(obj).encode("utf-8"))
+
+
+def data_fingerprint(data) -> str:
+    """sha256 fingerprint of a model's input data.
+
+    ``data`` is whatever the model is fit to: a pandas DataFrame or
+    Series, a NumPy array, or a dict / list / tuple of those (for PyMC
+    models built from several arrays). Column names, dtypes, row order and
+    values all count; the DataFrame index does not, because the models
+    never see it. The encoding is canonical rather than pickled, so the
+    fingerprint is stable across library versions for the same values.
+    """
+    h = hashlib.sha256()
+    _feed(h, data)
+    return h.hexdigest()
+
+
 def _describe(idata) -> dict:
     post = idata.posterior
     return {
@@ -88,8 +192,14 @@ def _describe(idata) -> dict:
     }
 
 
-def load_snapshot(name: str, *, expect: dict | None = None):
+def load_snapshot(name: str, *, expect: dict | None = None,
+                  data_sha256: str | None = None, adopt: bool = False):
     """Load the cached fit ``name``, validating sha256 and metadata.
+
+    With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
+    data fingerprint must match too. A snapshot saved before data hashing
+    raises :class:`MissingDataHash`, unless ``adopt`` is true, in which
+    case the current fingerprint is written into its metadata.
 
     Raises ``FileNotFoundError`` (nothing saved) or ``CacheMismatch``
     (corrupted or stale snapshot).
@@ -108,14 +218,40 @@ def load_snapshot(name: str, *, expect: dict | None = None):
         bad = {k: (stored.get(k), v) for k, v in expect.items() if stored.get(k) != v}
         if bad:
             raise CacheMismatch(f"snapshot '{name}': fit metadata mismatch {bad}")
-    obj = xarray.open_datatree(snap).load()
+    stored_data = info.get("data_sha256")
+    if data_sha256 is not None and stored_data is not None and stored_data != data_sha256:
+        raise CacheMismatch(
+            f"snapshot '{name}': input data changed since it was fit "
+            f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]})"
+        )
+    if data_sha256 is not None and stored_data is None and not adopt:
+        raise MissingDataHash(
+            f"snapshot '{name}' predates input-data hashing, so it can't be "
+            f"checked against the current data. If you know it was fit to "
+            f"this data, keep it with fit_cache.stamp_data_hash('{name}', "
+            f"data) or {ENV_ADOPT}=1; otherwise it is refit"
+        )
+    obj = xarray.open_datatree(snap)
+    try:
+        obj = obj.load()
+    finally:
+        # Release the file handle so a later refit can overwrite the file.
+        obj.close()
     if _describe(obj) != {k: info[k] for k in
                           ("n_posterior_vars", "posterior_vars", "posterior_shapes")}:
         raise CacheMismatch(f"snapshot '{name}': posterior layout does not match the metadata")
+    # Last, so a snapshot is only adopted once everything else has passed.
+    if data_sha256 is not None and stored_data is None:
+        info["data_sha256"] = data_sha256
+        meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+        print(f"FIT-CACHE adopt: '{name}' had no input-data hash; trusting it "
+              f"and stamping the current data hash {data_sha256[:12]} "
+              f"({ENV_ADOPT} is set)")
     return obj
 
 
-def save_snapshot(name: str, idata, *, meta: dict | None = None) -> None:
+def save_snapshot(name: str, idata, *, meta: dict | None = None,
+                  data_sha256: str | None = None) -> None:
     snap, meta_path = _snapshot_files(name)
     snap.parent.mkdir(parents=True, exist_ok=True)
     idata.to_netcdf(snap)
@@ -123,7 +259,36 @@ def save_snapshot(name: str, idata, *, meta: dict | None = None) -> None:
     info = _describe(idata)
     info["sha256"] = _digest(blob)
     info["extra"] = dict(meta or {})
+    if data_sha256 is not None:
+        info["data_sha256"] = data_sha256
     meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+
+
+def stamp_data_hash(name: str, data) -> str:
+    """Backfill the input-data fingerprint of an existing snapshot.
+
+    For snapshots saved before data hashing: run it once with the data the
+    snapshot was fit to, and later ``load_or_fit(..., data=data)`` calls
+    reuse it instead of refitting. Only the metadata file changes. Refuses
+    to overwrite a different fingerprint that is already stored, since that
+    means the data really did change. Returns the fingerprint.
+    """
+    _, meta_path = _snapshot_files(name)
+    if not meta_path.exists():
+        raise FileNotFoundError(
+            f"no saved fit snapshot for '{name}' in {cache_dir()}"
+        )
+    info = json.loads(meta_path.read_text())
+    digest = data_fingerprint(data)
+    stored = info.get("data_sha256")
+    if stored is not None and stored != digest:
+        raise CacheMismatch(
+            f"snapshot '{name}' already records data hash {stored[:12]}, which "
+            f"differs from this data ({digest[:12]}); not overwriting"
+        )
+    info["data_sha256"] = digest
+    meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+    return digest
 
 
 def slim_snapshot(idata, *, drop_groups=(), drop_posterior=()):
@@ -152,7 +317,7 @@ def slim_snapshot(idata, *, drop_groups=(), drop_posterior=()):
 
 
 def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
-                pick=None, label: str | None = None):
+                data=None, pick=None, label: str | None = None):
     """Reuse a saved fit, or run ``fit_fn()`` and save its snapshot.
 
     With the cache disabled (the default) this returns ``fit_fn()``
@@ -163,7 +328,11 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
       the snapshot, printing exactly what happened.
 
     ``meta`` (fit parameters such as seed/tune/draws/model id) is validated
-    on load and stored on save. ``pick`` maps ``fit_fn``'s return value to
+    on load and stored on save. ``data`` is the model's input data (any
+    object :func:`data_fingerprint` accepts); its fingerprint is validated
+    on load and stored on save, so a fit to different data is a miss.
+    Without ``data`` a data change goes unnoticed, and a warning says so.
+    ``pick`` maps ``fit_fn``'s return value to
     the ``az.InferenceData`` that gets snapshotted (identity by default);
     the full ``fit_fn`` return value is returned to the caller on refits.
     """
@@ -172,8 +341,13 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
 
     lbl = label or name
     pick = pick or (lambda r: r)
+    data_sha256 = None if data is None else data_fingerprint(data)
+    if data_sha256 is None:
+        print(f"FIT-CACHE warning: {lbl} has no input-data hash (pass data=), "
+              f"so a change in its data will not be detected")
     try:
-        obj = load_snapshot(name, expect=meta)
+        obj = load_snapshot(name, expect=meta, data_sha256=data_sha256,
+                            adopt=_truthy(ENV_ADOPT))
         print(f"FIT-CACHE hit: {lbl} <- {(cache_dir() / name).with_suffix('.nc')}")
         return obj
     except FileNotFoundError:
@@ -183,6 +357,6 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
         print(f"FIT-CACHE mismatch ({exc}); refitting and overwriting the snapshot")
 
     res = fit_fn()
-    save_snapshot(name, pick(res), meta=meta)
+    save_snapshot(name, pick(res), meta=meta, data_sha256=data_sha256)
     print(f"FIT-CACHE saved: {lbl}")
     return res

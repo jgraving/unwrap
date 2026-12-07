@@ -108,9 +108,10 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
   for (name in models) {
     zebra_check_stancode(name, data)
     # Bump the version suffix whenever a formula, prior or sampling
-    # setting changes (the cache keys on name, seed, iter and warmup).
+    # setting changes (the cache keys on name, seed, iter, warmup and a
+    # hash of the input data).
     cache_name <- paste0("zebra_group_", ZEBRA_MODELS[[name]]$code, "_v1")
-    fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, function() {
+    fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
         backend = backend, chains = chains, iter = iter, warmup = warmup,

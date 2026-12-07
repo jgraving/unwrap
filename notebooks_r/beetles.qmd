@@ -293,7 +293,7 @@ stan_direction_priors <- stanvar(scode = "
 ", block = "functions")
 prior_vonmises <- (
   # The direction coefficients are unconstrained reals, matching the
-  # Python twin's circ_mod parameterization: its von Mises coefficient
+  # Python twin's identity-link parameterization: its von Mises coefficient
   # priors are periodic over the real line and carry no +-pi bounds.
   # Each coefficient's prior is its von Mises log density, added as an
   # explicit target term (the weak-kappa 1e-6 intercept term is
@@ -340,7 +340,7 @@ two conditions in the treatment contrast.
 ```{r}
 #| cell-id: "beetles-12"
 # Inspect the generated Stan before sampling: every direction
-# coefficient must be an UNCONSTRAINED real (the Python circ_mod
+# coefficient must be an UNCONSTRAINED real (the Python identity-link
 # geometry - periodic von Mises priors, no +-pi bounds) and each
 # coefficient's von Mises prior must appear as a target term.
 stan_code <- make_stancode(form_vonmises, data = data,

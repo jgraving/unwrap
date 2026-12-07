@@ -12,7 +12,8 @@ are hard requirements.
 Bayesian circular regression (von Mises GLMs, multilevel GLMs, and von Mises
 mixtures) of animal headings. The package does **not** wrap the modeling
 API: models are written in **Bambi** (formulas) or **PyMC** (explicit),
-and `unwrap` supplies circular links, circular priors, circular summaries,
+and `unwrap` supplies the softplus concentration link, the identity mean
+link, a wrap function for reporting, circular priors, circular summaries,
 and inference helpers. The R twin uses **brms** on **CmdStan** with a
 custom family in `R/`. Most of the repository by volume is the example
 notebooks, their helper scripts, and publication figures.
@@ -28,8 +29,8 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
-| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and (with `circ_diag="circular"`) circular R-hat/ESS for angular parameters. |
-| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`. |
+| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
+| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`, and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, k̂ and the groups needing exact refits), `group_marginal_log_likelihood`, `heldout_elpd`, `compare_group_loo`. The R twins are in `R/unwrap_helpers.R`. |
 | `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_security_light`, `load_zebra_bearings`, `load_bats_tracks`, `load_directional`, `load_density_order`, ...). |
@@ -40,7 +41,7 @@ full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
 | `R/` | `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`), `unwrap_functions.R`, and a standalone `brms_example.R`. |
 | `docs/` | MkDocs Material site, with navigation in `mkdocs.yml`. `docs/math/` is the mathematical guide. `docs/notebooks*/` are gitignored copies made by `sync_docs_notebooks.py`. Diagram SVGs under `docs/assets/` are drawn by `tools/draw_*.py`. |
 | `docs_hooks/` | MkDocs hooks for notebook pages, and `llmstxt_math.py`, which keeps LaTeX readable in `llms.txt` / `llms-full.txt`. |
-| `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing, described in `tools/README.md`, which you should read before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. |
+| `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing, described in `tools/README.md`, which you should read before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. `locust_loio/` reproduces the locust PSIS and exact leave-one-individual-out check (a model-specific Rust NUTS fitter plus drivers, see its README). |
 | `skills/unwrap-circular-analysis/` | Agent Skill for analysing a user's own circular data with unwrap (Python or R). |
 | `examples/` | Paper-figure notebooks (not on the docs site). |
 | `Matlab/` | MATLAB examples. |
@@ -72,12 +73,17 @@ python tools/ipynb_to_qmd.py
 
 Python 3.12 or newer. Python dependencies are in `requirements.txt` with
 extras in `setup.py`. R versions are pinned in `renv.lock` (see
-`docs/development.md` and `docs/getting-started-r.md`).
+`docs/development.md` and `docs/getting-started-r.md`). `default.nix` is
+an optional Nix shell (R, packages, CmdStan, Python, uv, Quarto)
+generated by rix from `renv.lock` with `nix/gen-env.R`, so never edit it
+by hand.
 
 ## Conventions
 
-- Angles are in **radians** in every model and helper. Mean-direction
-  predictions are wrapped to `[-pi, pi)` with `circular_modulo`.
+- Angles are in **radians** in every model and helper. The mean direction
+  uses the `identity` link (the von Mises likelihood is periodic in `mu`, so
+  no wrapping link is needed). Wrap reported mean-direction draws,
+  predictions and contrasts to `[-pi, pi)` with `circular_modulo`.
   Concentration uses the `softplus` inverse link, so concentration
   coefficients are on the pre-softplus scale.
 - Summarise angular parameters and draws on the circle (`circ_mean`,

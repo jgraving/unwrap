@@ -55,7 +55,7 @@ exact direction is not a probability.
 See [Angle basics](../angle-basics.md) for visual examples of wraparound,
 mean direction, and concentration.
 
-All model equations use radians. The circular-modulo link represents
+All model equations use radians. The circular-modulo wrap function reports
 angles in $[-\pi,\pi)$. The alternative $(-\pi,\pi]$ convention uses the same circle, since the endpoints describe the same direction. Keep the angular origin
 and clockwise or anticlockwise convention consistent across observations and
 predictions.

@@ -117,17 +117,34 @@ unwrap_circular_median = function(x)
   unwrx = centx + mux
 }
 
-#calculate rhat for circular variables with extreme ranges
+# R-hat for an angular parameter, measured on the circle. x holds the draws
+# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
+# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
+# in Python. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
+# reads that as non-convergence, the circular R-hat does not. The second
+# harmonics catch chains each split between mirrored opposite modes (e.g.
+# 45/225 deg vs -45/135 deg), which have identical sine and cosine
+# distributions. Use it for intercepts, categorical contrasts, group-level
+# direction offsets and mixture means; continuous slopes and kappa
+# coefficients keep posterior::rhat. "sine" is the first harmonic only
+# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
+# draws re-centred on the circular mean or median.
 Rhat_unwrap = function(x,
-                       method = 'mean')
+                       method = 'harmonic')
 {
   switch(EXPR = method,
          mean = rhat(unwrap_circular(x)),
          median = rhat(unwrap_circular_median(x)),
+         harmonic = max(rhat(sin(x)), rhat(cos(x)),
+                         rhat(sin(2 * x)), rhat(cos(2 * x))),
          sine = max(rhat(sin(x)), rhat(cos(x))),
          rhat(unwrap_circular(x)) )
 
 }
+
+# Clearer name for the circular R-hat, matching Python's circular_rhat.
+circular_rhat <- function(x) Rhat_unwrap(x, method = "harmonic")
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 resultant <- function(a) Mod(mean(exp(1i * a)))
@@ -239,8 +256,18 @@ lognormal_target_prior <- function(param, mu, sigma) {
 # unwrap_load_fit_cache() for a saved snapshot; when none is valid it
 # fits as usual and stores the result with unwrap_save_fit_cache().
 # A snapshot is only reused when name, seed, iter, and warmup all match
-# (and the fixed-effects size still matches), so a stale cache can
-# never sneak into a run.
+# (and the fixed-effects size still matches) and, when the caller passes
+# data =, the stored hash of the model's input data equals the hash of
+# the current data (unwrap_data_hash). The data check is what catches a
+# stale or changed unwrap-data checkout: name, seed and settings alone
+# cannot. Without data = a data change goes unnoticed, and a message
+# says so.
+# Snapshots saved before data hashing have no stored data hash. With
+# data = they count as stale and are refit, unless
+# UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1 is set (reuse them once and stamp
+# the current data hash) or unwrap_stamp_fit_cache_data_hash() is run on
+# them first. Only adopt a snapshot you know was fit to the current data;
+# one whose stored hash differs is never adopted.
 # name is caller-provided, so it must identify the MODEL as well as its
 # budget: a model change (priors/formula/family) under an unchanged name
 # would silently reuse the old snapshot. Bump the name (e.g. a version
@@ -268,9 +295,77 @@ unwrap_fit_cache_path <- function(name) {
   file.path(dir, paste0(name, ".rds"))
 }
 
-unwrap_load_fit_cache <- function(name, seed, iter, warmup) {
+# sha256 of a model's input data (a data frame, or a list of vectors for
+# a model built from several arrays). Column names, types, row order and
+# values count; row names do not, because the models never see them. The
+# encoding is canonical (not serialize()), so the hash does not depend on
+# the R version.
+unwrap_data_hash <- function(data) {
+  chunks <- list()
+  put <- function(kind, payload = raw(0)) {
+    chunks[[length(chunks) + 1L]] <<- c(
+      charToRaw(paste0(kind, ":", length(payload), ":")), payload)
+  }
+  int_raw <- function(x) writeBin(as.integer(x), raw(), size = 4L,
+                                  endian = "little")
+  feed <- function(x) {
+    dims <- dim(x)
+    if (!is.null(dims) && !is.data.frame(x)) {
+      put("dim", int_raw(dims))
+    }
+    if (is.null(x)) {
+      put("null")
+    } else if (is.data.frame(x)) {
+      put("frame", charToRaw(paste(dim(x), collapse = "x")))
+      for (nm in names(x)) {
+        put("col", charToRaw(enc2utf8(nm)))
+        feed(x[[nm]])
+      }
+    } else if (is.factor(x)) {
+      put("factor", charToRaw(as.character(is.ordered(x))))
+      feed(levels(x))
+      feed(as.integer(x))
+    } else if (inherits(x, c("Date", "POSIXct", "difftime"))) {
+      put("time", charToRaw(paste(class(x), collapse = ",")))
+      feed(as.double(unclass(x)))
+    } else if (is.list(x)) {
+      put("list", int_raw(length(x)))
+      feed(if (is.null(names(x))) NULL else names(x))
+      for (el in x) feed(el)
+    } else if (is.character(x)) {
+      na <- is.na(x)
+      s <- enc2utf8(ifelse(na, "", x))
+      put("chr", c(int_raw(length(x)), int_raw(na),
+                   int_raw(nchar(s, type = "bytes")),
+                   charToRaw(paste(s, collapse = ""))))
+    } else if (is.logical(x)) {
+      put("lgl", int_raw(x))
+    } else if (is.integer(x)) {
+      put("int", int_raw(x))
+    } else if (is.double(x)) {
+      put("dbl", writeBin(x, raw(), size = 8L, endian = "little"))
+    } else if (is.complex(x)) {
+      put("cplx", writeBin(c(Re(x), Im(x)), raw(), size = 8L,
+                           endian = "little"))
+    } else {
+      stop("unwrap_data_hash: unsupported input of class ",
+           paste(class(x), collapse = "/"))
+    }
+  }
+  feed(data)
+  digest::digest(do.call(c, chunks), algo = "sha256", serialize = FALSE)
+}
+
+unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   path <- unwrap_fit_cache_path(name)
-  if (is.null(path) || !file.exists(path)) {
+  if (is.null(path)) {
+    return(NULL)
+  }
+  if (is.null(data)) {
+    message("Unwrap fit cache: '", name, "' has no input-data hash ",
+            "(pass data =), so a change in its data will not be detected.")
+  }
+  if (!file.exists(path)) {
     return(NULL)
   }
   entry <- tryCatch(readRDS(path), error = function(e) NULL)
@@ -290,38 +385,105 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup) {
     message("Unwrap fit cache: '", name, "' is stale; refitting.")
     return(NULL)
   }
+  # Last, so a snapshot is only adopted once everything else has passed.
+  if (!is.null(data)) {
+    current <- unwrap_data_hash(data)
+    stored <- meta$data_hash
+    if (is.null(stored)) {
+      if (!identical(Sys.getenv("UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH"), "1")) {
+        message("Unwrap fit cache: '", name, "' predates input-data ",
+                "hashing, so it can't be checked against the current data; ",
+                "refitting. If you know it was fit to this data, keep it ",
+                "with unwrap_stamp_fit_cache_data_hash(\"", name,
+                "\", data) or UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1.")
+        return(NULL)
+      }
+      meta$data_hash <- current
+      attr(entry, "unwrap_fit_cache_meta") <- meta
+      unwrap_write_fit_cache(path, entry)
+      message("Unwrap fit cache: adopting '", name, "', which had no ",
+              "input-data hash, and stamping the current data hash ",
+              substr(current, 1, 12),
+              " (UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1).")
+    } else if (!identical(stored, current)) {
+      message("Unwrap fit cache: '", name, "' input data changed since it ",
+              "was fit (stored data hash ", substr(stored, 1, 12),
+              ", current ", substr(current, 1, 12), "); refitting.")
+      return(NULL)
+    }
+  }
   message("Unwrap fit cache: reusing '", name, "' (seed ", meta$seed,
           ", iter ", meta$iter, ", warmup ", meta$warmup, ").")
   entry
 }
 
-unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup) {
+unwrap_write_fit_cache <- function(path, fit) {
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(path, ".tmp")
+  saveRDS(fit, tmp)
+  file.rename(tmp, path)
+}
+
+unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
+                                  data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
     return(invisible(NULL))
   }
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   n_fixed <- tryCatch(length(fixef(fit)), error = function(e) NA_real_)
   meta <- list(name = name, seed = seed, iter = iter, warmup = warmup,
                n_fixed = n_fixed,
                saved_utc = format(Sys.time(), usetz = TRUE))
+  if (!is.null(data)) {
+    meta$data_hash <- unwrap_data_hash(data)
+  }
   if (is.list(fit)) {
     attr(fit, "unwrap_fit_cache_meta") <- meta
   }
-  tmp <- paste0(path, ".tmp")
-  saveRDS(fit, tmp)
-  file.rename(tmp, path)
+  unwrap_write_fit_cache(path, fit)
   invisible(NULL)
+}
+
+# Backfill the input-data hash of a snapshot saved before data hashing:
+# run it once with the data the snapshot was fit to, and later
+# unwrap_load_fit_cache(..., data = data) calls reuse it instead of
+# refitting. Refuses to overwrite a different hash that is already
+# stored, since that means the data really did change. Returns the hash.
+unwrap_stamp_fit_cache_data_hash <- function(name, data) {
+  path <- unwrap_fit_cache_path(name)
+  if (is.null(path)) {
+    stop("The fit cache is disabled; set UNWRAP_R_FIT_CACHE=1.")
+  }
+  if (!file.exists(path)) {
+    stop("No saved fit snapshot for '", name, "' at ", path, ".")
+  }
+  entry <- readRDS(path)
+  meta <- attr(entry, "unwrap_fit_cache_meta")
+  if (!is.list(meta)) {
+    stop("'", name, "' has no fit-cache metadata.")
+  }
+  current <- unwrap_data_hash(data)
+  if (!is.null(meta$data_hash) && !identical(meta$data_hash, current)) {
+    stop("'", name, "' already records data hash ",
+         substr(meta$data_hash, 1, 12), ", which differs from this data (",
+         substr(current, 1, 12), "); not overwriting.")
+  }
+  meta$data_hash <- current
+  attr(entry, "unwrap_fit_cache_meta") <- meta
+  unwrap_write_fit_cache(path, entry)
+  invisible(current)
 }
 
 # Standard load-or-fit-for this example: reuse a valid cached snapshot
 # when the fit cache is enabled; otherwise run the (quoted) brm() call
 # and store its result. fit_call is only evaluated on a cache miss.
-unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call) {
-  fit <- unwrap_load_fit_cache(name, seed, iter, warmup)
+# data is the model's input data, hashed so a data change is a miss.
+unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
+                            data = NULL) {
+  fit <- unwrap_load_fit_cache(name, seed, iter, warmup, data = data)
   if (is.null(fit)) {
     fit <- fit_call()
-    unwrap_save_fit_cache(name, fit, seed, iter, warmup)
+    unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = data)
   }
   fit
 }
@@ -356,11 +518,176 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
     data.frame(parameter = p,
       mean = if (angular) circ_mean(x) else mean(x),
       sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
-      rhat = if (angular) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z),
       row.names = NULL, check.names = FALSE)
   }))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
   out
+}
+
+# --- Leave-one-group-out with integrated group effects ------------------------
+# R twin of unwrap.inference.group_marginal_log_likelihood /
+# loo_group_marginal / heldout_elpd / compare_group_loo. A group (individual,
+# track, recording) is scored as a new group: its own direction offset b and
+# concentration offset a are integrated over their population distributions,
+# and PSIS reweights the full-data posterior towards the fit without it.
+
+# log(I0(x)), finite for large x.
+log_i0 <- function(x) log(besselI(x, 0, expon.scaled = TRUE)) + abs(x)
+
+# Gauss-Hermite nodes and log weights for E[f(z)], z ~ Normal(0, 1)
+# (Golub-Welsch on the probabilists' Hermite recurrence).
+gauss_hermite_normal <- function(n_nodes) {
+  n <- as.integer(n_nodes)
+  if (n == 1L) return(list(z = 0, logw = 0))
+  J <- matrix(0, n, n)
+  off <- sqrt(seq_len(n - 1L))
+  J[cbind(seq_len(n - 1L), 2:n)] <- off
+  J[cbind(2:n, seq_len(n - 1L))] <- off
+  e <- eigen(J, symmetric = TRUE)
+  o <- order(e$values)
+  list(z = e$values[o], logw = log(e$vectors[1, o]^2))
+}
+
+log_sum_exp_rows <- function(m) {
+  mx <- apply(m, 1, max)
+  mx + log(rowSums(exp(m - mx)))
+}
+
+# S x G log-likelihood of each group with its own offsets integrated out.
+# y, group: length n. mu, eta: S x n matrices (or length-n vectors) of the
+# mean direction and the concentration linear predictor *without* the
+# group's offsets, e.g. posterior_linpred(fit, dpar = "mu",
+# re_formula = NA) and posterior_linpred(fit, dpar = "kappa",
+# re_formula = NA). direction_kappa: von Mises direction offset
+# b ~ VonMises(0, direction_kappa), integrated in closed form.
+# direction_sigma: Normal direction offset, b ~ Normal(0, direction_sigma).
+# concentration_sigma: Normal offset on eta (brms's sd_<group>__kappa_Intercept).
+# The last two are integrated by n_nodes-point Gauss-Hermite quadrature.
+# Each scale is a length-S vector (or a scalar). Columns are the sorted
+# unique groups.
+group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
+                                   direction_sigma = NULL,
+                                   concentration_sigma = NULL,
+                                   kappa_link = softplus, n_nodes = 40) {
+  if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
+    stop("give at most one of direction_kappa and direction_sigma")
+  }
+  n <- length(y)
+  stopifnot(length(group) == n)
+  labels <- sort(unique(group))
+  codes <- match(group, labels)
+  as_mat <- function(a) if (is.matrix(a)) a else matrix(a, nrow = 1)
+  mu <- as_mat(mu)
+  eta <- as_mat(eta)
+  S <- max(nrow(mu), nrow(eta))
+  if (nrow(mu) == 1L) mu <- mu[rep(1L, S), , drop = FALSE]
+  if (nrow(eta) == 1L) eta <- eta[rep(1L, S), , drop = FALSE]
+  stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) == S, nrow(eta) == S)
+  per_draw <- function(v) if (is.null(v)) NULL else rep_len(as.numeric(v), S)
+  kb <- per_draw(direction_kappa)
+  sd_b <- per_draw(direction_sigma)
+  sd_a <- per_draw(concentration_sigma)
+  gh <- gauss_hermite_normal(n_nodes)
+  ga <- if (is.null(sd_a)) list(z = 0, logw = 0) else gh
+  r <- matrix(y, S, n, byrow = TRUE) - mu
+  cos_r <- cos(r)
+  sin_r <- sin(r)
+  # group sums of each row: (S x n) -> (S x G)
+  gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
+  per_a <- array(NA_real_, c(S, length(labels), length(ga$z)))
+  for (q in seq_along(ga$z)) {
+    k <- kappa_link(if (is.null(sd_a)) eta else eta + sd_a * ga$z[q])
+    C <- gsum(k * cos_r)
+    Sn <- gsum(k * sin_r)
+    norm <- -gsum(log(2 * pi) + log_i0(k))
+    ll <- if (!is.null(kb)) {
+      norm + log_i0(sqrt((C + kb)^2 + Sn^2)) - log_i0(kb)
+    } else if (!is.null(sd_b)) {
+      terms <- vapply(seq_along(gh$z), function(j) {
+        b <- sd_b * gh$z[j]
+        C * cos(b) + Sn * sin(b) + gh$logw[j]
+      }, matrix(0, S, length(labels)))
+      norm + apply(terms, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+    } else {
+      norm + C
+    }
+    per_a[, , q] <- ll + ga$logw[q]
+  }
+  out <- apply(per_a, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+  out <- matrix(out, S, length(labels))
+  colnames(out) <- as.character(labels)
+  out
+}
+
+# Held-out ELPD from the draws of a fit that excluded the group:
+# log(mean(exp(ll))).
+heldout_elpd <- function(ll) {
+  ll <- as.numeric(ll)
+  m <- max(ll)
+  m + log(mean(exp(ll - m)))
+}
+
+# PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
+# eta or kappa (converted with the inverse softplus), and chain_id (length S) for
+# loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
+# groups, exact (all FALSE), needs_refit (groups with pareto_k > threshold),
+# threshold, log_lik (S x G) and loo (the loo object).
+loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
+                               chain_id = NULL, direction_kappa = NULL,
+                               direction_sigma = NULL,
+                               concentration_sigma = NULL, n_nodes = 40,
+                               threshold = 0.7) {
+  if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
+  if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
+  ll <- group_marginal_log_lik(y, group, mu, eta,
+                               direction_kappa = direction_kappa,
+                               direction_sigma = direction_sigma,
+                               concentration_sigma = concentration_sigma,
+                               n_nodes = n_nodes)
+  if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
+  r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
+  fit <- loo::loo(ll, r_eff = r_eff)
+  res <- list(elpd_i = fit$pointwise[, "elpd_loo"],
+              pareto_k = fit$diagnostics$pareto_k,
+              groups = colnames(ll), exact = rep(FALSE, ncol(ll)),
+              threshold = threshold, log_lik = ll, loo = fit)
+  group_loo_totals(res)
+}
+
+group_loo_totals <- function(res) {
+  names(res$elpd_i) <- res$groups
+  res$elpd <- sum(res$elpd_i)
+  res$se <- sqrt(length(res$elpd_i) * stats::var(res$elpd_i))
+  res$needs_refit <- res$groups[res$pareto_k > res$threshold & !res$exact]
+  res
+}
+
+# Replace some groups' PSIS scores by exact refits: exact is a named numeric
+# vector (group label -> heldout_elpd of the fit without that group).
+loo_group_with_exact <- function(res, exact) {
+  idx <- match(names(exact), res$groups)
+  if (anyNA(idx)) stop("unknown group(s): ", paste(names(exact)[is.na(idx)], collapse = ", "))
+  res$elpd_i[idx] <- as.numeric(exact)
+  res$exact[idx] <- TRUE
+  group_loo_totals(res)
+}
+
+# Rank named loo_group_marginal results (same groups), best first, with
+# paired differences across groups.
+compare_group_loo <- function(results) {
+  best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]
+  out <- do.call(rbind, lapply(names(results), function(nm) {
+    r <- results[[nm]]
+    stopifnot(identical(r$groups, results[[best]]$groups))
+    d <- r$elpd_i - results[[best]]$elpd_i
+    data.frame(model = nm, elpd = r$elpd, se = r$se, delta_elpd = sum(d),
+               se_delta = if (nm == best) 0 else sqrt(length(d) * stats::var(d)),
+               pareto_k_max = max(r$pareto_k),
+               n_k_over_threshold = sum(r$pareto_k > r$threshold),
+               n_exact = sum(r$exact))
+  }))
+  out[order(-out$elpd), , drop = FALSE]
 }

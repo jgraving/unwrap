@@ -70,7 +70,8 @@ rights needed) before creating the environment.
 
 Python model inputs use **radians**. Convert degrees with `np.deg2rad` and keep
 the reference direction and clockwise or anticlockwise convention consistent.
-For the von Mises examples here, `circular_modulo` wraps angles to `[-pi, pi)`.
+For the von Mises examples here, the mean direction uses the identity link,
+and `circular_modulo` wraps reported angles to `[-pi, pi)`.
 
 Summarize angles on the circle: the average of 179° and −179° is near 180°, not
 0°. The tutorial demonstrates circular summaries and plots. The

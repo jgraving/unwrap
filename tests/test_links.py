@@ -34,6 +34,16 @@ def test_backend_and_bambi_link_agreement(name):
     assert_allclose(LINKS[name].linkinv_backend(pt.as_tensor_variable(eta)).eval(), expected, atol=1e-12)
 
 
+@pytest.mark.parametrize("backend", ["numpy", "pymc"])
+def test_identity_link_leaves_predictor_unchanged(backend):
+    eta = np.array([-20.1, -np.pi, 0.0, np.pi, 19.3])
+    links = np_links if backend == "numpy" else pt_links
+    out = links.LINKS["identity"].linkinv(eta)
+    if backend == "pymc":
+        out = pt.as_tensor_variable(out).eval()
+    assert_allclose(out, eta)
+
+
 @pytest.mark.parametrize("name", ["softplus"])
 def test_positive_link_roundtrip(name):
     eta = np.linspace(-10, 10, 21)
@@ -71,6 +81,7 @@ def test_symbolic_inverse_softplus_gradient_at_large_input():
 def test_public_registry_names_and_bambi_exports():
     from unwrap.link import bambi as bambi_links
     expected = {
+        "identity",
         "softplus", "logexpm1", "log1pexp",
         "modulo", "mod", "shifted_modulo", "shift_mod", "rotated_modulo",
         "rot_mod", "circular_modulo", "circ_mod", "rectifier", "relu", "atan2",
