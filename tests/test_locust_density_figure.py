@@ -93,10 +93,11 @@ def test_assets_selection_and_vector_export(posterior, tmp_path):
     manifest = json.loads((figure.ASSETS / "images.json").read_text())
     assert len(manifest["images"]) == 7
     for name, item in manifest["images"].items(): assert figure.sha256(figure.ASSETS / name) == item["sha256"]
-    selection = json.loads((figure.ASSETS / "selection.json").read_text())
+    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
     assert len(selection["models"]) == 5
     assert selection["models"][0]["delta"] == 0
-    assert max(row["pareto_k_max"] for row in selection["models"]) < .7
+    # Individuals with Pareto k > 0.7 must have been scored by exact refits.
+    assert all(row["n_refit"] >= 1 for row in selection["models"] if row["pareto_k_max"] > .7)
     stats = figure.statistics(posterior)
     svg = figure.draw_figure(stats, selection, family="DejaVu Sans")
     assert svg == figure.draw_figure(stats, selection, family="DejaVu Sans")
@@ -151,7 +152,7 @@ def test_polish_preserves_photo_geometry_and_calibrated_scale():
 def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
     """PDF rendering must retain each checked-in high-resolution JPEG stream."""
     fitz = pytest.importorskip("fitz")
-    selection = json.loads((figure.ASSETS / "selection.json").read_text())
+    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
     stem = figure.write_outputs(tmp_path, figure.statistics(posterior), selection, {},
                                 family="DejaVu Sans")
     with fitz.open(stem.with_suffix(".pdf")) as exported:

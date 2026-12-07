@@ -154,25 +154,21 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Model comparison.** Five specifications are compared on **444 recording
-mean directions**, one per retained recording. The numerical input is the
-saved output of cell 23 in the Python notebook at unwrap revision
-`075cb7274f8d80f284346dbe30bdc3e0f20dfd89`, automatically parsed into
-`assets/locust_density_order/selection.json`. It includes ELPD, differences
-from the best model, standard errors, maximum Pareto k, and source provenance.
-Bars are ±1 SE. Its six-decimal print precision is retained. Density and
-Order are written out in full, including both interaction labels.
+**f — Model comparison.** Five specifications of the step-level hierarchical
+model are compared by **PSIS leave-one-individual-out** over 444 individuals.
+The input is `assets/locust_density_order/psis_loio_selection.json`, which
+records the fits, the convergence gate, and for each specification the
+maximum Pareto k and the number of individuals scored by exact refit. Bars
+are ±1 SE. The method is described in the "Model selection (panel f) and its
+validation supplement" section below.
 
-This panel reproduces a **saved screening table**, rather than recomputing
-PSIS-LOO from cached Python draws: unwrap-data contains the separate initial
-screening fit but does not contain the five Python sweep fits. The exact
-original recomputation path remains `locust_density_posthoc.model_sweep` on
-`posthoc.screening_table(merged_df)`, using draws=1000 and seed=123, after
-the notebook's original preprocessing. This requires the full raw tracking
-parts and repeats the five original fits. No new screening run is claimed.
+The earlier screening comparison on 444 individual mean directions is no
+longer plotted. Its saved table is still parsed into
+`assets/locust_density_order/selection.json` by
+`tools/prepare_locust_figure_assets.py`.
 
 **g — Fixed effects.** The saved hierarchical fit models **23,740 retained
-headings grouped into 444 recordings**. Points and bars show population
+headings grouped into 444 individuals**. Points and bars show population
 fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor
@@ -180,8 +176,8 @@ coordinates are `o = 2*order - 1`, `d = log2(density)/3 - 1`, and `d*o`.
 The graph check described below confirms the stored coefficient coordinates.
 
 **h — Density in the march direction.** Reference predictions set the
-recording concentration offset to zero. They do not average fitted offsets
-or integrate over a new recording's offset. The curves show
+individual concentration offset to zero. They do not average fitted offsets
+or integrate over a new individual's offset. The curves show
 `exp(mean(log f(0)))`, with 90% HDIs formed on log density then exponentiated,
 matching the notebook's intended geometric summary. The label explicitly
 uses density per radian. This quantity is neither a probability nor an
@@ -247,3 +243,15 @@ exactly as in the original.
 The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
+
+## Model selection (panel f) and its validation supplement
+
+Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of the step-level hierarchical model per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. The values are in `assets/locust_density_order/psis_loio_selection.json`.
+
+`locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It shows the exact leave-one-individual-out comparison (filled markers) next to the PSIS estimate from panel f (open markers). The exact comparison has 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
+
+The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv` and `psis_loio_selection.json`. Both are written by `tools/locust_loio/selection.py`, which uses `unwrap.inference.loo_group_marginal` and the published exact refits in `jgraving/unwrap-data` `loio/locust_density_order/` (see `tools/locust_loio/README.md`). `psis_vs_exact.csv` records the largest per-individual difference between PSIS and exact on individuals with k ≤ 0.7.
+
+```bash
+python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+```

@@ -53,16 +53,18 @@ CAPTION = (
     "projection screen raised. (d) Real and virtual swarms; arrow indicates "
     "the virtual march direction. (e) Seeded illustrations of density and "
     "motion order; these are stimulus schematics, not recorded trajectories. "
-    "(f) Five screening specifications fitted to 444 recording mean directions; "
-    "points show PSIS-LOO ELPD differences from the best model, bars ±1 standard "
-    "error. Values reproduce the versioned Python notebook's saved screening "
-    "table, printed to six decimals. (g) Population fixed-effect coefficients "
-    "from the saved hierarchical fit to 23,740 headings from 444 recordings. "
+    "(f) Model selection by PSIS leave-one-individual-out: one gated fit of the "
+    "step-level hierarchical model per specification, each held-out individual "
+    "scored with its concentration random intercept integrated out, and the 1–5 "
+    "individuals per specification with Pareto k > 0.7 scored by exact refits. "
+    "Points show ELPD differences from the best model, bars ±1 standard error. "
+    "(g) Population fixed-effect coefficients "
+    "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
     "Points show posterior means (circular for the direction intercept), bars "
     "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
     "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
     "pre-link scale. (h) Reference density at the march direction, f(0), with "
-    "the recording concentration offset set to zero. Curves are exp(mean(log "
+    "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
     "probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). "
@@ -315,7 +317,7 @@ def draw_figure(stats, selection, *, family="Arial"):
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2)
+        ax.set_ylim(-.3, 5.3)  # headroom above Density × Order for the legend
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
         lo = min(r["delta"] - r["se"] for r in rows)
@@ -375,7 +377,7 @@ def draw_figure(stats, selection, *, family="Arial"):
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
-                      loc="center left", bbox_to_anchor=(1.035, .5), ncol=1,
+                      loc="center left", bbox_to_anchor=(1.08, .5), ncol=1,
                       frameon=False, fontsize=9, title_fontsize=9,
                       handlelength=1.2, handletextpad=.4, labelspacing=.15, borderpad=.3)
         buffer = io.StringIO()
@@ -489,7 +491,7 @@ def main(argv=None):
         divergences = int(ds.diverging.sum())
     if divergences:
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
-    selection = json.loads((ASSETS / "selection.json").read_text())
+    selection = json.loads((ASSETS / "psis_loio_selection.json").read_text())
     sources = [Path(__file__), ROOT / "tools/prepare_locust_figure_assets.py",
                ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
                ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
