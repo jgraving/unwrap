@@ -31,7 +31,7 @@ INK, MUTED = "#262626", "#686868"
 INCL, EXCL = "#1f77b4", "#ff7f0e"
 
 
-PANELS = (("", "Exact leave-one-\nindividual-out", "exact_loio"),)
+PANELS = (("", "Exact leave-one-individual-out", "exact_loio"),)
 
 
 def load():
