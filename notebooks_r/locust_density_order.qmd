@@ -448,7 +448,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out <- do.call(rbind, lapply(parameters, function(p) {
     # Preserve iteration x chain shape: flattening loses between-chain
     # information and would make the R-hat/ESS checks misleading.
-    x <- as.matrix(draws_array[, , p])
+    x <- posterior::extract_variable_matrix(draws_array, p)
     angular <- p %in% circular_parameters
     z <- if (angular) mod_circular(x - circ_mean(x)) else x
     stopifnot(all(is.finite(x)))

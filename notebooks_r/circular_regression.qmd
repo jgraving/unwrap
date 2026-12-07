@@ -216,7 +216,7 @@ parameters <- c("b_Intercept", "b_x", "b_kappa_Intercept", "b_kappa_x")
 draws <- posterior::as_draws_df(fit, variables = parameters)
 chain_draws <- posterior::as_draws_array(draws)
 summary_frame <- do.call(rbind, lapply(parameters, function(name) {
-    a <- as.matrix(chain_draws[, , name])
+    a <- posterior::extract_variable_matrix(chain_draws, name)
     angular <- name == "b_Intercept"
     center <- if (angular) circ_mean(a) else mean(a)
     centered <- if (angular) mod_circular(a - center) else a
