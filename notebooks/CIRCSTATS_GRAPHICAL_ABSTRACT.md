@@ -5,7 +5,7 @@ The renderer uses the 599 × 342 pt graphical abstract from
 It keeps the paper's four-panel layout and equally weighted workflow
 arrows. Panel B enlarges the original Mac-style editor window and centers
 `model.py` in its title bar. It also uses a polar predictive plot and a compact
-diagram showing how model draws are transformed.
+diagram from linear predictor to likelihood parameters.
 
 ## What the renderer computes
 
@@ -15,43 +15,61 @@ illustrative data a clearer directional cluster. The script fits an
 intercept-only von Mises example with seeded random-walk Metropolis.
 It uses independent normal priors with means (0, 1.5) and standard
 deviations (3.5, 2.5) on the direction and concentration predictors.
-The higher concentration-predictor mean raises the mean κ of the seeded
-prior draws from 1.25 to 2.16. The individual curves peak at different
-angles. The package's circular modulo and softplus functions transform
-the predictors to the parameter scale:
+The predictors map to the likelihood parameters as in the package:
 
-- **Direction μ** uses the identity link and is drawn wrapped into `[−π, π)`,
-  because the periodic likelihood treats it that way.
+- **Direction μ** uses the identity link. The von Mises likelihood is
+  periodic in μ, so no wrapping link is needed. Draws are wrapped into
+  `[−π, π)` only for display and reporting.
 - **Concentration κ** becomes positive with softplus.
 
-Three independent chains start one turn apart. The trace plots show 400
-consecutive draws per chain in translucent, chain-specific colors.
-For display, each direction trace uses one equivalent turn, with
-within-turn variation expanded consistently across the three bands.
-Eighteen marked draws per chain carry through each link curve to the
-circle or positive axis, alongside the highlighted examples. The
-polar plot gives each of 36 prior and 44 posterior predictive draws a
-faint line. A thin blue curve averages all posterior predictive draws,
-and a dashed circle marks the uniform reference. Zero density is at
-radius 1, followed by a common linear density scale. The observed-angle
-display uses four translucent, jittered copies of each fitted angle, with
-a small gap between the dots and the inner ring.
+The code window shows the Bambi call with the `"identity"` link string
+and imports only `softplus`.
+
+Panel B reads from linear predictor to likelihood parameters. Three
+independent chains start one turn apart (−2π, 0, 2π). The μ draws are
+drawn on concentric rings labelled −180° ≤ μ < 180°, where the three
+chains land on the same direction. The κ draws are drawn as rows on a
+positive axis labelled κ > 0. Above the code window, the polar
+predictive plot "Predictive density · vM(μ, κ)" gives each of 36 prior
+and 44 posterior predictive draws a faint line, a thin blue curve
+averages all posterior predictive draws, and a solid grey circle marks
+the uniform reference. Zero density is at radius 1, followed by a common
+linear density scale. Observed angles are dark grey dots on the outer rim.
+The key (Posterior, Prior, Data) has no frame.
+
+Panel C shows what R̂ tests. The unrolled μ chain densities sit on
+separate turns with a "between chains" bracket, so standard R̂ on the
+unrolled draws is far above 1.01 (red). On the circle the chains
+overlap and circular R̂ (`unwrap.circular.circular_rhat`) is 1.00
+(green), and the κ chain densities overlap on a linear axis with R̂
+1.00. The posterior predictive checks are labelled Population and
+Individual.
+
+Panel D splits the predictor plot into a population plot (posterior mean
+and 90% HDI band) above an individual plot, and the hypothesis plot into
+population and individual plots. H₀ marks the uniform null, and H₁ and
+H₂ mark the alternatives. The individual curves and estimates are
+illustrative: they are partially pooled around the population estimate
+with normal-normal shrinkage (seeded), not fitted to data.
 
 The illustrative fit uses seed 159, 600 warmup iterations, and 1,000
 retained draws per chain. Each iteration includes one direction-only
 proposal with standard deviation 0.42 and two concentration-only
-proposals with standard deviation 1.6. Tested on the original prior,
-the extra direction-only proposal raised tail ESS for cos μ from 443 to
-898. After raising the concentration-predictor prior mean, rank R-hat
-and bulk/tail ESS passed checks of 1.01 and 400 on all identifiable
-quantities. The posterior median κ was 3.68. HMC divergence counts are
+proposals with standard deviation 1.6. Whole-turn jump proposals are
+off (`TURN_JUMP_PROB = 0`), so each chain stays on its starting turn,
+which is what panel C illustrates. The jump draw is kept so the seeded
+random stream, and the numbers below, are unchanged. Rank R-hat and
+bulk/tail ESS pass checks of 1.01 and 400 on all identifiable
+quantities. The posterior median κ is 3.74. HMC divergence counts are
 inapplicable to random-walk Metropolis.
 
 | Quantity | Rank R-hat | Bulk ESS | Tail ESS |
 | --- | ---: | ---: | ---: |
-| sin μ | 1.0015 | 1,171 | 1,491 |
-| cos μ | 1.0017 | 1,017 | 1,226 |
-| κ | 1.0004 | 1,157 | 908 |
+| sin μ | 1.0024 | 1,216 | 1,222 |
+| cos μ | 1.0018 | 1,073 | 1,118 |
+| κ | 1.0018 | 973 | 1,254 |
+| unrolled η_μ (not identifiable) | 2.3693 | 4 | |
+| circular R̂ on μ | 1.0024 | | |
 
 ## Reference artwork and transparency
 
@@ -66,7 +84,7 @@ legends. The model comparison and hypothesis plots use equally tall
 y-axes and centered 7 pt axis titles.
 Workflow arrowheads use the paper PDF's round joins. The polar
 graphs in B and D share a guide style, with spokes between the two gray
-rings. The 148 original plot paths in panel B are omitted from the export.
+rings. The original plot paths in panel B, and the original link diagram, are omitted from the export.
 
 ## Generate the exports
 
@@ -87,6 +105,6 @@ installed. CI renders with Liberation Sans. The editor window uses a
 monospace font.
 
 The CI workflow renders twice and compares all five outputs byte for
-byte. The test suite checks the source asset hashes, the wrap and
-softplus bounds, the predictive densities, and retained transparency in
-the vector PDF.
+byte. The test suite checks the source asset hashes, the chains staying on
+their turns, the R̂ values in panel C, the predictive densities, the
+displayed labels, and retained transparency in the vector PDF.
