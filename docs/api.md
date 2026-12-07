@@ -279,14 +279,16 @@ angles](math/diagnostics.md) explains why.
 
 `circ_diag` sets how R-hat and ESS are computed for those rows:
 
-- `"circular"` (default) uses `circular_rhat` and `circular_ess`, below.
-  Chains that agree on a direction but sit a whole turn apart, or on either
-  side of ±pi, are not reported as unconverged. The R-hat
-  includes the second harmonics, so chains split between mirrored opposite
-  modes are flagged too; the ESS is rotation invariant. Apply both gates
-  and check trace plots ([details](math/diagnostics.md)). The R helpers
-  (`diagnose_fit`, `circular_rhat`, `Rhat_unwrap`) use the same convention.
-- `"linear"` computes them on the raw angles, as ArviZ 0.23 did. Linear
+- `"circular"` (default) uses `circular_rhat`, `circular_ess` and
+  `circular_mcse`, below. They work on the draws centred on the circular
+  mean of all chains pooled, so chains that agree on a direction while
+  their values differ by a multiple of 2π, or sit on either side of ±π,
+  are not reported as unconverged, and chains that settle on different
+  directions still are. Apply both gates and check trace plots
+  ([details](math/diagnostics.md)). The R helpers (`diagnose_fit`,
+  `circular_rhat`, `Rhat_unwrap`) use the same convention.
+- `"linear"` computes R-hat and ESS on the raw angles and the batched
+  circular MCSE, as ArviZ 0.23 did. Linear
   R-hat can exceed 1.5 for an angle whose chains agree. Use it only to
   reproduce old output.
 
@@ -301,8 +303,9 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 
 | Function | Returns |
 | --- | --- |
-| `circular_rhat(x)` | R-hat of an angle that ignores full turns, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
-| `circular_ess(x, method="bulk")` | Bulk (or `"tail"`) ESS of the deviations from the circular mean, `wrap_pi(x - circ_mean(x))` |
+| `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circ_mean(x))`, for draws shaped `[chain, draw]` |
+| `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: the MCSE of the mean of `sin` of the same deviations, divided by their mean resultant length |
 
 ### Directions on a linear axis
 

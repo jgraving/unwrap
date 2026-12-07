@@ -56,6 +56,14 @@
         "docs/assets/bayes-update.png"
       ]
     },
+    "diagnostics-circular-mcse": {
+      "title": "Monte Carlo error of a circular mean",
+      "script": "tools/draw_circular_mcse.py",
+      "files": [
+        "docs/assets/diagnostics-circular-mcse.svg",
+        "docs/assets/diagnostics-circular-mcse.png"
+      ]
+    },
     "glm-linear-predictors": {
       "title": "Linear predictors become a direction and a concentration",
       "script": "tools/draw_math_guide.py",

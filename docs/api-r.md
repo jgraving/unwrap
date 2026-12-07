@@ -134,8 +134,9 @@ res$needs_refit
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
-| `circular_rhat(x)` | R-hat for an angular parameter, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
-| `Rhat_unwrap(x, method = "harmonic")` | R-hat for an angular parameter: `"harmonic"` (default) as `circular_rhat`; `"sine"` uses the first harmonic only, `max(rhat(sin x), rhat(cos x))`; `"mean"` and `"median"` compute it on the draws re-centred on the circular mean or median |
+| `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
+| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median; `"sine"`, `max(rhat(sin x), rhat(cos x))`, and `"harmonic"`, which adds `sin 2x` and `cos 2x`, are the earlier conventions, kept to reproduce old output |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: `posterior::mcse_mean` of `sin` of the deviations from the pooled circular mean, divided by their mean resultant length. Same as Python's `circular_mcse` |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
 and `interval_row()`.
@@ -149,9 +150,11 @@ population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
 and ESS of the deviations from their circular mean, so
 chains that agree on a direction are not reported as unconverged because
-they sit a whole turn apart or on either side of ±pi. Name every angle:
-mean-direction intercepts, categorical contrasts, group-level direction
-offsets and mixture means. Python's `circular_summary` uses the same
+their values differ by a multiple of 2π or sit on either side of ±π. Name
+every angle: mean-direction intercepts, contrasts on the mean direction
+(e.g. angular differences between treatment groups), group-level direction
+offsets (e.g. an animal's angular deviation from the population mean
+direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Convergence checks for angles](math/diagnostics.md) explains
 why.
 
@@ -159,7 +162,7 @@ why.
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
-`UnwrapRhats(uwmod, method = "harmonic", variable = "^b_betai", regex = TRUE,
+`UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
 digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
 matching variable of a fit, keeping the chains apart.
 
