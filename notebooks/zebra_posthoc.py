@@ -822,6 +822,137 @@ def loo_comparison(fits, df):
     return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
 
 
+def _fixed_parts(post, df):
+    """``(S, n)`` mean-direction and kappa predictors without the zebra terms.
+
+    The population part of each step's predictors for every posterior draw
+    (chains stacked): the group offset (group models), intercepts, approach,
+    flight terms and alignment slopes, but not ``1|Track`` /
+    ``kappa_1|Track``. Used to integrate a held-out zebra's offsets out.
+    """
+    from unwrap.link import softplus  # noqa: F401  (kept next to the kappa link)
+
+    def v(name):
+        if name not in post:
+            return None
+        return post[name].stack(sample=("chain", "draw")).to_numpy()
+
+    x = df["Approach"].to_numpy(float)
+    z = df["AlignmentZ"].to_numpy(float)
+    mu = v("Intercept")[:, None] + v("Approach")[:, None] * x
+    if "kappa_AlignmentZ" in post or "Observation" in post or "1|Observation" in post:
+        mu = mu + df["GroupHeading"].to_numpy(float)
+    S = mu.shape[0]
+    mu_obs, eta_obs = _observation_terms(post, df, x, draws=np.arange(S))
+    mu = mu + mu_obs
+    eta = v("kappa_Intercept")[:, None] + v("kappa_Approach")[:, None] * x + eta_obs
+    if "kappa_AlignmentZ" in post:
+        eta = eta + v("kappa_AlignmentZ")[:, None] * z
+    if "kappa_Approach:AlignmentZ" in post:
+        eta = eta + v("kappa_Approach:AlignmentZ")[:, None] * x * z
+    return mu, eta
+
+
+def loio_log_likelihood(idata, df, *, n_nodes=40, chunk=500):
+    """``(chain, draw, zebra)`` log-likelihood of each zebra with its offsets integrated out.
+
+    The leave-one-individual-out (LOIO) predictive density of a zebra's
+    whole track, for PSIS: for every posterior draw, the zebra's own
+    direction offset ``b ~ VonMises(0, kappa_b)`` (``1|Track``) and
+    concentration offset ``a ~ Normal(0, sigma)`` (``kappa_1|Track``) are
+    integrated over their population distributions instead of taken from
+    the fit, so the score is that of a new zebra in the same flight.
+
+    The direction offset is integrated exactly: for fixed ``a`` the track's
+    log-likelihood is ``C cos b + S sin b`` plus terms free of ``b``, and
+    ``int exp(C cos b + S sin b) VonMises(b | 0, kappa_b) db =
+    I0(|(C + kappa_b, S)|) / I0(kappa_b)``. The concentration offset uses
+    ``n_nodes``-point Gauss-Hermite quadrature. Returns the array and the
+    zebra labels.
+    """
+    from scipy.special import i0e, logsumexp
+    from unwrap.link import softplus
+
+    post = idata.posterior
+    nc, nd = post.sizes["chain"], post.sizes["draw"]
+    kb = post["1|Track_kappa"].stack(sample=("chain", "draw")).to_numpy()
+    sig = post["kappa_1|Track_sigma"].stack(sample=("chain", "draw")).to_numpy()
+    xg, wg = np.polynomial.hermite.hermgauss(n_nodes)
+    logw = np.log(wg / np.sqrt(np.pi))
+
+    def log_i0(x):
+        return np.log(i0e(x)) + x
+
+    tracks = [str(t) for t in pd.unique(df["Track"].astype(str))]
+    out = np.empty((nc * nd, len(tracks)))
+    for j, t in enumerate(tracks):
+        d = df[df["Track"].astype(str) == t]
+        y = d["Heading"].to_numpy(float)
+        mu, eta = _fixed_parts(post, d)                          # (S, n)
+        for c0 in range(0, mu.shape[0], chunk):
+            sl = slice(c0, c0 + chunk)
+            a = np.sqrt(2.0) * sig[sl, None] * xg[None, :]        # (s, J)
+            kap = softplus(eta[sl, None, :] + a[:, :, None])      # (s, J, n)
+            r = y[None, None, :] - mu[sl, None, :]
+            C = np.sum(kap * np.cos(r), axis=-1)
+            Sn = np.sum(kap * np.sin(r), axis=-1)
+            norm = -np.sum(np.log(2 * np.pi) + log_i0(kap), axis=-1)
+            k0 = kb[sl, None]
+            ll = norm + log_i0(np.hypot(C + k0, Sn)) - log_i0(k0)   # (s, J)
+            out[sl, j] = logsumexp(ll + logw[None, :], axis=1)
+    return out.reshape(nc, nd, len(tracks)), tracks
+
+
+def loio_comparison(fits, df, *, n_nodes=40):
+    """PSIS leave-one-zebra-out table for the models, ranked best first.
+
+    The unit is the zebra within its flight: each zebra's whole track is
+    scored with its own offsets integrated out
+    (:func:`loio_log_likelihood`), and PSIS reweights the full-data
+    posterior towards the fit without that zebra. Flights stay in (they are
+    fixed effects, and only four), so this asks how well a model predicts a
+    new zebra in a known flight. ``se_delta`` is the SE of the paired
+    differences across zebras. ``pareto_k`` above 0.7 flags zebras whose
+    PSIS estimate is unreliable (they would need an exact refit without
+    that zebra).
+    """
+    import arviz as az
+    from unwrap.inference import loo_pointwise
+
+    rows, pointwise, ks = [], {}, {}
+    for name, (_, idata) in fits.items():
+        ll, tracks = loio_log_likelihood(idata, df, n_nodes=n_nodes)
+        tmp = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
+                            "log_likelihood": {"Heading": ll}},
+                           dims={"Heading": ["zebra"]},
+                           coords={"zebra": tracks})
+        elpd_i, k, _ = loo_pointwise(tmp)
+        pointwise[name], ks[name] = elpd_i, k
+        response, mu_rhs, kappa_rhs, question = MODELS[name]
+        rows.append({
+            "model": name, "mu": mu_rhs, "kappa": kappa_rhs, "question": question,
+            "elpd_loio": float(elpd_i.sum()),
+            "se": float(np.sqrt(elpd_i.size * np.var(elpd_i, ddof=1))),
+            "pareto_k_max": float(k.max()),
+            "n_k_over_0.7": int(np.sum(k > 0.7)),
+            "zebras_k_over_0.7": ", ".join(np.asarray(tracks)[k > 0.7]),
+        })
+    table = pd.DataFrame(rows)
+    best = table.loc[table["elpd_loio"].idxmax(), "model"]
+    d, se = [], []
+    for name in table["model"]:
+        diff = pointwise[name] - pointwise[best]
+        d.append(float(diff.sum()))
+        se.append(float(np.sqrt(diff.size * np.var(diff, ddof=1))) if diff.any() else 0.0)
+    table["delta_elpd"] = d
+    table["se_delta"] = se
+    # Column names shared with loo_comparison, so the plots take either
+    # table: here every difference is already across zebras.
+    table["elpd"] = table["elpd_loio"]
+    table["se_delta_track"] = table["se_delta"]
+    return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+
+
 def _alignment_scale(df):
     """``(mean, sd)`` that standardized ``GroupAlignment`` into ``AlignmentZ``.
 

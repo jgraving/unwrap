@@ -531,13 +531,16 @@ def load_group_context(root, group_fit_dir=None):
                        "min_ess_bulk": float(summ["ess_bulk"].min()),
                        "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
                                           .read_text())}
-    loo = posthoc.loo_comparison(fits, df)
+    # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
+    # integrated out); the step-level PSIS-LOO is kept for the record.
+    loo = posthoc.loio_comparison(fits, df)
+    loo_steps = posthoc.loo_comparison(fits, df)
     best = fits["\u00d7 alignment"][1]
     # Compass directions only mean something within one flight: panels d-g
     # show the mapped flight, with its fitted flight offsets.
     stats = posthoc.group_summary_stats(
         best, df[df["Observation"] == GROUP_DIRECTION_OBS])
-    return {"df": df, "loo": loo, "stats": stats, "gates": gates,
+    return {"df": df, "loo": loo, "loo_steps": loo_steps, "stats": stats, "gates": gates,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
@@ -1594,9 +1597,12 @@ def main(argv=None):
             "fit_sha256": ctx["group"]["fit_sha256"],
             "gates": g["gates"],
             "n_steps": int(len(g["df"])),
-            "loo": g["loo"][["model", "elpd", "se", "p_loo", "delta_elpd",
-                             "se_delta", "se_delta_track", "pareto_k_max"]]
-                   .to_dict(orient="records"),
+            "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
+                              "se_delta", "pareto_k_max", "n_k_over_0.7"]]
+                    .to_dict(orient="records"),
+            "loo_steps": g["loo_steps"][["model", "elpd", "se", "p_loo", "delta_elpd",
+                                         "se_delta", "se_delta_track", "pareto_k_max"]]
+                         .to_dict(orient="records"),
             "group_mean_direction_compass_deg": {
                 k: float(np.rad2deg(st[f"mu_group_{k}"][0]) % 360.0)
                 for k in ("pre", "post")},
