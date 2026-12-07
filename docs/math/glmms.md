@@ -116,4 +116,39 @@ Posterior predictive checks at both levels help distinguish these patterns.
 
 ![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg)
 
+## Leave-one-individual-out
+
+Model comparison by pointwise leave-one-out leaves out one heading. The
+rest of that animal's headings stay in, so the score measures prediction
+for an animal the model has already seen. To compare models by how well
+they predict a **new** animal, leave out all of animal $i$'s headings
+$\mathbf{y}_i$ and score them with the animal's offsets drawn from the
+population:
+
+$$
+p(\mathbf{y}_i\mid\boldsymbol\theta)=\iint\prod_{j}
+\operatorname{VM}\!\bigl(y_{ij}\mid \mu_{ij}+b,\ g(\eta_{ij}+a)\bigr)\,
+p(b)\,p(a)\,\mathrm{d}b\,\mathrm{d}a,
+$$
+
+where $\mu_{ij}$ and $\eta_{ij}$ are the population-level predictors and
+$g$ is the concentration inverse link. For a fixed $a$, write
+$\kappa_{ij}=g(\eta_{ij}+a)$, $C=\sum_j\kappa_{ij}\cos(y_{ij}-\mu_{ij})$
+and $S=\sum_j\kappa_{ij}\sin(y_{ij}-\mu_{ij})$. Then the product depends
+on $b$ only through $C\cos b+S\sin b$. With a von Mises offset
+$b\sim\operatorname{VM}(0,\kappa_b)$, the integral over $b$ is closed:
+
+$$
+\int_{-\pi}^{\pi}e^{C\cos b+S\sin b}\,
+\frac{e^{\kappa_b\cos b}}{2\pi I_0(\kappa_b)}\,\mathrm{d}b
+=\frac{I_0\!\left(\sqrt{(C+\kappa_b)^2+S^2}\right)}{I_0(\kappa_b)}.
+$$
+
+A Normal offset on $b$ or on $a$ is integrated with Gauss–Hermite
+quadrature. Pareto smoothed importance sampling then turns one full-data
+fit into approximate leave-one-animal-out scores, and the Pareto $\hat k$
+diagnostic flags animals whose exact refit is needed. In Python this is
+`unwrap.inference.loo_group_marginal`, and in R it is `loo_group_marginal` in
+`R/unwrap_helpers.R`.
+
 **Next:** [Extend the observation model with mixtures](mixtures.md).

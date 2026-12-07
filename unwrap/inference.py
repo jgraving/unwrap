@@ -22,6 +22,13 @@ Two families that the study scripts each reimplemented:
   pointwise LOO objects (``elpd_i`` / ``pareto_k``; the pre-1.0 ``loo_i``
   key is gone) and provide the standard-error, delta-ELPD, Pareto-k and
   per-group aggregation arithmetic used by every model comparison.
+
+* **Leave-one-group-out.** :func:`loo_group_marginal` scores each group
+  (individual, track, recording) as a new group: its own direction and
+  concentration offsets are integrated over their population distributions
+  (:func:`group_marginal_log_likelihood`) and PSIS reweights the full-data
+  posterior. Groups with high Pareto k are listed for exact refits, scored
+  with :func:`heldout_elpd`; :func:`compare_group_loo` ranks models.
 """
 import numpy as np
 import arviz as az
@@ -38,6 +45,11 @@ __all__ = [
     "elpd_diff_from_pointwise",
     "pareto_k_report",
     "aggregate_by_group",
+    "group_marginal_log_likelihood",
+    "heldout_elpd",
+    "loo_group_marginal",
+    "GroupLOO",
+    "compare_group_loo",
 ]
 
 
@@ -339,3 +351,377 @@ def aggregate_by_group(values_i, se_i, group, n_groups):
         val[g] = values_i[mask].sum()
         se[g] = float(np.sqrt(np.sum(se_i[mask] ** 2)))
     return val, se
+
+
+# ---------------------------------------------------------------------------
+# Leave-one-group-out by PSIS with the group's own effects integrated out
+# ---------------------------------------------------------------------------
+_LOG_2PI = float(np.log(2.0 * np.pi))
+
+
+def _log_i0(x):
+    from scipy.special import i0e
+
+    return np.log(i0e(x)) + np.abs(x)
+
+
+def _gauss_hermite(n_nodes):
+    """Nodes and log weights for E[f(z)], z ~ Normal(0, 1)."""
+    z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
+    return z, np.log(w) - 0.5 * np.log(2.0 * np.pi)
+
+
+def _per_draw(value, n_draws, name):
+    if value is None:
+        return None
+    v = np.asarray(value, float).reshape(-1)
+    if v.size == 1:
+        v = np.full(n_draws, float(v[0]))
+    if v.size != n_draws:
+        raise ValueError(f"{name} must have one value per draw ({n_draws}), got {v.size}")
+    return v
+
+
+def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
+                                  direction_sigma=None, concentration_sigma=None,
+                                  kappa_link="softplus", n_nodes=40, chunk=256):
+    """Each group's joint log-likelihood with its own effects integrated out.
+
+    For every posterior draw ``s`` and group ``g`` this returns
+    ``log p(y_g | theta_s) = log int prod_j VonMises(y_j | mu_sj + b,
+    link(eta_sj + a)) p(b) p(a) db da``: the group's direction offset ``b``
+    and concentration offset ``a`` are replaced by their population
+    distributions instead of the values fitted to that group. It is the
+    predictive density of the group's data as a *new* group, which is what
+    leave-one-group-out cross-validation scores.
+
+    Parameters
+    ----------
+    y : (n,) observed angles in radians.
+    group : (n,) group label of each observation.
+    mu, eta : (S, n) mean direction and concentration linear predictor
+        (before the inverse link) of each observation for each draw,
+        **without** the group's own offsets (population-level terms, plus
+        any group-level terms of other grouping factors that stay in). A
+        ``(S, 1)`` or ``(n,)`` array broadcasts.
+    direction_kappa : (S,) or None
+        Concentration of a von Mises direction offset,
+        ``b ~ VonMises(0, direction_kappa)`` (Bambi's ``1|g_kappa`` with a
+        ``CircularUniformPrior``-style von Mises group effect). Integrated
+        in closed form: with ``C = sum k_j cos(y_j - mu_j)`` and
+        ``S = sum k_j sin(y_j - mu_j)``, the integral over ``b`` is
+        ``I0(|(C + direction_kappa, S)|) / I0(direction_kappa)``.
+    direction_sigma : (S,) or None
+        Standard deviation of a Normal direction offset,
+        ``b ~ Normal(0, direction_sigma)`` (Bambi's ``1|g_sigma`` on the
+        mean direction). Integrated by Gauss-Hermite quadrature. Give at
+        most one of ``direction_kappa`` and ``direction_sigma``.
+    concentration_sigma : (S,) or None
+        Standard deviation of a Normal offset on the concentration linear
+        predictor, ``a ~ Normal(0, concentration_sigma)`` (Bambi's
+        ``kappa_1|g_sigma``). Integrated by Gauss-Hermite quadrature.
+    kappa_link : ``"softplus"``, ``"exp"``, ``"identity"`` or a callable
+        Inverse link from ``eta`` to ``kappa``.
+    n_nodes : int
+        Gauss-Hermite nodes per quadrature dimension.
+    chunk : int
+        Draws processed at a time (memory is about
+        ``chunk * n * 8`` bytes per array).
+
+    Returns
+    -------
+    ll : (S, G) array
+    labels : (G,) sorted unique group labels, the column order of ``ll``.
+    """
+    from scipy.special import logsumexp
+
+    if direction_kappa is not None and direction_sigma is not None:
+        raise ValueError("give at most one of direction_kappa and direction_sigma")
+    if callable(kappa_link):
+        link = kappa_link
+    elif kappa_link == "softplus":
+        link = lambda x: np.logaddexp(0.0, x)  # noqa: E731
+    elif kappa_link == "exp":
+        link = np.exp
+    elif kappa_link == "identity":
+        link = lambda x: x  # noqa: E731
+    else:
+        raise ValueError(f"unknown kappa_link {kappa_link!r}")
+
+    y = np.asarray(y, float).reshape(-1)
+    n = y.size
+    labels, codes = np.unique(np.asarray(group).reshape(-1), return_inverse=True)
+    if codes.size != n:
+        raise ValueError("group must have one label per observation")
+    order = np.argsort(codes, kind="stable")
+    starts = np.r_[0, np.flatnonzero(np.diff(codes[order])) + 1]
+    y = y[order]
+
+    def as_2d(a, name):
+        a = np.asarray(a, float)
+        if a.ndim == 1:
+            a = a[None, :]
+        if a.ndim != 2 or a.shape[1] not in (1, n):
+            raise ValueError(f"{name} must have shape (S, n), (S, 1) or (n,)")
+        return a if a.shape[1] == 1 else a[:, order]
+
+    mu = as_2d(mu, "mu")
+    eta = as_2d(eta, "eta")
+    S = max(mu.shape[0], eta.shape[0])
+    for a, name in ((mu, "mu"), (eta, "eta")):
+        if a.shape[0] not in (1, S):
+            raise ValueError(f"{name} has {a.shape[0]} draws, expected {S}")
+    kb = _per_draw(direction_kappa, S, "direction_kappa")
+    sd_b = _per_draw(direction_sigma, S, "direction_sigma")
+    sd_a = _per_draw(concentration_sigma, S, "concentration_sigma")
+    z, logw = _gauss_hermite(n_nodes)
+    za, logwa = (z, logw) if sd_a is not None else (np.zeros(1), np.zeros(1))
+
+    # When every predictor is constant within each group (group-level
+    # covariates only; equal to 1e-12, to allow for rounding in how they were
+    # computed), the sums over a group's observations reduce exactly to its
+    # count and its sums of cos y and sin y.
+    rep = np.repeat(starts, np.diff(np.r_[starts, n]))
+    constant = all(a.shape[1] == 1 or np.allclose(a, a[:, rep], rtol=1e-12, atol=1e-12)
+                   for a in (mu, eta))
+    if constant:
+        n_g = np.diff(np.r_[starts, n]).astype(float)
+        cy = np.add.reduceat(np.cos(y), starts)
+        sy = np.add.reduceat(np.sin(y), starts)
+        mu = mu if mu.shape[1] == 1 else mu[:, starts]
+        eta = eta if eta.shape[1] == 1 else eta[:, starts]
+
+    out = np.empty((S, labels.size))
+    for c0 in range(0, S, int(chunk)):
+        sl = slice(c0, min(S, c0 + int(chunk)))
+        s = sl.stop - sl.start
+        width = labels.size if constant else n
+        m = np.broadcast_to(mu[sl] if mu.shape[0] > 1 else mu, (s, width))
+        e = np.broadcast_to(eta[sl] if eta.shape[0] > 1 else eta, (s, width))
+        if constant:
+            cm, sm = np.cos(m), np.sin(m)
+            cos_r, sin_r = cy * cm + sy * sm, sy * cm - cy * sm
+        else:
+            r = y[None, :] - m
+            cos_r, sin_r = np.cos(r), np.sin(r)
+        per_a = np.empty((za.size, s, labels.size))
+        for q, zq in enumerate(za):
+            ee = e if sd_a is None else e + (sd_a[sl] * zq)[:, None]
+            k = link(ee)
+            if constant:
+                C, Sn = k * cos_r, k * sin_r
+                norm = -n_g * (_LOG_2PI + _log_i0(k))
+            else:
+                C = np.add.reduceat(k * cos_r, starts, axis=1)
+                Sn = np.add.reduceat(k * sin_r, starts, axis=1)
+                norm = -np.add.reduceat(_LOG_2PI + _log_i0(k), starts, axis=1)
+            if kb is not None:
+                k0 = kb[sl, None]
+                ll = norm + _log_i0(np.hypot(C + k0, Sn)) - _log_i0(k0)
+            elif sd_b is not None:
+                b = sd_b[sl, None, None] * z[None, None, :]          # (s, 1, J)
+                ll = norm + logsumexp(C[..., None] * np.cos(b) + Sn[..., None] * np.sin(b)
+                                      + logw, axis=-1)
+            else:
+                ll = norm + C
+            per_a[q] = ll
+        out[sl] = logsumexp(per_a + logwa[:, None, None], axis=0)
+    return out, labels
+
+
+def heldout_elpd(log_lik):
+    """ELPD of held-out data from the draws of a fit that excluded it.
+
+    ``log(mean_s exp(log_lik[s]))`` over all leading (chain, draw) axes; use
+    it on a refit without group ``g`` with ``log_lik`` from
+    :func:`group_marginal_log_likelihood` for that group.
+    """
+    from scipy.special import logsumexp
+
+    ll = np.asarray(log_lik, float).reshape(-1)
+    return float(logsumexp(ll) - np.log(ll.size))
+
+
+class GroupLOO:
+    """Result of :func:`loo_group_marginal`.
+
+    Attributes: ``elpd`` and ``se`` (sum over groups and its SE),
+    ``elpd_i`` and ``pareto_k`` (per group), ``groups`` (labels),
+    ``exact`` (bool per group: score replaced by an exact refit),
+    ``threshold``, ``needs_refit`` (labels with ``pareto_k > threshold``
+    that have no exact score yet), ``log_lik`` (``(chain, draw, group)``
+    DataArray) and ``loo`` (the ArviZ PSIS result).
+    """
+
+    def __init__(self, elpd_i, pareto_k, groups, log_lik, loo, threshold, exact=None):
+        self.elpd_i = np.asarray(elpd_i, float)
+        self.pareto_k = np.asarray(pareto_k, float)
+        self.groups = np.asarray(groups)
+        self.log_lik = log_lik
+        self.loo = loo
+        self.threshold = float(threshold)
+        self.exact = np.zeros(self.groups.size, bool) if exact is None else np.asarray(exact, bool)
+
+    @property
+    def elpd(self):
+        return float(self.elpd_i.sum())
+
+    @property
+    def se(self):
+        return se_of_sum(self.elpd_i)
+
+    @property
+    def needs_refit(self):
+        return self.groups[(self.pareto_k > self.threshold) & ~self.exact]
+
+    def with_exact(self, exact_elpd):
+        """Copy with some groups' PSIS scores replaced by exact refits.
+
+        ``exact_elpd`` maps a group label to its held-out ELPD from a fit
+        without that group (:func:`heldout_elpd`). Usually the labels in
+        :attr:`needs_refit`.
+        """
+        elpd_i = self.elpd_i.copy()
+        exact = self.exact.copy()
+        index = {g: i for i, g in enumerate(self.groups.tolist())}
+        for g, v in dict(exact_elpd).items():
+            g = g.item() if hasattr(g, "item") else g
+            if g not in index:
+                raise KeyError(f"unknown group {g!r}")
+            elpd_i[index[g]] = float(v)
+            exact[index[g]] = True
+        return GroupLOO(elpd_i, self.pareto_k, self.groups, self.log_lik, self.loo,
+                        self.threshold, exact)
+
+    def __repr__(self):
+        return (f"GroupLOO(elpd={self.elpd:.2f}, se={self.se:.2f}, groups={self.groups.size}, "
+                f"pareto_k>{self.threshold:g}: {int(np.sum(self.pareto_k > self.threshold))}, "
+                f"exact={int(self.exact.sum())}, needs_refit={self.needs_refit.size})")
+
+
+def _posterior_value(idata, value, *, sample_dims):
+    if isinstance(value, str):
+        value = idata.posterior[value]
+    if hasattr(value, "dims") and "chain" in getattr(value, "dims", ()):
+        rest = [d for d in value.dims if d not in ("chain", "draw")]
+        value = value.transpose("chain", "draw", *rest)
+    a = np.asarray(value, float)
+    nc, nd = sample_dims
+    if a.ndim >= 2 and a.shape[:2] == (nc, nd):
+        a = a.reshape(nc * nd, *a.shape[2:])
+    return a
+
+
+def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None,
+                       direction_kappa=None, direction_sigma=None,
+                       concentration_sigma=None, kappa_link="softplus", n_nodes=40,
+                       threshold=0.7, chunk=256):
+    """PSIS leave-one-group-out with each group's own effects integrated out.
+
+    Scores every group (an individual, track or recording) as if it had
+    been left out of the fit and predicted as a new group: its direction
+    and concentration offsets are integrated over their population
+    distributions (:func:`group_marginal_log_likelihood`), and Pareto
+    smoothed importance sampling reweights the full-data posterior towards
+    the fit without that group. One full fit replaces one refit per group;
+    groups with ``pareto_k > threshold`` are listed in
+    ``result.needs_refit`` for exact refits, whose scores can be swapped in
+    with ``result.with_exact({label: heldout_elpd(...)})``.
+
+    Parameters
+    ----------
+    idata : arviz.InferenceData
+        The full-data fit. Supplies the chain and draw layout, ``y`` (from
+        ``observed_data[var_name]``) when ``y`` is not given, and posterior
+        variables named by string arguments.
+    group : (n,) group label of each observation.
+    mu : (chain, draw, n) mean direction without the group's offsets.
+    eta, kappa : (chain, draw, n) concentration without the group's
+        offsets, as the linear predictor ``eta`` or as ``kappa`` (converted
+        with the inverse of ``kappa_link``). Give one.
+    direction_kappa, direction_sigma, concentration_sigma :
+        Posterior variable names or ``(chain, draw)`` arrays of the
+        population scale of each offset; see
+        :func:`group_marginal_log_likelihood`.
+
+    Arrays may be NumPy arrays, ``(chain, draw, ...)`` DataArrays or
+    already flattened ``(chain * draw, ...)``. For a Bambi model,
+    ``model.predict(idata, kind="response_params",
+    include_group_specific=False, inplace=False)`` gives ``mu`` and
+    ``kappa`` without group-level terms.
+
+    Returns
+    -------
+    GroupLOO
+    """
+    post = idata.posterior
+    nc, nd = int(post.sizes["chain"]), int(post.sizes["draw"])
+    dims = (nc, nd)
+    if (eta is None) == (kappa is None):
+        raise ValueError("give exactly one of eta and kappa")
+    if y is None:
+        obs = idata.observed_data
+        name = var_name or list(obs.data_vars)[0]
+        y = obs[name].values
+    mu_a = _posterior_value(idata, mu, sample_dims=dims)
+    if kappa is not None:
+        k = _posterior_value(idata, kappa, sample_dims=dims)
+        if kappa_link == "softplus":
+            from unwrap.link.numpy import inverse_softplus
+            eta_a = inverse_softplus(k)
+        elif kappa_link == "exp":
+            eta_a = np.log(k)
+        elif kappa_link == "identity":
+            eta_a = k
+        else:
+            raise ValueError("pass eta, not kappa, with a custom kappa_link")
+    else:
+        eta_a = _posterior_value(idata, eta, sample_dims=dims)
+    scales = {}
+    for key, v in (("direction_kappa", direction_kappa), ("direction_sigma", direction_sigma),
+                   ("concentration_sigma", concentration_sigma)):
+        scales[key] = None if v is None else _posterior_value(idata, v, sample_dims=dims)
+
+    ll, labels = group_marginal_log_likelihood(
+        y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
+        **scales)
+    import xarray as xr
+
+    ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),
+                         coords={"group": labels})
+    tmp = az.from_dict({"posterior": {"_": np.zeros((nc, nd))},
+                        "log_likelihood": {"group": ll_da.values}},
+                       dims={"group": ["group"]}, coords={"group": labels})
+    elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
+    return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
+
+
+def compare_group_loo(results):
+    """Rank :class:`GroupLOO` results by ELPD, with paired differences.
+
+    ``results`` maps a model name to its :class:`GroupLOO`; all must score
+    the same groups. Returns a DataFrame (best first) with ``elpd``, ``se``,
+    ``delta_elpd`` and ``se_delta`` (SE of the per-group differences from
+    the best model), ``pareto_k_max``, ``n_k_over_threshold`` and
+    ``n_exact``.
+    """
+    import pandas as pd
+
+    names = list(results)
+    if not names:
+        raise ValueError("no results to compare")
+    ref = results[names[0]].groups
+    for nm in names[1:]:
+        if not np.array_equal(results[nm].groups, ref):
+            raise ValueError(f"{nm!r} scores different groups from {names[0]!r}")
+    best = max(names, key=lambda nm: results[nm].elpd)
+    rows = []
+    for nm in names:
+        r = results[nm]
+        diff, se = elpd_diff_from_pointwise(r.elpd_i, results[best].elpd_i)
+        rows.append({"model": nm, "elpd": r.elpd, "se": r.se, "delta_elpd": diff,
+                     "se_delta": 0.0 if nm == best else se,
+                     "pareto_k_max": float(np.max(r.pareto_k)),
+                     "n_k_over_threshold": int(np.sum(r.pareto_k > r.threshold)),
+                     "n_exact": int(r.exact.sum())})
+    return pd.DataFrame(rows).sort_values("elpd", ascending=False).reset_index(drop=True)
