@@ -90,6 +90,33 @@ pointwise log-likelihood of the custom family (with censoring, truncation
 and weights handled as for brms's own von Mises family), so `loo(fit)`
 works once that file is sourced.
 
+### Leave-one-individual-out
+
+`R/unwrap_helpers.R` has the twins of Python's leave-one-individual-out
+helpers, which give the same numbers (see
+[Python API](api.md#leave-one-individual-out)):
+
+| Function | Result |
+| --- | --- |
+| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, n_nodes = 40, threshold = 0.7)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `exact`, `needs_refit`, `log_lik` (draws by groups) and `loo` |
+| `loo_group_with_exact(res, exact)` | `res` with the groups named in `exact` (group label to held-out ELPD) scored by exact refits |
+| `heldout_elpd(ll)` | `log(mean(exp(ll)))`, the held-out score from a refit without the group |
+| `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
+| `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
+
+`mu` and `eta` are draws by observations matrices without the group's own
+terms. The scales are draws vectors:
+
+```r
+mu <- posterior_linpred(fit, dpar = "mu", re_formula = NA)
+eta <- posterior_linpred(fit, dpar = "kappa", re_formula = NA)
+sigma <- as_draws_matrix(fit, variable = "sd_animal_id__kappa_Intercept")[, 1]
+chain <- rep(seq_len(nchains(fit)), each = ndraws(fit) / nchains(fit))
+res <- loo_group_marginal(data$y, data$animal_id, mu, eta = eta,
+                          chain_id = chain, concentration_sigma = sigma)
+res$needs_refit
+```
+
 ## Circular statistics: `R/unwrap_helpers.R`
 
 | Function | Result |

@@ -386,6 +386,57 @@ means: the stored intercepts already account for them.
 | `pareto_k_report(pareto_k, threshold=0.7)` | Dict with `n`, `n_gt` (count above `threshold`), `max_k`, `mean_excess` and `max_excess` |
 | `aggregate_by_group(values_i, se_i, group, n_groups)` | Per-group sums of pointwise values with SEs combined as `sqrt(sum(se_i**2))`. `group` holds codes `0..n_groups-1` |
 
+### Leave-one-individual-out
+
+Pointwise PSIS-LOO leaves out one observation, and the rest of that
+individual's data stays in the fit. To ask how well a model predicts a
+**new individual** (or track, or recording), leave out the whole group and
+replace its own offsets by their population distribution.
+`loo_group_marginal` does this from one full-data fit. For each posterior
+draw it integrates the group's direction and concentration offsets out of
+the group's joint log-likelihood, and Pareto smoothed importance sampling
+then reweights the posterior towards the fit without that group. The
+mathematics is in
+[Multilevel circular GLMs](math/glmms.md#leave-one-individual-out).
+
+| Function | Result |
+| --- | --- |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40, threshold=0.7)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold` and no exact score yet), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `GroupLOO.with_exact({group: elpd})` | A copy with those groups' PSIS scores replaced by exact refit scores (`exact` marks them) |
+| `heldout_elpd(log_lik)` | `log(mean(exp(log_lik)))` over the draws of a refit without the group: its exact held-out score |
+| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
+| `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
+
+`mu` and `eta` (or `kappa`) are each observation's mean direction and
+concentration **without** the group's own offsets, with dimensions
+`(chain, draw, observation)`. Population-level terms, and group terms of
+other grouping factors that stay in the model, remain. The offsets'
+population scales are posterior variable names or `(chain, draw)` arrays:
+
+- `direction_kappa`: von Mises direction offset, `b ~ VonMises(0, direction_kappa)`. It is integrated in closed form.
+- `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
+- `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It uses Gauss–Hermite quadrature.
+
+```python
+from unwrap.inference import heldout_elpd, loo_group_marginal
+
+pred = model.predict(idata, kind="response_params", include_group_specific=False,
+                     inplace=False)                  # mu, kappa without (1|animal_id)
+res = loo_group_marginal(idata, data["animal_id"],
+                         mu=pred.posterior["mu"], kappa=pred.posterior["kappa"],
+                         concentration_sigma="kappa_1|animal_id_sigma")
+res.needs_refit                                      # refit these without the group
+res = res.with_exact({gid: heldout_elpd(ll_refit[gid]) for gid in res.needs_refit})
+```
+
+The default of 40 nodes is accurate to about 1e-4 in each group's
+log-likelihood for concentration offsets with SD up to about 1. Wider
+offsets, or a Normal direction offset together with a concentration
+offset, need more (60 to 100). Groups with `pareto_k > 0.7` need an exact
+refit without the group, scored with `group_marginal_log_likelihood` on
+the held-out group and `heldout_elpd`. `tools/locust_loio/` holds the
+locust study's PSIS and exact leave-one-individual-out runs.
+
 ## Concentration conversion: `unwrap.bessel`
 
 `bessel_ratio(kappa)` maps a nonnegative scalar concentration to the von
