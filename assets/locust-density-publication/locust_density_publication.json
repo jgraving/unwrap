@@ -5,7 +5,7 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "7abfce63b64375a062d134b035403c2524545c4b",
+  "code_revision": "40bebd17f012db43aa0c47a38f1811d8e0017cf8",
   "source_sha256": {
     "notebooks/locust_density_figure.py": "44ca9b175629bd441cab4ce5296bf1571016dc7a83cab6bad86893e30b3df7f5",
     "tools/prepare_locust_figure_assets.py": "2a4631ae4ae2aeec97c2c76039a890b401573bc11fa12dd96389aa6125963320",
@@ -15,12 +15,13 @@
     "notebooks/assets/locust_density_order/README.md": "a75e409d1fec61960ac99a9579180f8d0f086c85ca44817798cd96c70b34f153",
     "notebooks/assets/locust_density_order/images.json": "ef6e294e9c97076f1b69e897bf707219b606f500a62f61c4502bf9541a2bdba2",
     "notebooks/assets/locust_density_order/original_panels.svg": "684b95dc0027d4ddd7d253e2988d1bf0f072bc9095fb5ef8f7658212febfc192",
-    "notebooks/assets/locust_density_order/psis_loio_selection.json": "cd1f8b7f6bb49cec0b88045aef1d33ac62bee688a9ee8a4e381cda97dd8a4185",
+    "notebooks/assets/locust_density_order/psis_loio_selection.json": "75af8cb93d8e34d0423b58f58afcd7fe28571e0a6cb375a6c7640a6aa32e61e0",
+    "notebooks/assets/locust_density_order/psis_vs_exact.csv": "9de9b3c5ddbe3994243dd53b28e66b9516eebbced21a4850acd310d79884a629",
     "notebooks/assets/locust_density_order/real_locust.jpeg": "0146fc66a7b8cc3d7c2ae7d92ab8408752811c5c7e06e386f615af7695260020",
     "notebooks/assets/locust_density_order/real_swarm.jpeg": "0258a39d00fe09d150ce00e1598df3c1f3e56eef9dba404545c6781c662e2ba9",
     "notebooks/assets/locust_density_order/reference.pdf": "48609fdc9185e20227ae0b1c20dd377301d5aa962c7d57078ef1bf5873d0bf21",
     "notebooks/assets/locust_density_order/selection.json": "b836f862b08291e77af1030dad7e3b641f5d55ae33021fd1a4e0bafdf8a78ad7",
-    "notebooks/assets/locust_density_order/selection_methods.csv": "f673685747620f2724d4996cb9903bf1ceb0b9dcfe5aacb6bb8c16d64c6eb4c5",
+    "notebooks/assets/locust_density_order/selection_methods.csv": "5c0e39792f809d5ccb61a3652c4faf8429d1b1393fa5049b32440de80ebcf907",
     "notebooks/assets/locust_density_order/virtual_locust_front.jpeg": "d199353744b90f6db4746157fd8e2152487757b39ce430e5003a2513288c3db4",
     "notebooks/assets/locust_density_order/virtual_locust_lateral.jpeg": "436213bb56a20ec82a258c9100779277a0afae657fa356465e0c87fb3a101ab4",
     "notebooks/assets/locust_density_order/virtual_locust_rear.jpeg": "2feb4b1568fe9a164d749d8a2bdd9a62992840a6452298646acfc51901e6e9a7",
@@ -53,10 +54,9 @@
   "divergences": 0,
   "selection_source": {
     "source_repository": "jgraving/unwrap",
-    "source_revision": "e355a4a",
-    "source_path": "scratch/rust_loio/psis_full.json",
-    "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
-    "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 903, 0 divergences",
+    "source_path": "tools/locust_loio/",
+    "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings), with unwrap.inference.loo_group_marginal. Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
+    "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 902, 0 divergences",
     "models": [
       {
         "name": "Density \u00d7 Order",
@@ -75,56 +75,56 @@
         "name": "Density + Order",
         "elpd": -33121.9336,
         "delta": -35.9865,
-        "se": 56.6824,
+        "se": 56.7463,
         "pareto_k_max": 1.5509,
         "n_refit": 5,
         "best": "Density \u00d7 Order",
         "has_order": true,
         "exact_elpd": -33121.741,
         "exact_delta": -34.2523,
-        "exact_se": 56.5199
+        "exact_se": 56.5837
       },
       {
         "name": "Order",
         "elpd": -33121.9372,
         "delta": -35.9901,
-        "se": 62.8904,
+        "se": 62.9614,
         "pareto_k_max": 1.7964,
         "n_refit": 3,
         "best": "Density \u00d7 Order",
         "has_order": true,
         "exact_elpd": -33120.6389,
         "exact_delta": -33.1502,
-        "exact_se": 62.5827
+        "exact_se": 62.6533
       },
       {
         "name": "Density",
         "elpd": -33211.5695,
         "delta": -125.6224,
-        "se": 53.2552,
+        "se": 53.3153,
         "pareto_k_max": 1.2769,
         "n_refit": 3,
         "best": "Density \u00d7 Order",
         "has_order": false,
         "exact_elpd": -33201.7846,
         "exact_delta": -114.2959,
-        "exact_se": 53.0716
+        "exact_se": 53.1315
       },
       {
         "name": "Intercept-only",
         "elpd": -33208.4202,
         "delta": -122.473,
-        "se": 58.7878,
+        "se": 58.8541,
         "pareto_k_max": 0.9103,
         "n_refit": 1,
         "best": "Density \u00d7 Order",
         "has_order": false,
         "exact_elpd": -33200.5746,
         "exact_delta": -113.0859,
-        "exact_se": 58.4472
+        "exact_se": 58.5131
       }
     ],
-    "exact_basis": "Exact leave-one-individual-out: 444 refits per specification of the same model, every refit R-hat <= 1.01, bulk/tail ESS >= 400, 0 divergences (scratch/rust_loio/gated_*.json)"
+    "exact_basis": "Exact leave-one-individual-out: 444 refits per specification of the same model, every refit R-hat <= 1.01, bulk/tail ESS >= 400, 0 divergences (jgraving/unwrap-data loio/locust_density_order/)"
   },
   "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
   "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
@@ -287,9 +287,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "40728cb9d0818ee36d73b2887a71b7ecfde54f8805bf7ecef68de3d274314527",
-    ".pdf": "c4de4cd37bf195412b738516fe444a133deb520ffb59f01dd83357713f23d7e9",
-    ".png": "cb98d644163be516b5419d75eb2b6449b93bb59d868313845613e989650c0680",
-    ".html": "41ebcb0dfba59de4a6ae651df1fe4cab167f29524efa05d997c2781914724769"
+    ".svg": "5acaccaf9f4d250c0344132964b16c38ea6a1582f45e5e098cd2d1974b7ba141",
+    ".pdf": "dd16b5b73fbdbdb1c05fa2582f0d309ef17b8703eb2b543dac483f47b14bfdbd",
+    ".png": "cb69b2e6cfa919c2c5726e1927718545fdba1c5eab9137dadc44a9df4c1435d9",
+    ".html": "28b317d912b281d2fe204823464c8c8b27fda5a8400e40a053a98d722cd09c55"
   }
 }

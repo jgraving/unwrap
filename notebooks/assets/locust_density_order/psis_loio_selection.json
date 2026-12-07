@@ -1,9 +1,8 @@
 {
   "source_repository": "jgraving/unwrap",
-  "source_revision": "e355a4a",
-  "source_path": "scratch/rust_loio/psis_full.json",
-  "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
-  "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 903, 0 divergences",
+  "source_path": "tools/locust_loio/",
+  "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings), with unwrap.inference.loo_group_marginal. Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
+  "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 902, 0 divergences",
   "models": [
     {
       "name": "Density × Order",
@@ -22,54 +21,54 @@
       "name": "Density + Order",
       "elpd": -33121.9336,
       "delta": -35.9865,
-      "se": 56.6824,
+      "se": 56.7463,
       "pareto_k_max": 1.5509,
       "n_refit": 5,
       "best": "Density × Order",
       "has_order": true,
       "exact_elpd": -33121.741,
       "exact_delta": -34.2523,
-      "exact_se": 56.5199
+      "exact_se": 56.5837
     },
     {
       "name": "Order",
       "elpd": -33121.9372,
       "delta": -35.9901,
-      "se": 62.8904,
+      "se": 62.9614,
       "pareto_k_max": 1.7964,
       "n_refit": 3,
       "best": "Density × Order",
       "has_order": true,
       "exact_elpd": -33120.6389,
       "exact_delta": -33.1502,
-      "exact_se": 62.5827
+      "exact_se": 62.6533
     },
     {
       "name": "Density",
       "elpd": -33211.5695,
       "delta": -125.6224,
-      "se": 53.2552,
+      "se": 53.3153,
       "pareto_k_max": 1.2769,
       "n_refit": 3,
       "best": "Density × Order",
       "has_order": false,
       "exact_elpd": -33201.7846,
       "exact_delta": -114.2959,
-      "exact_se": 53.0716
+      "exact_se": 53.1315
     },
     {
       "name": "Intercept-only",
       "elpd": -33208.4202,
       "delta": -122.473,
-      "se": 58.7878,
+      "se": 58.8541,
       "pareto_k_max": 0.9103,
       "n_refit": 1,
       "best": "Density × Order",
       "has_order": false,
       "exact_elpd": -33200.5746,
       "exact_delta": -113.0859,
-      "exact_se": 58.4472
+      "exact_se": 58.5131
     }
   ],
-  "exact_basis": "Exact leave-one-individual-out: 444 refits per specification of the same model, every refit R-hat <= 1.01, bulk/tail ESS >= 400, 0 divergences (scratch/rust_loio/gated_*.json)"
+  "exact_basis": "Exact leave-one-individual-out: 444 refits per specification of the same model, every refit R-hat <= 1.01, bulk/tail ESS >= 400, 0 divergences (jgraving/unwrap-data loio/locust_density_order/)"
 }

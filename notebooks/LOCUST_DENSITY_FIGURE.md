@@ -250,7 +250,7 @@ Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of
 
 `locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It shows the exact leave-one-individual-out comparison (filled markers) next to the PSIS estimate from panel f (open markers). The exact comparison has 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
 
-The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv`. That file is made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
+The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv` and `psis_loio_selection.json`. Both are written by `tools/locust_loio/selection.py`, which uses `unwrap.inference.loo_group_marginal` and the published exact refits in `jgraving/unwrap-data` `loio/locust_density_order/` (see `tools/locust_loio/README.md`). `psis_vs_exact.csv` records the largest per-individual difference between PSIS and exact on individuals with k ≤ 0.7.
 
 ```bash
 python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication

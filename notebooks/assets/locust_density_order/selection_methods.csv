@@ -1,11 +1,11 @@
 method,name,mask,has_order,elpd,delta,se,n,n_pareto_k_gt_0_7,pareto_k_max
 psis_loio,Density × Order,111,True,-33085.9471,0.0,0.0,444,5,1.4204
-psis_loio,Density + Order,110,True,-33121.9336,-35.9865,56.6824,444,5,1.5509
-psis_loio,Order,010,True,-33121.9372,-35.9901,62.8904,444,3,1.7964
-psis_loio,Density,100,False,-33211.5695,-125.6224,53.2552,444,3,1.2769
-psis_loio,Intercept-only,000,False,-33208.4202,-122.473,58.7878,444,1,0.9103
+psis_loio,Density + Order,110,True,-33121.9336,-35.9865,56.7463,444,5,1.5509
+psis_loio,Order,010,True,-33121.9372,-35.9901,62.9614,444,3,1.7964
+psis_loio,Density,100,False,-33211.5695,-125.6224,53.3153,444,3,1.2769
+psis_loio,Intercept-only,000,False,-33208.4202,-122.473,58.8541,444,1,0.9103
 exact_loio,Density × Order,111,True,-33087.4887,0.0,0.0,444,,
-exact_loio,Density + Order,110,True,-33121.741,-34.2523,56.5199,444,,
-exact_loio,Order,010,True,-33120.6389,-33.1502,62.5827,444,,
-exact_loio,Density,100,False,-33201.7846,-114.2959,53.0716,444,,
-exact_loio,Intercept-only,000,False,-33200.5746,-113.0859,58.4472,444,,
+exact_loio,Density + Order,110,True,-33121.741,-34.2523,56.5837,444,,
+exact_loio,Order,010,True,-33120.6389,-33.1502,62.6533,444,,
+exact_loio,Density,100,False,-33201.7846,-114.2959,53.1315,444,,
+exact_loio,Intercept-only,000,False,-33200.5746,-113.0859,58.5131,444,,

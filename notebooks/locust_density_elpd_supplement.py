@@ -8,9 +8,8 @@ fit per specification of the step-level hierarchical model. This supplement show
 the exact comparison it approximates: each specification refitted once per
 held-out individual (444 refits per specification, every refit passing
 R-hat <= 1.01, bulk/tail ESS >= 400 and 0 divergences). Values come from
-assets/locust_density_order/selection_methods.csv, made from
-scratch/rust_loio/{gated_*.json,psis_full.json} on the scratch/rust-loio-bench
-branch (PR #196).
+assets/locust_density_order/selection_methods.csv, written by
+tools/locust_loio/selection.py (see tools/locust_loio/README.md).
 
 Points are ELPD differences from the best specification, with +/-1 SE bars,
 drawn like Figure 5f. Arial only: the script refuses a font fallback.
