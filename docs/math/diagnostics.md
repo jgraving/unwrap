@@ -35,45 +35,59 @@ Draws that sit near $\pm\pi$ cause a milder version of the same problem.
 Chains that straddle the seam store values near both $-\pi$ and $\pi$, so
 their linear mean and variance describe two clusters where there is one.
 
-## The circular R-hat
+## The circular R-hat and ESS
 
-`unwrap` computes R-hat on the sine and cosine of the draws and of twice
-the draws (the first and second circular harmonics), and reports the
-largest:
+`unwrap` first centres the draws on their circular mean and wraps them:
 
 $$
-\widehat{R}_{\circ} = \max\bigl(\widehat{R}(\sin\theta),\ \widehat{R}(\cos\theta),\
-\widehat{R}(\sin 2\theta),\ \widehat{R}(\cos 2\theta)\bigr).
+\theta' = \operatorname{wrap}(\theta - \bar\theta), \qquad
+\bar\theta = \operatorname{atan2}\Bigl(\sum \sin\theta,\ \sum \cos\theta\Bigr),
 $$
 
-Adding a whole turn changes none of these, so chains a turn apart agree.
-Chains that settle on different directions disagree on at least one
-projection, so the check still catches that kind of failure. Each
-projection uses the rank-normalised split R-hat of Vehtari et al. (2021).
+where $\bar\theta$ is computed from the draws of **all chains pooled**, and
+$\theta'$ is each draw's signed distance from it, between $-\pi$ and $\pi$.
+R-hat and ESS are then the usual rank-normalised versions of Vehtari et al.
+(2021), computed on $\theta'$:
 
-The second harmonics are there for one multimodal case that sine and cosine
-alone miss. Chains that each split between 45° and 225°, and chains that
-each split between −45° and 135°, have identical sine and cosine
-distributions, so a first-harmonic R-hat is about 1.00 (and about 1.7 if
-the same draws are rotated by 45°, so it depends on the origin). Doubling
-the angle maps each pair of opposite modes onto one direction, 90° for the
-first pair and −90° for the second, so $\sin 2\theta$ separates them at any
-origin. This case needs every chain split between a pair of opposite modes,
-mirrored between chains; in unimodal posteriors, the usual case for
-regression coefficients, it does not arise. Four projections are still not
-a fully rotation-invariant statistic: chains split among three or more
-symmetric modes would need higher harmonics. Check trace plots for
-mixtures.
+$$
+\widehat{R}_{\circ} = \widehat{R}(\theta'), \qquad
+\mathrm{ESS}_{\circ} = \mathrm{ESS}(\theta').
+$$
 
-ESS is computed on the deviations from the circular mean,
-$\operatorname{wrap}(\theta - \bar\theta)$, which moves the draws away from
-the seam and removes whole-turn offsets between chains. Rotating the origin
-rotates the circular mean with the draws, so this ESS is rotation invariant.
-In the two-mode example above it is about 18 at every rotation, so the ESS
-gate flags it too. Apply both gates together.
+Draws whose values differ by $2\pi$ point the same way, so they get the same
+$\theta'$, and chains that agree on a direction agree after centring. The
+jump at $\pm\pi$ moves to the side of the circle opposite the draws, so a
+posterior near $\pm\pi$ is no longer split in two. Rotating the origin
+rotates $\bar\theta$ with the draws, so both diagnostics are rotation
+invariant.
+
+One centre is used for every chain. Centring each chain on its own mean
+would move the chains on top of each other and hide the disagreement
+R-hat is meant to catch. With one pooled centre, chains that settle on
+different directions still sit apart after centring: chains stuck at
+opposite directions (two at 0°, two at 180°) give R-hat 1.74, and chains
+stuck at three directions 120° apart give 2.42. Well-mixed draws spread
+over the whole circle give 1.00.
+
+Wrapping the draws to $[-\pi, \pi)$ without centring fixes R-hat but not
+ESS. When the posterior sits near $\pm\pi$, the draws jump between $-\pi$
+and $\pi$ as the chain moves, and those jumps look like independent draws.
+For autocorrelated chains with a known bulk ESS of about 700, wrapped draws
+gave about 1,060 with the posterior 0.3 rad from $\pm\pi$ and about 2,560
+with it at $\pm\pi$. The centred ESS was about 700 in both cases.
+
+The Monte Carlo standard error of the circular mean uses the same
+centring: the circular SD divided by the square root of the mean ESS of
+$\theta'$.
 
 On the Bambi fits above, the circular R-hat was 1.00 for every intercept and
 contrast, in Python and R alike, where the linear R-hat was 1.5 to 2.4.
+
+Earlier versions of `unwrap` used the largest R-hat over
+$\sin\theta$, $\cos\theta$, $\sin 2\theta$ and $\cos 2\theta$. It agrees with
+the centred R-hat on unimodal posteriors and on chains stuck at different
+directions. In R, `Rhat_unwrap(x, method = "harmonic")` (or `"sine"` for the
+first two only) still computes it to reproduce old output.
 
 ## Which parameters are angles
 
@@ -81,8 +95,10 @@ Use the circular diagnostics for every quantity measured in radians on the
 circle:
 
 - mean-direction intercepts,
-- categorical contrasts on the mean direction (treatment minus control),
-- group-level direction offsets (`1|animal`, `treatment|animal`),
+- contrasts on the mean direction (e.g. the angular difference between a
+  treatment group and the control group),
+- group-level direction offsets (e.g. an animal's angular deviation from
+  the population mean direction, `1|animal`, `treatment|animal`),
 - mixture component means,
 - predicted directions.
 
@@ -95,8 +111,8 @@ either.
 ## In code
 
 In Python, name the angular parameters in `circ_var_names` of
-`circular_summary`. Its R-hat and ESS columns for those rows are circular
-(`circ_diag="circular"`, the default):
+`circular_summary`. Its R-hat, ESS and `mcse_mean` columns for those rows
+are circular (`circ_diag="circular"`, the default):
 
 ```python
 from unwrap.circular import circular_summary
