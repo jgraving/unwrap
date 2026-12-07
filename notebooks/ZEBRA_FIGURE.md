@@ -97,24 +97,31 @@ for reproducing the reference composite.
 
 ### Group-model panels (`--style group`)
 
-`--style group` keeps panels a (map, insets, scale bar, north arrow) and
-b (photo) and replaces the old panels c–f with the step-level group
-models of `zebra_escape.ipynb` (2 m spatial steps, time-aligned group
-features):
+`--style group` keeps panel a (map, insets, scale bar, north arrow),
+shrinks the photo (b) and replaces the old panels c–f with the step-level
+group models of `zebra_escape.ipynb`, pooled over the four flights (2 m
+spatial steps, time-aligned group features, speed adjusted):
 
-- c: model selection, PSIS-LOO ELPD difference to the best model with
-  by-zebra standard errors (Approach, Approach + group, Approach × group),
-  on a broken axis so the ~40 difference between the two group models is
-  readable next to the ~2,600 gap to the approach-only model.
-- d, e: group level. The posterior mean direction before and after the
-  approach in compass bearings (zero at north, clockwise) and the
-  population mean resultant length against group alignment, with 90% HDIs.
-- f, g: individual level. Each zebra's direction (its posterior offset
-  added to the population direction, with its observed circular mean on
-  the rim) and its alignment curve over the zebra's own 5–95% alignment
-  range.
-- The posterior predictive checks are in the notebook's supplementary
-  PPC figure (`zebra_plots.plot_ppc`), not on this figure.
+- c: the causal diagram (`zebra_plots.draw_dag`). Speed is a common cause
+  of group alignment and of how closely a zebra follows the group, so the
+  models adjust for it; the target arrow (alignment → κ) is blue, and the
+  dashed alignment → speed arrow marks the mediator reading.
+- d: speed of each zebra and group alignment over flight 088, in minutes
+  from the approach (`zebra_preprocess.flight_time_series`,
+  `zebra_plots.draw_time_series`).
+- e, f: group level for flight 088. The posterior mean direction before
+  and after the approach in compass bearings (zero at north, clockwise)
+  and the population mean resultant length against group alignment at the
+  period's median speed, with 90% HDIs.
+- g, h: individual level. Each zebra's direction (its posterior offset
+  added to the flight direction, with its observed circular mean on the
+  rim) and its alignment curve at its own median speed over the zebra's
+  own 5–95% alignment range.
+- Model comparison (PSIS leave-one-zebra-out), the posterior predictive
+  checks and the same summary for every flight are supplementary
+  (`zebra_plots.plot_loo_comparison`, `plot_ppc`,
+  `plot_group_summary_by_flight`); the LOIO table is still recorded in the
+  provenance JSON.
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
@@ -123,7 +130,7 @@ The map key reads Pre-approach / Post-approach, and the Pre/Post key at
 the bottom has an "Approach" title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_group_M0..M2` caches from `jgraving/unwrap-data`
+The fits are the `zebra_pooled_logk_M0..M2` caches from `jgraving/unwrap-data`
 (revision and SHA-256 pinned in `GROUP_FIT_REVISION` / `GROUP_FIT_HASHES`).
 Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
 ESS ≥ 400 with circular diagnostics on angular parameters) before the
@@ -135,7 +142,7 @@ python notebooks/zebra_publication_figure.py --style group \
 ```
 
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
-the LOO table, the group mean directions and HDIs, the observed
+the PSIS-LOIO table, the group mean directions and HDIs, the observed
 per-zebra directions and the population alignment curve.
 
 ## Fit and data

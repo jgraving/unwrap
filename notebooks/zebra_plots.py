@@ -1034,7 +1034,8 @@ def plot_loo_comparison(table, *, save=True,
     plot_model_selection``) with the zebra palette.
 
     Models with the group direction in the mean are purple circles and
-    the approach-only model an orange square; error bars are +/- 1 per-zebra
+    the approach-only model an orange square (dark grey circles and no key
+    when every model has the group direction); error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
     ``table`` is ``zebra_posthoc.loio_comparison``'s or ``loo_comparison``'s
     output (best first).
@@ -1051,8 +1052,13 @@ def plot_loo_comparison(table, *, save=True,
     fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
                      dpi=_plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
-    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "With group"),
-                                    (g_abs, "s", PRE_COLOR, "Approach only")):
+    if len(g_abs):
+        groups = ((g_rel, "o", POST_COLOR, "With group"),
+                  (g_abs, "s", PRE_COLOR, "Approach only"))
+    else:
+        # Every model has the group direction in the mean: one colour, no key.
+        groups = ((g_rel, "o", OBS_COLOR, None),)
+    for g, marker, color, label in groups:
         ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
                     fmt=marker, color=color, ecolor=color, capsize=3,
                     elinewidth=1, markersize=5, label=label)
@@ -1060,8 +1066,9 @@ def plot_loo_comparison(table, *, save=True,
     ax.set_yticks(y, labels)
     ax.invert_yaxis()
     ax.set_xlabel("ELPD difference")
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
-              borderaxespad=0.0, handletextpad=0.4)
+    if len(g_abs):
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
+                  borderaxespad=0.0, handletextpad=0.4)
     _despine(ax)
     _save(fig, save, save_path)
     return fig
@@ -1254,28 +1261,66 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
              "speed": (0.12, 0.5, "Speed"),
              "align": (0.88, 0.5, "Group\nalignment"),
              "kappa": (0.5, 0.08, "Following the group\n(κ around group direction)")}
+    boxes = {}
     for key, (x, y, text) in nodes.items():
-        ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
-                bbox=dict(boxstyle="round,pad=0.35", fc="white",
-                          ec=target_color if key in ("align", "kappa") else "0.3",
-                          lw=0.8), zorder=3)
+        t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
+                    bbox=dict(boxstyle="round,pad=0.35", fc="white",
+                              ec=target_color if key in ("align", "kappa") else "0.3",
+                              lw=0.8), zorder=3)
+        boxes[key] = t.get_bbox_patch()
 
-    def arrow(a, b, *, color="0.3", lw=0.9, ls="-", rad=0.0, shrink=17):
+    def arrow(a, b, *, color="0.3", lw=0.9, ls="-", rad=0.0):
+        # Clip each arrow at the two node boxes so heads land on the edges
+        # (drawn above the boxes, after their outlines are laid out).
         (x0, y0, _), (x1, y1, _) = nodes[a], nodes[b]
         ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
-                                     mutation_scale=8, color=color, lw=lw, ls=ls,
-                                     shrinkA=shrink, shrinkB=shrink,
-                                     connectionstyle=f"arc3,rad={rad}", zorder=2))
+                                     mutation_scale=fontsize * 1.3, color=color,
+                                     lw=lw, ls=ls, patchA=boxes[a], patchB=boxes[b],
+                                     shrinkA=2, shrinkB=2,
+                                     connectionstyle=f"arc3,rad={rad}", zorder=4))
 
     for a, b in (("approach", "speed"), ("approach", "align"),
                  ("approach", "kappa"), ("speed", "kappa")):
         arrow(a, b)
-    arrow("speed", "align", rad=-0.18)
-    arrow("align", "speed", ls=(0, (3, 2)), rad=-0.18, color="0.45")
+    arrow("speed", "align", rad=-0.12)
+    arrow("align", "speed", ls=(0, (3, 2)), rad=-0.12, color="0.45")
     arrow("align", "kappa", color=target_color, lw=1.8)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
+
+
+def draw_time_series(ax_s, ax_a, speeds, group, *, lw_zebra=0.4, lw_median=1.6,
+                     xlabel=True, approach_label=False):
+    """Draw the speed (``ax_s``) and group alignment (``ax_a``) time series."""
+    med = speeds.groupby("time_s")["speed"].median()
+    for ax in (ax_s, ax_a):
+        ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
+    for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
+                          ("post", lambda t: t >= 0, POST_COLOR)):
+        for _, g in speeds.groupby("Track"):
+            g = g[sel(g["time_s"].to_numpy())]
+            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_zebra, alpha=0.35)
+        m = med[sel(med.index.to_numpy())]
+        ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
+        a = group[sel(group["time_s"].to_numpy())]
+        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9)
+    # Show the whole median curve; single zebras may run off the top.
+    top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
+    ax_s.set_ylim(0, top)
+    ax_s.set_ylabel("Speed (m/s)")
+    ax_a.set_ylim(0, 1)
+    ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_a.set_ylabel("Group alignment")
+    if xlabel:
+        ax_a.set_xlabel("Time from approach (min)")
+    if approach_label:
+        ax_s.text(0.0, 1.0, " approach", transform=ax_s.get_xaxis_transform(),
+                  ha="left", va="top", fontsize=plt.rcParams["font.size"] * 0.9)
+    for ax in (ax_s, ax_a):
+        _despine(ax)
+        _restore_ticks(ax)
+    ax_s.tick_params(labelbottom=False)
 
 
 def plot_time_series(speeds, group, *, observation="observation088", save=True,
@@ -1291,30 +1336,9 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
     """
     fig, (ax_s, ax_a) = plt.subplots(2, 1, figsize=(7.2, 3.4), sharex=True,
                                      gridspec_kw={"hspace": 0.18})
-    med = speeds.groupby("time_s")["speed"].median()
-    for ax in (ax_s, ax_a):
-        ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
-    for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
-                          ("post", lambda t: t >= 0, POST_COLOR)):
-        for _, g in speeds.groupby("Track"):
-            g = g[sel(g["time_s"].to_numpy())]
-            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=0.4, alpha=0.35)
-        m = med[sel(med.index.to_numpy())]
-        ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=1.6)
-        a = group[sel(group["time_s"].to_numpy())]
-        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=1.4)
-    top = float(np.nanquantile(speeds["speed"], 0.995))
-    ax_s.set_ylim(0, max(top, 0.5))
-    ax_s.set_ylabel("Speed (m/s)")
-    ax_a.set_ylim(0, 1)
-    ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    ax_a.set_ylabel("Group alignment")
-    ax_a.set_xlabel("Time from approach (min)")
+    draw_time_series(ax_s, ax_a, speeds, group)
     ax_s.set_title(f"Flight {observation.removeprefix('observation')}",
                    fontweight="bold", pad=4)
-    for ax in (ax_s, ax_a):
-        _despine(ax)
-        _restore_ticks(ax)
     handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
                Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
                Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
@@ -1326,6 +1350,105 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
         p = ax.get_position()
         fig.text(0.015, p.y1 + 0.005, letter, fontsize=10, fontweight="bold",
                  ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_group_summary_by_flight(idata, df, *, save=True,
+                                 save_path="figures/zebra/zebra_group_summary_by_flight.pdf"):
+    """Supplement to :func:`plot_group_summary`: one row per flight.
+
+    Columns: the flight's mean direction (posterior density ring of the
+    equally weighted zebra mean, posterior mean on the rim), one ring per
+    zebra with its observed circular-mean travel direction on the rim, the
+    flight's mean resultant length against group alignment (the population
+    curve plus the flight's ``kappa_1|Observation`` offset; posterior mean
+    and 90% HDI band), and one posterior-mean curve per zebra. Directions
+    are compass bearings (0° = north, clockwise) of that flight, so they
+    are comparable within a row only. Orange is before the approach and
+    purple after.
+    """
+    flights = [str(o) for o in df["Observation"].astype("category").cat.categories
+               if (df["Observation"].astype(str) == str(o)).any()]
+    n = len(flights)
+    fig = plt.figure(figsize=(7.2, 1.75 * n + 0.6))
+    gs = fig.add_gridspec(n, 4, wspace=0.55, hspace=0.75, left=0.11,
+                          right=0.98, top=1 - 0.35 / (1.75 * n + 0.6),
+                          bottom=0.8 / (1.75 * n + 0.6))
+    r_dot, rmax = 2.25, 2.5
+    marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
+
+    def style_polar(ax):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, rmax)
+        ax.set_rticks([1.0, 2.0])
+        ax.set_yticklabels(["0", "1.0"], color="black")
+        ax.set_rlabel_position(22.5)
+        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
+        ax.spines["polar"].set_visible(False)
+        ax.tick_params(axis="x", which="major", labelsize=6, pad=-1, colors="black")
+        ax.tick_params(axis="y", which="major", labelsize=5, pad=0, colors="black")
+
+    for i, obs in enumerate(flights):
+        sub = df[df["Observation"].astype(str) == obs]
+        prep = group_summary_stats(idata, sub, flight=obs)
+        theta = prep["theta"]
+        ax_g = fig.add_subplot(gs[i, 0], projection="polar")
+        ax_i = fig.add_subplot(gs[i, 1], projection="polar")
+        ax_rg = fig.add_subplot(gs[i, 2])
+        ax_ri = fig.add_subplot(gs[i, 3])
+        style_polar(ax_g)
+        style_polar(ax_i)
+        for k, color, mark in marks:
+            if f"r_group_{k}" not in prep or not np.isfinite(prep[f"r_group_{k}"]).all():
+                continue
+            ax_g.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.2)
+            ax_g.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
+                         color=color, marker=mark, zorder=5, clip_on=False)
+            for r in prep[f"r_ind_{k}"]:
+                ax_i.plot(theta, r, color=color, lw=0.5, alpha=0.5)
+            ax_i.scatter(prep[f"emp_ind_{k}"], np.full(prep[f"emp_ind_{k}"].size, r_dot),
+                         s=S_EMP_POLAR, color=color, marker=mark, zorder=5,
+                         clip_on=False)
+            g = prep[f"R_group_{k}"]
+            ax_rg.fill_between(g["grid"], g["low"], g["high"], color=color,
+                               alpha=0.25, linewidth=0)
+            ax_rg.plot(g["grid"], g["mean"], color=color, lw=1.2)
+            for gj, rj in prep[f"R_ind_{k}"]:
+                ax_ri.plot(gj, rj, color=color, lw=0.5, alpha=0.6)
+        for ax in (ax_rg, ax_ri):
+            ax.set_xlim(0, 1)
+            ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylim(0, 1)
+            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylabel("Mean resultant length")
+            if i == n - 1:
+                ax.set_xlabel("Group alignment")
+            _despine(ax)
+            _restore_ticks(ax)
+        n_zebras = int(sub["Track"].nunique())
+        p = ax_g.get_position()
+        fig.text(0.012, (p.y0 + p.y1) / 2,
+                 f"{chr(ord('a') + i)}. Flight {obs.removeprefix('observation')}\n"
+                 f"({n_zebras} zebras)",
+                 fontsize=FONT_SZ + 1, fontweight="bold", ha="left", va="center",
+                 rotation=90, linespacing=1.3)
+        if i == 0:
+            for ax, title in ((ax_g, "Flight mean direction"),
+                              (ax_i, "Individual directions"),
+                              (ax_rg, "Flight alignment effect"),
+                              (ax_ri, "Individual alignment effects")):
+                ax.set_title(title, pad=16 if ax in (ax_g, ax_i) else 6)
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
+               markersize=LEGEND_MS, label="Pre-approach"),
+        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
+               markersize=LEGEND_MS, label="Post-approach"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
     _save(fig, save, save_path)
     return fig
 

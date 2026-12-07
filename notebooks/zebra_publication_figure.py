@@ -320,71 +320,94 @@ SCARE_FRAME_NOTE = (
 #: "+ alignment", "x alignment"), pooled over the four flights, with speed
 #: and the log group concentration on a log kappa link
 #: (``zebra_pooled_logk_M0..M2``). They are read from ``--group-fit-dir``
-#: (default: ``<data-root>/fit_cache``); nothing is refit. Fill in the
-#: revision and hashes once the validated caches are in unwrap-data; until
-#: then (a ``None`` hash) the files are hashed and the hashes recorded in
-#: the provenance JSON but not checked.
+#: (default: ``<data-root>/fit_cache``); nothing is refit. The files are
+#: pinned to unwrap-data :data:`GROUP_FIT_REVISION` and checked against
+#: these hashes.
 GROUP_FIT_PREFIX = "zebra_pooled_logk"
-GROUP_FIT_REVISION = None
+GROUP_FIT_REVISION = "46cc25fb26ea31d9675f982278fc4ac63ef9bb26"
 GROUP_FIT_HASHES = {
-    f"{GROUP_FIT_PREFIX}_{code}{ext}": None
-    for code in ("M0", "M1", "M2") for ext in (".nc", ".meta.json")
+    "zebra_pooled_logk_M0.nc":
+        "9156557d8a84c124601fb27549afe06b35fc2a60eac8d123edcf9a5818d1aea7",
+    "zebra_pooled_logk_M0.meta.json":
+        "894bf71a2994601bf6a508fa6bb00b012570bacd33fb77df9c44dfb7505dfc62",
+    "zebra_pooled_logk_M1.nc":
+        "2f0291228a2958776bba3ab60937a12e62fe9932bfbf9d31105e794583a780fc",
+    "zebra_pooled_logk_M1.meta.json":
+        "ec848af075977f0fb612a99a24ef6ca8d57951da57f189acc3fd07c7258dc042",
+    "zebra_pooled_logk_M2.nc":
+        "8ee53e5e9f72c9cc678ed10bd08c42559faafd5d2367e86193e30ac40c5a1aae",
+    "zebra_pooled_logk_M2.meta.json":
+        "3537140d96afca2a35f030556fc911c847e177a00b266191336cc4152868cf52",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
 G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
-G_LOO_SPLIT = 0.38      # c: share of the panel width on the far (approach) side
-G_LOO_GAP = 10.0         # c: gap (pt) at the axis break
-G_LOO_XLABEL_DY = 30.0   # c: x label baseline below the axes (pt)
-G_LOO_TITLE_DY = 10.0    # c: title above the axes (pt)
-G_POLAR_D = (503.6, 622.0)                 # d: group mean direction centre
-G_POLAR_F = (503.6, 902.0)                 # f: individual directions centre
+#: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
+G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
+G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
+G_TS_SPEED = (440.0, 222.0, 865.0, 300.0)   # d: speed time series axes
+G_TS_ALIGN = (440.0, 312.0, 865.0, 390.0)   # d: group alignment axes
+G_DY = 42.0                                  # rows e-h shifted up by this
+G_POLAR_D = (503.6, 622.0 - G_DY)           # e: group mean direction centre
+G_POLAR_F = (503.6, 902.0 - G_DY)           # g: individual directions centre
 G_POLAR_EDGE_PT = 70.0
-G_LINES_E = (715.0, 552.0, 862.0, 690.0)   # e: group alignment effect
-G_LINES_G = (715.0, 832.0, 862.0, 970.0)   # g: individual alignment effects
-G_HEADINGS = [("Group level", GROUP_GRID_CX, 503.0),
-              ("Individual level", GROUP_GRID_CX, 783.0)]
-G_COLUMN_TITLES = [("Mean direction", 503.6, 521.0),
-                   ("Alignment effect", 788.5, 521.0)]
-G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 408.8, 38.0, "white"),
-             ("c", 390.6, 366.0, "black"), ("d", 390.6, 540.0, "black"),
-             ("e", 649.1, 540.0, "black"), ("f", 390.6, 820.0, "black"),
-             ("g", 649.1, 820.0, "black")]
+G_LINES_E = (715.0, 552.0 - G_DY, 862.0, 690.0 - G_DY)  # f: group alignment effect
+G_LINES_G = (715.0, 832.0 - G_DY, 862.0, 970.0 - G_DY)  # h: individual effects
+G_HEADINGS = [("Speed and group alignment, flight 088", GROUP_GRID_CX, 202.0),
+              ("Group level", GROUP_GRID_CX, 503.0 - G_DY),
+              ("Individual level", GROUP_GRID_CX, 783.0 - G_DY)]
+G_COLUMN_TITLES = [("Mean direction", 503.6, 521.0 - G_DY),
+                   ("Alignment effect", 788.5, 521.0 - G_DY)]
+G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
+             ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
+             ("e", 390.6, 540.0 - G_DY, "black"), ("f", 649.1, 540.0 - G_DY, "black"),
+             ("g", 390.6, 820.0 - G_DY, "black"), ("h", 649.1, 820.0 - G_DY, "black")]
 GROUP_CAPTION = (
     "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from "
     "overhead drones at the Mpala Conservancy, Kenya. The models pool four "
     "drone flights (observations 066, 074, 083 and 088; 59 zebras: 18, 12, "
-    "11 and 18 respectively); panels a and d-g show the mapped flight "
-    "(observation088, 18 tracked zebra). (a) Georeferenced trajectories of "
-    "the 18 tracked zebra on the aerial orthomosaic of the grazing site: "
+    "11 and 18 respectively); panels a and d-h show the mapped flight "
+    "(observation088, 18 tracked zebras). (a) Georeferenced trajectories of "
+    "the 18 tracked zebras on the aerial orthomosaic of the grazing site: "
     "the focal animal of this panel in black, the rest of the group in "
-    "white, with the focal animal's body orientation every 5 m of "
+    "white, with the focal animal's body orientation every 8 m of "
     "straight-line travel as arrows (orange before the approach, purple "
     "after). The circular insets magnify the moments indicated by each "
-    "callout. (b) A Grevy's zebra. (c-g) Each track was resampled into 2 m "
-    "steps; the response is each step's travel direction, and the group "
-    "direction and alignment are the circular mean and resultant length of "
-    "the other Grevy's zebras of the same flight's body orientations over "
-    "that step's frames. (c) Model selection: PSIS leave-one-zebra-out "
-    "ELPD difference from the best model, with one standard error across "
-    "zebras. Dropping the approach x alignment interaction costs about 225 "
-    "ELPD points, and using no group alignment at all about 1,513. "
-    "(d, f) Mean direction of travel as compass bearings for the mapped "
-    "flight: the group direction over each zebra's steps plus the fitted "
-    "flight and zebra offsets. Loops are posterior densities (radial scale "
-    "0 to 1, relative density); in d, the equally weighted mean of the 18 "
-    "zebras with its posterior mean on the rim; in f, one loop per zebra "
-    "with its observed circular-mean travel direction on the rim. (e, g) "
-    "Alignment effect: the mean resultant length of travel around the "
-    "group direction against group alignment; in e, the population curve "
-    "for the average flight (posterior mean, 90% HDI band); in g, each "
-    "zebra's posterior-mean curve over the alignment range it experienced. "
-    "The models place the von Mises mean directly on the linear predictor "
-    "(identity link); directions are wrapped to (-180°, 180°] for display "
-    "only. Panels c-g come from the interaction model (4 chains x 2,000 "
-    "draws, zero divergent transitions) unless stated."
+    "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
+    "can change speed, group alignment and how closely a zebra follows the "
+    "group (its concentration, kappa, around the group direction). Speed "
+    "affects both alignment and kappa, since moving animals travel "
+    "straighter and moving groups line up, so the models adjust for it; "
+    "the target is the alignment -> kappa arrow (blue). If an aligned group "
+    "then speeds up (dashed arrow), speed is partly a mediator and the "
+    "adjusted effect is the direct effect of alignment. (d) Speed of each "
+    "zebra (thin lines; thick, the median zebra) and group alignment (the "
+    "resultant length of all tracked zebras' body orientations) in 5 s "
+    "bins, in minutes from the approach (dashed line). (e-h) Each track was "
+    "resampled into 2 m steps; the response is each step's travel "
+    "direction, and the group direction and alignment are the circular "
+    "mean and resultant length of the other Grevy's zebras' body "
+    "orientations over that step's frames. log kappa is linear in the "
+    "approach, the standardised log group concentration (the von Mises "
+    "kappa whose mean resultant length is the group alignment), their "
+    "interaction, the standardised log(1 + speed), the flight and a "
+    "per-zebra offset. (e, g) Mean direction of travel as compass bearings: "
+    "the group direction over each zebra's steps plus the fitted flight "
+    "and zebra offsets. Loops are posterior densities (radial scale 0 to 1, "
+    "relative density); in e, the equally weighted mean of the 18 zebras "
+    "with its posterior mean on the rim; in g, one loop per zebra with its "
+    "observed circular-mean travel direction on the rim. (f, h) Alignment "
+    "effect: the mean resultant length of travel around the group "
+    "direction against group alignment, at the period's median speed; in "
+    "f, the population curve for the flight (posterior mean, 90% HDI "
+    "band); in h, each zebra's posterior-mean curve at its own median "
+    "speed over the alignment range it experienced. The models place the "
+    "von Mises mean directly on the linear predictor (identity link); "
+    "directions are wrapped to (-180°, 180°] for display only. Panels e-h "
+    "come from the interaction model (4 chains x 2,000 draws, zero "
+    "divergent transitions); model comparison by PSIS leave-one-zebra-out "
+    "is in the supplement."
 )
 
 
@@ -540,7 +563,10 @@ def load_group_context(root, group_fit_dir=None):
     # show the mapped flight, with its fitted flight offsets.
     stats = posthoc.group_summary_stats(
         best, df[df["Observation"] == GROUP_DIRECTION_OBS])
+    speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
+                                                     data_root=Path(root))
     return {"df": df, "loo": loo, "stats": stats, "gates": gates,
+            "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
@@ -839,7 +865,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption):
+def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -884,7 +910,7 @@ def _embed_artwork(svg, ctx, *, caption):
                base64.b64encode(buf.getvalue()).decode("ascii"))
     mosaic.attrib.pop("style", None)
 
-    x0, y0, x1, y1 = PHOTO_RECT
+    x0, y0, x1, y1 = photo_rect
     jpeg(root.find(".//*[@id='page-background']"), ctx["photo"],
          x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
@@ -954,77 +980,26 @@ def _draw_group_panels(fig, g, sizes):
                       labelpad=6)
         return ax
 
-    # c: model selection. With an approach-only model (single-flight fits)
-    # it sits ~2,600 below the group models, so a broken axis gives each
-    # side its own scale; the pooled fits are all group models and share
-    # one axis.
-    res = loo.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-    y = np.arange(len(res))
-    with_group = res["mu"].str.contains("GroupHeading").to_numpy()
-    se = res["se_delta_track"].fillna(0.0).to_numpy()
-    d = res["delta_elpd"].to_numpy()
+    # c: the causal diagram (speed is adjusted for as a common cause).
+    ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
+    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
 
-    def nice(v, step):
-        return step * np.ceil(v / step)
+    # d: speed and group alignment over the mapped flight.
+    ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
+    ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
+    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"],
+                           lw_zebra=0.35, lw_median=1.6)
+    for ax in (ax_s, ax_a):
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax.yaxis.label.set_size(sizes["axis"])
+        ax.xaxis.label.set_size(sizes["axis"])
+    ax_s.tick_params(labelbottom=False)
+    ax_s.set_ylabel("Speed (m/s)", fontsize=sizes["axis"], labelpad=6)
+    ax_a.set_ylabel("Alignment", fontsize=sizes["axis"], labelpad=6)
+    ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    ax_a.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
 
-    x0, y0, x1, y1 = G_LOO_RECT
-    if not (~with_group).any():
-        # Pooled fits: every model is measured from the group direction, so
-        # one ELPD axis holds them all.
-        span = -(d - se).min() * 1.15
-        step = 10.0 ** np.floor(np.log10(max(span, 1.0)))
-        step = step * (2.5 if span / step > 5 else 1.0)
-        near_w = nice(span, step)
-        ax_c = fig.add_axes(_figure_rect((x0, y0, x1, y1)), zorder=5)
-        _style_bar(ax_c, tick_color="0.22", tick_lw=1.0)
-        ax_c.errorbar(d, y, xerr=se, fmt="o", color="#3a3a3a", ecolor="#3a3a3a",
-                      capsize=3, elinewidth=1.4, markersize=7)
-        ax_c.set_ylim(len(res) - 0.5, -0.5)
-        ax_c.tick_params(axis="y", length=0)
-        ax_c.set_yticks(y, res["model"].tolist())
-        ax_c.set_xlim(-near_w, 0.2 * near_w)
-        ticks = -np.arange(0.0, near_w + step / 2, step)[::-1]
-        ax_c.set_xticks(ticks, [f"\u2212{-t:g}" if t else "0" for t in ticks])
-        ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-    else:
-        near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
-        far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
-        far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
-                     * 1.25, 100.0)
-        xm = x0 + G_LOO_SPLIT * (x1 - x0)
-        ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
-        ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
-        for ax in (ax_far, ax_c):
-            _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-            for sel, color, marker in ((with_group, "#3a3a3a", "o"),
-                                       (~with_group, "#9e9e9e", "s")):
-                ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
-                            ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
-            ax.set_ylim(len(res) - 0.5, -0.5)
-            ax.tick_params(axis="y", length=0)
-        ax_far.set_xlim(far_c - far_w, far_c + far_w)
-        ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
-        ax_far.set_yticks(y, res["model"].tolist())
-        ax_c.set_xlim(-near_w, 0.2 * near_w)
-        near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
-        ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
-                                     for t in near_ticks])
-        ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-        ax_c.set_yticks([])
-        ax_c.spines["left"].set_visible(False)
-        # Break marks on the x axis between the two scales.
-        for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
-            ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
-                    markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
-                    linestyle="none", zorder=6)
-    fig.text(*_figure_point(((x0 + x1) / 2, y1 + G_LOO_XLABEL_DY)),
-             "ELPD difference", ha="center", va="top",
-             fontsize=sizes["axis"])
-    fig.text(*_figure_point(((x0 + x1) / 2, y0 - G_LOO_TITLE_DY)),
-             "Model selection", ha="center", va="bottom",
-             fontsize=sizes["title"], weight="bold")
-
-    # d, f: mean direction (compass bearings)
+    # e, g: mean direction (compass bearings)
     ax_d = polar_axes(G_POLAR_D)
     ax_f = polar_axes(G_POLAR_F)
     for k, color, marker, ms_group, ms_emp in marks:
@@ -1040,7 +1015,7 @@ def _draw_group_panels(fig, g, sizes):
                      facecolor=color, edgecolor="none", marker=marker,
                      zorder=5, clip_on=False)
 
-    # e, g: alignment effect
+    # f, h: alignment effect
     ax_e = line_axes(G_LINES_E)
     ax_g = line_axes(G_LINES_G)
     for k, color, *_ in marks:
@@ -1353,7 +1328,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         plt.close(fig)
     caption = (GROUP_CAPTION if group else
                COMPANION_CAPTION if companion else CAPTION)
-    return _embed_artwork(buffer.getvalue(), ctx, caption=caption)
+    return _embed_artwork(buffer.getvalue(), ctx, caption=caption,
+                          photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
 
 
 # ---------------------------------------------------------------------------
