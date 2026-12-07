@@ -362,14 +362,32 @@ def circular_ess(x, method="bulk"):
 def circular_mcse(x):
     """Monte Carlo standard error of the circular mean of an angle.
 
-    The circular standard deviation of the draws divided by the square
-    root of :func:`circular_ess` with ``method="mean"``, so ``2*pi``
-    offsets between chains do not inflate it. This matches
-    ``arviz_stats.mcse(..., circular=True)``.
+    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
+    With deviations ``d = wrap_pi(x - circ_mean(x))`` from the circular
+    mean of all chains pooled, the error is the ordinary chain-aware MCSE
+    of the mean of ``sin(d)`` divided by the mean resultant length
+    ``rho = mean(cos(d))``. This is the delta-method error of
+    ``atan2(mean sin x, mean cos x)``: a small error in the mean of
+    ``sin(d)`` turns the mean direction by that error over ``rho``.
+    ``2*pi`` offsets between chains and the ``+-pi`` seam do not affect it.
+
+    The circular SD over ``sqrt(ESS)`` is only right when the draws are
+    von Mises shaped. For draws split between two directions it is too
+    small: for independent draws equally likely at -60 and +60 degrees it
+    is 0.037 rad at n = 1024, while the true error is 0.054 rad (this
+    function gives 0.054). When the draws are spread nearly evenly around
+    the circle, ``rho`` is near zero and the error grows without bound,
+    because the mean direction is barely defined; ``rho == 0`` returns
+    ``inf``. This matches ``arviz_stats.mcse(..., circular=True)`` and
+    ``circular_mcse(x)`` in the R helpers.
     """
+    import arviz as az
+
     dev = _centre(_chain_draw(x))
-    sd = float(scs.circstd(dev, high=np.pi, low=-np.pi))
-    return sd / np.sqrt(circular_ess(dev, "mean"))
+    rho = float(np.mean(np.cos(dev)))
+    if rho <= 0:
+        return np.inf
+    return float(az.mcse(np.sin(dev), method="mean")) / rho
 
 
 def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,

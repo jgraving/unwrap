@@ -305,7 +305,7 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 | --- | --- |
 | `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circ_mean(x))`, for draws shaped `[chain, draw]` |
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
-| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: circular SD over the square root of `circular_ess(x, "mean")` |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: the MCSE of the mean of `sin` of the same deviations, divided by their mean resultant length |
 
 ### Directions on a linear axis
 
