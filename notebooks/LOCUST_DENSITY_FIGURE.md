@@ -155,14 +155,12 @@ inferred from extraction; keep the credit with the figure.
 ## What the statistical panels show
 
 **f — Model comparison.** Five specifications of the step-level hierarchical
-model are compared by leave-one-individual-out ELPD over 444 individuals,
-computed two ways. Filled markers are exact refits, and open markers are PSIS
-from one gated fit per specification. The input is
-`assets/locust_density_order/psis_loio_selection.json`, which records the
-fits, the convergence gate, and for each specification the PSIS and exact
-values, the maximum Pareto k, and the number of individuals scored by exact
-refit. Bars are ±1 SE. The method is described in the "Model selection
-(panel f)" section below.
+model are compared by **PSIS leave-one-individual-out** over 444 individuals.
+The input is `assets/locust_density_order/psis_loio_selection.json`, which
+records the fits, the convergence gate, and for each specification the
+maximum Pareto k and the number of individuals scored by exact refit. Bars
+are ±1 SE. The method is described in the "Model selection (panel f) and its
+validation supplement" section below.
 
 The earlier screening comparison on 444 individual mean directions is no
 longer plotted. Its saved table is still parsed into
@@ -246,11 +244,14 @@ The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
 
-## Model selection (panel f)
+## Model selection (panel f) and its validation supplement
 
-Panel f shows two estimates of the same leave-one-individual-out ELPD.
+Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of the step-level hierarchical model per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. The values are in `assets/locust_density_order/psis_loio_selection.json`.
 
-- **Exact (filled markers):** 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences.
-- **PSIS (open markers):** computed from one gated full fit per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
+`locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It is the exact leave-one-individual-out comparison: 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
 
-The values are in `assets/locust_density_order/psis_loio_selection.json` and `selection_methods.csv`. Both are made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
+The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv`. That file is made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
+
+```bash
+python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+```
