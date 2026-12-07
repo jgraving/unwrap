@@ -317,7 +317,7 @@ def draw_figure(stats, selection, *, family="Arial"):
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2)
+        ax.set_ylim(-.3, 5.3)  # headroom above Density × Order for the legend
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
         lo = min(r["delta"] - r["se"] for r in rows)
@@ -377,7 +377,7 @@ def draw_figure(stats, selection, *, family="Arial"):
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
-                      loc="center left", bbox_to_anchor=(1.035, .5), ncol=1,
+                      loc="center left", bbox_to_anchor=(1.08, .5), ncol=1,
                       frameon=False, fontsize=9, title_fontsize=9,
                       handlelength=1.2, handletextpad=.4, labelspacing=.15, borderpad=.3)
         buffer = io.StringIO()
