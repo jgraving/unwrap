@@ -248,7 +248,7 @@ and image export; saved numerical summaries and sampling specifications are unch
 
 Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of the step-level hierarchical model per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. The values are in `assets/locust_density_order/psis_loio_selection.json`.
 
-`locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It is the exact leave-one-individual-out comparison: 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
+`locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It shows the exact leave-one-individual-out comparison (filled markers) next to the PSIS estimate from panel f (open markers). The exact comparison has 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
 
 The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv`. That file is made from `scratch/rust_loio/{gated_*.json,psis_full.json}` on the `scratch/rust-loio-bench` branch (PR #196).
 

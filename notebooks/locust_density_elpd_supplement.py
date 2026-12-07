@@ -1,5 +1,8 @@
 """Figure supplement: exact leave-one-individual-out validation of Figure 5f.
 
+Exact refits are drawn as filled markers and the PSIS estimate of Figure 5f as
+open markers, one above the other for each specification.
+
 Figure 5f (locust_density_figure.py) shows PSIS leave-one-individual-out from one
 fit per specification of the step-level hierarchical model. This supplement shows
 the exact comparison it approximates: each specification refitted once per
@@ -31,7 +34,7 @@ INK, MUTED = "#262626", "#686868"
 INCL, EXCL = "#1f77b4", "#ff7f0e"
 
 
-PANELS = (("", "Exact leave-one-individual-out", "exact_loio"),)
+PANELS = (("", "Leave-one-individual-out: exact vs PSIS", "exact_loio"),)
 
 
 def load():
@@ -62,17 +65,24 @@ def main(argv=None):
             for side, spine in ax.spines.items():
                 spine.set_visible(side in ("left", "bottom")); spine.set_linewidth(.65); spine.set_color(INK)
             ax.tick_params(length=3, width=.65, pad=3, colors=INK, labelsize=9)
+            # Exact refits (filled) above the PSIS estimate of Figure 5f (open).
             for y, name in enumerate(ORDER[::-1]):
-                d, se, has_order = rows[name]
-                ax.errorbar(d, y, xerr=se, color=INCL if has_order else EXCL,
-                            fmt="o" if has_order else "s", ms=5.2, capsize=3, elinewidth=1.1, capthick=1)
+                for dy, (d, se, has_order), filled in ((.17, rows[name], True),
+                                                       (-.17, tables["psis_loio"][name], False)):
+                    color = INCL if has_order else EXCL
+                    ax.errorbar(d, y + dy, xerr=se, color=color, fmt="o" if has_order else "s",
+                                ms=5, mfc=color if filled else "white", mec=color, mew=1.1,
+                                capsize=2.5, elinewidth=1.1, capthick=1)
             ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
             ax.set_ylim(-.3, len(ORDER) - .7)
             ax.set_xlabel("ELPD difference", labelpad=6)
             ax.set_title(title, fontsize=9, weight="bold", pad=8)
         axes[0].set_yticks(range(len(ORDER)), ORDER[::-1])
-        axes[-1].legend(handles=[Line2D([], [], color=c, marker=m, ls="none", label=t, ms=5.5)
-                                 for c, m, t in ((INCL, "o", "Order included"), (EXCL, "s", "Order excluded"))],
+        axes[-1].legend(handles=[Line2D([], [], color=c, marker=m, ls="none", label=t, ms=5.5, mfc=f, mew=1.1)
+                                 for c, m, t, f in ((INCL, "o", "Order included", INCL),
+                                                    (EXCL, "s", "Order excluded", EXCL),
+                                                    (MUTED, "o", "Exact refits", MUTED),
+                                                    (MUTED, "o", "PSIS (Figure 5f)", "white"))],
                         loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, fontsize=9)
         fig.tight_layout()
         a.output_dir.mkdir(parents=True, exist_ok=True)
