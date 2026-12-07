@@ -529,7 +529,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
 
 # --- Leave-one-group-out with integrated group effects ------------------------
 # R twin of unwrap.inference.group_marginal_log_likelihood /
-# loo_group_marginal / heldout_elpd / compare_group_loo. A group (individual,
+# loo_group_marginal / compare_group_loo. A group (individual,
 # track, recording) is scored as a new group: its own direction offset b and
 # concentration offset a are integrated over their population distributions,
 # and PSIS reweights the full-data posterior towards the fit without it.
@@ -622,19 +622,12 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   out
 }
 
-# Held-out ELPD from the draws of a fit that excluded the group:
-# log(mean(exp(ll))).
-heldout_elpd <- function(ll) {
-  ll <- as.numeric(ll)
-  m <- max(ll)
-  m + log(mean(exp(ll - m)))
-}
-
 # PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
 # eta or kappa (converted with the inverse softplus), and chain_id (length S) for
 # loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
-# groups, exact (all FALSE), needs_refit (groups with pareto_k > threshold),
-# threshold, log_lik (S x G) and loo (the loo object).
+# groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
+# are unreliable: treat them with caution and refit without such a group if
+# its score matters), threshold, log_lik (S x G) and loo (the loo object).
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
@@ -652,7 +645,7 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
   fit <- loo::loo(ll, r_eff = r_eff)
   res <- list(elpd_i = fit$pointwise[, "elpd_loo"],
               pareto_k = fit$diagnostics$pareto_k,
-              groups = colnames(ll), exact = rep(FALSE, ncol(ll)),
+              groups = colnames(ll),
               threshold = threshold, log_lik = ll, loo = fit)
   group_loo_totals(res)
 }
@@ -661,18 +654,8 @@ group_loo_totals <- function(res) {
   names(res$elpd_i) <- res$groups
   res$elpd <- sum(res$elpd_i)
   res$se <- sqrt(length(res$elpd_i) * stats::var(res$elpd_i))
-  res$needs_refit <- res$groups[res$pareto_k > res$threshold & !res$exact]
+  res$needs_refit <- res$groups[res$pareto_k > res$threshold]
   res
-}
-
-# Replace some groups' PSIS scores by exact refits: exact is a named numeric
-# vector (group label -> heldout_elpd of the fit without that group).
-loo_group_with_exact <- function(res, exact) {
-  idx <- match(names(exact), res$groups)
-  if (anyNA(idx)) stop("unknown group(s): ", paste(names(exact)[is.na(idx)], collapse = ", "))
-  res$elpd_i[idx] <- as.numeric(exact)
-  res$exact[idx] <- TRUE
-  group_loo_totals(res)
 }
 
 # Rank named loo_group_marginal results (same groups), best first, with
@@ -686,8 +669,7 @@ compare_group_loo <- function(results) {
     data.frame(model = nm, elpd = r$elpd, se = r$se, delta_elpd = sum(d),
                se_delta = if (nm == best) 0 else sqrt(length(d) * stats::var(d)),
                pareto_k_max = max(r$pareto_k),
-               n_k_over_threshold = sum(r$pareto_k > r$threshold),
-               n_exact = sum(r$exact))
+               n_k_over_threshold = sum(r$pareto_k > r$threshold))
   }))
   out[order(-out$elpd), , drop = FALSE]
 }
