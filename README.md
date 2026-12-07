@@ -35,6 +35,10 @@ The repository also includes examples in **R** and **MATLAB**.
 [Use a coding agent](docs/coding-agents.md#copyable-prompt) ·
 [Explore the biological analyses](notebooks/README.md)
 
+<p align="center">
+  <img src="assets/circstats-graphical-abstract/circstats_graphical_abstract.png" alt="Graphical abstract: circular regression with unwrap" width="800">
+</p>
+
 ## What can you learn from a circular model?
 
 A change in average direction and a change in directional consistency are
