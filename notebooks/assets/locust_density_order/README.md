@@ -30,8 +30,10 @@ resize policy, the manuscript payload hashes, and each stored image hash.
 `reference.pdf` remains the checksum-pinned original for typography and crop
 comparison; `tools/refresh_locust_figure_artwork.py` re-extracts the artwork
 from it and deterministically re-applies the high-resolution payloads.
-`selection.json` is automatically parsed from the versioned Python notebook's
-saved five-model PSIS-LOO table; it is not inferred from plotted coordinates.
+`psis_loio_selection.json` is parsed from the Python notebook's saved
+five-model PSIS leave-one-individual-out table by
+`tools/extract_locust_loio_selection.py`; it is not inferred from plotted
+coordinates.
 
 Photo credit: Centre for the Advanced Study of Collective Behaviour. The
 manuscript caption states used with permission; no additional redistribution
