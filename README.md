@@ -194,6 +194,20 @@ rises from 0.69 to 4.02 across the predictor range. The [circular regression
 notebook](notebooks/circular_regression.ipynb) repeats trials at nine cue levels
 and plots fitted curves and predictive checks against that known pattern.
 
+## Comparing models
+
+To choose between models, ask how well each one predicts data it has not
+seen. For repeated observations of animals, the useful question is usually
+how well a model predicts a **new animal**, so each animal's data should be
+left out as a whole. Refitting the model once per animal is slow.
+`unwrap.inference.loo_group_marginal` estimates the same result from a single
+fit (using Pareto smoothed importance sampling, PSIS), and
+`compare_group_loo` ranks the models. It also lists any animals where the
+shortcut is unreliable, so you can refit the model without just those
+animals. The R version, `loo_group_marginal`, is in `R/unwrap_helpers.R`.
+See [leave-one-individual-out](docs/api.md#leave-one-individual-out) for
+how to use it.
+
 ## Examples and documentation
 
 Start with [circular regression](notebooks/circular_regression.ipynb), which
