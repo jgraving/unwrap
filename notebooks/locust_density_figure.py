@@ -58,7 +58,8 @@ CAPTION = (
     "convergence gate) and PSIS from one gated fit per specification (open; each "
     "held-out individual's concentration random intercept integrated out, and the "
     "1–5 individuals per specification with Pareto k > 0.7 scored by exact refits). "
-    "Points show ELPD differences from the best model, bars ±1 standard error. "
+    "Points show ELPD differences from the best model, bars ±1 standard error; "
+    "blue circles include order, orange squares exclude it. "
     "(g) Population fixed-effect coefficients "
     "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
     "Points show posterior means (circular for the direction intercept), bars "
@@ -315,14 +316,14 @@ def draw_figure(stats, selection, *, family="Arial"):
         for y, row in enumerate(rows[::-1]):
             color = "#1f77b4" if row["has_order"] else "#ff7f0e"
             marker = "o" if row["has_order"] else "s"
-            for dy, delta, se, face in ((.14, row["exact_delta"], row["exact_se"], color),
-                                        (-.14, row["delta"], row["se"], "white")):
-                ax.errorbar(delta, y + dy, xerr=se, color=color, fmt=marker, ms=5,
+            for dy, delta, se, face in ((.17, row["exact_delta"], row["exact_se"], color),
+                                        (-.17, row["delta"], row["se"], "white")):
+                ax.errorbar(delta, y + dy, xerr=se, color=color, fmt=marker, ms=4.6,
                             mfc=face, mec=color, mew=1.1,
                             capsize=2.5, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.45, 5.5)  # headroom above Density × Order for the legend
+        ax.set_ylim(-.45, 4.45)
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
         lo = min(min(r["delta"] - r["se"], r["exact_delta"] - r["exact_se"]) for r in rows)
@@ -331,11 +332,10 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5, mfc=f, mew=1.1, ls="none")
-                           for c, m, t, f in (("#1f77b4", "o", "Order included", "#1f77b4"),
-                                              ("#ff7f0e", "s", "Order excluded", "#ff7f0e"),
-                                              (MUTED, "o", "Exact", MUTED),
-                                              (MUTED, "o", "PSIS", "white"))],
+        # Colour (order included/excluded) is carried by the row labels and the
+        # caption; the legend only keys the two estimates, in the empty corner.
+        ax.legend(handles=[Line2D([], [], color=MUTED, marker="o", label=t, ms=5, mfc=f, mew=1.1, ls="none")
+                           for t, f in (("Exact", MUTED), ("PSIS", "white"))],
                   loc="upper left", frameon=False, fontsize=9, borderpad=.25,
                   handlelength=.8, handletextpad=.35, labelspacing=.15)
         ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
