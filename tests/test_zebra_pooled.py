@@ -81,12 +81,14 @@ def test_observation_terms_absent_for_single_flight_tables():
     assert zp._observation_terms(post, df, df["Approach"].to_numpy(float)) == (0.0, 0.0)
 
 
-def test_alignment_scale_survives_subsetting():
-    rng = np.random.default_rng(1)
-    a = rng.uniform(0.2, 1.0, 500)
-    df = pd.DataFrame({"GroupAlignment": a,
-                       "AlignmentZ": (a - a.mean()) / a.std(ddof=1)})
-    m, s = zp._alignment_scale(df.iloc[:40])
-    assert m == pytest.approx(a.mean())
-    assert s == pytest.approx(a.std(ddof=1))
+def test_alignment_to_z_survives_subsetting():
+    """The alignment predictor is read back from the columns, so a subset keeps the scale."""
+    from unwrap.circular import vonmises_kappa_from_R
 
+    rng = np.random.default_rng(1)
+    a = rng.uniform(0.2, 0.98, 500)
+    lk = np.log(vonmises_kappa_from_R(a))
+    df = pd.DataFrame({"GroupAlignment": a, "LogGroupKappa": lk,
+                       "AlignmentZ": (lk - lk.mean()) / lk.std(ddof=1)})
+    np.testing.assert_allclose(zp._alignment_to_z(df.iloc[:40], a[:5]),
+                               df["AlignmentZ"].to_numpy()[:5], atol=1e-10)

@@ -317,26 +317,18 @@ SCARE_FRAME_NOTE = (
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
 #: The three cached step-level fits of zebra_escape.ipynb ("Group direction",
-#: "+ alignment", "x alignment"), pooled over the four flights
-#: (``zebra_pooled_M0..M2``). They are read from ``--group-fit-dir``
-#: (default: ``<data-root>/fit_cache``); nothing is refit. The revision and
-#: hashes pin the validated caches stored in unwrap-data
-#: (``zebra-pooled-caches`` branch, merged as fit_cache/zebra_pooled_*).
-GROUP_FIT_PREFIX = "zebra_pooled"
-GROUP_FIT_REVISION = "e2880bff23717963058d756708d3c3fa0edcfabc"
+#: "+ alignment", "x alignment"), pooled over the four flights, with speed
+#: and the log group concentration on a log kappa link
+#: (``zebra_pooled_logk_M0..M2``). They are read from ``--group-fit-dir``
+#: (default: ``<data-root>/fit_cache``); nothing is refit. Fill in the
+#: revision and hashes once the validated caches are in unwrap-data; until
+#: then (a ``None`` hash) the files are hashed and the hashes recorded in
+#: the provenance JSON but not checked.
+GROUP_FIT_PREFIX = "zebra_pooled_logk"
+GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_pooled_M0.nc":
-        "adc22c213d21ca55d71cae7ffb967bc24f2b5eea4fe5120db926a7a2bb3e9c90",
-    "zebra_pooled_M0.meta.json":
-        "dc0641d866d8c7220b7eb6e310ce6e05f6ae3eff18f61b8f9f3bfe70794ae7ae",
-    "zebra_pooled_M1.nc":
-        "9854b8aa4b54ed58f0a1f5cc36ac095a71bbce148dacdab31709a67230404d43",
-    "zebra_pooled_M1.meta.json":
-        "7a7a1326eda15465e779fd9f84192f27edbf04da9a5a0e66182cde2baeaf05db",
-    "zebra_pooled_M2.nc":
-        "68b1034ff7e60a6d96364479e1f6271aeff2e64337ed37baa6ffb6e97865530f",
-    "zebra_pooled_M2.meta.json":
-        "207405110597460ff4638fde1fc75fd75c04f4af5bf281f7c2d3da28e9dedf5c",
+    f"{GROUP_FIT_PREFIX}_{code}{ext}": None
+    for code in ("M0", "M1", "M2") for ext in (".nc", ".meta.json")
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"

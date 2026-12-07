@@ -32,7 +32,7 @@ reproduced.
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import wrap_pi
+from unwrap.circular import vonmises_kappa_from_R, wrap_pi
 from unwrap.datasets import (
     load_zebra_bearings,
     load_zebra_bearings_raw,
@@ -49,6 +49,10 @@ OBSERVATIONS = ("observation066", "observation074", "observation083",
 #: window: with one or two, alignment is 1 or a coin flip and says little
 #: about the group. (Every observation088 step has 17.)
 MIN_NEIGHBORS = 3
+
+#: Range group alignment is clipped to before it is turned into the group's
+#: concentration (``LogGroupKappa``); 0.99 is a group kappa of about 50.
+ALIGN_CLIP = (1e-3, 0.99)
 #: Last usable tracking frame of that flight (the recording runs a few
 #: frames longer); the same cut-off as the notebook's map section.
 FRAME_MAX = 90698
@@ -299,5 +303,74 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
-    df["AlignmentZ"] = (df["GroupAlignment"] - df["GroupAlignment"].mean()) / df["GroupAlignment"].std()
+    # Alignment enters the concentration model as the log of the group's own
+    # concentration, log A^-1(alignment): a zebra's concentration then scales
+    # as a power of the group's, so its mean resultant length can track the
+    # group alignment almost one to one. Alignment is clipped to [0.001, 0.99]
+    # (group kappa up to about 50) so a few near-perfectly aligned frames do
+    # not get extreme leverage. AlignmentZ standardizes it.
+    a = np.clip(df["GroupAlignment"].to_numpy(float), ALIGN_CLIP[0], ALIGN_CLIP[1])
+    df["LogGroupKappa"] = np.log(vonmises_kappa_from_R(a))
+    df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
+    # Step speed (m/s): the step length over the step's duration, at least
+    # one frame (a few steps cross 2 m within a single frame, tracking
+    # jumps). SpeedZ standardizes log1p(speed), the scale it enters the
+    # concentration model on.
+    df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
+    log_speed = np.log1p(df["Speed"])
+    df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
     return df.reset_index(drop=True)
+
+
+def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0,
+                       frame_max=None, smooth_frames=SMOOTH_FRAMES, data_root=None):
+    """Speed and group alignment over time for one flight.
+
+    Per frame, each Grevy's zebra's speed is the distance its smoothed
+    centre moves over ``speed_window_s`` seconds (centred), and the group
+    alignment is the resultant length of every tracked Grevy's body
+    orientation. Both are averaged in ``bin_s`` second bins. Time is in
+    seconds from the flight's approach frame (``scare_frames.csv``), so
+    negative times are before the approach.
+
+    Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
+    ``speed``, m/s) and a per-bin table (``time_s``, ``alignment``,
+    ``n_tracked``).
+    """
+    scare = load_scare_frames(data_root)[observation]
+    tracks = grevys_tracks(observation, data_root)
+    idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
+    pos = load_zebra_postures(data_root, observation=observation, tracks=idx)
+    pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
+    pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
+    last = int(pos["frame"].max())
+    if observation == OBSERVATION:
+        last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
+    pos = smooth_positions(pos[pos["frame"] <= last], smooth_frames)
+    n_frames = last + 1
+    xy = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)          # (T, F, 2)
+    h = max(int(round(speed_window_s * FPS / 2)), 1)
+    speed = np.full(xy.shape[:2], np.nan)
+    speed[:, h:-h] = np.hypot(*(xy[:, 2 * h:] - xy[:, :-2 * h]).transpose(2, 0, 1)) \
+        / (2 * h / FPS)
+    raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+    raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
+    b = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]                # (T, F)
+    with np.errstate(invalid="ignore"):
+        n = np.sum(np.isfinite(b), axis=0)
+        align = np.hypot(np.nansum(np.cos(b), axis=0), np.nansum(np.sin(b), axis=0)) / n
+
+    t = (np.arange(n_frames) - scare) / FPS
+    bins = np.floor(t / bin_s).astype(int)
+    grp = pd.DataFrame({"bin": bins, "alignment": np.where(n >= 2, align, np.nan),
+                        "n_tracked": n}).groupby("bin")
+    group = grp.agg(alignment=("alignment", "mean"), n_tracked=("n_tracked", "median"))
+    group = group.reset_index()
+    group["time_s"] = (group.pop("bin") + 0.5) * bin_s
+    rows = []
+    for k, track in enumerate(tracks):
+        s = pd.Series(speed[k]).groupby(bins).mean()
+        rows.append(pd.DataFrame({"time_s": (s.index.to_numpy() + 0.5) * bin_s,
+                                  "Track": track, "speed": s.to_numpy()}))
+    speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
+    return speeds, group[["time_s", "alignment", "n_tracked"]]

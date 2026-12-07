@@ -1236,6 +1236,115 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     return fig
 
 
+def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
+    """Causal diagram of the alignment question on ``ax``.
+
+    The approach can change speed, group alignment and how closely a zebra
+    follows the group (its concentration ``kappa`` around the group
+    direction). Speed is a common cause of alignment and ``kappa`` (moving
+    animals travel straighter, and moving groups are aligned), so the
+    model adjusts for it. The target is the bold alignment -> kappa arrow.
+    The dashed alignment -> speed arrow is the other possible direction: if
+    an aligned group gets moving, speed is partly a mediator, and adjusting
+    for it understates the total effect of alignment.
+    """
+    from matplotlib.patches import FancyArrowPatch
+
+    nodes = {"approach": (0.5, 0.92, "Approach"),
+             "speed": (0.12, 0.5, "Speed"),
+             "align": (0.88, 0.5, "Group\nalignment"),
+             "kappa": (0.5, 0.08, "Following the group\n(κ around group direction)")}
+    for key, (x, y, text) in nodes.items():
+        ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
+                bbox=dict(boxstyle="round,pad=0.35", fc="white",
+                          ec=target_color if key in ("align", "kappa") else "0.3",
+                          lw=0.8), zorder=3)
+
+    def arrow(a, b, *, color="0.3", lw=0.9, ls="-", rad=0.0, shrink=17):
+        (x0, y0, _), (x1, y1, _) = nodes[a], nodes[b]
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=8, color=color, lw=lw, ls=ls,
+                                     shrinkA=shrink, shrinkB=shrink,
+                                     connectionstyle=f"arc3,rad={rad}", zorder=2))
+
+    for a, b in (("approach", "speed"), ("approach", "align"),
+                 ("approach", "kappa"), ("speed", "kappa")):
+        arrow(a, b)
+    arrow("speed", "align", rad=-0.18)
+    arrow("align", "speed", ls=(0, (3, 2)), rad=-0.18, color="0.45")
+    arrow("align", "kappa", color=target_color, lw=1.8)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+
+def plot_time_series(speeds, group, *, observation="observation088", save=True,
+                     save_path="figures/zebra/zebra_time_series.pdf"):
+    """Speed and group alignment over one flight, before and after the approach.
+
+    ``speeds`` and ``group`` come from
+    :func:`zebra_preprocess.flight_time_series`. Top: each zebra's speed
+    (thin lines) and the median over zebras (thick). Bottom: the group
+    alignment, the resultant length of every tracked zebra's body
+    orientation. Time is in minutes from the approach (dashed line); orange
+    before and purple after.
+    """
+    fig, (ax_s, ax_a) = plt.subplots(2, 1, figsize=(7.2, 3.4), sharex=True,
+                                     gridspec_kw={"hspace": 0.18})
+    med = speeds.groupby("time_s")["speed"].median()
+    for ax in (ax_s, ax_a):
+        ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
+    for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
+                          ("post", lambda t: t >= 0, POST_COLOR)):
+        for _, g in speeds.groupby("Track"):
+            g = g[sel(g["time_s"].to_numpy())]
+            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=0.4, alpha=0.35)
+        m = med[sel(med.index.to_numpy())]
+        ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=1.6)
+        a = group[sel(group["time_s"].to_numpy())]
+        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=1.4)
+    top = float(np.nanquantile(speeds["speed"], 0.995))
+    ax_s.set_ylim(0, max(top, 0.5))
+    ax_s.set_ylabel("Speed (m/s)")
+    ax_a.set_ylim(0, 1)
+    ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_a.set_ylabel("Group alignment")
+    ax_a.set_xlabel("Time from approach (min)")
+    ax_s.set_title(f"Flight {observation.removeprefix('observation')}",
+                   fontweight="bold", pad=4)
+    for ax in (ax_s, ax_a):
+        _despine(ax)
+        _restore_ticks(ax)
+    handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
+               Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
+               Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
+               Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
+    fig.legend(handles=handles, loc="lower center", frameon=False, ncol=4,
+               bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.92, bottom=0.2)
+    for ax, letter in ((ax_s, "a."), (ax_a, "b.")):
+        p = ax.get_position()
+        fig.text(0.015, p.y1 + 0.005, letter, fontsize=10, fontweight="bold",
+                 ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
+
+
+def _track_flight(track):
+    """Flight number of a track label: ``"observation088-1"`` -> ``"088"``."""
+    return str(track).removeprefix("observation").rsplit("-", 1)[0]
+
+
+def _track_sort_key(track):
+    f, _, i = str(track).removeprefix("observation").rpartition("-")
+    return (f, int(i) if i.isdigit() else i)
+
+
+def zebra_label(track):
+    """Short zebra label, flight and track id: ``"observation088-1"`` -> ``"088-1"``."""
+    return str(track).removeprefix("observation")
+
+
 def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
              dir_ind=None, dir_pop_group=None, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
@@ -1259,8 +1368,8 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       Alignment is not in the mean model, so the model predicts a flat
       offset here; this checks for an effect it leaves out.
     * **d, e. Individuals:** each zebra's mean resultant length and mean
-      direction before and after (bootstrap of its steps), zebras numbered
-      by their observed concentration before the approach.
+      direction before and after (bootstrap of its steps), labelled by
+      flight and track id (``088-1``) and grouped by flight.
     * **f. Each zebra's alignment effect** (with ``ind_align`` from
       :func:`zebra_posthoc.ppc_individual_alignment` and ``stats``): one
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
@@ -1272,26 +1381,32 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
              ("post-approach", "post", POST_COLOR, POST_MARK))
     full = all(v is not None for v in (ind_align, stats, dir_pop, dir_ind,
                                        dir_pop_group))
-    order = (indiv[indiv["Condition"] == "pre-approach"]
-             .sort_values("observed")["Track"].tolist())
-    order += [t for t in indiv["Track"].unique() if t not in order]
-    number = {t: i + 1 for i, t in enumerate(order)}
+    # Zebras are labelled by flight and track id ("088-1"), grouped by
+    # flight with a gap between flights.
+    order = sorted(indiv["Track"].unique(), key=_track_sort_key)
+    label = {t: zebra_label(t) for t in order}
+    xpos, x, prev = {}, 0, None
+    for t in order:
+        f = _track_flight(t)
+        if prev is not None and f != prev:
+            x += 1
+        xpos[t], prev, x = x, f, x + 1
 
     if full:
-        n_col = 6
+        n_col = 8
         n_row = int(np.ceil(len(order) / n_col))
-        fig = plt.figure(figsize=(7.2, 2.0 + 2.2 + 1.25 * n_row + 1.2))
-        outer = fig.add_gridspec(3, 1, height_ratios=[2.0, 2.2, 1.25 * n_row],
-                                 hspace=0.52, left=0.08, right=0.985,
-                                 top=0.965, bottom=0.075)
+        h_top, h_ind = 2.0, 1.9
+        fig = plt.figure(figsize=(7.2, h_top + 2 * h_ind + 1.05 * n_row + 1.6))
+        outer = fig.add_gridspec(4, 1, height_ratios=[h_top, h_ind, h_ind, 1.05 * n_row],
+                                 hspace=0.42, left=0.08, right=0.985,
+                                 top=0.975, bottom=0.055)
         row1 = outer[0].subgridspec(1, 3, wspace=0.42)
-        row2 = outer[1].subgridspec(1, 2, wspace=0.28)
         ax_pop = fig.add_subplot(row1[0])
         ax_gdir = fig.add_subplot(row1[1])
         ax_dpop = fig.add_subplot(row1[2])
-        ax_ind = fig.add_subplot(row2[0])
-        ax_dind = fig.add_subplot(row2[1])
-        grid = outer[2].subgridspec(n_row, n_col, hspace=0.55, wspace=0.28)
+        ax_ind = fig.add_subplot(outer[1])
+        ax_dind = fig.add_subplot(outer[2])
+        grid = outer[3].subgridspec(n_row, n_col, hspace=0.6, wspace=0.3)
     else:
         fig = plt.figure(figsize=(3.6, 3.9))
         gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
@@ -1322,8 +1437,9 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         ext = max(float(np.nanmax(np.abs(t[c]))) for t in tables
                   for c in ("boot_low", "boot_high", "ppc_low", "ppc_high"))
         lim = 15.0 * np.ceil(ext * 1.05 / 15.0)
-        step = 15.0 if lim <= 45 else 30.0
-        ticks = np.arange(-lim, lim + 1e-9, step)
+        step = 15.0 if lim <= 45 else (30.0 if lim <= 90 else 60.0)
+        half = np.arange(step, lim + 1e-9, step)
+        ticks = np.concatenate([-half[::-1], [0.0], half])
         ax.set_ylim(-lim, lim)
         ax.set_yticks(ticks, [f"{t:+.0f}°".replace("+0°", "0°").replace("-", "−")
                               for t in ticks])
@@ -1337,11 +1453,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
     def by_zebra(ax, table, ylabel):
         for (cond, _, color, mark), off in zip(conds, (-0.2, 0.2)):
             for _, row in table[table["Condition"] == cond].iterrows():
-                pair(ax, number[row["Track"]] - 1 + off, row, color, mark, 0.09)
-        ax.set_xlim(-0.7, len(order) - 0.3)
-        ax.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
-        ax.tick_params(axis="x", labelsize=6.5 if full else 5.5)
-        ax.set_xlabel("Zebra" if full else "Zebra (ordered by pre-approach alignment)")
+                pair(ax, xpos[row["Track"]] + off, row, color, mark, 0.09)
+        ax.set_xlim(-0.8, max(xpos.values()) + 0.8)
+        ax.set_xticks([xpos[t] for t in order], [label[t] for t in order],
+                      rotation=90)
+        ax.tick_params(axis="x", labelsize=5.5, pad=1.5, length=2)
+        ax.set_xlabel("Zebra (flight-track)")
         if ylabel:
             ax.set_ylabel(ylabel)
 
@@ -1419,7 +1536,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             unit_x(ax, labels=r == n_row - 1, short=True)
             unit_y(ax, labels=c == 0)
             finish(ax)
-            ax.set_title(f"Zebra {number[t]}", fontsize=7, pad=2)
+            ax.set_title(label[t], fontsize=7, pad=2)
         x_mid = 0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1)
         fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Group alignment",
                  ha="center", va="top")
