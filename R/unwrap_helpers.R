@@ -526,3 +526,168 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out$ess_bulk <- round(out$ess_bulk, 1)
   out
 }
+
+# --- Leave-one-group-out with integrated group effects ------------------------
+# R twin of unwrap.inference.group_marginal_log_likelihood /
+# loo_group_marginal / heldout_elpd / compare_group_loo. A group (individual,
+# track, recording) is scored as a new group: its own direction offset b and
+# concentration offset a are integrated over their population distributions,
+# and PSIS reweights the full-data posterior towards the fit without it.
+
+# log(I0(x)), finite for large x.
+log_i0 <- function(x) log(besselI(x, 0, expon.scaled = TRUE)) + abs(x)
+
+# Gauss-Hermite nodes and log weights for E[f(z)], z ~ Normal(0, 1)
+# (Golub-Welsch on the probabilists' Hermite recurrence).
+gauss_hermite_normal <- function(n_nodes) {
+  n <- as.integer(n_nodes)
+  if (n == 1L) return(list(z = 0, logw = 0))
+  J <- matrix(0, n, n)
+  off <- sqrt(seq_len(n - 1L))
+  J[cbind(seq_len(n - 1L), 2:n)] <- off
+  J[cbind(2:n, seq_len(n - 1L))] <- off
+  e <- eigen(J, symmetric = TRUE)
+  o <- order(e$values)
+  list(z = e$values[o], logw = log(e$vectors[1, o]^2))
+}
+
+log_sum_exp_rows <- function(m) {
+  mx <- apply(m, 1, max)
+  mx + log(rowSums(exp(m - mx)))
+}
+
+# S x G log-likelihood of each group with its own offsets integrated out.
+# y, group: length n. mu, eta: S x n matrices (or length-n vectors) of the
+# mean direction and the concentration linear predictor *without* the
+# group's offsets, e.g. posterior_linpred(fit, dpar = "mu",
+# re_formula = NA) and posterior_linpred(fit, dpar = "kappa",
+# re_formula = NA). direction_kappa: von Mises direction offset
+# b ~ VonMises(0, direction_kappa), integrated in closed form.
+# direction_sigma: Normal direction offset, b ~ Normal(0, direction_sigma).
+# concentration_sigma: Normal offset on eta (brms's sd_<group>__kappa_Intercept).
+# The last two are integrated by n_nodes-point Gauss-Hermite quadrature.
+# Each scale is a length-S vector (or a scalar). Columns are the sorted
+# unique groups.
+group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
+                                   direction_sigma = NULL,
+                                   concentration_sigma = NULL,
+                                   kappa_link = softplus, n_nodes = 40) {
+  if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
+    stop("give at most one of direction_kappa and direction_sigma")
+  }
+  n <- length(y)
+  stopifnot(length(group) == n)
+  labels <- sort(unique(group))
+  codes <- match(group, labels)
+  as_mat <- function(a) if (is.matrix(a)) a else matrix(a, nrow = 1)
+  mu <- as_mat(mu)
+  eta <- as_mat(eta)
+  S <- max(nrow(mu), nrow(eta))
+  if (nrow(mu) == 1L) mu <- mu[rep(1L, S), , drop = FALSE]
+  if (nrow(eta) == 1L) eta <- eta[rep(1L, S), , drop = FALSE]
+  stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) == S, nrow(eta) == S)
+  per_draw <- function(v) if (is.null(v)) NULL else rep_len(as.numeric(v), S)
+  kb <- per_draw(direction_kappa)
+  sd_b <- per_draw(direction_sigma)
+  sd_a <- per_draw(concentration_sigma)
+  gh <- gauss_hermite_normal(n_nodes)
+  ga <- if (is.null(sd_a)) list(z = 0, logw = 0) else gh
+  r <- matrix(y, S, n, byrow = TRUE) - mu
+  cos_r <- cos(r)
+  sin_r <- sin(r)
+  # group sums of each row: (S x n) -> (S x G)
+  gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
+  per_a <- array(NA_real_, c(S, length(labels), length(ga$z)))
+  for (q in seq_along(ga$z)) {
+    k <- kappa_link(if (is.null(sd_a)) eta else eta + sd_a * ga$z[q])
+    C <- gsum(k * cos_r)
+    Sn <- gsum(k * sin_r)
+    norm <- -gsum(log(2 * pi) + log_i0(k))
+    ll <- if (!is.null(kb)) {
+      norm + log_i0(sqrt((C + kb)^2 + Sn^2)) - log_i0(kb)
+    } else if (!is.null(sd_b)) {
+      terms <- vapply(seq_along(gh$z), function(j) {
+        b <- sd_b * gh$z[j]
+        C * cos(b) + Sn * sin(b) + gh$logw[j]
+      }, matrix(0, S, length(labels)))
+      norm + apply(terms, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+    } else {
+      norm + C
+    }
+    per_a[, , q] <- ll + ga$logw[q]
+  }
+  out <- apply(per_a, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+  out <- matrix(out, S, length(labels))
+  colnames(out) <- as.character(labels)
+  out
+}
+
+# Held-out ELPD from the draws of a fit that excluded the group:
+# log(mean(exp(ll))).
+heldout_elpd <- function(ll) {
+  ll <- as.numeric(ll)
+  m <- max(ll)
+  m + log(mean(exp(ll - m)))
+}
+
+# PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
+# eta or kappa (converted with the inverse softplus), and chain_id (length S) for
+# loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
+# groups, exact (all FALSE), needs_refit (groups with pareto_k > threshold),
+# threshold, log_lik (S x G) and loo (the loo object).
+loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
+                               chain_id = NULL, direction_kappa = NULL,
+                               direction_sigma = NULL,
+                               concentration_sigma = NULL, n_nodes = 40,
+                               threshold = 0.7) {
+  if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
+  if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
+  ll <- group_marginal_log_lik(y, group, mu, eta,
+                               direction_kappa = direction_kappa,
+                               direction_sigma = direction_sigma,
+                               concentration_sigma = concentration_sigma,
+                               n_nodes = n_nodes)
+  if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
+  r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
+  fit <- loo::loo(ll, r_eff = r_eff)
+  res <- list(elpd_i = fit$pointwise[, "elpd_loo"],
+              pareto_k = fit$diagnostics$pareto_k,
+              groups = colnames(ll), exact = rep(FALSE, ncol(ll)),
+              threshold = threshold, log_lik = ll, loo = fit)
+  group_loo_totals(res)
+}
+
+group_loo_totals <- function(res) {
+  names(res$elpd_i) <- res$groups
+  res$elpd <- sum(res$elpd_i)
+  res$se <- sqrt(length(res$elpd_i) * stats::var(res$elpd_i))
+  res$needs_refit <- res$groups[res$pareto_k > res$threshold & !res$exact]
+  res
+}
+
+# Replace some groups' PSIS scores by exact refits: exact is a named numeric
+# vector (group label -> heldout_elpd of the fit without that group).
+loo_group_with_exact <- function(res, exact) {
+  idx <- match(names(exact), res$groups)
+  if (anyNA(idx)) stop("unknown group(s): ", paste(names(exact)[is.na(idx)], collapse = ", "))
+  res$elpd_i[idx] <- as.numeric(exact)
+  res$exact[idx] <- TRUE
+  group_loo_totals(res)
+}
+
+# Rank named loo_group_marginal results (same groups), best first, with
+# paired differences across groups.
+compare_group_loo <- function(results) {
+  best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]
+  out <- do.call(rbind, lapply(names(results), function(nm) {
+    r <- results[[nm]]
+    stopifnot(identical(r$groups, results[[best]]$groups))
+    d <- r$elpd_i - results[[best]]$elpd_i
+    data.frame(model = nm, elpd = r$elpd, se = r$se, delta_elpd = sum(d),
+               se_delta = if (nm == best) 0 else sqrt(length(d) * stats::var(d)),
+               pareto_k_max = max(r$pareto_k),
+               n_k_over_threshold = sum(r$pareto_k > r$threshold),
+               n_exact = sum(r$exact))
+  }))
+  out[order(-out$elpd), , drop = FALSE]
+}
