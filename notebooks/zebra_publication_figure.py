@@ -4,8 +4,8 @@ This rebuilds the circstats paper's zebra composite figure (900 x 1080
 points, committed as ``assets/reference.pdf``) from stored data only: the
 aerial mosaic, the posture trajectories, the per-frame bearings and the
 cached hierarchical von Mises fit, all pinned to a ``jgraving/unwrap-data``
-revision with SHA-256 checksums. Nothing is sampled, refit, or downloaded
-outside that revision.
+revisions with SHA-256 checksums. The group style also pins four-flight
+inputs and the pooled fits. Nothing is sampled or refit.
 
 Layout: the published composite's own page-point geometry (measured from
 the reference PDF; see ``ZEBRA_FIGURE.md`` for the measurement notes, the
@@ -321,7 +321,12 @@ SCARE_FRAME_NOTE = (
 #: (``zebra_pooled_M0..M2``). They are read from ``--group-fit-dir``
 #: (default: ``<data-root>/fit_cache``); nothing is refit. The revision and
 #: hashes pin the validated caches stored in unwrap-data
-#: (``zebra-pooled-caches`` branch, merged as fit_cache/zebra_pooled_*).
+#: (unwrap-data PR #18).
+#: Four-flight metadata and the Grevy's posture/bearing pairs beyond 088.
+#: The 088 pairs remain pinned with the base map inputs.
+GROUP_DATA_REVISION = "d5f6cc15c04a0fe668f7c62abe9c93650d8c7a88"
+GROUP_DATA_HASHES = json.loads((ASSETS / "pooled_input_hashes.json").read_text())
+
 GROUP_FIT_PREFIX = "zebra_pooled"
 GROUP_FIT_REVISION = "e2880bff23717963058d756708d3c3fa0edcfabc"
 GROUP_FIT_HASHES = {
@@ -400,22 +405,15 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def prepare_inputs(root, *, download=False):
-    """Check the pinned unwrap-data inputs against :data:`INPUT_HASHES`.
-
-    Missing files are fetched from ``jgraving/unwrap-data`` at
-    :data:`DATA_REVISION` when ``download`` is set; existing files are
-    verified in place and never overwritten.
-    """
-    root = Path(root)
-    for relative, expected in INPUT_HASHES.items():
+def _prepare_pinned_files(root, hashes, revision, *, download, remote_prefix=""):
+    for relative, expected in hashes.items():
         path = root / relative
         if not path.exists():
             if not download:
                 raise FileNotFoundError(
                     f"Missing {path}; supply --download or --data-root")
             url = (f"https://raw.githubusercontent.com/jgraving/"
-                   f"unwrap-data/{DATA_REVISION}/{relative}")
+                   f"unwrap-data/{revision}/{remote_prefix}{relative}")
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read()
             if hashlib.sha256(data).hexdigest() != expected:
@@ -426,6 +424,23 @@ def prepare_inputs(root, *, download=False):
             raise ValueError(
                 f"Checksum mismatch: {path}; existing files are never "
                 f"overwritten")
+
+
+def prepare_inputs(root, *, download=False, group=False, group_fit_dir=None):
+    """Check all pinned inputs for the selected style, downloading if asked.
+
+    The legacy map inputs are shared. Group style additionally needs the
+    four-flight table inputs and pooled fit caches, each pinned separately.
+    Existing files are verified in place and never overwritten.
+    """
+    root = Path(root)
+    _prepare_pinned_files(root, INPUT_HASHES, DATA_REVISION, download=download)
+    if group:
+        _prepare_pinned_files(root, GROUP_DATA_HASHES, GROUP_DATA_REVISION,
+                              download=download)
+        fit_dir = Path(group_fit_dir) if group_fit_dir else root / "fit_cache"
+        _prepare_pinned_files(fit_dir, GROUP_FIT_HASHES, GROUP_FIT_REVISION,
+                              download=download, remote_prefix="fit_cache/")
     return root
 
 
@@ -679,6 +694,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     df_pos = load_zebra_postures(data_root=root, observation=OBS,
                                  tracks=posture_tracks)
     df_bearings = load_zebra_bearings_raw(data_root=root, tracks=bearing_tracks)
+    scare = None
     if group:
         # The raw pre_scare flag flips at observation053's frame for every
         # flight (see SCARE_FRAME_NOTE); the group style splits the map at
@@ -715,6 +731,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     return {
         "idata": idata, "img": img, "extent": tuple(float(v) for v in extent),
         "df_pos": df_pos, "df_bearings": df_bearings,
+        "map_approach_frame": scare,
         "numbers": numbers, "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
         "inset_assets": {key: ASSETS / spec["asset"]
@@ -1514,7 +1531,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-g)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_group_M0..M2 fit caches "
+                        help="directory with the zebra_pooled_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
@@ -1522,7 +1539,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     fonts = resolve_fonts(args.font_dir, args.font_family)
-    root = prepare_inputs(args.data_root, download=args.download)
+    root = prepare_inputs(args.data_root, download=args.download,
+                          group=args.style == "group", group_fit_dir=args.group_fit_dir)
     artwork = check_assets()
     ctx = build_context(root, group=args.style == "group",
                         group_fit_dir=args.group_fit_dir)
@@ -1591,7 +1609,11 @@ def main(argv=None):
             "positions. Measured compass bearings are recorded in inset_anchors. "
             "The two inset arrows follow the animals in the rotated photographs "
             "as drawn in the reference."),
-        "scare_frame_note": SCARE_FRAME_NOTE,
+        "scare_frame_note": (
+            f"Group-style map arrows and the pooled step table use "
+            f"{OBS}'s first post-approach frame {ctx['map_approach_frame']} "
+            "from scare_frames.csv, not the inherited pre_scare flag."
+            if args.style == "group" else SCARE_FRAME_NOTE),
         "summary_numbers": {k: v for k, v in numbers.items()
                             if k != "stats"},
         "caption": {"companion": COMPANION_CAPTION,
@@ -1600,7 +1622,13 @@ def main(argv=None):
     if args.style == "group":
         g = ctx["group"]
         st = g["stats"]
+        metadata["map_window"].update(
+            approach_frame=ctx["map_approach_frame"],
+            approach_frame_source="zebra_bearings/scare_frames.csv",
+        )
         metadata["group_models"] = {
+            "data_revision": GROUP_DATA_REVISION,
+            "additional_inputs_sha256": GROUP_DATA_HASHES,
             "fit_revision": GROUP_FIT_REVISION,
             "fit_sha256": ctx["group"]["fit_sha256"],
             "gates": g["gates"],

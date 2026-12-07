@@ -102,10 +102,10 @@ b (photo) and replaces the old panels c–f with the step-level group
 models of `zebra_escape.ipynb` (2 m spatial steps, time-aligned group
 features):
 
-- c: model selection, PSIS-LOO ELPD difference to the best model with
-  by-zebra standard errors (Approach, Approach + group, Approach × group),
-  on a broken axis so the ~40 difference between the two group models is
-  readable next to the ~2,600 gap to the approach-only model.
+- c: PSIS leave-one-zebra-out ELPD differences for Group direction,
+  + alignment, and × alignment, with paired standard errors across zebras.
+  The fits pool 59 Grevy's zebras across four flights. The map and
+  compass-bearing panels show observation088.
 - d, e: group level. The posterior mean direction before and after the
   approach in compass bearings (zero at north, clockwise) and the
   population mean resultant length against group alignment, with 90% HDIs.
@@ -123,20 +123,32 @@ The map key reads Pre-approach / Post-approach, and the Pre/Post key at
 the bottom has an "Approach" title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_group_M0..M2` caches from `jgraving/unwrap-data`
-(revision and SHA-256 pinned in `GROUP_FIT_REVISION` / `GROUP_FIT_HASHES`).
-Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
-ESS ≥ 400 with circular diagnostics on angular parameters) before the
-figure is drawn.
+The group map labels frame 72,703 (from `scare_frames.csv`) as the
+first post-approach frame of observation088, matching the pooled step
+table. Published/companion style still reproduces the original map
+using its legacy `pre_scare` flag.
+
+From an empty data directory (nothing is fit):
 
 ```bash
-python notebooks/zebra_publication_figure.py --style group \
-    --group-fit-dir /path/to/fit_cache --font-dir /path/to/arial-fonts
+python notebooks/zebra_publication_figure.py --style group --download \
+    --data-root /path/to/empty-data-dir --font-dir /path/to/arial-fonts
 ```
 
-Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
-the LOO table, the group mean directions and HDIs, the observed
-per-zebra directions and the population alignment curve.
+The downloader checks all inputs against SHA-256 pins, using
+`DATA_REVISION` for the base map and legacy inputs, `GROUP_DATA_REVISION`
+for the additional Grevy's posture and bearing files plus the two
+metadata CSVs, and `GROUP_FIT_REVISION` for `zebra_pooled_M0..M2` and their
+metadata. An optional `--group-fit-dir` overrides where the fit files are
+checked or downloaded (default: `<data-root>/fit_cache`). Each pooled
+fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
+bulk ESS ≥ 400 with circular diagnostics on angular parameters).
+
+Outputs go to `assets/zebra-group-publication/` by default. The
+provenance JSON records the map cutoff and source, the pinned group
+inputs and fit hashes, the gates, the LOIO table, and the plotted
+summaries. The top-level legacy fit and summaries are retained for
+reference; the pooled statistics are under `group_models`.
 
 ## Fit and data
 

@@ -500,6 +500,60 @@ def test_prepare_inputs_verifies_and_tamper_proofs(tmp_path, monkeypatch):
         figure.prepare_inputs(empty, download=False)
 
 
+def test_pooled_input_manifest_covers_grevys_tracks_only():
+    flights = {"066": range(18), "074": range(12), "083": [*range(10), 66]}
+    expected = {"zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"}
+    expected.update(
+        f"zebra_bearings/{kind}/observation{obs}-{i}.parquet"
+        for obs, indices in flights.items() for i in indices
+        for kind in ("postures", "raw")
+    )
+    assert set(figure.GROUP_DATA_HASHES) == expected
+    assert all(len(h) == 64 for h in figure.GROUP_DATA_HASHES.values())
+    assert not expected.intersection(figure.INPUT_HASHES)
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_group_download_uses_three_pins_and_checks_fit_hashes(
+        tmp_path, monkeypatch, override):
+    import io
+
+    payloads = {"base": b"map", "scare_frames.csv": b"cutoffs",
+                "fit_cache/model.nc": b"validated draws"}
+    def pin(name):
+        return hashlib.sha256(payloads[name]).hexdigest()
+
+    monkeypatch.setattr(figure, "INPUT_HASHES", {"base": pin("base")})
+    monkeypatch.setattr(figure, "GROUP_DATA_HASHES",
+                        {"scare_frames.csv": pin("scare_frames.csv")})
+    monkeypatch.setattr(figure, "GROUP_FIT_HASHES",
+                        {"model.nc": pin("fit_cache/model.nc")})
+    seen = []
+
+    def download(url, timeout):
+        prefix = "https://raw.githubusercontent.com/jgraving/unwrap-data/"
+        revision, path = url.removeprefix(prefix).split("/", 1)
+        seen.append((revision, path))
+        return io.BytesIO(payloads[path])
+
+    monkeypatch.setattr(figure.urllib.request, "urlopen", download)
+    root = tmp_path / "empty"
+    fit_dir = tmp_path / "custom-fits" if override else root / "fit_cache"
+    assert figure.prepare_inputs(root, download=True, group=True,
+                                 group_fit_dir=fit_dir if override else None) == root
+    assert seen == [
+        (figure.DATA_REVISION, "base"),
+        (figure.GROUP_DATA_REVISION, "scare_frames.csv"),
+        (figure.GROUP_FIT_REVISION, "fit_cache/model.nc"),
+    ]
+    assert (fit_dir / "model.nc").read_bytes() == payloads["fit_cache/model.nc"]
+    (fit_dir / "model.nc").write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="Checksum mismatch"):
+        figure.prepare_inputs(root, download=True, group=True,
+                              group_fit_dir=fit_dir if override else None)
+    assert (fit_dir / "model.nc").read_bytes() == b"tampered"
+
+
 def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     from unwrap import datasets
 
@@ -533,6 +587,18 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
 
     ctx = figure.build_context(figure.prepare_inputs(tmp_path))
     pd.testing.assert_frame_equal(ctx["df_pos"], pos)
+
+    # Group style uses the same pinned 088 tracks, but replaces the flag
+    # with the first post-approach frame from the per-flight CSV.
+    (tmp_path / "zebra_bearings" / "scare_frames.csv").write_text(
+        f"observation,scare_frame\n{figure.OBS},25\n"
+    )
+    monkeypatch.setattr(figure, "load_group_context", lambda *args: {})
+    group_ctx = figure.build_context(tmp_path, group=True)
+    pd.testing.assert_frame_equal(group_ctx["df_pos"], pos)
+    assert group_ctx["map_approach_frame"] == 25
+    assert group_ctx["df_bearings"]["pre_scare"].tolist() == (frames < 25).tolist()
+
     pd.testing.assert_frame_equal(ctx["df_bearings"], bearings)
 
 
