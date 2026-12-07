@@ -53,10 +53,11 @@ CAPTION = (
     "projection screen raised. (d) Real and virtual swarms; arrow indicates "
     "the virtual march direction. (e) Seeded illustrations of density and "
     "motion order; these are stimulus schematics, not recorded trajectories. "
-    "(f) Model selection by PSIS leave-one-individual-out: one gated fit of the "
-    "step-level hierarchical model per specification, each held-out individual "
-    "scored with its concentration random intercept integrated out, and the 1–5 "
-    "individuals per specification with Pareto k > 0.7 scored by exact refits. "
+    "(f) Leave-one-individual-out model selection for the step-level hierarchical "
+    "model: exact refits (filled; 444 per specification, each passing the "
+    "convergence gate) and PSIS from one gated fit per specification (open; each "
+    "held-out individual's concentration random intercept integrated out, and the "
+    "1–5 individuals per specification with Pareto k > 0.7 scored by exact refits). "
     "Points show ELPD differences from the best model, bars ±1 standard error. "
     "(g) Population fixed-effect coefficients "
     "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
@@ -310,25 +311,31 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
         style_axis(ax)
         rows = selection["models"]
+        # Exact LOIO (filled) above PSIS LOIO (open) for each specification.
         for y, row in enumerate(rows[::-1]):
             color = "#1f77b4" if row["has_order"] else "#ff7f0e"
-            ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
-                        fmt="o" if row["has_order"] else "s", ms=5.7,
-                        capsize=3, elinewidth=1.1, capthick=1)
+            marker = "o" if row["has_order"] else "s"
+            for dy, delta, se, face in ((.14, row["exact_delta"], row["exact_se"], color),
+                                        (-.14, row["delta"], row["se"], "white")):
+                ax.errorbar(delta, y + dy, xerr=se, color=color, fmt=marker, ms=5,
+                            mfc=face, mec=color, mew=1.1,
+                            capsize=2.5, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.2, 4.2)
+        ax.set_ylim(-.45, 5.5)  # headroom above Density × Order for the legend
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
-        lo = min(r["delta"] - r["se"] for r in rows)
-        hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
+        lo = min(min(r["delta"] - r["se"], r["exact_delta"] - r["exact_se"]) for r in rows)
+        hi = max(max(max(r["delta"] + r["se"], r["exact_delta"] + r["exact_se"]) for r in rows), 0.0)
         pad = .05 * (hi - lo)
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
-                           for c, m, t in (("#1f77b4", "o", "Order included"),
-                                           ("#ff7f0e", "s", "Order excluded"))],
+        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5, mfc=f, mew=1.1, ls="none")
+                           for c, m, t, f in (("#1f77b4", "o", "Order included", "#1f77b4"),
+                                              ("#ff7f0e", "s", "Order excluded", "#ff7f0e"),
+                                              (MUTED, "o", "Exact", MUTED),
+                                              (MUTED, "o", "PSIS", "white"))],
                   loc="upper left", frameon=False, fontsize=9, borderpad=.25,
                   handlelength=.8, handletextpad=.35, labelspacing=.15)
         ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
