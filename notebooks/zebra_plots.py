@@ -1260,7 +1260,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     nodes = {"approach": (0.5, 0.92, "Approach"),
              "speed": (0.12, 0.5, "Speed"),
              "align": (0.88, 0.5, "Group\nalignment"),
-             "kappa": (0.5, 0.08, "Following the group\n(κ around group direction)")}
+             "kappa": (0.5, 0.08, "Concentration around\ngroup direction (κ)")}
     boxes = {}
     for key, (x, y, text) in nodes.items():
         t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,

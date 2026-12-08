@@ -1152,12 +1152,15 @@ def observed_alignment_bins(df, n_bins=8):
 
 
 def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_HDI_PROB,
-                                 seed=123):
+                                 seed=123, stat="mrl", half_width=np.deg2rad(15.0)):
     """:func:`observed_alignment_bins` with a hierarchical bootstrap interval.
 
     Zebras are resampled, then steps within each zebra (as in
     :func:`ppc_stats`), and the interval is the ``hdi_prob`` HDI of the
-    replicated mean resultant lengths. Bins are pooled-alignment quantiles.
+    replicated statistic. Bins are pooled-alignment quantiles. ``stat`` is
+    ``"mrl"`` (mean resultant length of ``RelHeading``) or ``"density"``
+    (the share of steps within ``half_width`` of the group direction
+    divided by ``2 * half_width``: the observed density at 0 per radian).
     """
     rng = np.random.default_rng(seed)
     edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
@@ -1170,7 +1173,11 @@ def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_
     by_track = [np.flatnonzero(tr == t) for t in tracks]
 
     def R(a):
-        return float(np.hypot(np.cos(a).mean(), np.sin(a).mean())) if a.size else np.nan
+        if not a.size:
+            return np.nan
+        if stat == "density":
+            return float(np.mean(np.abs(a) < half_width) / (2 * half_width))
+        return float(np.hypot(np.cos(a).mean(), np.sin(a).mean()))
 
     cells = [(c, k) for c in (0, 1) for k in range(n_bins) if np.any((x == c) & (b == k))]
     boot = np.empty((n_boot, len(cells)))
@@ -1256,7 +1263,48 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
             lo, hi = _linear_hdi(d, hdi_prob)
             effects.append((label, float(d.mean()), lo, hi))
     effects.sort(key=lambda e: -e[1])
-    return {"curves": curves, "ratio": ratio, "effects": effects}
+    out = {"curves": curves, "ratio": ratio, "effects": effects}
+
+    # Predictive density at the group direction (heading 0), per radian,
+    # averaged over flights (their direction and concentration terms) and
+    # the period's observed speeds; and the paired post - pre difference.
+    from scipy.special import i0e
+    b0m = _draws(idata, "Intercept")
+    b1m = _draws(idata, "Approach")
+    flights = ([str(o) for o in pd.unique(df["Observation"].astype(str))]
+               if "Observation" in df else [None])
+    S = b0.size
+
+    def mu_terms(f, p):
+        if f is None:
+            return 0.0
+        t = 0.0
+        for name, w in (("Observation", 1.0), ("Observation:Approach", p),
+                        ("1|Observation", 1.0)):
+            a = _level_draws(post, name, [f], draws=np.arange(S))
+            if a is not None:
+                t = t + w * a[:, 0]
+        return t
+
+    def dens_at0(grid, p):
+        z = _alignment_to_z(df, grid)
+        eta = (b0 + p * bp)[:, None] + z[None, :] * (ba + p * bpa)[:, None]
+        acc = 0.0
+        for f, tk in zip(flights, terms):
+            mu = (b0m + p * b1m + mu_terms(f, p))[:, None]
+            for v in _speed_terms(idata, df, p):
+                k = _kappa_of(eta + (np.atleast_1d(tk) + v)[:, None])
+                acc = acc + np.exp(k * (np.cos(mu) - 1.0)) / (2 * np.pi * i0e(k))
+        return acc / (len(flights) * len(_speed_terms(idata, df, p)))
+
+    dens = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        grid = curves[k][0]
+        dens[k] = (grid, *band(dens_at0(grid, p)))
+    grid = ratio[0]
+    out["density"] = dens
+    out["density_diff"] = (grid, *band(dens_at0(grid, 1) - dens_at0(grid, 0)))
+    return out
 
 
 def _track_draws(idata, var):

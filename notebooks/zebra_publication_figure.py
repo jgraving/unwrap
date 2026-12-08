@@ -345,22 +345,21 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 222.0, 700.0, 300.0)   # d: speed time series axes
-G_TS_ALIGN = (440.0, 312.0, 700.0, 390.0)   # d: group alignment axes
-G_FOREST = (812.0, 232.0, 872.0, 346.0)      # e: log-kappa effects
+G_TS_SPEED = (440.0, 222.0, 680.0, 300.0)   # d: speed time series axes
+G_TS_ALIGN = (440.0, 312.0, 680.0, 390.0)   # d: group alignment axes
+G_FOREST = (790.0, 222.0, 880.0, 372.0)      # e: log-kappa effects
 G_POLAR_D = (503.6, 580.0)                   # f: population relative headings
 G_POLAR_F = (788.5, 580.0)                   # g: individual relative headings
 G_POLAR_EDGE_PT = 70.0
 G_LINES_E = (450.0, 790.0, 600.0, 928.0)     # h: following against alignment
 G_LINES_G = (715.0, 790.0, 862.0, 928.0)     # i: kappa ratio, post / pre
-G_HEADINGS = [("One approach", 570.0, 202.0),
-              ("Heading relative to the other zebras", GROUP_GRID_CX, 461.0),
-              ("Following the group", GROUP_GRID_CX, 741.0)]
+G_HEADINGS = [("Heading relative to the group direction", GROUP_GRID_CX, 461.0),
+              ("Density at the group direction", GROUP_GRID_CX, 741.0)]
 G_COLUMN_TITLES = [("Population", 503.6, 479.0),
-                   ("Individual zebras", 788.5, 479.0)]
+                   ("Individuals", 788.5, 479.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 716.0, 202.0, "black"),
+             ("e", 700.0, 202.0, "black"),
              ("f", 390.6, 498.0, "black"), ("g", 649.1, 498.0, "black"),
              ("h", 390.6, 778.0, "black"), ("i", 649.1, 778.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
@@ -370,61 +369,59 @@ G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
 GROUP_CAPTION = (
     "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from "
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
-    'drone flights (observations 066, 074, 083 and 088; 59 zebras: 18, 12, '
-    '11 and 18 respectively); panels a and d show the mapped flight '
-    '(observation088, 18 tracked zebras), and panels e-i all four flights. '
-    '(a) Georeferenced trajectories of the 18 tracked zebras on the aerial '
-    'orthomosaic of the grazing site: the focal animal of this panel in '
-    "black, the rest of the group in white, with the focal animal's body "
-    'orientation every 8 m of straight-line travel as arrows (orange before'
-    ' the approach, purple after). The circular insets magnify the moments '
-    "indicated by each callout. (b) A Grevy's zebra. (c) The causal "
-    'question. The approach can change speed, group alignment and how '
-    'closely a zebra follows the group (its concentration, kappa, around '
-    'the group direction). Speed affects both alignment and kappa, since '
-    'moving animals travel straighter and moving groups line up, so the '
-    'models adjust for it; the target is the alignment -> kappa arrow '
-    '(blue). If an aligned group then speeds up (dashed arrow), speed is '
-    'partly a mediator and the adjusted effect is the direct effect of '
-    'alignment. (d) Speed and alignment during the mapped approach: speed '
-    'of each zebra (thin lines; thick, the median zebra) and group '
-    "alignment (the resultant length of all tracked zebras' body "
-    'orientations) in 5 s bins, in minutes from the approach (dashed line).'
-    ' Blue: how closely the zebras followed the group, the observed mean '
-    "resultant length of travel directions around the other zebras' "
-    'direction in 30 s bins (bins with at least 8 steps). Following tracks '
-    'alignment, before and after the approach. (e-i) Each track was '
-    "resampled into 2 m steps; the response is each step's travel "
-    'direction, and the group direction and alignment are the circular mean'
-    " and resultant length of the other Grevy's zebras' body orientations "
-    "over that step's frames (the focal zebra left out). The mean direction"
-    ' is the group direction plus a shift for the approach, the flight and '
-    'the zebra. log kappa is linear in the approach, the standardised log '
-    'group concentration (the von Mises kappa whose mean resultant length '
-    'is the alignment of the other zebras), their interaction, the '
-    'standardised log(1 + speed), the flight and a per-zebra offset. (e) '
-    'The log-kappa coefficients per standard deviation of each predictor '
-    '(posterior mean, 90% HDI). (f, g) Predicted travel directions relative'
-    ' to the other zebras (0° is their mean direction, clockwise), averaged'
-    ' over the observed steps of each period (their flight, alignment and '
-    'speed) and 100 posterior draws; radial scale relative density from the'
-    ' inner ring. In f, a new zebra (zebra offsets at zero), with its mean '
-    'direction on the rim; in g, one loop per zebra, with its observed '
-    'circular-mean relative heading on the rim. (h) Following against the '
-    'alignment of the other zebras: the population mean resultant length '
-    'averaged over the four flights and over the speeds observed in each '
-    'period, over the alignments seen in that period (posterior mean, 90% '
-    'HDI band). Open symbols: observed mean resultant length in eight '
-    'alignment bins, with 90% intervals from a hierarchical bootstrap '
-    '(zebras, then steps). (i) The approach multiplies kappa by '
-    'exp(approach + interaction x z) at the same alignment, speed, flight '
-    'and zebra (posterior mean, 90% HDI band; dashed line, no change), over'
-    ' the alignments seen after the approach. The models place the von '
-    'Mises mean directly on the linear predictor (identity link); '
-    'directions are wrapped to (-180°, 180°] for display only. Panels e-i '
-    'come from the interaction model (4 chains x 2,000 draws, zero '
-    'divergent transitions); a check of the alignment arrow by PSIS leave-'
-    'one-zebra-out is in the supplement.'
+    'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
+    ' 12, 11 and 18 respectively); panels a and d show one approach '
+    '(observation088, 18 tracked individuals), and panels e-i all four '
+    'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
+    'the grazing site: the focal individual in black, the rest of the group'
+    " in white, with the focal individual's body orientation every 8 m of "
+    'straight-line travel as arrows (orange before the approach, purple '
+    'after). The circular insets magnify the moments indicated by each '
+    "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
+    'can change speed, group alignment and the concentration (kappa) of an '
+    "individual's heading around the group direction. Speed affects both "
+    'alignment and kappa, since moving animals travel straighter and moving'
+    ' groups line up, so the models adjust for it; the target is the '
+    'alignment -> kappa arrow (blue). If an aligned group then speeds up '
+    '(dashed arrow), speed is partly a mediator and the adjusted effect is '
+    'the direct effect of alignment. (d) One approach: speed of each '
+    'individual (thin lines; thick, the median) and group alignment (the '
+    'resultant length of all tracked body orientations) in 5 s bins, in '
+    'minutes from the approach (dashed line), and in blue the observed mean'
+    ' resultant length (MRL) of headings around the group direction in 30 s'
+    ' bins (bins with at least 8 steps). (e-i) Each track was resampled '
+    "into 2 m steps; the response is each step's heading, and the group "
+    'direction and alignment are the circular mean and resultant length of '
+    "the other individuals' body orientations over that step's frames (the "
+    'focal individual left out). The mean direction is the group direction '
+    'plus a shift for the approach, the flight and the individual. log '
+    'kappa is linear in the approach, the standardised log group '
+    'concentration (the von Mises kappa whose mean resultant length is the '
+    'alignment of the others), their interaction, the standardised log(1 + '
+    'speed), the flight and a per-individual offset. (e) The log-kappa '
+    'coefficients per standard deviation of each predictor (posterior mean,'
+    ' 90% HDI). (f, g) Predicted headings relative to the group direction '
+    '(0° at the top, clockwise), averaged over the observed steps of each '
+    'period (their flight, alignment and speed) and 100 posterior draws; '
+    'radial scale relative density from the inner ring. In f, a new '
+    'individual (individual offsets at zero), with its mean direction on '
+    'the rim; in g, one loop per individual, with its observed circular-'
+    'mean relative heading on the rim. (h) Posterior predictive density at '
+    'the group direction (heading 0°, per radian) against the alignment of '
+    'the others, averaged over the four flights and over the speeds '
+    'observed in each period, over the alignments seen in that period '
+    '(posterior mean, 90% HDI band; dashed line, uniform density 1/(2π)). '
+    'Open symbols: the observed density in eight alignment bins (the share '
+    'of steps within 15° of the group direction per radian), with 90% '
+    'intervals from a hierarchical bootstrap (individuals, then steps). (i)'
+    ' The paired draw-wise difference in that density, post minus pre, at '
+    'the same alignment of the others (posterior mean, 90% HDI band), over '
+    'the alignments seen after the approach. The models place the von Mises'
+    ' mean directly on the linear predictor (identity link); directions are'
+    ' wrapped to (-180°, 180°] for display only. Panels e-i come from the '
+    'interaction model (4 chains x 2,000 draws, zero divergent '
+    'transitions); a check of the alignment arrow by PSIS leave-one-'
+    'individual-out is in the supplement.'
 )
 
 
@@ -581,7 +578,7 @@ def load_group_context(root, group_fit_dir=None):
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = posthoc.relative_heading_densities(best, df)
     effects = posthoc.approach_effects(best, df)
-    bins = posthoc.observed_alignment_bins_boot(df)
+    bins = posthoc.observed_alignment_bins_boot(df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root))
     sel = df["Observation"] == GROUP_DIRECTION_OBS
@@ -997,7 +994,7 @@ def _draw_group_panels(fig, g, sizes):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         # The predictor is the alignment of the other zebras (the focal
         # zebra left out), unlike panel d's whole-group alignment.
-        ax.set_xlabel("Alignment of other zebras", fontsize=sizes["axis"], labelpad=4)
+        ax.set_xlabel("Alignment of others", fontsize=sizes["axis"], labelpad=4)
         return ax
 
     # c: the causal diagram (speed is adjusted for as a common cause).
@@ -1005,7 +1002,7 @@ def _draw_group_panels(fig, g, sizes):
     plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
 
     # d: speed and group alignment over the mapped flight, with the
-    # observed following (mean resultant length around the group direction).
+    # observed mean resultant length of headings around the group direction.
     ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
     ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
     plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"],
@@ -1028,10 +1025,10 @@ def _draw_group_panels(fig, g, sizes):
     fig.align_ylabels([ax_s, ax_a])
     ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Alignment"),
                          Line2D([], [], color=est, lw=1.1, marker="o", ms=2.6,
-                                mew=0, label="Following (MRL)")],
+                                mew=0, label="Relative-heading MRL")],
                 loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
                 handlelength=1.4, columnspacing=1.0,
-                fontsize=sizes["tick"] * 0.8, bbox_to_anchor=(0.0, 1.04))
+                fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
 
     # e: the standardized log-kappa effects (the DAG's arrows into following).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
@@ -1040,8 +1037,8 @@ def _draw_group_panels(fig, g, sizes):
             for r in eff["effects"]]
     ys = np.arange(len(rows))[::-1]
     for y, (label, m, lo, hi) in zip(ys, rows):
-        ax_x.plot([lo, hi], [y, y], color=est, lw=2.0, solid_capstyle="butt")
-        ax_x.plot([m], [y], "o", color=est, ms=5.5, mew=0)
+        ax_x.plot([lo, hi], [y, y], color=est, lw=2.4, solid_capstyle="butt")
+        ax_x.plot([m], [y], "o", color=est, ms=7.0, mew=0)
     ax_x.axvline(0.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
     ax_x.set_yticks(ys, [r[0].replace(" \u00d7 ", " \u00d7\n") for r in rows],
                     fontsize=sizes["tick"] * 0.85)
@@ -1050,6 +1047,7 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.set_ylim(-0.6, len(rows) - 0.4)
     ax_x.set_xlim(-0.05, 0.9)
     ax_x.set_xticks([0.0, 0.4, 0.8], ["0", "0.4", "0.8"])
+    ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Effect on\nlog \u03ba (per SD)", fontsize=sizes["axis"], labelpad=3)
 
     # f, g: predicted headings relative to the other zebras, pooled flights.
@@ -1067,22 +1065,20 @@ def _draw_group_panels(fig, g, sizes):
                      zorder=5, clip_on=False)
         for r in rel[f"ind_{k}"]:
             ax_f.plot(th, 1.0 + np.append(r, r[0]) / top_i, color=color,
-                      lw=LW_IND_LOOP, alpha=IND_LOOP_ALPHA)
+                      lw=0.5, alpha=0.3)
         emp = rel[f"emp_ind_{k}"]
-        ax_f.scatter(emp, np.full(emp.size, R_DOT), s=ms_emp ** 2,
+        ax_f.scatter(emp, np.full(emp.size, R_DOT), s=(0.6 * ms_emp) ** 2,
                      facecolor=color, edgecolor="none", marker=marker,
-                     zorder=5, clip_on=False, alpha=0.8)
+                     zorder=5, clip_on=False, alpha=0.6)
 
-    # h: following against the alignment of the other zebras, with the
-    # observed mean resultant length in alignment bins (bootstrap HDIs).
+    # h: predictive density at the group direction (heading 0, per radian)
+    # against the alignment of the others, with the observed density in
+    # alignment bins (steps within 15 degrees; hierarchical-bootstrap HDIs).
+    uniform = 1.0 / (2.0 * np.pi)
     ax_e = line_axes(G_LINES_E)
-    ax_e.set_xlim(0.0, 1.0)
-    ax_e.set_ylim(0.0, 1.0)
-    ax_e.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-    ax_e.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-    ax_e.set_ylabel("Mean resultant length", fontsize=sizes["axis"], labelpad=6)
+    ax_e.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
     for k, color, marker, _, ms_emp in marks:
-        gx, m, lo, hi = eff["curves"][k]
+        gx, m, lo, hi = eff["density"][k]
         ax_e.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
         ax_e.plot(gx, m, color=color, lw=2.2)
         b = bins[bins["Condition"] == f"{k}-approach"]
@@ -1090,18 +1086,24 @@ def _draw_group_panels(fig, g, sizes):
                       yerr=[b["observed"] - b["low"], b["high"] - b["observed"]],
                       fmt=marker, color=color, ms=ms_emp * 0.7, mfc="white",
                       mew=1.0, elinewidth=1.0, capsize=0, zorder=6)
+    ax_e.set_xlim(0.0, 1.0)
+    ax_e.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    top = max(float(bins["high"].max()), max(eff["density"][k][3].max() for k in ("pre", "post")))
+    ax_e.set_ylim(0.0, top * 1.05)
+    ax_e.text(0.02, uniform, "Uniform", color="0.45", ha="left", va="bottom",
+              fontsize=sizes["tick"] * 0.75)
+    ax_e.set_ylabel("Predictive density\n(per radian)", fontsize=sizes["axis"], labelpad=6)
 
-    # i: how much the approach multiplies kappa, at the same alignment.
+    # i: the paired post - pre difference in that density, at the same
+    # alignment of the others.
     ax_g = line_axes(G_LINES_G)
-    gx, m, lo, hi = eff["ratio"]
+    gx, m, lo, hi = eff["density_diff"]
     ax_g.fill_between(gx, lo, hi, color=est, alpha=0.25, linewidth=0)
     ax_g.plot(gx, m, color=est, lw=2.2)
-    ax_g.axhline(1.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
+    ax_g.axhline(0.0, color="0.45", lw=0.8, ls=(0, (3, 2)))
     ax_g.set_xlim(0.4, 1.0)
     ax_g.set_xticks([0.4, 0.7, 1.0], ["0.4", "0.7", "1.0"])
-    ax_g.set_ylim(0.9, 1.7)
-    ax_g.set_yticks([1.0, 1.2, 1.4, 1.6], ["1.0", "1.2", "1.4", "1.6"])
-    ax_g.set_ylabel("\u03ba ratio, post / pre", fontsize=sizes["axis"], labelpad=6)
+    ax_g.set_ylabel("Density difference\n(post \u2212 pre)", fontsize=sizes["axis"], labelpad=6)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):
@@ -1664,7 +1666,14 @@ def main(argv=None):
             "kappa_ratio_post_pre": dict(zip(
                 ("grid", "mean", "low", "high"),
                 ([float(v) for v in a] for a in g["effects"]["ratio"]))),
-            "observed_alignment_bins": g["bins"].to_dict(orient="records"),
+            "predictive_density_at_group_direction": {
+                k: dict(zip(("grid", "mean", "low", "high"),
+                            ([float(v) for v in a] for a in g["effects"]["density"][k])))
+                for k in ("pre", "post")},
+            "predictive_density_difference_post_minus_pre": dict(zip(
+                ("grid", "mean", "low", "high"),
+                ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
+            "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
         }
     if args.style == "companion":
         group = numbers["group_mean_direction_deg"]
