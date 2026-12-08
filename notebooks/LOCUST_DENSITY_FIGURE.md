@@ -137,18 +137,16 @@ and every scale-bar path attribute, is checked for equality before and after
 this presentation pass. Source-preparation pixel comparisons refer to the
 preserved baseline, before these deliberate typographic/frame edits.
 
-To repeat the extraction from a local copy of the **pinned** source PDF and
-notebook (PyMuPDF is needed only for this optional preparation step):
+To repeat the extraction from a local copy of the **pinned** source PDF
+(PyMuPDF is needed only for this optional preparation step):
 
 ```bash
 python -m pip install 'pymupdf>=1.24,<2'
-git show 075cb7274f8d80f284346dbe30bdc3e0f20dfd89:notebooks/locust_density_order.ipynb > /tmp/locust-density-source.ipynb
-python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order_figure.pdf --notebook /tmp/locust-density-source.ipynb
+python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order_figure.pdf
 ```
 
-The command validates both source checksums and extracts image streams
-without resampling. It also parses the saved screening result described
-below. Photo credit follows the manuscript: Centre for the Advanced Study
+The command validates the source checksum and extracts image streams
+without resampling. Photo credit follows the manuscript: Centre for the Advanced Study
 of Collective Behaviour, used with permission. No broader licence is
 inferred from extraction; keep the credit with the figure.
 
@@ -157,15 +155,11 @@ inferred from extraction; keep the credit with the figure.
 **f — Model comparison.** Five specifications of the step-level hierarchical
 model are compared by **PSIS leave-one-individual-out** over 444 individuals.
 The input is `assets/locust_density_order/psis_loio_selection.json`, which
-records the fits, the convergence gate, and for each specification the
-maximum Pareto k and the number of individuals scored by exact refit. Bars
-are ±1 SE. The method is described in the "Model selection (panel f) and its
-validation supplement" section below.
-
-The earlier screening comparison on 444 individual mean directions is no
-longer plotted. Its saved table is still parsed into
-`assets/locust_density_order/selection.json` by
-`tools/prepare_locust_figure_assets.py`.
+`tools/extract_locust_loio_selection.py` parses from the notebook's saved
+output. It records, for each specification, the ELPD, the difference from
+the best model with its paired SE, the maximum Pareto k and the number of
+individuals with k > 0.7. Bars are ±1 SE. See "Model selection (panel f)"
+below.
 
 **g — Fixed effects.** The saved hierarchical fit models **23,740 retained
 headings grouped into 444 individuals**. Points and bars show population
@@ -244,14 +238,21 @@ The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
 
-## Model selection (panel f) and its validation supplement
+## Model selection (panel f)
 
-Panel f shows PSIS leave-one-individual-out, computed from one gated full fit of the step-level hierarchical model per specification. Each held-out individual's concentration random intercept is integrated over N(0, σ²) with 60-node Gauss–Hermite quadrature. The 1–5 individuals per specification with Pareto k > 0.7 are scored by exact refits instead. The values are in `assets/locust_density_order/psis_loio_selection.json`.
-
-`locust_density_elpd_supplement.py` draws the validation of panel f as a one-panel figure supplement. It shows the exact leave-one-individual-out comparison (filled markers) next to the PSIS estimate from panel f (open markers). The exact comparison has 444 refits per specification, and every refit passed R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and 0 divergences. On every individual with k ≤ 0.7, PSIS is within 0.9 ELPD of the exact refit.
-
-The exact and PSIS values are in `assets/locust_density_order/selection_methods.csv` and `psis_loio_selection.json`. Both are written by `tools/locust_loio/selection.py`, which uses `unwrap.inference.loo_group_marginal` and the published exact refits in `jgraving/unwrap-data` `loio/locust_density_order/` (see `tools/locust_loio/README.md`). `psis_vs_exact.csv` records the largest per-individual difference between PSIS and exact on individuals with k ≤ 0.7.
+`notebooks/locust_density_order.ipynb` fits the five specifications in Bambi
+(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 1000 tuning
+steps, seed 123) and stops unless every free parameter of every fit has
+R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then
+runs `unwrap.inference.loo_group_marginal` on each fit: each held-out
+individual's concentration random intercept is integrated over N(0, σ²)
+with 60-node Gauss–Hermite quadrature, and PSIS reweights the full-data
+posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
+Their number is reported for each specification. Treat those individuals'
+estimates with caution, and refit without such an individual if its score
+matters to a conclusion.
 
 ```bash
-python notebooks/locust_density_elpd_supplement.py --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+python tools/extract_locust_loio_selection.py
 ```
+

@@ -146,8 +146,10 @@ $$
 
 A Normal offset on $b$ or on $a$ is integrated with Gauss–Hermite
 quadrature. Pareto smoothed importance sampling then turns one full-data
-fit into approximate leave-one-animal-out scores, and the Pareto $\hat k$
-diagnostic flags animals whose exact refit is needed. In Python this is
+fit into approximate leave-one-animal-out scores. The Pareto $\hat k$
+diagnostic flags animals whose score is unreliable ($\hat k>0.7$): treat
+those estimates with caution, and refit without such an animal if its
+score matters. In Python this is
 `unwrap.inference.loo_group_marginal`, and in R it is `loo_group_marginal` in
 `R/unwrap_helpers.R`.
 

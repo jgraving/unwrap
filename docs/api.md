@@ -404,9 +404,7 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40, threshold=0.7)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold` and no exact score yet), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
-| `GroupLOO.with_exact({group: elpd})` | A copy with those groups' PSIS scores replaced by exact refit scores (`exact` marks them) |
-| `heldout_elpd(log_lik)` | `log(mean(exp(log_lik)))` over the draws of a refit without the group: its exact held-out score |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40, threshold=0.7)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 | `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
@@ -421,24 +419,26 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 - `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It uses Gauss–Hermite quadrature.
 
 ```python
-from unwrap.inference import heldout_elpd, loo_group_marginal
+from unwrap.inference import loo_group_marginal
 
 pred = model.predict(idata, kind="response_params", include_group_specific=False,
                      inplace=False)                  # mu, kappa without (1|animal_id)
 res = loo_group_marginal(idata, data["animal_id"],
                          mu=pred.posterior["mu"], kappa=pred.posterior["kappa"],
                          concentration_sigma="kappa_1|animal_id_sigma")
-res.needs_refit                                      # refit these without the group
-res = res.with_exact({gid: heldout_elpd(ll_refit[gid]) for gid in res.needs_refit})
+res.pareto_k, res.needs_refit                        # groups with k > 0.7
 ```
 
 The default of 40 nodes is accurate to about 1e-4 in each group's
 log-likelihood for concentration offsets with SD up to about 1. Wider
 offsets, or a Normal direction offset together with a concentration
-offset, need more (60 to 100). Groups with `pareto_k > 0.7` need an exact
-refit without the group, scored with `group_marginal_log_likelihood` on
-the held-out group and `heldout_elpd`. `tools/locust_loio/` holds the
-locust study's PSIS and exact leave-one-individual-out runs.
+offset, need more (60 to 100).
+
+Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
+unreliable PSIS score: treat that individual's estimate with caution, and
+if it matters to a conclusion, refit the model without that individual and
+score it on the held-out data. The locust notebook
+(`notebooks/locust_density_order.ipynb`) uses this to compare five models.
 
 ## Concentration conversion: `unwrap.bessel`
 

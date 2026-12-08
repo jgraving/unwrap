@@ -37,6 +37,7 @@ setup(
             "pyarrow>=14",
             "joblib>=1.3",
             "numba>=0.60",
+            "nutpie>=0.16",  # locust model comparison (low-rank mass matrix)
             "tqdm>=4.66",
             "xarray>=2024.1.0",
             # bats (Goldshtein) dataset loaders + notebook: legacy .xls, geojson, map panels

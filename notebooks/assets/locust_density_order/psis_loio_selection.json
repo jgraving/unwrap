@@ -1,74 +1,66 @@
 {
   "source_repository": "jgraving/unwrap",
-  "source_path": "tools/locust_loio/",
-  "basis": "PSIS leave-one-individual-out from one gated full fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings), with unwrap.inference.loo_group_marginal. Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. Individuals with Pareto k > 0.7 are scored by exact refits instead (n_refit).",
-  "fits": "nuts-rs low-rank mass matrix, 4 chains x (1000 tune + 1000 draws), target_accept 0.9, seed 7; all 453 parameters R-hat <= 1.007, bulk ESS >= 1509, tail ESS >= 902, 0 divergences",
+  "source_path": "notebooks/locust_density_order.ipynb",
+  "source_sha256": "b5462e847e02482f431fda4423f1e78d2722f2c30e5b9fbc813fe34f857eaaa7",
+  "cell_index": 26,
+  "basis": "PSIS leave-one-individual-out (unwrap.inference.loo_group_marginal) from one gated Bambi fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. se is the SE of the ELPD difference, paired across individuals. n_k_over_0_7 counts individuals whose PSIS score is unreliable (Pareto k > 0.7).",
+  "recompute": "locust_density_posthoc.fit_candidates + loio_comparison (seed 123)",
   "models": [
     {
       "name": "Density × Order",
-      "elpd": -33085.9471,
+      "elpd": -33106.6851,
+      "elpd_se": 1315.4638,
       "delta": 0.0,
       "se": 0.0,
-      "pareto_k_max": 1.4204,
-      "n_refit": 5,
+      "pareto_k_max": 1.695,
+      "n_k_over_0_7": 11,
       "best": "Density × Order",
-      "has_order": true,
-      "exact_elpd": -33087.4887,
-      "exact_delta": 0.0,
-      "exact_se": 0.0
-    },
-    {
-      "name": "Density + Order",
-      "elpd": -33121.9336,
-      "delta": -35.9865,
-      "se": 56.7463,
-      "pareto_k_max": 1.5509,
-      "n_refit": 5,
-      "best": "Density × Order",
-      "has_order": true,
-      "exact_elpd": -33121.741,
-      "exact_delta": -34.2523,
-      "exact_se": 56.5837
+      "has_order": true
     },
     {
       "name": "Order",
-      "elpd": -33121.9372,
-      "delta": -35.9901,
-      "se": 62.9614,
-      "pareto_k_max": 1.7964,
-      "n_refit": 3,
+      "elpd": -33130.1495,
+      "elpd_se": 1325.2772,
+      "delta": -23.4643,
+      "se": 63.5222,
+      "pareto_k_max": 1.3349,
+      "n_k_over_0_7": 5,
       "best": "Density × Order",
-      "has_order": true,
-      "exact_elpd": -33120.6389,
-      "exact_delta": -33.1502,
-      "exact_se": 62.6533
+      "has_order": true
     },
     {
-      "name": "Density",
-      "elpd": -33211.5695,
-      "delta": -125.6224,
-      "se": 53.3153,
-      "pareto_k_max": 1.2769,
-      "n_refit": 3,
+      "name": "Density + Order",
+      "elpd": -33136.5169,
+      "elpd_se": 1321.4212,
+      "delta": -29.8317,
+      "se": 55.7787,
+      "pareto_k_max": 1.7087,
+      "n_k_over_0_7": 5,
       "best": "Density × Order",
-      "has_order": false,
-      "exact_elpd": -33201.7846,
-      "exact_delta": -114.2959,
-      "exact_se": 53.1315
+      "has_order": true
     },
     {
       "name": "Intercept-only",
-      "elpd": -33208.4202,
-      "delta": -122.473,
-      "se": 58.8541,
-      "pareto_k_max": 0.9103,
-      "n_refit": 1,
+      "elpd": -33209.4098,
+      "elpd_se": 1322.686,
+      "delta": -102.7247,
+      "se": 62.1059,
+      "pareto_k_max": 0.7013,
+      "n_k_over_0_7": 1,
       "best": "Density × Order",
-      "has_order": false,
-      "exact_elpd": -33200.5746,
-      "exact_delta": -113.0859,
-      "exact_se": 58.5131
+      "has_order": false
+    },
+    {
+      "name": "Density",
+      "elpd": -33215.0027,
+      "elpd_se": 1318.1686,
+      "delta": -108.3176,
+      "se": 56.0549,
+      "pareto_k_max": 1.7948,
+      "n_k_over_0_7": 4,
+      "best": "Density × Order",
+      "has_order": false
     }
   ],
-  "exact_basis": "Exact leave-one-individual-out: 444 refits per specification of the same model, every refit R-hat <= 1.01, bulk/tail ESS >= 400, 0 divergences (jgraving/unwrap-data loio/locust_density_order/)"
+  "source_revision": "2bf5299a50d899067ed48034ce2980126f2daffc"
 }

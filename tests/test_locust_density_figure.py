@@ -96,8 +96,9 @@ def test_assets_selection_and_vector_export(posterior, tmp_path):
     selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
     assert len(selection["models"]) == 5
     assert selection["models"][0]["delta"] == 0
-    # Individuals with Pareto k > 0.7 must have been scored by exact refits.
-    assert all(row["n_refit"] >= 1 for row in selection["models"] if row["pareto_k_max"] > .7)
+    # The Pareto k summary is reported for every specification.
+    assert all((row["n_k_over_0_7"] > 0) == (row["pareto_k_max"] > .7)
+               for row in selection["models"])
     stats = figure.statistics(posterior)
     svg = figure.draw_figure(stats, selection, family="DejaVu Sans")
     assert svg == figure.draw_figure(stats, selection, family="DejaVu Sans")

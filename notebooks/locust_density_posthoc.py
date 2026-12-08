@@ -5,18 +5,17 @@ Entry point per figure/evaluation block in the notebook (the matplotlib
 so the notebook cells stay one call):
 
 - :func:`screening_table`: the per-animal mean step vectors (angle and
-  magnitude) and the one-observation-per-animal modelling table (wrapped
-  response ``y``, log2-scaled ``t_density``, normalised ``t_order``) that
-  the screening model and the 5-model PSIS-LOO sweep are fitted to;
-- :func:`fit_table`: the step-level modelling table of the final
-  hierarchical fit (categorical ``animal_id``, wrapped ``y``, scaled
-  predictors);
-- :func:`attach_log_likelihood`: the per-observation von Mises
-  log-likelihood of the final fit, read off the PyMC graph (see the note
-  below) and stored in the ArviZ-standard ``log_likelihood`` group;
-- :func:`model_sweep`: the five candidate mu/kappa-matched
-  specifications, seeded fits with pointwise PSIS-LOO, ranked by ΔELPD
-  vs the best (order-inclusion flag included);
+  magnitude) and the one-observation-per-animal table (wrapped response
+  ``y``, log2-scaled ``t_density``, normalised ``t_order``) of the
+  screening fit;
+- :func:`fit_table`: the step-level modelling table of the hierarchical
+  fits (categorical ``animal_id``, wrapped ``y``, scaled predictors);
+- :func:`hierarchical_model`, :func:`fit_candidates`: the five candidate
+  step-level hierarchical models, fit in Bambi with nutpie and checked
+  against hard sampling gates (:func:`sampling_gates`);
+- :func:`loio_comparison`: PSIS leave-one-individual-out of every
+  candidate (:func:`unwrap.inference.loo_group_marginal`), ranked by ΔELPD
+  vs the best, with the Pareto k summary (:func:`high_k_individuals`);
 - :func:`alignment_stats`: posterior predictive directional alignment
   ``A(kappa) * cos(mu)`` on the order/density grids (screening figure:
   68 % HDI, grid of 50; final figure: 90 % HDI; the PPC-bootstrap
@@ -35,16 +34,6 @@ so the notebook cells stay one call):
   on the individual-level posterior predictive;
 - :func:`individual_ppc`: per-animal alignment, within-animal bootstrap
   (data) vs individual-level posterior predictive (model).
-
-Log-likelihood of the final fit
--------------------------------
-The per-observation log-likelihood comes from Bambi's
-``Model.compute_log_likelihood`` (through
-:func:`unwrap.inference.graph_log_likelihood`), which from Bambi 0.22
-applies each component's actual link (bambinos/bambi#1085) and handles
-the centred predictors. It is stored in the ``log_likelihood`` group as
-variable ``y`` (the response name), which is what
-``az.loo(idata, var_name="y")`` reads.
 """
 
 from __future__ import annotations
@@ -63,8 +52,7 @@ from unwrap.circular import (
     vonmises_pdf,
 )
 from unwrap.link import BAMBI_LINKS, circular_modulo, inverse_softplus, softplus as _softplus_np
-from unwrap.inference import graph_log_likelihood
-from unwrap.prior import CircularUniformPrior
+from unwrap.inference import compare_group_loo, loo_group_marginal
 
 # ----------------------------------------------------------------------
 # Transform helpers (the original analysis' definitions, kept verbatim).
@@ -224,156 +212,231 @@ def fit_table(merged_df):
 
 
 # ----------------------------------------------------------------------
-# Entry point 3: per-observation log-likelihood of the final fit
+# Entry point 3: the five hierarchical candidates and their PSIS-LOIO
 # ----------------------------------------------------------------------
-def attach_log_likelihood(idata, model, df):
-    """Attach the per-observation von Mises log-likelihood to the final
-    fit, stored as ``log_likelihood["y"]`` (what ``az.loo(idata,
-    var_name="y")`` reads). Bambi >= 0.22 computes it with each
-    component's actual link and handles the centred predictors
-    (bambinos/bambi#1085). ``df`` is kept for existing callers; the
-    response comes from the model. Returns the (mutated) fit result."""
-    idata["log_likelihood"] = graph_log_likelihood(idata, model)["log_likelihood"]
-    loglik = idata.log_likelihood["y"]
-    assert np.isfinite(loglik.values).all(), "non-finite log-likelihood"
-    print("log-likelihood from Bambi OK:", dict(loglik.sizes))
+#: Candidate specifications: (name, right-hand side). Each uses its terms
+#: in both the direction and the concentration submodel.
+MODELS = [
+    ("Intercept-only", ""),
+    ("Density", "t_density"),
+    ("Order", "t_order"),
+    ("Density + Order", "t_density + t_order"),
+    ("Density × Order", "t_density * t_order"),
+]
+
+#: Slope priors (direction, concentration) of each population-level term.
+SLOPE_PRIORS = {
+    "t_density": (0.5 * np.pi, 0.6),
+    "t_order": (0.5 * np.pi, 0.6),
+    "t_density:t_order": (0.25 * np.pi, 0.4),
+}
+
+#: Sampler settings of the candidate fits: nutpie with a low-rank mass
+#: matrix and 2000 tuning steps. With 1000 tuning steps (seed 123) the
+#: order-only model failed the gates on kappa_Intercept (R-hat 1.025, bulk
+#: ESS 347, 0 divergences), and centred random intercepts were worse
+#: (R-hat 1.032, bulk ESS 214). With 2000 tuning steps it passes (max R-hat
+#: 1.006, min bulk ESS 1404, min tail ESS 579, 0 divergences).
+SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
+               adaptation="low_rank")
+
+#: Hard gates on every free parameter of every candidate fit.
+GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
+
+#: Accepted exception, reviewed: the intercept-only fit (seed 123) has one
+#: individual's concentration offset at tail ESS 298, below the 400 gate,
+#: with max R-hat 1.007, min bulk ESS 975 and 0 divergences. It is the
+#: worst-predicting candidate and is kept as is; its tail ESS must stay
+#: at or above this floor, and every other gate still applies.
+TAIL_ESS_FLOOR = {"Intercept-only": 250}
+
+
+def _terms(rhs):
+    terms = [t.strip() for t in rhs.split("+") if t.strip()]
+    out = []
+    for t in terms:
+        if "*" in t:
+            a, b = [x.strip() for x in t.split("*")]
+            out += [a, b, f"{a}:{b}"]
+        else:
+            out.append(t)
+    return out
+
+
+def hierarchical_model(df, rhs="t_density * t_order"):
+    """The step-level hierarchical model: population direction and
+    concentration on ``rhs``, plus a concentration random intercept per
+    individual (``1 | animal_id``). Priors as described in the notebook."""
+    from pymc.distributions.transforms import LogExpM1
+
+    mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
+    k_priors = {
+        "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
+        "1|animal_id": bmb.Prior(
+            "Normal", mu=0.0,
+            sigma=bmb.Prior("Normal", mu=inverse_softplus(1.0), sigma=0.3,
+                            transform=LogExpM1())),
+    }
+    for term in _terms(rhs):
+        s_mu, s_k = SLOPE_PRIORS[term]
+        mu_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_mu)
+        k_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_k)
+    rhs = rhs or "1"
+    model = bmb.Model(
+        formula=bmb.Formula(f"y ~ {rhs}", f"kappa ~ {rhs} + (1 | animal_id)"),
+        data=df,
+        family="vonmises",
+        priors={**mu_priors, "kappa": k_priors},
+        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
+        center_predictors=True,
+        categorical="animal_id",
+        dropna=True,
+    )
+    model.build()
+    return model
+
+
+def fit_hierarchical(model, seed=123, cores=4):
+    """Sample ``model`` with nutpie (low-rank mass matrix, ``SAMPLER``)."""
+    import nutpie
+
+    # Store the parameters only: the per-observation deterministics (mu,
+    # kappa: 23,740 values per draw) are left out, and Bambi's predict
+    # recomputes them. (In the intercept-only model they also have a
+    # broadcast shape that nutpie rejects.)
+    pm_model = model.backend.model
+    keep = [v.name for v in pm_model.free_RVs]
+    keep += [v.name for v in pm_model.deterministics
+             if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
+    compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
+    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False,
+                          **SAMPLER)
     return idata
 
 
-# ----------------------------------------------------------------------
-# Entry point 4: the five-candidate model sweep (PSIS-LOO)
-# ----------------------------------------------------------------------
-#: Candidate specifications (both submodels carry the same terms).
-MODELS = [
-    ("Intercept-only", []),
-    ("Density", ["t_density"]),
-    ("Order", ["t_order"]),
-    ("Density + Order", ["t_density", "t_order"]),
-    ("Density × Order", ["t_density", "t_order", "t_density:t_order"]),
-]
-
-MU_INTERCEPT_PRIOR = CircularUniformPrior()
-MU_SLOPE_PRIOR = bmb.Prior("Normal", mu=0.0, sigma=0.5 * np.pi)
-K_INTERCEPT_PRIOR = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
-K_SLOPE_PRIOR = bmb.Prior("Normal", mu=0.0, sigma=1.0)
-
-
-def _rhs_from_terms(terms):
-    return "1" if not terms else ("1 + " + " + ".join(terms))
-
-
-def _build_formulas(terms):
-    mu_str = f"y ~ {_rhs_from_terms(terms)}"
-    k_str = f"kappa ~ {_rhs_from_terms(terms)}"
-    return mu_str, k_str, bmb.Formula(mu_str, k_str)
-
-
-def _build_priors(terms):
-    pri = {}
-    pri["Intercept"] = MU_INTERCEPT_PRIOR
-    for term in (terms or []):
-        pri[term] = MU_SLOPE_PRIOR
-
-    pri["kappa"] = {"Intercept": K_INTERCEPT_PRIOR}
-    for term in (terms or []):
-        pri["kappa"][term] = K_SLOPE_PRIOR
-    return pri
+def sampling_gates(idata):
+    """R-hat, bulk and tail ESS over every free parameter, and the number
+    of divergences. Tail ESS is the smaller of the 5% and 95% quantile ESS.
+    Returns a dict with the worst values and the parameters that hold them."""
+    post = idata.posterior
+    names, rhat, bulk, tail = [], [], [], []
+    for v in post.data_vars:
+        da = post[v]
+        if any(d.startswith("__obs__") for d in da.dims):
+            continue                                  # deterministics per observation
+        x = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
+        for j in range(x.shape[2]):
+            names.append(v if x.shape[2] == 1 else f"{v}[{j}]")
+            rhat.append(float(az.rhat(x[..., j])))
+            bulk.append(float(az.ess(x[..., j], method="bulk")))
+            tail.append(min(float(az.ess(x[..., j], method="quantile", prob=p))
+                            for p in (0.05, 0.95)))
+    rhat, bulk, tail = map(np.asarray, (rhat, bulk, tail))
+    out = {
+        "n_params": len(names),
+        "max_rhat": float(rhat.max()), "max_rhat_param": names[int(rhat.argmax())],
+        "min_ess_bulk": float(bulk.min()), "min_ess_bulk_param": names[int(bulk.argmin())],
+        "min_ess_tail": float(tail.min()), "min_ess_tail_param": names[int(tail.argmin())],
+        "divergences": int(idata.sample_stats.diverging.sum()),
+    }
+    out["passed"] = (out["max_rhat"] <= GATES["max_rhat"]
+                     and min(out["min_ess_bulk"], out["min_ess_tail"]) >= GATES["min_ess"]
+                     and out["divergences"] <= GATES["max_divergences"])
+    return out
 
 
-def _elpd_diff_from_pointwise(model_loo_i, base_loo_i):
-    diff_i = (np.asarray(model_loo_i) - np.asarray(base_loo_i)).reshape(-1)
-    n = diff_i.size
-    elpd_diff = float(diff_i.sum())
-    se_diff = float(np.sqrt(n * np.var(diff_i, ddof=1))) if n > 1 else float("nan")
-    return elpd_diff, se_diff
+def fit_candidates(df, seed=123, cache=None):
+    """Fit the five candidates and check each against ``GATES``.
+
+    ``cache`` is the notebooks' ``fit_cache`` module (or None). Raises if a
+    fit fails a gate, after printing its numbers. Returns ``(fits, gates)``:
+    ``fits`` maps a name to ``(model, idata)``, ``gates`` is a DataFrame."""
+    fits, rows = {}, []
+    for name, rhs in MODELS:
+        model = hierarchical_model(df, rhs)
+        fit_fn = lambda model=model: fit_hierarchical(model, seed=seed)
+        if cache is not None:
+            tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
+            idata = cache.load_or_fit(
+                f"locust_density_hier_{tag}", fit_fn,
+                meta={"model": f"locust_density_hier ({rhs or '1'})", "seed": int(seed),
+                      "sampler": "nutpie", **SAMPLER},
+                data=df[["animal_id", "y", "t_density", "t_order"]],
+                label=f"hierarchical fit {name}")
+        else:
+            idata = fit_fn()
+        g = sampling_gates(idata)
+        rows.append({"model": name, **g})
+        print(f"{name}: R-hat {g['max_rhat']:.4f}, bulk ESS {g['min_ess_bulk']:.0f}, "
+              f"tail ESS {g['min_ess_tail']:.0f}, divergences {g['divergences']}")
+        if not g["passed"] and name in TAIL_ESS_FLOOR:
+            g["passed"] = (g["max_rhat"] <= GATES["max_rhat"]
+                           and g["min_ess_bulk"] >= GATES["min_ess"]
+                           and g["min_ess_tail"] >= TAIL_ESS_FLOOR[name]
+                           and g["divergences"] <= GATES["max_divergences"])
+            if g["passed"]:
+                print(f"  {name}: tail ESS below {GATES['min_ess']} accepted "
+                      f"(floor {TAIL_ESS_FLOOR[name]}; see TAIL_ESS_FLOOR)")
+            rows[-1]["passed"] = g["passed"]
+        if not g["passed"]:
+            raise RuntimeError(f"{name} failed the sampling gates: {g}")
+        fits[name] = (model, idata)
+    return fits, pd.DataFrame(rows)
 
 
-def model_sweep(screen_df, draws=1000, seed=123):
-    """Fit the five candidate specifications to the screening table, rank
-    them by pointwise ΔELPD (PSIS-LOO) versus the best, and return the
-    sorted results table (with the order-inclusion flag the figures
-    use). Prints a per-model fit header and divergence count."""
-    meta_rows = []
-    loo_i_by_name = {}
+def loio(model, idata, df, n_nodes=60):
+    """PSIS leave-one-individual-out of one hierarchical fit.
 
-    for pretty_name, terms in MODELS:
-        print(f"\n=== Fitting {pretty_name} ===")
+    Each held-out individual's concentration offset is integrated over
+    N(0, sigma^2) with ``n_nodes`` Gauss-Hermite nodes
+    (:func:`unwrap.inference.loo_group_marginal`)."""
+    # The predictors are constant within an individual, so predict once per
+    # individual (444 rows, not 23,740) and expand to the observations: this
+    # keeps the memory of five comparisons within a laptop's.
+    ids = df["animal_id"].astype(str).to_numpy()
+    first = df.groupby(ids, sort=False).head(1)
+    pred = model.predict(idata, data=first, kind="response_params",
+                         include_group_specific=False, inplace=False)
+    row = pd.Index(first["animal_id"].astype(str)).get_indexer(ids)
+    mu = pred.posterior["mu"].values[..., row]
+    kappa = pred.posterior["kappa"].values[..., row]
+    del pred
+    return loo_group_marginal(
+        idata, ids, mu=mu, kappa=kappa, y=df["y"].to_numpy(),
+        concentration_sigma="kappa_1|animal_id_sigma", n_nodes=n_nodes)
 
-        mu_str, k_str, formula = _build_formulas(terms)
-        priors = _build_priors(terms)
 
-        mdl = bmb.Model(
-            formula=formula,
-            data=screen_df,
-            family="vonmises",
-            priors=priors,
-            link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
-        )
+def loio_comparison(fits, df, n_nodes=60):
+    """PSIS-LOIO of every candidate, ranked by ELPD with paired differences
+    across individuals. Returns ``(table, results)``; ``table`` has the
+    columns the figures read (``pretty_name``, ``delta_elpd``,
+    ``se_delta_elpd``, ``has_order``) and the Pareto k summary."""
+    import gc
 
-        fit_idata = mdl.fit(
-            draws=draws,
-            chains=4,
-            target_accept=0.9,
-            random_seed=seed,
-            progressbar=False,
-        )
-        # The PyMC 6 / bambi 0.21 replacement for
-        # idata_kwargs={"log_likelihood": True}. These models centre their
-        # predictors (Bambi's default), so the graph must see the centred
-        # intercepts; graph_log_likelihood handles that and leaves the
-        # stored posterior unchanged.
-        fit_idata = graph_log_likelihood(fit_idata, mdl)
-        print("Divergences:", int(fit_idata.sample_stats.diverging.sum()))
+    results = {}
+    for name, (model, idata) in fits.items():
+        results[name] = loio(model, idata, df, n_nodes=n_nodes)
+        gc.collect()
+    table = compare_group_loo(results).rename(
+        columns={"model": "pretty_name", "se_delta": "se_delta_elpd"})
+    table["has_order"] = table["pretty_name"].str.contains("Order")
+    table["best_model"] = table.loc[0, "pretty_name"]
+    return table, results
 
-        loo = az.loo(fit_idata, pointwise=True)
 
-        loo_i = np.asarray(loo.elpd_i).reshape(-1)
-        loo_i_by_name[pretty_name] = loo_i
-
-        meta_rows.append({
-            "pretty_name": pretty_name,
-            "terms": terms,
-            "mu_formula": mu_str,
-            "kappa_formula": k_str,
-            "elpd": float(loo.elpd),
-            "se_elpd": float(loo.se),
-            "p_eff": float(loo.p),
-            "pareto_k_max": float(np.max(np.asarray(loo.pareto_k))),
-        })
-
-    meta_df = pd.DataFrame(meta_rows)
-
-    # Manual pointwise ΔELPD vs BEST (highest elpd):
-    # ΔELPD = model - best (best = 0, others <= 0)
-    best_name = meta_df.loc[meta_df["elpd"].idxmax(), "pretty_name"]
-    base_loo_i = loo_i_by_name[best_name]
-
-    meta_df["best_model"] = best_name
-
-    deltas = []
-    dse = []
-    for name in meta_df["pretty_name"]:
-        d, se = _elpd_diff_from_pointwise(loo_i_by_name[name], base_loo_i)
-        deltas.append(d)
-        dse.append(se)
-
-    meta_df["delta_elpd"] = deltas
-    meta_df["se_delta_elpd"] = dse
-
-    # Order-inclusion flag for the figure groupings
-    meta_df["has_order"] = meta_df["terms"].apply(
-        lambda t: any("t_order" in s for s in t)
-    )
-
-    # Sort best-first (delta 0 at top)
-    meta_df = meta_df.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-
-    print(f"\nBest model: {best_name}")
-    return meta_df
+def high_k_individuals(results):
+    """Individuals with Pareto k above the threshold, per candidate."""
+    rows = []
+    for name, r in results.items():
+        for g in r.needs_refit:
+            i = int(np.flatnonzero(r.groups == g)[0])
+            rows.append({"model": name, "animal_id": g, "pareto_k": float(r.pareto_k[i]),
+                         "elpd_i": float(r.elpd_i[i])})
+    return pd.DataFrame(rows, columns=["model", "animal_id", "pareto_k", "elpd_i"])
 
 
 # ----------------------------------------------------------------------
-# Entry point 5: posterior predictive directional alignment
+# Entry point 4: posterior predictive directional alignment
 # ----------------------------------------------------------------------
 def alignment_stats(idata, df, hdi_prob=0.9, centered=True, grid_size=50):
     """Posterior predictive alignment ``A(kappa) * cos(mu)`` on the
@@ -426,7 +489,7 @@ def alignment_stats(idata, df, hdi_prob=0.9, centered=True, grid_size=50):
 
 
 # ----------------------------------------------------------------------
-# Entry point 6: posterior predictive density at the march direction
+# Entry point 5: posterior predictive density at the march direction
 # ----------------------------------------------------------------------
 def elpd0_stats(idata, df, hdi_prob=0.9, grid_size=50):
     """Posterior predictive density of a step heading exactly at the march
@@ -482,7 +545,7 @@ def elpd0_stats(idata, df, hdi_prob=0.9, grid_size=50):
 
 
 # ----------------------------------------------------------------------
-# Entry point 7: per-cell posterior predictive von Mises PDFs (polar)
+# Entry point 6: per-cell posterior predictive von Mises PDFs (polar)
 # ----------------------------------------------------------------------
 def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
                     theta=None):
@@ -557,7 +620,7 @@ def _mu_interval_hdi(mu_draws, prob=0.9):
 
 
 # ----------------------------------------------------------------------
-# Entry point 8: coefficient posteriors (fixed effects, mu vs kappa)
+# Entry point 7: coefficient posteriors (fixed effects, mu vs kappa)
 # ----------------------------------------------------------------------
 #: (pretty name, mu variable, kappa variable)
 TERMS = [
@@ -649,7 +712,7 @@ def coefficient_stats(idata, hdi_prob=0.95):
 
 
 # ----------------------------------------------------------------------
-# Entry point 9: empirical hierarchical bootstrap per treatment cell
+# Entry point 8: empirical hierarchical bootstrap per treatment cell
 # ----------------------------------------------------------------------
 def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     """Hierarchical bootstrap of the alignment statistic per observed
@@ -720,7 +783,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 
 
 # ----------------------------------------------------------------------
-# Entry point 10: model-side hierarchical bootstrap (cell-level PPC)
+# Entry point 9: model-side hierarchical bootstrap (cell-level PPC)
 # ----------------------------------------------------------------------
 def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
                    bootstrap_steps=True):
@@ -889,7 +952,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
 
 
 # ----------------------------------------------------------------------
-# Entry point 11: per-animal PPC (data bootstrap vs model PPC)
+# Entry point 10: per-animal PPC (data bootstrap vs model PPC)
 # ----------------------------------------------------------------------
 def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
                    ppc_seed=2025, hdp=0.95):

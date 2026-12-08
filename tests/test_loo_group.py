@@ -10,7 +10,6 @@ from unwrap.inference import (
     GroupLOO,
     compare_group_loo,
     group_marginal_log_likelihood,
-    heldout_elpd,
     loo_group_marginal,
 )
 
@@ -109,11 +108,6 @@ def test_rejects_two_direction_offsets(one_group):
                                       direction_kappa=[1, 1], direction_sigma=[1, 1])
 
 
-def test_heldout_elpd():
-    ll = np.log(np.array([[0.1, 0.3], [0.2, 0.4]]))
-    assert heldout_elpd(ll) == pytest.approx(np.log(0.25))
-
-
 def _simulated_fit(n_groups=12, n_per=15, nc=2, nd=300, seed=3, shift=0.0):
     """A fake posterior for a kappa-random-intercept model, with draws near the truth."""
     rng = np.random.default_rng(seed)
@@ -147,22 +141,20 @@ def test_loo_group_marginal_end_to_end():
     np.testing.assert_allclose(res_k.elpd_i, res.elpd_i, rtol=1e-9)
     # leaving a group out can only lower its score below the in-sample mean,
     # and with a posterior this tight not by much
-    in_sample = np.array([heldout_elpd(res.log_lik.values[..., j]) for j in range(12)])
+    ll = res.log_lik.values.reshape(-1, 12)
+    in_sample = logsumexp(ll, axis=0) - np.log(ll.shape[0])
     assert np.all(res.elpd_i <= in_sample + 1e-9)
     assert np.all(in_sample - res.elpd_i < 0.2)
 
 
-def test_with_exact_and_needs_refit():
+def test_needs_refit_lists_high_k_groups():
     idata, g, mu, eta = _simulated_fit()
     res = loo_group_marginal(idata, g, mu=mu, eta=eta,
                              concentration_sigma="kappa_1|g_sigma", threshold=-np.inf)
     assert res.needs_refit.tolist() == list(range(12))
-    swapped = res.with_exact({3: -1.0, np.int64(5): -2.0})
-    assert swapped.elpd_i[3] == -1.0 and swapped.elpd_i[5] == -2.0
-    assert swapped.exact.sum() == 2 and 3 not in swapped.needs_refit
-    assert res.exact.sum() == 0                           # original unchanged
-    with pytest.raises(KeyError):
-        res.with_exact({99: 0.0})
+    res = loo_group_marginal(idata, g, mu=mu, eta=eta,
+                             concentration_sigma="kappa_1|g_sigma", threshold=np.inf)
+    assert res.needs_refit.size == 0
 
 
 def test_compare_group_loo_ranks_and_pairs():

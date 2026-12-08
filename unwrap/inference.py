@@ -27,8 +27,8 @@ Two families that the study scripts each reimplemented:
   (individual, track, recording) as a new group: its own direction and
   concentration offsets are integrated over their population distributions
   (:func:`group_marginal_log_likelihood`) and PSIS reweights the full-data
-  posterior. Groups with high Pareto k are listed for exact refits, scored
-  with :func:`heldout_elpd`; :func:`compare_group_loo` ranks models.
+  posterior. Groups with Pareto k above 0.7 are listed, since their scores
+  are unreliable; :func:`compare_group_loo` ranks models.
 """
 import numpy as np
 import arviz as az
@@ -46,7 +46,6 @@ __all__ = [
     "pareto_k_report",
     "aggregate_by_group",
     "group_marginal_log_likelihood",
-    "heldout_elpd",
     "loo_group_marginal",
     "GroupLOO",
     "compare_group_loo",
@@ -529,38 +528,23 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     return out, labels
 
 
-def heldout_elpd(log_lik):
-    """ELPD of held-out data from the draws of a fit that excluded it.
-
-    ``log(mean_s exp(log_lik[s]))`` over all leading (chain, draw) axes; use
-    it on a refit without group ``g`` with ``log_lik`` from
-    :func:`group_marginal_log_likelihood` for that group.
-    """
-    from scipy.special import logsumexp
-
-    ll = np.asarray(log_lik, float).reshape(-1)
-    return float(logsumexp(ll) - np.log(ll.size))
-
-
 class GroupLOO:
     """Result of :func:`loo_group_marginal`.
 
     Attributes: ``elpd`` and ``se`` (sum over groups and its SE),
     ``elpd_i`` and ``pareto_k`` (per group), ``groups`` (labels),
-    ``exact`` (bool per group: score replaced by an exact refit),
-    ``threshold``, ``needs_refit`` (labels with ``pareto_k > threshold``
-    that have no exact score yet), ``log_lik`` (``(chain, draw, group)``
+    ``threshold``, ``needs_refit`` (labels with ``pareto_k > threshold``,
+    whose PSIS score is unreliable), ``log_lik`` (``(chain, draw, group)``
     DataArray) and ``loo`` (the ArviZ PSIS result).
     """
 
-    def __init__(self, elpd_i, pareto_k, groups, log_lik, loo, threshold, exact=None):
+    def __init__(self, elpd_i, pareto_k, groups, log_lik, loo, threshold):
         self.elpd_i = np.asarray(elpd_i, float)
         self.pareto_k = np.asarray(pareto_k, float)
         self.groups = np.asarray(groups)
         self.log_lik = log_lik
         self.loo = loo
         self.threshold = float(threshold)
-        self.exact = np.zeros(self.groups.size, bool) if exact is None else np.asarray(exact, bool)
 
     @property
     def elpd(self):
@@ -572,31 +556,11 @@ class GroupLOO:
 
     @property
     def needs_refit(self):
-        return self.groups[(self.pareto_k > self.threshold) & ~self.exact]
-
-    def with_exact(self, exact_elpd):
-        """Copy with some groups' PSIS scores replaced by exact refits.
-
-        ``exact_elpd`` maps a group label to its held-out ELPD from a fit
-        without that group (:func:`heldout_elpd`). Usually the labels in
-        :attr:`needs_refit`.
-        """
-        elpd_i = self.elpd_i.copy()
-        exact = self.exact.copy()
-        index = {g: i for i, g in enumerate(self.groups.tolist())}
-        for g, v in dict(exact_elpd).items():
-            g = g.item() if hasattr(g, "item") else g
-            if g not in index:
-                raise KeyError(f"unknown group {g!r}")
-            elpd_i[index[g]] = float(v)
-            exact[index[g]] = True
-        return GroupLOO(elpd_i, self.pareto_k, self.groups, self.log_lik, self.loo,
-                        self.threshold, exact)
+        return self.groups[self.pareto_k > self.threshold]
 
     def __repr__(self):
         return (f"GroupLOO(elpd={self.elpd:.2f}, se={self.se:.2f}, groups={self.groups.size}, "
-                f"pareto_k>{self.threshold:g}: {int(np.sum(self.pareto_k > self.threshold))}, "
-                f"exact={int(self.exact.sum())}, needs_refit={self.needs_refit.size})")
+                f"pareto_k>{self.threshold:g}: {self.needs_refit.size})")
 
 
 def _posterior_value(idata, value, *, sample_dims):
@@ -623,10 +587,10 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     and concentration offsets are integrated over their population
     distributions (:func:`group_marginal_log_likelihood`), and Pareto
     smoothed importance sampling reweights the full-data posterior towards
-    the fit without that group. One full fit replaces one refit per group;
-    groups with ``pareto_k > threshold`` are listed in
-    ``result.needs_refit`` for exact refits, whose scores can be swapped in
-    with ``result.with_exact({label: heldout_elpd(...)})``.
+    the fit without that group. One full fit replaces one refit per group.
+    Groups with ``pareto_k > threshold`` are listed in
+    ``result.needs_refit``: their PSIS scores are unreliable, so treat them
+    with caution, and refit without such a group if its score matters.
 
     Parameters
     ----------
@@ -702,8 +666,7 @@ def compare_group_loo(results):
     ``results`` maps a model name to its :class:`GroupLOO`; all must score
     the same groups. Returns a DataFrame (best first) with ``elpd``, ``se``,
     ``delta_elpd`` and ``se_delta`` (SE of the per-group differences from
-    the best model), ``pareto_k_max``, ``n_k_over_threshold`` and
-    ``n_exact``.
+    the best model), ``pareto_k_max`` and ``n_k_over_threshold``.
     """
     import pandas as pd
 
@@ -722,6 +685,5 @@ def compare_group_loo(results):
         rows.append({"model": nm, "elpd": r.elpd, "se": r.se, "delta_elpd": diff,
                      "se_delta": 0.0 if nm == best else se,
                      "pareto_k_max": float(np.max(r.pareto_k)),
-                     "n_k_over_threshold": int(np.sum(r.pareto_k > r.threshold)),
-                     "n_exact": int(r.exact.sum())})
+                     "n_k_over_threshold": int(np.sum(r.pareto_k > r.threshold))})
     return pd.DataFrame(rows).sort_values("elpd", ascending=False).reset_index(drop=True)
