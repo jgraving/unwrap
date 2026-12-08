@@ -218,9 +218,10 @@ MAP_LEGEND_ANCHOR = (0.25, 0.5)
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
 #: Map styling of the "group" style (lighter than the published artwork).
-G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.6,
-             other_alpha=0.5, other_lw=0.6, focal_lw=1.8,
-             ring_lw=2.2, cone_lw=1.1, saturation=0.75, brightness=0.9)
+G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
+             other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
+             ring_lw=3.2, cone_lw=1.6, halo_lw=2.4,
+             saturation=0.55, brightness=0.72)
 
 # scale bar and north arrow, measured
 SCALE_RECTS = ((296.5, 1014.2, 22.5, 8.7), (319.0, 1014.2, 22.6, 8.7))
@@ -347,25 +348,26 @@ G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
 G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
-G_POLAR_D = (503.6, 565.0)                   # e: population relative headings
+G_POLAR_D = (503.6, 578.0)                   # e: population relative headings
 G_POLAR_EDGE_PT = 62.0
 #: e: the two speeds (m/s) of the population densities: slow (grazing) and
 #: a run; both occur before and after the approach.
 G_SPEEDS = (0.1, 2.5)
-G_SPEED_KEY = (585.0, 596.0, 650.0, 636.0)
-G_FOREST = (790.0, 490.0, 880.0, 628.0)      # f: log-kappa effects
-G_POP_DENS = (455.0, 692.0, 600.0, 790.0)    # g: population density
-G_POP_DIFF = (735.0, 692.0, 880.0, 790.0)    # h: population difference
-G_IND_DENS = (455.0, 884.0, 600.0, 980.0)    # i: individual densities
-G_IND_DIFF = (735.0, 884.0, 880.0, 980.0)    # j: individual differences
-G_HEADINGS = [("Population", GROUP_GRID_CX, 652.0),
-              ("Individuals", GROUP_GRID_CX, 840.0)]
-G_COLUMN_TITLES = [("Heading relative to the group direction", 520.0, 448.0)]
+G_SPEED_KEY = (585.0, 610.0, 650.0, 650.0)
+G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
+G_POP_DENS = (455.0, 712.0, 600.0, 805.0)    # g: population density
+G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
+G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
+G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
+#: Row titles, left-aligned beside the row's first letter.
+G_HEADINGS = [("Population", 416.0, 692.0),
+              ("Individuals", 416.0, 882.0)]
+G_COLUMN_TITLES = [("Heading relative to\ngroup direction", 503.6, 478.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 390.6, 478.0, "black"), ("f", 649.1, 478.0, "black"),
-             ("g", 390.6, 674.0, "black"), ("h", 649.1, 674.0, "black"),
-             ("i", 390.6, 862.0, "black"), ("j", 649.1, 862.0, "black")]
+             ("e", 390.6, 470.0, "black"), ("f", 649.1, 470.0, "black"),
+             ("g", 390.6, 692.0, "black"), ("h", 649.1, 692.0, "black"),
+             ("i", 390.6, 882.0, "black"), ("j", 649.1, 882.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -828,7 +830,7 @@ def _tangent_endpoints(apex, center, radius):
 
 
 def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
-                cone_lw, ring_lw):
+                cone_lw, ring_lw, halo_lw=0.0):
     """One circular callout: tangent cone on the map, inset image, ring,
     and body-heading arrow on the overlay plane."""
     cx, cy = spec["center"]
@@ -845,10 +847,18 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
     center_data = np.asarray(page_to_data(cx, cy), float)
     radius_data = float(page_to_data(cx + r, cy)[0] - center_data[0])
     for end in _tangent_endpoints(apex, center_data, radius_data):
+        if halo_lw:
+            map_ax.plot([apex[0], end[0]], [apex[1], end[1]], color="white",
+                        lw=cone_lw + halo_lw, solid_capstyle="butt", zorder=5.9)
         map_ax.plot([apex[0], end[0]], [apex[1], end[1]], color=color,
                     lw=cone_lw, solid_capstyle="butt", zorder=6)
 
-    # The JPEG will be drawn beneath this ring, in page coordinates.
+    # The JPEG will be drawn beneath this ring, in page coordinates; a white
+    # halo outside the ring separates the inset from the map.
+    if halo_lw:
+        overlay.add_patch(Circle((cx, cy), r + (ring_lw + halo_lw) / 2.0,
+                                 facecolor="none", edgecolor="white",
+                                 lw=halo_lw, zorder=2))
     overlay.add_patch(Circle((cx, cy), r, facecolor="none", edgecolor=color,
                              lw=ring_lw, zorder=2, gid=f"inset-{key}"))
     overlay.add_patch(FancyArrowPatch(
@@ -1022,6 +1032,10 @@ def _draw_group_panels(fig, g, sizes):
     ax_s.set_ylabel("Speed\n(m/s)", fontsize=sizes["axis"], labelpad=6)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_a.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
+    for x, text, color in ((-20.0, "Pre-approach", pre), (5.0, "Post-approach", post)):
+        ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
+                  fontsize=sizes["tick"] * 0.9, weight="bold",
+                  transform=ax_s.get_xaxis_transform())
     fo = g["follow"]
     ax_a.plot(fo["time_s"] / 60.0, fo["mrl"], color=est, lw=1.1, marker="o",
               ms=2.6, mew=0, zorder=6)
@@ -1327,7 +1341,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                         cone_lw=(G_MAP["cone_lw"] if group else
                                  1.75 if companion else CONE_LW),
                         ring_lw=(G_MAP["ring_lw"] if group else
-                                 3.0 if companion else RING_LW))
+                                 3.0 if companion else RING_LW),
+                        halo_lw=G_MAP["halo_lw"] if group else 0.0)
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
@@ -1347,7 +1362,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             facecolor="black", edgecolor="black", linewidth=MAP_ARROW_SCALE,
             joinstyle="miter", zorder=8))
 
-        if companion:
+        if group:
+            pass  # periods are labelled in panel d
+        elif companion:
             handles = [
                 Line2D([], [], color=col, lw=2.7, marker=marker,
                        markersize=7, markeredgewidth=0, label=label)
@@ -1386,12 +1403,13 @@ def draw_figure(ctx, *, family="Arial", style="published"):
 
         if group:
             for text, tx, ty in G_HEADINGS:
-                overlay.text(tx, ty, text, ha="center", va="center",
+                overlay.text(tx, ty, text, ha="left", va="center",
                              fontsize=sizes["title"], weight="bold",
                              color="black", zorder=9)
             for text, tx, ty in G_COLUMN_TITLES:
                 overlay.text(tx, ty, text, ha="center", va="center",
-                             fontsize=sizes["degree"], color="black", zorder=9)
+                             fontsize=sizes["title"], weight="bold",
+                             linespacing=1.1, color="black", zorder=9)
         for index, (text, tx, ty) in enumerate([] if group else TITLES):
             if companion:
                 ty = (371.0, 727.0)[index // 2]
