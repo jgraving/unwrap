@@ -16,20 +16,20 @@ called hierarchical models) add individual or group differences to those
 relationships. They separate variation within animals from variation
 between animals while estimating population-level responses.
 
-`unwrap` has full implementations in **R** and **Python**. Both cover the
-same models, and every tutorial and
-biological analysis in this repository has an R and a Python version that fit
+`unwrap` supports **Python** and **R** equally. Every model, tutorial and
+biological analysis in this repository has a Python and an R version that fit
 the same data with the same model:
 
-- **R:** a custom [brms](https://paulbuerkner.com/brms/) family,
-  `unwrap_von_mises`, fitted with Stan through CmdStan. You write the model as
-  a brms formula, and the helpers in [`R/`](R/) supply circular priors,
-  circular summaries and convergence checks, and leave-one-animal-out model
-  comparison. See the [R guide](docs/api-r.md).
 - **Python:** a package for **PyMC**, for flexible model construction and
   Bayesian inference, and **Bambi**, a formula-based interface built on PyMC.
-  You write the model in Bambi or PyMC, and `unwrap` supplies the same pieces.
-  See the [Python guide](docs/api.md).
+  You write the model in Bambi or PyMC, and the `unwrap` package supplies
+  circular links and priors, circular summaries and convergence checks, and
+  leave-one-animal-out model comparison. See the [Python guide](docs/api.md).
+- **R:** a custom [brms](https://paulbuerkner.com/brms/) family,
+  `unwrap_von_mises`, fitted with Stan through CmdStan. You write the model as
+  a brms formula, and the helpers in [`R/`](R/) supply the same circular
+  priors, summaries, convergence checks and model comparison. See the
+  [R guide](docs/api-r.md).
 
 In either language, `unwrap` adds what general-purpose regression tools lack
 for angles:
@@ -44,8 +44,8 @@ for angles:
 The repository also includes examples in **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
-[Worked example in R](notebooks_r/circular_regression.ipynb) ·
 [Worked example in Python](notebooks/circular_regression.ipynb) ·
+[Worked example in R](notebooks_r/circular_regression.ipynb) ·
 [Use a coding agent](docs/coding-agents.md#copyable-prompt) ·
 [Explore the biological analyses](notebooks/README.md)
 
@@ -79,88 +79,6 @@ Bambi formulas. The
 [mathematical guide](docs/math/von-mises.md)
 builds from the von Mises likelihood through GLMs, multilevel GLMs, and mixture
 extensions, with equations and biological interpretations at each level.
-
-## Getting started in R
-
-The R implementation is a set of source files in [`R/`](R/), used from a clone
-of this repository with a pinned package environment:
-
-```bash
-git clone https://github.com/jgraving/unwrap.git
-cd unwrap
-```
-
-Then, in R 4.5.3 started from the repository root, restore the pinned packages
-and install CmdStan once:
-
-```r
-ru <- "https://stan-dev.r-universe.dev"
-cran <- "https://packagemanager.posit.co/cran/2026-11-03"
-repos <- c(CRAN = cran, setNames(ru, ru))
-
-install.packages("renv", repos = repos)
-renv::activate()
-renv::load()
-renv::restore(repos = repos)
-
-cmdstanr::install_cmdstan(version = "2.40.0")
-```
-
-A few packages need system libraries first, and a first install can take 20 to
-60 minutes. The [R setup guide](docs/getting-started-r.md) lists the commands
-for Linux, macOS and Windows, and how to run the examples in RStudio/Quarto or
-Jupyter. `renv.lock` pins the exact recorded versions.
-
-On Linux, WSL2 or Apple silicon Macs you can instead get R with every pinned
-package, CmdStan, Python 3.12 with uv, and Quarto in one step with
-[Nix](https://nixos.org), by running `nix-shell` from the repository root. See
-the [Nix section of the setup guide](docs/getting-started-r.md#alternative-a-nix-shell).
-
-### Quick start: circular regression in R
-
-This example simulates headings at nine levels of a predictor `x` and fits a
-circular GLM in which both mean direction (`mu`) and concentration (`kappa`)
-depend on `x`. In a biological study, `x` might be a standardised cue strength
-and `y` the animal's heading. The brms formulas `y ~ x` and `kappa ~ x` specify
-the two relationships, and the `unwrap_von_mises` family supplies their links.
-Run it from the repository root.
-
-```r
-library(brms)
-source("R/unwrap_family.R")
-source("R/unwrap_functions.R")
-source("R/unwrap_helpers.R")
-
-set.seed(42)
-levels_x <- seq(-1, 1, length.out = 9)
-x <- rep(levels_x, each = 80)
-y <- unlist(lapply(levels_x, function(z) mod_circular(as.numeric(
-    circular::rvonmises(80, vmu(mod_circular(1.5 + 2 * z)),
-                        softplus(2 + 2 * z))))))
-data <- data.frame(x = x, y = y)
-
-form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
-priors <- (
-  # effectively uniform around the circle
-  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept", dpar = "mu") +
-  prior("normal(0, pi()/2)", class = "b", dpar = "mu") +
-  prior("normal(2.0, 0.5)", class = "Intercept", dpar = "kappa") +
-  prior("normal(0.0, 1.0)", class = "b", dpar = "kappa")
-)
-
-fit <- brm(
-  form, data = data, prior = priors,
-  stanvars = stan_unwrap_fun + modulo_circular_fun,
-  chains = 4, iter = 1000, warmup = 500, cores = 4, seed = 42,
-  control = list(adapt_delta = 0.9), backend = "cmdstanr"
-)
-
-# angles: circular mean, SD, R-hat and ESS
-diagnose_fit(fit, circular_parameters = c("b_Intercept"))
-```
-
-The [R circular regression notebook](notebooks_r/circular_regression.ipynb)
-continues from this fit to plot the fitted curves and predictive checks.
 
 ## Getting started in Python
 
@@ -260,9 +178,91 @@ print(
 )
 ```
 
+## Getting started in R
+
+The R implementation is a set of source files in [`R/`](R/), used from a clone
+of this repository with a pinned package environment:
+
+```bash
+git clone https://github.com/jgraving/unwrap.git
+cd unwrap
+```
+
+Then, in R 4.5.3 started from the repository root, restore the pinned packages
+and install CmdStan once:
+
+```r
+ru <- "https://stan-dev.r-universe.dev"
+cran <- "https://packagemanager.posit.co/cran/2026-11-03"
+repos <- c(CRAN = cran, setNames(ru, ru))
+
+install.packages("renv", repos = repos)
+renv::activate()
+renv::load()
+renv::restore(repos = repos)
+
+cmdstanr::install_cmdstan(version = "2.40.0")
+```
+
+A few packages need system libraries first, and a first install can take 20 to
+60 minutes. The [R setup guide](docs/getting-started-r.md) lists the commands
+for Linux, macOS and Windows, and how to run the examples in RStudio/Quarto or
+Jupyter. `renv.lock` pins the exact recorded versions.
+
+On Linux, WSL2 or Apple silicon Macs you can instead get R with every pinned
+package, CmdStan, Python 3.12 with uv, and Quarto in one step with
+[Nix](https://nixos.org), by running `nix-shell` from the repository root. See
+the [Nix section of the setup guide](docs/getting-started-r.md#alternative-a-nix-shell).
+
+### Quick start: circular regression in R
+
+This example simulates headings at nine levels of a predictor `x` and fits a
+circular GLM in which both mean direction (`mu`) and concentration (`kappa`)
+depend on `x`. In a biological study, `x` might be a standardised cue strength
+and `y` the animal's heading. The brms formulas `y ~ x` and `kappa ~ x` specify
+the two relationships, and the `unwrap_von_mises` family supplies their links.
+Run it from the repository root.
+
+```r
+library(brms)
+source("R/unwrap_family.R")
+source("R/unwrap_functions.R")
+source("R/unwrap_helpers.R")
+
+set.seed(42)
+levels_x <- seq(-1, 1, length.out = 9)
+x <- rep(levels_x, each = 80)
+y <- unlist(lapply(levels_x, function(z) mod_circular(as.numeric(
+    circular::rvonmises(80, vmu(mod_circular(1.5 + 2 * z)),
+                        softplus(2 + 2 * z))))))
+data <- data.frame(x = x, y = y)
+
+form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
+priors <- (
+  # effectively uniform around the circle
+  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept", dpar = "mu") +
+  prior("normal(0, pi()/2)", class = "b", dpar = "mu") +
+  prior("normal(2.0, 0.5)", class = "Intercept", dpar = "kappa") +
+  prior("normal(0.0, 1.0)", class = "b", dpar = "kappa")
+)
+
+fit <- brm(
+  form, data = data, prior = priors,
+  stanvars = stan_unwrap_fun + modulo_circular_fun,
+  chains = 4, iter = 1000, warmup = 500, cores = 4, seed = 42,
+  control = list(adapt_delta = 0.9), backend = "cmdstanr"
+)
+
+# angles: circular mean, SD, R-hat and ESS
+diagnose_fit(fit, circular_parameters = c("b_Intercept"))
+```
+
+The [R circular regression notebook](notebooks_r/circular_regression.ipynb)
+continues from this fit to plot the fitted curves and predictive checks.
+
 ## Reading the results
 
-The R and Python quick starts fit the same model. Angles are in **radians**.
+The Python and R quick starts fit the same model. Angles are in **radians**.
 
 - **Mean direction (`mu`)** uses the `identity` link, meaning the model uses
   the intercept-plus-slope value as it is. The von Mises distribution already
