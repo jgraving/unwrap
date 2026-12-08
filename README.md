@@ -191,7 +191,7 @@ worth. For angles, `circular_summary` measures how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
 look as if it failed. In R, use `diagnose_fit` with `circular_parameters`. See
-[convergence checks for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
+[convergence checks for angles](https://circularstats.org/math/diagnostics/).
 
 In this simulation the preferred heading passes through ±180° and concentration
 rises from 0.69 to 4.02 across the predictor range. The [circular regression
@@ -219,7 +219,7 @@ generates a small dataset and walks through fitting, interpreting, and checking
 a model. The [notebook guide](notebooks/README.md) describes the biological
 analyses and their data requirements.
 
-The [documentation](https://jgraving.github.io/unwrap/) includes installation,
+The [documentation](https://circularstats.org/) includes installation,
 [a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
 links, and API guides for Python, R and MATLAB. Readers familiar with GLMs can go directly
 to the [link conventions](docs/links.md) and

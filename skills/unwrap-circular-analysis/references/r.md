@@ -8,7 +8,7 @@ Check patterns against `notebooks_r/*.qmd` before use.
 
 - Clone the repository, which pins the R environment in `renv.lock`:
   `git clone https://github.com/jgraving/unwrap`. Follow
-  https://jgraving.github.io/unwrap/getting-started-r/ for the system
+  https://circularstats.org/getting-started-r/ for the system
   libraries, `renv` restore, and CmdStan (R 4.5.3 is the recorded
   version). Do not install unpinned packages into that environment.
 - In the analysis script, source the family and helpers from the clone:

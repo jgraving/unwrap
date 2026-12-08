@@ -146,10 +146,18 @@ bottom of a notebook page.
 
 The documentation workflow builds with strict link validation and uploads the
 static site as a GitHub Actions artifact for every PR. Pushes to `main` also
-publish the site to <https://jgraving.github.io/unwrap/> through GitHub Pages.
+publish the site to <https://circularstats.org/> through GitHub Pages.
 Deployment only runs after a successful build, using the `github-pages`
 environment. PRs do not deploy or receive deployment permissions.
 
 Repository **Settings → Pages → Build and deployment → Source** must be set to
 **GitHub Actions**. To republish without a code change, run the **Documentation**
 workflow manually from the Actions tab with `main` selected.
+
+The custom domain `circularstats.org` is set in **Settings → Pages → Custom
+domain**, with **Enforce HTTPS** on. Because the site deploys from a GitHub
+Actions workflow, GitHub ignores a `CNAME` file in the build, so the domain
+lives only in that setting and in `site_url` in `mkdocs.yml`. DNS is at Hover:
+four `A` and four `AAAA` records on `@` point at GitHub Pages, and `www` is a
+`CNAME` to `jgraving.github.io`, which GitHub redirects to the apex. Old
+`jgraving.github.io/unwrap/` links redirect to the new domain.

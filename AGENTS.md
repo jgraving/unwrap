@@ -18,9 +18,9 @@ and inference helpers. The R twin uses **brms** on **CmdStan** with a
 custom family in `R/`. Most of the repository by volume is the example
 notebooks, their helper scripts, and publication figures.
 
-Human-facing docs: <https://jgraving.github.io/unwrap/> (built from
-`docs/`). Agent-facing docs index: <https://jgraving.github.io/unwrap/llms.txt>,
-full text in one file: <https://jgraving.github.io/unwrap/llms-full.txt>.
+Human-facing docs: <https://circularstats.org/> (built from
+`docs/`). Agent-facing docs index: <https://circularstats.org/llms.txt>,
+full text in one file: <https://circularstats.org/llms-full.txt>.
 
 ## Repository map
 
