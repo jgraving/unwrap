@@ -348,12 +348,12 @@ G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
 G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
-G_POLAR_D = (503.6, 578.0)                   # e: population relative headings
-G_POLAR_EDGE_PT = 62.0
-#: e: the two speeds (m/s) of the population densities: slow (grazing) and
-#: a run; both occur before and after the approach.
-G_SPEEDS = (0.1, 2.5)
-G_SPEED_KEY = (585.0, 610.0, 650.0, 650.0)
+#: e: one polar per period (pre, post), each at the G_SPEED_Q quantiles of
+#: that period's observed speeds (light to dark).
+G_POLARS_E = ((457.0, 580.0), (578.0, 580.0))
+G_POLAR_D = G_POLARS_E[0]
+G_POLAR_EDGE_PT = 52.0
+G_SPEED_Q = (0.1, 0.5, 0.9)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 G_POP_DENS = (455.0, 712.0, 600.0, 805.0)    # g: population density
 G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
@@ -362,10 +362,10 @@ G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Population", 416.0, 692.0),
               ("Individuals", 416.0, 882.0)]
-G_COLUMN_TITLES = [("Heading relative to\ngroup direction", 503.6, 478.0)]
+G_COLUMN_TITLES = [("Relative heading", 478.0, 482.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 390.6, 470.0, "black"), ("f", 649.1, 470.0, "black"),
+             ("e", 390.6, 482.0, "black"), ("f", 649.1, 470.0, "black"),
              ("g", 390.6, 692.0, "black"), ("h", 649.1, 692.0, "black"),
              ("i", 390.6, 882.0, "black"), ("j", 649.1, 882.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
@@ -408,7 +408,9 @@ GROUP_CAPTION = (
     ' relative to the group direction (0° at the top, clockwise) for a new '
     'individual (individual offsets at zero), averaged over the observed '
     'steps of each period (their flight and alignment) and 100 posterior '
-    'draws, at 2.5 m/s (solid) and 0.1 m/s (dashed); radial scale relative '
+    'draws, pre-approach (left) and post-approach (right), each at the '
+    '10th, 50th and 90th percentiles of that period\'s observed speeds '
+    '(light to dark, values below); radial scale relative '
     'density from the inner ring; the population mean direction on the rim.'
     ' (f) The log-kappa coefficients per standard deviation of each '
     'predictor (posterior mean, 90% HDI). (g-j) Predictive density at the '
@@ -582,8 +584,12 @@ def load_group_context(root, group_fit_dir=None):
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = posthoc.relative_heading_densities(best, df)
-    speed_rel = {v: posthoc.relative_heading_densities(best, df, speed=v, individuals=False)
-                 for v in G_SPEEDS}
+    # e: each period at the 10th, 50th and 90th percentiles of its own speeds.
+    speed_rel = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        qs = np.quantile(df.loc[df["Approach"] == p, "Speed"], G_SPEED_Q)
+        speed_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, speed=float(v), individuals=False)[f"pop_{k}"]) for v in qs]
     individuals = posthoc.individual_density_curves(best, df)
     effects = posthoc.approach_effects(best, df)
     bins = posthoc.observed_alignment_bins_boot(df, stat="density")
@@ -1072,26 +1078,30 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.set_xlabel("Effect on\nlog \u03ba (per SD)", fontsize=sizes["axis"], labelpad=3)
 
     # e: predicted headings relative to the group direction for a new
-    # individual, pooled flights, at a slow and a fast speed.
+    # individual, pooled flights, one polar per period at the 10th, 50th
+    # and 90th percentiles of that period's speeds (light to dark).
     theta = rel["theta"]
     th = np.append(theta, theta[0])
-    slow, fast = (g["speed_rel"][v] for v in G_SPEEDS)
-    top = max(d[f"pop_{k}"].max() for d in (slow, fast) for k in ("pre", "post"))
-    ax_d = polar_axes(G_POLAR_D)
-    for k, color, marker, ms_group, ms_emp in marks:
-        for d, ls, lw in ((slow, (0, (2.5, 1.6)), 1.6), (fast, "-", 2.4)):
-            r = d[f"pop_{k}"]
-            ax_d.plot(th, 1.0 + np.append(r, r[0]) / top, color=color, lw=lw, ls=ls)
+    top = max(r.max() for k in ("pre", "post") for _, r in g["speed_rel"][k])
+    for (cx, cy), (k, color, marker, ms_group, ms_emp) in zip(G_POLARS_E, marks):
+        ax_d = polar_axes((cx, cy))
+        shades = plots._shades(color, len(g["speed_rel"][k]), lo=0.45)
+        for (v, r), c in zip(g["speed_rel"][k], shades):
+            ax_d.plot(th, 1.0 + np.append(r, r[0]) / top, color=c, lw=1.8)
         ax_d.scatter([rel[f"mu_pop_{k}"][0]], [R_DOT], s=ms_group ** 2,
                      facecolor=color, edgecolor="none", marker=marker,
                      zorder=5, clip_on=False)
-    key = fig.add_axes(_figure_rect(G_SPEED_KEY), zorder=5)
-    key.axis("off")
-    key.legend(handles=[Line2D([], [], color="0.3", lw=2.4, label=f"{G_SPEEDS[1]:g} m/s"),
-                        Line2D([], [], color="0.3", lw=1.6, ls=(0, (2.5, 1.6)),
-                               label=f"{G_SPEEDS[0]:g} m/s")],
-               loc="center left", ncol=1, frameon=False, handlelength=1.8,
-               borderaxespad=0.0, fontsize=sizes["tick"] * 0.75)
+        speeds = [v for v, _ in g["speed_rel"][k]]
+        y = cy + G_POLAR_EDGE_PT + 13.0
+        txt = [f"{v:.1f}" for v in speeds]
+        widths = [len(t) * 6.2 for t in txt]
+        x = cx - (sum(widths) + 8.0 * (len(txt) - 1) + 26.0) / 2.0
+        for t, c, w in zip(txt, shades, widths):
+            fig.text(*_figure_point((x, y)), t, color=c, ha="left", va="center",
+                     fontsize=sizes["tick"] * 0.75, weight="bold")
+            x += w + 8.0
+        fig.text(*_figure_point((x - 4.0, y)), "m/s", color="0.3", ha="left",
+                 va="center", fontsize=sizes["tick"] * 0.75)
 
     # g-j: predictive density at the group direction (averaged over the
     # +/-15 degree window, per radian) against the alignment of the others,
@@ -1429,8 +1439,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         if group:
             off = G_POLAR_EDGE_PT + 12.0
             angle_labels = [(text, cx + dx * off / 96.0, cy + dy * off / 96.0)
-                            for cx, cy in (G_POLAR_D,)
-                            for text, dx, dy in G_ANGLE_LABELS]
+                            for cx, cy in G_POLARS_E
+                            for text, dx, dy in G_ANGLE_LABELS[:1]]
         elif companion:
             angle_labels = [(text, cx + dx, cy + dy)
                             for cx, cy in (POLAR_C, POLAR_E)

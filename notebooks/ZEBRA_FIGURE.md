@@ -112,8 +112,9 @@ spatial steps, time-aligned group features, speed adjusted):
   of headings around the group direction in blue (30 s bins with at least
   8 steps, `zebra_posthoc.observed_following_trace`).
 - e: predicted headings relative to the group direction (0° at the top,
-  clockwise) for a new individual at 2.5 and 0.1 m/s (`G_SPEEDS`),
-  averaged over each period's observed steps and 100 posterior draws
+  clockwise) for a new individual, one polar per period, each at the
+  10th, 50th and 90th percentiles of that period's observed speeds
+  (`G_SPEED_Q`, light to dark), averaged over each period's observed steps and 100 posterior draws
   (`zebra_posthoc.relative_heading_densities(speed=...)`).
 - f: the standardized log-κ coefficients (posterior mean, 90% HDI)
   (`zebra_posthoc.approach_effects`).
