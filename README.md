@@ -31,6 +31,8 @@ between animals while estimating population-level responses.
 - **Post-processing:** functions to wrap angles, compute circular means,
   spreads and intervals, and convert concentration (`kappa`) to mean resultant
   length and back.
+- **Plotting:** helpers for figures of circular data, such as fitted
+  directions and their intervals drawn across ±180° without jumping.
 - **Convergence diagnostics for angles:** circular R-hat and effective sample
   size, which general-purpose tools such as ArviZ do not yet provide.
 - **Model comparison:** leave-one-animal-out cross-validation from a single
