@@ -16,8 +16,8 @@ called hierarchical models) add individual or group differences to those
 relationships. They separate variation within animals from variation
 between animals while estimating population-level responses.
 
-`unwrap` was first written in **R**, and the R implementation is as complete
-as the Python package. Both cover the same models, and every tutorial and
+`unwrap` has full implementations in **R** and **Python**. Both cover the
+same models, and every tutorial and
 biological analysis in this repository has an R and a Python version that fit
 the same data with the same model:
 
