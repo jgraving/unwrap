@@ -289,7 +289,7 @@ worth. For angles, these functions measure how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
 look as if it failed. See
-[diagnostics for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
+[diagnostics for angles](https://circularstats.org/math/diagnostics/).
 
 In the simulated data the preferred heading passes through ±180° and
 concentration rises from 0.69 to 4.02 across the predictor range. The circular
@@ -321,7 +321,7 @@ biological analyses are in [`notebooks/`](notebooks/) (Python) and
 describes each analysis and its data requirements, and the
 [examples page](docs/examples.md) lists them all.
 
-The [documentation](https://jgraving.github.io/unwrap/) includes installation,
+The [documentation](https://circularstats.org/) includes installation,
 [a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
 links, and API guides for [Python](docs/api.md), [R](docs/api-r.md) and
 [MATLAB](docs/api-matlab.md). Readers familiar with GLMs can go directly to the
