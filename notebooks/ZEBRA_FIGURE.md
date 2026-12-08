@@ -108,21 +108,33 @@ spatial steps, time-aligned group features, speed adjusted):
   dashed alignment → speed arrow marks the mediator reading.
 - d: speed of each zebra and group alignment over flight 088, in minutes
   from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`), with alignment against the median
-  zebra's speed beside it (one dot per 5 s bin).
-- e, f: group level for flight 088. The posterior mean direction before
-  and after the approach in compass bearings (zero at north, clockwise)
-  and the population mean resultant length against group alignment,
-  averaged over the speeds observed in each period, with 90% HDIs.
-- g, h: individual level. Each zebra's direction (its posterior offset
-  added to the flight direction, with its observed circular mean on the
-  rim) and its alignment curve, averaged over its own speeds, over the zebra's
-  own 5–95% alignment range.
-- Model comparison (PSIS leave-one-zebra-out), the posterior predictive
-  checks and the same summary for every flight are supplementary
-  (`zebra_plots.plot_loo_comparison`, `plot_ppc`,
-  `plot_group_summary_by_flight`); the LOIO table is still recorded in the
-  provenance JSON.
+  `zebra_plots.draw_time_series`), with the observed following in blue:
+  the mean resultant length of travel directions around the other
+  zebras' direction in 30 s bins with at least 8 steps
+  (`zebra_posthoc.observed_following_trace`).
+- e: the standardized log-κ coefficients (posterior mean, 90% HDI), the
+  strengths of the DAG's arrows into following
+  (`zebra_posthoc.approach_effects`).
+- f, g: predicted headings relative to the other zebras (0° at the top,
+  clockwise), pooled over the four flights and averaged over each
+  period's observed steps and 100 posterior draws
+  (`zebra_posthoc.relative_heading_densities`): f for a new zebra with its
+  mean direction on the rim, g one loop per zebra with its observed
+  circular-mean relative heading on the rim.
+- h: the population mean resultant length against the alignment of the
+  other zebras, averaged over the four flights and over the speeds
+  observed in each period, over each period's alignment range, with the
+  observed values in eight alignment bins and their hierarchical-bootstrap
+  90% intervals (`zebra_posthoc.observed_alignment_bins_boot`).
+- i: the κ ratio post / pre, `exp(β_approach + β_interaction · z)`, at the
+  same alignment, speed, flight and zebra, over the post-approach
+  alignment range.
+- The compass-bearing directions and per-zebra curves, the PSIS
+  leave-one-zebra-out check of the alignment arrow, the posterior
+  predictive checks and the same summary for every flight are
+  supplementary (`zebra_plots.plot_group_summary`, `plot_loo_comparison`,
+  `plot_ppc`, `plot_group_summary_by_flight`); the LOIO table is still
+  recorded in the provenance JSON.
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
@@ -143,8 +155,9 @@ python notebooks/zebra_publication_figure.py --style group \
 ```
 
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
-the PSIS-LOIO table, the group mean directions and HDIs, the observed
-per-zebra directions and the population alignment curve.
+the PSIS-LOIO table, the relative mean directions, the log-κ effects,
+the population alignment curves, the κ ratio and the observed alignment
+bins.
 
 ## Fit and data
 

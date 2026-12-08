@@ -1151,6 +1151,114 @@ def observed_alignment_bins(df, n_bins=8):
     return pd.DataFrame(rows)
 
 
+def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_HDI_PROB,
+                                 seed=123):
+    """:func:`observed_alignment_bins` with a hierarchical bootstrap interval.
+
+    Zebras are resampled, then steps within each zebra (as in
+    :func:`ppc_stats`), and the interval is the ``hdi_prob`` HDI of the
+    replicated mean resultant lengths. Bins are pooled-alignment quantiles.
+    """
+    rng = np.random.default_rng(seed)
+    edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
+    b = np.clip(np.digitize(df["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
+    x = df["Approach"].to_numpy()
+    rel = df["RelHeading"].to_numpy(float)
+    al = df["GroupAlignment"].to_numpy(float)
+    tr = df["Track"].astype(str).to_numpy()
+    tracks = pd.unique(tr)
+    by_track = [np.flatnonzero(tr == t) for t in tracks]
+
+    def R(a):
+        return float(np.hypot(np.cos(a).mean(), np.sin(a).mean())) if a.size else np.nan
+
+    cells = [(c, k) for c in (0, 1) for k in range(n_bins) if np.any((x == c) & (b == k))]
+    boot = np.empty((n_boot, len(cells)))
+    for i in range(n_boot):
+        pick = rng.integers(0, len(tracks), len(tracks))
+        idx = np.concatenate([rng.choice(by_track[t], by_track[t].size) for t in pick])
+        boot[i] = [R(rel[idx][(x[idx] == c) & (b[idx] == k)]) for c, k in cells]
+    rows = []
+    for m, (c, k) in enumerate(cells):
+        sel = (x == c) & (b == k)
+        lo, hi = _linear_hdi(boot[np.isfinite(boot[:, m]), m], hdi_prob)
+        rows.append({"Condition": "post-approach" if c else "pre-approach",
+                     "alignment": float(al[sel].mean()), "n": int(sel.sum()),
+                     "observed": R(rel[sel]), "low": lo, "high": hi})
+    return pd.DataFrame(rows)
+
+
+def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30.0):
+    """Observed mean resultant length around the group direction over time.
+
+    The steps of one flight (``df``) are binned by their mid-frame time
+    from the approach (``scare_frame``) into ``bin_s`` second bins; each bin
+    with at least ``min_steps`` steps gives the mean resultant length of
+    ``RelHeading`` (the empirical counterpart of the model's ``A(kappa)``)
+    and the mean alignment of the other zebras over those steps.
+    """
+    t = ((df["FrameStart"] + df["FrameEnd"]) / 2 - scare_frame) / fps
+    g = pd.DataFrame({"bin": np.floor(t / bin_s), "rel": df["RelHeading"].to_numpy(float),
+                      "align": df["GroupAlignment"].to_numpy(float)})
+    out = g.groupby("bin").agg(
+        mrl=("rel", lambda a: float(np.hypot(np.cos(a).mean(), np.sin(a).mean()))),
+        alignment=("align", "mean"), n=("rel", "size")).reset_index()
+    out["time_s"] = (out.pop("bin") + 0.5) * bin_s
+    return out[out["n"] >= min_steps].reset_index(drop=True)
+
+
+def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
+                     range_q=(0.02, 0.98)):
+    """The summaries of the main figure's model panels, pooled over flights.
+
+    * ``curves``: population mean resultant length against the other
+      zebras' alignment before and after the approach, averaged over the
+      flights (equal weight) and over each period's observed speeds, each
+      over its own period's alignment range: ``{"pre"/"post": (grid, mean,
+      low, high)}``;
+    * ``ratio``: ``kappa_post / kappa_pre`` at the same alignment, speed,
+      flight and zebra, ``exp(beta_approach + beta_interaction * z)``, over
+      the post-approach alignment range: ``(grid, mean, low, high)``;
+    * ``effects``: posterior mean and HDI of the standardized log-kappa
+      coefficients, largest first.
+    """
+    post = idata.posterior
+    b0 = _draws(idata, "kappa_Intercept")
+    bp = _draws(idata, "kappa_Approach")
+    ba = _draws(idata, "kappa_AlignmentZ")
+    bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
+           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
+    terms = _flight_kappa_terms(idata, df)
+
+    def band(R):
+        h = np.array([_linear_hdi(R[:, i], hdi_prob) for i in range(R.shape[1])])
+        return R.mean(axis=0), h[:, 0], h[:, 1]
+
+    curves = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"], range_q)
+        grid = np.linspace(lo, hi, grid_size)
+        z = _alignment_to_z(df, grid)
+        eta = (b0 + p * bp)[:, None] + z[None, :] * (ba + p * bpa)[:, None]
+        R = np.mean([_A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
+                     for t in terms for v in _speed_terms(idata, df, p)], axis=0)
+        curves[k] = (grid, *band(R))
+    grid = np.linspace(*np.quantile(df.loc[df["Approach"] == 1, "GroupAlignment"], range_q),
+                       grid_size)
+    z = _alignment_to_z(df, grid)
+    ratio = (grid, *band(np.exp(bp[:, None] + bpa[:, None] * z[None, :])))
+    names = [("Group alignment", "kappa_AlignmentZ"), ("Approach", "kappa_Approach"),
+             ("Speed", "kappa_SpeedZ"), ("Approach \u00d7 alignment", "kappa_Approach:AlignmentZ")]
+    effects = []
+    for label, var in names:
+        if var in post:
+            d = _draws(idata, var)
+            lo, hi = _linear_hdi(d, hdi_prob)
+            effects.append((label, float(d.mean()), lo, hi))
+    effects.sort(key=lambda e: -e[1])
+    return {"curves": curves, "ratio": ratio, "effects": effects}
+
+
 def _track_draws(idata, var):
     """``(S, n_tracks)`` draws of a per-zebra term, plus the track labels."""
     da = idata.posterior[var]
@@ -1322,6 +1430,85 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     top = max(v.max() for v in kde.values())
     for key, v in kde.items():
         out[f"r_{key}"] = 1.0 + v / (top + 1e-12)
+    return out
+
+
+def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
+                               n_theta=360, hdi_prob=SUMMARY_HDI_PROB, seed=7):
+    """Predicted headings relative to the group direction, population and per zebra.
+
+    The density of ``RelHeading`` under the "\u00d7 alignment" model before
+    and after the approach, averaged over ``n_draws`` posterior draws and
+    over the observed steps of the period (their flight, alignment and
+    speed), so it is the distribution the model expects for those steps:
+
+    * ``pop_{pre,post}``: zebra offsets at zero (a new zebra), over up to
+      ``max_steps`` sampled steps, with ``mu_pop_*`` the HDI-centred mean
+      direction (circular mean over steps, per draw) and ``emp_pop_*`` the
+      observed circular mean;
+    * ``ind_{pre,post}``: one posterior-mean density per zebra (its
+      direction and concentration offsets, over its own steps), with
+      ``emp_ind_*`` each zebra's observed circular mean.
+
+    Densities are in radians\u207b\u00b9 over ``theta``.
+    """
+    from scipy.special import i0e
+
+    rng = np.random.default_rng(seed)
+    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
+    a0 = _draws(idata, "kappa_Intercept"); a1 = _draws(idata, "kappa_Approach")
+    ba = _draws(idata, "kappa_AlignmentZ")
+    bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
+           if "kappa_Approach:AlignmentZ" in idata.posterior else np.zeros_like(b0))
+    bsp, sp = _speed_parts(idata, df)
+    b_i, tracks = _track_draws(idata, "1|Track")
+    a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
+    if tracks_k != tracks:
+        a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    draws = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
+    x = df["Approach"].to_numpy(float)
+    z = df["AlignmentZ"].to_numpy(float)
+    tr = df["Track"].astype(str).to_numpy()
+    j = np.array([tracks.index(t) for t in tr])
+    rel = df["RelHeading"].to_numpy(float)
+    mu_obs, eta_obs = _observation_terms(idata.posterior, df, x, draws=draws)
+    mu_obs = np.broadcast_to(mu_obs, (draws.size, len(df)))
+    eta_obs = np.broadcast_to(eta_obs, (draws.size, len(df)))
+    d = draws[:, None]
+    mu = b0[d] + x * b1[d] + mu_obs                                   # (D, N)
+    eta = a0[d] + x * a1[d] + z * (ba[d] + x * bpa[d]) + bsp[d] * sp + eta_obs
+    theta = np.linspace(-np.pi, np.pi, n_theta, endpoint=False)
+
+    def dens(m, k):
+        """Mean von Mises density over the columns of ``m``/``k`` (D, n)."""
+        m, k = m.ravel(), k.ravel()
+        out = np.zeros(theta.size)
+        for c in range(0, m.size, 20000):
+            mm, kk = m[c:c + 20000], k[c:c + 20000]
+            out += (np.exp(kk[None, :] * (np.cos(theta[:, None] - mm[None, :]) - 1.0))
+                    / (2 * np.pi * i0e(kk[None, :]))).sum(axis=1)
+        return out / m.size
+
+    out = {"theta": theta, "tracks": tracks}
+    for key, p in (("pre", 0), ("post", 1)):
+        rows = np.flatnonzero(x == p)
+        pick = rows if rows.size <= max_steps else rng.choice(rows, max_steps, replace=False)
+        out[f"pop_{key}"] = dens(mu[:, pick], _kappa_of(eta[:, pick]))
+        out[f"mu_pop_{key}"] = _circ_hdi_centered(_circmean_rows(mu[:, rows], axis=1),
+                                                  prob=hdi_prob)
+        out[f"emp_pop_{key}"] = float(_circmean_rows(rel[rows]))
+        ind, emp, kept = [], [], []
+        for t in range(len(tracks)):
+            sel = rows[j[rows] == t]
+            if sel.size < 5:
+                continue
+            ind.append(dens(mu[:, sel] + b_i[draws, t][:, None],
+                            _kappa_of(eta[:, sel] + a_i[draws, t][:, None])))
+            emp.append(float(_circmean_rows(rel[sel])))
+            kept.append(tracks[t])
+        out[f"ind_{key}"] = np.array(ind)
+        out[f"emp_ind_{key}"] = np.array(emp)
+        out[f"ind_tracks_{key}"] = kept
     return out
 
 
