@@ -363,7 +363,7 @@ G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Population", 416.0, 692.0),
               ("Individuals", 416.0, 882.0)]
-G_COLUMN_TITLES = [("Relative heading", 478.0, 482.0)]
+G_COLUMN_TITLES = [("Group-relative heading", 503.0, 482.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 470.0, "black"),
@@ -412,7 +412,7 @@ GROUP_CAPTION = (
     'the alignment of the others in that period (light to dark, values '
     'below), averaged over the observed steps of the period (their flight '
     'and speed) and 100 posterior draws; density drawn outward from the '
-    'grey ring, the median level shaded; the grey tick marks the group '
+    'grey ring; the grey tick marks the group '
     'direction.'
     ' (f) The log-kappa coefficients per standard deviation of each '
     'predictor (posterior mean, 90% HDI). (g-j) Predictive density at the '
@@ -1055,7 +1055,7 @@ def _draw_group_panels(fig, g, sizes):
     fig.align_ylabels([ax_s, ax_a])
     ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Alignment"),
                          Line2D([], [], color=est, lw=1.1, marker="o", ms=2.6,
-                                mew=0, label="Relative heading")],
+                                mew=0, label="Group-relative heading")],
                 loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
                 handlelength=1.4, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
@@ -1088,8 +1088,8 @@ def _draw_group_panels(fig, g, sizes):
     top = max(r.max() for k in ("pre", "post") for _, r in g["align_rel"][k])
     for (cx, cy), (k, color, marker, ms_group, ms_emp) in zip(G_POLARS_E, marks):
         # Drawn like the bat densities: no polar grid, a grey zero-density
-        # ring, density outward from it, the median-speed
-        # density lightly filled and a grey tick at the group direction.
+        # ring, density outward from it and a grey tick at the group
+        # direction.
         ax_d = polar_axes((cx, cy))
         ax_d.grid(False)
         ax_d.spines["polar"].set_visible(False)
@@ -1100,8 +1100,6 @@ def _draw_group_panels(fig, g, sizes):
         ax_d.set_facecolor("none")
         loops = g["align_rel"][k]
         shades = plots._shades(color, len(loops), lo=0.45)
-        mid = ring + np.append(loops[len(loops) // 2][1], loops[len(loops) // 2][1][0]) / top
-        ax_d.fill_between(th, ring, mid, color=color, alpha=0.18, linewidth=0)
         ax_d.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.8)
         peak = max(r[np.argmin(np.abs(theta))] for _, r in loops) / top
         ax_d.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
