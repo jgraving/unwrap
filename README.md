@@ -33,7 +33,7 @@ between animals while estimating population-level responses.
 - convergence checks that work for angles, and
 - leave-one-animal-out model comparison.
 
-The repository also includes examples in **MATLAB**.
+The repository also includes a limited set of [MATLAB examples](#matlab).
 
 [Choose a model](docs/choose-a-model.md) ·
 Worked example in [Python](notebooks/circular_regression.ipynb) or
