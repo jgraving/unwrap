@@ -16,36 +16,28 @@ called hierarchical models) add individual or group differences to those
 relationships. They separate variation within animals from variation
 between animals while estimating population-level responses.
 
-`unwrap` supports **Python** and **R** equally. Every model, tutorial and
-biological analysis in this repository has a Python and an R version that fit
-the same data with the same model:
+`unwrap` works with Python and R:
 
-- **Python:** a package for **PyMC**, for flexible model construction and
-  Bayesian inference, and **Bambi**, a formula-based interface built on PyMC.
-  You write the model in Bambi or PyMC, and the `unwrap` package supplies
-  circular links and priors, circular summaries and convergence checks, and
-  leave-one-animal-out model comparison. See the [Python guide](docs/api.md).
-- **R:** a custom [brms](https://paulbuerkner.com/brms/) family,
-  `unwrap_von_mises`, fitted with Stan through CmdStan. You write the model as
-  a brms formula, and the helpers in [`R/`](R/) supply the same circular
-  priors, summaries, convergence checks and model comparison. See the
-  [R guide](docs/api-r.md).
+- **Python:** models are written in **PyMC** or **Bambi**, a formula-based
+  interface built on PyMC. See the [Python guide](docs/api.md).
+- **R:** models are written as **brms** formulas with the `unwrap_von_mises`
+  family and fitted with Stan through CmdStan. See the [R guide](docs/api-r.md).
 
-In either language, `unwrap` adds what general-purpose regression tools lack
-for angles:
+`unwrap` adds what these tools lack for angles:
 
 - a **link function** for concentration, which converts the model's
   intercept-plus-slope value into a positive number, because concentration
   cannot be negative,
 - priors that spread evenly around the circle,
-- summaries of the results that treat angles as angles, and
-- convergence checks that work for angles.
+- summaries of the results that treat angles as angles,
+- convergence checks that work for angles, and
+- leave-one-animal-out model comparison.
 
 The repository also includes examples in **MATLAB**.
 
 [Choose a model](docs/choose-a-model.md) ·
-[Worked example in Python](notebooks/circular_regression.ipynb) ·
-[Worked example in R](notebooks_r/circular_regression.ipynb) ·
+Worked example in [Python](notebooks/circular_regression.ipynb) or
+[R](notebooks_r/circular_regression.ipynb) ·
 [Use a coding agent](docs/coding-agents.md#copyable-prompt) ·
 [Explore the biological analyses](notebooks/README.md)
 
@@ -262,14 +254,14 @@ continues from this fit to plot the fitted curves and predictive checks.
 
 ## Reading the results
 
-The Python and R quick starts fit the same model. Angles are in **radians**.
+Angles are in **radians**.
 
 - **Mean direction (`mu`)** uses the `identity` link, meaning the model uses
   the intercept-plus-slope value as it is. The von Mises distribution already
   treats `mu` and `mu + 2*pi` as the same direction, so `mu` needs no limits
   while fitting. When you report `mu`, wrap it into `[-pi, pi)` with
-  `mod_circular` in R or `unwrap.circular.circ_mod` in Python. The mean slope is the change in direction, in radians,
-  per unit of `x`.
+  `unwrap.circular.circ_mod` in Python or `mod_circular` in R. The mean slope
+  is the change in direction, in radians, per unit of `x`.
 - **Concentration (`kappa`)** uses the `softplus` link, a smooth function that
   maps any number to a positive one. Larger `kappa` means directions cluster
   more tightly. The concentration slope is on the scale before softplus, so
@@ -288,13 +280,13 @@ To check the sampler, list your angle parameters in `circular_parameters` of
 as the examples do for the intercept. Two numbers tell you whether the chains
 (independent runs of the sampler) agree: **R-hat** should be close to 1, and the
 **effective sample size (ESS)** says how many independent draws the chains are
-worth. For angles, both functions measure how far apart chains are around
+worth. For angles, these functions measure how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
 look as if it failed. See
 [convergence checks for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
 
-In both simulations the preferred heading passes through ±180° and
+In the simulated data the preferred heading passes through ±180° and
 concentration rises from 0.69 to 4.02 across the predictor range. The circular
 regression notebooks in [R](notebooks_r/circular_regression.ipynb) and
 [Python](notebooks/circular_regression.ipynb) plot fitted curves and predictive
@@ -309,27 +301,24 @@ left out as a whole. Refitting the model once per animal is slow.
 `loo_group_marginal` estimates the same result from a single fit (using Pareto
 smoothed importance sampling, PSIS), and `compare_group_loo` ranks the models.
 It also lists any animals where the shortcut is unreliable, so you can refit
-the model without just those animals. Both functions are in
-[`R/unwrap_helpers.R`](R/unwrap_helpers.R) for R and in `unwrap.inference` for
-Python. See the [R guide](docs/api-r.md) and
-[leave-one-individual-out](docs/api.md#leave-one-individual-out) for how to use
-them.
+the model without just those animals. The functions are in
+`unwrap.inference` for Python and in [`R/unwrap_helpers.R`](R/unwrap_helpers.R)
+for R. See [leave-one-individual-out](docs/api.md#leave-one-individual-out)
+and the [R guide](docs/api-r.md) for how to use them.
 
 ## Examples and documentation
 
-Start with circular regression in [R](notebooks_r/circular_regression.ipynb)
-or [Python](notebooks/circular_regression.ipynb), which generates a small
+Start with circular regression in [Python](notebooks/circular_regression.ipynb)
+or [R](notebooks_r/circular_regression.ipynb), which generates a small
 dataset and walks through fitting, interpreting, and checking a model. The
-biological analyses come in R and Python pairs: the R versions are in
-[`notebooks_r/`](notebooks_r/) and the Python versions in
-[`notebooks/`](notebooks/). The [notebook guide](notebooks/README.md) describes
-each analysis and its data requirements. The two simulated regression
-tutorials draw independent samples from the same model (see the
-[examples](docs/examples.md)).
+biological analyses are in [`notebooks/`](notebooks/) (Python) and
+[`notebooks_r/`](notebooks_r/) (R). The [notebook guide](notebooks/README.md)
+describes each analysis and its data requirements, and the
+[examples page](docs/examples.md) lists them all.
 
 The [documentation](https://jgraving.github.io/unwrap/) includes installation,
 [a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
-links, and API guides for [R](docs/api-r.md), [Python](docs/api.md) and
+links, and API guides for [Python](docs/api.md), [R](docs/api-r.md) and
 [MATLAB](docs/api-matlab.md). Readers familiar with GLMs can go directly to the
 [link conventions](docs/links.md).
 
@@ -337,8 +326,7 @@ links, and API guides for [R](docs/api-r.md), [Python](docs/api.md) and
 
 Each R notebook can be run in RStudio/Quarto (the `.qmd` file, plain R) or in
 Jupyter (the `.ipynb` file, R kernel), after the one-time
-[R setup](docs/getting-started-r.md). The R and Python environments are
-separate: installing one does not install the other.
+[R setup](docs/getting-started-r.md).
 
 The standalone example [`R/brms_example.R`](R/brms_example.R) uses
 [`R/unwrap_family.R`](R/unwrap_family.R) to define the custom von Mises family
