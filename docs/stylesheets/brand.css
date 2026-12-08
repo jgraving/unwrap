@@ -53,6 +53,16 @@
   aspect-ratio: 726 / 409;
 }
 
+/* Swap the map with the colour scheme, like the logo. */
+.unwrap-map-dark,
+[data-md-color-scheme="slate"] .unwrap-map-light {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .unwrap-map-dark {
+  display: block;
+}
+
 /* Examples overview: language buttons directly under each example
    title. Both stacks carry equal weight, in the language brand colors
    (Python blue/yellow, R blue). The negative top margin pulls the row

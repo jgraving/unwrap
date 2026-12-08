@@ -40,15 +40,30 @@ functions available in each language.
 
 The repository also includes a limited set of [MATLAB examples](#matlab).
 
-[Choose a model](docs/choose-a-model.md) ·
-Worked example in [Python](notebooks/circular_regression.ipynb) or
-[R](notebooks_r/circular_regression.ipynb) ·
-[Use a coding agent](docs/coding-agents.md#copyable-prompt) ·
-[Explore the biological analyses](notebooks/README.md)
-
 <p align="center">
-  <img src="assets/circstats-graphical-abstract/circstats_graphical_abstract.png" alt="Graphical abstract: circular regression with unwrap" width="800">
+  <a href="https://circularstats.org/choose-a-model/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-model-map-dark.svg">
+      <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use a coding agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="800">
+    </picture>
+  </a>
 </p>
+
+The map links to each page in the [interactive version](https://circularstats.org/choose-a-model/).
+The same links are here:
+
+| Start here | Links |
+| --- | --- |
+| Learn the foundations | [Biological questions](docs/index.md#start-with-a-biological-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
+| Set up to run a notebook | [Python setup](docs/getting-started.md) · [R setup](docs/getting-started-r.md) · simulated regression in [Python](notebooks/circular_regression.ipynb) or [R](notebooks_r/circular_regression.ipynb) |
+| Use a coding agent | [Agent Skill](docs/coding-agents.md#install-the-skill) · [Prompt](docs/coding-agents.md#copyable-prompt) |
+| Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
+| Treatment groups | Beetle light pollution ([Python](notebooks/beetles.ipynb) · [R](notebooks_r/beetles.ipynb)) |
+| Treatment + continuous predictors | Zebra escape ([Python](notebooks/zebra_escape.ipynb) · [R](notebooks_r/zebra_escape.ipynb)) |
+| Continuous predictors | Locust alignment ([Python](notebooks/locust_density_order.ipynb) · [R](notebooks_r/locust_density_order.ipynb)) |
+| Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision-making ([Python](notebooks/locust_direction_mixture_model.ipynb) · [R](notebooks_r/locust_direction_mixture_model.ipynb)) |
+
+The [notebook guide](notebooks/README.md) describes every biological analysis.
 
 ## What can you learn from a circular model?
 
@@ -363,6 +378,10 @@ Toolbox and do not require Stan. The dataset analysis loads its helpers from
 
 > Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J.
 > *Unwrapping Circular Statistics with Bayesian Multilevel Models.*
+
+<p align="center">
+  <img src="assets/circstats-graphical-abstract/circstats_graphical_abstract.png" alt="Graphical abstract: circular regression with unwrap" width="800">
+</p>
 
 ## Contributing
 

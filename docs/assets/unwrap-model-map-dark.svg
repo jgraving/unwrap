@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="178mm" height="100.28mm" viewBox="0 0 726 409" aria-labelledby="figure-title figure-desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="178mm" height="100.28mm" viewBox="0 0 726 409" style="color-scheme: dark" aria-labelledby="figure-title figure-desc">
 <title id="figure-title">Getting started with unwrap</title>
 <desc id="figure-desc">The package guide branches to foundations, setup instructions, and a coding-agent prompt. Treatment groups and continuous predictors lead to multilevel circular GLMs. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the multilevel mixture GLM. The bottom row links to worked examples: beetles for treatment groups, zebras for treatment groups combined with a continuous predictor, locusts for a continuous predictor, and bats and locusts for mixtures.</desc>
 <defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 6.5 3.5 1 6" stroke="#7f9591" stroke-width="1" fill="none"/></marker></defs>

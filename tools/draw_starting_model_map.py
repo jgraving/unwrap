@@ -163,7 +163,9 @@ def render(paper=False, theme="light"):
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         f'width="178mm" height="{178 * HEIGHT / WIDTH:.2f}mm" viewBox="0 0 {WIDTH} {HEIGHT}" '
-        'aria-labelledby="figure-title figure-desc">',
+        # A matching color-scheme keeps browsers from painting an opaque white
+        # backdrop behind the transparent dark map when it is embedded with <object>.
+        f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
         'and a coding-agent prompt. Treatment groups and continuous predictors lead to '
