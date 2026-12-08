@@ -40,6 +40,9 @@ between animals while estimating population-level responses.
 - **Example data:** loaders for the published datasets used in the example
   analyses.
 
+The [Python guide](docs/api.md) and [R guide](docs/api-r.md) list the
+functions available in each language.
+
 The repository also includes a limited set of [MATLAB examples](#matlab).
 
 [Choose a model](docs/choose-a-model.md) ·
