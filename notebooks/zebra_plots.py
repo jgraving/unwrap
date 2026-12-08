@@ -1692,3 +1692,61 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
                bbox_to_anchor=(0.5, 0.0), columnspacing=0.9, handletextpad=0.3)
     _save(fig, save, save_path)
     return fig
+
+
+def _shades(color, n, lo=0.45, hi=1.0):
+    """``n`` shades of ``color`` from light (mixed with white) to full."""
+    from matplotlib.colors import to_rgb
+    c = np.array(to_rgb(color))
+    return [tuple(1 - t * (1 - c)) for t in np.linspace(lo, hi, n)]
+
+
+def plot_speed_alignment(resp, *, save=True,
+                         save_path="figures/zebra/zebra_speed_alignment.pdf"):
+    """Alignment and speed together, in the layout of the locust density x
+    order summary (``locust_density_plots``).
+
+    ``resp`` is :func:`zebra_posthoc.speed_alignment_response`. Rows are
+    before and after the approach. Left: mean resultant length against
+    group alignment, one curve per speed. Right: against speed (log axis),
+    one curve per alignment. Darker shades are faster or more aligned;
+    bands are 90% HDIs. Each period's curves span its own observed range.
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(6.4, 4.6), sharey=True,
+                             gridspec_kw={"hspace": 0.6, "wspace": 0.55})
+    for row, (label, color) in enumerate((("pre-approach", PRE_COLOR),
+                                          ("post-approach", POST_COLOR))):
+        r = resp[label]
+        for col, (key, fmt, title) in enumerate((
+                ("by_speed", lambda v: f"{v:g} m/s", "Speed"),
+                ("by_alignment", lambda v: f"{v:g}", "Alignment"))):
+            ax = axes[row, col]
+            curves = r[key]
+            for (lev, grid, mean, low, high), c in zip(curves, _shades(color, len(curves))):
+                ax.fill_between(grid, low, high, color=c, alpha=0.25, lw=0)
+                ax.plot(grid, mean, color=c, lw=1.6, label=fmt(lev))
+            if col == 1:
+                ax.set_xscale("log")
+                ax.set_xlim(0.02, 10)
+                ax.set_xticks([0.03, 0.1, 0.3, 1, 3, 10], ["0.03", "0.1", "0.3", "1", "3", "10"])
+                ax.minorticks_off()
+            else:
+                ax.set_xlim(0, 1)
+                ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylim(0, 1)
+            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            # Darkest level first in the key, as in the locust figure.
+            h, l = ax.get_legend_handles_labels()
+            ax.legend(h[::-1], l[::-1], title=title, loc="upper left",
+                      bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.4,
+                      borderaxespad=0.2, labelspacing=0.25)
+            _despine(ax)
+            _restore_ticks(ax)
+        axes[row, 0].set_ylabel("Mean resultant length")
+        axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
+                          fontweight="bold", ha="left", va="bottom", color=color)
+    for row in range(2):
+        axes[row, 0].set_xlabel("Group alignment")
+        axes[row, 1].set_xlabel("Speed (m/s)")
+    _save(fig, save, save_path)
+    return fig
