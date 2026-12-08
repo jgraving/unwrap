@@ -1265,7 +1265,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     for key, (x, y, text) in nodes.items():
         t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
                     bbox=dict(boxstyle="round,pad=0.35", fc="white",
-                              ec=target_color if key in ("align", "kappa") else "0.3",
+                              ec="0.3",
                               lw=0.8), zorder=3)
         boxes[key] = t.get_bbox_patch()
 

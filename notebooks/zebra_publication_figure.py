@@ -354,7 +354,7 @@ G_POLAR_F = (503.6, 902.0 - G_DY)           # g: individual directions centre
 G_POLAR_EDGE_PT = 70.0
 G_LINES_E = (715.0, 552.0 - G_DY, 862.0, 690.0 - G_DY)  # f: group alignment effect
 G_LINES_G = (715.0, 832.0 - G_DY, 862.0, 970.0 - G_DY)  # h: individual effects
-G_HEADINGS = [("Speed and group alignment, flight 088", GROUP_GRID_CX, 202.0),
+G_HEADINGS = [("Speed and group alignment during one approach", GROUP_GRID_CX, 202.0),
               ("Group level", GROUP_GRID_CX, 503.0 - G_DY),
               ("Individual level", GROUP_GRID_CX, 783.0 - G_DY)]
 G_COLUMN_TITLES = [("Mean direction", 503.6, 521.0 - G_DY),
@@ -381,7 +381,8 @@ GROUP_CAPTION = (
     "straighter and moving groups line up, so the models adjust for it; "
     "the target is the alignment -> kappa arrow (blue). If an aligned group "
     "then speeds up (dashed arrow), speed is partly a mediator and the "
-    "adjusted effect is the direct effect of alignment. (d) Speed of each "
+    "adjusted effect is the direct effect of alignment. (d) Speed and group "
+    "alignment during the mapped approach (observation088): speed of each "
     "zebra (thin lines; thick, the median zebra) and group alignment (the "
     "resultant length of all tracked zebras' body orientations) in 5 s "
     "bins, in minutes from the approach (dashed line). (e-h) Each track was "
@@ -400,8 +401,8 @@ GROUP_CAPTION = (
     "observed circular-mean travel direction on the rim. (f, h) Alignment "
     "effect: the mean resultant length of travel around the group "
     "direction against group alignment, at the period's median speed; in "
-    "f, the population curve for the flight (posterior mean, 90% HDI "
-    "band); in h, each zebra's posterior-mean curve at its own median "
+    "f, the population curve for the flight over the alignments seen in "
+    "each period (posterior mean, 90% HDI band); in h, each zebra's posterior-mean curve at its own median "
     "speed over the alignment range it experienced. The models place the "
     "von Mises mean directly on the linear predictor (identity link); "
     "directions are wrapped to (-180°, 180°] for display only. Panels e-h "

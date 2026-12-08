@@ -1196,8 +1196,9 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         out[f"emp_ind_{k}"] = emp[ok]
         out[f"emp_group_{k}"] = float(_circmean_rows(emp[ok]))
 
-        # Alignment curves.
-        lo, hi = np.quantile(df["GroupAlignment"], [0.02, 0.98])
+        # Alignment curves, over the alignment range of this period (2-98%),
+        # so a curve never extends past the alignments observed in it.
+        lo, hi = np.quantile(df.loc[df["Approach"] == x, "GroupAlignment"], [0.02, 0.98])
         grid = np.linspace(lo, hi, grid_size)
         z = _alignment_to_z(df, grid)
         eta = (a0 + x * a1 + _speed_at(idata, df, x))[:, None] \
