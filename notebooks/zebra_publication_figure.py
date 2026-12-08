@@ -346,8 +346,9 @@ G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 222.0, 865.0, 300.0)   # d: speed time series axes
-G_TS_ALIGN = (440.0, 312.0, 865.0, 390.0)   # d: group alignment axes
+G_TS_SPEED = (440.0, 222.0, 700.0, 300.0)   # d: speed time series axes
+G_TS_ALIGN = (440.0, 312.0, 700.0, 390.0)   # d: group alignment axes
+G_TS_SCATTER = (752.0, 230.0, 865.0, 375.0)  # d: alignment against speed
 G_DY = 42.0                                  # rows e-h shifted up by this
 G_POLAR_D = (503.6, 622.0 - G_DY)           # e: group mean direction centre
 G_POLAR_F = (503.6, 902.0 - G_DY)           # g: individual directions centre
@@ -999,6 +1000,24 @@ def _draw_group_panels(fig, g, sizes):
     ax_a.set_ylabel("Alignment", fontsize=sizes["axis"], labelpad=6)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_a.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
+
+    # d (right): group alignment against the median zebra's speed, one dot
+    # per 5 s bin, before and after the approach.
+    med = (g["speeds"].groupby("time_s")["speed"].median().rename("speed")
+           .reset_index().merge(g["group_ts"], on="time_s"))
+    ax_x = fig.add_axes(_figure_rect(G_TS_SCATTER), zorder=5)
+    _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
+    for sel, color in ((med["time_s"] < 0, pre), (med["time_s"] >= 0, post)):
+        ax_x.scatter(med.loc[sel, "speed"], med.loc[sel, "alignment"], s=5,
+                     color=color, alpha=0.6, linewidths=0, rasterized=False)
+    ax_x.set_xscale("log")
+    ax_x.set_xlim(0.03, 10)
+    ax_x.set_xticks([0.1, 1, 10], ["0.1", "1", "10"])
+    ax_x.minorticks_off()
+    ax_x.set_ylim(0, 1)
+    ax_x.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    ax_x.set_xlabel("Median speed (m/s)", fontsize=sizes["axis"], labelpad=3)
+    ax_x.set_ylabel("Alignment", fontsize=sizes["axis"], labelpad=4)
 
     # e, g: mean direction (compass bearings)
     ax_d = polar_axes(G_POLAR_D)
