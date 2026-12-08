@@ -348,13 +348,14 @@ G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
 G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
-#: e: one polar per period (pre, post), each at the G_ALIGN_Q quantiles of
-#: the alignment of the others in that period (light to dark).
+#: e: one polar per period (pre, post), each spanning that period's range
+#: of alignment of the others as drawn in g (2nd to 98th percentile): the
+#: two ends and the midpoint (light to dark).
 G_POLARS_E = ((457.0, 585.0), (578.0, 585.0))
 G_POLAR_D = G_POLARS_E[0]
 G_POLAR_EDGE_PT = 70.0
 G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
-G_ALIGN_Q = (0.1, 0.5, 0.9)
+G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 G_POP_DENS = (455.0, 712.0, 600.0, 805.0)    # g: population density
 G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
@@ -408,9 +409,9 @@ GROUP_CAPTION = (
     'speed), the flight and a per-individual offset. (e) Predicted headings'
     ' relative to the group direction (0° at the top, clockwise) for a new '
     'individual (individual offsets at zero), pre-approach (left) and '
-    'post-approach (right), each at the 10th, 50th and 90th percentiles of '
-    'the alignment of the others in that period (light to dark, values '
-    'below), averaged over the observed steps of the period (their flight '
+    'post-approach (right), each across its own range of '
+    'alignment of the others as in g (2nd and 98th percentiles and their '
+    'midpoint, light to dark, values below), averaged over the observed steps of the period (their flight '
     'and speed) and 100 posterior draws; density drawn outward from the '
     'grey ring; the grey tick marks the group '
     'direction.'
@@ -586,13 +587,16 @@ def load_group_context(root, group_fit_dir=None):
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = posthoc.relative_heading_densities(best, df)
-    # e: each period at the 10th, 50th and 90th percentiles of the
-    # alignment of the others in it (speed averaged over observed steps).
+    # e: each period across its own range of alignment of the others (the
+    # range drawn in g: both ends and the midpoint), speed averaged over
+    # the period's observed steps.
     align_rel = {}
     for k, p in (("pre", 0), ("post", 1)):
-        qs = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"], G_ALIGN_Q)
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"],
+                             G_ALIGN_RANGE_Q)
         align_rel[k] = [(float(v), posthoc.relative_heading_densities(
-            best, df, alignment=float(v), individuals=False)[f"pop_{k}"]) for v in qs]
+            best, df, alignment=float(v), individuals=False)[f"pop_{k}"])
+            for v in np.linspace(lo, hi, 3)]
     individuals = posthoc.individual_density_curves(best, df)
     effects = posthoc.approach_effects(best, df)
     bins = posthoc.observed_alignment_bins_boot(df, stat="density")

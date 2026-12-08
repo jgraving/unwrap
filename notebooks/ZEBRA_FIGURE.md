@@ -112,9 +112,9 @@ spatial steps, time-aligned group features, speed adjusted):
   of headings around the group direction in blue (30 s bins with at least
   8 steps, `zebra_posthoc.observed_following_trace`).
 - e: predicted headings relative to the group direction (0° at the top,
-  clockwise) for a new individual, one polar per period, each at the
-  10th, 50th and 90th percentiles of the alignment of the others in that
-  period (`G_ALIGN_Q`, light to dark), drawn like the bat densities (no
+  clockwise) for a new individual, one polar per period, each across
+  its own range of alignment of the others as drawn in g (2nd and 98th
+  percentiles and their midpoint, `G_ALIGN_RANGE_Q`, light to dark), drawn like the bat densities (no
   polar grid, density outward from a grey ring), averaged over each period's observed steps and 100 posterior draws
   (`zebra_posthoc.relative_heading_densities(alignment=...)`).
 - f: the standardized log-κ coefficients (posterior mean, 90% HDI)
