@@ -396,8 +396,9 @@ GROUP_CAPTION = (
     'individual (thin lines; thick, the median) and group alignment (the '
     'resultant length of all tracked body orientations) in 5 s bins, in '
     'minutes from the approach (dashed line), and in blue the observed mean'
-    ' resultant length (MRL) of headings around the group direction in 30 s'
-    ' bins (bins with at least 8 steps). (e-j) Each track was resampled '
+    ' resultant length of group-relative headings (each individual\'s '
+    'heading minus the group direction), pooling all individuals\' steps '
+    'in each 30 s bin (bins with at least 8 steps). (e-j) Each track was resampled '
     "into 2 m steps; the response is each step's heading, and the group "
     'direction and alignment are the circular mean and resultant length of '
     "the other individuals' body orientations over that step's frames (the "
