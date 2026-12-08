@@ -1504,7 +1504,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
 
 def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
                                n_theta=360, hdi_prob=SUMMARY_HDI_PROB, seed=7,
-                               speed=None, individuals=True):
+                               speed=None, alignment=None, individuals=True):
     """Predicted headings relative to the group direction, population and per zebra.
 
     The density of ``RelHeading`` under the "\u00d7 alignment" model before
@@ -1521,8 +1521,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
       ``emp_ind_*`` each zebra's observed circular mean.
 
     Densities are in radians\u207b\u00b9 over ``theta``. With ``speed`` (m/s)
-    every step is evaluated at that speed instead of its own;
-    ``individuals=False`` skips the per-zebra densities.
+    every step is evaluated at that speed instead of its own, and with
+    ``alignment`` (the others' mean resultant length, 0-1) at that group
+    alignment instead of its own; ``individuals=False`` skips the per-zebra densities.
     """
     from scipy.special import i0e
 
@@ -1542,6 +1543,8 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     draws = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     x = df["Approach"].to_numpy(float)
     z = df["AlignmentZ"].to_numpy(float)
+    if alignment is not None:
+        z = np.full(len(df), float(_alignment_to_z(df, alignment)))
     tr = df["Track"].astype(str).to_numpy()
     j = np.array([tracks.index(t) for t in tr])
     rel = df["RelHeading"].to_numpy(float)

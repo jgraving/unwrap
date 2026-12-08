@@ -348,12 +348,13 @@ G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
 G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
-#: e: one polar per period (pre, post), each at the G_SPEED_Q quantiles of
-#: that period's observed speeds (light to dark).
-G_POLARS_E = ((457.0, 580.0), (578.0, 580.0))
+#: e: one polar per period (pre, post), each at the G_ALIGN_Q quantiles of
+#: the alignment of the others in that period (light to dark).
+G_POLARS_E = ((457.0, 585.0), (578.0, 585.0))
 G_POLAR_D = G_POLARS_E[0]
-G_POLAR_EDGE_PT = 52.0
-G_SPEED_Q = (0.1, 0.5, 0.9)
+G_POLAR_EDGE_PT = 70.0
+G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
+G_ALIGN_Q = (0.1, 0.5, 0.9)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 G_POP_DENS = (455.0, 712.0, 600.0, 805.0)    # g: population density
 G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
@@ -406,12 +407,13 @@ GROUP_CAPTION = (
     'alignment of the others), their interaction, the standardised log(1 + '
     'speed), the flight and a per-individual offset. (e) Predicted headings'
     ' relative to the group direction (0° at the top, clockwise) for a new '
-    'individual (individual offsets at zero), averaged over the observed '
-    'steps of each period (their flight and alignment) and 100 posterior '
-    'draws, pre-approach (left) and post-approach (right), each at the '
-    '10th, 50th and 90th percentiles of that period\'s observed speeds '
-    '(light to dark, values below); radial scale relative '
-    'density from the inner ring; the population mean direction on the rim.'
+    'individual (individual offsets at zero), pre-approach (left) and '
+    'post-approach (right), each at the 10th, 50th and 90th percentiles of '
+    'the alignment of the others in that period (light to dark, values '
+    'below), averaged over the observed steps of the period (their flight '
+    'and speed) and 100 posterior draws; density drawn outward from the '
+    'grey ring, the median level shaded; the grey tick marks the group '
+    'direction.'
     ' (f) The log-kappa coefficients per standard deviation of each '
     'predictor (posterior mean, 90% HDI). (g-j) Predictive density at the '
     'group direction (averaged over ±15° of it, rad^-1) against the '
@@ -584,12 +586,13 @@ def load_group_context(root, group_fit_dir=None):
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = posthoc.relative_heading_densities(best, df)
-    # e: each period at the 10th, 50th and 90th percentiles of its own speeds.
-    speed_rel = {}
+    # e: each period at the 10th, 50th and 90th percentiles of the
+    # alignment of the others in it (speed averaged over observed steps).
+    align_rel = {}
     for k, p in (("pre", 0), ("post", 1)):
-        qs = np.quantile(df.loc[df["Approach"] == p, "Speed"], G_SPEED_Q)
-        speed_rel[k] = [(float(v), posthoc.relative_heading_densities(
-            best, df, speed=float(v), individuals=False)[f"pop_{k}"]) for v in qs]
+        qs = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"], G_ALIGN_Q)
+        align_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, alignment=float(v), individuals=False)[f"pop_{k}"]) for v in qs]
     individuals = posthoc.individual_density_curves(best, df)
     effects = posthoc.approach_effects(best, df)
     bins = posthoc.observed_alignment_bins_boot(df, stat="density")
@@ -599,7 +602,7 @@ def load_group_context(root, group_fit_dir=None):
     follow = posthoc.observed_following_trace(
         df[sel], preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS])
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
-            "speed_rel": speed_rel, "individuals": individuals,
+            "align_rel": align_rel, "individuals": individuals,
             "bins": bins, "follow": follow, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
@@ -1082,26 +1085,42 @@ def _draw_group_panels(fig, g, sizes):
     # and 90th percentiles of that period's speeds (light to dark).
     theta = rel["theta"]
     th = np.append(theta, theta[0])
-    top = max(r.max() for k in ("pre", "post") for _, r in g["speed_rel"][k])
+    top = max(r.max() for k in ("pre", "post") for _, r in g["align_rel"][k])
     for (cx, cy), (k, color, marker, ms_group, ms_emp) in zip(G_POLARS_E, marks):
+        # Drawn like the bat densities: no polar grid, a grey zero-density
+        # ring, density outward from it, the median-speed
+        # density lightly filled and a grey tick at the group direction.
         ax_d = polar_axes((cx, cy))
-        shades = plots._shades(color, len(g["speed_rel"][k]), lo=0.45)
-        for (v, r), c in zip(g["speed_rel"][k], shades):
-            ax_d.plot(th, 1.0 + np.append(r, r[0]) / top, color=c, lw=1.8)
-        ax_d.scatter([rel[f"mu_pop_{k}"][0]], [R_DOT], s=ms_group ** 2,
-                     facecolor=color, edgecolor="none", marker=marker,
-                     zorder=5, clip_on=False)
-        speeds = [v for v, _ in g["speed_rel"][k]]
-        y = cy + G_POLAR_EDGE_PT + 13.0
-        txt = [f"{v:.1f}" for v in speeds]
+        ax_d.grid(False)
+        ax_d.spines["polar"].set_visible(False)
+        ax_d.set_xticks([])
+        ax_d.set_yticks([])
+        ring = G_POLAR_RING
+        ax_d.set_ylim(0.0, ring + 1.02)
+        ax_d.set_facecolor("none")
+        loops = g["align_rel"][k]
+        shades = plots._shades(color, len(loops), lo=0.45)
+        mid = ring + np.append(loops[len(loops) // 2][1], loops[len(loops) // 2][1][0]) / top
+        ax_d.fill_between(th, ring, mid, color=color, alpha=0.18, linewidth=0)
+        ax_d.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.8)
+        peak = max(r[np.argmin(np.abs(theta))] for _, r in loops) / top
+        ax_d.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
+        for (v, r), c in zip(loops, shades):
+            ax_d.plot(th, ring + np.append(r, r[0]) / top, color=c, lw=1.6)
+        levels = [v for v, _ in g["align_rel"][k]]
+        below = cy + G_POLAR_EDGE_PT * G_POLAR_RING / (G_POLAR_RING + 1.02)
+        y = below + 14.0
+        txt = [f"{v:.2f}" for v in levels]
         widths = [len(t) * 6.2 for t in txt]
-        x = cx - (sum(widths) + 8.0 * (len(txt) - 1) + 26.0) / 2.0
+        x = cx - (sum(widths) + 8.0 * (len(txt) - 1)) / 2.0
         for t, c, w in zip(txt, shades, widths):
             fig.text(*_figure_point((x, y)), t, color=c, ha="left", va="center",
                      fontsize=sizes["tick"] * 0.75, weight="bold")
             x += w + 8.0
-        fig.text(*_figure_point((x - 4.0, y)), "m/s", color="0.3", ha="left",
-                 va="center", fontsize=sizes["tick"] * 0.75)
+    fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
+                             below + 28.0)),
+             "Alignment of others", color="0.3", ha="center", va="center",
+             fontsize=sizes["tick"] * 0.85)
 
     # g-j: predictive density at the group direction (averaged over the
     # +/-15 degree window, per radian) against the alignment of the others,
@@ -1437,10 +1456,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                          fontsize=sizes["letter"], weight="bold", color=color,
                          zorder=9)
         if group:
-            off = G_POLAR_EDGE_PT + 12.0
-            angle_labels = [(text, cx + dx * off / 96.0, cy + dy * off / 96.0)
-                            for cx, cy in G_POLARS_E
-                            for text, dx, dy in G_ANGLE_LABELS[:1]]
+            angle_labels = []
         elif companion:
             angle_labels = [(text, cx + dx, cy + dy)
                             for cx, cy in (POLAR_C, POLAR_E)
