@@ -25,7 +25,8 @@ between animals while estimating population-level responses.
 
 `unwrap` adds tools for angles:
 
-- **Models:** circular priors, concentration links and von Mises mixtures.
+- **Models:** circular priors, a softplus link for concentration, and von
+  Mises mixtures.
 - **Post-processing:** wrapping, circular summaries, and converting
   concentration to mean resultant length.
 - **Plotting:** figures of directions and their uncertainty.
