@@ -345,30 +345,27 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 222.0, 680.0, 300.0)   # d: speed time series axes
-G_TS_ALIGN = (440.0, 312.0, 680.0, 390.0)   # d: group alignment axes
-G_FOREST = (790.0, 222.0, 880.0, 372.0)      # e: log-kappa effects
-G_POLAR_D = (503.6, 580.0)                   # f: population relative headings
-#: f: the two speeds (m/s) of the population densities: slow (grazing) and
+G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
+G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
+G_POLAR_D = (503.6, 565.0)                   # e: population relative headings
+G_POLAR_EDGE_PT = 62.0
+#: e: the two speeds (m/s) of the population densities: slow (grazing) and
 #: a run; both occur before and after the approach.
 G_SPEEDS = (0.1, 2.5)
-#: g: three small polars, the zebras with the lowest, middle and highest
-#: posterior-mean concentration offset (centres, page points).
-G_POLAR_IND = ((690.0, 575.0), (771.0, 575.0), (852.0, 575.0))
-G_POLAR_IND_EDGE = 33.0
-G_POLAR_F = (788.5, 580.0)                   # g: individual relative headings
-G_POLAR_EDGE_PT = 70.0
-G_LINES_E = (450.0, 790.0, 600.0, 928.0)     # h: following against alignment
-G_LINES_G = (715.0, 790.0, 862.0, 928.0)     # i: kappa ratio, post / pre
-G_HEADINGS = [("Heading relative to the group direction", GROUP_GRID_CX, 461.0),
-              ("Density at the group direction", GROUP_GRID_CX, 741.0)]
-G_COLUMN_TITLES = [("Population", 503.6, 479.0),
-                   ("Individuals", 771.0, 479.0)]
+G_SPEED_KEY = (585.0, 596.0, 650.0, 636.0)
+G_FOREST = (790.0, 490.0, 880.0, 628.0)      # f: log-kappa effects
+G_POP_DENS = (455.0, 692.0, 600.0, 790.0)    # g: population density
+G_POP_DIFF = (735.0, 692.0, 880.0, 790.0)    # h: population difference
+G_IND_DENS = (455.0, 884.0, 600.0, 980.0)    # i: individual densities
+G_IND_DIFF = (735.0, 884.0, 880.0, 980.0)    # j: individual differences
+G_HEADINGS = [("Population", GROUP_GRID_CX, 652.0),
+              ("Individuals", GROUP_GRID_CX, 840.0)]
+G_COLUMN_TITLES = [("Heading relative to the group direction", 520.0, 448.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 700.0, 202.0, "black"),
-             ("f", 390.6, 498.0, "black"), ("g", 649.1, 498.0, "black"),
-             ("h", 390.6, 778.0, "black"), ("i", 649.1, 778.0, "black")]
+             ("e", 390.6, 478.0, "black"), ("f", 649.1, 478.0, "black"),
+             ("g", 390.6, 674.0, "black"), ("h", 649.1, 674.0, "black"),
+             ("i", 390.6, 862.0, "black"), ("j", 649.1, 862.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -378,7 +375,7 @@ GROUP_CAPTION = (
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
     ' 12, 11 and 18 respectively); panels a and d show one approach '
-    '(observation088, 18 tracked individuals), and panels e-i all four '
+    '(observation088, 18 tracked individuals), and panels e-j all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
     'the grazing site: the focal individual in black, the rest of the group'
     " in white, with the focal individual's body orientation every 8 m of "
@@ -396,7 +393,7 @@ GROUP_CAPTION = (
     'resultant length of all tracked body orientations) in 5 s bins, in '
     'minutes from the approach (dashed line), and in blue the observed mean'
     ' resultant length (MRL) of headings around the group direction in 30 s'
-    ' bins (bins with at least 8 steps). (e-i) Each track was resampled '
+    ' bins (bins with at least 8 steps). (e-j) Each track was resampled '
     "into 2 m steps; the response is each step's heading, and the group "
     'direction and alignment are the circular mean and resultant length of '
     "the other individuals' body orientations over that step's frames (the "
@@ -405,34 +402,29 @@ GROUP_CAPTION = (
     'kappa is linear in the approach, the standardised log group '
     'concentration (the von Mises kappa whose mean resultant length is the '
     'alignment of the others), their interaction, the standardised log(1 + '
-    'speed), the flight and a per-individual offset. (e) The log-kappa '
-    'coefficients per standard deviation of each predictor (posterior mean,'
-    ' 90% HDI). (f, g) Predicted headings relative to the group direction '
-    '(0° at the top, clockwise), averaged over the observed steps of each '
-    'period (their flight and alignment) and 100 posterior draws; radial '
-    'scale relative density from the inner ring. In f, a new individual '
-    '(individual offsets at zero) at 2.5 m/s (solid) and 0.1 m/s (dashed), '
-    'with its mean direction on the rim. In g, the individuals with the '
-    'lowest, middle and highest concentration offset (flight-track labels),'
-    ' at their own speeds, with their observed circular-mean relative '
-    'heading on the rim. (h) Predictive density at the group direction '
-    '(averaged over ±15° of it, rad^-1) against the alignment of the '
-    'others: thick lines, the population averaged over the four flights and'
-    ' over the speeds observed in each period, over the alignments seen in '
-    'that period (posterior mean, 90% HDI band); thin lines, each '
-    "individual's posterior mean over its own speeds and alignment range; "
-    'dashed line, uniform density 1/(2π). Open symbols: the observed share '
-    'of steps within 15° of the group direction per radian in eight '
-    'alignment bins, with 90% intervals from a hierarchical bootstrap '
-    '(individuals, then steps). (i) The paired draw-wise difference in that'
-    ' density, post minus pre, at the same alignment of the others: '
-    'population (posterior mean, 90% HDI band) over the alignments seen '
-    'after the approach, and each individual (thin lines). The models place'
-    ' the von Mises mean directly on the linear predictor (identity link); '
-    'directions are wrapped to (-180°, 180°] for display only. Panels e-i '
-    'come from the interaction model (4 chains x 2,000 draws, zero '
-    'divergent transitions); a check of the alignment arrow by PSIS leave-'
-    'one-individual-out is in the supplement.'
+    'speed), the flight and a per-individual offset. (e) Predicted headings'
+    ' relative to the group direction (0° at the top, clockwise) for a new '
+    'individual (individual offsets at zero), averaged over the observed '
+    'steps of each period (their flight and alignment) and 100 posterior '
+    'draws, at 2.5 m/s (solid) and 0.1 m/s (dashed); radial scale relative '
+    'density from the inner ring; the population mean direction on the rim.'
+    ' (f) The log-kappa coefficients per standard deviation of each '
+    'predictor (posterior mean, 90% HDI). (g-j) Predictive density at the '
+    'group direction (averaged over ±15° of it, rad^-1) against the '
+    'alignment of the others, and its paired draw-wise difference, post '
+    'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
+    ' and zero. (g, h) Population: averaged over the four flights and over '
+    'the speeds observed in each period, over the alignments seen in that '
+    'period (h: after the approach); posterior mean and 90% HDI band. (i, '
+    "j) Individuals: each individual's posterior mean, with its "
+    'concentration offset and its flight, averaged over its own speeds, '
+    'over the alignment range it experienced. Observed densities are '
+    'compared with the model in the supplementary posterior predictive '
+    'check. The models place the von Mises mean directly on the linear '
+    'predictor (identity link); directions are wrapped to (-180°, 180°] for'
+    ' display only. Panels e-j come from the interaction model (4 chains x '
+    '2,000 draws, zero divergent transitions); a check of the alignment '
+    'arrow by PSIS leave-one-individual-out is in the supplement.'
 )
 
 
@@ -1045,7 +1037,7 @@ def _draw_group_panels(fig, g, sizes):
                 handlelength=1.4, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
 
-    # e: the standardized log-kappa effects (the DAG's arrows into following).
+    # f: the standardized log-kappa effects (the DAG's arrows into following).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
     rows = [("Alignment" if r[0] == "Group alignment" else r[0], *r[1:])
@@ -1065,7 +1057,7 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Effect on\nlog \u03ba (per SD)", fontsize=sizes["axis"], labelpad=3)
 
-    # f: predicted headings relative to the group direction for a new
+    # e: predicted headings relative to the group direction for a new
     # individual, pooled flights, at a slow and a fast speed.
     theta = rel["theta"]
     th = np.append(theta, theta[0])
@@ -1079,93 +1071,68 @@ def _draw_group_panels(fig, g, sizes):
         ax_d.scatter([rel[f"mu_pop_{k}"][0]], [R_DOT], s=ms_group ** 2,
                      facecolor=color, edgecolor="none", marker=marker,
                      zorder=5, clip_on=False)
-    key = fig.add_axes(_figure_rect((440.0, 672.0, 570.0, 700.0)), zorder=5)
+    key = fig.add_axes(_figure_rect(G_SPEED_KEY), zorder=5)
     key.axis("off")
     key.legend(handles=[Line2D([], [], color="0.3", lw=2.4, label=f"{G_SPEEDS[1]:g} m/s"),
                         Line2D([], [], color="0.3", lw=1.6, ls=(0, (2.5, 1.6)),
                                label=f"{G_SPEEDS[0]:g} m/s")],
-               loc="center", ncol=2, frameon=False, handlelength=1.8,
-               columnspacing=1.2, fontsize=sizes["tick"] * 0.8)
+               loc="center left", ncol=1, frameon=False, handlelength=1.8,
+               borderaxespad=0.0, fontsize=sizes["tick"] * 0.75)
 
-    # g: three individuals (lowest, middle and highest concentration
-    # offset), each with its own pre and post densities and its observed
-    # circular-mean relative heading on the rim.
-    both = [t for t in rel["ind_tracks_pre"] if t in rel["ind_tracks_post"]]
-    offs = {r["track"]: r["kappa_offset"] for r in g["individuals"]}
-    order = sorted(both, key=lambda t: offs[t])
-    picks = [order[0], order[len(order) // 2], order[-1]]
-    top_i = max(rel[f"ind_{k}"][rel[f"ind_tracks_{k}"].index(t)].max()
-                for t in picks for k in ("pre", "post"))
-    e = G_POLAR_IND_EDGE
-    for (cx, cy), t, text in zip(G_POLAR_IND, picks,
-                                 ("Lowest κ", "Middle", "Highest κ")):
-        ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
-                          projection="polar", zorder=5)
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-        ax.set_rlim(0, POLAR_RMAX)
-        ax.set_rticks(POLAR_RTICKS)
-        ax.set_xticks(np.deg2rad([0.0, 90.0, 180.0, 270.0]))
-        ax.set_xticklabels([""] * 4)
-        ax.set_yticklabels([])
-        ax.grid(True, color=grid["grid_color"], linewidth=0.6)
-        ax.spines["polar"].set_edgecolor(grid["grid_color"])
-        ax.spines["polar"].set_linewidth(0.6)
-        ax.tick_params(axis="both", which="major", length=0, pad=0)
-        for k, color, marker, _, ms_emp in marks:
-            i = rel[f"ind_tracks_{k}"].index(t)
-            r = rel[f"ind_{k}"][i]
-            ax.plot(th, 1.0 + np.append(r, r[0]) / top_i, color=color, lw=1.4)
-            ax.scatter([rel[f"emp_ind_{k}"][i]], [R_DOT], s=(0.6 * ms_emp) ** 2,
-                       facecolor=color, edgecolor="none", marker=marker,
-                       zorder=5, clip_on=False)
-        fig.text(*_figure_point((cx, cy - e - 10.0)), text, ha="center",
-                 va="center", fontsize=sizes["tick"] * 0.75)
-        fig.text(*_figure_point((cx, cy + e + 12.0)), t.replace("observation", ""),
-                 ha="center", va="center", fontsize=sizes["tick"] * 0.7, color="0.35")
-
-    # h: predictive density at the group direction (heading 0, per radian)
-    # against the alignment of the others, with the observed density in
-    # alignment bins (steps within 15 degrees; hierarchical-bootstrap HDIs).
+    # g-j: predictive density at the group direction (averaged over the
+    # +/-15 degree window, per radian) against the alignment of the others,
+    # and the paired post - pre difference: population (g, h) and each
+    # individual's posterior mean (i, j).
     uniform = 1.0 / (2.0 * np.pi)
-    ax_e = line_axes(G_LINES_E)
-    ax_e.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
     inds = g["individuals"]
+    dens_label = "Predictive density\n(rad$^{-1}$)"
+    diff_label = "Post − pre\n(rad$^{-1}$)"
+
+    def density_axes(rect):
+        ax = line_axes(rect)
+        ax.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
+        ax.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
+                fontsize=sizes["tick"] * 0.75)
+        ax.set_xlim(0.0, 1.0)
+        ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+        ax.set_ylabel(dens_label, fontsize=sizes["axis"], labelpad=6)
+        return ax
+
+    def diff_axes(rect):
+        ax = line_axes(rect)
+        ax.axhline(0.0, color="0.45", lw=0.8, ls=(0, (3, 2)))
+        ax.set_xlim(0.4, 1.0)
+        ax.set_xticks([0.4, 0.7, 1.0], ["0.4", "0.7", "1.0"])
+        ax.set_ylabel(diff_label, fontsize=sizes["axis"], labelpad=6)
+        return ax
+
+    ax_pd = density_axes(G_POP_DENS)
+    for k, color, *_ in marks:
+        gx, m, lo, hi = eff["density"][k]
+        ax_pd.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
+        ax_pd.plot(gx, m, color=color, lw=2.2)
+    ax_id = density_axes(G_IND_DENS)
     for k, color, *_ in marks:
         for r in inds:
             if k in r:
-                ax_e.plot(*r[k], color=color, lw=0.6, alpha=0.3, zorder=2)
-    for k, color, marker, _, ms_emp in marks:
-        gx, m, lo, hi = eff["density"][k]
-        ax_e.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
-        ax_e.plot(gx, m, color=color, lw=2.2, zorder=5)
-        b = bins[bins["Condition"] == f"{k}-approach"]
-        ax_e.errorbar(b["alignment"], b["observed"],
-                      yerr=[b["observed"] - b["low"], b["high"] - b["observed"]],
-                      fmt=marker, color=color, ms=ms_emp * 0.5, mfc="white",
-                      mew=0.8, elinewidth=0.8, capsize=0, zorder=4, alpha=0.85)
-    ax_e.set_xlim(0.0, 1.0)
-    ax_e.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-    top = max(float(bins["high"].max()), max(eff["density"][k][3].max() for k in ("pre", "post")),
-              float(np.quantile([r[k][1].max() for r in inds for k in ("pre", "post") if k in r], 0.95)))
-    ax_e.set_ylim(0.0, top * 1.05)
-    ax_e.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
-              fontsize=sizes["tick"] * 0.75)
-    ax_e.set_ylabel("Predictive density\n(rad$^{-1}$)", fontsize=sizes["axis"], labelpad=6)
+                ax_id.plot(*r[k], color=color, lw=0.7, alpha=0.45)
+    top = max(max(eff["density"][k][3].max() for k in ("pre", "post")),
+              max(r[k][1].max() for r in inds for k in ("pre", "post") if k in r))
+    for ax in (ax_pd, ax_id):
+        ax.set_ylim(0.0, top * 1.05)
 
-    # i: the paired post - pre difference in that density, at the same
-    # alignment of the others.
-    ax_g = line_axes(G_LINES_G)
+    ax_pf = diff_axes(G_POP_DIFF)
     gx, m, lo, hi = eff["density_diff"]
+    ax_pf.fill_between(gx, lo, hi, color=est, alpha=0.25, linewidth=0)
+    ax_pf.plot(gx, m, color=est, lw=2.2)
+    ax_if = diff_axes(G_IND_DIFF)
     for r in inds:
         if "diff" in r:
-            ax_g.plot(*r["diff"], color=est, lw=0.6, alpha=0.3, zorder=2)
-    ax_g.fill_between(gx, lo, hi, color=est, alpha=0.25, linewidth=0)
-    ax_g.plot(gx, m, color=est, lw=2.2)
-    ax_g.axhline(0.0, color="0.45", lw=0.8, ls=(0, (3, 2)))
-    ax_g.set_xlim(0.4, 1.0)
-    ax_g.set_xticks([0.4, 0.7, 1.0], ["0.4", "0.7", "1.0"])
-    ax_g.set_ylabel("Density difference\n(rad$^{-1}$, post \u2212 pre)", fontsize=sizes["axis"], labelpad=6)
+            ax_if.plot(*r["diff"], color=est, lw=0.7, alpha=0.45)
+    lo_d = min(0.0, min(r["diff"][1].min() for r in inds if "diff" in r))
+    hi_d = max(hi.max(), max(r["diff"][1].max() for r in inds if "diff" in r))
+    for ax in (ax_pf, ax_if):
+        ax.set_ylim(lo_d - 0.02, hi_d * 1.05)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):

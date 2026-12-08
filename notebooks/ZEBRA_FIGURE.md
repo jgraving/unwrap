@@ -111,25 +111,19 @@ spatial steps, time-aligned group features, speed adjusted):
   `zebra_plots.draw_time_series`), with the observed mean resultant length
   of headings around the group direction in blue (30 s bins with at least
   8 steps, `zebra_posthoc.observed_following_trace`).
-- e: the standardized log-κ coefficients (posterior mean, 90% HDI), the
-  strengths of the DAG's arrows into concentration
+- e: predicted headings relative to the group direction (0° at the top,
+  clockwise) for a new individual at 2.5 and 0.1 m/s (`G_SPEEDS`),
+  averaged over each period's observed steps and 100 posterior draws
+  (`zebra_posthoc.relative_heading_densities(speed=...)`).
+- f: the standardized log-κ coefficients (posterior mean, 90% HDI)
   (`zebra_posthoc.approach_effects`).
-- f, g: predicted headings relative to the group direction (0° at the top,
-  clockwise), averaged over each period's observed steps and 100 posterior
-  draws (`zebra_posthoc.relative_heading_densities`): f for a new
-  individual at 2.5 and 0.1 m/s (`G_SPEEDS`), g for the individuals with
-  the lowest, middle and highest concentration offset, with their observed
-  circular-mean relative heading on the rim.
-- h: predictive density at the group direction, averaged over ±15°
-  (`DENSITY_HALF_WIDTH`, the window of the observed bins), against the
-  alignment of the others: the population averaged over flights and
-  observed speeds with 90% HDI band, each individual's posterior-mean curve
-  (`zebra_posthoc.individual_density_curves`), a uniform reference line,
-  and the observed share of steps within 15° per radian in eight alignment
-  bins with hierarchical-bootstrap 90% intervals
-  (`zebra_posthoc.observed_alignment_bins_boot(stat="density")`).
-- i: the paired draw-wise difference in that density, post − pre, for the
-  population and each individual.
+- g, h: population predictive density at the group direction, averaged
+  over ±15° (`DENSITY_HALF_WIDTH`), against the alignment of the others,
+  averaged over flights and observed speeds, and its paired post − pre
+  difference (90% HDI bands).
+- i, j: the same for each individual (posterior means,
+  `zebra_posthoc.individual_density_curves`). Observed densities are in
+  the posterior predictive check, not the main figure.
 - The compass-bearing directions and per-zebra curves, the PSIS
   leave-one-zebra-out check of the alignment arrow, the posterior
   predictive checks and the same summary for every flight are
