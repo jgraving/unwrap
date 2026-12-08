@@ -73,7 +73,9 @@ type, and anything odd in the plots.
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
   `beetles` (treatment within individuals, multilevel), `zebra_escape`
-  (before and after a stimulus, multilevel by track), `locust_density_order`
+  (a before/after treatment with a continuous predictor, the others'
+  alignment, and their interaction; group direction as an offset;
+  multilevel by individual), `locust_density_order`
   (continuous predictors, multilevel, model comparison with LOO),
   `goldshtein_bats` (von Mises plus uniform mixture),
   `locust_direction_mixture_model` (two-direction mixture),
