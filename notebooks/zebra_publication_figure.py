@@ -404,17 +404,19 @@ GROUP_CAPTION = (
     'direction and alignment are the circular mean and resultant length of '
     "the other individuals' body orientations over that step's frames (the "
     'focal individual left out). The mean direction is the group direction '
-    'plus a shift for the approach, the flight and the individual. log '
+    'plus a shift for the approach and the individual (flights pooled). log '
     'kappa is linear in the approach, the standardised log group '
     'concentration (the von Mises kappa whose mean resultant length is the '
     'alignment of the others), their interaction, the standardised log(1 + '
-    'speed), the flight and a per-individual offset. (e) Predicted headings'
+    'speed) and of the group spacing (the geometric-mean distance to the '
+    'tracked group mates), with a per-individual intercept and '
+    'per-individual slopes on alignment and the approach. (e) Predicted headings'
     ' relative to the group direction (0° at the top, clockwise) for a new '
-    'individual (individual offsets at zero), pre-approach (left) and '
+    'individual (individual effects at zero), pre-approach (left) and '
     'post-approach (right), each across its own range of '
     'alignment of the others as in g (2nd and 98th percentiles and their '
-    'midpoint, light to dark, values below), averaged over the observed steps of the period (their flight '
-    'and speed) and 100 posterior draws; density drawn outward from the '
+    'midpoint, light to dark, values below), averaged over the observed steps of the period (their speed '
+    'and spacing) and 100 posterior draws; density drawn outward from the '
     'grey ring; the grey tick marks the group '
     'direction.'
     ' (f) The log-kappa coefficients per standard deviation of each '
@@ -422,11 +424,11 @@ GROUP_CAPTION = (
     'group direction (averaged over ±15° of it, rad^-1) against the '
     'alignment of the others, and its paired draw-wise difference, post '
     'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
-    ' and zero. (g, h) Population: averaged over the four flights and over '
-    'the speeds observed in each period, over the alignments seen in that '
+    ' and zero. (g, h) Population: averaged over the speeds and spacings '
+    'observed in each period, over the alignments seen in that '
     'period (h: after the approach); posterior mean and 90% HDI band. (i, '
     "j) Individuals: each individual's posterior mean, with its "
-    'concentration offset and its flight, averaged over its own speeds, '
+    'concentration intercept and slopes, averaged over its own speeds and spacings, '
     'over the alignment range it experienced. Observed densities are '
     'compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
@@ -1071,8 +1073,8 @@ def _draw_group_panels(fig, g, sizes):
     # f: the standardized log-kappa effects (the DAG's arrows into following).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
-    rows = [("Alignment" if r[0] == "Group alignment" else r[0], *r[1:])
-            for r in eff["effects"]]
+    short = {"Group alignment": "Alignment", "Group spacing": "Spacing"}
+    rows = [(short.get(r[0], r[0]), *r[1:]) for r in eff["effects"]]
     ys = np.arange(len(rows))[::-1]
     for y, (label, m, lo, hi) in zip(ys, rows):
         ax_x.plot([lo, hi], [y, y], color=est, lw=2.4, solid_capstyle="butt")
@@ -1083,8 +1085,8 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.tick_params(axis="y", length=0)
     ax_x.spines["left"].set_visible(False)
     ax_x.set_ylim(-0.6, len(rows) - 0.4)
-    ax_x.set_xlim(-0.05, 0.9)
-    ax_x.set_xticks([0.0, 0.4, 0.8], ["0", "0.4", "0.8"])
+    ax_x.set_xlim(-0.35, 0.95)
+    ax_x.set_xticks([-0.2, 0.0, 0.4, 0.8], ["\u22120.2", "0", "0.4", "0.8"])
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Effect on\nlog \u03ba (per SD)", fontsize=sizes["axis"], labelpad=3)
 

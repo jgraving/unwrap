@@ -195,3 +195,38 @@ def test_group_level_predictors_use_sufficient_statistics(kw):
     assert not np.array_equal(eta, eta + jitter)
     slow, _ = group_marginal_log_likelihood(y, group, mu, eta + jitter, n_nodes=30, **kw)
     np.testing.assert_allclose(fast, slow, rtol=1e-8)
+
+
+def test_concentration_slopes_match_monte_carlo():
+    """A concentration intercept plus a slope integrated on the GH grid agrees
+    with a large Monte Carlo average, and a vanishing slope SD reduces to the
+    intercept-only result."""
+    rng = np.random.default_rng(3)
+    n = 30
+    y = rng.vonmises(0.2, 3.0, n)
+    x = rng.normal(size=n)
+    mu = np.full((1, n), 0.1)
+    eta = 1.0 + 0.3 * x[None, :]
+    kb, sd_a, sd_c = 20.0, 0.5, 0.4
+    ll, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        concentration_slopes=[(sd_c, x)], kappa_link="exp", n_nodes=12)
+    # Monte Carlo over a, c, with the direction offset in closed form.
+    m = 200_000
+    a = rng.normal(0, sd_a, m)[:, None]
+    c = rng.normal(0, sd_c, m)[:, None]
+    k = np.exp(eta + a + c * x[None, :])
+    C = (k * np.cos(y - mu)).sum(1)
+    S = (k * np.sin(y - mu)).sum(1)
+    norm = -(np.log(2 * np.pi * i0e(k)) + k).sum(1)
+    R = np.hypot(C + kb, S)
+    lmc = norm + np.log(i0e(R)) + R - np.log(i0e(kb)) - kb
+    ref = logsumexp(lmc) - np.log(m)
+    assert ll[0, 0] == pytest.approx(ref, abs=0.02)
+    ll0, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        kappa_link="exp", n_nodes=12)
+    ll1, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        concentration_slopes=[(1e-9, x)], kappa_link="exp", n_nodes=12)
+    assert ll1[0, 0] == pytest.approx(ll0[0, 0], abs=1e-8)

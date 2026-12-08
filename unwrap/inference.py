@@ -384,6 +384,7 @@ def _per_draw(value, n_draws, name):
 
 def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   direction_sigma=None, concentration_sigma=None,
+                                  concentration_slopes=None,
                                   kappa_link="softplus", n_nodes=40, chunk=256):
     """Each group's joint log-likelihood with its own effects integrated out.
 
@@ -420,6 +421,13 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         Standard deviation of a Normal offset on the concentration linear
         predictor, ``a ~ Normal(0, concentration_sigma)`` (Bambi's
         ``kappa_1|g_sigma``). Integrated by Gauss-Hermite quadrature.
+    concentration_slopes : list of ``(sigma, x)`` or None
+        Independent Normal group slopes on the concentration linear
+        predictor: each adds ``c * x_j`` with ``c ~ Normal(0, sigma)``
+        (Bambi's ``kappa_x|g_sigma``), ``sigma`` (S,) and ``x`` (n,) the
+        covariate. Integrated jointly with ``concentration_sigma`` on a
+        tensor-product Gauss-Hermite grid, ``n_nodes`` per dimension, so
+        keep ``n_nodes`` small (about 8 to 10) with slopes.
     kappa_link : ``"softplus"``, ``"exp"``, ``"identity"`` or a callable
         Inverse link from ``eta`` to ``kappa``.
     n_nodes : int
@@ -475,15 +483,31 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     sd_b = _per_draw(direction_sigma, S, "direction_sigma")
     sd_a = _per_draw(concentration_sigma, S, "concentration_sigma")
     z, logw = _gauss_hermite(n_nodes)
-    za, logwa = (z, logw) if sd_a is not None else (np.zeros(1), np.zeros(1))
+    slopes = []
+    for sd_c, x_c in (concentration_slopes or ()):
+        x_c = np.asarray(x_c, float).reshape(-1)
+        if x_c.size != n:
+            raise ValueError("each slope covariate needs one value per observation")
+        slopes.append((_per_draw(sd_c, S, "concentration slope sigma"), x_c[order]))
+    # Quadrature grid over the concentration effects: (Q, d) nodes, (Q,) log
+    # weights; d counts the intercept (if any) and the slopes.
+    dims_q = ([None] if sd_a is not None else []) + slopes
+    if dims_q:
+        grids = np.meshgrid(*([z] * len(dims_q)), indexing="ij")
+        za = np.stack([g.reshape(-1) for g in grids], axis=1)
+        lw = np.meshgrid(*([logw] * len(dims_q)), indexing="ij")
+        logwa = np.sum([g.reshape(-1) for g in lw], axis=0)
+    else:
+        za, logwa = np.zeros((1, 0)), np.zeros(1)
 
     # When every predictor is constant within each group (group-level
     # covariates only; equal to 1e-12, to allow for rounding in how they were
     # computed), the sums over a group's observations reduce exactly to its
     # count and its sums of cos y and sin y.
     rep = np.repeat(starts, np.diff(np.r_[starts, n]))
-    constant = all(a.shape[1] == 1 or np.allclose(a, a[:, rep], rtol=1e-12, atol=1e-12)
-                   for a in (mu, eta))
+    constant = not slopes and all(
+        a.shape[1] == 1 or np.allclose(a, a[:, rep], rtol=1e-12, atol=1e-12)
+        for a in (mu, eta))
     if constant:
         n_g = np.diff(np.r_[starts, n]).astype(float)
         cy = np.add.reduceat(np.cos(y), starts)
@@ -504,9 +528,14 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         else:
             r = y[None, :] - m
             cos_r, sin_r = np.cos(r), np.sin(r)
-        per_a = np.empty((za.size, s, labels.size))
+        per_a = np.empty((len(za), s, labels.size))
         for q, zq in enumerate(za):
-            ee = e if sd_a is None else e + (sd_a[sl] * zq)[:, None]
+            ee = e
+            for d_i, dim in enumerate(dims_q):
+                if dim is None:
+                    ee = ee + (sd_a[sl] * zq[d_i])[:, None]
+                else:
+                    ee = ee + (dim[0][sl] * zq[d_i])[:, None] * dim[1][None, :]
             k = link(ee)
             if constant:
                 C, Sn = k * cos_r, k * sin_r
@@ -614,7 +643,8 @@ def _posterior_value(idata, value, *, sample_dims):
 
 def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None,
                        direction_kappa=None, direction_sigma=None,
-                       concentration_sigma=None, kappa_link="softplus", n_nodes=40,
+                       concentration_sigma=None, concentration_slopes=None,
+                       kappa_link="softplus", n_nodes=40,
                        threshold=0.7, chunk=256):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
@@ -642,6 +672,10 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     direction_kappa, direction_sigma, concentration_sigma :
         Posterior variable names or ``(chain, draw)`` arrays of the
         population scale of each offset; see
+        :func:`group_marginal_log_likelihood`.
+    concentration_slopes : list of ``(sigma, x)``
+        Group slopes on the concentration: ``sigma`` a posterior variable
+        name or ``(chain, draw)`` array, ``x`` the (n,) covariate; see
         :func:`group_marginal_log_likelihood`.
 
     Arrays may be NumPy arrays, ``(chain, draw, ...)`` DataArrays or
@@ -682,9 +716,13 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                    ("concentration_sigma", concentration_sigma)):
         scales[key] = None if v is None else _posterior_value(idata, v, sample_dims=dims)
 
+    slopes = None
+    if concentration_slopes:
+        slopes = [(_posterior_value(idata, sd, sample_dims=dims), x)
+                  for sd, x in concentration_slopes]
     ll, labels = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
-        **scales)
+        concentration_slopes=slopes, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),

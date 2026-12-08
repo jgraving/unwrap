@@ -1246,19 +1246,23 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
 def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     """Causal diagram of the alignment question on ``ax``.
 
-    The approach can change speed, group alignment and how closely a zebra
-    follows the group (its concentration ``kappa`` around the group
-    direction). Speed is a common cause of alignment and ``kappa`` (moving
-    animals travel straighter, and moving groups are aligned), so the
-    model adjusts for it. The target is the bold alignment -> kappa arrow.
-    The dashed alignment -> speed arrow is the other possible direction: if
-    an aligned group gets moving, speed is partly a mediator, and adjusting
-    for it understates the total effect of alignment.
+    The approach can change speed, group spacing, group alignment and how
+    closely a zebra follows the group (its concentration ``kappa`` around
+    the group direction). Speed is a common cause of alignment and
+    ``kappa`` (moving animals travel straighter, and moving groups are
+    aligned), and so is group spacing (the geometric-mean distance to the
+    group mates: tighter groups align, and crowding constrains a heading),
+    so the model adjusts for both. The target is the bold alignment ->
+    kappa arrow. Speed may also change spacing (dashed). If alignment
+    instead drives speed or spacing (an aligned group gets moving, or
+    tightens up), they are partly mediators, and adjusting for them
+    understates the total effect of alignment.
     """
     from matplotlib.patches import FancyArrowPatch
 
     nodes = {"approach": (0.5, 0.92, "Approach"),
              "speed": (0.12, 0.5, "Speed"),
+             "spacing": (0.5, 0.47, "Group\nspacing"),
              "align": (0.88, 0.5, "Group\nalignment"),
              "kappa": (0.5, 0.08, "Concentration around\ngroup direction (κ)")}
     boxes = {}
@@ -1279,11 +1283,12 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
                                      shrinkA=2, shrinkB=2,
                                      connectionstyle=f"arc3,rad={rad}", zorder=4))
 
-    for a, b in (("approach", "speed"), ("approach", "align"),
-                 ("approach", "kappa"), ("speed", "kappa")):
+    for a, b in (("approach", "speed"), ("approach", "align"), ("approach", "spacing"),
+                 ("speed", "kappa"), ("spacing", "align"), ("spacing", "kappa")):
         arrow(a, b)
-    arrow("speed", "align", rad=-0.12)
-    arrow("align", "speed", ls=(0, (3, 2)), rad=-0.12, color="0.45")
+    arrow("approach", "kappa", rad=0.62)
+    arrow("speed", "align", rad=-0.55)
+    arrow("speed", "spacing", ls=(0, (3, 2)), color="0.45")
     arrow("align", "kappa", color=target_color, lw=1.8)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)

@@ -631,16 +631,16 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: ELPD by about 450.
 MODELS = {
     "Group direction": (
-        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
-        "Observation + Approach + SpeedZ + (1 | Track)",
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
+        "Approach + SpeedZ + DistanceZ + (1 + Approach | Track)",
         "Do steps follow the group direction, more closely after the approach?"),
     "+ alignment": (
-        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
-        "Observation + Approach + SpeedZ + AlignmentZ + (1 | Track)",
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
+        "Approach + SpeedZ + DistanceZ + AlignmentZ + (1 + AlignmentZ + Approach | Track)",
         "Do steps follow the group direction more closely when the group is aligned?"),
     "× alignment": (
-        "Heading", "offset(GroupHeading) + Observation + Approach + (1 | Track)",
-        "Observation + Approach * AlignmentZ + SpeedZ + (1 | Track)",
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
+        "Approach * AlignmentZ + SpeedZ + DistanceZ + (1 + AlignmentZ + Approach | Track)",
         "Does the effect of group alignment change after the approach?"),
 }
 #: The models pool every flight (``Observation``), with zebras (``Track``)
@@ -667,7 +667,7 @@ def _kappa_of(eta):
     return np.exp(np.minimum(eta, 50.0))
 
 
-#: Short codes for the fit-cache file names (``zebra_pooled_logk_M0`` ...).
+#: Short codes for the fit-cache file names (``zebra_pooled_slopes_M0`` ...).
 CACHE_CODES = {"Group direction": "M0", "+ alignment": "M1", "× alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
@@ -724,11 +724,21 @@ def model_priors(mu_rhs, kappa_rhs):
         k["AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     if "Approach * AlignmentZ" in kappa_rhs:
         k["Approach:AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
+    # Per-zebra slopes of the concentration (independent of the intercept:
+    # Bambi has no correlated group-level terms).
+    group_term = kappa_rhs[kappa_rhs.rfind("("):]
+    for slope in ("AlignmentZ", "Approach"):
+        if f"+ {slope} " in group_term:
+            k[f"{slope}|Track"] = bmb.Prior(
+                "Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1.0),
+                noncentered=True)
     if "Observation" in kappa_rhs:
         # Flight differences in concentration, as wide as the approach's.
         k["Observation"] = bmb.Prior("Normal", mu=0, sigma=2.0)
     if "SpeedZ" in kappa_rhs:
         k["SpeedZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
+    if "DistanceZ" in kappa_rhs:
+        k["DistanceZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     pri["kappa"] = k
     return pri
 
@@ -751,7 +761,7 @@ def build_model(name, df):
     )
 
 
-def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled_logk",
+def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled_slopes",
                fit_cache=None):
     """Fit the models and attach their pointwise log-likelihoods.
 
@@ -778,7 +788,7 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled_logk",
         if fit_cache is not None:
             idata = fit_cache.load_or_fit(
                 f"{cache_prefix}_{CACHE_CODES[name]}", _fit,
-                meta={"model": f"zebra_pooled_logk {name}",
+                meta={"model": f"zebra_pooled_slopes {name}",
                       "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
                       "seed": int(seed), "n_obs": int(len(df)),
                       **MODEL_SAMPLING},
@@ -843,6 +853,17 @@ def loo_comparison(fits, df):
     return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
 
 
+def _has_group_offset(post):
+    """Whether a fit measures direction from the group (``offset(GroupHeading)``).
+
+    Every model in :data:`MODELS` does; older single-flight fits without
+    alignment or flight terms did not.
+    """
+    return ("kappa_AlignmentZ" in post or "Observation" in post
+            or "1|Observation" in post or "kappa_AlignmentZ|Track" in post
+            or "kappa_Approach|Track" in post or "kappa_SpeedZ" in post)
+
+
 def _fixed_parts(post, df):
     """``(S, n)`` mean-direction and kappa predictors without the zebra terms.
 
@@ -860,7 +881,7 @@ def _fixed_parts(post, df):
     x = df["Approach"].to_numpy(float)
     z = df["AlignmentZ"].to_numpy(float)
     mu = v("Intercept")[:, None] + v("Approach")[:, None] * x
-    if "kappa_AlignmentZ" in post or "Observation" in post or "1|Observation" in post:
+    if _has_group_offset(post):
         mu = mu + df["GroupHeading"].to_numpy(float)
     S = mu.shape[0]
     mu_obs, eta_obs = _observation_terms(post, df, x, draws=np.arange(S))
@@ -872,20 +893,23 @@ def _fixed_parts(post, df):
         eta = eta + v("kappa_Approach:AlignmentZ")[:, None] * x * z
     if "kappa_SpeedZ" in post:
         eta = eta + v("kappa_SpeedZ")[:, None] * df["SpeedZ"].to_numpy(float)
+    if "kappa_DistanceZ" in post:
+        eta = eta + v("kappa_DistanceZ")[:, None] * df["DistanceZ"].to_numpy(float)
     return mu, eta
 
 
-def loio_comparison(fits, df, *, n_nodes=40):
+def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=6, slope_thin=4):
     """PSIS leave-one-zebra-out table for the models, ranked best first.
 
-    The unit is the zebra within its flight: each zebra's whole track is
-    scored with its own direction offset (``1|Track``, von Mises) and
-    concentration offset (``kappa_1|Track``, Normal) integrated over their
-    population distributions, and PSIS reweights the full-data posterior
-    towards the fit without that zebra
-    (:func:`unwrap.inference.loo_group_marginal`). Flights stay in (they
-    are fixed effects, and only four), so this asks how well a model
-    predicts a new zebra in a known flight. ``se_delta`` is the SE of the
+    The unit is the zebra: each zebra's whole track is scored with its own
+    direction offset (``1|Track``, von Mises) and concentration intercept
+    and slopes (``kappa_1|Track``, ``kappa_AlignmentZ|Track``,
+    ``kappa_Approach|Track``, Normal) integrated over their population
+    distributions (the slopes on an ``n_slope_nodes``-per-axis Gauss-Hermite
+    grid, on every ``slope_thin``-th draw), and PSIS reweights the
+    full-data posterior towards the fit without that zebra
+    (:func:`unwrap.inference.loo_group_marginal`), so this asks how well a
+    model predicts a new zebra. ``se_delta`` is the SE of the
     paired differences across zebras. ``pareto_k`` above 0.7 flags zebras
     whose PSIS estimate is unreliable (they would need an exact refit
     without that zebra).
@@ -894,11 +918,25 @@ def loio_comparison(fits, df, *, n_nodes=40):
 
     results = {}
     for name, (_, idata) in fits.items():
+        if any(v in idata.posterior for v in ("kappa_AlignmentZ|Track_sigma",
+                                              "kappa_Approach|Track_sigma")):
+            # The slope grid has n_slope_nodes**3 nodes; every slope_thin-th
+            # draw keeps the cost near that of the intercept-only fits (about
+            # 10 min per model on 4 x 2,000 draws with the defaults).
+            idata = idata.isel(draw=slice(None, None, slope_thin))
         mu, eta = _fixed_parts(idata.posterior, df)
+        # Per-zebra concentration slopes are integrated out with the
+        # intercept on a tensor Gauss-Hermite grid (n_slope_nodes per axis).
+        slopes = [(f"{var}|Track_sigma", df[col].to_numpy(float))
+                  for var, col in (("kappa_AlignmentZ", "AlignmentZ"),
+                                   ("kappa_Approach", "Approach"))
+                  if f"{var}|Track_sigma" in idata.posterior]
         results[name] = loo_group_marginal(
             idata, df["Track"].astype(str).to_numpy(), mu=mu, eta=eta,
             y=df["Heading"].to_numpy(float), direction_kappa="1|Track_kappa",
-            concentration_sigma="kappa_1|Track_sigma", n_nodes=n_nodes,
+            concentration_sigma="kappa_1|Track_sigma",
+            concentration_slopes=slopes or None,
+            n_nodes=n_slope_nodes if slopes else n_nodes,
             kappa_link="exp" if KAPPA_LINK == "log" else KAPPA_LINK)
         del mu, eta
     table = compare_group_loo(results).rename(
@@ -943,6 +981,14 @@ def _speed_parts(idata, df):
     return _draws(idata, "kappa_SpeedZ"), df["SpeedZ"].to_numpy(float)
 
 
+def _distance_parts(idata, df):
+    """``(S,)`` group-distance slope draws and the steps' ``DistanceZ`` (zeros without it)."""
+    post = idata.posterior
+    if "kappa_DistanceZ" not in post or "DistanceZ" not in df:
+        return np.zeros(post.sizes["chain"] * post.sizes["draw"]), np.zeros(len(df))
+    return _draws(idata, "kappa_DistanceZ"), df["DistanceZ"].to_numpy(float)
+
+
 #: Speed quantiles averaged over when a curve is standardized over the
 #: observed speeds (see :func:`_speed_terms`).
 SPEED_NODES = 25
@@ -956,18 +1002,31 @@ def _speed_terms(idata, df, approach=None, n=SPEED_NODES):
     ``approach``, or in all of ``df``) rather than drawn at one speed.
     """
     bsp, sp = _speed_parts(idata, df)
+    bd, dist = _distance_parts(idata, df)
     if approach is not None:
-        sp = sp[df["Approach"].to_numpy() == approach]
+        sel = df["Approach"].to_numpy() == approach
+        sp, dist = sp[sel], dist[sel]
     if not sp.size:
         return [np.zeros_like(bsp)]
-    return [bsp * q for q in np.quantile(sp, (np.arange(n) + 0.5) / n)]
+    if not bd.any():
+        return [bsp * q for q in np.quantile(sp, (np.arange(n) + 0.5) / n)]
+    # With group distance in the model too, average over observed steps
+    # (speed and distance together): the steps at evenly spaced quantiles
+    # of their posterior-mean adjustment term.
+    c = bsp.mean() * sp + bd.mean() * dist
+    order = np.argsort(c)
+    rows = order[np.minimum((((np.arange(n) + 0.5) / n) * c.size).astype(int), c.size - 1)]
+    return [bsp * sp[r] + bd * dist[r] for r in rows]
 
 
 def _speed_at(idata, df, approach):
     """``(S,)`` speed term at the period's median speed, for curves at fixed speed."""
     bsp, sp = _speed_parts(idata, df)
+    bd, dist = _distance_parts(idata, df)
     sel = df["Approach"].to_numpy() == approach
-    return bsp * (float(np.median(sp[sel])) if sel.any() else 0.0)
+    if not sel.any():
+        return np.zeros_like(bsp)
+    return bsp * float(np.median(sp[sel])) + bd * float(np.median(dist[sel]))
 
 
 def _draws(idata, var):
@@ -1070,12 +1129,16 @@ def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),
     bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
            if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
     bsp, _ = _speed_parts(idata, df)
+    bd, dist = _distance_parts(idata, df)
     terms = _flight_kappa_terms(idata, df, flight)
 
     def curve(z_al, z_sp, p):
+        # Group distance (if modelled) held at the period's median.
+        sel_p = df["Approach"].to_numpy() == p
+        d_med = float(np.median(dist[sel_p])) if sel_p.any() else 0.0
         # z_al, z_sp: (G,) predictor values along the curve.
         eta = (b0 + p * bp)[None, :] + z_al[:, None] * (ba + p * bpa)[None, :] \
-            + z_sp[:, None] * bsp[None, :]
+            + z_sp[:, None] * bsp[None, :] + d_med * bd[None, :]
         R = np.mean([_A_of_kappa(_kappa_of(eta + np.atleast_1d(t)[None, :]))
                      for t in terms], axis=0)                                # (G, S)
         hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
@@ -1276,7 +1339,8 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     z = _alignment_to_z(df, grid)
     ratio = (grid, *band(np.exp(bp[:, None] + bpa[:, None] * z[None, :])))
     names = [("Group alignment", "kappa_AlignmentZ"), ("Approach", "kappa_Approach"),
-             ("Speed", "kappa_SpeedZ"), ("Approach \u00d7 alignment", "kappa_Approach:AlignmentZ")]
+             ("Speed", "kappa_SpeedZ"), ("Group spacing", "kappa_DistanceZ"),
+             ("Approach \u00d7 alignment", "kappa_Approach:AlignmentZ")]
     effects = []
     for label, var in names:
         if var in post:
@@ -1334,6 +1398,24 @@ def _track_draws(idata, var):
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
     st = da.stack(sample=("chain", "draw")).transpose("sample", dim)
     return st.to_numpy(), [str(t) for t in da[dim].to_numpy()]
+
+
+def _track_kappa_slopes(idata, tracks):
+    """Per-zebra concentration slopes on alignment and the approach.
+
+    ``(S, n_tracks)`` draws of ``kappa_AlignmentZ|Track`` and
+    ``kappa_Approach|Track`` in the order of ``tracks``, zeros for a fit
+    without them (intercept-only zebra effects).
+    """
+    out = []
+    for var in ("kappa_AlignmentZ|Track", "kappa_Approach|Track"):
+        if var in idata.posterior:
+            a, labels = _track_draws(idata, var)
+            out.append(a[:, [labels.index(t) for t in tracks]])
+        else:
+            n = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
+            out.append(np.zeros((n, len(tracks))))
+    return out
 
 
 def _level_draws(post, name, labels, *, draws=None):
@@ -1426,6 +1508,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    aZ_i, aP_i = _track_kappa_slopes(idata, tracks)
     nT = len(tracks)
     # Pooled fits: each zebra also carries its flight's terms, and the
     # population curve is that of ``flight`` or of the average flight in df.
@@ -1485,7 +1568,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
                 continue
             gj = np.linspace(*np.quantile(al, [0.05, 0.95]), grid_size)
             zj = _alignment_to_z(df, gj)
-            eta_j = (a0 + x * a1 + a_i[:, j])[:, None] + zj[None, :] * (ba + x * bpa)[:, None]
+            eta_j = ((a0 + x * a1 + a_i[:, j] + x * aP_i[:, j])[:, None]
+                     + zj[None, :] * (ba + x * bpa + aZ_i[:, j])[:, None])
             # Averaged over the zebra's own observed speeds in this period.
             Rj = np.mean([_A_of_kappa(_kappa_of(eta_j + v[:, None]))
                           for v in _speed_terms(idata, df[sel], None, n=10)], axis=0)
@@ -1540,6 +1624,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    aZ_i, aP_i = _track_kappa_slopes(idata, tracks)
     draws = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     x = df["Approach"].to_numpy(float)
     z = df["AlignmentZ"].to_numpy(float)
@@ -1553,7 +1638,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     eta_obs = np.broadcast_to(eta_obs, (draws.size, len(df)))
     d = draws[:, None]
     mu = b0[d] + x * b1[d] + mu_obs                                   # (D, N)
-    eta = a0[d] + x * a1[d] + z * (ba[d] + x * bpa[d]) + bsp[d] * sp + eta_obs
+    bd, dist = _distance_parts(idata, df)
+    eta = (a0[d] + x * a1[d] + z * (ba[d] + x * bpa[d]) + bsp[d] * sp + bd[d] * dist
+           + eta_obs)
     theta = np.linspace(-np.pi, np.pi, n_theta, endpoint=False)
 
     def dens(m, k):
@@ -1582,7 +1669,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
             if sel.size < 5:
                 continue
             ind.append(dens(mu[:, sel] + b_i[draws, t][:, None],
-                            _kappa_of(eta[:, sel] + a_i[draws, t][:, None])))
+                            _kappa_of(eta[:, sel] + a_i[draws, t][:, None]
+                                      + aZ_i[draws, t][:, None] * z[sel]
+                                      + aP_i[draws, t][:, None] * x[sel])))
             emp.append(float(_circmean_rows(rel[sel])))
             kept.append(tracks[t])
         out[f"ind_{key}"] = np.array(ind)
@@ -1616,6 +1705,7 @@ def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    aZ_i, aP_i = _track_kappa_slopes(idata, tracks)
     d = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     S = b0.size
     tr = df["Track"].astype(str).to_numpy()
@@ -1643,17 +1733,15 @@ def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
         def dens(grid, p, rows):
             z = _alignment_to_z(df, grid)
             mu = (b0 + p * b1 + b_i[:, j] + mu_f + p * mu_fa)[d][:, None]
-            eta = ((a0 + p * a1 + a_i[:, j] + eta_f)[d][:, None]
-                   + z[None, :] * (ba + p * bpa)[d][:, None])
-            sp = df.loc[rows, "SpeedZ"].to_numpy(float)
-            if not sp.size:
-                sp = df["SpeedZ"].to_numpy(float)
-            qs = np.quantile(sp, (np.arange(n_speed) + 0.5) / n_speed)
+            eta = ((a0 + p * a1 + a_i[:, j] + p * aP_i[:, j] + eta_f)[d][:, None]
+                   + z[None, :] * (ba + p * bpa + aZ_i[:, j])[d][:, None])
+            sub = df.loc[rows] if np.any(rows) else df
+            terms = _speed_terms(idata, sub, None, n=n_speed)
             acc = 0.0
-            for q in qs:
-                k = _kappa_of(eta + (bsp[d] * q)[:, None])
+            for q in terms:
+                k = _kappa_of(eta + q[d][:, None])
                 acc = acc + _window_density(mu, k)
-            return (acc / qs.size).mean(axis=0)
+            return (acc / len(terms)).mean(axis=0)
 
         rec = {"track": t, "flight": f, "kappa_offset": float(a_i[:, j].mean()),
                "n": int(sel.sum())}
@@ -1687,11 +1775,13 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    aZ_i, aP_i = _track_kappa_slopes(idata, tracks)
     j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     x = df["Approach"].to_numpy(float)
     g = df["GroupHeading"].to_numpy(float)
     z = df["AlignmentZ"].to_numpy(float)
     bsp, sp = _speed_parts(idata, df)
+    bd, dist = _distance_parts(idata, df)
     draws = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     mu_obs, eta_obs = _observation_terms(idata.posterior, df, x, draws=draws)
     out = np.empty((draws.size, len(df)))
@@ -1700,7 +1790,8 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
         eo = eta_obs if np.isscalar(eta_obs) else eta_obs[d]
         mu = g + b0[s] + x * b1[s] + b_i[s, j] + mo
         kappa = _kappa_of(a0[s] + x * a1[s] + z * (ba[s] + x * bpa[s]) + a_i[s, j] + eo
-                          + bsp[s] * sp)
+                          + aZ_i[s, j] * z + aP_i[s, j] * x + bsp[s] * sp
+                          + bd[s] * dist)
         out[d] = rng.vonmises(mu, kappa) - g
     return out
 
@@ -1821,18 +1912,23 @@ def pointwise_log_likelihood(idata, df):
         mu = mu + per_track("Approach|Track") * x
     # Group models carry the offset: every pooled model (they have flight
     # terms), and the single-flight models with an alignment term.
-    if "kappa_AlignmentZ" in post or "Observation" in post or "1|Observation" in post:
+    if _has_group_offset(post):
         mu = mu + df["GroupHeading"].to_numpy(float)
     mu_obs, eta_obs = _observation_terms(post, df, x)
     mu = mu + mu_obs
     eta = v("kappa_Intercept")[..., None] + v("kappa_Approach")[..., None] * x \
         + per_track("kappa_1|Track")
+    for name, cov in (("kappa_AlignmentZ|Track", z), ("kappa_Approach|Track", x)):
+        if name in post:
+            eta = eta + per_track(name) * cov
     if "kappa_AlignmentZ" in post:
         eta = eta + v("kappa_AlignmentZ")[..., None] * z
     if "kappa_Approach:AlignmentZ" in post:
         eta = eta + v("kappa_Approach:AlignmentZ")[..., None] * x * z
     if "kappa_SpeedZ" in post:
         eta = eta + v("kappa_SpeedZ")[..., None] * df["SpeedZ"].to_numpy(float)
+    if "kappa_DistanceZ" in post:
+        eta = eta + v("kappa_DistanceZ")[..., None] * df["DistanceZ"].to_numpy(float)
     kappa = _kappa_of(eta + eta_obs)
     return kappa * (np.cos(y - mu) - 1.0) - np.log(2 * np.pi * i0e(kappa))
 

@@ -117,6 +117,42 @@ def _cumulative(a):
     return np.concatenate([pad, np.cumsum(a, axis=1)], axis=1)
 
 
+#: Distances below this (metres) are clipped before taking logs in
+#: :func:`step_group_distance` (a few frames have coincident positions).
+DISTANCE_CLIP_M = 0.1
+
+
+def step_group_distance(tracks, positions, steps):
+    """Geometric-mean distance (m) from each step's animal to its tracked group mates.
+
+    For every frame of the step (``FrameStart`` to ``FrameEnd``) the
+    distances from the animal to every other animal tracked in that frame
+    are averaged on the log scale (a geometric mean, so far individuals
+    weigh less than in an arithmetic mean, and every tracked mate counts,
+    unlike the nearest neighbour); the step's value is the mean over its
+    frames. ``positions`` is ``(n_tracks, n_frames, 2)`` as in
+    :func:`build_step_table_from_arrays`. Distances are clipped at
+    :data:`DISTANCE_CLIP_M`. Steps with no other animal tracked get NaN.
+    """
+    index = {t: i for i, t in enumerate(tracks)}
+    out = np.full(len(steps), np.nan)
+    tr = steps["Track"].astype(str).to_numpy()
+    f0 = steps["FrameStart"].to_numpy(int)
+    f1 = steps["FrameEnd"].to_numpy(int)
+    for r in range(len(steps)):
+        t = index[tr[r]]
+        focal = positions[t, f0[r]:f1[r] + 1]
+        others = np.delete(positions[:, f0[r]:f1[r] + 1], t, axis=0)
+        d = np.sqrt(((others - focal[None]) ** 2).sum(-1))       # (others, frames)
+        ok = np.isfinite(d)
+        good = ok.any(axis=0)
+        if not good.any():
+            continue
+        logd = np.where(ok, np.log(np.maximum(d, DISTANCE_CLIP_M)), 0.0)[:, good]
+        out[r] = float(np.exp((logd.sum(0) / ok[:, good].sum(0)).mean()))
+    return out
+
+
 def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
                                  step_length=STEP_LENGTH_M,
                                  tolerance=TOLERANCE_M,
@@ -300,6 +336,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
             tracks, positions, bearings, approach,
             step_length=step_length, tolerance=tolerance, observation=obs)
         part = part[part["NNeighbors"] >= min_neighbors]
+        part = part.assign(GroupDistance=step_group_distance(tracks, positions, part))
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
@@ -319,6 +356,11 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
     log_speed = np.log1p(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
+    # Local group density as the geometric-mean distance (m) to the tracked
+    # group mates over the step's frames, on the same scale as speed:
+    # DistanceZ standardizes log1p(distance). Larger is a looser group.
+    log_dist = np.log1p(df["GroupDistance"])
+    df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
     return df.reset_index(drop=True)
 
 
