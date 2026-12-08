@@ -23,22 +23,16 @@ between animals while estimating population-level responses.
 - **R:** models are written as **brms** formulas with the `unwrap_von_mises`
   family and fitted with Stan through CmdStan. See the [R guide](docs/api-r.md).
 
-`unwrap` provides the pieces these tools need for angles:
+`unwrap` adds tools for angles:
 
-- **Model building:** a link function that keeps concentration positive,
-  priors that spread evenly around the circle, and von Mises mixtures for
-  data with more than one preferred direction.
-- **Post-processing:** functions to wrap angles, compute circular means,
-  spreads and intervals, and convert concentration (`kappa`) to mean resultant
-  length and back.
-- **Plotting:** helpers for figures of circular data, such as fitted
-  directions and their intervals drawn across ±180° without jumping.
-- **Convergence diagnostics for angles:** circular R-hat and effective sample
-  size, which general-purpose tools such as ArviZ do not yet provide.
-- **Model comparison:** leave-one-animal-out cross-validation from a single
-  fit.
-- **Example data:** loaders for the published datasets used in the example
-  analyses.
+- **Models:** circular priors, concentration links and von Mises mixtures.
+- **Post-processing:** wrapping, circular summaries, and converting
+  concentration to mean resultant length.
+- **Plotting:** figures of directions and their uncertainty.
+- **Diagnostics:** circular R-hat and effective sample size, not yet in
+  general-purpose tools such as ArviZ.
+- **Model comparison:** leave-one-animal-out cross-validation.
+- **Data:** loaders for the example datasets.
 
 The [Python guide](docs/api.md) and [R guide](docs/api-r.md) list the
 functions available in each language.
