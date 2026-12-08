@@ -16,22 +16,33 @@ called hierarchical models) add individual or group differences to those
 relationships. They separate variation within animals from variation
 between animals while estimating population-level responses.
 
-The Python package targets **PyMC** for flexible model construction and Bayesian
-inference, and **Bambi**, a high-level, formula-based interface built on PyMC
-for GLMs and multilevel GLMs. You write your model in Bambi or PyMC, and
-`unwrap` adds the pieces they lack for angles:
+`unwrap` works with Python and R:
 
-- a **link function** for concentration, which converts the model's
-  intercept-plus-slope value into a positive number, because concentration
-  cannot be negative,
-- priors that spread evenly around the circle,
-- summaries of the results that treat angles as angles, and
-- convergence checks that work for angles.
+- **Python:** models are written in **PyMC** or **Bambi**, a formula-based
+  interface built on PyMC. See the [Python guide](docs/api.md).
+- **R:** models are written as **brms** formulas with the `unwrap_von_mises`
+  family and fitted with Stan through CmdStan. See the [R guide](docs/api-r.md).
 
-The repository also includes examples in **R** and **MATLAB**.
+`unwrap` adds tools for angles:
+
+- **Models:** circular priors, a softplus link for concentration, and von
+  Mises mixtures.
+- **Post-processing:** wrapping, circular summaries, and converting
+  concentration to mean resultant length.
+- **Plotting:** figures of directions and their uncertainty.
+- **Diagnostics:** circular R-hat and effective sample size, not yet in
+  general-purpose tools such as ArviZ.
+- **Model comparison:** leave-one-animal-out cross-validation.
+- **Data:** loaders for the example datasets.
+
+The [Python guide](docs/api.md) and [R guide](docs/api-r.md) list the
+functions available in each language.
+
+The repository also includes a limited set of [MATLAB examples](#matlab).
 
 [Choose a model](docs/choose-a-model.md) ·
-[Try a worked example](notebooks/circular_regression.ipynb) ·
+Worked example in [Python](notebooks/circular_regression.ipynb) or
+[R](notebooks_r/circular_regression.ipynb) ·
 [Use a coding agent](docs/coding-agents.md#copyable-prompt) ·
 [Explore the biological analyses](notebooks/README.md)
 
@@ -59,13 +70,14 @@ parameters is called **distributional regression**. It extends the usual GLM
 approach beyond modelling only the mean.
 
 The [visual regression guide](docs/regression-basics.md) shows what GLMs and
-multilevel GLMs estimate, and the [Python API guide](docs/api.md#model-formulas-with-bambi)
-writes them as Bambi formulas. The
+multilevel GLMs estimate. The [R guide](docs/api-r.md) writes them as brms
+formulas and the [Python guide](docs/api.md#model-formulas-with-bambi) as
+Bambi formulas. The
 [mathematical guide](docs/math/von-mises.md)
 builds from the von Mises likelihood through GLMs, multilevel GLMs, and mixture
 extensions, with equations and biological interpretations at each level.
 
-## Python installation
+## Getting started in Python
 
 Install from GitHub in a virtual environment:
 
@@ -82,7 +94,7 @@ python -m pip install git+https://github.com/jgraving/unwrap.git
 Python 3.12 or newer is required. Install using the GitHub URL shown above.
 See the [setup guide](docs/getting-started.md) to run a notebook in this environment.
 
-### Install with uv
+#### Install with uv
 
 With [uv installed](https://docs.astral.sh/uv/getting-started/installation/):
 
@@ -106,7 +118,7 @@ cd unwrap
 python -m pip install -e .
 ```
 
-## Quick start: circular regression in Python
+### Quick start: circular regression in Python
 
 This example generates synthetic angles and fits a circular GLM in which both
 mean direction (`mu`) and concentration (`kappa`) depend on a predictor `x`.
@@ -163,19 +175,104 @@ print(
 )
 ```
 
+## Getting started in R
+
+The R implementation is a set of source files in [`R/`](R/), used from a clone
+of this repository with a pinned package environment:
+
+```bash
+git clone https://github.com/jgraving/unwrap.git
+cd unwrap
+```
+
+Then, in R 4.5.3 started from the repository root, restore the pinned packages
+and install CmdStan once:
+
+```r
+ru <- "https://stan-dev.r-universe.dev"
+cran <- "https://packagemanager.posit.co/cran/2026-11-03"
+repos <- c(CRAN = cran, setNames(ru, ru))
+
+install.packages("renv", repos = repos)
+renv::activate()
+renv::load()
+renv::restore(repos = repos)
+
+cmdstanr::install_cmdstan(version = "2.40.0")
+```
+
+A few packages need system libraries first, and a first install can take 20 to
+60 minutes. The [R setup guide](docs/getting-started-r.md) lists the commands
+for Linux, macOS and Windows, and how to run the examples in RStudio/Quarto or
+Jupyter. `renv.lock` pins the exact recorded versions.
+
+On Linux, WSL2 or Apple silicon Macs you can instead get R with every pinned
+package, CmdStan, Python 3.12 with uv, and Quarto in one step with
+[Nix](https://nixos.org), by running `nix-shell` from the repository root. See
+the [Nix section of the setup guide](docs/getting-started-r.md#alternative-a-nix-shell).
+
+### Quick start: circular regression in R
+
+This example simulates headings at nine levels of a predictor `x` and fits a
+circular GLM in which both mean direction (`mu`) and concentration (`kappa`)
+depend on `x`. In a biological study, `x` might be a standardised cue strength
+and `y` the animal's heading. The brms formulas `y ~ x` and `kappa ~ x` specify
+the two relationships, and the `unwrap_von_mises` family supplies their links.
+Run it from the repository root.
+
+```r
+library(brms)
+source("R/unwrap_family.R")
+source("R/unwrap_functions.R")
+source("R/unwrap_helpers.R")
+
+set.seed(42)
+levels_x <- seq(-1, 1, length.out = 9)
+x <- rep(levels_x, each = 80)
+y <- unlist(lapply(levels_x, function(z) mod_circular(as.numeric(
+    circular::rvonmises(80, vmu(mod_circular(1.5 + 2 * z)),
+                        softplus(2 + 2 * z))))))
+data <- data.frame(x = x, y = y)
+
+form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
+priors <- (
+  # effectively uniform around the circle
+  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept", dpar = "mu") +
+  prior("normal(0, pi()/2)", class = "b", dpar = "mu") +
+  prior("normal(2.0, 0.5)", class = "Intercept", dpar = "kappa") +
+  prior("normal(0.0, 1.0)", class = "b", dpar = "kappa")
+)
+
+fit <- brm(
+  form, data = data, prior = priors,
+  stanvars = stan_unwrap_fun + modulo_circular_fun,
+  chains = 4, iter = 1000, warmup = 500, cores = 4, seed = 42,
+  control = list(adapt_delta = 0.9), backend = "cmdstanr"
+)
+
+# angles: circular mean, SD, R-hat and ESS
+diagnose_fit(fit, circular_parameters = c("b_Intercept"))
+```
+
+The [R circular regression notebook](notebooks_r/circular_regression.ipynb)
+continues from this fit to plot the fitted curves and predictive checks.
+
+## Reading the results
+
 Angles are in **radians**.
 
 - **Mean direction (`mu`)** uses the `identity` link, meaning the model uses
   the intercept-plus-slope value as it is. The von Mises distribution already
   treats `mu` and `mu + 2*pi` as the same direction, so `mu` needs no limits
   while fitting. When you report `mu`, wrap it into `[-pi, pi)` with
-  `unwrap.circular.circ_mod`. The mean slope is the change in direction, in radians,
-  per unit of `x`.
+  `unwrap.circular.circ_mod` in Python or `mod_circular` in R. The mean slope
+  is the change in direction, in radians, per unit of `x`.
 - **Concentration (`kappa`)** uses the `softplus` link, a smooth function that
   maps any number to a positive one. Larger `kappa` means directions cluster
   more tightly. The concentration slope is on the scale before softplus, so
   judge its size by comparing predicted `kappa` at different values of `x`.
-- `CircularUniformPrior()` is a prior that gives every direction nearly equal
+- The mean-intercept prior, a von Mises prior with near-zero concentration
+  (`CircularUniformPrior()` in Python), gives every direction nearly equal
   weight.
 
 The priors above are examples. Adapt them to the scale of your predictors.
@@ -183,20 +280,22 @@ Before you interpret results, check that the sampler worked and compare data
 simulated from the fitted model with your observations (a posterior predictive
 check).
 
-To check the sampler, list your angle parameters in `circ_var_names`, as the
-example does for the intercept. Two numbers tell you whether the chains
+To check the sampler, list your angle parameters in `circular_parameters` of
+`diagnose_fit` in R, or in `circ_var_names` of `circular_summary` in Python,
+as the examples do for the intercept. Two numbers tell you whether the chains
 (independent runs of the sampler) agree: **R-hat** should be close to 1, and the
 **effective sample size (ESS)** says how many independent draws the chains are
-worth. For angles, `circular_summary` measures how far apart chains are around
+worth. For angles, these functions measure how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
-look as if it failed. In R, use `diagnose_fit` with `circular_parameters`. See
-[convergence checks for angles](https://circularstats.org/math/diagnostics/).
+look as if it failed. See
+[diagnostics for angles](https://circularstats.org/math/diagnostics/).
 
-In this simulation the preferred heading passes through ±180° and concentration
-rises from 0.69 to 4.02 across the predictor range. The [circular regression
-notebook](notebooks/circular_regression.ipynb) repeats trials at nine cue levels
-and plots fitted curves and predictive checks against that known pattern.
+In the simulated data the preferred heading passes through ±180° and
+concentration rises from 0.69 to 4.02 across the predictor range. The circular
+regression notebooks in [R](notebooks_r/circular_regression.ipynb) and
+[Python](notebooks/circular_regression.ipynb) plot fitted curves and predictive
+checks against that known pattern.
 
 ## Comparing models
 
@@ -204,43 +303,35 @@ To choose between models, ask how well each one predicts data it has not
 seen. For repeated observations of animals, the useful question is usually
 how well a model predicts a **new animal**, so each animal's data should be
 left out as a whole. Refitting the model once per animal is slow.
-`unwrap.inference.loo_group_marginal` estimates the same result from a single
-fit (using Pareto smoothed importance sampling, PSIS), and
-`compare_group_loo` ranks the models. It also lists any animals where the
-shortcut is unreliable, so you can refit the model without just those
-animals. The R version, `loo_group_marginal`, is in `R/unwrap_helpers.R`.
-See [leave-one-individual-out](docs/api.md#leave-one-individual-out) for
-how to use it.
+`loo_group_marginal` estimates the same result from a single fit (using Pareto
+smoothed importance sampling, PSIS), and `compare_group_loo` ranks the models.
+It also lists any animals where the shortcut is unreliable, so you can refit
+the model without just those animals. The functions are in
+`unwrap.inference` for Python and in [`R/unwrap_helpers.R`](R/unwrap_helpers.R)
+for R. See [leave-one-individual-out](docs/api.md#leave-one-individual-out)
+and the [R guide](docs/api-r.md) for how to use them.
 
 ## Examples and documentation
 
-Start with [circular regression](notebooks/circular_regression.ipynb), which
-generates a small dataset and walks through fitting, interpreting, and checking
-a model. The [notebook guide](notebooks/README.md) describes the biological
-analyses and their data requirements.
+Start with circular regression in [Python](notebooks/circular_regression.ipynb)
+or [R](notebooks_r/circular_regression.ipynb), which generates a small
+dataset and walks through fitting, interpreting, and checking a model. The
+biological analyses are in [`notebooks/`](notebooks/) (Python) and
+[`notebooks_r/`](notebooks_r/) (R). The [notebook guide](notebooks/README.md)
+describes each analysis and its data requirements, and the
+[examples page](docs/examples.md) lists them all.
 
 The [documentation](https://circularstats.org/) includes installation,
 [a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
-links, and API guides for Python, R and MATLAB. Readers familiar with GLMs can go directly
-to the [link conventions](docs/links.md) and
-[API guide](docs/api.md).
+links, and API guides for [Python](docs/api.md), [R](docs/api-r.md) and
+[MATLAB](docs/api-matlab.md). Readers familiar with GLMs can go directly to the
+[link conventions](docs/links.md).
 
-## R and MATLAB
+### Running the R examples
 
-The R and MATLAB implementations have separate one-time setup requirements.
-Installing the Python package does not install the R or MATLAB dependencies.
-The R study notebooks analyze the same biological datasets as their Python
-counterparts. The two simulated regression tutorials draw independent samples
-from the same model (see the [examples](docs/examples.md)).
-
-### R
-
-The full R study notebooks live under
-[`notebooks_r/`](notebooks_r/). They run end to end with a pinned, one-time
-package environment, described on the [R setup](docs/getting-started-r.md)
-page, and `renv.lock` pins the exact recorded versions. Each example can be
-run in RStudio/Quarto (the `.qmd` file, plain R) or in Jupyter (the
-`.ipynb` file, R kernel).
+Each R notebook can be run in RStudio/Quarto (the `.qmd` file, plain R) or in
+Jupyter (the `.ipynb` file, R kernel), after the one-time
+[R setup](docs/getting-started-r.md).
 
 The standalone example [`R/brms_example.R`](R/brms_example.R) uses
 [`R/unwrap_family.R`](R/unwrap_family.R) to define the custom von Mises family
@@ -252,23 +343,7 @@ analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),
 [the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd). The
 [R guide](docs/api-r.md) documents every helper.
 
-#### Optional: one environment with Nix
-
-On Linux, WSL2 or Apple silicon Macs, you can get R with every pinned package,
-CmdStan, Python 3.12 with uv, and Quarto in one step with
-[Nix](https://nixos.org), without installing anything system-wide. After
-installing Nix, run this from the repository root:
-
-```bash
-nix-shell
-```
-
-This is optional. The usual [R setup](docs/getting-started-r.md) remains the
-tested route on every system. The
-[Nix section of that page](docs/getting-started-r.md#alternative-a-nix-shell)
-covers the one-time setup and how it differs from `renv.lock`.
-
-### MATLAB
+## MATLAB
 
 Start with [the MATLAB setup notes](Matlab/ReadmeMATLAB.txt) and
 [`Matlab/UnwrapStan.m`](Matlab/UnwrapStan.m). The Stan example requires
