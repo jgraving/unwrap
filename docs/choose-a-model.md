@@ -5,7 +5,8 @@ an animal’s heading as it left an arena. You might ask which direction it tend
 move in, how consistently it moved in that direction, or whether it used more than one
 direction. The same dataset can support different questions.
 
-<object class="unwrap-model-map" type="image/svg+xml" data="../assets/unwrap-model-map.svg" aria-label="Interactive model map. The same model choices and study links appear in the table below."></object>
+<object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="../assets/unwrap-model-map.svg" aria-label="Interactive model map. The same model choices and study links appear in the table below."></object>
+<object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="../assets/unwrap-model-map-dark.svg" aria-label="Interactive model map. The same model choices and study links appear in the table below."></object>
 
 [Open the linked model map](assets/unwrap-model-map.svg)
 
