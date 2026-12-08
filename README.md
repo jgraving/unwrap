@@ -23,15 +23,20 @@ between animals while estimating population-level responses.
 - **R:** models are written as **brms** formulas with the `unwrap_von_mises`
   family and fitted with Stan through CmdStan. See the [R guide](docs/api-r.md).
 
-`unwrap` adds what these tools lack for angles:
+`unwrap` provides the pieces these tools need for angles:
 
-- a **link function** for concentration, which converts the model's
-  intercept-plus-slope value into a positive number, because concentration
-  cannot be negative,
-- priors that spread evenly around the circle,
-- summaries of the results that treat angles as angles,
-- convergence checks that work for angles, and
-- leave-one-animal-out model comparison.
+- **Model building:** a link function that keeps concentration positive,
+  priors that spread evenly around the circle, and von Mises mixtures for
+  data with more than one preferred direction.
+- **Post-processing:** functions to wrap angles, compute circular means,
+  spreads and intervals, and convert concentration (`kappa`) to mean resultant
+  length and back.
+- **Convergence diagnostics for angles:** circular R-hat and effective sample
+  size, which general-purpose tools such as ArviZ do not yet provide.
+- **Model comparison:** leave-one-animal-out cross-validation from a single
+  fit.
+- **Example data:** loaders for the published datasets used in the example
+  analyses.
 
 The repository also includes a limited set of [MATLAB examples](#matlab).
 
