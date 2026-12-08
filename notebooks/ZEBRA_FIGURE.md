@@ -108,14 +108,15 @@ spatial steps, time-aligned group features, speed adjusted):
   dashed alignment → speed arrow marks the mediator reading.
 - d: speed of each zebra and group alignment over flight 088, in minutes
   from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`).
+  `zebra_plots.draw_time_series`), with alignment against the median
+  zebra's speed beside it (one dot per 5 s bin).
 - e, f: group level for flight 088. The posterior mean direction before
   and after the approach in compass bearings (zero at north, clockwise)
-  and the population mean resultant length against group alignment at the
-  period's median speed, with 90% HDIs.
+  and the population mean resultant length against group alignment,
+  averaged over the speeds observed in each period, with 90% HDIs.
 - g, h: individual level. Each zebra's direction (its posterior offset
   added to the flight direction, with its observed circular mean on the
-  rim) and its alignment curve at its own median speed over the zebra's
+  rim) and its alignment curve, averaged over its own speeds, over the zebra's
   own 5–95% alignment range.
 - Model comparison (PSIS leave-one-zebra-out), the posterior predictive
   checks and the same summary for every flight are supplementary
@@ -126,8 +127,8 @@ spatial steps, time-aligned group features, speed adjusted):
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
 tracks are fainter, and the focal arrows are finer and every 8 m.
-The map key reads Pre-approach / Post-approach, and the Pre/Post key at
-the bottom has an "Approach" title. The data hold only the approach frame,
+The map key and the key at the bottom both read Pre-approach /
+Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
 The fits are the `zebra_pooled_logk_M0..M2` caches from `jgraving/unwrap-data`

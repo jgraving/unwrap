@@ -943,6 +943,26 @@ def _speed_parts(idata, df):
     return _draws(idata, "kappa_SpeedZ"), df["SpeedZ"].to_numpy(float)
 
 
+#: Speed quantiles averaged over when a curve is standardized over the
+#: observed speeds (see :func:`_speed_terms`).
+SPEED_NODES = 25
+
+
+def _speed_terms(idata, df, approach=None, n=SPEED_NODES):
+    """``(S,)`` speed terms at ``n`` evenly spaced quantiles of observed speed.
+
+    Curves average the predicted mean resultant length over these, so they
+    are standardized over the speeds actually seen (in the period
+    ``approach``, or in all of ``df``) rather than drawn at one speed.
+    """
+    bsp, sp = _speed_parts(idata, df)
+    if approach is not None:
+        sp = sp[df["Approach"].to_numpy() == approach]
+    if not sp.size:
+        return [np.zeros_like(bsp)]
+    return [bsp * q for q in np.quantile(sp, (np.arange(n) + 0.5) / n)]
+
+
 def _speed_at(idata, df, approach):
     """``(S,)`` speed term at the period's median speed, for curves at fixed speed."""
     bsp, sp = _speed_parts(idata, df)
@@ -987,7 +1007,8 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
     (:func:`_flight_kappa_terms`). Returns the
     grid and, before and after the approach, the posterior mean and HDI of the mean resultant
     length ``A(kappa)`` of the relative heading (1 = always moves exactly
-    with the group). Speed is held at each period's median.
+    with the group). Speed is averaged over the speeds observed in each
+    period (:func:`_speed_terms`).
     """
     post = idata.posterior
     a_raw = df["GroupAlignment"].to_numpy(float)
@@ -1001,10 +1022,10 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
            if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
     out = {"grid": grid}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
-        eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :] \
-            + _speed_at(idata, df, p)[None, :]
-        R = np.mean([_A_of_kappa(_kappa_of(eta + np.atleast_1d(t)[None, :]))
-                     for t in _flight_kappa_terms(idata, df, flight)], axis=0)
+        eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :]
+        R = np.mean([_A_of_kappa(_kappa_of(eta + (t + v)[None, :]))
+                     for t in _flight_kappa_terms(idata, df, flight)
+                     for v in _speed_terms(idata, df, p)], axis=0)
         hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
         out[label] = {"mean": R.mean(axis=1), "low": hdi[:, 0], "high": hdi[:, 1]}
     return out
@@ -1090,7 +1111,8 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9,
     HDI of the population-level mean resultant length of the
     heading relative to the group (1 = every step goes the group's way).
     In a pooled fit, for ``flight`` or the average flight (as in
-    :func:`alignment_response`), at each period's median speed.
+    :func:`alignment_response`), averaged over the speeds observed in each
+    period.
     """
     post = idata.posterior
     b0 = _draws(idata, "kappa_Intercept")
@@ -1102,9 +1124,9 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9,
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         for a in alignments:
             z = float(_alignment_to_z(df, a))
-            R = np.mean([_A_of_kappa(_kappa_of(b0 + p * bp + z * (ba + p * bpa)
-                                               + _speed_at(idata, df, p) + t))
-                         for t in _flight_kappa_terms(idata, df, flight)], axis=0)
+            R = np.mean([_A_of_kappa(_kappa_of(b0 + p * bp + z * (ba + p * bpa) + v + t))
+                         for t in _flight_kappa_terms(idata, df, flight)
+                         for v in _speed_terms(idata, df, p)], axis=0)
             lo, hi = _linear_hdi(R, hdi_prob)
             rows.append({"approach": label, "group alignment": a,
                          "mean resultant length": R.mean(),
@@ -1214,8 +1236,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     flight's terms (``Observation``, ``kappa_Observation``), and the
     population curve is that of the flight ``flight``, or the equally
     weighted average over the flights in ``df`` (one flight for the main
-    figure). Curves are at the period's median speed (each zebra's own
-    median for its curve).
+    figure). Curves are averaged over the speeds observed in the period
+    (each zebra's curve over its own observed speeds).
     """
     b0 = _draws(idata, "Intercept")
     b1 = _draws(idata, "Approach")
@@ -1272,10 +1294,9 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         lo, hi = np.quantile(df.loc[df["Approach"] == x, "GroupAlignment"], [0.02, 0.98])
         grid = np.linspace(lo, hi, grid_size)
         z = _alignment_to_z(df, grid)
-        eta = (a0 + x * a1 + _speed_at(idata, df, x))[:, None] \
-            + z[None, :] * (ba + x * bpa)[:, None]                               # (S, G)
-        R = np.mean([_A_of_kappa(_kappa_of(eta + np.atleast_1d(t)[:, None]))
-                     for t in flight_terms], axis=0)
+        eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]    # (S, G)
+        R = np.mean([_A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
+                     for t in flight_terms for v in _speed_terms(idata, df, x)], axis=0)
         hdi = np.array([_linear_hdi(R[:, g], hdi_prob) for g in range(grid_size)])
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
                                "low": hdi[:, 0], "high": hdi[:, 1]}
@@ -1287,9 +1308,10 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
                 continue
             gj = np.linspace(*np.quantile(al, [0.05, 0.95]), grid_size)
             zj = _alignment_to_z(df, gj)
-            sp_j = _speed_at(idata, df[sel], x)       # the zebra's own median speed
-            eta_j = (a0 + x * a1 + a_i[:, j] + sp_j)[:, None] + zj[None, :] * (ba + x * bpa)[:, None]
-            Rj = _A_of_kappa(_kappa_of(eta_j))
+            eta_j = (a0 + x * a1 + a_i[:, j])[:, None] + zj[None, :] * (ba + x * bpa)[:, None]
+            # Averaged over the zebra's own observed speeds in this period.
+            Rj = np.mean([_A_of_kappa(_kappa_of(eta_j + v[:, None]))
+                          for v in _speed_terms(idata, df[sel], None, n=10)], axis=0)
             curves.append((gj, Rj.mean(axis=0)))
             curve_tracks.append(t)
             hj = np.array([_linear_hdi(Rj[:, g], hdi_prob) for g in range(grid_size)])

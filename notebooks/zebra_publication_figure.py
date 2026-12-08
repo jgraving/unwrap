@@ -342,7 +342,6 @@ GROUP_FIT_HASHES = {
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
@@ -386,7 +385,10 @@ GROUP_CAPTION = (
     "alignment during the mapped approach (observation088): speed of each "
     "zebra (thin lines; thick, the median zebra) and group alignment (the "
     "resultant length of all tracked zebras' body orientations) in 5 s "
-    "bins, in minutes from the approach (dashed line). (e-h) Each track was "
+    "bins, in minutes from the approach (dashed line); right, group "
+    "alignment against the median zebra's speed, one dot per bin. Before "
+    "the approach the zebras barely move while alignment varies widely; "
+    "after it they are both fast and aligned. (e-h) Each track was "
     "resampled into 2 m steps; the response is each step's travel "
     "direction, and the group direction and alignment are the circular "
     "mean and resultant length of the other Grevy's zebras' body "
@@ -401,10 +403,11 @@ GROUP_CAPTION = (
     "with its posterior mean on the rim; in g, one loop per zebra with its "
     "observed circular-mean travel direction on the rim. (f, h) Alignment "
     "effect: the mean resultant length of travel around the group "
-    "direction against group alignment, at the period's median speed; in "
-    "f, the population curve for the flight over the alignments seen in "
-    "each period (posterior mean, 90% HDI band); in h, each zebra's posterior-mean curve at its own median "
-    "speed over the alignment range it experienced. The models place the "
+    "direction against group alignment, averaged over the speeds observed "
+    "in each period; in f, the population curve for the flight over the "
+    "alignments seen in each period (posterior mean, 90% HDI band); in h, "
+    "each zebra's posterior-mean curve averaged over its own speeds, over "
+    "the alignment range it experienced. The models place the "
     "von Mises mean directly on the linear predictor (identity link); "
     "directions are wrapped to (-180°, 180°] for display only. Panels e-h "
     "come from the interaction model (4 chains x 2,000 draws, zero "
@@ -977,7 +980,9 @@ def _draw_group_panels(fig, g, sizes):
         ax.set_ylim(0.0, 1.0)
         ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
         ax.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Group alignment", fontsize=sizes["axis"], labelpad=4)
+        # The predictor is the alignment of the other zebras (the focal
+        # zebra left out), unlike panel d's whole-group alignment.
+        ax.set_xlabel("Alignment of other zebras", fontsize=sizes["axis"], labelpad=4)
         ax.set_ylabel("Mean resultant length", fontsize=sizes["axis"],
                       labelpad=6)
         return ax
@@ -1262,19 +1267,16 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                 Line2D([], [], color=col, lw=2.7, marker=marker,
                        markersize=7, markeredgewidth=0, label=label)
                 for col, marker, label in (
-                    (pre, plots.PRE_MARK, "Pre"), (post, plots.POST_MARK, "Post"))
+                    (pre, plots.PRE_MARK, "Pre-approach" if group else "Pre"),
+                    (post, plots.POST_MARK, "Post-approach" if group else "Post"))
             ]
             key = overlay.legend(handles=handles, loc="center",
                                  bbox_to_anchor=(0.71, 0.026 if group else 0.022),
                                  ncols=2, frameon=False,
                                  fontsize=sizes["bottom_legend"],
-                                 title="Approach" if group else None,
+                                 title=None,
                                  title_fontsize=sizes["bottom_legend"],
                                  borderpad=0.1, labelspacing=0.2)
-            if group:
-                key.get_title().set_fontweight("bold")
-                # Space between the "Approach" title and the Pre/Post entries.
-                key._legend_box.sep = G_KEY_TITLE_SEP
         else:
             bx0, by0, bx1, by1 = LEGEND_BOX
             overlay.add_patch(FancyBboxPatch(

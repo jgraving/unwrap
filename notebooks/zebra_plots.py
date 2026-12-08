@@ -1187,7 +1187,7 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
         ax.set_ylim(0, 1)
         ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Group alignment")
+        ax.set_xlabel("Alignment of other zebras")
         ax.set_ylabel("Mean resultant length")
         _despine(ax)
         _restore_ticks(ax)
@@ -1424,7 +1424,7 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
             ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
             ax.set_ylabel("Mean resultant length")
             if i == n - 1:
-                ax.set_xlabel("Group alignment")
+                ax.set_xlabel("Alignment of other zebras")
             _despine(ax)
             _restore_ticks(ax)
         n_zebras = int(sub["Track"].nunique())
@@ -1596,7 +1596,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             pair(ax_pop, row["alignment"], row, color, mark, 0.008)
     unit_x(ax_pop)
     unit_y(ax_pop)
-    ax_pop.set_xlabel("Group alignment")
+    ax_pop.set_xlabel("Alignment of other zebras")
     ax_pop.set_ylabel("Mean resultant length")
     finish(ax_pop)
 
@@ -1623,7 +1623,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             for _, row in dir_pop[dir_pop["Condition"] == cond].iterrows():
                 pair(ax_dpop, row["alignment"], row, color, mark, 0.008)
         unit_x(ax_dpop)
-        ax_dpop.set_xlabel("Group alignment")
+        ax_dpop.set_xlabel("Alignment of other zebras")
         for ax in (ax_gdir, ax_dpop):
             direction_y(ax, [dir_pop, dir_pop_group])
             finish(ax)
@@ -1661,7 +1661,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             finish(ax)
             ax.set_title(label[t], fontsize=7, pad=2)
         x_mid = 0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1)
-        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Group alignment",
+        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Alignment of other zebras",
                  ha="center", va="top")
         fig.text(0.015, 0.5 * (axes[0].get_position().y1 + axes[-1].get_position().y0),
                  "Mean resultant length", rotation=90, ha="left", va="center")
@@ -1746,7 +1746,7 @@ def plot_speed_alignment(resp, *, save=True,
         axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
                           fontweight="bold", ha="left", va="bottom", color=color)
     for row in range(2):
-        axes[row, 0].set_xlabel("Group alignment")
+        axes[row, 0].set_xlabel("Alignment of other zebras")
         axes[row, 1].set_xlabel("Speed (m/s)")
     _save(fig, save, save_path)
     return fig
