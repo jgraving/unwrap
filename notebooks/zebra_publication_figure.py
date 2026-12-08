@@ -362,12 +362,13 @@ G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
 G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
 G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
-G_HEADINGS = [("Population", 416.0, 682.0),
+G_HEADINGS = [("Effects on concentration", 674.5, 482.0),
+              ("Population", 416.0, 682.0),
               ("Individuals", 416.0, 872.0)]
 G_COLUMN_TITLES = [("Group-relative heading", 503.0, 482.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 390.6, 482.0, "black"), ("f", 649.1, 470.0, "black"),
+             ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 682.0, "black"), ("h", 649.1, 682.0, "black"),
              ("i", 390.6, 872.0, "black"), ("j", 649.1, 872.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
