@@ -289,7 +289,7 @@ worth. For angles, these functions measure how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
 look as if it failed. See
-[convergence checks for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
+[diagnostics for angles](https://jgraving.github.io/unwrap/math/diagnostics/).
 
 In the simulated data the preferred heading passes through ±180° and
 concentration rises from 0.69 to 4.02 across the predictor range. The circular
