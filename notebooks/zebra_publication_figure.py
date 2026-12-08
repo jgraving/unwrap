@@ -220,7 +220,7 @@ MAP_ARROW_SCALE = 1.5188
 #: Map styling of the "group" style (lighter than the published artwork).
 G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
              other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
-             ring_lw=3.2, cone_lw=1.6, halo_lw=2.4,
+             ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
              saturation=0.55, brightness=0.72)
 
 # scale bar and north arrow, measured
@@ -844,9 +844,9 @@ def _tangent_endpoints(apex, center, radius):
 
 
 def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
-                cone_lw, ring_lw, halo_lw=0.0):
+                cone_lw, ring_lw, halo_lw=0.0, body_arrow=True):
     """One circular callout: tangent cone on the map, inset image, ring,
-    and body-heading arrow on the overlay plane."""
+    and (``body_arrow``) body-heading arrow on the overlay plane."""
     cx, cy = spec["center"]
     r = spec["r"]
 
@@ -875,6 +875,8 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
                                  lw=halo_lw, zorder=2))
     overlay.add_patch(Circle((cx, cy), r, facecolor="none", edgecolor=color,
                              lw=ring_lw, zorder=2, gid=f"inset-{key}"))
+    if not body_arrow:
+        return
     overlay.add_patch(FancyArrowPatch(
         *spec["arrow"], arrowstyle=ArrowStyle.Simple(
             head_length=18.0, head_width=20.0, tail_width=5.0),
@@ -1370,6 +1372,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
+                        body_arrow=not group,
                         cone_lw=(G_MAP["cone_lw"] if group else
                                  1.75 if companion else CONE_LW),
                         ring_lw=(G_MAP["ring_lw"] if group else
