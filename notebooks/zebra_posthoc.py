@@ -1152,7 +1152,7 @@ def observed_alignment_bins(df, n_bins=8):
 
 
 def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_HDI_PROB,
-                                 seed=123, stat="mrl", half_width=np.deg2rad(15.0)):
+                                 seed=123, stat="mrl", half_width=None):
     """:func:`observed_alignment_bins` with a hierarchical bootstrap interval.
 
     Zebras are resampled, then steps within each zebra (as in
@@ -1163,6 +1163,7 @@ def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_
     divided by ``2 * half_width``: the observed density at 0 per radian).
     """
     rng = np.random.default_rng(seed)
+    half_width = DENSITY_HALF_WIDTH if half_width is None else half_width
     edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
     b = np.clip(np.digitize(df["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
     x = df["Approach"].to_numpy()
@@ -1212,6 +1213,26 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
         alignment=("align", "mean"), n=("rel", "size")).reset_index()
     out["time_s"] = (out.pop("bin") + 0.5) * bin_s
     return out[out["n"] >= min_steps].reset_index(drop=True)
+
+
+#: Half-width of the window around the group direction over which the
+#: predictive and observed densities at the group direction are averaged.
+DENSITY_HALF_WIDTH = np.deg2rad(15.0)
+
+
+def _window_density(mu, kappa, half_width=DENSITY_HALF_WIDTH, n=11):
+    """Von Mises density averaged over ``[-half_width, half_width]`` (per radian).
+
+    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule, so
+    it is on the scale of the observed share of steps in that window.
+    """
+    from scipy.special import i0e
+
+    x = (np.arange(n) + 0.5) / n * 2 * half_width - half_width
+    acc = 0.0
+    for xi in x:
+        acc = acc + np.exp(kappa * (np.cos(xi - mu) - 1.0))
+    return acc / n / (2 * np.pi * i0e(kappa))
 
 
 def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
@@ -1265,10 +1286,10 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     effects.sort(key=lambda e: -e[1])
     out = {"curves": curves, "ratio": ratio, "effects": effects}
 
-    # Predictive density at the group direction (heading 0), per radian,
+    # Predictive density at the group direction (averaged over the
+    # +/- DENSITY_HALF_WIDTH window of the observed bins), per radian,
     # averaged over flights (their direction and concentration terms) and
     # the period's observed speeds; and the paired post - pre difference.
-    from scipy.special import i0e
     b0m = _draws(idata, "Intercept")
     b1m = _draws(idata, "Approach")
     flights = ([str(o) for o in pd.unique(df["Observation"].astype(str))]
@@ -1294,7 +1315,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
             mu = (b0m + p * b1m + mu_terms(f, p))[:, None]
             for v in _speed_terms(idata, df, p):
                 k = _kappa_of(eta + (np.atleast_1d(tk) + v)[:, None])
-                acc = acc + np.exp(k * (np.cos(mu) - 1.0)) / (2 * np.pi * i0e(k))
+                acc = acc + _window_density(mu, k)
         return acc / (len(flights) * len(_speed_terms(idata, df, p)))
 
     dens = {}
@@ -1482,7 +1503,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
 
 
 def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
-                               n_theta=360, hdi_prob=SUMMARY_HDI_PROB, seed=7):
+                               n_theta=360, hdi_prob=SUMMARY_HDI_PROB, seed=7,
+                               speed=None, individuals=True):
     """Predicted headings relative to the group direction, population and per zebra.
 
     The density of ``RelHeading`` under the "\u00d7 alignment" model before
@@ -1498,7 +1520,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
       direction and concentration offsets, over its own steps), with
       ``emp_ind_*`` each zebra's observed circular mean.
 
-    Densities are in radians\u207b\u00b9 over ``theta``.
+    Densities are in radians\u207b\u00b9 over ``theta``. With ``speed`` (m/s)
+    every step is evaluated at that speed instead of its own;
+    ``individuals=False`` skips the per-zebra densities.
     """
     from scipy.special import i0e
 
@@ -1509,6 +1533,8 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
            if "kappa_Approach:AlignmentZ" in idata.posterior else np.zeros_like(b0))
     bsp, sp = _speed_parts(idata, df)
+    if speed is not None:
+        sp = np.full(len(df), float(speed_to_z(df, speed)))
     b_i, tracks = _track_draws(idata, "1|Track")
     a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
@@ -1545,6 +1571,8 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
         out[f"mu_pop_{key}"] = _circ_hdi_centered(_circmean_rows(mu[:, rows], axis=1),
                                                   prob=hdi_prob)
         out[f"emp_pop_{key}"] = float(_circmean_rows(rel[rows]))
+        if not individuals:
+            continue
         ind, emp, kept = [], [], []
         for t in range(len(tracks)):
             sel = rows[j[rows] == t]
@@ -1557,6 +1585,86 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
         out[f"ind_{key}"] = np.array(ind)
         out[f"emp_ind_{key}"] = np.array(emp)
         out[f"ind_tracks_{key}"] = kept
+    return out
+
+
+def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
+                              n_speed=10, range_q=(0.05, 0.95), seed=11):
+    """Each zebra's predictive density at the group direction against alignment.
+
+    Posterior-mean curves (``n_draws`` draws) of the von Mises density around
+    heading 0 (averaged over the DENSITY_HALF_WIDTH window, per radian) for each zebra, with its direction and
+    concentration offsets and its flight's terms, averaged over its own
+    observed speeds in the period, over the alignment range it experienced
+    there (``range_q``). ``diff`` is its paired post - pre difference over
+    its post-approach range. Also returns each zebra's posterior-mean
+    concentration offset (``kappa_offset``), its flight, and its steps.
+    """
+
+    rng = np.random.default_rng(seed)
+    post = idata.posterior
+    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
+    a0 = _draws(idata, "kappa_Intercept"); a1 = _draws(idata, "kappa_Approach")
+    ba = _draws(idata, "kappa_AlignmentZ")
+    bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
+           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
+    bsp, _ = _speed_parts(idata, df)
+    b_i, tracks = _track_draws(idata, "1|Track")
+    a_i, tracks_k = _track_draws(idata, "kappa_1|Track")
+    if tracks_k != tracks:
+        a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    d = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
+    S = b0.size
+    tr = df["Track"].astype(str).to_numpy()
+    out = []
+    for j, t in enumerate(tracks):
+        sel = tr == t
+        if not sel.any():
+            continue
+        f = str(df.loc[sel, "Observation"].iloc[0]) if "Observation" in df else None
+        mu_f, eta_f = 0.0, 0.0
+        if f is not None:
+            for name in ("Observation", "1|Observation"):
+                a = _level_draws(post, name, [f], draws=np.arange(S))
+                if a is not None:
+                    mu_f = mu_f + a[:, 0]
+            for name in ("kappa_Observation", "kappa_1|Observation"):
+                a = _level_draws(post, name, [f], draws=np.arange(S))
+                if a is not None:
+                    eta_f = eta_f + a[:, 0]
+        mu_fa = 0.0
+        a = _level_draws(post, "Observation:Approach", [f], draws=np.arange(S)) if f else None
+        if a is not None:
+            mu_fa = a[:, 0]
+
+        def dens(grid, p, rows):
+            z = _alignment_to_z(df, grid)
+            mu = (b0 + p * b1 + b_i[:, j] + mu_f + p * mu_fa)[d][:, None]
+            eta = ((a0 + p * a1 + a_i[:, j] + eta_f)[d][:, None]
+                   + z[None, :] * (ba + p * bpa)[d][:, None])
+            sp = df.loc[rows, "SpeedZ"].to_numpy(float)
+            if not sp.size:
+                sp = df["SpeedZ"].to_numpy(float)
+            qs = np.quantile(sp, (np.arange(n_speed) + 0.5) / n_speed)
+            acc = 0.0
+            for q in qs:
+                k = _kappa_of(eta + (bsp[d] * q)[:, None])
+                acc = acc + _window_density(mu, k)
+            return (acc / qs.size).mean(axis=0)
+
+        rec = {"track": t, "flight": f, "kappa_offset": float(a_i[:, j].mean()),
+               "n": int(sel.sum())}
+        for k, p in (("pre", 0), ("post", 1)):
+            rows = sel & (df["Approach"].to_numpy() == p)
+            al = df.loc[rows, "GroupAlignment"].to_numpy()
+            if al.size < 5:
+                continue
+            g = np.linspace(*np.quantile(al, range_q), grid_size)
+            rec[k] = (g, dens(g, p, rows))
+            if p == 1:
+                pre_rows = sel & (df["Approach"].to_numpy() == 0)
+                rec["diff"] = (g, rec[k][1] - dens(g, 0, pre_rows if pre_rows.any() else rows))
+        out.append(rec)
     return out
 
 
