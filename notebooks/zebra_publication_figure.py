@@ -1120,9 +1120,9 @@ def _draw_group_panels(fig, g, sizes):
                      fontsize=sizes["tick"] * 0.75, weight="bold")
             x += w + 8.0
     fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
-                             below + 28.0)),
-             "Alignment of others", color="0.3", ha="center", va="center",
-             fontsize=sizes["tick"] * 0.85)
+                             below + 32.0)),
+             "Alignment of others", color="black", ha="center", va="center",
+             fontsize=sizes["axis"])
 
     # g-j: predictive density at the group direction (averaged over the
     # +/-15 degree window, per radian) against the alignment of the others,
