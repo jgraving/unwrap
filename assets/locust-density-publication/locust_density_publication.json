@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "ff9cc05c16a9ba58054c402a477731ab25d1a1f0",
+  "code_revision": "50b558d81958db00cb63518504de07ba54e5cee9",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "cb9a4f629784c706d219f28e89ea1c3e56ffb3741984e47e25795c2676fb057c",
+    "notebooks/locust_density_figure.py": "5a59ff9f6260bb9b3f902ca543ce3e8c2e9bf07cd9713c2afad4f3af739e4e7b",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -130,7 +130,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; blue models include order, orange models exclude it. (g) Posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line) at five densities and five order levels, from the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0 pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; purple models include order, red models exclude it. (g) Posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line): top, at order 0, 0.5 and 1 with each density overlaid; bottom, at density 1, 8 and 64 with each order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0 pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "coefficients": [
       [
@@ -182,7 +182,7 @@
         ]
       ]
     ],
-    "grid_density_at_zero": [
+    "g_density_at_zero": [
       {
         "order": 0.0,
         "density": 1.0,
@@ -190,8 +190,8 @@
       },
       {
         "order": 0.0,
-        "density": 2.8284271247461903,
-        "geometric_mean": 0.18284957503271224
+        "density": 4.0,
+        "geometric_mean": 0.18232932887697295
       },
       {
         "order": 0.0,
@@ -200,38 +200,18 @@
       },
       {
         "order": 0.0,
-        "density": 22.627416997969522,
-        "geometric_mean": 0.17881829763043708
+        "density": 16.0,
+        "geometric_mean": 0.17961405110094472
+      },
+      {
+        "order": 0.0,
+        "density": 32.0,
+        "geometric_mean": 0.1779885381102291
       },
       {
         "order": 0.0,
         "density": 64.0,
         "geometric_mean": 0.17624516845556837
-      },
-      {
-        "order": 0.25,
-        "density": 1.0,
-        "geometric_mean": 0.21470337834440212
-      },
-      {
-        "order": 0.25,
-        "density": 2.8284271247461903,
-        "geometric_mean": 0.2203374709533588
-      },
-      {
-        "order": 0.25,
-        "density": 8.0,
-        "geometric_mean": 0.2250735873614283
-      },
-      {
-        "order": 0.25,
-        "density": 22.627416997969522,
-        "geometric_mean": 0.2285447144699924
-      },
-      {
-        "order": 0.25,
-        "density": 64.0,
-        "geometric_mean": 0.23031543034985813
       },
       {
         "order": 0.5,
@@ -240,8 +220,8 @@
       },
       {
         "order": 0.5,
-        "density": 2.8284271247461903,
-        "geometric_mean": 0.30116386259725353
+        "density": 4.0,
+        "geometric_mean": 0.31009250058216126
       },
       {
         "order": 0.5,
@@ -250,38 +230,18 @@
       },
       {
         "order": 0.5,
-        "density": 22.627416997969522,
-        "geometric_mean": 0.35557185335100316
+        "density": 16.0,
+        "geometric_mean": 0.3466441422138958
+      },
+      {
+        "order": 0.5,
+        "density": 32.0,
+        "geometric_mean": 0.3642156624021352
       },
       {
         "order": 0.5,
         "density": 64.0,
         "geometric_mean": 0.3801949787993664
-      },
-      {
-        "order": 0.75,
-        "density": 1.0,
-        "geometric_mean": 0.3728294706833558
-      },
-      {
-        "order": 0.75,
-        "density": 2.8284271247461903,
-        "geometric_mean": 0.42765554852891324
-      },
-      {
-        "order": 0.75,
-        "density": 8.0,
-        "geometric_mean": 0.48392768349826426
-      },
-      {
-        "order": 0.75,
-        "density": 22.627416997969522,
-        "geometric_mean": 0.5383332778582819
-      },
-      {
-        "order": 0.75,
-        "density": 64.0,
-        "geometric_mean": 0.5885606875616022
       },
       {
         "order": 1.0,
@@ -290,8 +250,8 @@
       },
       {
         "order": 1.0,
-        "density": 2.8284271247461903,
-        "geometric_mean": 0.5628988439084727
+        "density": 4.0,
+        "geometric_mean": 0.5886209480480432
       },
       {
         "order": 1.0,
@@ -300,8 +260,103 @@
       },
       {
         "order": 1.0,
-        "density": 22.627416997969522,
-        "geometric_mean": 0.7059356873512586
+        "density": 16.0,
+        "geometric_mean": 0.6841278078063238
+      },
+      {
+        "order": 1.0,
+        "density": 32.0,
+        "geometric_mean": 0.7268474367201273
+      },
+      {
+        "order": 1.0,
+        "density": 64.0,
+        "geometric_mean": 0.7658331994816457
+      },
+      {
+        "order": 0.0,
+        "density": 1.0,
+        "geometric_mean": 0.1838494262836908
+      },
+      {
+        "order": 0.2,
+        "density": 1.0,
+        "geometric_mean": 0.20656286231709628
+      },
+      {
+        "order": 0.4,
+        "density": 1.0,
+        "geometric_mean": 0.2469447216390921
+      },
+      {
+        "order": 0.6,
+        "density": 1.0,
+        "geometric_mean": 0.31088455444195057
+      },
+      {
+        "order": 0.8,
+        "density": 1.0,
+        "geometric_mean": 0.3950440342065742
+      },
+      {
+        "order": 1.0,
+        "density": 1.0,
+        "geometric_mean": 0.4828333105490568
+      },
+      {
+        "order": 0.0,
+        "density": 8.0,
+        "geometric_mean": 0.18108009932597055
+      },
+      {
+        "order": 0.2,
+        "density": 8.0,
+        "geometric_mean": 0.21246914279470272
+      },
+      {
+        "order": 0.4,
+        "density": 8.0,
+        "geometric_mean": 0.27863578609145706
+      },
+      {
+        "order": 0.6,
+        "density": 8.0,
+        "geometric_mean": 0.38729112507874386
+      },
+      {
+        "order": 0.8,
+        "density": 8.0,
+        "geometric_mean": 0.5162345760058735
+      },
+      {
+        "order": 1.0,
+        "density": 8.0,
+        "geometric_mean": 0.6379563471102991
+      },
+      {
+        "order": 0.0,
+        "density": 64.0,
+        "geometric_mean": 0.17624516845556837
+      },
+      {
+        "order": 0.2,
+        "density": 64.0,
+        "geometric_mean": 0.21342061989593764
+      },
+      {
+        "order": 0.4,
+        "density": 64.0,
+        "geometric_mean": 0.30741810814262444
+      },
+      {
+        "order": 0.6,
+        "density": 64.0,
+        "geometric_mean": 0.462929006397629
+      },
+      {
+        "order": 0.8,
+        "density": 64.0,
+        "geometric_mean": 0.6282270534483688
       },
       {
         "order": 1.0,
@@ -403,9 +458,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "4d193a1d56a76eb4221166bae4868f973ef1e9d932ae375cf450ef0eeabfef25",
-    ".pdf": "d107f61e2998ff96f56562bfd3a95f891d142f9d19ecabfb7ada3e4fdc575e10",
-    ".png": "1fef97739aeaca525da0252785b0593127c25cc3c7548370ea47de5f78de9233",
-    ".html": "540b3b4024574260a30f9336423c409883c503d007db79944c8bd5e29079b35b"
+    ".svg": "ce899bb6767e272884bd29e0e10f278483eba80071273ebafe44a92a16f3924c",
+    ".pdf": "53a2042093c4e2023b2eb9f5f0011d528b66a9ff095680960bddeab42be23465",
+    ".png": "c715e0eb1056d66d2631717858cc61fa1214ea2775f178cbf5bfcf634c9b89f3",
+    ".html": "ccf0747462bade5b3a9e9521b69115efa488f8c7d3e7b2fef27e0c9bc97b9f75"
   }
 }

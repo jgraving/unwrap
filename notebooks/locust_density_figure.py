@@ -58,10 +58,11 @@ CAPTION = (
     "scored with its concentration random intercept integrated out; 1–11 of 444 "
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error; "
-    "blue models include order, orange models exclude it. "
+    "purple models include order, red models exclude it. "
     "(g) Posterior predictive von Mises densities (0°, the march direction, "
-    "pointing right and marked by a line) at "
-    "five densities and five order levels, from the saved hierarchical fit "
+    "pointing right and marked by a line): top, at order 0, 0.5 and 1 with "
+    "each density overlaid; bottom, at density 1, 8 and 64 with each order "
+    "level overlaid; colours as in (h). From the saved hierarchical fit "
     "to 23,740 headings from 444 individuals. (h) Rings: "
     "posterior predictive von Mises densities (0° pointing right), linked to "
     "their f(0) on the curve. Reference density at the march direction, f(0), with "
@@ -159,23 +160,14 @@ def reference_summary(post, order, density):
 RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
          "over_density": ((1., 1.), (1., 8.), (1., 64.))}
 RING_THETA = np.linspace(-np.pi, np.pi, 361)
-#: Panel g ring grid: rows are order, columns are density.
-#: Five levels of each, evenly spaced on the model's predictor scales
-#: (order linear, density log2), so the corners are the tested extremes.
-GRID_ORDER = (0., .25, .5, .75, 1.)
-GRID_DENSITY = tuple(float(v) for v in 2.0**np.linspace(0, 6, 5))
-#: Bivariate ring colour: grey (low, low) blends to the density red and the
-#: order purple of panels e and h, and to a dark plum at (high, high).
-GRID_CORNERS = {"base": "#d9d9d9", "density": plt.cm.Reds(.85), "order": plt.cm.Purples(.85),
-                "both": "#3f0a3c"}
-
-
-def grid_color(order, density):
-    """Bilinear blend of GRID_CORNERS at scaled order and log2 density."""
-    to, td = order, np.log2(density)/6
-    c = {k: np.asarray(mpl.colors.to_rgb(v)) for k, v in GRID_CORNERS.items()}
-    return tuple((1-td)*(1-to)*c["base"] + td*(1-to)*c["density"]
-                 + (1-td)*to*c["order"] + td*to*c["both"])
+#: Panel g rings, as in the supplemental PDF grid: the top row has one
+#: column per order level with every density overlaid (reds), the bottom row
+#: one column per density with every order level overlaid (purples).
+G_ORDER_COLUMNS = (0., .5, 1.)
+#: Panel f: the order purple and density red of panels e, g and h.
+ORDER_INCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Purples(.85))
+ORDER_EXCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Reds(.75))
+G_DENSITY_COLUMNS = (1., 8., 64.)
 
 
 def ring_pdf(post, order, density):
@@ -211,7 +203,10 @@ def statistics(post):
             "over_order": [reference_summary(post, order_grid, d) for d in DENSITY_LEVELS],
             "over_density": [reference_summary(post, o, density_grid) for o in ORDER_LEVELS],
             "coefficients": np.asarray(coefficients),
-            "grid": [[ring_pdf(post, o, d) for d in GRID_DENSITY] for o in GRID_ORDER],
+            "g_rows": {"by_order": [[ring_pdf(post, o, d) for d in DENSITY_LEVELS]
+                                    for o in G_ORDER_COLUMNS],
+                       "by_density": [[ring_pdf(post, o, d) for o in ORDER_LEVELS]
+                                      for d in G_DENSITY_COLUMNS]},
             "rings": {k: [ring_pdf(post, o, d) for o, d in v] for k, v in RINGS.items()}}
 
 
@@ -350,16 +345,16 @@ def draw_figure(stats, selection, *, family="Arial"):
         style_axis(ax)
         rows = selection["models"]
         for y, row in enumerate(rows[::-1]):
-            color = "#1f77b4" if row["has_order"] else "#ff7f0e"
+            color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
             ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
                         fmt="o" if row["has_order"] else "s", ms=5.7,
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
         # No legend: the row labels carry the colour of their group
-        # (blue includes order, orange excludes it).
+        # (order purple includes order, density red excludes it).
         for label, row in zip(ax.get_yticklabels(), rows[::-1]):
-            label.set_color("#1f77b4" if row["has_order"] else "#ff7f0e")
+            label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
         ax.set_ylim(-.5, 4.5)
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
@@ -369,30 +364,34 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        # Panel g: posterior predictive von Mises rings over a 5 x 5 grid of
-        # stimuli (columns density, rows order), 0° pointing right, in the
-        # plain ring style of panel h, coloured by the bivariate blend of the
-        # density reds and order purples.
-        ax = axes_at(fig, 604.0, 211.0, 134.0, 131.0)
-        style_axis(ax)
-        step = 3.6
-        for r_i, row in enumerate(stats["grid"]):
-            for c_i, ring in enumerate(row):
-                color = grid_color(GRID_ORDER[r_i], GRID_DENSITY[c_i])
-                cx, cy = c_i*step, r_i*step
-                r_m = 1 + ring["mean"]
-                xs, ys = cx + r_m*np.cos(RING_THETA), cy + r_m*np.sin(RING_THETA)
-                ax.fill(xs, ys, color=color, alpha=.35, lw=0)
-                ax.plot(xs, ys, color=color, lw=.8)
-                ax.fill(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color="white", lw=0)
-                ax.plot(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color=MUTED, lw=.4)
-                ax.plot([cx, cx + 1.95], [cy, cy], color=INK, lw=.4, solid_capstyle="butt")  # 0°
-        # Rings reach further right (the 0° line) than left; the limits are
-        # tight to the rings and keep equal units on both axes (134 x 131 pt).
-        ax.set_xlim(-1.35, 4*step + 2.05); ax.set_ylim(-1.45, 4*step + 1.45)
-        ax.set_xticks(np.arange(5)*step, ["1", "", "8", "", "64"])
-        ax.set_yticks(np.arange(5)*step, ["0", "", "0.5", "", "1"])
-        ax.set_xlabel("Density", labelpad=6); ax.set_ylabel("Order", labelpad=4)
+        # Panel g: posterior predictive von Mises rings in two rows, plain
+        # ring style of panel h (0° pointing right, marked by a line). Top
+        # row: columns are order, rings overlay the densities (reds, as in
+        # h's density legend). Bottom row: columns are density, rings overlay
+        # the order levels (purples, as in h's order legend).
+        step = 3.5
+        for row_i, (key, columns, levels, cmap, label, fmt) in enumerate((
+                ("by_order", G_ORDER_COLUMNS, DENSITY_LEVELS, plt.cm.Reds, "Order", "{:g}"),
+                ("by_density", G_DENSITY_COLUMNS, ORDER_LEVELS, plt.cm.Purples, "Density", "{:g}"))):
+            ax = axes_at(fig, 600.0, 220.0 + row_i*70.0, 138.0, 39.4)
+            for c_i, rings in enumerate(stats["g_rows"][key]):
+                cx = c_i*step
+                ax.fill(cx + np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0, zorder=1)
+                for i, ring in enumerate(rings):
+                    r_m = 1 + ring["mean"]
+                    ax.plot(cx + r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
+                            color=cmap(.45 + .10*i), lw=.9, zorder=2 + i)
+                ax.plot(cx + np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5, zorder=10)
+                ax.plot([cx, cx + 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt", zorder=11)
+            ax.set_xlim(-1.5, 2*step + 2.0); ax.set_ylim(-1.5, 1.5)
+            ax.set_aspect("equal", adjustable="box")
+            for side in ("left", "top", "right"):
+                ax.spines[side].set_visible(False)
+            ax.spines["bottom"].set_visible(False)
+            ax.set_yticks([])
+            ax.set_xticks(np.arange(3)*step, [fmt.format(v) for v in columns])
+            ax.tick_params(axis="x", length=0, pad=2, labelcolor=INK)
+            ax.set_xlabel(label, labelpad=2)
         H_WIDTH = 96.0
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
@@ -543,9 +542,9 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 <main><nav><a href="locust_density_publication.svg">SVG</a> · <a href="locust_density_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>''')
     metadata["summaries"] = {"coefficients": stats["coefficients"].tolist(),
-        "grid_density_at_zero": [dict(order=r["order"], density=r["density"],
+        "g_density_at_zero": [dict(order=r["order"], density=r["density"],
             geometric_mean=float(np.interp(0.0, RING_THETA, r["mean"])))
-            for row in stats["grid"] for r in row],
+            for rows in stats["g_rows"].values() for rings in rows for r in rings],
         "density_at_zero_order_endpoints": [dict(density=float(d), geometric_mean=curve["mean"][[0,-1]].tolist(),
             low=curve["low"][[0,-1]].tolist(), high=curve["high"][[0,-1]].tolist())
             for d,curve in zip(DENSITY_LEVELS,stats["over_order"])]}
