@@ -373,7 +373,7 @@ def draw_figure(stats, selection, *, family="Arial"):
         # stimuli (columns density, rows order), 0° pointing right, in the
         # plain ring style of panel h, coloured by the bivariate blend of the
         # density reds and order purples.
-        ax = axes_at(fig, 612.0, 218.0, 112.0, 112.0)
+        ax = axes_at(fig, 604.0, 211.0, 134.0, 131.0)
         style_axis(ax)
         step = 3.6
         for r_i, row in enumerate(stats["grid"]):
@@ -387,9 +387,9 @@ def draw_figure(stats, selection, *, family="Arial"):
                 ax.fill(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color="white", lw=0)
                 ax.plot(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color=MUTED, lw=.4)
                 ax.plot([cx, cx + 1.95], [cy, cy], color=INK, lw=.4, solid_capstyle="butt")  # 0°
-        # Rings reach further right (the 0° line) than left; the limits keep
-        # equal units on both axes for a 112-point square.
-        ax.set_xlim(-1.7, 4*step + 2.2); ax.set_ylim(-1.95, 4*step + 1.95)
+        # Rings reach further right (the 0° line) than left; the limits are
+        # tight to the rings and keep equal units on both axes (134 x 131 pt).
+        ax.set_xlim(-1.35, 4*step + 2.05); ax.set_ylim(-1.45, 4*step + 1.45)
         ax.set_xticks(np.arange(5)*step, ["1", "", "8", "", "64"])
         ax.set_yticks(np.arange(5)*step, ["0", "", "0.5", "", "1"])
         ax.set_xlabel("Density", labelpad=6); ax.set_ylabel("Order", labelpad=4)
