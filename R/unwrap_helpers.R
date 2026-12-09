@@ -148,21 +148,14 @@ Rhat_unwrap = function(x,
 circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 
 # Monte Carlo standard error of the circular mean of an angle, for draws
-# shaped [iteration, chain]. With d the deviations from the circular mean of
-# all chains pooled, it is posterior::mcse_mean(sin(d)) divided by the mean
-# resultant length rho = mean(cos(d)): the delta-method error of
-# atan2(mean(sin x), mean(cos x)). The circular SD over sqrt(ESS) is only
-# right for von Mises shaped draws and is too small for draws split between
-# two directions (0.037 rad instead of 0.054 for 1024 independent draws at
-# -60 and +60 degrees). rho near zero means the mean direction is barely
-# defined, and the error grows without bound (Inf at rho = 0). Same as
-# unwrap.circular.circular_mcse and arviz_stats.mcse(..., circular = TRUE).
+# shaped [iteration, chain]: the circular SD of the deviations from the
+# circular mean of all chains pooled, divided by the square root of their
+# posterior::ess_mean. Same as unwrap.circular.circular_mcse and
+# arviz_stats.mcse(..., circular = TRUE).
 circular_mcse <- function(x) {
   m <- atan2(mean(sin(x)), mean(cos(x)))
   d <- atan2(sin(x - m), cos(x - m))
-  rho <- mean(cos(d))
-  if (rho <= 0) return(Inf)
-  posterior::mcse_mean(sin(d)) / rho
+  sqrt(-2 * log(Mod(mean(exp(1i * d))))) / sqrt(posterior::ess_mean(d))
 }
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))

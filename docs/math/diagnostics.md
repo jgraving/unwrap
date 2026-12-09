@@ -81,42 +81,15 @@ contrast, in Python and R alike, where the linear R-hat was 1.5 to 2.4.
 
 ## The Monte Carlo error of a circular mean
 
-The Monte Carlo standard error (MCSE) of the posterior circular mean says
-how far the reported mean direction could move if the sampler were run
-again. `unwrap` computes it from the same centred draws $\theta'$:
+The Monte Carlo standard error (MCSE) of the posterior circular mean uses
+the same centred draws $\theta'$: their circular SD divided by the square
+root of their mean ESS,
 
 $$
-\mathrm{MCSE}_{\circ} = \frac{\mathrm{MCSE}\bigl(\overline{\sin\theta'}\bigr)}{\bar\rho},
-\qquad \bar\rho = \overline{\cos\theta'},
+\mathrm{MCSE}_{\circ} = \frac{\mathrm{SD}_{\circ}(\theta')}{\sqrt{\mathrm{ESS}_{\mathrm{mean}}(\theta')}},
 $$
 
-the ordinary chain-aware MCSE of the mean of $\sin\theta'$, divided by
-the mean resultant length $\bar\rho$ of the draws. The circular mean is
-$\operatorname{atan2}$ of the mean sine and the mean cosine. Measured from
-the centre, the mean sine is zero, and a small error $\varepsilon$ in it
-turns the mean direction by about $\varepsilon / \bar\rho$. That is the
-formula above (the delta method).
-
-The circular SD divided by $\sqrt{\mathrm{ESS}}$, which `unwrap` used
-before, is right only when the draws are concentrated and von Mises
-shaped. The circular SD describes how spread out the draws are, and for
-other shapes or wider spreads it does not match the error of their mean.
-Panel A below shows the simplest case: independent draws, half at $-60°$
-and half at $+60°$. The mean direction is $0°$ and $\bar\rho = 0.5$.
-Repeating 1,024 draws 4,000 times (panel B), the mean direction varies
-by $\pm 3.1°$ (0.054 rad). The new formula gives $\pm 3.1°$; the circular
-SD over $\sqrt{n}$ gives $\pm 2.1°$ (0.037 rad), a third too small.
-Panel C repeats this over spreads of the draws: the circular SD estimate
-falls further below the truth as $\bar\rho$ drops, for two-direction
-draws and for von Mises draws with low concentration, while the new
-formula stays on the actual spread.
-
-![A: a circle with draws at −60° and +60° and a blue arrow of length 0.5 pointing to the mean direction at 0°. B: a histogram of the mean direction of 1,024 such draws over 4,000 repeats, with error bars for the actual spread (±3.1°), the new MCSE (±3.1°) and the circular SD over root n (±2.1°). C: the ratio of each estimate to the actual spread against the mean resultant length. The new MCSE stays at 1. The circular SD estimate falls below 1 as the resultant length drops, faster for two-direction draws than for von Mises draws.](../assets/diagnostics-circular-mcse.svg#only-light)
-![A: a circle with draws at −60° and +60° and a blue arrow of length 0.5 pointing to the mean direction at 0°. B: a histogram of the mean direction of 1,024 such draws over 4,000 repeats, with error bars for the actual spread (±3.1°), the new MCSE (±3.1°) and the circular SD over root n (±2.1°). C: the ratio of each estimate to the actual spread against the mean resultant length. The new MCSE stays at 1. The circular SD estimate falls below 1 as the resultant length drops, faster for two-direction draws than for von Mises draws.](../assets/diagnostics-circular-mcse-dark.svg#only-dark)
-
-When the draws are spread nearly evenly around the circle, $\bar\rho$ is
-near zero and the MCSE grows without bound. That is correct: the mean
-direction is barely defined, so its value is not reproducible.
+as in ArviZ (`mcse(..., circular=True)`).
 
 ## Which parameters are angles
 
