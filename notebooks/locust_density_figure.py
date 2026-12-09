@@ -455,9 +455,10 @@ def draw_figure(stats, selection, *, family="Arial"):
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
-                      loc="center left", bbox_to_anchor=(1.08, .5), ncol=1,
-                      frameon=False, fontsize=9, title_fontsize=9,
-                      handlelength=1.2, handletextpad=.4, labelspacing=.15, borderpad=.3)
+                      loc="upper left", bbox_to_anchor=(1.06, 1.0), ncol=1,
+                      alignment="left", frameon=False, fontsize=9, title_fontsize=9,
+                      handlelength=1.2, handletextpad=.4, labelspacing=.15,
+                      borderpad=0, borderaxespad=0)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
         plt.close(fig)

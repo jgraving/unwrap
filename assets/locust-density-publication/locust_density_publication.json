@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "6df1bca4ef39f14404c2466b7f55d93b4b5ad804",
+  "code_revision": "2554bafb9d0d12284f2a58768baef08dfb65c5ca",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "bdc376691b9458fb4c0f1de7ba4d7e335c2b8e998d468d15e8276a2e3e78c09f",
+    "notebooks/locust_density_figure.py": "06f70d14aee7662c162a2837bd23c3d328137987ab27af025d4d7beb7e8af402",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -330,9 +330,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "e52a2c149f560ba89af22595945b1587e82869c366b1e239f16c987c666fc34d",
-    ".pdf": "2bd7c204d27df6d07faa00e96f5b74b6404dea5b7c755c75744be39f0e986713",
-    ".png": "d7685df1cd574e4685554ad9ee5efc3eddc4bb41a91e4eb737d811bb5c5c6af7",
-    ".html": "a44dc59e98fe7caf55aed09020457d52a4603d7b2b9742002cb2cdfa0c504d5e"
+    ".svg": "5868ddc7f0e132829e3243d3c9d3383ca5f137da1d33169061517fb53edbacbe",
+    ".pdf": "a1c805edec17a71aa5c6133eb4d8492d2b8339670e10f0c9623de205d4e72330",
+    ".png": "a2253c3fe7755ccf9dcecfc76c7e5866778517dc26a00952b87d8fe956a21205",
+    ".html": "f44292150088119590573ba98c3140010726be132ca52852fb040c41834c2a20"
   }
 }
