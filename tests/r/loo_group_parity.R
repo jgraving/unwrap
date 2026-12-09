@@ -19,7 +19,12 @@ cases <- list(none = list(), conc = list(concentration_sigma = sc$sd_a),
               vm = list(direction_kappa = sc$kb),
               normal = list(direction_sigma = sc$sd_b),
               vm_conc = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a),
-              normal_conc = list(direction_sigma = sc$sd_b, concentration_sigma = sc$sd_a))
+              normal_conc = list(direction_sigma = sc$sd_b, concentration_sigma = sc$sd_a),
+              conc_gh = list(concentration_sigma = sc$sd_a, method = "gauss_hermite"),
+              vm_conc_gh = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
+                                method = "gauss_hermite"),
+              vm_conc_exp = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
+                                 kappa_link = exp))
 for (nm in names(cases)) {
   ll <- do.call(group_marginal_log_lik,
                 c(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30), cases[[nm]]))

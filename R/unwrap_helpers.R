@@ -575,6 +575,160 @@ log_sum_exp_rows <- function(m) {
   mx + log(rowSums(exp(m - mx)))
 }
 
+# k = link(x) with its first and second derivatives, analytic for softplus
+# and exp, numerical for any other link.
+link_derivs <- function(kappa_link) {
+  if (identical(kappa_link, softplus)) {
+    function(x) { s <- plogis(x); list(k = softplus(x), d1 = s, d2 = s * (1 - s)) }
+  } else if (identical(kappa_link, exp)) {
+    function(x) { k <- exp(pmin(x, 700)); list(k = k, d1 = k, d2 = k) }
+  } else {
+    function(x, h = 1e-4) {
+      k <- kappa_link(x); kp <- kappa_link(x + h); km <- kappa_link(x - h)
+      list(k = k, d1 = (kp - km) / (2 * h), d2 = (kp - 2 * k + km) / h^2)
+    }
+  }
+}
+
+# Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
+# (the R twin of unwrap.inference._adaptive_group_ll for one dimension).
+adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
+                                      kappa_link, gsum, step, reach,
+                                      max_iter = 60) {
+  S <- nrow(eta)
+  G <- max(codes)
+  ld <- link_derivs(kappa_link)
+  prec <- 1 / sd_a^2                                   # length S
+  value <- function(a) {
+    k <- ld(eta + a[, codes, drop = FALSE])$k
+    norm <- -gsum(log(2 * pi) + log_i0(k))
+    ll <- if (is.null(kb)) norm + gsum(k * cos_r) else {
+      C <- gsum(k * cos_r) + kb
+      norm + log_i0(sqrt(C^2 + gsum(k * sin_r)^2)) - log_i0(kb)
+    }
+    ll <- ll - 0.5 * a^2 * prec - 0.5 * log(2 * pi / prec)
+    ll[!is.finite(ll)] <- -Inf
+    ll
+  }
+  ratio <- function(k) {
+    A <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
+    list(A = A, dA = ifelse(k > 1e-6, 1 - A / k - A^2, 0.5))
+  }
+  derivs <- function(a) {
+    l <- ld(eta + a[, codes, drop = FALSE])
+    r <- ratio(l$k)
+    if (is.null(kb)) {
+      g <- gsum((cos_r - r$A) * l$d1)
+      h <- gsum((cos_r - r$A) * l$d2 - r$dA * l$d1^2)
+    } else {
+      g <- -gsum(r$A * l$d1)
+      h <- -gsum(r$A * l$d2 + r$dA * l$d1^2)
+      C <- gsum(l$k * cos_r) + kb
+      Sn <- gsum(l$k * sin_r)
+      R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
+      dC <- gsum(l$d1 * cos_r); dS <- gsum(l$d1 * sin_r)
+      d2C <- gsum(l$d2 * cos_r); d2S <- gsum(l$d2 * sin_r)
+      dR <- (C * dC + Sn * dS) / R
+      d2R <- (dC^2 + C * d2C + dS^2 + Sn * d2S - dR^2) / R
+      rR <- ratio(R)
+      g <- g + rR$A * dR
+      h <- h + rR$dA * dR^2 + rR$A * d2R
+    }
+    g <- g - a * prec
+    h <- h - prec
+    # Far from the mode the sums can overflow; fall back on the prior there.
+    bad <- !is.finite(g) | !is.finite(h)
+    g[bad] <- (-a * prec)[bad]
+    h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
+    list(g = g, h = h)
+  }
+  lse <- function(arr) apply(arr, c(1, 2), function(v) {
+    m <- max(v)
+    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
+  })
+  floor <- 1e-3 * prec
+  # Damped Newton's method for a mode of every (draw, group), from a: a cell
+  # whose step does not increase the integrand retries with a quarter of the
+  # step.
+  newton <- function(a) {
+    f <- value(a)
+    t <- matrix(1, S, G)
+    active <- matrix(TRUE, S, G)
+    for (it in seq_len(max_iter)) {
+      d <- derivs(a)
+      lam <- pmax(-d$h, floor)
+      dirn <- d$g / lam
+      # Trust region: no step longer than 4 prior SDs.
+      dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
+      active <- active & (d$g * dirn > 1e-10)
+      if (!any(active)) break
+      prop <- a + ifelse(active, t, 0) * dirn
+      f_new <- value(prop)
+      ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
+      a <- ifelse(ok, prop, a)
+      f <- ifelse(ok, f_new, f)
+      t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
+      active <- active & (t > 1e-12)
+    }
+    list(a = a, lam = pmax(-derivs(a)$h, floor))
+  }
+  # The integrand can have two modes: a group heading against its predicted
+  # direction is explained either by kappa -> 0 or, with a direction offset,
+  # by a high kappa about the flipped direction. A coarse scan over +-7
+  # prior SDs finds the two highest peaks, Newton's method refines each, and
+  # each mode integrates its share under a smooth split at the valley.
+  zs <- seq(-7, 7, length.out = 57)
+  Z <- length(zs)
+  scan <- array(vapply(zs, function(z) value(matrix(sd_a * z, S, G)), matrix(0, S, G)),
+                c(S, G, Z))
+  peak <- array(FALSE, c(S, G, Z))
+  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
+    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
+  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
+  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
+  ranked <- ifelse(peak, scan, -Inf)
+  first <- apply(ranked, c(1, 2), which.max)
+  idx <- array(rep(seq_len(Z), each = S * G), c(S, G, Z))
+  ranked2 <- ranked
+  ranked2[idx == as.vector(first)] <- -Inf
+  second <- apply(ranked2, c(1, 2), which.max)
+  has_second <- is.finite(apply(ranked2, c(1, 2), max))
+  second <- ifelse(has_second, second, first)
+  m1 <- newton(matrix(sd_a * zs[first], S, G))
+  m2 <- newton(matrix(sd_a * zs[second], S, G))
+  lo <- pmin(first, second)
+  hi <- pmax(first, second)
+  between <- idx > as.vector(lo) & idx < as.vector(hi)
+  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
+  valley <- matrix(sd_a * zs[valley_i], S, G)
+  two <- has_second & apply(between, c(1, 2), any) &
+    ((m1$a - valley) * (m2$a - valley) < 0)
+  # The weight must be ~1 at each mode, so the split is sharp next to the
+  # distances to the valley; a finer step resolves it where needed.
+  width <- pmax(pmin(abs(m1$a - valley), abs(m2$a - valley)) / 20, 1e-12)
+  h <- step * (if (any(two)) 0.4 else 1)
+  contribution <- function(m, first_mode) {
+    tau <- 1 / sqrt(m$lam)
+    r <- max((reach * sd_a + abs(m$a)) / tau)
+    r <- min(max(r, 4), 1e5)
+    i_max <- ceiling(asinh(r) / h)
+    tt <- h * seq(-i_max, i_max)
+    sgn <- ifelse(m$a < valley, 1, -1)
+    terms <- vapply(tt, function(ti) {
+      node <- m$a + tau * sinh(ti)
+      v <- value(node) + log(h * cosh(ti))
+      part <- -log1p(exp(-sgn * (valley - node) / width))
+      part <- ifelse(is.finite(part), part, sgn * (valley - node) / width)
+      ifelse(two, v + part, if (first_mode) v else -Inf)
+    }, matrix(0, S, G))
+    log(tau) + lse(array(terms, c(S, G, length(tt))))
+  }
+  c1 <- contribution(m1, TRUE)
+  c2 <- contribution(m2, FALSE)
+  mx <- pmax(c1, c2)
+  ifelse(is.finite(c2), mx + log(exp(c1 - mx) + exp(c2 - mx)), c1)
+}
+
 # S x G log-likelihood of each group with its own offsets integrated out.
 # y, group: length n. mu, eta: S x n matrices (or length-n vectors) of the
 # mean direction and the concentration linear predictor *without* the
@@ -584,13 +738,23 @@ log_sum_exp_rows <- function(m) {
 # b ~ VonMises(0, direction_kappa), integrated in closed form.
 # direction_sigma: Normal direction offset, b ~ Normal(0, direction_sigma).
 # concentration_sigma: Normal offset on eta (brms's sd_<group>__kappa_Intercept).
-# The last two are integrated by n_nodes-point Gauss-Hermite quadrature.
+# method = "adaptive" (default) integrates the concentration offset around
+# the mode of each draw's and group's integrand, on the scale of the
+# curvature there (adaptive quadrature; Liu and Pierce 1994): Newton's
+# method finds the mode, then a trapezoid rule on a = mode + scale * sinh(t)
+# with spacing `step` in t reaches `reach` prior SDs. method =
+# "gauss_hermite" is the earlier rule, n_nodes Gauss-Hermite nodes spread
+# over the prior, which needs many nodes for groups with many observations.
+# A Normal direction offset always uses n_nodes-point Gauss-Hermite.
 # Each scale is a length-S vector (or a scalar). Columns are the sorted
 # unique groups.
 group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
-                                   kappa_link = softplus, n_nodes = 40) {
+                                   kappa_link = softplus, n_nodes = 40,
+                                   method = c("adaptive", "gauss_hermite"),
+                                   step = 0.25, reach = 10) {
+  method <- match.arg(method)
   if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
     stop("give at most one of direction_kappa and direction_sigma")
   }
@@ -616,6 +780,12 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   sin_r <- sin(r)
   # group sums of each row: (S x n) -> (S x G)
   gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
+  if (method == "adaptive" && !is.null(sd_a) && is.null(sd_b)) {
+    out <- adaptive_concentration_ll(cos_r, sin_r, eta, codes, sd_a, kb,
+                                     kappa_link, gsum, step, reach)
+    colnames(out) <- as.character(labels)
+    return(out)
+  }
   per_a <- array(NA_real_, c(S, length(labels), length(ga$z)))
   for (q in seq_along(ga$z)) {
     k <- kappa_link(if (is.null(sd_a)) eta else eta + sd_a * ga$z[q])
@@ -651,14 +821,18 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
                                concentration_sigma = NULL, n_nodes = 40,
-                               threshold = 0.7) {
+                               threshold = 0.7,
+                               method = c("adaptive", "gauss_hermite"),
+                               step = 0.25, reach = 10) {
+  method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
   if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
   ll <- group_marginal_log_lik(y, group, mu, eta,
                                direction_kappa = direction_kappa,
                                direction_sigma = direction_sigma,
                                concentration_sigma = concentration_sigma,
-                               n_nodes = n_nodes)
+                               n_nodes = n_nodes, method = method,
+                               step = step, reach = reach)
   if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
   r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
   fit <- loo::loo(ll, r_eff = r_eff)

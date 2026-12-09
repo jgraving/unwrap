@@ -187,3 +187,196 @@ def test_group_level_predictors_use_sufficient_statistics(kw):
     assert not np.array_equal(eta, eta + jitter)
     slow, _ = group_marginal_log_likelihood(y, group, mu, eta + jitter, n_nodes=30, **kw)
     np.testing.assert_allclose(fast, slow, rtol=1e-8)
+
+
+def test_concentration_slopes_match_monte_carlo():
+    """A concentration intercept plus a slope integrated on the GH grid agrees
+    with a large Monte Carlo average, and a vanishing slope SD reduces to the
+    intercept-only result."""
+    rng = np.random.default_rng(3)
+    n = 30
+    y = rng.vonmises(0.2, 3.0, n)
+    x = rng.normal(size=n)
+    mu = np.full((1, n), 0.1)
+    eta = 1.0 + 0.3 * x[None, :]
+    kb, sd_a, sd_c = 20.0, 0.5, 0.4
+    ll, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        concentration_slopes=[(sd_c, x)], kappa_link="exp", n_nodes=12)
+    # Monte Carlo over a, c, with the direction offset in closed form.
+    m = 200_000
+    a = rng.normal(0, sd_a, m)[:, None]
+    c = rng.normal(0, sd_c, m)[:, None]
+    k = np.exp(eta + a + c * x[None, :])
+    C = (k * np.cos(y - mu)).sum(1)
+    S = (k * np.sin(y - mu)).sum(1)
+    norm = -(np.log(2 * np.pi * i0e(k)) + k).sum(1)
+    R = np.hypot(C + kb, S)
+    lmc = norm + np.log(i0e(R)) + R - np.log(i0e(kb)) - kb
+    ref = logsumexp(lmc) - np.log(m)
+    assert ll[0, 0] == pytest.approx(ref, abs=0.02)
+    ll0, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        kappa_link="exp", n_nodes=12)
+    ll1, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), mu, eta, direction_kappa=kb, concentration_sigma=sd_a,
+        concentration_slopes=[(1e-9, x)], kappa_link="exp", n_nodes=12)
+    # one dimension uses the sinh rule, two use adaptive Gauss-Hermite
+    assert ll1[0, 0] == pytest.approx(ll0[0, 0], abs=1e-6)
+
+
+def _dense_1d(y, mu, eta, sd_a, link, kb=None, n_pts=200_001, width=12.0):
+    """Brute-force trapezoid over the concentration offset (one group, one draw)."""
+    a = np.linspace(-width, width, n_pts) * sd_a
+    k = link(eta[None, :] + a[:, None])
+    norm = -np.sum(np.log(2 * np.pi * i0e(k)) + k, axis=1)
+    if kb is None:
+        ll = norm + np.sum(k * np.cos(y - mu), axis=1)
+    else:
+        R = np.hypot(np.sum(k * np.cos(y - mu), axis=1) + kb, np.sum(k * np.sin(y - mu), axis=1))
+        ll = norm + np.log(i0e(R)) + R - np.log(i0e(kb)) - kb
+    lp = -0.5 * (a / sd_a) ** 2 - np.log(np.sqrt(2 * np.pi) * sd_a)
+    return float(logsumexp(ll + lp) + np.log(a[1] - a[0]))
+
+
+@pytest.mark.parametrize("link_name, kb", [("softplus", None), ("softplus", 6.0),
+                                           ("exp", None), ("exp", 6.0)])
+def test_adaptive_is_accurate_for_large_groups(link_name, kb):
+    """A group with many observations has a likelihood much narrower than
+    the prior of its concentration offset. Prior-spread Gauss-Hermite nodes
+    miss it; the adaptive rule does not."""
+    rng = np.random.default_rng(5)
+    n, sd_a = 300, 2.0
+    link = _softplus if link_name == "softplus" else np.exp
+    y = rng.vonmises(0.1, 3.0, n)
+    mu = np.full(n, 0.05)
+    eta = np.full(n, 0.3) + 0.2 * rng.normal(size=n)   # varies within the group
+    ref = _dense_1d(y, mu, eta, sd_a, link, kb)
+    kw = dict(direction_kappa=kb, concentration_sigma=sd_a, kappa_link=link_name)
+    ll, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None], **kw)
+    assert ll[0, 0] == pytest.approx(ref, abs=1e-4)
+    fine, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None], step=0.15, **kw)
+    assert fine[0, 0] == pytest.approx(ref, abs=1e-7)
+    old, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None],
+                                           method="gauss_hermite", n_nodes=40, **kw)
+    assert abs(old[0, 0] - ref) > 1e-2
+
+
+def test_adaptive_slopes_match_dense_grid():
+    """Intercept plus a slope (log link, von Mises direction offset) for a
+    large group against a dense two-dimensional grid around the mode."""
+    rng = np.random.default_rng(6)
+    n, sd_a, sd_c, kb = 200, 0.6, 0.4, 10.0
+    x = rng.normal(size=n)
+    eta = 0.5 + 0.5 * x
+    y = rng.vonmises(0.2, np.exp(eta + 0.3 - 0.2 * x))
+    mu = np.zeros(n)
+
+    def logf(a, c):
+        k = np.exp(eta[None, :] + a[:, None] + c[:, None] * x[None, :])
+        R = np.hypot(np.sum(k * np.cos(y), 1) + kb, np.sum(k * np.sin(y), 1))
+        return (-np.sum(np.log(2 * np.pi * i0e(k)) + k, 1) + np.log(i0e(R)) + R
+                - np.log(i0e(kb)) - kb - 0.5 * (a / sd_a) ** 2 - 0.5 * (c / sd_c) ** 2
+                - np.log(2 * np.pi * sd_a * sd_c))
+
+    # locate the peak on a coarse grid, then integrate a fine grid around it
+    g = np.linspace(-3, 3, 241)
+    A, C = np.meshgrid(g * sd_a, g * sd_c, indexing="ij")
+    v = logf(A.ravel(), C.ravel())
+    a0, c0 = A.ravel()[v.argmax()], C.ravel()[v.argmax()]
+    fa = np.linspace(a0 - 1.0, a0 + 1.0, 1601)
+    fc = np.linspace(c0 - 1.0, c0 + 1.0, 1601)
+    A, C = np.meshgrid(fa, fc, indexing="ij")
+    v = np.concatenate([logf(a, c) for a, c in zip(np.array_split(A.ravel(), 80),
+                                                   np.array_split(C.ravel(), 80))]).reshape(A.shape)
+    assert v[[0, -1], :].max() < v.max() - 30 and v[:, [0, -1]].max() < v.max() - 30
+    ref = float(logsumexp(v) + np.log(fa[1] - fa[0]) + np.log(fc[1] - fc[0]))
+    kw = dict(direction_kappa=kb, concentration_sigma=sd_a, concentration_slopes=[(sd_c, x)],
+              kappa_link="exp")
+    for nodes, tol in ((5, 1e-3), (7, 1e-4)):
+        ll, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None],
+                                              n_nodes=nodes, **kw)
+        assert ll[0, 0] == pytest.approx(ref, abs=tol)
+    old, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None],
+                                           method="gauss_hermite", n_nodes=6, **kw)
+    assert abs(old[0, 0] - ref) > 1e-2
+
+
+def test_adaptive_callable_link_matches_named_link():
+    rng = np.random.default_rng(7)
+    n = 80
+    group = rng.integers(0, 4, n)
+    y = rng.vonmises(0.0, 2.0, n)
+    mu = rng.normal(0, 0.2, (3, n))
+    eta = rng.normal(0.8, 0.3, (3, n))
+    kw = dict(direction_kappa=5.0, concentration_sigma=0.8)
+    named, _ = group_marginal_log_likelihood(y, group, mu, eta, kappa_link="softplus", **kw)
+    func, _ = group_marginal_log_likelihood(y, group, mu, eta, kappa_link=_softplus, **kw)
+    np.testing.assert_allclose(func, named, atol=1e-6)
+
+
+def test_rejects_unknown_method(one_group):
+    y, mu, eta = one_group
+    with pytest.raises(ValueError):
+        group_marginal_log_likelihood(y, np.zeros(y.size), mu, eta, concentration_sigma=1.0,
+                                      method="laplace")
+
+
+@pytest.mark.parametrize("n, kb, sd_a, e0, link_name, seed", [
+    (276, 20.66, 1.39, 1.26, "exp", 0),      # dominant high-kappa mode, minor low-kappa mode
+    (24, 5.25, 1.89, -0.93, "softplus", 1),  # two modes of about equal height
+    (74, 25.1, 1.75, -0.64, "softplus", 2),
+    (60, 20.0, 0.55, 1.0, "exp", 3),
+])
+def test_adaptive_handles_two_modes(n, kb, sd_a, e0, link_name, seed):
+    """A group heading against its predicted direction is explained either
+    by kappa -> 0 or by a high kappa about the flipped direction (through the
+    direction offset), so the integrand over the concentration offset has
+    two modes. Both must be found and counted."""
+    rng = np.random.default_rng(seed)
+    y = rng.vonmises(np.pi - 0.3, 3.0, n)
+    mu = np.zeros(n)
+    eta = np.full(n, e0)
+    link = _softplus if link_name == "softplus" else np.exp
+    a = np.linspace(-14, 14, 400_001) * sd_a
+    ref_parts = []
+    for ch in np.array_split(a, 40):
+        k = link(eta[None, :] + ch[:, None])
+        R = np.hypot(np.sum(k * np.cos(y), 1) + kb, np.sum(k * np.sin(y), 1))
+        ref_parts.append(-np.sum(np.log(2 * np.pi * i0e(k)) + k, 1) + np.log(i0e(R)) + R
+                         - np.log(i0e(kb)) - kb - 0.5 * (ch / sd_a) ** 2
+                         - np.log(np.sqrt(2 * np.pi) * sd_a))
+    v = np.concatenate(ref_parts)
+    ref = float(logsumexp(v) + np.log(a[1] - a[0]))
+    ll, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None],
+                                          direction_kappa=kb, concentration_sigma=sd_a,
+                                          kappa_link=link_name)
+    assert ll[0, 0] == pytest.approx(ref, abs=1e-4)
+
+
+def test_adaptive_two_modes_with_slope():
+    """The same two modes with a concentration slope, against a dense 2D grid."""
+    rng = np.random.default_rng(8)
+    n, kb, sd_a, sd_c = 120, 20.0, 1.0, 0.4
+    x = rng.normal(size=n)
+    y = rng.vonmises(np.pi - 0.2, 3.0, n)
+    eta = np.full(n, 0.8)
+
+    def logf(A, C):
+        k = np.exp(eta[None, :] + A[:, None] + C[:, None] * x[None, :])
+        R = np.hypot(np.sum(k * np.cos(y), 1) + kb, np.sum(k * np.sin(y), 1))
+        return (-np.sum(np.log(2 * np.pi * i0e(k)) + k, 1) + np.log(i0e(R)) + R
+                - np.log(i0e(kb)) - kb - 0.5 * (A / sd_a) ** 2 - 0.5 * (C / sd_c) ** 2
+                - np.log(2 * np.pi * sd_a * sd_c))
+
+    ga = np.linspace(-9, 9, 1801) * sd_a
+    gc = np.linspace(-7, 7, 701) * sd_c
+    A, C = np.meshgrid(ga, gc, indexing="ij")
+    v = np.concatenate([logf(a, c) for a, c in zip(np.array_split(A.ravel(), 200),
+                                                   np.array_split(C.ravel(), 200))])
+    ref = float(logsumexp(v) + np.log(ga[1] - ga[0]) + np.log(gc[1] - gc[0]))
+    ll, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), np.zeros((1, n)), eta[None], direction_kappa=kb,
+        concentration_sigma=sd_a, concentration_slopes=[(sd_c, x)], kappa_link="exp",
+        n_nodes=7)
+    assert ll[0, 0] == pytest.approx(ref, abs=2e-3)

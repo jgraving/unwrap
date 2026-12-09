@@ -384,12 +384,14 @@ def fit_candidates(df, seed=123, cache=None):
     return fits, pd.DataFrame(rows)
 
 
-def loio(model, idata, df, n_nodes=60):
+def loio(model, idata, df, n_nodes=60, method="adaptive"):
     """PSIS leave-one-individual-out of one hierarchical fit.
 
     Each held-out individual's concentration offset is integrated over
-    N(0, sigma^2) with ``n_nodes`` Gauss-Hermite nodes
-    (:func:`unwrap.inference.loo_group_marginal`)."""
+    N(0, sigma^2) by adaptive quadrature around each draw's and
+    individual's mode (:func:`unwrap.inference.loo_group_marginal`).
+    ``n_nodes`` matters only with ``method="gauss_hermite"``, the earlier
+    prior-spread rule."""
     # The predictors are constant within an individual, so predict once per
     # individual (444 rows, not 23,740) and expand to the observations: this
     # keeps the memory of five comparisons within a laptop's.
@@ -403,7 +405,7 @@ def loio(model, idata, df, n_nodes=60):
     del pred
     return loo_group_marginal(
         idata, ids, mu=mu, kappa=kappa, y=df["y"].to_numpy(),
-        concentration_sigma="kappa_1|animal_id_sigma", n_nodes=n_nodes)
+        concentration_sigma="kappa_1|animal_id_sigma", n_nodes=n_nodes, method=method)
 
 
 def loio_comparison(fits, df, n_nodes=60):
