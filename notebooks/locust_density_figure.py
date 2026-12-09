@@ -369,11 +369,13 @@ def draw_figure(stats, selection, *, family="Arial"):
         # row: columns are order, rings overlay the densities (reds, as in
         # h's density legend). Bottom row: columns are density, rings overlay
         # the order levels (purples, as in h's order legend).
-        step = 3.45
+        # Rings fill the panel width: six columns 3.05 ring radii apart, with
+        # the 0° line stopping short of the next ring.
+        step = 3.05
         for row_i, (key, columns, levels, cmap, label, fmt) in enumerate((
                 ("by_order", G_ORDER_COLUMNS, DENSITY_LEVELS, plt.cm.Reds, "Order", "{:.1f}"),
                 ("by_density", G_DENSITY_COLUMNS, ORDER_LEVELS, plt.cm.Purples, "Density", "{:g}"))):
-            ax = axes_at(fig, 600.0, 232.0 + row_i*62.0, 138.0, 20.0)
+            ax = axes_at(fig, 588.0, 224.0 + row_i*74.0, 156.0, 25.2)
             for c_i, rings in enumerate(stats["g_rows"][key]):
                 cx = c_i*step
                 ax.fill(cx + np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0, zorder=1)
@@ -382,15 +384,15 @@ def draw_figure(stats, selection, *, family="Arial"):
                     ax.plot(cx + r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
                             color=cmap(.45 + .10*i), lw=.9, zorder=2 + i)
                 ax.plot(cx + np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5, zorder=10)
-                ax.plot([cx, cx + 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt", zorder=11)
-            ax.set_xlim(-1.5, 5*step + 2.0); ax.set_ylim(-1.5, 1.5)
+                ax.plot([cx, cx + 1.8], [0, 0], color=INK, lw=.5, solid_capstyle="butt", zorder=11)
+            ax.set_xlim(-1.45, 5*step + 1.85); ax.set_ylim(-1.5, 1.5)
             ax.set_aspect("equal", adjustable="box")
             for side in ("left", "top", "right"):
                 ax.spines[side].set_visible(False)
             ax.spines["bottom"].set_visible(False)
             ax.set_yticks([])
             ax.set_xticks(np.arange(len(columns))*step, [fmt.format(v) for v in columns])
-            ax.tick_params(axis="x", length=0, pad=2, labelcolor=INK)
+            ax.tick_params(axis="x", length=0, pad=4, labelcolor=INK)
             ax.set_xlabel(label, labelpad=2)
         H_WIDTH = 96.0
         for key, grid, x, levels, cmap, xlabel in (
