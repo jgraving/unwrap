@@ -44,7 +44,7 @@ The repository also includes a limited set of [MATLAB examples](#matlab).
   <a href="https://circularstats.org/choose-a-model/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-model-map-dark.svg">
-      <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use a coding agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="800">
+      <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use a coding agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="600">
     </picture>
   </a>
 </p>
