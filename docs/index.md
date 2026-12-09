@@ -11,21 +11,7 @@ title: unwrap
 conditions. Do animals turn toward a cue? Do their headings become more
 consistent? Do individuals respond differently?
 
-<!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
-<style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
-<object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="assets/unwrap-model-map.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
-<object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="assets/unwrap-model-map-dark.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
-
-[Choose a circular model and worked example](choose-a-model.md), or follow the visual lessons in order.
-
-1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md). For tracked animals, see [how trajectories become headings](rediscretization.md).
-2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
-3. [See what GLMs and multilevel GLMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
-
-For an agent-assisted analysis, start with the
-[coding-agent prompt](coding-agents.md#copyable-prompt).
-
-These questions can be addressed with **Bayesian generalized linear models
+You can answer these questions with **Bayesian generalized linear models
 (GLMs)**, which relate an outcome such as heading to predictors such as
 treatment or neighbor density. The circular GLMs here use a von Mises
 distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
@@ -38,9 +24,39 @@ Most experiments measure each animal more than once. A **multilevel GLM**
 response, drawn from a shared population, so you learn the population
 response and how much individuals differ from it at the same time.
 
-The Python package targets **PyMC** for model construction and Bayesian
-inference, and **Bambi** for a high-level formula interface to GLMs and multilevel GLMs.
-`unwrap` supplies the softplus link for concentration, circular priors, a function that wraps angles for reporting, and circular summaries and convergence checks.
+## Python and R
+
+Every analysis on this site, the tutorial and all the
+[biological examples](examples.md), runs in both languages, with the same
+model on the same observations. Pick the one you already use.
+
+| | Python | R |
+| --- | --- | --- |
+| Models written in | **Bambi** formulas or explicit **PyMC** | **brms** formulas, sampled with **CmdStan** |
+| `unwrap` supplies | The `unwrap` package: softplus concentration link, circular priors, a wrap function for reporting, circular summaries and convergence checks | A brms von Mises family and helper scripts in `R/`: the same links, priors, wrap function, summaries and convergence checks |
+| Setup | [Python setup](getting-started.md) | [R setup](getting-started-r.md) (pinned environment, RStudio + Quarto or Jupyter) |
+| Tutorial | [Circular regression in Python](../notebooks/circular_regression.ipynb) | [Circular regression in R](../notebooks_r/circular_regression.ipynb) |
+| Reference | [Python API guide](api.md) | [R guide](api-r.md) |
+
+The study notebooks are Python/R pairs that analyze the same biological
+observations. The simulated regression tutorials draw independent samples
+from the same design.
+
+## Find your way
+
+<!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
+<style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
+<object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="assets/unwrap-model-map.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
+<object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="assets/unwrap-model-map-dark.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
+
+[Choose a circular model and worked example](choose-a-model.md), or follow the visual lessons in order.
+
+1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md). For tracked animals, see [how trajectories become headings](rediscretization.md).
+2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
+3. [See what GLMs and multilevel GLMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
+
+For an agent-assisted analysis in either language, start with the
+[coding-agent prompt](coding-agents.md#copyable-prompt).
 
 ## Start with a biological question
 
@@ -56,22 +72,12 @@ find an example in Python or R.
 | Does behavior follow a daily rhythm rather than a compass heading? | A periodic (not circular) regression on time of day |
 | What should optimal goal-directed steering do? | The von Mises navigation policy |
 
-Follow the [Python setup](getting-started.md) or
-[R setup](getting-started-r.md), then work through the circular
-regression tutorial in [Python](../notebooks/circular_regression.ipynb) or
-[R](../notebooks_r/circular_regression.ipynb). It generates its own
+The [circular regression tutorial](#python-and-r) generates its own
 observations and shows how to fit a model, interpret its predictions, and
-check how well it describes the data.
-The [visual regression guide](regression-basics.md) shows what GLMs and multilevel GLMs
-estimate, and the [Python](api.md#model-formulas-with-bambi) and [R](api-r.md) guides
-write them as model formulas.
-
-Every analysis on this site, the tutorial and all the
-[biological examples](examples.md), runs in both **Python** (PyMC and
-Bambi) and **R** (brms on CmdStan). The notebooks are Python/R pairs that
-analyze the same biological observations. The simulated regression tutorials
-draw independent samples from the same design. The
-[R setup page](getting-started-r.md) covers the one-time R environment.
+check how well it describes the data. The
+[visual regression guide](regression-basics.md) shows what GLMs and
+multilevel GLMs estimate, and the [Python](api.md#model-formulas-with-bambi)
+and [R](api-r.md) guides write them as model formulas.
 
 ## Read a fitted model
 
@@ -108,7 +114,7 @@ the mean directions vary between animals.
 - [Convergence checks for angles](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
 - [Links and wrapping](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): components for Bambi and PyMC models.
-- [R guide](api-r.md): the brms family and R helpers behind the R versions of the tutorial and every study.
+- [R guide](api-r.md): the brms family and R helpers for brms models.
 - [MATLAB guide](api-matlab.md): native MATLAB and MatlabStan versions of the models.
 
 The [development guide](development.md#notebook-execution-local-only) describes
