@@ -57,7 +57,8 @@ CAPTION = (
     "step-level hierarchical model per specification, each held-out individual "
     "scored with its concentration random intercept integrated out; 1–11 of 444 "
     "individuals per specification have Pareto k > 0.7. "
-    "Points show ELPD differences from the best model, bars ±1 standard error. "
+    "Points show ELPD differences from the best model, bars ±1 standard error; "
+    "blue models include order, orange models exclude it. "
     "(g) Change in alignment (mean resultant length) from the lowest to the "
     "highest value of one stimulus, with the other held at the value in "
     "parentheses; posterior means and 90% highest-density intervals from the "
@@ -360,9 +361,7 @@ def draw_figure(stats, selection, *, family="Arial"):
                            ("Population-level summary", 547.97, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
-        # The order key sits in one row under the title, so the axes start
-        # lower instead of leaving an empty band above Density × Order.
-        ax = axes_at(fig, 420.534, 233.492, 107.159, 103.196)
+        ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
         style_axis(ax)
         rows = selection["models"]
         for y, row in enumerate(rows[::-1]):
@@ -372,6 +371,10 @@ def draw_figure(stats, selection, *, family="Arial"):
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
+        # No legend: the row labels carry the colour of their group
+        # (blue includes order, orange excludes it).
+        for label, row in zip(ax.get_yticklabels(), rows[::-1]):
+            label.set_color("#1f77b4" if row["has_order"] else "#ff7f0e")
         ax.set_ylim(-.5, 4.5)
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
@@ -381,12 +384,6 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
-                           for c, m, t in (("#1f77b4", "o", "Order included"),
-                                           ("#ff7f0e", "s", "Order excluded"))],
-                  loc="lower center", bbox_to_anchor=(.12, 1.0), ncol=2, frameon=False,
-                  fontsize=9, borderpad=.2, borderaxespad=.1, handlelength=.8,
-                  handletextpad=.35, columnspacing=1.0)
         # Panel g: change in alignment for each stimulus contrast.
         n = len(stats["contrasts"])
         ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
