@@ -450,7 +450,11 @@ GROUP_CAPTION = (
     'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
     ' and zero. (g, h) Population: averaged over the speeds and neighbor distances '
     'observed in each period, over the alignments seen in that '
-    'period (h: after the approach); posterior mean and 90% HDI band. (i, '
+    'period (h: after the approach); posterior mean and 90% HDI band; '
+    'points mark each period\'s median neighbor alignment; the arrow '
+    'between them combines the move along the curve (the neighbor alignment '
+    'path) and the gap between the curves at the same neighbor alignment '
+    '(the direct, speed and neighbor distance paths, h). (i, '
     "j) Individuals: each individual's posterior mean, with its "
     'concentration intercept and slopes, averaged over its own speeds and neighbor distances, '
     'over the alignment range it experienced. Observed densities are '
@@ -1101,8 +1105,7 @@ def _draw_group_panels(fig, g, sizes):
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
     plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
                              summary="short", summary_fontsize=sizes["tick"] * 0.7)
-    ax_x.set_yticks(ax_x.get_yticks(), [t.get_text().replace("Neighbor distance",
-                                                             "Neighbor\ndistance")
+    ax_x.set_yticks(ax_x.get_yticks(), [t.get_text()
                                         for t in ax_x.get_yticklabels()],
                     fontsize=sizes["tick"] * 0.85)
     ax_x.tick_params(axis="y", length=0)
@@ -1183,6 +1186,19 @@ def _draw_group_panels(fig, g, sizes):
         gx, m, lo, hi = eff["density"][k]
         ax_pd.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
         ax_pd.plot(gx, m, color=color, lw=2.2)
+    # Each period's median neighbor alignment on its curve: the arrow from
+    # the orange to the purple point is the move along the curve (neighbor
+    # alignment path) plus the gap between the curves (the other paths).
+    meds = {}
+    for k, color, *_ in marks:
+        gx, m, lo, hi = eff["density"][k]
+        a = float(np.median(g["df"].loc[g["df"]["Approach"] == (k == "post"),
+                                        "GroupAlignment"]))
+        meds[k] = (a, float(np.interp(a, gx, m)))
+        ax_pd.plot(*meds[k], "o", color=color, ms=6.5, mec="white", mew=1.0, zorder=8)
+    ax_pd.annotate("", xy=meds["post"], xytext=meds["pre"], zorder=7,
+                   arrowprops=dict(arrowstyle="-|>", color="0.35", lw=0.9,
+                                   shrinkA=4, shrinkB=4, mutation_scale=8))
     ax_id = density_axes(G_IND_DENS)
     for k, color, *_ in marks:
         for r in inds:
