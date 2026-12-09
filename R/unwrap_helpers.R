@@ -639,7 +639,13 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
       g <- g + rR$A * dR
       h <- h + rR$dA * dR^2 + rR$A * d2R
     }
-    list(g = g - a * prec, h = h - prec)
+    g <- g - a * prec
+    h <- h - prec
+    # Far from the mode the sums can overflow; fall back on the prior there.
+    bad <- !is.finite(g) | !is.finite(h)
+    g[bad] <- (-a * prec)[bad]
+    h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
+    list(g = g, h = h)
   }
   # Damped Newton's method for the mode of every (draw, group): a cell whose
   # step does not increase the integrand retries with a quarter of the step.
@@ -652,6 +658,8 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
     d <- derivs(a)
     lam <- pmax(-d$h, floor)
     dirn <- d$g / lam
+    # Trust region: no step longer than 4 prior SDs.
+    dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
     active <- active & (d$g * dirn > 1e-10)
     if (!any(active)) break
     prop <- a + ifelse(active, t, 0) * dirn

@@ -498,6 +498,12 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
             H = H + dAR[..., None, None] * outer(dR) + AR[..., None, None] * d2R
         g = g - theta * prec[:, None, :]
         H = H - prec[:, None, :, None] * np.eye(d)
+        # Far from the mode the sums can overflow; fall back on the prior
+        # there, so Newton's method steps back towards it.
+        bad = ~(np.isfinite(g).all(axis=2) & np.isfinite(H).all(axis=(2, 3)))
+        if bad.any():
+            g = np.where(bad[..., None], -theta * prec[:, None, :], g)
+            H = np.where(bad[..., None, None], -prec[:, None, :, None] * np.eye(d), H)
         return g, H
 
     def precision(H, floor):
@@ -517,6 +523,8 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         g, H = derivs(theta)
         lam, V = precision(H, floor)
         dirn = np.einsum("sgij,sgj->sgi", V, np.einsum("sgji,sgj->sgi", V, g) / lam)
+        # Trust region: no step longer than 4 prior SDs in any direction.
+        dirn = np.clip(dirn, -4 * sd[:, None, :], 4 * sd[:, None, :])
         decrement = np.einsum("sgi,sgi->sg", g, dirn)
         active &= decrement > 1e-10
         if not active.any():
