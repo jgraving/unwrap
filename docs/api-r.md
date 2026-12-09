@@ -133,7 +133,7 @@ res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
 | `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
-| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median; `"sine"` is `max(rhat(sin x), rhat(cos x))`; `"harmonic"` also includes `sin 2x` and `cos 2x` |
+| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median |
 | `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: `posterior::mcse_mean` of `sin` of the deviations from the pooled circular mean, divided by their mean resultant length. Same as Python's `circular_mcse` |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`

@@ -79,11 +79,6 @@ with it at $\pm\pi$. The centred ESS was about 700 in both cases.
 On the Bambi fits above, the circular R-hat was 1.00 for every intercept and
 contrast, in Python and R alike, where the linear R-hat was 1.5 to 2.4.
 
-In R, `Rhat_unwrap(x, method = "sine")` returns the larger R-hat of
-$\sin\theta$ and $\cos\theta$, and `method = "harmonic"` also includes
-$\sin 2\theta$ and $\cos 2\theta$. Both agree with the centred R-hat on
-unimodal posteriors and on chains stuck at different directions.
-
 ## The Monte Carlo error of a circular mean
 
 The Monte Carlo standard error (MCSE) of the posterior circular mean says

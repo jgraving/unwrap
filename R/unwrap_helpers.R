@@ -133,8 +133,6 @@ unwrap_circular_median = function(x)
 # animal's angular deviation from the population mean direction) and
 # mixture means; continuous slopes and kappa coefficients keep
 # posterior::rhat. "median" centres on the circular median instead.
-# "sine" is the max of R-hat on sin x and cos x; "harmonic" also includes
-# sin 2x and cos 2x.
 Rhat_unwrap = function(x,
                        method = 'mean')
 {
@@ -142,10 +140,7 @@ Rhat_unwrap = function(x,
   switch(EXPR = method,
          mean = rhat(atan2(sin(x - m), cos(x - m))),
          median = rhat(unwrap_circular_median(x)),
-         harmonic = max(rhat(sin(x)), rhat(cos(x)),
-                         rhat(sin(2 * x)), rhat(cos(2 * x))),
-         sine = max(rhat(sin(x)), rhat(cos(x))),
-         stop("method must be 'mean', 'median', 'sine' or 'harmonic'") )
+         stop("method must be 'mean' or 'median'") )
 
 }
 
