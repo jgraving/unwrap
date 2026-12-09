@@ -1340,9 +1340,9 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
                        grid_size)
     z = _alignment_to_z(df, grid)
     ratio = (grid, *band(np.exp(bp[:, None] + bpa[:, None] * z[None, :])))
-    names = [("Group alignment", "kappa_AlignmentZ"), ("Approach", "kappa_Approach"),
+    names = [("Neighbor alignment", "kappa_AlignmentZ"), ("Approach", "kappa_Approach"),
              ("Speed", "kappa_SpeedZ"), ("Neighbor distance", "kappa_DistanceZ"),
-             ("Approach \u00d7 alignment", "kappa_Approach:AlignmentZ")]
+             ("Approach \u00d7 neighbor alignment", "kappa_Approach:AlignmentZ")]
     effects = []
     for label, var in names:
         if var in post:
@@ -2089,7 +2089,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: approach indicator itself (the direct path) and the three mediators.
 DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
                          ("Neighbor distance", "DistanceZ"),
-                         ("Group alignment", "AlignmentZ"))
+                         ("Neighbor alignment", "AlignmentZ"))
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
@@ -2117,7 +2117,12 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     Each factor's contribution is its Shapley value: its marginal change in
     ``R`` averaged over the orders in which the factors can be shifted.
     The contributions add up to the total effect, for every posterior
-    draw. Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
+    draw; ``"Indirect"`` is the three mediators' together (total minus
+    direct). The per-mediator split is a descriptive attribution
+    (Shapley-averaged interventional contrasts under the DAG), not a
+    causal mediation share: the focal zebra and its neighbors influence
+    each other, the environment is unmeasured, and correlated mediators
+    are moved independently. Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
     "theta": grid, "density": {state: density}}`` where ``state`` is
     ``"pre"``, ``"direct"`` (approach on, mediators pre) and ``"post"``.
     """
@@ -2176,7 +2181,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     R = {frozenset(c): R_of(frozenset(c)) for r in range(5)
          for c in combinations(names, r)}
     n = len(names)
-    rows = []
+    rows, phis = [], {}
     for f in names:
         phi = np.zeros(d.size)
         others = [g for g in names if g != f]
@@ -2184,6 +2189,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
             w = factorial(r) * factorial(n - r - 1) / factorial(n)
             for c in combinations(others, r):
                 phi = phi + w * (R[frozenset(c) | {f}] - R[frozenset(c)])
+        phis[f] = phi
         lo, hi = _linear_hdi(phi, hdi_prob)
         rows.append({"factor": f, "mean": float(phi.mean()), "lo": lo, "hi": hi,
                      "share": float(phi.mean() / (R[frozenset(names)] - R[frozenset()]).mean())})
@@ -2191,6 +2197,12 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     lo, hi = _linear_hdi(total, hdi_prob)
     rows.append({"factor": "Total", "mean": float(total.mean()), "lo": lo, "hi": hi,
                  "share": 1.0})
+    # The joint indirect part: all three mediators together (the total
+    # minus the direct path's contribution).
+    indirect = total - phis["Direct"]
+    lo, hi = _linear_hdi(indirect, hdi_prob)
+    rows.append({"factor": "Indirect", "mean": float(indirect.mean()), "lo": lo, "hi": hi,
+                 "share": float(indirect.mean() / total.mean())})
 
     theta = np.linspace(-np.pi, np.pi, n_theta)
     states = {"pre": frozenset(), "direct": frozenset({"Direct"}),

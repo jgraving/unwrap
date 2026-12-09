@@ -1036,9 +1036,9 @@ def plot_loo_comparison(table, *, save=True,
     density-order model-selection figure (``locust_density_plots.
     plot_model_selection``) with the zebra palette.
 
-    Models with the group direction in the mean are purple circles and
+    Models with the neighbor direction in the mean are purple circles and
     the approach-only model an orange square (dark grey circles and no key
-    when every model has the group direction); error bars are +/- 1 per-zebra
+    when every model has the neighbor direction); error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
     ``table`` is ``zebra_posthoc.loio_comparison``'s or ``loo_comparison``'s
     output (best first).
@@ -1059,7 +1059,7 @@ def plot_loo_comparison(table, *, save=True,
         groups = ((g_rel, "o", POST_COLOR, "With group"),
                   (g_abs, "s", PRE_COLOR, "Approach only"))
     else:
-        # Every model has the group direction in the mean: one colour, no key.
+        # Every model has the neighbor direction in the mean: one colour, no key.
         groups = ((g_rel, "o", OBS_COLOR, None),)
     for g, marker, color, label in groups:
         ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
@@ -1079,7 +1079,7 @@ def plot_loo_comparison(table, *, save=True,
 
 def plot_alignment_response(idata, df, *, save=True,
                             save_path="figures/zebra/zebra_group_alignment.pdf"):
-    """How closely zebras move with the group, against group alignment.
+    """How closely zebras move with the group, against neighbor alignment.
 
     Lines and 90% HDI bands: the population-level mean resultant length of
     the heading relative to the group, ``A(kappa)``, before (orange) and after
@@ -1100,8 +1100,8 @@ def plot_alignment_response(idata, df, *, save=True,
         o = obs[obs["Condition"] == label]
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
-    ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Following, A(κ)")
+    ax.set_xlabel("Neighbor alignment (resultant length of neighbors' headings)")
+    ax.set_ylabel("Heading concentration, A(κ)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
@@ -1122,14 +1122,14 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     * **Group level** (top row): the population mean direction (posterior
       density ring, radius 1 + density / peak, with its posterior mean on
       the rim) as compass bearings, and the population mean resultant
-      length against group alignment (posterior mean, 90% HDI band).
+      length against neighbor alignment (posterior mean, 90% HDI band).
     * **Individual level** (bottom row): one density ring per zebra with
       its observed circular mean of travel direction on the rim, and one
       posterior-mean alignment curve per zebra over the alignment range it
       experienced.
 
     Orange is before the approach and purple after. Directions are compass
-    bearings (0° = north, clockwise), the group direction over each zebra's
+    bearings (0° = north, clockwise), the neighbor direction over each zebra's
     steps plus the fitted shift and the zebra's own offset, so they can be
     read against the map.
     """
@@ -1190,8 +1190,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
         ax.set_ylim(0, 1)
         ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Group alignment")
-        ax.set_ylabel("Following (resultant length)")
+        ax.set_xlabel("Neighbor alignment")
+        ax.set_ylabel("Heading concentration\n(resultant length)")
         _despine(ax)
         _restore_ticks(ax)
 
@@ -1249,9 +1249,9 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
 def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     """Causal diagram of the alignment question on ``ax``.
 
-    The approach can change speed, neighbor distance, group alignment and how
+    The approach can change speed, neighbor distance, neighbor alignment and how
     closely a zebra follows the group (its concentration ``kappa`` around
-    the group direction). Speed is a common cause of alignment and
+    the neighbor direction). Speed is a common cause of alignment and
     ``kappa`` (moving animals travel straighter, and moving groups are
     aligned), and so is neighbor distance (the geometric-mean distance to the
     group mates: tighter groups align, and crowding constrains a heading),
@@ -1266,8 +1266,8 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     nodes = {"approach": (0.5, 0.92, "Approach"),
              "speed": (0.12, 0.5, "Speed"),
              "spacing": (0.5, 0.47, "Neighbor\ndistance"),
-             "align": (0.88, 0.5, "Group\nalignment"),
-             "kappa": (0.5, 0.08, "Following (κ)")}
+             "align": (0.88, 0.5, "Neighbor\nalignment"),
+             "kappa": (0.5, 0.08, "Heading\nconcentration (κ)")}
     boxes = {}
     for key, (x, y, text) in nodes.items():
         t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
@@ -1301,7 +1301,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
 def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
                      lw_median=1.6, xlabel=True, approach_label=False, following=True):
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
-    group alignment (``ax_a``) time series."""
+    neighbor alignment (``ax_a``) time series."""
     med = speeds.groupby("time_s")["speed"].median()
     axes = [ax for ax in (ax_s, ax_d, ax_a) if ax is not None]
     for ax in axes:
@@ -1345,7 +1345,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
     ax_a.set_ylim(0, 1)
     ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
     ax_a.set_ylabel("Resultant length" if following and "following" in group
-                    else "Group alignment")
+                    else "Neighbor alignment")
     if xlabel:
         ax_a.set_xlabel("Time from approach (min)")
     if approach_label:
@@ -1360,7 +1360,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
 
 def plot_time_series(speeds, group, *, observation="observation088", save=True,
                      save_path="figures/zebra/zebra_time_series.pdf"):
-    """Speed, neighbor distance and group alignment over one flight, before and after the approach.
+    """Speed, neighbor distance and neighbor alignment over one flight, before and after the approach.
 
     ``speeds`` and ``group`` come from
     :func:`zebra_preprocess.flight_time_series`. Top: each zebra's speed
@@ -1382,7 +1382,7 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
                Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
     if "following" in group:
         handles.append(Line2D([0], [0], color=ESTIMATE_COLOR, lw=1.3,
-                              label="Following (pooled)"))
+                              label="Heading concentration (pooled)"))
     fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
                bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
     fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)
@@ -1402,7 +1402,7 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
     Columns: the flight's mean direction (posterior density ring of the
     equally weighted zebra mean, posterior mean on the rim), one ring per
     zebra with its observed circular-mean travel direction on the rim, the
-    flight's mean resultant length against group alignment (the population
+    flight's mean resultant length against neighbor alignment (the population
     curve plus the flight's ``kappa_1|Observation`` offset; posterior mean
     and 90% HDI band), and one posterior-mean curve per zebra. Directions
     are compass bearings (0° = north, clockwise) of that flight, so they
@@ -1463,9 +1463,9 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
             ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
             ax.set_ylim(0, 1)
             ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            ax.set_ylabel("Following (resultant length)")
+            ax.set_ylabel("Heading concentration\n(resultant length)")
             if i == n - 1:
-                ax.set_xlabel("Group alignment")
+                ax.set_xlabel("Neighbor alignment")
             _despine(ax)
             _restore_ticks(ax)
         n_zebras = int(sub["Track"].nunique())
@@ -1514,7 +1514,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
     """Posterior predictive check of the "Approach × group" model.
 
-    Summaries of the heading measured from the group direction, orange
+    Summaries of the heading measured from the neighbor direction, orange
     before and purple after the approach. Data are open markers (bootstrap
     mean and 90% interval), the posterior predictive filled markers (mean
     and 90% HDI of 400 replicated data sets).
@@ -1523,9 +1523,9 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       group-alignment bins (hierarchical bootstrap: zebras, then steps),
       with the population curve (posterior mean, 90% HDI band) when
       ``stats`` is given.
-    * **b. Mean direction by group direction** (with ``dir_pop_group``
+    * **b. Mean direction by neighbor direction** (with ``dir_pop_group``
       from :func:`zebra_posthoc.ppc_direction_stats` ``by="group_direction"``):
-      the circular mean heading relative to the group direction in bins of
+      the circular mean heading relative to the neighbor direction in bins of
       the group's compass heading, the predictor of the mean.
     * **c. Mean direction by alignment** (with ``dir_pop``, the default
       ``by="alignment"``): the same summary in the alignment bins of a.
@@ -1637,12 +1637,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             pair(ax_pop, row["alignment"], row, color, mark, 0.008)
     unit_x(ax_pop)
     unit_y(ax_pop)
-    ax_pop.set_xlabel("Group alignment")
-    ax_pop.set_ylabel("Following (resultant length)")
+    ax_pop.set_xlabel("Neighbor alignment")
+    ax_pop.set_ylabel("Heading concentration\n(resultant length)")
     finish(ax_pop)
 
     # c. individuals' concentration
-    by_zebra(ax_ind, indiv, "Following (resultant length)")
+    by_zebra(ax_ind, indiv, "Heading concentration\n(resultant length)")
     unit_y(ax_ind)
     finish(ax_ind)
 
@@ -1658,13 +1658,13 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
                 pair(ax_gdir, row["group_direction"], row, color, mark, 2.5)
         ax_gdir.set_xlim(0, 360)
         ax_gdir.set_xticks([0, 90, 180, 270, 360], ["N", "E", "S", "W", "N"])
-        ax_gdir.set_xlabel("Group direction")
+        ax_gdir.set_xlabel("Neighbor direction")
         # c. population mean direction by alignment
         for cond, _, color, mark in conds:
             for _, row in dir_pop[dir_pop["Condition"] == cond].iterrows():
                 pair(ax_dpop, row["alignment"], row, color, mark, 0.008)
         unit_x(ax_dpop)
-        ax_dpop.set_xlabel("Group alignment")
+        ax_dpop.set_xlabel("Neighbor alignment")
         for ax in (ax_gdir, ax_dpop):
             direction_y(ax, [dir_pop, dir_pop_group])
             finish(ax)
@@ -1702,12 +1702,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             finish(ax)
             ax.set_title(label[t], fontsize=7, pad=2)
         x_mid = 0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1)
-        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Group alignment",
+        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Neighbor alignment",
                  ha="center", va="top")
         fig.text(0.015, 0.5 * (axes[0].get_position().y1 + axes[-1].get_position().y0),
-                 "Following (resultant length)", rotation=90, ha="left", va="center")
+                 "Heading concentration\n(resultant length)", rotation=90, ha="left", va="center")
         fig.text(x_mid, axes[0].get_position().y1 + 0.022,
-                 "Each zebra: concentration against group alignment",
+                 "Each zebra: concentration against neighbor alignment",
                  ha="center", va="bottom", fontweight="bold")
         letters = [(ax_pop, "a."), (ax_gdir, "b."), (ax_dpop, "c."),
                    (ax_ind, "d."), (ax_dind, "e."), (axes[0], "f.")]
@@ -1749,7 +1749,7 @@ def plot_speed_alignment(resp, *, save=True,
 
     ``resp`` is :func:`zebra_posthoc.speed_alignment_response`. Rows are
     before and after the approach. Left: mean resultant length against
-    group alignment, one curve per speed. Right: against speed (log axis),
+    neighbor alignment, one curve per speed. Right: against speed (log axis),
     one curve per alignment. Darker shades are faster or more aligned;
     bands are 90% HDIs. Each period's curves span its own observed range.
     """
@@ -1783,11 +1783,11 @@ def plot_speed_alignment(resp, *, save=True,
                       borderaxespad=0.2, labelspacing=0.25)
             _despine(ax)
             _restore_ticks(ax)
-        axes[row, 0].set_ylabel("Following (resultant length)")
+        axes[row, 0].set_ylabel("Heading concentration\n(resultant length)")
         axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
                           fontweight="bold", ha="left", va="bottom", color=color)
     for row in range(2):
-        axes[row, 0].set_xlabel("Group alignment")
+        axes[row, 0].set_xlabel("Neighbor alignment")
         axes[row, 1].set_xlabel("Speed (m/s)")
     _save(fig, save, save_path)
     return fig
@@ -1796,21 +1796,25 @@ def plot_speed_alignment(resp, *, save=True,
 
 #: Row labels of the decomposition waterfall, top to bottom.
 DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
-                      "Group alignment", "Post-approach")
+                      "Neighbor alignment", "Post-approach")
 
 
-def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True):
+def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
+                       summary="full", summary_fontsize=None):
     """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
 
     Top to bottom: the pre-approach level (orange point, 90% HDI), each
     path's contribution as a bar starting where the previous one ended
     (blue, with its 90% HDI drawn at the bar's end), and the post-approach
     level (purple point). Thin grey connectors join the steps; the
-    contributions add up to the post - pre difference.
+    contributions add up to the post - pre difference. ``summary`` writes
+    the total, direct and joint indirect (all mediators) effects in the
+    panel's top right: ``"full"`` with 90% HDIs, ``"short"`` means only,
+    ``False`` none.
     """
     c = dec["contrib"].set_index("factor")
     pre, post = dec["R"]["pre"], dec["R"]["post"]
-    steps = [f for f in c.index if f != "Total"]
+    steps = [f for f in c.index if f not in ("Total", "Indirect")]
     y = np.arange(len(steps) + 2)[::-1]
     hdi = dict(lw=lw, capsize=0)
     ax.errorbar(pre[0], y[0], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
@@ -1831,10 +1835,20 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True)
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     ax.set_ylim(y[-1] - 0.6, y[0] + 0.6)
+    if summary:
+        # Total, direct and the joint indirect effect (all mediators).
+        def fmt(k):
+            m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
+            txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
+            return txt.replace("-", "\u2212")
+        lines = [f"{k} {fmt(k)}" for k in ("Total", "Direct", "Indirect") if k in c.index]
+        x0, y0, ha, va = 1.0, 1.0, "right", "top"
+        ax.text(x0, y0, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
+                fontsize=summary_fontsize or plt.rcParams["font.size"], linespacing=1.3)
     if xlabel:
-        ax.set_xlabel("Predictive density at\ngroup direction (rad$^{-1}$)"
+        ax.set_xlabel("Predictive density at\nneighbor direction (rad$^{-1}$)"
                       if dec.get("stat", "density") == "density"
-                      else "Following\n(resultant length)")
+                      else "Heading concentration\n(resultant length)")
 
 
 def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
@@ -1869,7 +1883,7 @@ def plot_approach_decomposition(dec, *, save=True,
     before the approach (orange), with the approach switched on but speed,
     neighbor distance and alignment kept at their pre-approach values (the
     direct path; purple, dashed), and after the approach (purple).
-    b. The predictive density at the group direction from before to after
+    b. The predictive density at the neighbor direction from before to after
     the approach (points, 90% HDI), with the change split into the direct
     path and the three mediators (Shapley contributions, posterior mean and
     90% HDI; they add up to the total).

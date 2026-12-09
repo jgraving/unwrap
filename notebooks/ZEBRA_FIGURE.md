@@ -105,19 +105,19 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
 
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
-  common causes of group alignment and of how closely a zebra follows the
+  common causes of neighbor alignment and of how closely a zebra follows the
   group, so the models adjust for both; the target arrow (alignment → κ)
   is blue, and the dashed speed → neighbor distance arrow is a possible
   path between the two adjustments.
-- d: speed and neighbor distance of each individual and group alignment over flight 088, in
+- d: speed and neighbor distance of each individual and neighbor alignment over flight 088, in
   minutes from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`), with following in blue: the resultant
+  `zebra_plots.draw_time_series`), with heading concentration in blue: the resultant
   length of relative headings of 2 m steps started every second, weighted
   by steps per second (as the spatial steps weight them), over centred
   30 s windows, per individual (thin) and pooled (thick)
   (`zebra_preprocess.following_samples`). For illustration only: the
   models use the spatial step table.
-- e: predicted headings relative to the group direction (0° at the top,
+- e: predicted headings relative to the neighbor direction (0° at the top,
   clockwise) for a new individual, one polar per period, each across
   its own range of alignment of the others as drawn in g (2nd and 98th
   percentiles and their midpoint, `G_ALIGN_RANGE_Q`, light to dark), drawn like the bat densities (no
@@ -131,7 +131,7 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
   moved to the supplement (`zebra_plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
-- g, h: population predictive density at the group direction, averaged
+- g, h: population predictive density at the neighbor direction, averaged
   over ±15° (`DENSITY_HALF_WIDTH`), against the alignment of the others,
   averaged over the observed speeds and neighbor distances, and its paired post − pre
   difference (90% HDI bands).
@@ -247,7 +247,7 @@ true compass bearings from the per-frame data.
 
 - Group mean direction (on-axis): **104.5° pre → 232.0° post**
   (posterior mean of the equally weighted per-track means).
-- Group alignment (resultant length): **0.934 [0.909, 0.955] pre**,
+- Neighbor alignment (resultant length): **0.934 [0.909, 0.955] pre**,
   **0.912 [0.876, 0.944] post**.
 - Observed headings in the fitted table: **3,222 pre / 2,195 post** of
   5,417.
