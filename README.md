@@ -44,8 +44,10 @@ between animals while estimating population-level responses.
 - **Post-processing:** wrapping, circular summaries, and converting
   concentration to mean resultant length.
 - **Plotting:** figures of directions and their uncertainty.
-- **Diagnostics:** circular R-hat and effective sample size, not yet in
-  general-purpose tools such as ArviZ.
+- **Diagnostics:** circular R-hat and effective sample size. The same
+  diagnostics are now merged into ArviZ
+  ([arviz-stats#610](https://github.com/arviz-devs/arviz-stats/pull/610))
+  and will ship in its next release after 1.3.3.
 - **Model comparison:** leave-one-animal-out cross-validation.
 - **Data:** loaders for the example datasets.
 
