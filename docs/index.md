@@ -11,24 +11,24 @@ title: unwrap
 conditions. Do animals turn toward a cue? Do their headings become more
 consistent? Do individuals respond differently?
 
-You can answer these questions with **Bayesian generalized linear models
-(GLMs)**, which relate an outcome such as heading to predictors such as
-treatment or neighbor density. The circular GLMs here use a von Mises
-distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
-treated as nearby directions. Predictors can explain **mean direction** and
-**directional concentration** together, which is the direction animals move in and how
-tightly their headings cluster.
+You can answer them with **Bayesian generalized linear models (GLMs)** on
+a von Mises distribution, which treats 359° and 1° as nearby directions,
+and with **multilevel GLMs** when each animal is measured more than once.
+Every analysis runs in both **Python** (PyMC and Bambi) and **R** (brms on
+CmdStan).
 
-Most experiments measure each animal more than once. A **multilevel GLM**
-(also called a hierarchical model) gives each animal its own baseline and
-response, drawn from a shared population, so you learn the population
-response and how much individuals differ from it at the same time.
+<!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
+<style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
+<object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="assets/unwrap-model-map.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
+<object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="assets/unwrap-model-map-dark.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
+
+[Choose a circular model and worked example](choose-a-model.md), or follow the [visual lessons](#learn-the-foundations) in order.
 
 ## Python and R
 
-Every analysis on this site, the tutorial and all the
-[biological examples](examples.md), runs in both languages, with the same
-model on the same observations. Pick the one you already use.
+The tutorial and all the [biological examples](examples.md) fit the same
+model to the same observations in each language. Pick the one you already
+use.
 
 | | Python | R |
 | --- | --- | --- |
@@ -42,14 +42,7 @@ The study notebooks are Python/R pairs that analyze the same biological
 observations. The simulated regression tutorials draw independent samples
 from the same design.
 
-## Find your way
-
-<!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
-<style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
-<object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="assets/unwrap-model-map.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
-<object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="assets/unwrap-model-map-dark.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
-
-[Choose a circular model and worked example](choose-a-model.md), or follow the visual lessons in order.
+## Learn the foundations
 
 1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md). For tracked animals, see [how trajectories become headings](rediscretization.md).
 2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
@@ -57,6 +50,20 @@ from the same design.
 
 For an agent-assisted analysis in either language, start with the
 [coding-agent prompt](coding-agents.md#copyable-prompt).
+
+## What the models estimate
+
+A **Bayesian generalized linear model (GLM)** relates an outcome such as
+heading to predictors such as treatment or neighbor density. The circular GLMs here use a von Mises
+distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
+treated as nearby directions. Predictors can explain **mean direction** and
+**directional concentration** together, which is the direction animals move in and how
+tightly their headings cluster.
+
+Most experiments measure each animal more than once. A **multilevel GLM**
+(also called a hierarchical model) gives each animal its own baseline and
+response, drawn from a shared population, so you learn the population
+response and how much individuals differ from it at the same time.
 
 ## Start with a biological question
 
