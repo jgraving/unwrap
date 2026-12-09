@@ -2,19 +2,41 @@
 
 The R side of unwrap fits the same circular GLMs and multilevel GLMs as
 the Python package, with [brms](https://paulbuerkner.com/brms/) on
-CmdStan through **cmdstanr**. It is not an R package: a custom brms family
-and a set of helper functions live in three files under
-[`R/`](https://github.com/jgraving/unwrap/tree/main/R), which you
-`source()` into a session. Every study in the [examples](examples.md) has
-an R notebook under `notebooks_r/` that uses them.
+CmdStan through **cmdstanr**. The unwrap R package supplies a custom brms
+family and a set of helper functions, from three files under
+[`R/`](https://github.com/jgraving/unwrap/tree/main/R). Every study in the
+[examples](examples.md) has an R notebook under `notebooks_r/` that uses
+them.
 
-Install the pinned R environment and CmdStan first, as described on the
-[R setup page](getting-started-r.md).
+## Installing
 
-## Loading the helpers
+Install the package from GitHub (it is not on CRAN), and CmdStan once:
 
-Source the three files in this order. Later files can redefine a name from
-an earlier one, and the examples rely on that order.
+```r
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
+```
+
+Then load it:
+
+```r
+library(unwrap)  # also attaches brms
+```
+
+The package imports **brms**, **circular**, **posterior** and **loo**.
+`show_figure` and `save_figure` also need **ragg** and **ggplot2**, and
+`Draws2Cont` needs **MASS**. Each function has a help page
+(`?diagnose_fit`, `help(package = "unwrap")`). All angles are in radians
+unless a name says degrees.
+
+To run the example notebooks, install the pinned R environment instead, as
+described on the [R setup page](getting-started-r.md). The notebooks
+`source()` the three files from the clone in this order, so local edits take
+effect without reinstalling:
 
 ```r
 repo_root <- "path/to/unwrap"
@@ -23,10 +45,8 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and R-
 source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
 ```
 
-`unwrap_family.R` loads **brms**, and `unwrap_functions.R` also loads
-**circular** and **cmdstanr**. Some helpers call **posterior**, **ragg**
-and **ggplot2**, which the pinned environment includes. All angles are in
-radians unless a name says degrees.
+Sourced this way, the files expect **brms** and **circular** to be attached
+first (`library(brms)`, `library(circular)`), as the notebooks do.
 
 ## The von Mises family: `R/unwrap_family.R`
 
@@ -67,8 +87,9 @@ double-precision machine epsilon, the same nearly uniform prior that
 `CircularUniformPrior()` gives in Python. [Choosing priors](priors.md)
 covers the other values. A one-predictor version of this model, with
 example data, is
-[`R/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/R/brms_example.R).
-Run it with `R/` as the working directory.
+[`inst/examples/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/inst/examples/brms_example.R).
+Run it with
+`source(system.file("examples", "brms_example.R", package = "unwrap"))`.
 
 ### Predictions
 
@@ -88,7 +109,7 @@ mu_wrapped <- mod_circular(mu_draws)
 `log_lik_unwrap_von_mises(i, prep)` in `unwrap_functions.R` gives brms the
 pointwise log-likelihood of the custom family (with censoring, truncation
 and weights handled as for brms's own von Mises family), so `loo(fit)`
-works once that file is sourced.
+works once the package is loaded (or that file is sourced).
 
 ### Leave-one-individual-out
 
@@ -276,9 +297,10 @@ Several take angles in **degrees**.
 | `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
 | `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its mathematical inverse `log(exp(x) - 1)` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`). `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
 
-[`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
+[`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
 writes the simulated datasets of the `.Rmd` to the CSV files the
-[MATLAB examples](api-matlab.md) read. The `.Rmd` itself still needs a
+[MATLAB examples](api-matlab.md) read. Run it from `docs/` with the package
+installed. The `.Rmd` itself still needs a
 reproducibility pass for its dependencies and paths, so treat it as a
 reference rather than a ready-to-run script.
 

@@ -137,7 +137,7 @@ In R, name them in `circular_parameters` of `diagnose_fit`, or call
 `circular_mcse(x)` on an iteration by chain matrix:
 
 ```r
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+library(unwrap)
 
 diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
 ```

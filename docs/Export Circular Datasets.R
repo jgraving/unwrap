@@ -5,7 +5,7 @@
 #               as CSV files, so that the same data can be modelled in Matlab
 #               (../Matlab/CircularDatasetStructures.m).
 #
-#      INPUTS:  Circular Dataset Structures.Rmd, unwrap_functions.R
+#      INPUTS:  Circular Dataset Structures.Rmd, the unwrap R package
 #
 #     OUTPUTS:  ../Matlab/circular_datasets/*.csv
 #
@@ -13,7 +13,7 @@
 #
 #   REFERENCES: -
 #
-#    EXAMPLES:  Rscript "Export Circular Datasets.R" (run from the R folder)
+#    EXAMPLES:  Rscript "Export Circular Datasets.R" (run from the docs folder)
 #
 
 # Extract the Rmd code ----------------------------------------------------

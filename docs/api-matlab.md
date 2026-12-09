@@ -44,7 +44,7 @@ change in direction between conditions, a change in concentration,
 correlated and uncorrelated individual differences, variable individuals,
 and a heading-change comparison. It reads the CSV files in
 `Matlab/circular_datasets/`, which
-[`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
+[`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
 exports so that every language fits identical data. Gradients are
 analytic, model comparison uses PSIS-LOO with exact refits for
 observations with Pareto `k > 0.7`, and R-hat is reported before and

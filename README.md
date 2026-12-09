@@ -208,8 +208,30 @@ print(
 
 ## Getting started in R
 
-The R implementation is a set of source files in [`R/`](R/), used from a clone
-of this repository with a pinned package environment:
+The R side is an R package, installable from GitHub. It needs
+[brms](https://paulbuerkner.com/brms/) and CmdStan through
+[cmdstanr](https://mc-stan.org/cmdstanr/):
+
+```r
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+
+# CmdStan, once per machine
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
+
+library(unwrap)  # also attaches brms
+```
+
+The package is not on CRAN. On Windows, install
+[Rtools](https://cran.r-project.org/bin/windows/Rtools/) first so CmdStan can
+compile models.
+
+### Running the R notebooks with the pinned environment
+
+The example notebooks in [`notebooks_r/`](notebooks_r/) run from a clone of
+this repository with a pinned package environment:
 
 ```bash
 git clone https://github.com/jgraving/unwrap.git
@@ -249,13 +271,9 @@ circular GLM in which both mean direction (`mu`) and concentration (`kappa`)
 depend on `x`. In a biological study, `x` might be a standardised cue strength
 and `y` the animal's heading. The brms formulas `y ~ x` and `kappa ~ x` specify
 the two relationships, and the `unwrap_von_mises` family supplies their links.
-Run it from the repository root.
 
 ```r
-library(brms)
-source("R/unwrap_family.R")
-source("R/unwrap_functions.R")
-source("R/unwrap_helpers.R")
+library(unwrap)
 
 set.seed(42)
 levels_x <- seq(-1, 1, length.out = 9)
@@ -338,8 +356,8 @@ left out as a whole. Refitting the model once per animal is slow.
 smoothed importance sampling, PSIS), and `compare_group_loo` ranks the models.
 It also lists any animals where the shortcut is unreliable, so you can refit
 the model without just those animals. The functions are in
-`unwrap.inference` for Python and in [`R/unwrap_helpers.R`](R/unwrap_helpers.R)
-for R. See [leave-one-individual-out](docs/api.md#leave-one-individual-out)
+`unwrap.inference` for Python and in the R package
+([`R/unwrap_helpers.R`](R/unwrap_helpers.R)). See [leave-one-individual-out](docs/api.md#leave-one-individual-out)
 and the [R guide](docs/api-r.md) for how to use them.
 
 ## Examples and documentation
@@ -364,15 +382,22 @@ Each R notebook can be run in RStudio/Quarto (the `.qmd` file, plain R) or in
 Jupyter (the `.ipynb` file, R kernel), after the one-time
 [R setup](docs/getting-started-r.md).
 
-The standalone example [`R/brms_example.R`](R/brms_example.R) uses
-[`R/unwrap_family.R`](R/unwrap_family.R) to define the custom von Mises family
-for brms, the same machinery the R notebooks build on. It loads `brms` and
-`circular` and uses [`R/vonmises_data.csv`](R/vonmises_data.csv). Its relative
-paths assume that the working directory is `R/`. Additional functions and
-analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),
-[`R/unwrap_helpers.R`](R/unwrap_helpers.R) and
+The notebooks `source()` the package files in [`R/`](R/) from the clone, so
+they pick up local edits without reinstalling. With the package installed,
+`library(unwrap)` gives the same functions.
+
+The standalone example
+[`inst/examples/brms_example.R`](inst/examples/brms_example.R) fits a
+one-predictor model to
+[`inst/examples/vonmises_data.csv`](inst/examples/vonmises_data.csv). With the
+package installed, run it from anywhere with
+`source(system.file("examples", "brms_example.R", package = "unwrap"))`. The
+family is in [`R/unwrap_family.R`](R/unwrap_family.R), and the other helpers in
+[`R/unwrap_functions.R`](R/unwrap_functions.R) and
+[`R/unwrap_helpers.R`](R/unwrap_helpers.R). Further analysis is in
 [the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd). The
-[R guide](docs/api-r.md) documents every helper.
+[R guide](docs/api-r.md) documents every helper, and `help(package = "unwrap")`
+lists them in R.
 
 ## MATLAB
 
