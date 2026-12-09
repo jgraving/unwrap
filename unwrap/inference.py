@@ -618,11 +618,34 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         return np.logaddexp(contributions[0], contributions[1])
 
 
+def _jax_adaptive(kappa_link, float32):
+    """The JAX adaptive rule with the NumPy signature, or the NumPy rule (with
+    a warning) when JAX is missing or the link is a callable."""
+    import warnings
+
+    if not isinstance(kappa_link, str):
+        warnings.warn("backend='jax' needs kappa_link by name; using NumPy", stacklevel=3)
+        return _adaptive_group_ll
+    try:
+        from unwrap import _loio_jax
+    except ImportError:
+        warnings.warn("backend='jax' needs JAX (pip install 'unwrap[jax]'); using NumPy",
+                      stacklevel=3)
+        return _adaptive_group_ll
+
+    def run(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, **kw):
+        return _loio_jax.adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, kappa_link,
+                                           dtype="float32" if float32 else "float64", **kw)
+
+    return run
+
+
 def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   direction_sigma=None, concentration_sigma=None,
                                   concentration_slopes=None,
                                   kappa_link="softplus", n_nodes=40, chunk=256,
-                                  method="adaptive", step=0.25, reach=10.0):
+                                  method="adaptive", step=0.25, reach=10.0,
+                                  backend="numpy", float32=False):
     """Each group's joint log-likelihood with its own effects integrated out.
 
     For every posterior draw ``s`` and group ``g`` this returns
@@ -692,6 +715,22 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         Draws processed at a time (memory is about
         ``chunk * n * 8`` bytes per array, times ``d * d`` for the
         adaptive method with ``d`` concentration effects).
+    backend : ``"numpy"`` (default) or ``"jax"``
+        ``"jax"`` runs the adaptive rule in JAX, on a GPU when JAX has one
+        (install with ``pip install "unwrap[jax]"``, or JAX's CUDA build for
+        a GPU). It is the same algorithm and agrees with NumPy to rounding
+        in float64. Other rules, and a callable ``kappa_link``, run in
+        NumPy. Without JAX it warns and falls back on NumPy. The draws run
+        on the device in batches of one size, started from the device's free
+        memory and the problem size. A batch that runs out of device memory
+        is retried at half the size (a ``MemoryError`` if not even one draw
+        fits), and the size that fits is kept for later chunks and calls in
+        the session. Each batch size and node count compiles once (10 to
+        45 s on a GPU), so the first call is the slow one.
+    float32 : bool
+        With ``backend="jax"``, compute in single precision: several times
+        faster on consumer GPUs, at an ELPD error of about 1e-3 (default
+        False, double precision).
 
     Returns
     -------
@@ -768,8 +807,13 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     if method not in ("adaptive", "gauss_hermite"):
         raise ValueError(f"unknown method {method!r}")
     adaptive = method == "adaptive" and bool(dims_q) and sd_b is None
+    if backend not in ("numpy", "jax"):
+        raise ValueError(f"unknown backend {backend!r}")
+    adaptive_ll = _adaptive_group_ll
     if adaptive:
         link3 = _link_derivs(kappa_link)
+        if backend == "jax":
+            adaptive_ll = _jax_adaptive(kappa_link, float32)
     if constant:
         n_g = np.diff(np.r_[starts, n]).astype(float)
         cy = np.add.reduceat(np.cos(y), starts)
@@ -797,7 +841,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
             else:
                 X = np.stack([np.ones(n) if dim is None else dim[1] for dim in dims_q], axis=1)
                 w_u, st = np.ones(n), starts
-            out[sl] = _adaptive_group_ll(
+            out[sl] = adaptive_ll(
                 cos_r, sin_r, w_u, np.array(e, float), X, st, sd,
                 None if kb is None else kb[sl], link3,
                 rule="sinh" if len(dims_q) == 1 else "gauss_hermite",
@@ -885,7 +929,8 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                        direction_kappa=None, direction_sigma=None,
                        concentration_sigma=None, concentration_slopes=None,
                        kappa_link="softplus", n_nodes=40,
-                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0):
+                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0,
+                       backend="numpy", float32=False):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
     Scores every group (an individual, track or recording) as if it had
@@ -917,9 +962,12 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         Group slopes on the concentration: ``sigma`` a posterior variable
         name or ``(chain, draw)`` array, ``x`` the (n,) covariate; see
         :func:`group_marginal_log_likelihood`.
-    method, n_nodes, step, reach :
+    method, n_nodes, step, reach, chunk :
         Quadrature over the concentration effects; see
         :func:`group_marginal_log_likelihood`.
+    backend, float32 :
+        ``backend="jax"`` runs the adaptive rule in JAX (GPU if available);
+        see :func:`group_marginal_log_likelihood`.
 
     Arrays may be NumPy arrays, ``(chain, draw, ...)`` DataArrays or
     already flattened ``(chain * draw, ...)``. For a Bambi model,
@@ -965,7 +1013,8 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                   for sd, x in concentration_slopes]
     ll, labels = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
-        concentration_slopes=slopes, method=method, step=step, reach=reach, **scales)
+        concentration_slopes=slopes, method=method, step=step, reach=reach,
+        backend=backend, float32=float32, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),

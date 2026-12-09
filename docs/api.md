@@ -404,8 +404,8 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, method="adaptive")` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
-| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, method="adaptive")` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, chunk=256, method="adaptive", backend="numpy", float32=False)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 | `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -418,6 +418,18 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 - `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
 - `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
 - `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
+
+`backend="jax"` runs the adaptive rule in JAX, on a GPU when JAX has one.
+Install JAX with `pip install "unwrap[jax]"`, or install JAX's CUDA build for
+a GPU (for example `pip install "jax[cuda12]"`). It is the same algorithm as
+the NumPy code and agrees with it to rounding. `float32=True` computes in
+single precision, which is several times faster on consumer GPUs at an
+ELPD error of about 1e-3. The draws run on the device in batches of one
+size, started from the device's free memory and the problem size. A batch
+that runs out of memory is retried at half the size, and the size that fits
+is kept for the rest of the session. Each batch size compiles once (10 to
+45 s on a GPU), so the first call is the slow one. Without JAX, or with a callable
+`kappa_link`, the computation warns and runs in NumPy.
 
 ```python
 from unwrap.inference import loo_group_marginal
