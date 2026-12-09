@@ -1094,10 +1094,16 @@ def _draw_group_panels(fig, g, sizes):
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"] * 0.8, labelpad=6)
     fig.align_ylabels([ax_s, ax_d, ax_a])
-    ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Neighbor alignment"),
-                         Line2D([], [], color=est, lw=1.2, label="Heading concentration")],
+    # Neighbor alignment is orange before and purple after the approach:
+    # its key shows both halves.
+    from matplotlib.legend_handler import HandlerTuple
+    ax_a.legend(handles=[(Line2D([], [], color=pre, lw=1.6),
+                          Line2D([], [], color=post, lw=1.6)),
+                         Line2D([], [], color=est, lw=1.2)],
+                labels=["Neighbor alignment", "Heading concentration"],
+                handler_map={tuple: HandlerTuple(ndivide=None, pad=0.0)},
                 loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
-                handlelength=1.4, columnspacing=1.0,
+                handlelength=1.8, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
 
     # f: the approach's effect on following, split by path (the log-kappa
