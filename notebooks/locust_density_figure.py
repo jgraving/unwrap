@@ -62,8 +62,8 @@ CAPTION = (
     "highest value of one stimulus, with the other held at the value in "
     "parentheses; posterior means and 90% highest-density intervals from the "
     "saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: "
-    "posterior predictive von Mises densities (0° pointing right); the dot is "
-    "f(0), linked to the curve. Reference density at the march direction, f(0), with "
+    "posterior predictive von Mises densities (0° pointing right), linked to "
+    "their f(0) on the curve. Reference density at the march direction, f(0), with "
     "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
@@ -429,8 +429,8 @@ def draw_figure(stats, selection, *, family="Arial"):
                 ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
                 ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
             # Ring PDFs (0° = marching direction, pointing right): density
-            # drawn outward from a unit ring; the dot is f(0), the value the
-            # connector carries down to the curve.
+            # drawn outward from a unit ring, joined by a thin line to the
+            # curve point it summarises.
             top_i = len(levels) - 1
             ring_color = cmap(.45 + .10*top_i)
             for r_i, ring in enumerate(stats["rings"][key]):
@@ -444,22 +444,13 @@ def draw_figure(stats, selection, *, family="Arial"):
                 rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
                                     size/width, size/height])
                 rax.set_aspect("equal"); rax.axis("off")
-                scale = 1.0
-                for band, alpha in ((("low", "high"), .25),):
-                    r_lo = 1 + scale*ring[band[0]]; r_hi = 1 + scale*ring[band[1]]
-                    rax.fill(np.r_[r_hi*np.cos(RING_THETA), (r_lo*np.cos(RING_THETA))[::-1]],
-                             np.r_[r_hi*np.sin(RING_THETA), (r_lo*np.sin(RING_THETA))[::-1]],
-                             color=ring_color, alpha=alpha, lw=0)
-                r_m = 1 + scale*ring["mean"]
-                rax.fill(np.r_[r_m*np.cos(RING_THETA), np.cos(RING_THETA)[::-1]],
-                         np.r_[r_m*np.sin(RING_THETA), np.sin(RING_THETA)[::-1]],
-                         color=ring_color, alpha=.55, lw=0)
+                r_m = 1 + ring["mean"]
+                rax.fill(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
+                         color=ring_color, alpha=.35, lw=0)
                 rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
+                rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
                 rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
-                rax.plot([1, 1 + scale*f0], [0, 0], color=INK, lw=.6)
-                rax.plot(1 + scale*f0, 0, "o", ms=2.2, color=INK)
                 rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
-                ax.plot(xval, f0, "o", ms=3, mfc="white", mec=INK, mew=.7, zorder=5, clip_on=False)
                 from matplotlib.patches import ConnectionPatch
                 ax.add_artist(ConnectionPatch(
                     xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
