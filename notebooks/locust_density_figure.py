@@ -61,7 +61,7 @@ CAPTION = (
     "blue models include order, orange models exclude it. "
     "(g) Posterior predictive von Mises densities (0°, the march direction, "
     "pointing right and marked by a line) at "
-    "three densities and three order levels, from the saved hierarchical fit "
+    "five densities and five order levels, from the saved hierarchical fit "
     "to 23,740 headings from 444 individuals. (h) Rings: "
     "posterior predictive von Mises densities (0° pointing right), linked to "
     "their f(0) on the curve. Reference density at the march direction, f(0), with "
@@ -160,8 +160,22 @@ RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
          "over_density": ((1., 1.), (1., 8.), (1., 64.))}
 RING_THETA = np.linspace(-np.pi, np.pi, 361)
 #: Panel g ring grid: rows are order, columns are density.
-GRID_ORDER = (0., .5, 1.)
-GRID_DENSITY = (1., 8., 64.)
+#: Five levels of each, evenly spaced on the model's predictor scales
+#: (order linear, density log2), so the corners are the tested extremes.
+GRID_ORDER = (0., .25, .5, .75, 1.)
+GRID_DENSITY = tuple(float(v) for v in 2.0**np.linspace(0, 6, 5))
+#: Bivariate ring colour: grey (low, low) blends to the density red and the
+#: order purple of panels e and h, and to a dark plum at (high, high).
+GRID_CORNERS = {"base": "#d9d9d9", "density": plt.cm.Reds(.85), "order": plt.cm.Purples(.85),
+                "both": "#3f0a3c"}
+
+
+def grid_color(order, density):
+    """Bilinear blend of GRID_CORNERS at scaled order and log2 density."""
+    to, td = order, np.log2(density)/6
+    c = {k: np.asarray(mpl.colors.to_rgb(v)) for k, v in GRID_CORNERS.items()}
+    return tuple((1-td)*(1-to)*c["base"] + td*(1-to)*c["density"]
+                 + (1-td)*to*c["order"] + td*to*c["both"])
 
 
 def ring_pdf(post, order, density):
@@ -355,28 +369,29 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        # Panel g: posterior predictive von Mises rings over a 3 x 3 grid of
+        # Panel g: posterior predictive von Mises rings over a 5 x 5 grid of
         # stimuli (columns density, rows order), 0° pointing right, in the
-        # plain ring style of panel h. Ring colour follows order, as in h.
-        ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
+        # plain ring style of panel h, coloured by the bivariate blend of the
+        # density reds and order purples.
+        ax = axes_at(fig, 612.0, 218.0, 112.0, 112.0)
         style_axis(ax)
-        step = 4.2
+        step = 3.6
         for r_i, row in enumerate(stats["grid"]):
-            color = plt.cm.Purples(.45 + .5*GRID_ORDER[r_i])
             for c_i, ring in enumerate(row):
+                color = grid_color(GRID_ORDER[r_i], GRID_DENSITY[c_i])
                 cx, cy = c_i*step, r_i*step
                 r_m = 1 + ring["mean"]
                 xs, ys = cx + r_m*np.cos(RING_THETA), cy + r_m*np.sin(RING_THETA)
                 ax.fill(xs, ys, color=color, alpha=.35, lw=0)
-                ax.plot(xs, ys, color=color, lw=.9)
+                ax.plot(xs, ys, color=color, lw=.8)
                 ax.fill(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color="white", lw=0)
-                ax.plot(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color=MUTED, lw=.5)
-                ax.plot([cx, cx + 1.95], [cy, cy], color=INK, lw=.5, solid_capstyle="butt")  # 0°
-        half = step/2
-        ax.set_xlim(-half, 2*step + half); ax.set_ylim(-half, 2*step + half)
-        ax.set_aspect("equal", adjustable="box", anchor="W")
-        ax.set_xticks([0, step, 2*step], [f"{d:g}" for d in GRID_DENSITY])
-        ax.set_yticks([0, step, 2*step], [f"{o:g}" for o in GRID_ORDER])
+                ax.plot(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color=MUTED, lw=.4)
+                ax.plot([cx, cx + 1.95], [cy, cy], color=INK, lw=.4, solid_capstyle="butt")  # 0°
+        # Rings reach further right (the 0° line) than left; the limits keep
+        # equal units on both axes for a 112-point square.
+        ax.set_xlim(-1.7, 4*step + 2.2); ax.set_ylim(-1.95, 4*step + 1.95)
+        ax.set_xticks(np.arange(5)*step, ["1", "", "8", "", "64"])
+        ax.set_yticks(np.arange(5)*step, ["0", "", "0.5", "", "1"])
         ax.set_xlabel("Density", labelpad=6); ax.set_ylabel("Order", labelpad=4)
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
