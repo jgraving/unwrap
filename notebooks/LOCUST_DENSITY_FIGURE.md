@@ -137,42 +137,32 @@ and every scale-bar path attribute, is checked for equality before and after
 this presentation pass. Source-preparation pixel comparisons refer to the
 preserved baseline, before these deliberate typographic/frame edits.
 
-To repeat the extraction from a local copy of the **pinned** source PDF and
-notebook (PyMuPDF is needed only for this optional preparation step):
+To repeat the extraction from a local copy of the **pinned** source PDF
+(PyMuPDF is needed only for this optional preparation step):
 
 ```bash
 python -m pip install 'pymupdf>=1.24,<2'
-git show 075cb7274f8d80f284346dbe30bdc3e0f20dfd89:notebooks/locust_density_order.ipynb > /tmp/locust-density-source.ipynb
-python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order_figure.pdf --notebook /tmp/locust-density-source.ipynb
+python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order_figure.pdf
 ```
 
-The command validates both source checksums and extracts image streams
-without resampling. It also parses the saved screening result described
-below. Photo credit follows the manuscript: Centre for the Advanced Study
+The command validates the source checksum and extracts image streams
+without resampling. Photo credit follows the manuscript: Centre for the Advanced Study
 of Collective Behaviour, used with permission. No broader licence is
 inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Model comparison.** Five specifications are compared on **444 recording
-mean directions**, one per retained recording. The numerical input is the
-saved output of cell 23 in the Python notebook at unwrap revision
-`075cb7274f8d80f284346dbe30bdc3e0f20dfd89`, automatically parsed into
-`assets/locust_density_order/selection.json`. It includes ELPD, differences
-from the best model, standard errors, maximum Pareto k, and source provenance.
-Bars are ±1 SE. Its six-decimal print precision is retained. Density and
-Order are written out in full, including both interaction labels.
-
-This panel reproduces a **saved screening table**, rather than recomputing
-PSIS-LOO from cached Python draws: unwrap-data contains the separate initial
-screening fit but does not contain the five Python sweep fits. The exact
-original recomputation path remains `locust_density_posthoc.model_sweep` on
-`posthoc.screening_table(merged_df)`, using draws=1000 and seed=123, after
-the notebook's original preprocessing. This requires the full raw tracking
-parts and repeats the five original fits. No new screening run is claimed.
+**f — Model comparison.** Five specifications of the step-level hierarchical
+model are compared by **PSIS leave-one-individual-out** over 444 individuals.
+The input is `assets/locust_density_order/psis_loio_selection.json`, which
+`tools/extract_locust_loio_selection.py` parses from the notebook's saved
+output. It records, for each specification, the ELPD, the difference from
+the best model with its paired SE, the maximum Pareto k and the number of
+individuals with k > 0.7. Bars are ±1 SE. See "Model selection (panel f)"
+below.
 
 **g — Fixed effects.** The saved hierarchical fit models **23,740 retained
-headings grouped into 444 recordings**. Points and bars show population
+headings grouped into 444 individuals**. Points and bars show population
 fixed-effect posterior means and 90% highest-density intervals. The mean
 for the direction intercept is circular. Coefficients describe direction
 in radians before wrapping, or concentration before softplus. Predictor
@@ -180,8 +170,8 @@ coordinates are `o = 2*order - 1`, `d = log2(density)/3 - 1`, and `d*o`.
 The graph check described below confirms the stored coefficient coordinates.
 
 **h — Density in the march direction.** Reference predictions set the
-recording concentration offset to zero. They do not average fitted offsets
-or integrate over a new recording's offset. The curves show
+individual concentration offset to zero. They do not average fitted offsets
+or integrate over a new individual's offset. The curves show
 `exp(mean(log f(0)))`, with 90% HDIs formed on log density then exponentiated,
 matching the notebook's intended geometric summary. The label explicitly
 uses density per radian. This quantity is neither a probability nor an
@@ -247,3 +237,22 @@ exactly as in the original.
 The cloud workflow `Locust figure fidelity` compares source and exported artwork
 and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
+
+## Model selection (panel f)
+
+`notebooks/locust_density_order.ipynb` fits the five specifications in Bambi
+(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 1000 tuning
+steps, seed 123) and stops unless every free parameter of every fit has
+R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then
+runs `unwrap.inference.loo_group_marginal` on each fit: each held-out
+individual's concentration random intercept is integrated over N(0, σ²)
+with 60-node Gauss–Hermite quadrature, and PSIS reweights the full-data
+posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
+Their number is reported for each specification. Treat those individuals'
+estimates with caution, and refit without such an individual if its score
+matters to a conclusion.
+
+```bash
+python tools/extract_locust_loio_selection.py
+```
+

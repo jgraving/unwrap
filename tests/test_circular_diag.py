@@ -1,8 +1,8 @@
 """Circular r_hat/ESS in ``circular_summary`` (issue #117).
 
 ``circ_diag="circular"`` mirrors the R twins' ``diagnose_fit`` treatment
-of angular variables: the ``Rhat_unwrap`` sine convention for ``r_hat``
-and ESS on circular-mean-centred wrapped deviations. These tests pin the
+of angular variables: ``r_hat``, ESS and ``mcse_mean`` on the deviations
+from the circular mean of all chains pooled, wrapped to ``[-pi, pi)``. These tests pin the
 Python side against that contract (including agreement with the R
 implementation itself when Rscript is available) and keep the default
 arviz-0.23 verbatim behaviour behind ``circ_diag="linear"``.
@@ -62,13 +62,12 @@ def test_circ_diag_is_rotation_invariant():
                          circ_diag="circular")
     b = circular_summary(_idata(wrap_pi(arr + 0.9)), circ_var_names=["mu"],
                          circ_diag="circular")
-    # The centred deviations are identical under rotation. For this
-    # unimodal fixture the harmonic R-hat barely moves with the origin
-    # (a finite set of projections is not invariant in general).
+    # The centred deviations are identical under rotation, so R-hat and
+    # ESS are too (up to rounding).
     assert a.loc["mu", "ess_bulk"] == pytest.approx(b.loc["mu", "ess_bulk"],
                                                     abs=1e-2)
     assert a.loc["mu", "r_hat"] == pytest.approx(b.loc["mu", "r_hat"],
-                                                 abs=2e-3)
+                                                 abs=1e-3)
 
 
 def test_circ_diag_default_is_circular_and_validates():
@@ -122,34 +121,109 @@ def test_circular_rhat_flags_chains_on_different_directions():
     assert circular_rhat(arr) > 1.1
 
 
-def test_circular_rhat_flags_mirrored_antipodal_modes_at_any_origin():
-    """Second harmonics catch what sin/cos alone miss.
-
-    Chains split between 45/225 deg and chains split between -45/135 deg
-    have identical sine and cosine distributions, so a first-harmonic
-    R-hat misses the disagreement at this origin (and sees it after a 45
-    deg rotation). sin 2x differs in sign between the two pairs, so
-    circular_rhat flags it at every origin. The centred ESS is rotation
-    invariant and low throughout.
-    """
-    import arviz as az
-    from unwrap.circular import circular_ess, circular_rhat
+def test_circular_rhat_flags_chains_at_opposite_directions_at_any_origin():
+    """One pooled centre: opposite chains stay apart after centring."""
+    from unwrap.circular import circular_rhat
 
     rng = np.random.default_rng(0)
-    d = np.deg2rad
-
-    def chain(a, b, n=1000):
-        return np.where(rng.integers(0, 2, n) == 0, a, b) + 0.05 * rng.normal(size=n)
-
-    arr = np.vstack([chain(d(45), d(225)), chain(d(45), d(225)),
-                     chain(d(-45), d(135)), chain(d(-45), d(135))])
-    first_harmonic = max(float(az.rhat(np.sin(arr))), float(az.rhat(np.cos(arr))))
-    assert first_harmonic < 1.01
+    arr = rng.vonmises(0.0, 50.0, (4, 1000))
+    arr[2:] = wrap_pi(arr[2:] + np.pi)
     for rot in (0, 15, 30, 45, 90, 137):
-        assert circular_rhat(wrap_pi(arr + d(rot))) > 1.5
-    ess = circular_ess(arr)
-    assert ess < 400
-    assert circular_ess(wrap_pi(arr + d(45))) == pytest.approx(ess, rel=1e-6)
+        assert circular_rhat(wrap_pi(arr + np.deg2rad(rot))) > 1.5
+
+
+def test_circular_rhat_passes_well_mixed_near_uniform_draws():
+    from unwrap.circular import circular_rhat
+
+    rng = np.random.default_rng(1)
+    assert circular_rhat(rng.uniform(-np.pi, np.pi, (4, 1000))) < 1.01
+
+
+def _ar_chains(mu, rng, sd=0.15, rho=0.7, shape=(4, 1000)):
+    """Gaussian AR(1) chains around ``mu``, with known ESS."""
+    z = np.empty(shape)
+    z[:, 0] = sd * rng.normal(size=shape[0])
+    innov = sd * np.sqrt(1 - rho ** 2) * rng.normal(size=shape)
+    for t in range(1, shape[1]):
+        z[:, t] = rho * z[:, t - 1] + innov[:, t]
+    return mu + z
+
+
+@pytest.mark.parametrize("mu", [0.0, np.pi - 0.3, np.pi])
+def test_circular_ess_matches_known_ess_at_the_seam(mu):
+    """Bulk ESS of AR(1) chains is about n (1 - rho) / (1 + rho) = 706.
+
+    Wrapping alone overstates it near +-pi (draws jumping across the seam
+    look independent); the centred ESS does not.
+    """
+    import arviz as az
+    from unwrap.circular import circular_ess
+
+    rng = np.random.default_rng(3)
+    true_ess = 4000 * (1 - 0.7) / (1 + 0.7)
+    ess = [circular_ess(wrap_pi(_ar_chains(mu, rng))) for _ in range(20)]
+    assert np.median(ess) == pytest.approx(true_ess, rel=0.1)
+    if mu == np.pi:
+        wrapped = [float(az.ess(wrap_pi(_ar_chains(mu, rng)))) for _ in range(20)]
+        assert np.median(wrapped) > 2 * true_ess
+
+
+def test_circular_mcse_ignores_2pi_shifts():
+    import arviz as az
+    from unwrap.circular import circular_mcse
+
+    arr = _whole_turn_fixture()
+    one_turn = arr.copy()
+    one_turn[2:] -= 2 * np.pi
+    assert circular_mcse(arr) == pytest.approx(circular_mcse(one_turn), rel=1e-9)
+    dev = wrap_pi(arr - np.arctan2(np.sin(arr).mean(), np.cos(arr).mean()))
+    expected = float(az.mcse(np.sin(dev), method="mean")) / np.cos(dev).mean()
+    assert circular_mcse(arr) == pytest.approx(expected, rel=1e-9)
+
+
+@pytest.mark.parametrize("shape", [(1, 1024), (4, 256)])
+def test_circular_mcse_of_draws_split_between_two_directions(shape):
+    """Independent draws equally likely at -60 and +60 degrees.
+
+    The sample mean direction has a true sampling SD of
+    sd(sin) / sqrt(n) / rho = sin(60) / 32 / cos(60) = 0.0541 rad at
+    n = 1024. The circular SD over sqrt(n) gives 0.037 rad, about 30% too
+    small, because the circular SD describes a von Mises spread, not the
+    error of the mean of a two-point distribution.
+    """
+    from unwrap.circular import circular_mcse
+
+    rng = np.random.default_rng(3)
+    true_sd = np.sin(np.pi / 3) / np.sqrt(1024) / np.cos(np.pi / 3)
+    got = [circular_mcse(rng.choice([-np.pi / 3, np.pi / 3], size=shape))
+           for _ in range(50)]
+    assert np.median(got) == pytest.approx(true_sd, rel=0.05)
+    # Rotated to the seam, the same draws give the same error.
+    x = rng.choice([-np.pi / 3, np.pi / 3], size=shape)
+    assert circular_mcse(wrap_pi(x + np.pi)) == pytest.approx(circular_mcse(x), rel=1e-9)
+
+
+def test_circular_mcse_matches_sampling_error_of_autocorrelated_chains():
+    """Autocorrelated chains at the seam: MCSE vs the spread over replicates."""
+    from unwrap.circular import circular_mcse
+
+    rng = np.random.default_rng(4)
+    means, mcse = [], []
+    for _ in range(200):
+        x = _ar_chains(np.pi, rng)
+        means.append(np.arctan2(np.sin(x).mean(), np.cos(x).mean()))
+        mcse.append(circular_mcse(x))
+    spread = float(np.std(wrap_pi(np.asarray(means) - np.pi)))
+    assert np.median(mcse) == pytest.approx(spread, rel=0.15)
+
+
+def test_circular_mcse_blows_up_without_a_mean_direction():
+    from unwrap.circular import circular_mcse
+
+    # Four directions 90 degrees apart: the resultant length is zero up to
+    # rounding, so the mean direction is undefined.
+    x = np.tile(np.array([0.0, np.pi / 2, np.pi, -np.pi / 2]), 50)[None, :]
+    assert circular_mcse(x) > 1e6
 
 
 def test_circular_rhat_and_ess_validate_input():
@@ -162,7 +236,7 @@ def test_circular_rhat_and_ess_validate_input():
     with pytest.raises(ValueError):
         circular_rhat(np.zeros((2, 2, 10)))
     with pytest.raises(ValueError, match="method"):
-        circular_ess(one_chain, "mean")
+        circular_ess(one_chain, "median")
 
 
 def _find_rscript():
@@ -200,6 +274,10 @@ def test_circ_diag_matches_r_twin(tmp_path):
                 break
         i += 1
     rhat_src = helpers[start:i + 1]
+    start = helpers.find("circular_mcse <- function")
+    assert start != -1, "circular_mcse not found in R/unwrap_helpers.R"
+    end = helpers.find("\n}\n", start)
+    rhat_src += "\n" + helpers[start:end + 3]
     (tmp_path / "rhat.R").write_text(
         "library(posterior)\n"
         "wrap <- function(x) (x + pi) %% (2 * pi) - pi\n"
@@ -211,15 +289,16 @@ def test_circ_diag_matches_r_twin(tmp_path):
         "args <- commandArgs(trailingOnly = TRUE)\n"
         "source(args[1])\n"
         "x <- as.matrix(read.csv(args[2], header = FALSE))\n"
-        "writeLines(sprintf('%.10f', Rhat_unwrap(x, method = 'harmonic'))[1])\n"
+        "writeLines(sprintf('%.10f', Rhat_unwrap(x))[1])\n"
         "writeLines(sprintf('%.10f', "
-        "posterior::ess_bulk(wrap(x - circ_mean(x))))[1])\n")
+        "posterior::ess_bulk(wrap(x - circ_mean(x))))[1])\n"
+        "writeLines(sprintf('%.10f', circular_mcse(x)))\n")
     proc = subprocess.run([rscript, str(runner), str(tmp_path / "rhat.R"),
                            str(csv)], cwd=str(tmp_path), capture_output=True,
                           text=True)
     if proc.returncode != 0:
         pytest.skip(f"Rscript failed: {proc.stderr.strip()[:200]}")
-    r_rhat, r_ess = (float(v) for v in proc.stdout.split())
+    r_rhat, r_ess, r_mcse = (float(v) for v in proc.stdout.split())
 
     got = circular_summary(_idata(arr), circ_var_names=["mu"],
                            circ_diag="circular")
@@ -227,3 +306,5 @@ def test_circ_diag_matches_r_twin(tmp_path):
     # ESS independently, so allow implementation noise, not semantics.
     assert got.loc["mu", "r_hat"] == pytest.approx(r_rhat, abs=5e-4)
     assert got.loc["mu", "ess_bulk"] == pytest.approx(r_ess, rel=0.25)
+    from unwrap.circular import circular_mcse
+    assert circular_mcse(arr) == pytest.approx(r_mcse, rel=0.05)

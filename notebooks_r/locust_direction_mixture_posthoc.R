@@ -196,10 +196,10 @@ diagnose_fit <- function(fit, state) {
     data.frame(parameter = p,
       mean = if (angular) circ_mean(x) else mean(x),
       sd = if (angular) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (angular) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z), row.names = NULL)
   }))
-  # Angular R-hat uses the Rhat_unwrap sine/cosine convention. Every ESS
+  # Angular R-hat is the centred circular R-hat (circular_rhat). Every ESS
   # and R-hat calculation receives an [iteration x chain] matrix.
   failed <- table[!is.finite(table$rhat) | table$rhat >= 1.01 |
     !is.finite(table$ess_bulk) | table$ess_bulk <= 400, , drop = FALSE]

@@ -88,7 +88,8 @@ between animals (low between-animal alignment). The reverse is also
 possible: animals that agree on a direction but individually wander around
 it.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
 Angular treatment offsets can be modeled similarly when supported by the
 experimental design.
 
@@ -114,7 +115,8 @@ so the average $\kappa$ is not softplus of the average predictor. In particular,
 dispersion both shape the distribution of headings pooled across animals.
 Posterior predictive checks at both levels help distinguish these patterns.
 
-![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg#only-light)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels-dark.svg#only-dark)
 
 ## Leave-one-individual-out
 
@@ -144,10 +146,22 @@ $$
 =\frac{I_0\!\left(\sqrt{(C+\kappa_b)^2+S^2}\right)}{I_0(\kappa_b)}.
 $$
 
-A Normal offset on $b$ or on $a$ is integrated with Gauss–Hermite
-quadrature. Pareto smoothed importance sampling then turns one full-data
-fit into approximate leave-one-animal-out scores, and the Pareto $\hat k$
-diagnostic flags animals whose exact refit is needed. In Python this is
+The concentration offset $a\sim\mathcal N(0,\sigma_a^2)$ is integrated
+numerically by adaptive quadrature ([Liu and Pierce, 1994](https://doi.org/10.1093/biomet/81.3.624)). For an animal
+with many observations, the likelihood as a function of $a$ is much
+narrower than its prior, so nodes spread over the prior (plain
+Gauss–Hermite quadrature) can miss it. Instead, Newton's method finds the
+mode $\hat a$ of the integrand for each posterior draw and animal, and the
+nodes are placed around it on the scale $\tau$ given by the curvature
+there. With one offset the rule is a trapezoid rule on
+$a=\hat a+\tau\sinh t$, whose nodes thin out into the long tail towards
+$\kappa\to0$. With group slopes on the concentration, the offsets are
+integrated jointly with adaptive Gauss–Hermite quadrature. A Normal offset
+on $b$ uses Gauss–Hermite quadrature. Pareto smoothed importance sampling then turns one full-data
+fit into approximate leave-one-animal-out scores. The Pareto $\hat k$
+diagnostic flags animals whose score is unreliable ($\hat k>0.7$): treat
+those estimates with caution, and refit without such an animal if its
+score matters. In Python this is
 `unwrap.inference.loo_group_marginal`, and in R it is `loo_group_marginal` in
 `R/unwrap_helpers.R`.
 

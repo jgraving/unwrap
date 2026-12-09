@@ -15,14 +15,17 @@ OpenStreetMap extract. The supporting materials are:
   grid (the 69 drawings whose bounding-box centre sits in the icon-grid
   band, checked on load) from it; all other reference content is
   superseded by code-drawn panels.
-* `image_279.jpeg` — the tagged-bat photograph in panel a. The 1.4 cm
-  scale is part of the original image.
-* `pipistrelle_placeholder_inat_681420672.jpg` — a stand-in Kuhl's
-  pipistrelle (*Pipistrellus kuhlii*) photograph for panel a while the
-  credit for `image_279.jpeg` is confirmed. Photo © Arianna, CC BY 4.0,
-  iNaturalist observation 372885919 (photo 681420672,
-  https://www.inaturalist.org/observations/372885919), cropped to the
-  panel's aspect and downscaled. Pass it with `--photo`.
+* `goldshtein_tagged_bat_photo.jpg` — the tagged Kuhl's pipistrelle
+  (*Pipistrellus kuhlii*) photograph in panel a, the renderer's default
+  photo. Photo by Aya Goldshtein, used with permission; credit it in the
+  caption as "Photo: Aya Goldshtein". Cropped from the 1425 × 1521
+  original (box x 100–1400, y 230–1458 px) to the panel's 108:102 aspect
+  and resized to 1080 × 1020 with Lanczos, JPEG quality 92 with 4:4:4
+  chroma.
+* `image_279.jpeg` — the tagged-bat photograph from the authored
+  original. The 1.4 cm scale is part of the original image. Kept as
+  extraction provenance for `artwork.json`; the renderer no longer draws
+  it.
 * `basemap_osm.geojson.gz` — the pinned vector basemap: water, roads and
   buildings clipped to the map extents from the Geofabrik
   israel-and-palestine free-shp extract (retrieved 2026-11-22), written

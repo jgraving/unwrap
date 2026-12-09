@@ -81,18 +81,16 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
   }
   stopifnot(length(parameters) > 0L)
   summary_frame <- do.call(rbind, lapply(parameters, function(p) {
-    x <- as.matrix(a[, , p])
-    # as_draws_array keeps the draws_array class, whose [ method does not
-    # drop the parameter slice, so x is retained as one long column
-    # (draws x chains flattened); the rhat/ESS calls below are written
-    # for that layout (as in the P1 notebooks).
+    x <- posterior::extract_variable_matrix(a, p)
+    # Keep the iteration x chain shape: as.matrix() on the 3-D draws_array
+    # slice would flatten the chains and hide between-chain disagreement.
     stopifnot(all(is.finite(x)))
     is_angle <- p %in% angular
     z <- if (is_angle) wrap(x - circ_mean(x)) else x
     data.frame(parameter = p,
       mean = if (is_angle) circ_mean(x) else mean(x),
       sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (is_angle) Rhat_unwrap(x, method = "sine") else posterior::rhat(x),
+      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z), row.names = NULL)
   }))
   stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),

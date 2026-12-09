@@ -37,29 +37,41 @@ def test_r_matches_python(tmp_path):
                        "kb": 5.0 + rng.normal(0, 0.3, S),
                        "sd_b": 0.4 + rng.normal(0, 0.03, S),
                        "sd_c1": 0.3 + rng.normal(0, 0.02, S),
-                       "sd_c2": 0.5 + rng.normal(0, 0.02, S)})
-    x = np.column_stack([rng.normal(0, 1, n), rng.integers(0, 2, n)])
-    for name, a in (("y", y[:, None]), ("group", group[:, None]), ("mu", mu), ("eta", eta), ("x", x)):
+                       "sd_c2": 0.2 + rng.normal(0, 0.02, S)})
+    x = rng.normal(size=(n, 2))
+    for name, a in (("y", y[:, None]), ("group", group[:, None]), ("mu", mu), ("eta", eta),
+                    ("x", x)):
         np.savetxt(tmp_path / f"{name}.csv", a, delimiter=",", fmt="%.17g")
     sc.to_csv(tmp_path / "scales.csv", index=False)
     res = subprocess.run([RSCRIPT, "tests/r/loo_group_parity.R", str(tmp_path)], cwd=ROOT,
                          capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
 
+    slopes = [(sc.sd_c1.to_numpy(), x[:, 0]), (sc.sd_c2.to_numpy(), x[:, 1])]
     cases = {"none": {}, "conc": {"concentration_sigma": sc.sd_a},
              "vm": {"direction_kappa": sc.kb}, "normal": {"direction_sigma": sc.sd_b},
              "vm_conc": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a},
-             "normal_conc": {"direction_sigma": sc.sd_b, "concentration_sigma": sc.sd_a}}
-    slopes = [(sc.sd_c1, x[:, 0]), (sc.sd_c2, x[:, 1])]
-    cases["vm_conc_slopes_exp"] = {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
-                                   "concentration_slopes": slopes, "kappa_link": "exp",
-                                   "n_nodes": 6}
-    cases["slope_only"] = {"concentration_slopes": slopes[:1], "n_nodes": 6}
+             "normal_conc": {"direction_sigma": sc.sd_b, "concentration_sigma": sc.sd_a},
+             "conc_gh": {"concentration_sigma": sc.sd_a, "method": "gauss_hermite"},
+             "vm_conc_gh": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                            "method": "gauss_hermite"},
+             "vm_conc_exp": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                             "kappa_link": "exp"},
+             "slope": {"concentration_sigma": sc.sd_a,
+                       "concentration_slopes": slopes[:1], "n_nodes": 6},
+             "vm_slopes_exp": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                               "concentration_slopes": slopes, "kappa_link": "exp",
+                               "n_nodes": 5},
+             "vm_slopes_gh": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                              "concentration_slopes": slopes, "method": "gauss_hermite",
+                              "n_nodes": 8},
+             "slope_only": {"direction_kappa": sc.kb, "concentration_slopes": slopes[1:]}}
     for name, kw in cases.items():
-        kw = {"n_nodes": 30, **kw}
-        py, _ = group_marginal_log_likelihood(y, group, mu, eta, **kw)
+        py, _ = group_marginal_log_likelihood(y, group, mu, eta, **{"n_nodes": 30, **kw})
         r = np.loadtxt(tmp_path / f"ll_{name}.csv", delimiter=",")
-        np.testing.assert_allclose(r, py, rtol=1e-10, err_msg=name)
+        # The adaptive rule's mode is found to Newton tolerance, so the two
+        # languages agree to about 1e-9 there and to rounding otherwise.
+        np.testing.assert_allclose(r, py, rtol=1e-8, err_msg=name)
 
     idata = az.from_dict({"posterior": {"x": np.zeros((nc, nd))}, "observed_data": {"y": y}})
     py = loo_group_marginal(idata, group, mu=mu, eta=eta, y=y,

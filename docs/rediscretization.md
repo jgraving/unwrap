@@ -37,7 +37,8 @@ Each heading is the direction of one step of the same length, so a stretch
 of path contributes the same number of headings however fast the animal
 covered it, and a pause contributes none.
 
-![a: one simulated track recorded every 0.1 seconds, with a slow stretch and a 120-fix pause, drawn beside the same track resampled every 6 body lengths. b: the 594 headings between consecutive fixes spread around the whole circle, with a mean resultant length of 0.59. c: the 25 headings of the resampled steps cluster near 0°, with a mean resultant length of 0.90.](assets/rediscretization-why.svg)
+![a: one simulated track recorded every 0.1 seconds, with a slow stretch and a 120-fix pause, drawn beside the same track resampled every 6 body lengths. b: the 594 headings between consecutive fixes spread around the whole circle, with a mean resultant length of 0.59. c: the 25 headings of the resampled steps cluster near 0°, with a mean resultant length of 0.90.](assets/rediscretization-why.svg#only-light)
+![a: one simulated track recorded every 0.1 seconds, with a slow stretch and a 120-fix pause, drawn beside the same track resampled every 6 body lengths. b: the 594 headings between consecutive fixes spread around the whole circle, with a mean resultant length of 0.59. c: the 25 headings of the resampled steps cluster near 0°, with a mean resultant length of 0.90.](assets/rediscretization-why-dark.svg#only-dark)
 
 The track above is simulated, and the animal heads up the page throughout.
 The headings from every fix (b) are much more dispersed than the animal's
@@ -60,7 +61,8 @@ the first fix and looks for the first point along the path exactly $R$
 away in a straight line, then repeats from that point. Here that step
 length is called $L$.
 
-![a: irregular raw fixes on a curved track, joined by straight lines and filled with closely spaced points. b: starting from the first fix, a circle of radius L, the step length, is drawn, and the next kept point is where the track crosses it; this repeats from each kept point. c: the kept points joined by equal arrows, with the compass angle θ of one arrow marked.](assets/rediscretization-how.svg)
+![a: irregular raw fixes on a curved track, joined by straight lines and filled with closely spaced points. b: starting from the first fix, a circle of radius L, the step length, is drawn, and the next kept point is where the track crosses it; this repeats from each kept point. c: the kept points joined by equal arrows, with the compass angle θ of one arrow marked.](assets/rediscretization-how.svg#only-light)
+![a: irregular raw fixes on a curved track, joined by straight lines and filled with closely spaced points. b: starting from the first fix, a circle of radius L, the step length, is drawn, and the next kept point is where the track crosses it; this repeats from each kept point. c: the kept points joined by equal arrows, with the compass angle θ of one arrow marked.](assets/rediscretization-how-dark.svg#only-dark)
 
 1. **Fill in the track (a).** Consecutive raw fixes are joined by straight
    lines, and each line is filled with points no more than `tolerance`
@@ -86,7 +88,8 @@ length is called $L$.
 A step of length $L$ can be measured in two ways, and the examples use
 both.
 
-![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc.svg)
+![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc.svg#only-light)
+![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc-dark.svg#only-dark)
 
 - **Straight-line separation** (a) is what `rediscretize_trajectory` does
   and what the two locust studies use. Every step has the same length, so
@@ -113,7 +116,8 @@ concentrated than they would on the path itself.
 The step length is the one real decision. It trades three things against
 each other.
 
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.58 at 6 body lengths and 0.23 at 24. c: the number of headings per track falls from 478 to 19 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.58 at 6 body lengths and 0.23 at 24. c: the number of headings per track falls from 478 to 19 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.58 at 6 body lengths and 0.23 at 24. c: the number of headings per track falls from 478 to 19 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
 
 - **Tracking error (a).** A heading's error from positional noise shrinks
   roughly in proportion to $1/L$. Choose $L$ several times larger than the

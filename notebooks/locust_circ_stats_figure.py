@@ -795,7 +795,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
 
     # the model's predictive density over the uniform reference: solid line,
     # tinted band, both drawn above the dashed circle (the band is where the
-    # alpha lives). The observed-data band this panel used to carry is gone:
+    # alpha lives). The panel carries no observed-data band:
     # panel c checks each model's predictive density against the data, and
     # this panel's job is where the two hypotheses sit.
     ax.fill_between(angles, EDGE_RADIUS + density_lower,

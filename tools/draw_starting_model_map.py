@@ -1,4 +1,4 @@
-"""Render the linked, full-width model map shared by the paper and docs."""
+"""Render the linked model map: a wide layout for the paper and a tall one for the web."""
 from html import escape
 from math import cos, exp, factorial, pi, radians, sin
 from pathlib import Path
@@ -8,20 +8,30 @@ from pathlib import Path
 DOCS = "../"
 # The paper copy links to the published site; both copies use the
 # "multilevel GLM" names.
-PAPER_DOCS = "https://jakegraving.com/unwrap/"
+PAPER_DOCS = "https://circularstats.org/"
 LABELS = {
     "docs": {"models": "multilevel circular GLMs", "mixture": "multilevel mixture GLM",
              "model_card": "Multilevel GLM", "mixture_card": "Multilevel mixture GLM"},
     "paper": {"models": "multilevel GLMs", "mixture": "multilevel mixture GLM",
               "model_card": "Multilevel GLM", "mixture_card": "Multilevel mixture GLM"},
 }
-INK, MUTED, LINK = "#1f2827", "#455655", "#13665e"
-RULE, RUST = "#c6d3d0", "#9e6646"
-EDGE = "#738782"
-OUTPUT = Path(__file__).resolve().parents[1] / "docs/assets/unwrap-model-map.svg"
+THEMES = {
+    "light": dict(INK="#1f2827", MUTED="#455655", LINK="#13665e", RULE="#c6d3d0", RUST="#9e6646",
+                  EDGE="#738782", MID="#638c85", BACKGROUND="white", CARD="white",
+                  EMPHASIS=("#f3f9f6", "#83a5a0")),
+    # Transparent background so the map sits on GitHub's and Material's dark pages.
+    "dark": dict(INK="#e3ebe9", MUTED="#a9bab7", LINK="#5fcfbf", RULE="#3e504d", RUST="#d79b78",
+                 EDGE="#7f9591", MID="#8fb8b1", BACKGROUND="none", CARD="#ffffff08",
+                 EMPHASIS=("#40bcae1f", "#4f8f86")),
+}
+globals().update(THEMES["light"])
+ASSETS = Path(__file__).resolve().parents[1] / "docs/assets"
+OUTPUT = ASSETS / "unwrap-model-map.svg"
+WIDTH, HEIGHT = 726, 409
 
 
-def text(x, y, label, *, size=13, color=INK, bold=False, anchor="start"):
+def text(x, y, label, *, size=13, color=None, bold=False, anchor="start"):
+    color = color or INK
     weight = ' font-weight="bold"' if bold else ""
     return (f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" fill="{color}"{weight}>'
             f'{escape(label)}</text>')
@@ -37,7 +47,7 @@ def card(x, y, width, height, *, emphasis=False):
     """Draw a card with softly squared corners and a thin outline."""
     right, bottom = x + width, y + height
     radius = 10 if height >= 45 else 8
-    fill, stroke = ("#f3f9f6", "#83a5a0") if emphasis else ("white", RULE)
+    fill, stroke = EMPHASIS if emphasis else (CARD, RULE)
     d = (
         f"M{x + radius} {y}H{right - radius}"
         f"Q{right} {y} {right} {y + radius}V{bottom - radius}"
@@ -75,7 +85,7 @@ def schematic(x, y, model, scale):
             profile([(42, 3, 11)], 7, RUST, "2.4 1.5"),
         ),
         "mixture": (
-            '<circle r="7" fill="none" stroke="#9e6646" stroke-width="1.2" stroke-dasharray="2 1.5"/>',
+            f'<circle r="7" fill="none" stroke="{RUST}" stroke-width="1.2" stroke-dasharray="2 1.5"/>',
             profile([(-11, 7, 12)], 9, LINK),
         ),
         "bimodal": (
@@ -109,7 +119,7 @@ def density_schematic(x):
     scale = max(densities)
     points = [(left + 4 + (right - left - 8) * i / 60, 230 - 29 * density / scale)
               for i, density in enumerate(densities)]
-    colors = (RUST, "#638c85", LINK)
+    colors = (RUST, MID, LINK)
     samples = (0, 30, 60)
     curves = []
     dots = []
@@ -135,15 +145,16 @@ def notebook_links(x, y, notebook):
     ]
 
 
-def render(paper=False):
+def render(paper=False, theme="light"):
+    globals().update(THEMES[theme])
     labels = LABELS["paper" if paper else "docs"]
     topics = (
         (130, "glm", "Treatment groups",
          ("Does direction or consistency", "differ between conditions?"),
-         (("Beetle light pollution", "beetles"), ("Zebra escape", "zebra_escape"))),
+         ()),
         (363, "continuous", "Continuous predictors",
          ("How does direction or consistency", "change along a gradient?"),
-         (("Locust alignment", "locust_density_order"),)),
+         ()),
         (596, "mixture", "Mixtures",
          ("Directed and undirected travel,", "or two preferred directions?"),
          (("Bat homing", "goldshtein_bats"), ("Locust decision-making", "locust_direction_mixture_model"))),
@@ -151,20 +162,24 @@ def render(paper=False):
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        'width="178mm" height="97.34mm" viewBox="0 0 726 397" '
-        'aria-labelledby="figure-title figure-desc">',
+        f'width="178mm" height="{178 * HEIGHT / WIDTH:.2f}mm" viewBox="0 0 {WIDTH} {HEIGHT}" '
+        # A matching color-scheme keeps browsers from painting an opaque white
+        # backdrop behind the transparent dark map when it is embedded with <object>.
+        f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
         'and a coding-agent prompt. Treatment groups and continuous predictors lead to '
         f'{labels["models"]}. '
         'An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing '
         'concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the '
-        f'{labels["mixture"]}. The final three boxes link to worked examples.</desc>',
+        f'{labels["mixture"]}. The bottom row links to worked examples: beetles for treatment groups, '
+        'zebras for treatment groups combined with a continuous predictor, locusts for a '
+        'continuous predictor, and bats and locusts for mixtures.</desc>',
         '<defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" '
         'markerHeight="6" orient="auto" markerUnits="userSpaceOnUse">'
         f'<path d="M1 1 6.5 3.5 1 6" stroke="{EDGE}" stroke-width="1" fill="none"/>'
         '</marker></defs>',
-        '<rect width="726" height="397" fill="white"/>',
+        f'<rect width="{WIDTH}" height="{HEIGHT}" fill="{BACKGROUND}"/>',
         '<g font-family="Arial">',
         connector("M363 34V41M130 41H596", arrow=False),
         connector("M130 41V48"),
@@ -194,16 +209,20 @@ def render(paper=False):
         link("setup-r", 390, 81, "R setup", "getting-started-r/", size=11.65),
         link("intro-tutorial", 363, 96, "Try a simulated regression", "examples/#the-tutorial", size=11.65, anchor="middle"),
         text(596, 65, "Use a coding agent", size=12.5, bold=True, anchor="middle"),
-        link("entry-agent", 596, 81, "Copyable prompt", "coding-agents/#copyable-prompt", size=11.65, anchor="middle"),
+        link("entry-skill", 541, 81, "Agent Skill", "coding-agents/#install-the-skill", size=11.65),
+        text(606, 81, "·", size=11.65, color=MUTED),
+        link("entry-agent", 616, 81, "Prompt", "coding-agents/#copyable-prompt", size=11.65),
         text(596, 96, "Bring your question and data", size=11.65, color=MUTED, anchor="middle"),
         card(248, 127, 230, 23, emphasis=True),
         text(363, 143, "Match your data and question", size=12.8, bold=True, anchor="middle"),
         connector("M130 268V281H363V268", arrow=False),
         connector("M246.5 281V295"),
         connector("M596 268V295"),
-        connector("M246.5 322V331M130 331H363", arrow=False),
-        connector("M130 331V340"),
-        connector("M363 331V340"),
+        connector("M93.5 331H399.5", arrow=False),
+        connector("M246.5 322V331"),
+        connector("M93.5 331V340"),
+        connector("M246.5 331V340"),
+        connector("M399.5 331V340"),
         connector("M596 322V340"),
     ]
     for x, family, data, question, examples in topics:
@@ -218,17 +237,25 @@ def render(paper=False):
             text(x, 185, data, size=13.2, bold=True, anchor="middle"),
             text(x, 246, question[0], size=11.8, color=MUTED, anchor="middle"),
             text(x, 261, question[1], size=11.8, color=MUTED, anchor="middle"),
-            card(x - 108, 341, 216, 46),
         ])
-        if len(examples) == 1:
-            (title, notebook), = examples
-            parts.append(text(x, 358, title, size=11.9, bold=True, anchor="middle"))
-            parts.extend(notebook_links(x - 30, 376, notebook))
-        else:
+        if examples:
+            parts.append(card(x - 108, 341, 216, 58))
             for line, (title, notebook) in enumerate(examples):
-                y = 359 + line * 17
+                y = 365 + line * 18
                 parts.append(text(x - 98, y, title, size=11.65, bold=True))
                 parts.extend(notebook_links(x + 42, y, notebook))
+    glm_examples = (
+        (93.5, "Beetle light pollution", "Treatment groups", "beetles"),
+        (246.5, "Zebra escape", "Treatment + continuous", "zebra_escape"),
+        (399.5, "Locust alignment", "Continuous predictors", "locust_density_order"),
+    )
+    for x, title, design, notebook in glm_examples:
+        parts.extend([
+            card(x - 71.5, 341, 143, 58),
+            text(x, 357, title, size=11.65, bold=True, anchor="middle"),
+            text(x, 371, design, size=10.6, color=MUTED, anchor="middle"),
+            *notebook_links(x - 30, 388, notebook),
+        ])
     parts.extend([
         card(155.5, 296, 182, 26, emphasis=True),
         link("model-glmm", 246.5, 314, labels["model_card"], "math/glmms/", size=13.5, anchor="middle"),
@@ -239,6 +266,187 @@ def render(paper=False):
     ])
     return "\n".join(parts) + "\n"
 
+
+
+# Arial advance widths (per 1000 em) for ASCII 32-126, used to lay out rows
+# of links in the web map without measuring text at render time.
+_ARIAL = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584]
+_ARIAL_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584]
+
+
+def text_width(label, size, bold=False):
+    table = _ARIAL_BOLD if bold else _ARIAL
+    return sum(table[ord(c) - 32] if 32 <= ord(c) < 127 else 278 for c in label) * size / 1000
+
+
+def link_row(x, y, items, *, size, anchor="start", gap=None):
+    """Lay out links (key, label, path) and muted notes (None, label, None) on one line,
+    separated by middle dots."""
+    gap = size * .55 if gap is None else gap
+    dot = text_width("·", size)
+    widths = [text_width(label, size, bold=key is not None) for key, label, _ in items]
+    total = sum(widths) + (len(items) - 1) * (2 * gap + dot)
+    left = {"start": x, "middle": x - total / 2, "end": x - total}[anchor]
+    parts = []
+    for index, ((key, label, path), width) in enumerate(zip(items, widths, strict=True)):
+        if index:
+            parts.append(text(round(left + gap, 1), y, "·", size=size, color=MUTED))
+            left += 2 * gap + dot
+        if key is None:
+            parts.append(text(round(left, 1), y, label, size=size, color=MUTED))
+        else:
+            parts.append(link(key, round(left, 1), y, label, path, size=size))
+        left += width
+    return parts
+
+
+WEB_WIDTH, WEB_HEIGHT = 600, 968
+
+
+def render_web(theme="light"):
+    """Render the taller, larger-type map used on the website and in the README.
+
+    The paper keeps the wide layout from ``render``; this version stacks the
+    entry points and splits the models into two columns so the text stays
+    legible at the width of a docs page or a README.
+    """
+    globals().update(THEMES[theme])
+    labels = LABELS["docs"]
+    W, H = WEB_WIDTH, WEB_HEIGHT
+    cx, left, right = W / 2, 28, W - 28
+    col = (right - left - 24) / 2
+    lx, rx = left + col / 2, right - col / 2          # column centres
+    title, body, note = 16.5, 15, 14.2
+
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+        f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
+        '<title id="figure-title">Getting started with unwrap</title>',
+        '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
+        'and a coding agent. These lead to matching your data and question. Treatment groups and '
+        f'continuous predictors lead to {labels["models"]}, with worked examples for beetles, zebras '
+        'and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while '
+        'reducing concentration; three marked points on the line for density at 0° match the three polar '
+        f'curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the '
+        f'{labels["mixture"]}, with worked examples for bats and locusts.</desc>',
+        '<defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="7" '
+        'markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">'
+        f'<path d="M1 1 6.5 3.5 1 6" stroke="{EDGE}" stroke-width="1.2" fill="none"/>'
+        '</marker></defs>',
+        f'<rect width="{W}" height="{H}" fill="{BACKGROUND}"/>',
+        '<g font-family="Arial">',
+    ]
+
+    def wire(path, arrow=True):
+        return connector(path, arrow=arrow).replace('stroke-width="1"', 'stroke-width="1.3"', 1)
+
+    def pill(x, y, width, label, key=None, path=None, size=17):
+        out = [card(x - width / 2, y, width, 36, emphasis=True)]
+        if key:
+            out.append(link(key, x, y + 24, label, path, size=size, anchor="middle"))
+        else:
+            out.append(text(x, y + 24, label, size=size, bold=True, anchor="middle"))
+        return out
+
+    # Start, then three entry cards fed by a rail on the left and gathered by a rail on the right.
+    guide = "Start with the package guide"
+    parts += pill(cx, 12, text_width(guide, 17, True) + 44, guide, "docs", "")
+    entries = (
+        ("Learn the foundations", [
+            ("entry-biology", "Biological questions", "#start-with-a-biological-question"),
+            ("entry-angles", "Angles", "angle-basics/"),
+            ("entry-glms", "GLMs", "regression-basics/"),
+            ("entry-bayes", "Bayesian basics", "bayes-basics/")]),
+        ("Set up to run a notebook", [
+            ("setup-python", "Python setup", "getting-started/"),
+            ("setup-r", "R setup", "getting-started-r/"),
+            ("intro-tutorial", "Try a simulated regression", "examples/#the-tutorial")]),
+        ("Use a coding agent", [
+            ("entry-skill", "Agent Skill", "coding-agents/#install-the-skill"),
+            ("entry-agent", "Prompt", "coding-agents/#copyable-prompt"),
+            (None, "bring your question and data", None)]),
+    )
+    tops = [68 + 74 * i for i in range(len(entries))]
+    mids = [top + 31 for top in tops]
+    parts.append(wire(f"M{cx} 48V56H14V{mids[-1]}", arrow=False))
+    parts += [wire(f"M14 {mid}H{left}") for mid in mids]
+    parts.append(wire(f"M{right} {mids[0]}H{W - 14}V{mids[-1]}" +
+                      "".join(f"M{right} {mid}H{W - 14}" for mid in mids[1:]) +
+                      f"M{W - 14} {mids[-1]}V290H{cx}", arrow=False))
+    parts.append(wire(f"M{cx} 290V302"))
+    for top, (heading, items) in zip(tops, entries, strict=True):
+        parts.append(card(left, top, right - left, 62))
+        parts.append(text(left + 18, top + 25, heading, size=title, bold=True))
+        parts += link_row(left + 18, top + 48, items, size=body)
+
+    # Match the question, then split into the GLM column and the mixture column.
+    parts += pill(cx, 302, 300, "Match your data and question")
+    t0, th = 362, 160
+    t1 = t0 + th + 12
+    t_end = t1 + th
+    parts.append(wire(f"M{cx} 338V348M14 348H{rx}M14 348V{t1 + th / 2}", arrow=False))
+    parts.append(wire(f"M{rx} 348V{t0}"))
+    parts += [wire(f"M14 {t + th / 2}H{left}") for t in (t0, t1)]
+    parts.append(wire(f"M{left + col} {t0 + th / 2}H{cx}M{left + col} {t1 + th / 2}H{cx}"
+                      f"M{cx} {t0 + th / 2}V{t_end + 12}H{lx}", arrow=False))
+    parts.append(wire(f"M{lx} {t_end + 12}V{t_end + 26}"))
+    parts.append(wire(f"M{rx} {t_end}V{t_end + 26}"))
+
+    glm_topics = (
+        (t0, "Treatment groups", ("Does direction or consistency", "differ between conditions?")),
+        (t1, "Continuous predictors", ("How does direction or consistency", "change along a gradient?")),
+    )
+    for top, heading, question in glm_topics:
+        parts.append(card(left, top, col, th))
+        parts.append(text(lx, top + 26, heading, size=title, bold=True, anchor="middle"))
+        if heading.startswith("Treatment"):
+            parts.append(schematic(lx, top + 77, "glm", 1.3))
+        else:
+            parts.append(f'<g transform="translate({lx} {top + 77}) scale(1.22) translate({-lx} -215)">'
+                         + "".join(density_schematic(lx)) + '</g>')
+        parts.append(text(lx, top + 129, question[0], size=note, color=MUTED, anchor="middle"))
+        parts.append(text(lx, top + 147, question[1], size=note, color=MUTED, anchor="middle"))
+
+    parts.append(card(right - col, t0, col, t_end - t0))
+    parts.append(text(rx, t0 + 26, "Mixtures", size=title, bold=True, anchor="middle"))
+    # Line the two sketches and captions up with the two cards beside them.
+    parts.append(schematic(rx, t0 + 82, "mixture", 1.45))
+    parts.append(text(rx, t0 + 147, "Directed and undirected travel,", size=note, color=MUTED, anchor="middle"))
+    parts.append(schematic(rx, t1 + 82, "bimodal", 1.45))
+    parts.append(text(rx, t1 + 147, "or two preferred directions?", size=note, color=MUTED, anchor="middle"))
+
+    # Models and their worked examples.
+    m0 = t_end + 26
+    parts += pill(lx, m0, col, labels["model_card"], "model-glmm", "math/glmms/")
+    parts += pill(rx, m0, col, labels["mixture_card"], "model-mixture",
+                  "math/mixtures/#add-animal-differences-to-a-mixture")
+    e0 = m0 + 56
+    parts.append(wire(f"M{lx} {m0 + 36}V{e0}"))
+    parts.append(wire(f"M{rx} {m0 + 36}V{e0}"))
+    examples = (
+        (left, (("Beetle light pollution", "Treatment groups", "beetles"),
+                ("Zebra escape", "Treatment + continuous", "zebra_escape"),
+                ("Locust alignment", "Continuous predictors", "locust_density_order"))),
+        (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),
+                       ("Locust decision-making", "Two preferred directions",
+                        "locust_direction_mixture_model"))),
+    )
+    for x, rows in examples:
+        row_h = 56
+        parts.append(card(x, e0, col, 8 + row_h * len(rows)))
+        for index, (heading, design, notebook) in enumerate(rows):
+            y = e0 + 4 + row_h * index
+            if index:
+                parts.append(f'<path d="M{x + 16} {y}H{x + col - 16}" stroke="{RULE}" stroke-width="1"/>')
+            parts.append(text(x + 16, y + 24, heading, size=body, bold=True))
+            parts.append(text(x + 16, y + 44, design, size=13.2, color=MUTED))
+            parts += link_row(x + col - 16, y + 44, [
+                (f"{notebook}-python", "Python", f"notebooks/{notebook}/"),
+                (f"{notebook}-r", "R", f"notebooks_r/{notebook}/")], size=14.5, anchor="end", gap=6)
+    parts += ['</g>', '</svg>']
+    return "\n".join(parts) + "\n"
 
 if __name__ == "__main__":
     import argparse
@@ -252,4 +460,5 @@ if __name__ == "__main__":
         DOCS = PAPER_DOCS
         args.paper.write_text(render(paper=True), encoding="utf-8")
     else:
-        OUTPUT.write_text(render(), encoding="utf-8")
+        OUTPUT.write_text(render_web(), encoding="utf-8")
+        (ASSETS / "unwrap-model-map-dark.svg").write_text(render_web(theme="dark"), encoding="utf-8")

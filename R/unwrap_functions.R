@@ -785,28 +785,29 @@ CI_unwrap = function(data,
 }
 
 # R-hat for an angular parameter, measured on the circle. x holds the draws
-# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
-# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
-# in Python. The von Mises likelihood is periodic in mu, so chains can agree
-# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
-# reads that as non-convergence, the circular R-hat does not. The second
-# harmonics catch chains each split between mirrored opposite modes (e.g.
-# 45/225 deg vs -45/135 deg), which have identical sine and cosine
-# distributions. Use it for intercepts, categorical contrasts, group-level
-# direction offsets and mixture means; continuous slopes and kappa
-# coefficients keep posterior::rhat. "sine" is the first harmonic only
-# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
-# draws re-centred on the circular mean or median.
+# shaped [iteration, chain]. The default "mean" centres the draws on the
+# circular mean of all chains pooled, wraps them to (-pi, pi] and computes
+# posterior::rhat on those deviations, the same as
+# unwrap.circular.circular_rhat in Python and
+# arviz_stats.rhat(..., circular = TRUE). One centre for every chain:
+# centring each chain on its own mean would hide disagreement between
+# chains. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction while their values differ by a multiple of 2*pi, and a
+# posterior near +-pi is split at the seam; linear R-hat on the raw draws
+# reads both as non-convergence, the circular R-hat does not. Use it for
+# intercepts, contrasts on the mean direction (e.g. angular differences
+# between treatment groups), group-level direction offsets (e.g. an
+# animal's angular deviation from the population mean direction) and
+# mixture means; continuous slopes and kappa coefficients keep
+# posterior::rhat. "median" centres on the circular median instead.
 Rhat_unwrap = function(x,
-                       method = 'harmonic')
+                       method = 'mean')
 {
+  m <- atan2(mean(sin(x)), mean(cos(x)))  # circular mean, all chains pooled
   switch(EXPR = method,
-         mean = rhat(unwrap_circular(x)),
+         mean = rhat(atan2(sin(x - m), cos(x - m))),
          median = rhat(unwrap_circular_median(x)),
-         harmonic = max(rhat(sin(x)), rhat(cos(x)),
-                         rhat(sin(2 * x)), rhat(cos(2 * x))),
-         sine = max(rhat(sin(x)), rhat(cos(x))),
-         rhat(unwrap_circular(x)) )
+         stop("method must be 'mean' or 'median'") )
          
 }
 
@@ -814,7 +815,7 @@ Rhat_unwrap = function(x,
 # chains (a draws_df column is one long chain, which hides exactly the
 # between-chain disagreement R-hat is meant to catch).
 UnwrapRhats = function(uwmod,
-                       method = 'harmonic', # or sine, mean, median
+                       method = 'mean', # or median
                        variable = '^b_betai',
                        regex = TRUE,
                        digits = 5,
@@ -824,7 +825,7 @@ UnwrapRhats = function(uwmod,
                                   variable = variable,
                                   regex = regex)
   rh = vapply(X = posterior::variables(draws),
-              FUN = function(v) Rhat_unwrap(as.matrix(draws[, , v]),
+              FUN = function(v) Rhat_unwrap(posterior::extract_variable_matrix(draws, v),
                                             method = method),
               FUN.VALUE = numeric(1))
   return( round(rh, digits = digits) )

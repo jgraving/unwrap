@@ -16,8 +16,7 @@ magnetic manipulation (n = 15), or in combination with both magnetic
 manipulation and anosmia (n = 9). The cyan polygon is the lake (Agamon), one of
 the two homing destinations; the star marks the roost (the other destination),
 crosses mark release sites, and dashed segments indicate tracking gaps.
-The photograph is a placeholder Kuhl’s pipistrelle (not a study animal)
-by Arianna via iNaturalist (observation 372885919), CC BY 4.0. Basemap © OpenStreetMap contributors (ODbL).
+Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
 of a directed von Mises component and an undirected uniform component.
@@ -26,9 +25,12 @@ stepwise PSIS–LOO expected log predictive density. Points show vMU minus vM
 overall and within each treatment. Whiskers show one standard error.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
-with darker shading within ±45°. The contrast points show treatment minus
-control in the probability mass of the indicated sector (open for ±45° and
-filled for ±90°). Both probabilities integrate the full-mixture heading density.
+with darker shading within ±30°. The contrast points show treatment minus
+control in the probability mass of the indicated sector (open for ±30° and
+filled for ±90°). ±30° is close to the half-width at which the treatment
+difference is largest, and ±90° is the broadest goalward sector; the
+difference at every half-width from 0° to 90° is in
+[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md). Both probabilities integrate the full-mixture heading density.
 The contrasts pair draws with individual offsets set to zero. The individual
 dot plot and small polar curves use ±90°, equivalent to a positive projection
 toward the goal. Each bat’s probability includes its own offsets under its
@@ -62,14 +64,14 @@ pinned fit and data snapshots:
 ```bash
 uv pip install -e '.[figure,notebook]'
 python notebooks/goldshtein_bats_layout_review.py --download \
-    --font-family Arial --font-dir /path/to/arial-fonts \
-    --photo notebooks/assets/goldshtein_bats_figure/pipistrelle_placeholder_inat_681420672.jpg
+    --font-family Arial --font-dir /path/to/arial-fonts
 ```
 
 Pass `--data-root` to use verified local inputs without downloading. The
 renderer writes the PDF, PNG, and provenance JSON to this directory by default.
-Pass `--output-dir` to choose a separate destination and `--photo` to supply
-the tagged-bat photograph.
+Pass `--output-dir` to choose a separate destination. Panel a draws
+`notebooks/assets/goldshtein_bats_figure/goldshtein_tagged_bat_photo.jpg`
+(photo by Aya Goldshtein) by default; pass `--photo` to draw another image.
 
 ## Basemaps
 

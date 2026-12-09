@@ -21,11 +21,11 @@ from unwrap.plots import plot_wrapped_band, wrap_into
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    AMBER, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED, RULE, THETA, deg,
-    figure_style, hdi_arc, radial_tick, ring_axes, ring_curve, ring_legend, rim_points, save,
+    AMBER, AMBER_TEXT, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED,
+    PAPER, RULE, THETA, deg, figure_style, hdi_arc, radial_tick, rim_points, ring_axes,
+    ring_curve, ring_legend, save,
 )
 
-AMBER_TEXT = "#b77a00"
 SIGNED = ("0°", "90°", "±180°", "−90°")
 
 
@@ -192,7 +192,7 @@ def shrinkage():
         r, c = offset(raw), offset(center)
         ax.errorbar(i + 0.12, c, yerr=half, fmt="o", color=BLUE, ms=5, elinewidth=1.3,
                     capsize=3, capthick=1.3, zorder=4)
-        ax.plot(i - 0.12, r, "o", ms=5.5, mfc="white", mec=AMBER_TEXT, mew=1.3, zorder=5)
+        ax.plot(i - 0.12, r, "o", ms=5.5, mfc=PAPER, mec=AMBER_TEXT, mew=1.3, zorder=5)
         ax.annotate("", xy=(i + 0.06, c), xytext=(i - 0.08, r), zorder=3,
                     arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=7,
                                     shrinkA=3, shrinkB=3))
@@ -202,7 +202,7 @@ def shrinkage():
     ax.set_yticks([-90, -45, 0, 45, 90], ["−90°", "−45°", "0°", "45°", "90°"])
     ax.set_title("Few headings: estimates borrow from the population", loc="center")
     ring_legend(fig, [
-        Line2D([], [], marker="o", ls="none", markerfacecolor="white",
+        Line2D([], [], marker="o", ls="none", markerfacecolor=PAPER,
                markeredgecolor=AMBER_TEXT, markeredgewidth=1.3, label="Animal's own mean"),
         Line2D([], [], marker="o", color=BLUE, lw=1.3, label="Pooled estimate, 90% HDI"),
         Line2D([], [], color=GREY, lw=1.0, ls=(0, (3, 2)), label="Population mean 165°"),

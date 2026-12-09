@@ -19,7 +19,7 @@ an earlier one, and the examples rely on that order.
 ```r
 repo_root <- "path/to/unwrap"
 source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and legacy helpers
+source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and R-hat helpers
 source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
 ```
 
@@ -98,9 +98,7 @@ helpers, which give the same numbers (see
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, n_nodes = 40, threshold = 0.7)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `exact`, `needs_refit`, `log_lik` (draws by groups) and `loo` |
-| `loo_group_with_exact(res, exact)` | `res` with the groups named in `exact` (group label to held-out ELPD) scored by exact refits |
-| `heldout_elpd(ll)` | `log(mean(exp(ll)))`, the held-out score from a refit without the group |
+| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, concentration_slopes = NULL, kappa_link = softplus, n_nodes = 40, threshold = 0.7, method = "adaptive", step = 0.25, reach = 10, chunk = 256)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
 | `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
 | `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
 
@@ -114,8 +112,22 @@ sigma <- as_draws_matrix(fit, variable = "sd_animal_id__kappa_Intercept")[, 1]
 chain <- rep(seq_len(nchains(fit)), each = ndraws(fit) / nchains(fit))
 res <- loo_group_marginal(data$y, data$animal_id, mu, eta = eta,
                           chain_id = chain, concentration_sigma = sigma)
-res$needs_refit
+res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 ```
+
+Group slopes on the concentration (`(1 + x || g)` in the `kappa` formula)
+go in `concentration_slopes`, one `list(sigma = <draws>, x = <covariate per
+observation>)` per slope, with `sigma` from `sd_g__kappa_x`, and are
+integrated jointly with the intercept offset. `eta` then leaves out the
+slopes' group terms too (`re_formula = NA`). The concentration effects are
+integrated by adaptive quadrature around each draw's and group's mode
+(`method = "adaptive"`, the default): with slopes, adaptive Gauss–Hermite
+with `n_nodes` per dimension, where 5 to 7 suffice, so set `n_nodes = 7`
+rather than the default 40 (the grid has `n_nodes^d` nodes). Draws are
+processed `chunk` at a time to bound memory. `method = "gauss_hermite"` is
+the earlier rule, nodes spread over the prior, which needs many more nodes
+for groups with many observations. Correlated group effects (`(1 + x | g)`)
+are not covered: the integral assumes independent Normal effects.
 
 ## Circular statistics: `R/unwrap_helpers.R`
 
@@ -134,8 +146,9 @@ res$needs_refit
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
-| `circular_rhat(x)` | R-hat for an angular parameter, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
-| `Rhat_unwrap(x, method = "harmonic")` | R-hat for an angular parameter: `"harmonic"` (default) as `circular_rhat`; `"sine"` uses the first harmonic only, `max(rhat(sin x), rhat(cos x))`; `"mean"` and `"median"` compute it on the draws re-centred on the circular mean or median |
+| `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
+| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: `posterior::mcse_mean` of `sin` of the deviations from the pooled circular mean, divided by their mean resultant length. Same as Python's `circular_mcse` |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
 and `interval_row()`.
@@ -149,9 +162,11 @@ population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
 and ESS of the deviations from their circular mean, so
 chains that agree on a direction are not reported as unconverged because
-they sit a whole turn apart or on either side of ±pi. Name every angle:
-mean-direction intercepts, categorical contrasts, group-level direction
-offsets and mixture means. Python's `circular_summary` uses the same
+their values differ by a multiple of 2π or sit on either side of ±π. Name
+every angle: mean-direction intercepts, contrasts on the mean direction
+(e.g. angular differences between treatment groups), group-level direction
+offsets (e.g. an animal's angular deviation from the population mean
+direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Convergence checks for angles](math/diagnostics.md) explains
 why.
 
@@ -159,7 +174,7 @@ why.
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
-`UnwrapRhats(uwmod, method = "harmonic", variable = "^b_betai", regex = TRUE,
+`UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
 digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
 matching variable of a fit, keeping the chains apart.
 
@@ -238,9 +253,9 @@ Only do either when you know the fit used the current data. `ensure_data`,
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
 
-## Plotting and legacy helpers: `R/unwrap_functions.R`
+## Plotting helpers: `R/unwrap_functions.R`
 
-These functions come from the original R analyses. They draw base-R
+These functions draw base-R
 circular plots with the **circular** package and are used by
 [`Circular Dataset Structures.Rmd`](https://github.com/jgraving/unwrap/blob/main/docs/Circular%20Dataset%20Structures.Rmd).
 Several take angles in **degrees**.

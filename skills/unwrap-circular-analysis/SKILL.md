@@ -24,8 +24,8 @@ model that has not.
 
 Read these before writing model code. Do not rely on memory of the API.
 
-- Docs index for agents: https://jgraving.github.io/unwrap/llms.txt
-  (one-file full text: https://jgraving.github.io/unwrap/llms-full.txt).
+- Docs index for agents: https://circularstats.org/llms.txt
+  (one-file full text: https://circularstats.org/llms-full.txt).
 - Source and examples: https://github.com/jgraving/unwrap. If you can,
   clone it next to the user's project (`git clone --depth 1
   https://github.com/jgraving/unwrap`) so you can read the notebooks and

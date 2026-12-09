@@ -279,16 +279,18 @@ angles](math/diagnostics.md) explains why.
 
 `circ_diag` sets how R-hat and ESS are computed for those rows:
 
-- `"circular"` (default) uses `circular_rhat` and `circular_ess`, below.
-  Chains that agree on a direction but sit a whole turn apart, or on either
-  side of ±pi, are not reported as unconverged. The R-hat
-  includes the second harmonics, so chains split between mirrored opposite
-  modes are flagged too; the ESS is rotation invariant. Apply both gates
-  and check trace plots ([details](math/diagnostics.md)). The R helpers
-  (`diagnose_fit`, `circular_rhat`, `Rhat_unwrap`) use the same convention.
-- `"linear"` computes them on the raw angles, as ArviZ 0.23 did. Linear
+- `"circular"` (default) uses `circular_rhat`, `circular_ess` and
+  `circular_mcse`, below. They work on the draws centred on the circular
+  mean of all chains pooled, so chains that agree on a direction while
+  their values differ by a multiple of 2π, or sit on either side of ±π,
+  are not reported as unconverged, and chains that settle on different
+  directions still are. Apply both gates and check trace plots
+  ([details](math/diagnostics.md)). The R helpers (`diagnose_fit`,
+  `circular_rhat`, `Rhat_unwrap`) use the same convention.
+- `"linear"` computes R-hat and ESS on the raw angles and the batched
+  circular MCSE, as ArviZ 0.23 did. Linear
   R-hat can exceed 1.5 for an angle whose chains agree. Use it only to
-  reproduce old output.
+  compare with ArviZ 0.23.
 
 ```python
 from unwrap.circular import circular_summary
@@ -301,8 +303,9 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 
 | Function | Returns |
 | --- | --- |
-| `circular_rhat(x)` | R-hat of an angle that ignores full turns, the largest R-hat over `sin x`, `cos x`, `sin 2x` and `cos 2x`, for draws shaped `[chain, draw]` |
-| `circular_ess(x, method="bulk")` | Bulk (or `"tail"`) ESS of the deviations from the circular mean, `wrap_pi(x - circ_mean(x))` |
+| `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circ_mean(x))`, for draws shaped `[chain, draw]` |
+| `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: the MCSE of the mean of `sin` of the same deviations, divided by their mean resultant length |
 
 ### Directions on a linear axis
 
@@ -401,10 +404,8 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40, threshold=0.7)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold` and no exact score yet), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
-| `GroupLOO.with_exact({group: elpd})` | A copy with those groups' PSIS scores replaced by exact refit scores (`exact` marks them) |
-| `heldout_elpd(log_lik)` | `log(mean(exp(log_lik)))` over the draws of a refit without the group: its exact held-out score |
-| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, method="adaptive")` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, method="adaptive")` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 | `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -415,27 +416,30 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 
 - `direction_kappa`: von Mises direction offset, `b ~ VonMises(0, direction_kappa)`. It is integrated in closed form.
 - `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
-- `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It uses Gauss–Hermite quadrature.
+- `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
+- `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
 
 ```python
-from unwrap.inference import heldout_elpd, loo_group_marginal
+from unwrap.inference import loo_group_marginal
 
 pred = model.predict(idata, kind="response_params", include_group_specific=False,
                      inplace=False)                  # mu, kappa without (1|animal_id)
 res = loo_group_marginal(idata, data["animal_id"],
                          mu=pred.posterior["mu"], kappa=pred.posterior["kappa"],
                          concentration_sigma="kappa_1|animal_id_sigma")
-res.needs_refit                                      # refit these without the group
-res = res.with_exact({gid: heldout_elpd(ll_refit[gid]) for gid in res.needs_refit})
+res.pareto_k, res.needs_refit                        # groups with k > 0.7
 ```
 
 The default of 40 nodes is accurate to about 1e-4 in each group's
 log-likelihood for concentration offsets with SD up to about 1. Wider
 offsets, or a Normal direction offset together with a concentration
-offset, need more (60 to 100). Groups with `pareto_k > 0.7` need an exact
-refit without the group, scored with `group_marginal_log_likelihood` on
-the held-out group and `heldout_elpd`. `tools/locust_loio/` holds the
-locust study's PSIS and exact leave-one-individual-out runs.
+offset, need more (60 to 100).
+
+Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
+unreliable PSIS score: treat that individual's estimate with caution, and
+if it matters to a conclusion, refit the model without that individual and
+score it on the held-out data. The locust notebook
+(`notebooks/locust_density_order.ipynb`) uses this to compare five models.
 
 ## Concentration conversion: `unwrap.bessel`
 

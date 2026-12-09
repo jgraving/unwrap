@@ -898,15 +898,17 @@ def _fixed_parts(post, df):
     return mu, eta
 
 
-def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=6, slope_thin=4):
+def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4):
     """PSIS leave-one-zebra-out table for the models, ranked best first.
 
     The unit is the zebra: each zebra's whole track is scored with its own
     direction offset (``1|Track``, von Mises) and concentration intercept
     and slopes (``kappa_1|Track``, ``kappa_AlignmentZ|Track``,
     ``kappa_Approach|Track``, Normal) integrated over their population
-    distributions (the slopes on an ``n_slope_nodes``-per-axis Gauss-Hermite
-    grid, on every ``slope_thin``-th draw), and PSIS reweights the
+    distributions (by adaptive quadrature: around each draw's and zebra's
+    mode, adaptive Gauss-Hermite with ``n_slope_nodes`` per dimension, on
+    every ``slope_thin``-th draw; 5, 7 and 9 nodes agree to about 0.01
+    ELPD), and PSIS reweights the
     full-data posterior towards the fit without that zebra
     (:func:`unwrap.inference.loo_group_marginal`), so this asks how well a
     model predicts a new zebra. ``se_delta`` is the SE of the
@@ -920,13 +922,12 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=6, slope_thin=4):
     for name, (_, idata) in fits.items():
         if any(v in idata.posterior for v in ("kappa_AlignmentZ|Track_sigma",
                                               "kappa_Approach|Track_sigma")):
-            # The slope grid has n_slope_nodes**3 nodes; every slope_thin-th
-            # draw keeps the cost near that of the intercept-only fits (about
-            # 10 min per model on 4 x 2,000 draws with the defaults).
+            # The adaptive rule evaluates n_slope_nodes**3 nodes per mode;
+            # every slope_thin-th draw keeps the cost down.
             idata = idata.isel(draw=slice(None, None, slope_thin))
         mu, eta = _fixed_parts(idata.posterior, df)
-        # Per-zebra concentration slopes are integrated out with the
-        # intercept on a tensor Gauss-Hermite grid (n_slope_nodes per axis).
+        # Per-zebra concentration slopes are integrated out jointly with the
+        # intercept (adaptive quadrature, unwrap.inference).
         slopes = [(f"{var}|Track_sigma", df[col].to_numpy(float))
                   for var, col in (("kappa_AlignmentZ", "AlignmentZ"),
                                    ("kappa_Approach", "Approach"))

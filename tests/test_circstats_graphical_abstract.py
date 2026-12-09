@@ -90,22 +90,29 @@ def test_svg_is_deterministic_vector_with_editable_text():
         assert title.get_position()[0] == (
             ga._EDITOR_POSITION[0] + ga._EDITOR_WIDTH * ga._EDITOR_ZOOM / 2)
         assert all(t.get_fontsize() > 3.02 for t in ax.texts if t.get_text() == "import")
-        polar = fig.axes[1]
+        polar, = [a for a in fig.axes if a.name == "polar"]
         uniform, = [line for line in polar.lines if line.get_label() == "Uniform"]
         mean, = [line for line in polar.lines if line.get_label() == "Posterior mean"]
-        assert uniform.get_linestyle() == "--"
+        # The uniform reference is a solid grey line, not a dark dashed one.
+        assert uniform.get_linestyle() == "-"
+        assert uniform.get_color() == ga.model.REFERENCE_COLOR
         assert np.ptp(uniform.get_ydata()) == 0
         assert np.ptp(mean.get_ydata()) > 0
         fig.canvas.draw()
         renderer = fig.canvas.get_renderer()
-        legend = fig.axes[2].get_legend()
-        assert [t.get_text() for t in legend.get_texts()] == [
-            "Prior", "Posterior", "Observed"]
-        legend_bounds = legend.get_window_extent(renderer)
-        predictor, = [t for t in fig.axes[3].texts
-                      if t.get_text() == "Concentration predictor"]
-        assert not legend_bounds.overlaps(predictor.get_window_extent(renderer))
-        predictive_ring = fig.axes[1].spines["polar"]
+        overlay = fig.axes[1]
+        key = [t for t in overlay.texts if t.get_text() in {"Posterior", "Prior", "Data"}]
+        assert [t.get_text() for t in key] == ["Posterior", "Prior", "Data"]
+        flow = fig.axes[3]
+        headers = [t for t in flow.texts if t.get_text() in ga.model.SAMPLING_HEADERS]
+        assert len(headers) == 2
+        for label in key:
+            for header in headers:
+                assert not label.get_window_extent(renderer).overlaps(
+                    header.get_window_extent(renderer))
+        # Hidden artwork (key frames, the redrawn hypothesis axis) is not drawn.
+        assert ga._HIDDEN_PATHS.isdisjoint(original_paths)
+        predictive_ring = polar.spines["polar"]
         for index in ga._SUMMARY_POLAR_RINGS:
             ring = original_paths[index]
             assert ring.get_edgecolor() == predictive_ring.get_edgecolor()
@@ -113,10 +120,16 @@ def test_svg_is_deterministic_vector_with_editable_text():
         for index, label in ga._SUMMARY_AXIS_LABELS.items():
             _, x, _, _, _ = asset["drawings"][str(index)]["items"][0]
             y0, y1 = ga._SUMMARY_AXIS_Y
-            np.testing.assert_allclose(original_paths[index].get_path().vertices,
-                                       [(x, ga.PAGE_H - y0), (x, ga.PAGE_H - y1)])
-            label_position = (x - 10.5, ga.PAGE_H - (y0 + y1) / 2)
-            caption, = [t for t in ax.texts if t.get_position() == label_position]
+            if index in ga._HIDDEN_PATHS:
+                label_position = (x - 10.5, ga.PAGE_H - (y0 + y1) / 2)
+                caption, = [t for t in ax.texts if t.get_position() == label_position]
+            else:
+                np.testing.assert_allclose(original_paths[index].get_path().vertices,
+                                           [(x, ga.PAGE_H - y0), (x, ga.PAGE_H - y1)])
+                dx, dy = ga._MODEL_SHIFT
+                label_position = (x + dx - 10.5, (y0 + y1) / 2 + dy)
+                caption, = [t for t in overlay.texts
+                            if np.allclose(t.get_position(), label_position)]
             assert caption.get_text() == label
             assert caption.get_rotation() == 90
             assert caption.get_fontsize() == ga.model.LABEL_SIZE
@@ -155,11 +168,13 @@ def test_svg_is_deterministic_vector_with_editable_text():
     assert len(root.findall(f".//{{{SVG_NS}}}path")) >= 377
     text_nodes = root.findall(f".//{{{SVG_NS}}}text")
     labels = {"".join(node.itertext()) for node in text_nodes}
-    assert {"MCMC draws", "Direction predictor", "Concentration predictor",
-            "Identity", "Softplus", "Predictive density",
-            "Predictive density · vM(μ, κ)",
-            "Observed", "Prior", "Posterior", "Likelihood parameters"} <= labels
-    assert labels.isdisjoint({"Posterior draw", "Unconstrained", "Illustrative fit"})
+    assert {"Linear predictor", "Likelihood parameters", "Predictive density",
+            "Predictive density · vM(μ, κ)", "Posterior", "Prior", "Data",
+            "−180° ≤ μ < 180°", "κ > 0", "between chains", "Population",
+            "Individual", "Control", "Treatment", '"identity"', "softplus"} <= labels
+    assert labels.isdisjoint({"MCMC draws", "Identity", "Softplus", "Observed",
+                              "Unconstrained", "Constrained", "Hypothesis 1",
+                              "Hypothesis 2", "identity", "[−π, π)"})
     fit_start, = [node for node in text_nodes if node.text == "idata"]
     start_x = float(fit_start.get("x"))
     fit_tokens = [node for node in text_nodes
@@ -190,15 +205,18 @@ def test_seeded_example_recomputes_normalized_predictive_densities():
     assert len(display_angles) == len(display_radii) == 64
     assert np.all(display_radii <= 0.91)
     assert draws.shape == (3, ga.model.N_DRAWS, 2)
-    traces = ga.model._display_traces(draws)
-    assert traces.shape == (3, ga.model.TRACE_DRAWS, 2)
-    original = draws[:, :ga.model.TRACE_DRAWS]
-    np.testing.assert_array_equal(traces[:, :, 1], original[:, :, 1])
-    np.testing.assert_allclose(ga.model.circ_mod(traces[:, :, 0]),
-                               ga.model.circ_mod(original[:, :, 0]), atol=1e-12)
-    wraps = np.floor((traces[:, :, 0] + np.pi) / (2 * np.pi))
-    np.testing.assert_array_equal(wraps, np.broadcast_to(
-        np.array(ga.model.WRAP_BRANCHES)[:, None], wraps.shape))
+    # Without whole-turn jumps each chain stays on the turn where it started.
+    assert ga.model.TURN_JUMP_PROB == 0
+    turns = np.round(draws[:, :, 0].mean(axis=1) / (2 * np.pi))
+    np.testing.assert_array_equal(turns, ga.model.WRAP_BRANCHES)
+    unrolled, circular, concentration = ga.model.convergence_rhats(draws)
+    assert unrolled > 2.0
+    assert circular < ga.model.RHAT_PASS
+    assert concentration < ga.model.RHAT_PASS
+    az = pytest.importorskip("arviz")
+    for quantity in (np.sin(draws[:, :, 0]), np.cos(draws[:, :, 0])):
+        assert float(az.rhat(quantity)) < ga.model.RHAT_PASS
+        assert float(az.ess(quantity)) > 400
     mu, kappa = ga.model._parameters(draws)
     assert ((-np.pi <= mu) & (mu < np.pi)).all()
     assert (kappa > 0).all()
@@ -231,6 +249,10 @@ def test_render_writes_all_exports_with_consistent_provenance(tmp_path):
     assert prov["illustrative_fit"]["seed"] == ga.model.SEED
     assert prov["illustrative_fit"]["chains"] == 3
     assert prov["illustrative_fit"]["prior_mean"] == ga.model.PRIOR_MEAN
+    rhat = prov["illustrative_fit"]["rhat"]
+    assert rhat["direction_unrolled"] > 2.0
+    assert rhat["direction_circular"] < 1.01
+    assert rhat["concentration"] < 1.01
     np.testing.assert_allclose(
         prov["illustrative_fit"]["observed_degrees"], np.rad2deg(ga.model.example()[1]))
     assert len(prov["fonts"]) == len(ga.FONT_STACKS)
@@ -264,7 +286,7 @@ def test_pdf_round_trip_stays_vector_and_keeps_text(tmp_path):
                    if drawing.get(key) is not None)
     text = page.get_text()
     for needle in ("Experimental design", "Model summaries",
-                   "Predictive density", "Softplus"):
+                   "Predictive density", "Likelihood parameters"):
         assert needle in text
     doc.close()
     assert prov["exports"]["pdf_sha256"] == ga.sha256(pdf)

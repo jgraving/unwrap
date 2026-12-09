@@ -118,33 +118,52 @@ unwrap_circular_median = function(x)
 }
 
 # R-hat for an angular parameter, measured on the circle. x holds the draws
-# shaped [iteration, chain]. The default "harmonic" is the largest R-hat over
-# sin x, cos x, sin 2x and cos 2x, the same as unwrap.circular.circular_rhat
-# in Python. The von Mises likelihood is periodic in mu, so chains can agree
-# on a direction a whole turn (2*pi) apart; linear R-hat on the raw draws
-# reads that as non-convergence, the circular R-hat does not. The second
-# harmonics catch chains each split between mirrored opposite modes (e.g.
-# 45/225 deg vs -45/135 deg), which have identical sine and cosine
-# distributions. Use it for intercepts, categorical contrasts, group-level
-# direction offsets and mixture means; continuous slopes and kappa
-# coefficients keep posterior::rhat. "sine" is the first harmonic only
-# (max of R-hat on sin x and cos x); "mean" and "median" compute R-hat on the
-# draws re-centred on the circular mean or median.
+# shaped [iteration, chain]. The default "mean" centres the draws on the
+# circular mean of all chains pooled, wraps them to (-pi, pi] and computes
+# posterior::rhat on those deviations, the same as
+# unwrap.circular.circular_rhat in Python and
+# arviz_stats.rhat(..., circular = TRUE). One centre for every chain:
+# centring each chain on its own mean would hide disagreement between
+# chains. The von Mises likelihood is periodic in mu, so chains can agree
+# on a direction while their values differ by a multiple of 2*pi, and a
+# posterior near +-pi is split at the seam; linear R-hat on the raw draws
+# reads both as non-convergence, the circular R-hat does not. Use it for
+# intercepts, contrasts on the mean direction (e.g. angular differences
+# between treatment groups), group-level direction offsets (e.g. an
+# animal's angular deviation from the population mean direction) and
+# mixture means; continuous slopes and kappa coefficients keep
+# posterior::rhat. "median" centres on the circular median instead.
 Rhat_unwrap = function(x,
-                       method = 'harmonic')
+                       method = 'mean')
 {
+  m <- atan2(mean(sin(x)), mean(cos(x)))  # circular mean, all chains pooled
   switch(EXPR = method,
-         mean = rhat(unwrap_circular(x)),
+         mean = rhat(atan2(sin(x - m), cos(x - m))),
          median = rhat(unwrap_circular_median(x)),
-         harmonic = max(rhat(sin(x)), rhat(cos(x)),
-                         rhat(sin(2 * x)), rhat(cos(2 * x))),
-         sine = max(rhat(sin(x)), rhat(cos(x))),
-         rhat(unwrap_circular(x)) )
+         stop("method must be 'mean' or 'median'") )
 
 }
 
 # Clearer name for the circular R-hat, matching Python's circular_rhat.
-circular_rhat <- function(x) Rhat_unwrap(x, method = "harmonic")
+circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
+
+# Monte Carlo standard error of the circular mean of an angle, for draws
+# shaped [iteration, chain]. With d the deviations from the circular mean of
+# all chains pooled, it is posterior::mcse_mean(sin(d)) divided by the mean
+# resultant length rho = mean(cos(d)): the delta-method error of
+# atan2(mean(sin x), mean(cos x)). The circular SD over sqrt(ESS) is only
+# right for von Mises shaped draws and is too small for draws split between
+# two directions (0.037 rad instead of 0.054 for 1024 independent draws at
+# -60 and +60 degrees). rho near zero means the mean direction is barely
+# defined, and the error grows without bound (Inf at rho = 0). Same as
+# unwrap.circular.circular_mcse and arviz_stats.mcse(..., circular = TRUE).
+circular_mcse <- function(x) {
+  m <- atan2(mean(sin(x)), mean(cos(x)))
+  d <- atan2(sin(x - m), cos(x - m))
+  rho <- mean(cos(d))
+  if (rho <= 0) return(Inf)
+  posterior::mcse_mean(sin(d)) / rho
+}
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 resultant <- function(a) Mod(mean(exp(1i * a)))
@@ -204,7 +223,7 @@ inverse_A1 <- function(r) {
   uniroot(function(k) A1_safe(k) - r, c(0, upper), tol = 1e-9)$root
 }
 
-# Stable inverse softplus link. Mathematically identical to the legacy
+# Stable inverse softplus link. Mathematically identical to
 # log(exp(x) + 1) in R/unwrap_functions.R but finite for large |x|; the
 # stems that source this file pick up this copy.
 softplus <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
@@ -511,7 +530,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out <- do.call(rbind, lapply(parameters, function(p) {
     # Preserve iteration x chain shape: flattening loses between-chain
     # information and would make the R-hat/ESS checks misleading.
-    x <- as.matrix(draws_array[, , p])
+    x <- posterior::extract_variable_matrix(draws_array, p)
     angular <- p %in% circular_parameters
     z <- if (angular) mod_circular(x - circ_mean(x)) else x
     stopifnot(all(is.finite(x)))
@@ -529,7 +548,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
 
 # --- Leave-one-group-out with integrated group effects ------------------------
 # R twin of unwrap.inference.group_marginal_log_likelihood /
-# loo_group_marginal / heldout_elpd / compare_group_loo. A group (individual,
+# loo_group_marginal / compare_group_loo. A group (individual,
 # track, recording) is scored as a new group: its own direction offset b and
 # concentration offset a are integrated over their population distributions,
 # and PSIS reweights the full-data posterior towards the fit without it.
@@ -556,6 +575,380 @@ log_sum_exp_rows <- function(m) {
   mx + log(rowSums(exp(m - mx)))
 }
 
+# k = link(x) with its first and second derivatives, analytic for softplus
+# and exp, numerical for any other link.
+link_derivs <- function(kappa_link) {
+  if (identical(kappa_link, softplus)) {
+    function(x) { s <- plogis(x); list(k = softplus(x), d1 = s, d2 = s * (1 - s)) }
+  } else if (identical(kappa_link, exp)) {
+    function(x) { k <- exp(pmin(x, 700)); list(k = k, d1 = k, d2 = k) }
+  } else {
+    function(x, h = 1e-4) {
+      k <- kappa_link(x); kp <- kappa_link(x + h); km <- kappa_link(x - h)
+      list(k = k, d1 = (kp - km) / (2 * h), d2 = (kp - 2 * k + km) / h^2)
+    }
+  }
+}
+
+# Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
+# (the R twin of unwrap.inference._adaptive_group_ll for one dimension).
+adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
+                                      kappa_link, gsum, step, reach,
+                                      max_iter = 60) {
+  S <- nrow(eta)
+  G <- max(codes)
+  ld <- link_derivs(kappa_link)
+  prec <- 1 / sd_a^2                                   # length S
+  value <- function(a) {
+    k <- ld(eta + a[, codes, drop = FALSE])$k
+    norm <- -gsum(log(2 * pi) + log_i0(k))
+    ll <- if (is.null(kb)) norm + gsum(k * cos_r) else {
+      C <- gsum(k * cos_r) + kb
+      norm + log_i0(sqrt(C^2 + gsum(k * sin_r)^2)) - log_i0(kb)
+    }
+    ll <- ll - 0.5 * a^2 * prec - 0.5 * log(2 * pi / prec)
+    ll[!is.finite(ll)] <- -Inf
+    ll
+  }
+  ratio <- function(k) {
+    A <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
+    list(A = A, dA = ifelse(k > 1e-6, 1 - A / k - A^2, 0.5))
+  }
+  derivs <- function(a) {
+    l <- ld(eta + a[, codes, drop = FALSE])
+    r <- ratio(l$k)
+    if (is.null(kb)) {
+      g <- gsum((cos_r - r$A) * l$d1)
+      h <- gsum((cos_r - r$A) * l$d2 - r$dA * l$d1^2)
+    } else {
+      g <- -gsum(r$A * l$d1)
+      h <- -gsum(r$A * l$d2 + r$dA * l$d1^2)
+      C <- gsum(l$k * cos_r) + kb
+      Sn <- gsum(l$k * sin_r)
+      R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
+      dC <- gsum(l$d1 * cos_r); dS <- gsum(l$d1 * sin_r)
+      d2C <- gsum(l$d2 * cos_r); d2S <- gsum(l$d2 * sin_r)
+      dR <- (C * dC + Sn * dS) / R
+      d2R <- (dC^2 + C * d2C + dS^2 + Sn * d2S - dR^2) / R
+      rR <- ratio(R)
+      g <- g + rR$A * dR
+      h <- h + rR$dA * dR^2 + rR$A * d2R
+    }
+    g <- g - a * prec
+    h <- h - prec
+    # Far from the mode the sums can overflow; fall back on the prior there.
+    bad <- !is.finite(g) | !is.finite(h)
+    g[bad] <- (-a * prec)[bad]
+    h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
+    list(g = g, h = h)
+  }
+  lse <- function(arr) apply(arr, c(1, 2), function(v) {
+    m <- max(v)
+    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
+  })
+  floor <- 1e-3 * prec
+  # Damped Newton's method for a mode of every (draw, group), from a: a cell
+  # whose step does not increase the integrand retries with a quarter of the
+  # step.
+  newton <- function(a) {
+    f <- value(a)
+    t <- matrix(1, S, G)
+    active <- matrix(TRUE, S, G)
+    for (it in seq_len(max_iter)) {
+      d <- derivs(a)
+      lam <- pmax(-d$h, floor)
+      dirn <- d$g / lam
+      # Trust region: no step longer than 4 prior SDs.
+      dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
+      active <- active & (d$g * dirn > 1e-10)
+      if (!any(active)) break
+      prop <- a + ifelse(active, t, 0) * dirn
+      f_new <- value(prop)
+      ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
+      a <- ifelse(ok, prop, a)
+      f <- ifelse(ok, f_new, f)
+      t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
+      active <- active & (t > 1e-12)
+    }
+    list(a = a, lam = pmax(-derivs(a)$h, floor))
+  }
+  # The integrand can have two modes: a group heading against its predicted
+  # direction is explained either by kappa -> 0 or, with a direction offset,
+  # by a high kappa about the flipped direction. A coarse scan over +-7
+  # prior SDs finds the two highest peaks, Newton's method refines each, and
+  # each mode integrates its share under a smooth split at the valley.
+  zs <- seq(-7, 7, length.out = 57)
+  Z <- length(zs)
+  scan <- array(vapply(zs, function(z) value(matrix(sd_a * z, S, G)), matrix(0, S, G)),
+                c(S, G, Z))
+  peak <- array(FALSE, c(S, G, Z))
+  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
+    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
+  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
+  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
+  ranked <- ifelse(peak, scan, -Inf)
+  first <- apply(ranked, c(1, 2), which.max)
+  idx <- array(rep(seq_len(Z), each = S * G), c(S, G, Z))
+  ranked2 <- ranked
+  ranked2[idx == as.vector(first)] <- -Inf
+  second <- apply(ranked2, c(1, 2), which.max)
+  has_second <- is.finite(apply(ranked2, c(1, 2), max))
+  second <- ifelse(has_second, second, first)
+  m1 <- newton(matrix(sd_a * zs[first], S, G))
+  m2 <- newton(matrix(sd_a * zs[second], S, G))
+  lo <- pmin(first, second)
+  hi <- pmax(first, second)
+  between <- idx > as.vector(lo) & idx < as.vector(hi)
+  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
+  valley <- matrix(sd_a * zs[valley_i], S, G)
+  two <- has_second & apply(between, c(1, 2), any) &
+    ((m1$a - valley) * (m2$a - valley) < 0)
+  # The weight must be ~1 at each mode, so the split is sharp next to the
+  # distances to the valley; a finer step resolves it where needed.
+  width <- pmax(pmin(abs(m1$a - valley), abs(m2$a - valley)) / 20, 1e-12)
+  h <- step * (if (any(two)) 0.4 else 1)
+  contribution <- function(m, first_mode) {
+    tau <- 1 / sqrt(m$lam)
+    r <- max((reach * sd_a + abs(m$a)) / tau)
+    r <- min(max(r, 4), 1e5)
+    i_max <- ceiling(asinh(r) / h)
+    tt <- h * seq(-i_max, i_max)
+    sgn <- ifelse(m$a < valley, 1, -1)
+    terms <- vapply(tt, function(ti) {
+      node <- m$a + tau * sinh(ti)
+      v <- value(node) + log(h * cosh(ti))
+      part <- -log1p(exp(-sgn * (valley - node) / width))
+      part <- ifelse(is.finite(part), part, sgn * (valley - node) / width)
+      ifelse(two, v + part, if (first_mode) v else -Inf)
+    }, matrix(0, S, G))
+    log(tau) + lse(array(terms, c(S, G, length(tt))))
+  }
+  c1 <- contribution(m1, TRUE)
+  c2 <- contribution(m2, FALSE)
+  mx <- pmax(c1, c2)
+  ifelse(is.finite(c2), mx + log(exp(c1 - mx) + exp(c2 - mx)), c1)
+}
+
+# Adaptive quadrature over d independent Normal concentration effects
+# theta ~ N(0, diag(sd^2)) (an intercept and/or slopes, X[, j] the covariate
+# of effect j), the R twin of unwrap.inference._adaptive_group_ll: Newton's
+# method for each draw's and group's mode, then adaptive Gauss-Hermite with
+# n_nodes per dimension (rule = "gauss_hermite") or the sinh-mapped
+# trapezoid rule (rule = "sinh") on theta = mode + L u, L from the curvature
+# at the mode. The first effect is scanned for a second mode, as in
+# adaptive_concentration_ll.
+adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
+                                gsum, rule, n_nodes, step, reach, max_iter = 60) {
+  S <- nrow(eta)
+  G <- max(codes)
+  d <- ncol(X)
+  SG <- S * G
+  sl <- function(a, ...) matrix(a[, , ...], S, G)     # one S x G slice
+  ld <- link_derivs(kappa_link)
+  prec <- 1 / sd^2                                     # S x d
+  log_prior_norm <- -0.5 * rowSums(log(2 * pi * sd^2))  # length S
+  Xr <- lapply(seq_len(d), function(j) matrix(X[, j], S, nrow(X), byrow = TRUE))
+  XX <- lapply(seq_len(d), function(i) lapply(seq_len(d), function(j) Xr[[i]] * Xr[[j]]))
+  # theta: S x G x d array; returns the S x n linear predictor
+  lin <- function(theta) {
+    x <- eta
+    for (j in seq_len(d)) x <- x + sl(theta, j)[, codes, drop = FALSE] * Xr[[j]]
+    x
+  }
+  value <- function(theta) {
+    k <- ld(lin(theta))$k
+    norm <- -gsum(log(2 * pi) + log_i0(k))
+    ll <- if (is.null(kb)) norm + gsum(k * cos_r) else {
+      C <- gsum(k * cos_r) + kb
+      norm + log_i0(sqrt(C^2 + gsum(k * sin_r)^2)) - log_i0(kb)
+    }
+    for (j in seq_len(d)) ll <- ll - 0.5 * sl(theta, j)^2 * prec[, j]
+    ll <- ll + log_prior_norm
+    ll[!is.finite(ll)] <- -Inf
+    ll
+  }
+  ratio <- function(k) {
+    A <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
+    list(A = A, dA = ifelse(k > 1e-6, 1 - A / k - A^2, 0.5))
+  }
+  # gradient (S x G x d) and Hessian (S x G x d x d) of the log integrand
+  derivs <- function(theta) {
+    l <- ld(lin(theta))
+    r <- ratio(l$k)
+    g <- array(0, c(S, G, d))
+    H <- array(0, c(S, G, d, d))
+    if (is.null(kb)) {
+      gu <- (cos_r - r$A) * l$d1
+      hu <- (cos_r - r$A) * l$d2 - r$dA * l$d1^2
+      for (i in seq_len(d)) {
+        g[, , i] <- gsum(gu * Xr[[i]])
+        for (j in seq_len(i)) H[, , i, j] <- H[, , j, i] <- gsum(hu * XX[[i]][[j]])
+      }
+    } else {
+      C <- gsum(l$k * cos_r) + kb
+      Sn <- gsum(l$k * sin_r)
+      R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
+      rR <- ratio(R)
+      gu <- r$A * l$d1
+      hu <- r$A * l$d2 + r$dA * l$d1^2
+      c1 <- l$d1 * cos_r; s1 <- l$d1 * sin_r
+      c2 <- l$d2 * cos_r; s2 <- l$d2 * sin_r
+      dC <- lapply(seq_len(d), function(i) gsum(c1 * Xr[[i]]))
+      dS <- lapply(seq_len(d), function(i) gsum(s1 * Xr[[i]]))
+      dR <- lapply(seq_len(d), function(i) (C * dC[[i]] + Sn * dS[[i]]) / R)
+      for (i in seq_len(d)) {
+        g[, , i] <- -gsum(gu * Xr[[i]]) + rR$A * dR[[i]]
+        for (j in seq_len(i)) {
+          d2C <- gsum(c2 * XX[[i]][[j]])
+          d2S <- gsum(s2 * XX[[i]][[j]])
+          d2R <- (dC[[i]] * dC[[j]] + C * d2C + dS[[i]] * dS[[j]] + Sn * d2S -
+                  dR[[i]] * dR[[j]]) / R
+          H[, , i, j] <- H[, , j, i] <- -gsum(hu * XX[[i]][[j]]) +
+            rR$dA * dR[[i]] * dR[[j]] + rR$A * d2R
+        }
+      }
+    }
+    for (i in seq_len(d)) {
+      g[, , i] <- sl(g, i) - sl(theta, i) * prec[, i]
+      H[, , i, i] <- sl(H, i, i) - prec[, i]
+    }
+    # Far from the mode the sums can overflow; fall back on the prior there.
+    bad <- !(apply(is.finite(g), c(1, 2), all) & apply(is.finite(H), c(1, 2), all))
+    if (any(bad)) {
+      for (i in seq_len(d)) {
+        g[, , i][bad] <- (-sl(theta, i) * prec[, i])[bad]
+        for (j in seq_len(d)) {
+          H[, , i, j][bad] <- if (i == j) matrix(-prec[, i], S, G)[bad] else 0
+        }
+      }
+    }
+    list(g = g, H = H)
+  }
+  floor <- matrix(1e-3 * apply(prec, 1, min), S, G)
+  # eigenvalues (clipped below) and eigenvectors of -H for every cell
+  precision <- function(H) {
+    Hm <- array(H, c(SG, d, d))
+    fl <- as.vector(floor)
+    lam <- matrix(0, SG, d)
+    V <- array(0, c(SG, d, d))
+    for (c in seq_len(SG)) {
+      e <- eigen(-Hm[c, , ], symmetric = TRUE)
+      lam[c, ] <- pmax(e$values, fl[c])
+      V[c, , ] <- e$vectors
+    }
+    list(lam = array(lam, c(S, G, d)), V = array(V, c(S, G, d, d)))
+  }
+  newton <- function(theta) {
+    f <- value(theta)
+    t <- matrix(1, S, G)
+    active <- matrix(TRUE, S, G)
+    for (it in seq_len(max_iter)) {
+      dv <- derivs(theta)
+      p <- precision(dv$H)
+      # dirn = V diag(1 / lam) V' g, clipped to 4 prior SDs per effect
+      w <- array(0, c(S, G, d))
+      for (k in seq_len(d)) {
+        acc <- 0
+        for (i in seq_len(d)) acc <- acc + sl(p$V, i, k) * sl(dv$g, i)
+        w[, , k] <- acc / sl(p$lam, k)
+      }
+      dirn <- array(0, c(S, G, d))
+      decrement <- 0
+      for (i in seq_len(d)) {
+        acc <- 0
+        for (k in seq_len(d)) acc <- acc + sl(p$V, i, k) * sl(w, k)
+        lim <- matrix(4 * sd[, i], S, G)
+        dirn[, , i] <- pmax(pmin(acc, lim), -lim)
+        decrement <- decrement + sl(dv$g, i) * sl(dirn, i)
+      }
+      active <- active & (decrement > 1e-10)
+      if (!any(active)) break
+      prop <- theta + as.vector(ifelse(active, t, 0)) * dirn
+      f_new <- value(prop)
+      ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
+      theta[rep(ok, d)] <- prop[rep(ok, d)]
+      f <- ifelse(ok, f_new, f)
+      t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
+      active <- active & (t > 1e-12)
+    }
+    c(list(theta = theta), precision(derivs(theta)$H))
+  }
+  at_first <- function(a1) {
+    th <- array(0, c(S, G, d))
+    th[, , 1] <- a1
+    th
+  }
+  # Scan the first effect for a second mode (see adaptive_concentration_ll).
+  zs <- seq(-7, 7, length.out = 57)
+  Z <- length(zs)
+  scan <- array(vapply(zs, function(z) value(at_first(matrix(sd[, 1] * z, S, G))),
+                       matrix(0, S, G)), c(S, G, Z))
+  peak <- array(FALSE, c(S, G, Z))
+  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
+    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
+  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
+  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
+  ranked <- ifelse(peak, scan, -Inf)
+  first <- apply(ranked, c(1, 2), which.max)
+  idx <- array(rep(seq_len(Z), each = SG), c(S, G, Z))
+  ranked2 <- ranked
+  ranked2[idx == as.vector(first)] <- -Inf
+  second <- apply(ranked2, c(1, 2), which.max)
+  has_second <- is.finite(apply(ranked2, c(1, 2), max))
+  second <- ifelse(has_second, second, first)
+  modes <- list(newton(at_first(matrix(sd[, 1] * zs[first], S, G))),
+                newton(at_first(matrix(sd[, 1] * zs[second], S, G))))
+  a1 <- sl(modes[[1]]$theta, 1)
+  a2 <- sl(modes[[2]]$theta, 1)
+  lo <- pmin(first, second)
+  hi <- pmax(first, second)
+  between <- idx > as.vector(lo) & idx < as.vector(hi)
+  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
+  valley <- matrix(sd[, 1] * zs[valley_i], S, G)
+  two <- has_second & apply(between, c(1, 2), any) & ((a1 - valley) * (a2 - valley) < 0)
+  width <- pmax(pmin(abs(a1 - valley), abs(a2 - valley)) / 20, 1e-12)
+  lae <- function(a, b) {
+    m <- pmax(a, b)
+    ifelse(is.finite(m), m + log(exp(a - m) + exp(b - m)), m)
+  }
+  contribution <- function(m, first_mode) {
+    if (rule == "sinh") {
+      r <- max((reach * apply(sd, 1, max) + apply(abs(m$theta), c(1, 2), max)) *
+                 sqrt(apply(m$lam, c(1, 2), max)))
+      h <- step * (if (any(two)) 0.4 else 1)
+      tmax <- asinh(min(max(r, 4), 1e5))
+      i_max <- ceiling(tmax / h)
+      tt <- h * seq(-i_max, i_max)
+      u1 <- sinh(tt)
+      lw1 <- log(h * cosh(tt))
+    } else if (rule == "gauss_hermite") {
+      gh <- gauss_hermite_normal(n_nodes + (if (any(two)) 4 else 0))
+      u1 <- gh$z
+      lw1 <- gh$logw + 0.5 * gh$z^2 + 0.5 * log(2 * pi)
+    } else stop("unknown rule ", rule)
+    # theta = mode + L u with L = V diag(1 / sqrt(lam))
+    L <- m$V
+    for (i in seq_len(d)) for (j in seq_len(d)) L[, , i, j] <- sl(m$V, i, j) / sqrt(sl(m$lam, j))
+    log_det_L <- -0.5 * apply(log(m$lam), c(1, 2), sum)
+    sgn <- ifelse(sl(m$theta, 1) < valley, 1, -1)
+    grid <- as.matrix(expand.grid(rep(list(seq_along(u1)), d)))
+    acc <- matrix(-Inf, S, G)
+    for (q in seq_len(nrow(grid))) {
+      u <- u1[grid[q, ]]
+      node <- m$theta
+      for (i in seq_len(d)) for (j in seq_len(d)) node[, , i] <- sl(node, i) + sl(L, i, j) * u[j]
+      v <- value(node) + sum(lw1[grid[q, ]])
+      z <- -sgn * (valley - sl(node, 1)) / width
+      part <- ifelse(z > 0, -z - log1p(exp(-z)), -log1p(exp(z)))
+      acc <- lae(acc, ifelse(two, v + part, if (first_mode) v else -Inf))
+    }
+    log_det_L + acc
+  }
+  c1 <- contribution(modes[[1]], TRUE)
+  c2 <- contribution(modes[[2]], FALSE)
+  lae(c1, c2)
+}
+
 # S x G log-likelihood of each group with its own offsets integrated out.
 # y, group: length n. mu, eta: S x n matrices (or length-n vectors) of the
 # mean direction and the concentration linear predictor *without* the
@@ -565,22 +958,30 @@ log_sum_exp_rows <- function(m) {
 # b ~ VonMises(0, direction_kappa), integrated in closed form.
 # direction_sigma: Normal direction offset, b ~ Normal(0, direction_sigma).
 # concentration_sigma: Normal offset on eta (brms's sd_<group>__kappa_Intercept).
-# concentration_slopes: independent Normal group slopes on eta, a list of
-# list(sigma = <length-S scale>, x = <length-n covariate>) (brms's
-# sd_<group>__kappa_<x> of a (1 + x || group) term); each adds c * x with
-# c ~ Normal(0, sigma).
-# The last three are integrated by n_nodes-point Gauss-Hermite quadrature
-# (the concentration terms jointly, on a tensor grid of n_nodes per
-# dimension, so keep n_nodes small, about 6 to 10, with slopes).
-# Each scale is a length-S vector (or a scalar). kappa_link is the inverse
-# link from eta to kappa (softplus, or exp for a log link). Columns are the
-# sorted unique groups. Draws are processed chunk at a time.
+# concentration_slopes: list of independent Normal group slopes on eta, each
+# list(sigma = <length-S SDs>, x = <length-n covariate>) (or an unnamed
+# pair), adding c * x with c ~ Normal(0, sigma) (brms's
+# sd_<group>__kappa_<x>), integrated jointly with concentration_sigma.
+# method = "adaptive" (default) integrates the concentration effects around
+# the mode of each draw's and group's integrand, on the scale of the
+# curvature there (adaptive quadrature; Liu and Pierce 1994): Newton's
+# method finds the mode, then with one effect a trapezoid rule on
+# a = mode + scale * sinh(t) with spacing `step` in t reaching `reach` prior
+# SDs, and with slopes adaptive Gauss-Hermite with n_nodes per dimension
+# (5 to 7 suffice). method = "gauss_hermite" is the earlier rule, n_nodes
+# Gauss-Hermite nodes per dimension spread over the prior, which needs many
+# nodes for groups with many observations. A Normal direction offset always
+# uses n_nodes-point Gauss-Hermite. Each scale is a length-S vector (or a
+# scalar). Draws are processed `chunk` at a time. Columns are the sorted
+# unique groups.
 group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
                                    concentration_slopes = NULL,
                                    kappa_link = softplus, n_nodes = 40,
-                                   chunk = 256L) {
+                                   method = c("adaptive", "gauss_hermite"),
+                                   step = 0.25, reach = 10, chunk = 256) {
+  method <- match.arg(method)
   if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
     stop("give at most one of direction_kappa and direction_sigma")
   }
@@ -595,112 +996,113 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   if (nrow(mu) == 1L) mu <- mu[rep(1L, S), , drop = FALSE]
   if (nrow(eta) == 1L) eta <- eta[rep(1L, S), , drop = FALSE]
   stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) == S, nrow(eta) == S)
-  if (S > chunk) {
-    # Draws in blocks of chunk, to bound memory (each block holds a few
-    # chunk x n matrices).
-    pick <- function(v, ii) if (is.null(v) || length(v) == 1L) v else rep_len(as.numeric(v), S)[ii]
-    blocks <- split(seq_len(S), ceiling(seq_len(S) / chunk))
-    return(do.call(rbind, lapply(blocks, function(ii) group_marginal_log_lik(
-      y, group, mu[ii, , drop = FALSE], eta[ii, , drop = FALSE],
-      direction_kappa = pick(direction_kappa, ii),
-      direction_sigma = pick(direction_sigma, ii),
-      concentration_sigma = pick(concentration_sigma, ii),
-      concentration_slopes = lapply(concentration_slopes, function(sl)
-        list(sigma = pick(sl$sigma, ii), x = sl$x)),
-      kappa_link = kappa_link, n_nodes = n_nodes, chunk = chunk))))
-  }
   per_draw <- function(v) if (is.null(v)) NULL else rep_len(as.numeric(v), S)
   kb <- per_draw(direction_kappa)
   sd_b <- per_draw(direction_sigma)
   sd_a <- per_draw(concentration_sigma)
-  gh <- gauss_hermite_normal(n_nodes)
   slopes <- lapply(concentration_slopes, function(sl) {
-    stopifnot(length(sl$x) == n)
-    list(sigma = per_draw(sl$sigma), x = as.numeric(sl$x))
+    sig <- if (!is.null(sl$sigma)) sl$sigma else sl[[1]]
+    x <- as.numeric(if (!is.null(sl$x)) sl$x else sl[[2]])
+    if (length(x) != n) stop("each slope covariate needs one value per observation")
+    list(sigma = per_draw(sig), x = x)
   })
-  # Quadrature grid over the concentration effects: one row per node, one
-  # column per dimension (the intercept, if any, then the slopes).
-  dims <- c(if (!is.null(sd_a)) list(NULL), slopes)
-  if (length(dims)) {
-    idx <- as.matrix(expand.grid(rep(list(seq_along(gh$z)), length(dims))))
-    grid_z <- matrix(gh$z[idx], nrow(idx))
-    grid_logw <- rowSums(matrix(gh$logw[idx], nrow(idx)))
-  } else {
-    grid_z <- matrix(0, 1, 0)
-    grid_logw <- 0
-  }
-  r <- matrix(y, S, n, byrow = TRUE) - mu
-  cos_r <- cos(r)
-  sin_r <- sin(r)
+  # Concentration effects: S x d SDs and n x d covariates (1 for the intercept).
+  sds <- c(if (!is.null(sd_a)) list(sd_a), lapply(slopes, `[[`, "sigma"))
+  X <- do.call(cbind, c(if (!is.null(sd_a)) list(rep(1, n)), lapply(slopes, `[[`, "x")))
+  d <- length(sds)
+  gh <- gauss_hermite_normal(n_nodes)
   # group sums of each row: (S x n) -> (S x G)
   gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
-  per_a <- array(NA_real_, c(S, length(labels), length(grid_logw)))
-  for (q in seq_along(grid_logw)) {
-    e <- eta
-    for (d in seq_along(dims)) {
-      e <- if (is.null(dims[[d]])) e + sd_a * grid_z[q, d] else
-        e + outer(dims[[d]]$sigma * grid_z[q, d], dims[[d]]$x)
+  lse <- function(arr) apply(arr, c(1, 2), function(v) {
+    m <- max(v)
+    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
+  })
+  one_chunk <- function(rows) {
+    s <- length(rows)
+    r <- matrix(y, s, n, byrow = TRUE) - mu[rows, , drop = FALSE]
+    cos_r <- cos(r)
+    sin_r <- sin(r)
+    e <- eta[rows, , drop = FALSE]
+    kb_s <- kb[rows]
+    if (method == "adaptive" && d > 0 && is.null(sd_b)) {
+      sd_s <- matrix(vapply(sds, function(v) v[rows], numeric(s)), s, d)
+      if (d == 1 && length(slopes) == 0) {
+        return(adaptive_concentration_ll(cos_r, sin_r, e, codes, sd_s[, 1], kb_s,
+                                         kappa_link, gsum, step, reach))
+      }
+      return(adaptive_effects_ll(cos_r, sin_r, e, X, codes, sd_s, kb_s, kappa_link,
+                                 gsum, rule = if (d == 1) "sinh" else "gauss_hermite",
+                                 n_nodes = n_nodes, step = step, reach = reach))
     }
-    k <- kappa_link(e)
-    C <- gsum(k * cos_r)
-    Sn <- gsum(k * sin_r)
-    norm <- -gsum(log(2 * pi) + log_i0(k))
-    ll <- if (!is.null(kb)) {
-      norm + log_i0(sqrt((C + kb)^2 + Sn^2)) - log_i0(kb)
-    } else if (!is.null(sd_b)) {
-      terms <- vapply(seq_along(gh$z), function(j) {
-        b <- sd_b * gh$z[j]
-        C * cos(b) + Sn * sin(b) + gh$logw[j]
-      }, matrix(0, S, length(labels)))
-      norm + apply(terms, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
-    } else {
-      norm + C
+    # Tensor Gauss-Hermite grid over the concentration effects.
+    grid <- if (d > 0) as.matrix(expand.grid(rep(list(seq_along(gh$z)), d))) else
+      matrix(integer(0), 1, 0)
+    per_a <- array(NA_real_, c(s, length(labels), nrow(grid)))
+    for (q in seq_len(nrow(grid))) {
+      ee <- e
+      lw <- 0
+      for (j in seq_len(d)) {
+        ee <- ee + outer(sds[[j]][rows] * gh$z[grid[q, j]], X[, j])
+        lw <- lw + gh$logw[grid[q, j]]
+      }
+      k <- kappa_link(ee)
+      C <- gsum(k * cos_r)
+      Sn <- gsum(k * sin_r)
+      norm <- -gsum(log(2 * pi) + log_i0(k))
+      ll <- if (!is.null(kb)) {
+        norm + log_i0(sqrt((C + kb_s)^2 + Sn^2)) - log_i0(kb_s)
+      } else if (!is.null(sd_b)) {
+        terms <- vapply(seq_along(gh$z), function(j) {
+          b <- sd_b[rows] * gh$z[j]
+          C * cos(b) + Sn * sin(b) + gh$logw[j]
+        }, matrix(0, s, length(labels)))
+        norm + lse(array(terms, c(s, length(labels), length(gh$z))))
+      } else {
+        norm + C
+      }
+      per_a[, , q] <- ll + lw
     }
-    per_a[, , q] <- ll + grid_logw[q]
+    matrix(lse(per_a), s, length(labels))
   }
-  out <- apply(per_a, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+  starts <- seq(1, S, by = chunk)
+  out <- do.call(rbind, lapply(starts, function(c0) one_chunk(c0:min(S, c0 + chunk - 1))))
   out <- matrix(out, S, length(labels))
   colnames(out) <- as.character(labels)
   out
 }
 
-# Held-out ELPD from the draws of a fit that excluded the group:
-# log(mean(exp(ll))).
-heldout_elpd <- function(ll) {
-  ll <- as.numeric(ll)
-  m <- max(ll)
-  m + log(mean(exp(ll - m)))
-}
-
 # PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
-# eta or kappa (converted with the inverse softplus; softplus link only), and chain_id (length S) for
+# eta or kappa (converted with the inverse softplus), and chain_id (length S) for
 # loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
-# groups, exact (all FALSE), needs_refit (groups with pareto_k > threshold),
-# threshold, log_lik (S x G) and loo (the loo object).
+# groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
+# are unreliable: treat them with caution and refit without such a group if
+# its score matters), threshold, log_lik (S x G) and loo (the loo object).
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
                                concentration_sigma = NULL,
                                concentration_slopes = NULL,
                                kappa_link = softplus, n_nodes = 40,
-                               threshold = 0.7) {
+                               threshold = 0.7,
+                               method = c("adaptive", "gauss_hermite"),
+                               step = 0.25, reach = 10, chunk = 256) {
+  method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
-  if (is.null(eta)) {
-    if (!identical(kappa_link, softplus)) stop("give eta with a kappa_link other than softplus")
-    eta <- kappa + log(-expm1(-kappa))   # inverse softplus
-  }
+  if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
   ll <- group_marginal_log_lik(y, group, mu, eta,
                                direction_kappa = direction_kappa,
                                direction_sigma = direction_sigma,
                                concentration_sigma = concentration_sigma,
                                concentration_slopes = concentration_slopes,
-                               kappa_link = kappa_link, n_nodes = n_nodes)
+                               kappa_link = kappa_link,
+                               n_nodes = n_nodes, method = method,
+                               step = step, reach = reach, chunk = chunk)
   if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
   r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
   fit <- loo::loo(ll, r_eff = r_eff)
   res <- list(elpd_i = fit$pointwise[, "elpd_loo"],
               pareto_k = fit$diagnostics$pareto_k,
-              groups = colnames(ll), exact = rep(FALSE, ncol(ll)),
+              groups = colnames(ll),
               threshold = threshold, log_lik = ll, loo = fit)
   group_loo_totals(res)
 }
@@ -709,18 +1111,8 @@ group_loo_totals <- function(res) {
   names(res$elpd_i) <- res$groups
   res$elpd <- sum(res$elpd_i)
   res$se <- sqrt(length(res$elpd_i) * stats::var(res$elpd_i))
-  res$needs_refit <- res$groups[res$pareto_k > res$threshold & !res$exact]
+  res$needs_refit <- res$groups[res$pareto_k > res$threshold]
   res
-}
-
-# Replace some groups' PSIS scores by exact refits: exact is a named numeric
-# vector (group label -> heldout_elpd of the fit without that group).
-loo_group_with_exact <- function(res, exact) {
-  idx <- match(names(exact), res$groups)
-  if (anyNA(idx)) stop("unknown group(s): ", paste(names(exact)[is.na(idx)], collapse = ", "))
-  res$elpd_i[idx] <- as.numeric(exact)
-  res$exact[idx] <- TRUE
-  group_loo_totals(res)
 }
 
 # Rank named loo_group_marginal results (same groups), best first, with
@@ -734,8 +1126,7 @@ compare_group_loo <- function(results) {
     data.frame(model = nm, elpd = r$elpd, se = r$se, delta_elpd = sum(d),
                se_delta = if (nm == best) 0 else sqrt(length(d) * stats::var(d)),
                pareto_k_max = max(r$pareto_k),
-               n_k_over_threshold = sum(r$pareto_k > r$threshold),
-               n_exact = sum(r$exact))
+               n_k_over_threshold = sum(r$pareto_k > r$threshold))
   }))
   out[order(-out$elpd), , drop = FALSE]
 }

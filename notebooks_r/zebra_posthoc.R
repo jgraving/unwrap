@@ -219,12 +219,14 @@ zebra_fixed_parts <- function(d, data) {
 # offset (von Mises, kmu_intercept) and concentration intercept and slopes
 # (Normal, sd_Track__kappa_*) integrated over their population
 # distributions: the direction offset in closed form, the concentration
-# terms on a Gauss-Hermite grid (n_slope_nodes per dimension, on every
-# slope_thin-th draw, for models with slopes). se_delta is the SE of the
+# terms jointly by adaptive quadrature around each draw's and zebra's mode
+# (adaptive Gauss-Hermite with n_slope_nodes per dimension, on every
+# slope_thin-th draw; loo_group_marginal in R/unwrap_helpers.R). chunk sets
+# how many draws are integrated at a time (memory). se_delta is the SE of the
 # paired differences across zebras; pareto_k above 0.7 flags zebras whose
 # PSIS estimate is unreliable.
-zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 6L,
-                                  slope_thin = 4L) {
+zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
+                                  slope_thin = 4L, chunk = 32L) {
   results <- list()
   for (name in names(fits)) {
     d <- posterior::as_draws_df(fits[[name]])
@@ -242,7 +244,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 6L,
       chain_id = d$.chain, direction_kappa = d$kmu_intercept,
       concentration_sigma = d$sd_Track__kappa_Intercept,
       concentration_slopes = if (length(slopes)) slopes else NULL,
-      kappa_link = function(e) exp(pmin(e, 50)),
+      kappa_link = exp, chunk = chunk,
       n_nodes = if (length(slopes)) n_slope_nodes else n_nodes)
     rm(parts)
   }

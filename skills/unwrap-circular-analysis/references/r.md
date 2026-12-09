@@ -8,7 +8,7 @@ Check patterns against `notebooks_r/*.qmd` before use.
 
 - Clone the repository, which pins the R environment in `renv.lock`:
   `git clone https://github.com/jgraving/unwrap`. Follow
-  https://jgraving.github.io/unwrap/getting-started-r/ for the system
+  https://circularstats.org/getting-started-r/ for the system
   libraries, `renv` restore, and CmdStan (R 4.5.3 is the recorded
   version). Do not install unpinned packages into that environment.
 - In the analysis script, source the family and helpers from the clone:
@@ -85,7 +85,7 @@ same when the posterior straddles the +-pi seam.
 diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta0_treat"))
 ```
 
-It reports divergences, circular (harmonic) R-hat for the named angular
+It reports divergences, circular R-hat (centred on the circular mean) for the named angular
 parameters, linear R-hat for the rest, and bulk ESS. Gates: zero
 divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 

@@ -1,6 +1,6 @@
 {
   "figure": "circstats_graphical_abstract",
-  "caption": "Overview of a modern Bayesian workflow for circular GLMs. In panel B, the faint polar curves are von Mises densities at individual prior and posterior draws of \u03bc and \u03ba. The blue curve is the posterior mean and the dashed curve marks the uniform reference. Zero density starts on the inner ring. The 16 illustrative observations use 70% of the angles\u2019 original offsets from their circular mean. Translucent dots inside the ring show jittered copies of these observations. Each lane shows 400 consecutive draws from three illustrative MCMC chains. Sample dots follow the chains through the links to the likelihood parameters. Direction traces use three equivalent turns and softplus maps concentration draws to positive values.",
+  "caption": "Overview of a modern Bayesian workflow for circular GLMs. In panel B, the faint polar curves are von Mises densities at individual prior and posterior draws of \u03bc and \u03ba. The blue curve is the posterior mean and the grey circle marks the uniform reference. Zero density starts on the inner ring. The 16 illustrative observations use 70% of the angles\u2019 original offsets from their circular mean. Each lane shows 400 consecutive unconstrained draws from three MCMC chains. The direction predictor uses the identity link, so each chain stays on the turn where it started; its draws are wrapped to \u2212180\u00b0 \u2264 \u03bc < 180\u00b0 (one ring per chain), and softplus maps concentration draws to \u03ba > 0. In panel C, unrolled on a line the direction chains sit a turn apart and a standard R\u0302 fails, while on the circle they overlap and the circular R\u0302 passes; \u03ba uses the standard R\u0302. In panel D, individual estimates are illustrative and partially pooled toward the population; H\u2080 is the uniform (null) reference and H\u2081 and H\u2082 are two hypothesized directions.",
   "page_pt": [
     599.0,
     342.0
@@ -19,8 +19,8 @@
   "counts": {
     "reference_paths": 377,
     "reference_paths_with_group_alpha": 19,
-    "reference_text_drawn": 108,
-    "reference_text_skipped": 85
+    "reference_text_drawn": 96,
+    "reference_text_skipped": 97
   },
   "illustrative_fit": {
     "reference_observed_degrees": [
@@ -83,6 +83,11 @@
       0,
       1
     ],
+    "rhat": {
+      "direction_unrolled": 2.3693,
+      "direction_circular": 1.0024,
+      "concentration": 1.0018
+    },
     "direction_proposal_sd": 0.42,
     "concentration_updates_per_step": 2,
     "concentration_proposal_sd": 1.6
@@ -93,9 +98,9 @@
     "numpy": "2.5.5"
   },
   "exports": {
-    "svg_sha256": "c4186446f4293e64bdc2e98ea43a56fd1d177083a26cf5afea70ea4f3423f617",
-    "pdf_sha256": "625255d603b1fc93ae48fe443485fe2ced7a78b1f3eb68443d1f6ccca8f8f354",
-    "png_sha256": "1921fb7cb1fb9fa34bcbe3500aefe7d472ca94bee85bbd903e8f847e3516dcb2",
-    "html_sha256": "7dac49f2eeaa1799cf9a0c80cf4312f24e46d4a2a9613afff947976da27376eb"
+    "svg_sha256": "ddfacc4a2eb42fc5e75dd13549fe77b376e46b30fd392046c3cb76b8daa9187b",
+    "pdf_sha256": "4c5b943976635b3dca8d5728a47ad5ea6980f3787b790ac8404f4cea7dd3a3f3",
+    "png_sha256": "965da17ecfbcef5aa42cd5d3532000fbf37160e204e05d331f2848e5155f3736",
+    "html_sha256": "b58c10eccc826450e54d1623501b4feb1ed41f49f450ab1d51fec63519c8e6b8"
   }
 }

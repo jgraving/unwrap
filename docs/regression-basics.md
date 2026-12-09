@@ -20,7 +20,8 @@ separately.
   $\kappa$ is a change in **consistency**: animals head the same way more
   or less reliably.
 
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg#only-light)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects-dark.svg#only-dark)
 
 The polar plots use compass bearings, with 0° at the top and clockwise
 positive, and density is drawn outward from the inner ring.
@@ -63,7 +64,8 @@ The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
 distribution at every predictor value.
 
-![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The curves are the true values used to simulate the data, not a fit. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg)
+![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The curves are the true values used to simulate the data, not a fit. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous.svg#only-light)
+![Top: ninety simulated headings against a standardized predictor, with the wrapped heading on the vertical axis. The curves are the true values used to simulate the data, not a fit. The mean direction line rises from about −95° to +55°, and the band holding 90% of headings wraps through ±180° at low predictor values and narrows to about ±60° at high values. Bottom: the concentration rises from about 0.3 to 3.](assets/regression-continuous-dark.svg#only-dark)
 
 The curves are the true μ(x) and κ(x) used to simulate the headings. No
 model has been fitted, so there is no credible interval here. The shaded
@@ -122,7 +124,8 @@ This structure produces **partial pooling**. Each animal's estimate is a
 weighted combination of its own data and the population. The simplest case
 is one animal's mean direction with the cue held fixed.
 
-![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg)
+![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling.svg#only-light)
+![Two ring plots. Both animals' own headings average −135°, and the population of animal means is centred on 165°. With two headings the posterior for the animal's mean is pulled across the ±180° seam to about −171°, with a 90% highest density interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.](assets/regression-partial-pooling-dark.svg#only-dark)
 
 Both animals have the same observed circular mean, −135°. Suppose the
 population mean is known to be 165°, animals' own means scatter around it
@@ -148,7 +151,8 @@ The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg)
+![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg#only-light)
+![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage-dark.svg#only-dark)
 
 This is **shrinkage**. An animal's raw mean from two headings is a noisy
 estimate, and pooling with the population makes it more accurate on

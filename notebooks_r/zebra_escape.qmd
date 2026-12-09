@@ -100,8 +100,8 @@ suppressPackageStartupMessages({
 
 # The repository's R helpers live next to the notebook; make them
 # reachable regardless of the working directory. unwrap_family.R
-# defines the brms custom family, unwrap_functions.R is the legacy R
-# library, unwrap_helpers.R is the shared layer (figure plumbing, circular
+# defines the brms custom family, unwrap_functions.R holds the base-R
+# circular plots, unwrap_helpers.R is the shared layer (figure plumbing, circular
 # statistics, the von Mises model components and the diagnostic gate),
 # and the zebra scripts hold this example's step table, models and figures.
 repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
@@ -342,8 +342,11 @@ concentration effects (intercept and slopes) integrated over their
 population distributions, rather than taken from the fit. The direction
 offset is integrated exactly (a von Mises offset against a von Mises
 likelihood has a closed form) and the concentration intercept and slopes
-by Gauss-Hermite quadrature on a joint grid (6 nodes per dimension, on
-every fourth draw). Pareto-smoothed importance sampling then reweights the
+jointly by adaptive quadrature: for each draw and zebra the nodes sit
+around the mode of the integrand, on the scale of its curvature there
+(adaptive Gauss-Hermite, 7 nodes per dimension, on every fourth draw).
+A grid spread over the prior instead misses zebras with many steps, whose
+likelihood is much narrower than the prior. Pareto-smoothed importance sampling then reweights the
 full-data posterior towards the fit without that zebra, so no refitting
 is needed.
 
