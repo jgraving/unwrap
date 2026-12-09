@@ -336,12 +336,13 @@ def draw_figure(stats, selection, *, family="Arial"):
         fig = plt.figure(figsize=(width/72, height/72))
         fig.patch.set_visible(False)
         # Retain the original title wording and positions with a common weight.
-        for text, x, y in (("Model selection", 471.45, 198.81),
-                           ("Stimulus effects", 663.04, 198.81),
+        for text, x, y in (("Model selection", 482.0, 198.81),
+                           ("Stimulus effects", 658.0, 198.81),
                            ("Population-level summary", 558.0, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
-        ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
+        # Wider than the original 107.2 pt so f meets g without a gap.
+        ax = axes_at(fig, 420.534, 220.492, 123.0, 116.196)
         style_axis(ax)
         rows = selection["models"]
         for y, row in enumerate(rows[::-1]):
@@ -375,7 +376,7 @@ def draw_figure(stats, selection, *, family="Arial"):
         for row_i, (key, columns, levels, cmap, label, fmt) in enumerate((
                 ("by_order", G_ORDER_COLUMNS, DENSITY_LEVELS, plt.cm.Reds, "Order", "{:.1f}"),
                 ("by_density", G_DENSITY_COLUMNS, ORDER_LEVELS, plt.cm.Purples, "Density", "{:g}"))):
-            ax = axes_at(fig, 588.0, 224.0 + row_i*74.0, 156.0, 25.2)
+            ax = axes_at(fig, 572.0, 224.0 + row_i*70.0, 172.0, 27.8)
             for c_i, rings in enumerate(stats["g_rows"][key]):
                 cx = c_i*step
                 ax.fill(cx + np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0, zorder=1)
