@@ -98,7 +98,7 @@ helpers, which give the same numbers (see
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, n_nodes = 40, threshold = 0.7)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
+| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, concentration_slopes = NULL, kappa_link = softplus, n_nodes = 40, threshold = 0.7, method = "adaptive", step = 0.25, reach = 10, chunk = 256)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
 | `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
 | `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
 
@@ -114,6 +114,20 @@ res <- loo_group_marginal(data$y, data$animal_id, mu, eta = eta,
                           chain_id = chain, concentration_sigma = sigma)
 res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 ```
+
+Group slopes on the concentration (`(1 + x || g)` in the `kappa` formula)
+go in `concentration_slopes`, one `list(sigma = <draws>, x = <covariate per
+observation>)` per slope, with `sigma` from `sd_g__kappa_x`, and are
+integrated jointly with the intercept offset. `eta` then leaves out the
+slopes' group terms too (`re_formula = NA`). The concentration effects are
+integrated by adaptive quadrature around each draw's and group's mode
+(`method = "adaptive"`, the default): with slopes, adaptive Gauss–Hermite
+with `n_nodes` per dimension, where 5 to 7 suffice, so set `n_nodes = 7`
+rather than the default 40 (the grid has `n_nodes^d` nodes). Draws are
+processed `chunk` at a time to bound memory. `method = "gauss_hermite"` is
+the earlier rule, nodes spread over the prior, which needs many more nodes
+for groups with many observations. Correlated group effects (`(1 + x | g)`)
+are not covered: the integral assumes independent Normal effects.
 
 ## Circular statistics: `R/unwrap_helpers.R`
 
