@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "62c7cdf0aba7a9b92f686aaf82e7184fcdb5e73a",
+  "code_revision": "c67fc9d3b094f231d3bafd12be60fd1d9edb5572",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "c7c30796e8bfb6687cc577964a048e31cabf1f34aa75c5e812499a6b97108ed7",
+    "notebooks/locust_density_figure.py": "e0015f835ffddb2c970772310697f66f8ca755c77ac8c145aa9afce10ab0f83d",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -403,9 +403,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "aeee2a1c60bb11061013bf0ce6ab0577cc97fd8342a20605af6729485fa65114",
-    ".pdf": "d6136f374368c91c16256e58b278cdc32d8ce1ffb1df3fb6489845081344d335",
-    ".png": "800e24634c7aaf228acea1203d43f50dc9afda74982261885428ba3682d28e95",
-    ".html": "d829c53909f7aa579dc2bcefd96559297266b032f297dc2cb7a2b1fc6bc34c2c"
+    ".svg": "da71e50627c50b186723e70b6c3f87bf9484dfb397e3594e3f8c3fde8367a252",
+    ".pdf": "e0a138284682600a22f78e41fa551b8abca5d4e2ebffa8d7de123aaeab42c0bc",
+    ".png": "9925451796c82cb209141bb7348ab8204664d549a4a069a931e785afdf25e2ef",
+    ".html": "ca63984f7d0cd78c3ca6f74ac6933d7fdaf70ce95fdb45d44633f041b57b7ba2"
   }
 }

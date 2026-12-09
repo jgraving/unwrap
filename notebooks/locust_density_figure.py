@@ -343,7 +343,7 @@ def draw_figure(stats, selection, *, family="Arial"):
         # Retain the original title wording and positions with a common weight.
         for text, x, y in (("Model selection", 471.45, 198.81),
                            ("Stimulus effects", 663.04, 198.81),
-                           ("Population-level summary", 547.97, 377.55)):
+                           ("Population-level summary", 558.0, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
         ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
@@ -393,12 +393,15 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xticks(np.arange(5)*step, ["1", "", "8", "", "64"])
         ax.set_yticks(np.arange(5)*step, ["0", "", "0.5", "", "1"])
         ax.set_xlabel("Density", labelpad=6); ax.set_ylabel("Order", labelpad=4)
+        H_WIDTH = 96.0
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-            ("over_density", "density_grid", 587.715, ORDER_LEVELS, plt.cm.Purples, "Density"),
+            ("over_density", "density_grid", 583.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
         ):
             # Axes start lower to leave a row for the ring PDFs above them.
-            ax = axes_at(fig, x, 432.301, 110.682, 58.75)
+            # Narrower than the original 110.7 pt so each legend has its own
+            # column between the subpanels and before the page edge.
+            ax = axes_at(fig, x, 432.301, H_WIDTH, 58.75)
             style_axis(ax)
             handles = []
             for i in range(len(levels)-1, -1, -1):
@@ -431,7 +434,7 @@ def draw_figure(stats, selection, *, family="Arial"):
                 xa = ax.transData.transform((xval, f0))
                 xfig = fig.transFigure.inverted().transform(xa)
                 size = 28.0
-                cx_pt = np.clip(xfig[0]*width, x + size/2, x + 110.682 - size/2)
+                cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
                 rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
                                     size/width, size/height])
                 rax.set_aspect("equal"); rax.axis("off")
@@ -450,9 +453,9 @@ def draw_figure(stats, selection, *, family="Arial"):
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
-                      loc="upper left", bbox_to_anchor=(1.06, 1.0), ncol=1,
+                      loc="upper left", bbox_to_anchor=(1 + 12/H_WIDTH, 1.16), ncol=1,
                       alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                      handlelength=1.2, handletextpad=.4, labelspacing=.15,
+                      handlelength=1.4, handletextpad=.5, labelspacing=.28,
                       borderpad=0, borderaxespad=0)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
