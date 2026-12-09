@@ -1274,7 +1274,24 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
                       "align": df["GroupAlignment"].to_numpy(float)})
     out = g.groupby("bin").agg(
         mrl=("rel", lambda a: float(np.hypot(np.cos(a).mean(), np.sin(a).mean()))),
+        cos=("rel", lambda a: float(np.cos(a).mean())),
         alignment=("align", "mean"), n=("rel", "size")).reset_index()
+    out["time_s"] = (out.pop("bin") + 0.5) * bin_s
+    return out[out["n"] >= min_steps].reset_index(drop=True)
+
+
+def observed_following_by_zebra(df, scare_frame, *, bin_s=30.0, min_steps=3, fps=30.0):
+    """Each zebra's mean ``cos(RelHeading)`` over time (``bin_s`` second bins).
+
+    The cosine of a step's heading relative to the group direction is 1
+    when it travels with the group and -1 when against it; its mean over a
+    zebra's steps in a bin (bins with at least ``min_steps`` steps) is that
+    zebra's following, on the scale of the pooled trace's ``cos`` column.
+    """
+    t = ((df["FrameStart"] + df["FrameEnd"]) / 2 - scare_frame) / fps
+    g = pd.DataFrame({"bin": np.floor(t / bin_s), "Track": df["Track"].astype(str).to_numpy(),
+                      "cos": np.cos(df["RelHeading"].to_numpy(float))})
+    out = g.groupby(["Track", "bin"]).agg(cos=("cos", "mean"), n=("cos", "size")).reset_index()
     out["time_s"] = (out.pop("bin") + 0.5) * bin_s
     return out[out["n"] >= min_steps].reset_index(drop=True)
 
@@ -2091,14 +2108,17 @@ DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
                          ("Alignment", "AlignmentZ"))
 
 
-def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
-                           hdi_prob=SUMMARY_HDI_PROB, n_theta=181, seed=0):
+def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
+                           n_zebras=8, hdi_prob=SUMMARY_HDI_PROB, n_theta=181, seed=0):
     """Split the approach's total effect on following into its paths.
 
-    Following is the mean resultant length of headings around the group
-    direction, ``R = A(kappa) cos(mu) A(kappa_zebra_direction)``, for a new
-    zebra (its concentration intercept and slopes drawn from their
-    population distributions) on a randomly drawn step. Each step state has
+    Following is, with ``stat="density"``, the predictive density of
+    headings at the group direction (averaged over the +/-
+    ``DENSITY_HALF_WIDTH`` window, per radian, as in the main figure's
+    panels g-j) or, with ``stat="mrl"``, the mean resultant length around
+    the group direction, for a new zebra (its direction offset and
+    concentration intercept and slopes drawn from their population
+    distributions) on a randomly drawn step. Each step state has
     four factors: the approach indicator (the direct path) and the three
     mediators, speed, neighbor distance and alignment of the others. A
     factor is set either to its pre-approach or post-approach value: a
@@ -2143,6 +2163,7 @@ def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
     # A new zebra's concentration intercept and slopes: n_zebras per draw.
     z = rng.standard_normal((3, d.size, n_zebras))
     u0, ul, ua = s0[:, None] * z[0], sl[:, None] * z[1], sa[:, None] * z[2]
+    v_dir = rng.vonmises(0.0, k_dir[:, None], (d.size, n_zebras))     # direction offsets
 
     pre_rows = np.flatnonzero(df["Approach"].to_numpy() == 0)
     post_rows = np.flatnonzero(df["Approach"].to_numpy() == 1)
@@ -2150,7 +2171,6 @@ def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
     j = rng.choice(post_rows, n_pairs)
     cols = {c: df[c].to_numpy(float) for _, c in DECOMPOSITION_FACTORS if c}
     names = [n for n, _ in DECOMPOSITION_FACTORS]
-    a_dir = _A_of_kappa(k_dir)
 
     def eta_mu(shifted):
         a = 1.0 if "Direct" in shifted else 0.0
@@ -2160,12 +2180,14 @@ def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
                + ks[:, None, None] * x["SpeedZ"][None, None, :]
                + kd[:, None, None] * x["DistanceZ"][None, None, :]
                + u0[..., None] + ul[..., None] * L + ua[..., None] * a)
-        return eta, (b_mu + b_mu_a * a)
+        return eta, (b_mu + b_mu_a * a)[:, None, None] + v_dir[..., None]
 
     def R_of(shifted):
         eta, mu = eta_mu(shifted)
-        R = _A_of_kappa(_kappa_of(eta)).mean(axis=(1, 2))
-        return R * np.cos(mu) * a_dir                                   # (draws,)
+        kap = _kappa_of(eta)
+        if stat == "density":
+            return _window_density(mu, kap).mean(axis=(1, 2))           # (draws,)
+        return (_A_of_kappa(kap) * np.cos(mu)).mean(axis=(1, 2))
 
     R = {frozenset(c): R_of(frozenset(c)) for r in range(5)
          for c in combinations(names, r)}
@@ -2197,7 +2219,8 @@ def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
         kap = _kappa_of(eta)                                            # (D, Z, P)
         acc = np.zeros(n_theta)
         for t, th in enumerate(theta):
-            acc[t] = np.mean(np.exp(kap * (np.cos(th - mu)[:, None, None] - 1.0))
+            acc[t] = np.mean(np.exp(kap * (np.cos(th - mu) - 1.0))
                              / (2 * np.pi * i0e(kap)))
         dens[k] = acc
-    return {"R": out_R, "contrib": pd.DataFrame(rows), "theta": theta, "density": dens}
+    return {"R": out_R, "contrib": pd.DataFrame(rows), "theta": theta, "density": dens,
+            "stat": stat}

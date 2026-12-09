@@ -350,6 +350,9 @@ G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 220.0, 880.0, 270.0)   # d: speed time series axes
 G_TS_DIST = (440.0, 280.0, 880.0, 330.0)    # d: neighbor distance axes
 G_TS_ALIGN = (440.0, 340.0, 880.0, 392.0)   # d: group alignment axes
+#: d: per-individual following (mean cos of the group-relative heading) bins.
+FOLLOW_ZEBRA_BIN_S = 60.0
+FOLLOW_ZEBRA_MIN_STEPS = 5
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of alignment of the others as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -364,7 +367,7 @@ G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
 G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
 G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
-G_HEADINGS = [("Effects on concentration", 674.5, 482.0),
+G_HEADINGS = [("Approach effect by path", 674.5, 482.0),
               ("Population", 416.0, 682.0),
               ("Individuals", 416.0, 872.0)]
 G_COLUMN_TITLES = [("Group-relative heading", 503.0, 482.0)]
@@ -389,20 +392,20 @@ GROUP_CAPTION = (
     'straight-line travel as arrows (orange before the approach, purple '
     'after). The circular insets magnify the moments indicated by each '
     "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
-    'can change speed, group alignment and the concentration (kappa) of an '
-    "individual's heading around the group direction. Speed affects both "
-    'alignment and kappa, since moving animals travel straighter and moving'
-    ' groups line up, so the models adjust for it; the target is the '
-    'alignment -> kappa arrow (blue). If an aligned group then speeds up '
-    '(dashed arrow), speed is partly a mediator and the adjusted effect is '
-    'the direct effect of alignment. (d) One approach: speed and neighbor '
+    'can change the concentration (kappa) of an individual\'s heading around '
+    'the group direction directly, or through the state of the group: speed, '
+    'neighbor distance and the alignment of the others (mediators). Speed and '
+    'neighbor distance also affect alignment, so the models adjust for them; '
+    'the alignment -> kappa arrow is blue. (d) One approach: speed and neighbor '
     'distance (geometric-mean distance to the other tracked individuals) of '
     'each individual (thin lines; thick, the median) and group alignment (the '
     'resultant length of all tracked body orientations) in 5 s bins, in '
-    'minutes from the approach (dashed line), and in blue the observed mean'
-    ' resultant length of group-relative headings (each individual\'s '
-    'heading minus the group direction), pooling all individuals\' steps '
-    'in each 30 s bin (bins with at least 8 steps). (e-j) Each track was resampled '
+    'minutes from the approach (dashed line), and in blue how closely '
+    'individuals follow the group: the mean cosine of the group-relative '
+    'heading (each step\'s heading minus the group direction), per '
+    'individual (thin lines, 60 s bins with at least 5 steps) and pooling '
+    'all individuals\' steps (thick, bins with at least 8 steps). '
+    '(e-j) Each track was resampled '
     "into 2 m steps; the response is each step's heading, and the group "
     'direction and alignment are the circular mean and resultant length of '
     "the other individuals' body orientations over that step's frames (the "
@@ -422,8 +425,15 @@ GROUP_CAPTION = (
     'and neighbor distance) and 100 posterior draws; density drawn outward from the '
     'grey ring; the grey tick marks the group '
     'direction.'
-    ' (f) The log-kappa coefficients per standard deviation of each '
-    'predictor (posterior mean, 90% HDI). (g-j) Predictive density at the '
+    ' (f) What drives the approach response: the predictive density at the '
+    'group direction (averaged over ±15° of it) for a new individual before '
+    'and after the approach (points, 90% HDI), and the change split into the '
+    'direct path of the approach and its paths through speed, neighbor '
+    'distance and alignment of the others (bars, posterior mean; lines, 90% '
+    'HDI). Each is the Shapley contribution of moving that factor from its '
+    'pre- to its post-approach values (observed steps, paired at random), '
+    'averaged over the orders of moving them, so they add up to the total. '
+    'The log-kappa coefficients are in the supplement. (g-j) Predictive density at the '
     'group direction (averaged over ±15° of it, rad^-1) against the '
     'alignment of the others, and its paired draw-wise difference, post '
     'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
@@ -610,9 +620,15 @@ def load_group_context(root, group_fit_dir=None):
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root))
     sel = df["Observation"] == GROUP_DIRECTION_OBS
-    follow = posthoc.observed_following_trace(
-        df[sel], preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS])
+    scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
+    follow = posthoc.observed_following_trace(df[sel], scare)
+    follow_zebra = posthoc.observed_following_by_zebra(
+        df[sel], scare, bin_s=FOLLOW_ZEBRA_BIN_S, min_steps=FOLLOW_ZEBRA_MIN_STEPS)
+    # f: the approach's total effect on the density at the group direction,
+    # split into its direct path and its paths through the mediators.
+    decomposition = posthoc.approach_decomposition(best, df)
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
+            "decomposition": decomposition, "follow_zebra": follow_zebra,
             "align_rel": align_rel, "individuals": individuals,
             "bins": bins, "follow": follow, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
@@ -1062,39 +1078,42 @@ def _draw_group_panels(fig, g, sizes):
                   fontsize=sizes["tick"] * 0.9, weight="bold",
                   transform=ax_s.get_xaxis_transform())
     fo = g["follow"]
-    ax_a.plot(fo["time_s"] / 60.0, fo["mrl"], color=est, lw=1.1, marker="o",
+    # Following: each zebra's mean cos(heading - group direction) (thin)
+    # and all zebras' steps pooled (thick), on the alignment's 0-1 scale.
+    for _, z in g["follow_zebra"].groupby("Track"):
+        # Break the line where a zebra has no bin (no connecting segments).
+        t = z["time_s"].to_numpy()
+        gap = np.r_[False, np.diff(t) > 1.5 * FOLLOW_ZEBRA_BIN_S]
+        t = np.insert(t, np.flatnonzero(gap), np.nan)
+        c = np.insert(z["cos"].to_numpy(), np.flatnonzero(gap), np.nan)
+        ax_a.plot(t / 60.0, c, color=est, lw=0.4, alpha=0.3, zorder=1)
+    ax_a.plot(fo["time_s"] / 60.0, fo["cos"], color=est, lw=1.1, marker="o",
               ms=2.6, mew=0, zorder=6)
-    # Both are resultant lengths: of the group's body orientations
-    # (alignment) and of travel around the other zebras' direction.
-    ax_a.set_ylim(0.0, 1.32)
-    ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"] * 0.8, labelpad=6)
+    ax_a.set_ylim(-0.5, 1.4)
+    ax_a.set_yticks([0.0, 1.0], ["0", "1.0"])
+    ax_a.set_ylabel("Alignment,\nfollowing", fontsize=sizes["axis"] * 0.8, labelpad=6)
     fig.align_ylabels([ax_s, ax_d, ax_a])
     ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Alignment"),
                          Line2D([], [], color=est, lw=1.1, marker="o", ms=2.6,
-                                mew=0, label="Group-relative heading")],
+                                mew=0, label="Following (mean cos)")],
                 loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
                 handlelength=1.4, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
 
-    # f: the standardized log-kappa effects (the DAG's arrows into following).
+    # f: the approach's effect on following, split by path (the log-kappa
+    # coefficients are in the supplement, zebra_kappa_effects).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
-    short = {"Group alignment": "Alignment"}
-    rows = [(short.get(r[0], r[0]), *r[1:]) for r in eff["effects"]]
-    ys = np.arange(len(rows))[::-1]
-    for y, (label, m, lo, hi) in zip(ys, rows):
-        ax_x.plot([lo, hi], [y, y], color=est, lw=2.4, solid_capstyle="butt")
-        ax_x.plot([m], [y], "o", color=est, ms=7.0, mew=0)
-    ax_x.axvline(0.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
-    ax_x.set_yticks(ys, [r[0].replace(" \u00d7 ", " \u00d7\n") for r in rows],
+    plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False)
+    ax_x.set_yticks(ax_x.get_yticks(), [t.get_text().replace("Neighbor distance",
+                                                             "Neighbor\ndistance")
+                                        for t in ax_x.get_yticklabels()],
                     fontsize=sizes["tick"] * 0.85)
     ax_x.tick_params(axis="y", length=0)
     ax_x.spines["left"].set_visible(False)
-    ax_x.set_ylim(-0.6, len(rows) - 0.4)
-    ax_x.set_xlim(-0.35, 0.95)
-    ax_x.set_xticks([-0.2, 0.0, 0.4, 0.8], ["\u22120.2", "0", "0.4", "0.8"])
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
-    ax_x.set_xlabel("Effect on\nlog \u03ba (per SD)", fontsize=sizes["axis"], labelpad=3)
+    ax_x.set_xlabel("Density at group\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
+                    labelpad=3)
 
     # e: predicted headings relative to the group direction for a new
     # individual, pooled flights, one polar per period at the 10th, 50th
@@ -1746,6 +1765,11 @@ def main(argv=None):
                 for k in ("pre", "post")},
             "observed_relative_mean_direction_deg": {
                 k: float(np.rad2deg(g["rel"][f"emp_pop_{k}"])) for k in ("pre", "post")},
+            "approach_decomposition": {
+                "stat": g["decomposition"]["stat"],
+                "levels": {k: dict(zip(("mean", "hdi_low", "hdi_high"), map(float, v)))
+                           for k, v in g["decomposition"]["R"].items()},
+                "contributions": g["decomposition"]["contrib"].to_dict("records")},
             "log_kappa_effects": [
                 {"term": t, "mean": m, "hdi_low": lo, "hdi_high": hi}
                 for t, m, lo, hi in g["effects"]["effects"]],

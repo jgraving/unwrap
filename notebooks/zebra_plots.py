@@ -1777,72 +1777,128 @@ def plot_speed_alignment(resp, *, save=True,
     return fig
 
 
+
+#: Row labels of the decomposition waterfall, top to bottom.
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
+                      "Alignment", "Post-approach")
+
+
+def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True):
+    """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
+
+    Top to bottom: the pre-approach level (orange point, 90% HDI), each
+    path's contribution as a bar starting where the previous one ended
+    (blue, with its 90% HDI drawn at the bar's end), and the post-approach
+    level (purple point). Thin grey connectors join the steps; the
+    contributions add up to the post - pre difference.
+    """
+    c = dec["contrib"].set_index("factor")
+    pre, post = dec["R"]["pre"], dec["R"]["post"]
+    steps = [f for f in c.index if f != "Total"]
+    y = np.arange(len(steps) + 2)[::-1]
+    hdi = dict(lw=lw, capsize=0)
+    ax.errorbar(pre[0], y[0], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
+                color=PRE_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    level = pre[0]
+    for yi, f in zip(y[1:-1], steps):
+        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
+        ax.plot([level, level], [yi + 1 - bar_height / 2 if yi + 1 != y[0] else yi + 1,
+                                 yi + bar_height / 2], color="0.65", lw=0.6, zorder=1)
+        ax.barh(yi, m, left=level, height=bar_height, color=ESTIMATE_COLOR,
+                edgecolor="none", zorder=2)
+        ax.plot([level + lo, level + hi], [yi, yi], color="k", lw=lw, zorder=3)
+        level += m
+    ax.plot([level, level], [y[-2] - bar_height / 2, y[-1]], color="0.65", lw=0.6, zorder=1)
+    ax.errorbar(post[0], y[-1], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
+                color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    ax.set_yticks(y, list(DECOMPOSITION_ROWS[:1]) + steps + list(DECOMPOSITION_ROWS[-1:]))
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.set_ylim(y[-1] - 0.6, y[0] + 0.6)
+    if xlabel:
+        ax.set_xlabel("Predictive density at group\ndirection (rad$^{-1}$)"
+                      if dec.get("stat", "density") == "density"
+                      else "Mean resultant length\naround group direction")
+
+
+def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
+    """Densities over the group-relative heading as a ring plot.
+
+    ``curves`` is a list of ``(density, color, linestyle, label)``. Zero at
+    the top (the other zebras' direction), clockwise, density outward from
+    a grey ring, a grey tick at 0 and no degree labels.
+    """
+    top = max(float(d.max()) for d, *_ in curves)
+    th = np.append(theta, theta[0])
+    ax.set_theta_zero_location("N")
+    ax.set_theta_direction(-1)
+    ax.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.8)
+    peak = max(float(d[np.argmin(np.abs(theta))]) for d, *_ in curves) / top
+    ax.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
+    for d, color, ls, label in curves:
+        ax.plot(th, ring + np.append(d, d[0]) / top, color=color, lw=lw, ls=ls, label=label)
+    ax.set_ylim(0.0, ring + 1.1)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.spines["polar"].set_visible(False)
+
+
 def plot_approach_decomposition(dec, *, save=True,
                                 save_path="figures/zebra/zebra_approach_decomposition.pdf"):
     """What drives the approach response: :func:`zebra_posthoc.approach_decomposition`.
 
     a. Predicted group-relative headings of a new zebra (0 = the other
-    zebras' direction, clockwise), as density outward from a ring:
+    zebras' direction, clockwise; density outward from the grey ring):
     before the approach (orange), with the approach switched on but speed,
     neighbor distance and alignment kept at their pre-approach values (the
     direct path; purple, dashed), and after the approach (purple).
-    b. Mean resultant length around the group direction from before to
-    after the approach (points, 90% HDI), with the total change split into the direct path
-    and the three mediators (Shapley contributions, posterior mean and 90%
-    HDI; they add up to the total).
+    b. The predictive density at the group direction from before to after
+    the approach (points, 90% HDI), with the change split into the direct
+    path and the three mediators (Shapley contributions, posterior mean and
+    90% HDI; they add up to the total).
     """
-    fig = plt.figure(figsize=(7.2, 2.9))
-    ax_p = fig.add_axes([0.03, 0.3, 0.3, 0.6], projection="polar")
-    ax_w = fig.add_axes([0.44, 0.27, 0.54, 0.63])
-    theta, dens = dec["theta"], dec["density"]
-    ring, scale = 1.0, 0.9 / max(float(v.max()) for v in dens.values())
-    ax_p.set_theta_zero_location("N")
-    ax_p.set_theta_direction(-1)
-    ax_p.plot(theta, np.full_like(theta, ring), color="0.6", lw=0.6)
-    for k, color, ls, label in (("pre", PRE_COLOR, "-", "Pre-approach"),
-                                ("direct", POST_COLOR, "--", "Approach only (direct)"),
-                                ("post", POST_COLOR, "-", "Post-approach")):
-        ax_p.plot(theta, ring + scale * dens[k], color=color, lw=1.4, ls=ls, label=label)
-    ax_p.set_rlim(0, ring + scale * max(float(v.max()) for v in dens.values()) + 0.05)
-    ax_p.set_yticks([])
-    ax_p.set_xticks(np.deg2rad([0, 90, 180, 270]), ["0°", "90°", "180°", "−90°"])
-    ax_p.tick_params(axis="x", pad=-2)
-    ax_p.grid(False)
-    ax_p.spines["polar"].set_visible(False)
-    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False,
-                fontsize=plt.rcParams["font.size"] * 0.85, ncol=1, handlelength=1.8)
-
-    c = dec["contrib"].set_index("factor")
-    pre, post = dec["R"]["pre"], dec["R"]["post"]
-    steps = [f for f in c.index if f != "Total"]
-    labels = ["Pre", *[s.replace("Neighbor distance", "Neighbor\ndistance") for s in steps], "Post"]
-    x = np.arange(len(labels))
-    ax_w.errorbar(0, pre[0], yerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]], color=PRE_COLOR,
-                  lw=1.2, capsize=2.5, marker="o", ms=6)
-    level = pre[0]
-    for xi, f in zip(x[1:-1], steps):
-        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
-        ax_w.bar(xi, m, bottom=level, color=ESTIMATE_COLOR, width=0.6)
-        ax_w.errorbar(xi, level + m, yerr=[[m - lo], [hi - m]], color="k", lw=0.8, capsize=2.5)
-        ax_w.plot([xi - 1 + (0.1 if xi == 1 else 0.3), xi - 0.3], [level, level], color="0.5", lw=0.6)
-        ax_w.text(xi, max(level + hi, level) + 0.012, f"+{m:.2f}", ha="center",
-                  va="bottom", fontsize=plt.rcParams["font.size"] * 0.85)
-        level += m
-    ax_w.plot([x[-2] + 0.3, x[-1] - 0.1], [level, level], color="0.5", lw=0.6)
-    ax_w.errorbar(x[-1], post[0], yerr=[[post[0] - post[1]], [post[2] - post[0]]],
-                  color=POST_COLOR, lw=1.2, capsize=2.5, marker="o", ms=6)
-    lo_y = max(0.0, np.floor((pre[1] - 0.05) * 10) / 10)
-    ax_w.set_ylim(lo_y, 1.0)
-    ax_w.set_xticks(x, labels)
-    ax_w.set_ylabel("Mean resultant length\naround group direction")
-    tot = c.loc["Total"]
-    ax_w.set_title(f"Total effect of the approach +{tot['mean']:.2f} "
-                   f"[{tot['lo']:.2f}, {tot['hi']:.2f}]",
-                   fontsize=plt.rcParams["font.size"], pad=4)
+    fig = plt.figure(figsize=(7.2, 2.7))
+    ax_p = fig.add_axes([0.0, 0.22, 0.3, 0.68], projection="polar")
+    ax_w = fig.add_axes([0.52, 0.25, 0.44, 0.65])
+    dens = dec["density"]
+    draw_relative_density_ring(ax_p, dec["theta"], [
+        (dens["pre"], PRE_COLOR, "-", "Pre-approach"),
+        (dens["direct"], POST_COLOR, (0, (3, 2)), "Approach only (direct)"),
+        (dens["post"], POST_COLOR, "-", "Post-approach")])
+    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), frameon=False,
+                fontsize=plt.rcParams["font.size"] * 0.85, handlelength=1.8)
+    draw_decomposition(ax_w, dec)
     _despine(ax_w)
-    for ax, letter in ((ax_p, "a."), (ax_w, "b.")):
-        p = ax.get_position()
-        fig.text(p.x0 - (0.02 if ax is ax_p else 0.07), 0.95, letter, fontsize=10,
+    ax_w.spines["left"].set_visible(False)
+    ax_w.tick_params(axis="y", length=0)
+    for ax, x0 in ((ax_p, 0.02), (ax_w, 0.33)):
+        fig.text(x0, 0.93, "a." if ax is ax_p else "b.", fontsize=10,
                  fontweight="bold", ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_kappa_effects(effects, *, save=True,
+                       save_path="figures/zebra/zebra_kappa_effects.pdf"):
+    """Standardized log-kappa coefficients (``approach_effects()["effects"]``).
+
+    Posterior mean (point) and 90% HDI (line) per SD of each predictor;
+    the dashed line is zero.
+    """
+    fig, ax = plt.subplots(figsize=(3.4, 2.2))
+    short = {"Group alignment": "Alignment"}
+    rows = [(short.get(r[0], r[0]), *r[1:]) for r in effects]
+    ys = np.arange(len(rows))[::-1]
+    for y, (label, m, lo, hi) in zip(ys, rows):
+        ax.plot([lo, hi], [y, y], color=ESTIMATE_COLOR, lw=2.0, solid_capstyle="butt")
+        ax.plot([m], [y], "o", color=ESTIMATE_COLOR, ms=5.5, mew=0)
+    ax.axvline(0.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
+    ax.set_yticks(ys, [r[0] for r in rows])
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xlabel("Effect on log \u03ba (per SD)")
+    _despine(ax)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
     _save(fig, save, save_path)
     return fig

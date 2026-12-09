@@ -111,17 +111,25 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   path between the two adjustments.
 - d: speed and neighbor distance of each individual and group alignment over flight 088, in
   minutes from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`), with the observed mean resultant length
-  of headings around the group direction in blue (30 s bins with at least
-  8 steps, `zebra_posthoc.observed_following_trace`).
+  `zebra_plots.draw_time_series`), with following in blue: the mean
+  cos(heading − group direction) per individual (thin, 60 s bins with at
+  least 5 steps, `zebra_posthoc.observed_following_by_zebra`) and pooled
+  over individuals (thick, bins with at least 8 steps,
+  `zebra_posthoc.observed_following_trace`).
 - e: predicted headings relative to the group direction (0° at the top,
   clockwise) for a new individual, one polar per period, each across
   its own range of alignment of the others as drawn in g (2nd and 98th
   percentiles and their midpoint, `G_ALIGN_RANGE_Q`, light to dark), drawn like the bat densities (no
   polar grid, density outward from a grey ring), averaged over each period's observed steps and 100 posterior draws
   (`zebra_posthoc.relative_heading_densities(alignment=...)`).
-- f: the standardized log-κ coefficients (posterior mean, 90% HDI)
-  (`zebra_posthoc.approach_effects`).
+- f: the approach's effect on the predictive density at the group
+  direction for a new individual, split into the direct path and the paths
+  through speed, neighbor distance and alignment of the others (Shapley
+  contributions over counterfactual pre/post states,
+  `zebra_posthoc.approach_decomposition`, drawn by
+  `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
+  moved to the supplement (`zebra_plots.plot_kappa_effects`,
+  `assets/zebra-group/zebra_kappa_effects.png`).
 - g, h: population predictive density at the group direction, averaged
   over ±15° (`DENSITY_HALF_WIDTH`), against the alignment of the others,
   averaged over the observed speeds and neighbor distances, and its paired post − pre
