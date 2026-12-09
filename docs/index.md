@@ -7,15 +7,18 @@ title: unwrap
   <img class="unwrap-logo-dark" src="assets/unwrap-logo-dark.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
 </div>
 
-`unwrap` helps you ask how angles and directions change with experimental
-conditions. Do animals turn toward a cue? Do their headings become more
-consistent? Do individuals respond differently?
+`unwrap` is a package for Bayesian regression on circular data, such as
+animal headings, in Python and R. It fits von Mises generalized linear
+models (GLMs) and multilevel GLMs, which estimate how the mean direction and
+the concentration of headings change with experimental conditions, and how
+much individual animals differ. Models are written with PyMC or Bambi in
+Python and with brms on CmdStan in R.
 
-You can answer them with **Bayesian generalized linear models (GLMs)** on
-a von Mises distribution, which treats 359° and 1° as nearby directions,
-and with **multilevel GLMs** when each animal is measured more than once.
-Every analysis runs in both **Python** (PyMC and Bambi) and **R** (brms on
-CmdStan).
+Use it to answer questions such as:
+
+- Do animals turn toward a cue?
+- Do their headings become more consistent?
+- Do individuals respond differently?
 
 <!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
 <style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
