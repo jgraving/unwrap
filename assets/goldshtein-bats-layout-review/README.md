@@ -26,9 +26,12 @@ stepwise PSIS–LOO expected log predictive density. Points show vMU minus vM
 overall and within each treatment. Whiskers show one standard error.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
-with darker shading within ±45°. The contrast points show treatment minus
-control in the probability mass of the indicated sector (open for ±45° and
-filled for ±90°). Both probabilities integrate the full-mixture heading density.
+with darker shading within ±30°. The contrast points show treatment minus
+control in the probability mass of the indicated sector (open for ±30° and
+filled for ±90°). ±30° is close to the half-width at which the treatment
+difference is largest, and ±90° is the broadest goalward sector; the
+difference at every half-width from 0° to 90° is in
+[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md). Both probabilities integrate the full-mixture heading density.
 The contrasts pair draws with individual offsets set to zero. The individual
 dot plot and small polar curves use ±90°, equivalent to a positive projection
 toward the goal. Each bat’s probability includes its own offsets under its

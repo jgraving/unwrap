@@ -1,0 +1,27 @@
+# Bat goalward probability across sector sizes
+
+[PDF](bat_goalward_sweep.pdf) · [PNG](bat_goalward_sweep.png) · [Data](bat_goalward_sweep.json)
+
+Supplement to panel c of the [bat homing composite](../goldshtein-bats-layout-review/README.md).
+For each sector half-width from 0° to 90°, the goalward probability integrates the
+full-mixture population heading density (individual offsets set to zero) over the
+sector around the goal, with the same pinned vMU fit and sector integral as the
+composite. Treatment-minus-control differences are computed within paired posterior
+draws. Curves are posterior means and bands are pointwise 90% highest-density intervals.
+
+The difference is largest at 32–34° for all three treatments and its 90% interval lies
+below zero for every half-width up to 53° (eye cover), 66° (+ magnet) and 46° (+ anosmia).
+The composite reports ±30° and ±90° (open and filled markers here).
+
+## Rendering
+
+```bash
+uv pip install -e '.[figure,notebook]'
+cd notebooks
+python goldshtein_bats_goalward_sweep.py --data-root /path/to/unwrap-data \
+    --font-dir /path/to/arial-fonts
+```
+
+The script verifies the pinned inputs against `INPUT_HASHES` in
+`goldshtein_bats_figure_core.py` (`--download` fetches missing files) and writes the
+PDF, PNG and JSON summary to this directory.

@@ -66,7 +66,7 @@ def sector_integral(mu, kappa, weight, half_width=90):
                 -bound, bound)[0]
 
 
-@pytest.mark.parametrize("half_width", [45, 90])
+@pytest.mark.parametrize("half_width", [30, 90])
 def test_population_sector_contrasts_are_paired_in_each_draw(predictions, half_width):
     data, mu, kappa, omega = predictions
     assert layout.PANEL_C_HDI_PROB == 0.90
