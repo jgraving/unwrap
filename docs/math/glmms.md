@@ -144,8 +144,18 @@ $$
 =\frac{I_0\!\left(\sqrt{(C+\kappa_b)^2+S^2}\right)}{I_0(\kappa_b)}.
 $$
 
-A Normal offset on $b$ or on $a$ is integrated with Gauss–Hermite
-quadrature. Pareto smoothed importance sampling then turns one full-data
+The concentration offset $a\sim\mathcal N(0,\sigma_a^2)$ is integrated
+numerically by adaptive quadrature ([Liu and Pierce, 1994](https://doi.org/10.1093/biomet/81.3.624)). For an animal
+with many observations, the likelihood as a function of $a$ is much
+narrower than its prior, so nodes spread over the prior (plain
+Gauss–Hermite quadrature) can miss it. Instead, Newton's method finds the
+mode $\hat a$ of the integrand for each posterior draw and animal, and the
+nodes are placed around it on the scale $\tau$ given by the curvature
+there. With one offset the rule is a trapezoid rule on
+$a=\hat a+\tau\sinh t$, whose nodes thin out into the long tail towards
+$\kappa\to0$. With group slopes on the concentration, the offsets are
+integrated jointly with adaptive Gauss–Hermite quadrature. A Normal offset
+on $b$ uses Gauss–Hermite quadrature. Pareto smoothed importance sampling then turns one full-data
 fit into approximate leave-one-animal-out scores. The Pareto $\hat k$
 diagnostic flags animals whose score is unreliable ($\hat k>0.7$): treat
 those estimates with caution, and refit without such an animal if its

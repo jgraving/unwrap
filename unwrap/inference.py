@@ -381,9 +381,182 @@ def _per_draw(value, n_draws, name):
     return v
 
 
+# ---------------------------------------------------------------------------
+# Adaptive (mode-centred) quadrature over a group's concentration effects
+# ---------------------------------------------------------------------------
+def _link_derivs(kappa_link):
+    """(k, dk/dx, d2k/dx2) as a function of the linear predictor x."""
+    from scipy.special import expit
+
+    if kappa_link == "softplus":
+        def f(x):
+            k = np.logaddexp(0.0, x)
+            s = expit(x)
+            return k, s, s * (1.0 - s)
+    elif kappa_link == "exp":
+        def f(x):
+            k = np.exp(np.minimum(x, 700.0))
+            return k, k, k
+    elif kappa_link == "identity":
+        def f(x):
+            return x, np.ones_like(x), np.zeros_like(x)
+    elif callable(kappa_link):
+        def f(x, h=1e-4):
+            k, kp, km = kappa_link(x), kappa_link(x + h), kappa_link(x - h)
+            return k, (kp - km) / (2 * h), (kp - 2 * k + km) / (h * h)
+    else:
+        raise ValueError(f"unknown kappa_link {kappa_link!r}")
+    return f
+
+
+def _log_i0_ratio(k):
+    """log I0(k), A(k) = I1(k)/I0(k) and A'(k) for k >= 0."""
+    from scipy.special import i0e, i1e
+
+    e0 = i0e(k)
+    A = i1e(k) / e0
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dA = np.where(k > 1e-6, 1.0 - A / k - A * A, 0.5)
+    return np.log(e0) + k, A, dA
+
+
+
+
+def _sinh_rule(step, reach):
+    """Nodes and log weights of the trapezoid rule on u = sinh(t), t = step * i,
+    for the integral of f(u) du over |u| <= reach (weight step * cosh(t))."""
+    t_max = np.arcsinh(reach)
+    i = np.arange(-int(np.ceil(t_max / step)), int(np.ceil(t_max / step)) + 1)
+    t = step * i
+    return np.sinh(t)[:, None], np.log(step * np.cosh(t))
+
+
+def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_nodes,
+                       step, reach, max_iter=60):
+    """log of int exp(l_g(theta)) N(theta | 0, diag(sd^2)) dtheta per draw and group.
+
+    Units ``u`` (observations, or groups with their sufficient statistics)
+    contribute ``k_u c_u - w_u (log 2pi + log I0(k_u))`` with
+    ``k_u = link(e_u + X_u . theta_g)``. ``c_u``, ``s_u``, ``e_u``: (s, U);
+    ``w_u``: (U,); ``X``: (U, d); ``sd``: (s, d); ``kb``: (s,) or None, a von
+    Mises direction offset integrated in closed form. The integral is taken
+    around each draw's and group's mode, on the scale of the curvature there
+    (adaptive quadrature): ``rule="sinh"``, a trapezoid rule on
+    ``theta = mode + L sinh(t)`` (any d, used for one dimension), or
+    ``rule="gauss_hermite"``, adaptive Gauss-Hermite with ``n_nodes`` per
+    dimension.
+    """
+    from itertools import product
+    from scipy.special import logsumexp
+
+    s, U = e_u.shape
+    d = X.shape[1]
+    G = starts.size
+    seg = lambda a: np.add.reduceat(a, starts, axis=1)  # noqa: E731
+    XX = X[:, :, None] * X[:, None, :]                   # (U, d, d)
+    grp = np.repeat(np.arange(G), np.diff(np.r_[starts, U]))
+    prec = 1.0 / sd ** 2                                  # (s, d)
+    log_prior_norm = -0.5 * np.sum(np.log(2 * np.pi * sd ** 2), axis=1)  # (s,)
+
+    def value(theta):
+        """Log integrand (likelihood x prior density) at theta (s, G, d)."""
+        x = e_u + np.einsum("sud,ud->su", theta[:, grp, :], X)
+        k = link3(x)[0]
+        li0 = _log_i0(k)
+        norm = -seg(w_u * (_LOG_2PI + li0))
+        if kb is None:
+            ll = norm + seg(k * c_u)
+        else:
+            C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
+            ll = norm + _log_i0(np.hypot(C, Sn)) - _log_i0(kb)[:, None]
+        ll = ll - 0.5 * np.sum(theta ** 2 * prec[:, None, :], axis=2) + log_prior_norm[:, None]
+        return np.where(np.isfinite(ll), ll, -np.inf)
+
+    def derivs(theta):
+        x = e_u + np.einsum("sud,ud->su", theta[:, grp, :], X)
+        k, k1, k2 = link3(x)
+        li0, A, dA = _log_i0_ratio(k)
+        if kb is None:
+            gu = (c_u - w_u * A) * k1
+            hu = (c_u - w_u * A) * k2 - w_u * dA * k1 ** 2
+            g = seg(gu[..., None] * X)
+            H = seg(hu[..., None, None] * XX)
+        else:
+            g = -seg((w_u * A * k1)[..., None] * X)
+            H = -seg((w_u * (A * k2 + dA * k1 ** 2))[..., None, None] * XX)
+            C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
+            R = np.maximum(np.hypot(C, Sn), 1e-300)
+            dC, dS = seg((k1 * c_u)[..., None] * X), seg((k1 * s_u)[..., None] * X)
+            d2C = seg((k2 * c_u)[..., None, None] * XX)
+            d2S = seg((k2 * s_u)[..., None, None] * XX)
+            dR = (C[..., None] * dC + Sn[..., None] * dS) / R[..., None]
+            outer = lambda a: a[..., :, None] * a[..., None, :]  # noqa: E731
+            d2R = (outer(dC) + C[..., None, None] * d2C + outer(dS) + Sn[..., None, None] * d2S
+                   - outer(dR)) / R[..., None, None]
+            _, AR, dAR = _log_i0_ratio(R)
+            g = g + AR[..., None] * dR
+            H = H + dAR[..., None, None] * outer(dR) + AR[..., None, None] * d2R
+        g = g - theta * prec[:, None, :]
+        H = H - prec[:, None, :, None] * np.eye(d)
+        return g, H
+
+    def precision(H, floor):
+        """Eigen-decomposition of -H with eigenvalues clipped below."""
+        lam, V = np.linalg.eigh(-H)
+        return np.maximum(lam, floor[..., None]), V
+
+    # Damped Newton's method for the mode of every (draw, group): a cell whose
+    # step does not increase the integrand stays put and retries with a
+    # quarter of the step, so each iteration costs one evaluation.
+    floor = 1e-3 * np.min(prec, axis=1)[:, None] * np.ones((1, G))
+    theta = np.zeros((s, G, d))
+    f = value(theta)
+    t = np.ones((s, G))
+    active = np.ones((s, G), bool)
+    for _ in range(max_iter):
+        g, H = derivs(theta)
+        lam, V = precision(H, floor)
+        dirn = np.einsum("sgij,sgj->sgi", V, np.einsum("sgji,sgj->sgi", V, g) / lam)
+        decrement = np.einsum("sgi,sgi->sg", g, dirn)
+        active &= decrement > 1e-10
+        if not active.any():
+            break
+        prop = theta + np.where(active, t, 0.0)[..., None] * dirn
+        f_new = value(prop)
+        ok = active & (f_new >= f - 1e-9 * (1 + np.abs(f)))
+        theta = np.where(ok[..., None], prop, theta)
+        f = np.where(ok, f_new, f)
+        t = np.where(ok, np.minimum(1.0, 2 * t), np.where(active, 0.25 * t, t))
+        active &= t > 1e-12
+    g, H = derivs(theta)
+    lam, V = precision(H, floor)
+    L = V / np.sqrt(lam)[..., None, :]                 # theta = mode + L u
+    log_det_L = -0.5 * np.sum(np.log(lam), axis=2)    # (s, G)
+
+    if rule == "sinh":
+        # Reach out to `reach` prior SDs (plus the mode) in every direction,
+        # in units of the narrowest scale, so long tails are covered.
+        r = float(np.max((reach * sd.max(axis=1)[:, None] + np.abs(theta).max(axis=2))
+                         * np.sqrt(lam.max(axis=2))))
+        u1, lw1 = _sinh_rule(step, min(max(r, 4.0), 1e5))
+    elif rule == "gauss_hermite":
+        z, lw = _gauss_hermite(n_nodes)
+        u1, lw1 = z[:, None], lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
+    else:
+        raise ValueError(f"unknown rule {rule!r}")
+    terms = []
+    for idx in product(range(u1.shape[0]), repeat=d):
+        u = u1[list(idx), 0]                               # (d,)
+        lw_q = float(np.sum(lw1[list(idx)]))
+        terms.append(value(theta + np.einsum("sgij,j->sgi", L, u)) + lw_q)
+    return log_det_L + logsumexp(np.stack(terms), axis=0)
+
+
 def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   direction_sigma=None, concentration_sigma=None,
-                                  kappa_link="softplus", n_nodes=40, chunk=256):
+                                  concentration_slopes=None,
+                                  kappa_link="softplus", n_nodes=40, chunk=256,
+                                  method="adaptive", step=0.25, reach=10.0):
     """Each group's joint log-likelihood with its own effects integrated out.
 
     For every posterior draw ``s`` and group ``g`` this returns
@@ -418,14 +591,41 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     concentration_sigma : (S,) or None
         Standard deviation of a Normal offset on the concentration linear
         predictor, ``a ~ Normal(0, concentration_sigma)`` (Bambi's
-        ``kappa_1|g_sigma``). Integrated by Gauss-Hermite quadrature.
+        ``kappa_1|g_sigma``). Integrated numerically (see ``method``).
+    concentration_slopes : list of ``(sigma, x)`` or None
+        Independent Normal group slopes on the concentration linear
+        predictor: each adds ``c * x_j`` with ``c ~ Normal(0, sigma)``
+        (Bambi's ``kappa_x|g_sigma``), ``sigma`` (S,) and ``x`` (n,) the
+        covariate. Integrated jointly with ``concentration_sigma``.
     kappa_link : ``"softplus"``, ``"exp"``, ``"identity"`` or a callable
         Inverse link from ``eta`` to ``kappa``.
+    method : ``"adaptive"`` (default) or ``"gauss_hermite"``
+        How the concentration effects are integrated. ``"adaptive"`` finds
+        the mode of each draw's and group's integrand by Newton's method and
+        places the nodes around it on the scale of the curvature there
+        (adaptive quadrature; Liu and Pierce 1994, Biometrika 81:624). With
+        one concentration effect it uses a trapezoid rule on
+        ``a = mode + scale * sinh(t)`` with spacing ``step`` in ``t``,
+        reaching ``reach`` prior SDs, which also covers the long tail of the
+        integrand towards ``kappa -> 0``; with slopes it uses adaptive
+        Gauss-Hermite with ``n_nodes`` per dimension. ``"gauss_hermite"``
+        is the earlier rule: ``n_nodes`` Gauss-Hermite nodes per dimension
+        spread over the prior. It needs many nodes for groups with many
+        observations, whose likelihood is much narrower than the prior
+        (on the locust fit, 60 nodes left errors up to 1.9 per draw).
+        A Normal direction offset (``direction_sigma``) always uses
+        ``"gauss_hermite"``.
     n_nodes : int
-        Gauss-Hermite nodes per quadrature dimension.
+        Gauss-Hermite nodes per dimension (``method="gauss_hermite"``, or
+        ``"adaptive"`` with slopes, where 5 to 7 suffice).
+    step, reach : float
+        Spacing and reach of the one-dimensional adaptive rule. The
+        defaults are accurate to about 1e-4 per draw; ``step=0.2`` to about
+        1e-5.
     chunk : int
         Draws processed at a time (memory is about
-        ``chunk * n * 8`` bytes per array).
+        ``chunk * n * 8`` bytes per array, times ``d * d`` for the
+        adaptive method with ``d`` concentration effects).
 
     Returns
     -------
@@ -474,15 +674,36 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     sd_b = _per_draw(direction_sigma, S, "direction_sigma")
     sd_a = _per_draw(concentration_sigma, S, "concentration_sigma")
     z, logw = _gauss_hermite(n_nodes)
-    za, logwa = (z, logw) if sd_a is not None else (np.zeros(1), np.zeros(1))
+    slopes = []
+    for sd_c, x_c in (concentration_slopes or ()):
+        x_c = np.asarray(x_c, float).reshape(-1)
+        if x_c.size != n:
+            raise ValueError("each slope covariate needs one value per observation")
+        slopes.append((_per_draw(sd_c, S, "concentration slope sigma"), x_c[order]))
+    # Quadrature grid over the concentration effects: (Q, d) nodes, (Q,) log
+    # weights; d counts the intercept (if any) and the slopes.
+    dims_q = ([None] if sd_a is not None else []) + slopes
+    if dims_q:
+        grids = np.meshgrid(*([z] * len(dims_q)), indexing="ij")
+        za = np.stack([g.reshape(-1) for g in grids], axis=1)
+        lw = np.meshgrid(*([logw] * len(dims_q)), indexing="ij")
+        logwa = np.sum([g.reshape(-1) for g in lw], axis=0)
+    else:
+        za, logwa = np.zeros((1, 0)), np.zeros(1)
 
     # When every predictor is constant within each group (group-level
     # covariates only; equal to 1e-12, to allow for rounding in how they were
     # computed), the sums over a group's observations reduce exactly to its
     # count and its sums of cos y and sin y.
     rep = np.repeat(starts, np.diff(np.r_[starts, n]))
-    constant = all(a.shape[1] == 1 or np.allclose(a, a[:, rep], rtol=1e-12, atol=1e-12)
-                   for a in (mu, eta))
+    constant = not slopes and all(
+        a.shape[1] == 1 or np.allclose(a, a[:, rep], rtol=1e-12, atol=1e-12)
+        for a in (mu, eta))
+    if method not in ("adaptive", "gauss_hermite"):
+        raise ValueError(f"unknown method {method!r}")
+    adaptive = method == "adaptive" and bool(dims_q) and sd_b is None
+    if adaptive:
+        link3 = _link_derivs(kappa_link)
     if constant:
         n_g = np.diff(np.r_[starts, n]).astype(float)
         cy = np.add.reduceat(np.cos(y), starts)
@@ -503,9 +724,27 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         else:
             r = y[None, :] - m
             cos_r, sin_r = np.cos(r), np.sin(r)
-        per_a = np.empty((za.size, s, labels.size))
+        if adaptive:
+            sd = np.stack([sd_a[sl] if dim is None else dim[0][sl] for dim in dims_q], axis=1)
+            if constant:
+                X, w_u, st = np.ones((labels.size, 1)), n_g, np.arange(labels.size)
+            else:
+                X = np.stack([np.ones(n) if dim is None else dim[1] for dim in dims_q], axis=1)
+                w_u, st = np.ones(n), starts
+            out[sl] = _adaptive_group_ll(
+                cos_r, sin_r, w_u, np.array(e, float), X, st, sd,
+                None if kb is None else kb[sl], link3,
+                rule="sinh" if len(dims_q) == 1 else "gauss_hermite",
+                n_nodes=n_nodes, step=step, reach=reach)
+            continue
+        per_a = np.empty((len(za), s, labels.size))
         for q, zq in enumerate(za):
-            ee = e if sd_a is None else e + (sd_a[sl] * zq)[:, None]
+            ee = e
+            for d_i, dim in enumerate(dims_q):
+                if dim is None:
+                    ee = ee + (sd_a[sl] * zq[d_i])[:, None]
+                else:
+                    ee = ee + (dim[0][sl] * zq[d_i])[:, None] * dim[1][None, :]
             k = link(ee)
             if constant:
                 C, Sn = k * cos_r, k * sin_r
@@ -578,8 +817,9 @@ def _posterior_value(idata, value, *, sample_dims):
 
 def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None,
                        direction_kappa=None, direction_sigma=None,
-                       concentration_sigma=None, kappa_link="softplus", n_nodes=40,
-                       threshold=0.7, chunk=256):
+                       concentration_sigma=None, concentration_slopes=None,
+                       kappa_link="softplus", n_nodes=40,
+                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
     Scores every group (an individual, track or recording) as if it had
@@ -606,6 +846,13 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     direction_kappa, direction_sigma, concentration_sigma :
         Posterior variable names or ``(chain, draw)`` arrays of the
         population scale of each offset; see
+        :func:`group_marginal_log_likelihood`.
+    concentration_slopes : list of ``(sigma, x)``
+        Group slopes on the concentration: ``sigma`` a posterior variable
+        name or ``(chain, draw)`` array, ``x`` the (n,) covariate; see
+        :func:`group_marginal_log_likelihood`.
+    method, n_nodes, step, reach :
+        Quadrature over the concentration effects; see
         :func:`group_marginal_log_likelihood`.
 
     Arrays may be NumPy arrays, ``(chain, draw, ...)`` DataArrays or
@@ -646,9 +893,13 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                    ("concentration_sigma", concentration_sigma)):
         scales[key] = None if v is None else _posterior_value(idata, v, sample_dims=dims)
 
+    slopes = None
+    if concentration_slopes:
+        slopes = [(_posterior_value(idata, sd, sample_dims=dims), x)
+                  for sd, x in concentration_slopes]
     ll, labels = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
-        **scales)
+        concentration_slopes=slopes, method=method, step=step, reach=reach, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),

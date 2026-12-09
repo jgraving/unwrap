@@ -46,11 +46,18 @@ def test_r_matches_python(tmp_path):
     cases = {"none": {}, "conc": {"concentration_sigma": sc.sd_a},
              "vm": {"direction_kappa": sc.kb}, "normal": {"direction_sigma": sc.sd_b},
              "vm_conc": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a},
-             "normal_conc": {"direction_sigma": sc.sd_b, "concentration_sigma": sc.sd_a}}
+             "normal_conc": {"direction_sigma": sc.sd_b, "concentration_sigma": sc.sd_a},
+             "conc_gh": {"concentration_sigma": sc.sd_a, "method": "gauss_hermite"},
+             "vm_conc_gh": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                            "method": "gauss_hermite"},
+             "vm_conc_exp": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                             "kappa_link": "exp"}}
     for name, kw in cases.items():
         py, _ = group_marginal_log_likelihood(y, group, mu, eta, n_nodes=30, **kw)
         r = np.loadtxt(tmp_path / f"ll_{name}.csv", delimiter=",")
-        np.testing.assert_allclose(r, py, rtol=1e-10, err_msg=name)
+        # The adaptive rule's mode is found to Newton tolerance, so the two
+        # languages agree to about 1e-9 there and to rounding otherwise.
+        np.testing.assert_allclose(r, py, rtol=1e-8, err_msg=name)
 
     idata = az.from_dict({"posterior": {"x": np.zeros((nc, nd))}, "observed_data": {"y": y}})
     py = loo_group_marginal(idata, group, mu=mu, eta=eta, y=y,

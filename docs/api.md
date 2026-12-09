@@ -404,8 +404,8 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40, threshold=0.7)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
-| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, kappa_link="softplus", n_nodes=40)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, method="adaptive")` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, method="adaptive")` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 | `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -416,7 +416,8 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 
 - `direction_kappa`: von Mises direction offset, `b ~ VonMises(0, direction_kappa)`. It is integrated in closed form.
 - `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
-- `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It uses Gauss–Hermite quadrature.
+- `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
+- `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
 
 ```python
 from unwrap.inference import loo_group_marginal

@@ -107,8 +107,9 @@ fit_candidates <- function(data, seed, iter, warmup, adapt_delta, chains) {
 }
 
 # PSIS leave-one-individual-out of one fit: each held-out individual's
-# concentration offset is integrated over N(0, sd^2) with n_nodes
-# Gauss-Hermite nodes (loo_group_marginal in R/unwrap_helpers.R). The
+# concentration offset is integrated over N(0, sd^2) by adaptive quadrature
+# around each draw's and individual's mode (loo_group_marginal in
+# R/unwrap_helpers.R; n_nodes matters only with method = "gauss_hermite"). The
 # predictors are constant within an individual, so the linear predictors
 # are computed once per individual and expanded. n_draws evenly spaced
 # draws per chain are used, to bound memory (draws x 23,740 matrices).
