@@ -251,6 +251,33 @@ def test_graph_response_params_rejects_nonfinite():
         graph_response_params(idata2, wrapper, ["mu", "kappa"])
 
 
+def _assert_same_log_likelihood(a, b):
+    a, b = a.log_likelihood.to_dataset(), b.log_likelihood.to_dataset()
+    assert set(a.data_vars) == set(b.data_vars)
+    for name in a.data_vars:
+        assert a[name].dims == b[name].dims
+        np.testing.assert_array_equal(a[name]["chain"].values, b[name]["chain"].values)
+        np.testing.assert_array_equal(a[name]["draw"].values, b[name]["draw"].values)
+        np.testing.assert_allclose(a[name].values, b[name].values, rtol=1e-12, atol=1e-12)
+
+
+def test_graph_log_likelihood_chunked_matches_unchunked_pymc_graph():
+    idata, wrapper = _small_vonmises_setup()
+    full = graph_log_likelihood(idata, wrapper, chunk=None)
+    np.testing.assert_allclose(full.log_likelihood["y"].values,
+                               idata.log_likelihood["y"].values, rtol=1e-12)
+    # 25 draws in chunks of 7 leaves a short last chunk; 1 is the extreme.
+    for chunk in (7, 1, 25, 1000):
+        _assert_same_log_likelihood(graph_log_likelihood(idata, wrapper, chunk=chunk), full)
+
+
+def test_graph_log_likelihood_rejects_bad_chunk():
+    idata, wrapper = _small_vonmises_setup()
+    for chunk in (0, -3):
+        with raises(ValueError, match="chunk"):
+            graph_log_likelihood(idata, wrapper, chunk=chunk)
+
+
 def test_crosscheck_vonmises_loglike_passes_for_matching_fit():
     idata, wrapper = _small_vonmises_setup()
     params = graph_response_params(idata, wrapper, ["mu", "kappa"])
@@ -278,7 +305,7 @@ def test_crosscheck_vonmises_loglike_fails_for_wrong_stored_likelihood():
 # ---------------------------------------------------------------------------
 # Centred predictors: Bambi stores uncentred intercepts, the graph centres X
 # ---------------------------------------------------------------------------
-def _centred_fit():
+def _centred_fit(chains=1, draws=30):
     """A short real Bambi fit with centred predictors, plus the same model
     built uncentred: a continuous and a categorical common term in both
     components (nonzero predictor means) and an animal effect on kappa."""
@@ -302,7 +329,7 @@ def _centred_fit():
                          center_predictors=center)
 
     model = build(True)
-    idata = model.fit(draws=30, tune=30, chains=1, cores=1, random_seed=7,
+    idata = model.fit(draws=draws, tune=30, chains=chains, cores=1, random_seed=7,
                       progressbar=False, compute_convergence_checks=False)
     uncentred = build(False)
     uncentred.build()
@@ -340,6 +367,18 @@ def test_graph_free_rvs_matches_bambi_recentring():
     theirs = model._re_center_intercept(idata)["posterior"]
     for name in ("Intercept", "kappa_Intercept"):
         np.testing.assert_allclose(ours[name].values, theirs[name].values, rtol=1e-12)
+
+
+def test_graph_log_likelihood_chunked_matches_unchunked_bambi():
+    df, model, _, idata = _centred_fit(chains=2, draws=23)
+    full = graph_log_likelihood(idata, model, chunk=None)
+    chunked = graph_log_likelihood(idata, model, chunk=5)
+    _assert_same_log_likelihood(chunked, full)
+    assert chunked.log_likelihood["y"].shape == (2, 23, len(df))
+    np.testing.assert_allclose(chunked.log_likelihood["y"].values.sum(),
+                               full.log_likelihood["y"].values.sum(), rtol=1e-12)
+    np.testing.assert_array_equal(chunked.posterior["Intercept"].values,
+                                  idata.posterior["Intercept"].values)
 
 
 def test_graph_log_likelihood_with_centred_predictors_keeps_posterior():
