@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-logo-dark.svg">
-    <img src="docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
+    <img src="docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="340" height="117">
   </picture>
 </p>
 
