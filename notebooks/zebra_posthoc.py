@@ -1359,6 +1359,10 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     b1m = _draws(idata, "Approach")
     flights = ([str(o) for o in pd.unique(df["Observation"].astype(str))]
                if "Observation" in df else [None])
+    if len(terms) != len(flights):
+        # A fit without flight terms: one average flight, not one term per
+        # flight (averaging over len(flights) would divide the density).
+        flights = [None] * len(terms)
     S = b0.size
 
     def mu_terms(f, p):
