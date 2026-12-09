@@ -48,7 +48,8 @@ def extract(data):
                       "from one gated Bambi fit per specification of the step-level "
                       "hierarchical model (444 individuals, 23,740 headings). Each held-out "
                       "individual's concentration random intercept is integrated over "
-                      "N(0, sigma^2) with 60-node Gauss-Hermite quadrature. se is the SE of "
+                      "N(0, sigma^2) by adaptive quadrature around each draw's and individual's "
+                      "mode. se is the SE of "
                       "the ELPD difference, paired across individuals. n_k_over_0_7 counts "
                       "individuals whose PSIS score is unreliable (Pareto k > 0.7)."),
             "recompute": "locust_density_posthoc.fit_candidates + loio_comparison (seed 123)",
