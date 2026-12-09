@@ -58,14 +58,12 @@ CAPTION = (
     "scored with its concentration random intercept integrated out; 1–11 of 444 "
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error. "
-    "(g) Stimulus effects from the saved hierarchical fit to 23,740 headings "
-    "from 444 individuals: the change in mean heading (degrees) and in "
-    "alignment (mean resultant length) when one stimulus goes from its lowest "
-    "to its highest value with the other held at either end. Points show "
-    "posterior means, bars 90% highest-density intervals. (h) Rings show the "
-    "posterior predictive von Mises density at three stimulus conditions, "
-    "with 0° (the marching direction) pointing right; the dot marks its value "
-    "at 0°, which the curves below trace. Reference density at the march direction, f(0), with "
+    "(g) Change in alignment (mean resultant length) from the lowest to the "
+    "highest value of one stimulus, with the other held at the value in "
+    "parentheses; posterior means and 90% highest-density intervals from the "
+    "saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: "
+    "posterior predictive von Mises densities (0° pointing right); the dot is "
+    "f(0), linked to the curve. Reference density at the march direction, f(0), with "
     "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
@@ -157,10 +155,10 @@ def reference_summary(post, order, density):
 
 #: Panel g contrasts: (label, (order, density) start, (order, density) end).
 CONTRASTS = (
-    ("Order 0 → 1\nat density 1", (0., 1.), (1., 1.)),
-    ("Order 0 → 1\nat density 64", (0., 64.), (1., 64.)),
-    ("Density 1 → 64\nat order 0", (0., 1.), (0., 64.)),
-    ("Density 1 → 64\nat order 1", (1., 1.), (1., 64.)),
+    ("Order (density 1)", (0., 1.), (1., 1.)),
+    ("Order (density 64)", (0., 64.), (1., 64.)),
+    ("Density (order 0)", (0., 1.), (0., 64.)),
+    ("Density (order 1)", (1., 1.), (1., 64.)),
 )
 
 
@@ -359,7 +357,7 @@ def draw_figure(stats, selection, *, family="Arial"):
         # Retain the original title wording and positions with a common weight.
         for text, x, y in (("Model selection", 471.45, 198.81),
                            ("Stimulus effects", 663.04, 198.81),
-                           ("Predictive density in the marching direction (0°)", 547.97, 377.55)):
+                           ("Population-level summary", 547.97, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
         # The order key sits in one row under the title, so the axes start
@@ -389,32 +387,21 @@ def draw_figure(stats, selection, *, family="Arial"):
                   loc="lower center", bbox_to_anchor=(.12, 1.0), ncol=2, frameon=False,
                   fontsize=9, borderpad=.2, borderaxespad=.1, handlelength=.8,
                   handletextpad=.35, columnspacing=1.0)
-        # Panel g: each contrast's change in mean heading (left) and in
-        # alignment (right), on their own scales, sharing the row labels.
+        # Panel g: change in alignment for each stimulus contrast.
         n = len(stats["contrasts"])
-        for k, (key, color, marker, xlabel, ref) in enumerate((
-                ("heading_deg", MU_COLOR, "D", "Δ heading (°)", 0.0),
-                ("alignment", KAPPA_COLOR, "^", "Δ alignment", 0.0))):
-            ax = axes_at(fig, 607.833 + k*58.0, 220.492, 49.159, 116.196)
-            style_axis(ax)
-            for i, row in enumerate(stats["contrasts"]):
-                mean, low, high = row[key]
-                y = n - 1 - i
-                ax.errorbar((low+high)/2, y, xerr=(high-low)/2, color=color,
-                            fmt="none", capsize=3, elinewidth=1.1, capthick=1)
-                ax.plot(mean, y, marker, ms=6, color=color)
-            ax.axvline(ref, lw=.8, color=MUTED, ls=(0, (4, 3)))
-            ax.set_ylim(-.5, n - .5)
-            if k == 0:
-                ax.set_yticks(range(n), [r["label"] for r in stats["contrasts"]][::-1])
-                for t in ax.get_yticklabels():
-                    t.set_linespacing(1.0)
-                ax.set_xlim(-55, 55); ax.set_xticks([-40, 0, 40])
-            else:
-                ax.set_yticks(range(n), [""]*n)
-                ax.tick_params(axis="y", length=0)
-                ax.set_xlim(-.15, 1.0); ax.set_xticks([0, .5, 1], ["0", "0.5", "1"])
-            ax.set_xlabel(xlabel, labelpad=6)
+        ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
+        style_axis(ax)
+        for i, row in enumerate(stats["contrasts"]):
+            mean, low, high = row["alignment"]
+            y = n - 1 - i
+            ax.errorbar((low+high)/2, y, xerr=(high-low)/2, color=KAPPA_COLOR,
+                        fmt="none", capsize=3, elinewidth=1.1, capthick=1)
+            ax.plot(mean, y, "^", ms=6, color=KAPPA_COLOR)
+        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
+        ax.set_ylim(-.5, n - .5)
+        ax.set_yticks(range(n), [r["label"] for r in stats["contrasts"]][::-1])
+        ax.set_xlim(-.1, 1.0); ax.set_xticks([0, .5, 1], ["0", "0.5", "1"])
+        ax.set_xlabel("Δ alignment", labelpad=6)
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
             ("over_density", "density_grid", 587.715, ORDER_LEVELS, plt.cm.Purples, "Density"),
