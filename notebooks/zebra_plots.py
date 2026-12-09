@@ -1101,7 +1101,7 @@ def plot_alignment_response(idata, df, *, save=True,
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
     ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Mean resultant length A(κ)")
+    ax.set_ylabel("Following, A(κ)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
@@ -1190,8 +1190,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
         ax.set_ylim(0, 1)
         ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Alignment of other zebras")
-        ax.set_ylabel("Mean resultant length")
+        ax.set_xlabel("Group alignment")
+        ax.set_ylabel("Following (resultant length)")
         _despine(ax)
         _restore_ticks(ax)
 
@@ -1267,7 +1267,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
              "speed": (0.12, 0.5, "Speed"),
              "spacing": (0.5, 0.47, "Neighbor\ndistance"),
              "align": (0.88, 0.5, "Group\nalignment"),
-             "kappa": (0.5, 0.08, "Concentration around\ngroup direction (κ)")}
+             "kappa": (0.5, 0.08, "Following (κ)")}
     boxes = {}
     for key, (x, y, text) in nodes.items():
         t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
@@ -1299,7 +1299,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
 
 
 def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
-                     lw_median=1.6, xlabel=True, approach_label=False):
+                     lw_median=1.6, xlabel=True, approach_label=False, following=True):
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
     group alignment (``ax_a``) time series."""
     med = speeds.groupby("time_s")["speed"].median()
@@ -1323,7 +1323,16 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
             m = med_d[sel(med_d.index.to_numpy())]
             ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         a = group[sel(group["time_s"].to_numpy())]
-        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9)
+        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
+                  zorder=4)
+    if following and "following" in group:
+        # Following: resultant length of relative headings (2 m steps taken
+        # at regular times), each zebra (thin) and pooled (thick).
+        for _, g in speeds.groupby("Track"):
+            ax_a.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
+                      lw=lw_zebra * 0.8, alpha=0.15, zorder=1)
+        ax_a.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
+                  lw=lw_median * 0.8, zorder=5)
     # Show the whole median curve; single zebras may run off the top.
     top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
     ax_s.set_ylim(0, top)
@@ -1335,7 +1344,8 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
         ax_d.tick_params(labelbottom=False)
     ax_a.set_ylim(0, 1)
     ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    ax_a.set_ylabel("Group alignment")
+    ax_a.set_ylabel("Resultant length" if following and "following" in group
+                    else "Group alignment")
     if xlabel:
         ax_a.set_xlabel("Time from approach (min)")
     if approach_label:
@@ -1370,7 +1380,10 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
                Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
                Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
                Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
-    fig.legend(handles=handles, loc="lower center", frameon=False, ncol=4,
+    if "following" in group:
+        handles.append(Line2D([0], [0], color=ESTIMATE_COLOR, lw=1.3,
+                              label="Following (pooled)"))
+    fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
                bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
     fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)
     fig.align_ylabels([ax_s, ax_d, ax_a])
@@ -1450,9 +1463,9 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
             ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
             ax.set_ylim(0, 1)
             ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            ax.set_ylabel("Mean resultant length")
+            ax.set_ylabel("Following (resultant length)")
             if i == n - 1:
-                ax.set_xlabel("Alignment of other zebras")
+                ax.set_xlabel("Group alignment")
             _despine(ax)
             _restore_ticks(ax)
         n_zebras = int(sub["Track"].nunique())
@@ -1624,12 +1637,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             pair(ax_pop, row["alignment"], row, color, mark, 0.008)
     unit_x(ax_pop)
     unit_y(ax_pop)
-    ax_pop.set_xlabel("Alignment of other zebras")
-    ax_pop.set_ylabel("Mean resultant length")
+    ax_pop.set_xlabel("Group alignment")
+    ax_pop.set_ylabel("Following (resultant length)")
     finish(ax_pop)
 
     # c. individuals' concentration
-    by_zebra(ax_ind, indiv, "Mean resultant length")
+    by_zebra(ax_ind, indiv, "Following (resultant length)")
     unit_y(ax_ind)
     finish(ax_ind)
 
@@ -1651,7 +1664,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             for _, row in dir_pop[dir_pop["Condition"] == cond].iterrows():
                 pair(ax_dpop, row["alignment"], row, color, mark, 0.008)
         unit_x(ax_dpop)
-        ax_dpop.set_xlabel("Alignment of other zebras")
+        ax_dpop.set_xlabel("Group alignment")
         for ax in (ax_gdir, ax_dpop):
             direction_y(ax, [dir_pop, dir_pop_group])
             finish(ax)
@@ -1689,10 +1702,10 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             finish(ax)
             ax.set_title(label[t], fontsize=7, pad=2)
         x_mid = 0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1)
-        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Alignment of other zebras",
+        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Group alignment",
                  ha="center", va="top")
         fig.text(0.015, 0.5 * (axes[0].get_position().y1 + axes[-1].get_position().y0),
-                 "Mean resultant length", rotation=90, ha="left", va="center")
+                 "Following (resultant length)", rotation=90, ha="left", va="center")
         fig.text(x_mid, axes[0].get_position().y1 + 0.022,
                  "Each zebra: concentration against group alignment",
                  ha="center", va="bottom", fontweight="bold")
@@ -1770,11 +1783,11 @@ def plot_speed_alignment(resp, *, save=True,
                       borderaxespad=0.2, labelspacing=0.25)
             _despine(ax)
             _restore_ticks(ax)
-        axes[row, 0].set_ylabel("Mean resultant length")
+        axes[row, 0].set_ylabel("Following (resultant length)")
         axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
                           fontweight="bold", ha="left", va="bottom", color=color)
     for row in range(2):
-        axes[row, 0].set_xlabel("Alignment of other zebras")
+        axes[row, 0].set_xlabel("Group alignment")
         axes[row, 1].set_xlabel("Speed (m/s)")
     _save(fig, save, save_path)
     return fig
@@ -1783,7 +1796,7 @@ def plot_speed_alignment(resp, *, save=True,
 
 #: Row labels of the decomposition waterfall, top to bottom.
 DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
-                      "Alignment", "Post-approach")
+                      "Group alignment", "Post-approach")
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True):
@@ -1819,9 +1832,9 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True)
     ax.spines["left"].set_visible(False)
     ax.set_ylim(y[-1] - 0.6, y[0] + 0.6)
     if xlabel:
-        ax.set_xlabel("Predictive density at group\ndirection (rad$^{-1}$)"
+        ax.set_xlabel("Predictive density at\ngroup direction (rad$^{-1}$)"
                       if dec.get("stat", "density") == "density"
-                      else "Mean resultant length\naround group direction")
+                      else "Following\n(resultant length)")
 
 
 def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
@@ -1890,7 +1903,7 @@ def plot_kappa_effects(effects, *, save=True,
     the dashed line is zero.
     """
     fig, ax = plt.subplots(figsize=(3.4, 2.2))
-    short = {"Group alignment": "Alignment"}
+    short = {}
     rows = [(short.get(r[0], r[0]), *r[1:]) for r in effects]
     ys = np.arange(len(rows))[::-1]
     for y, (label, m, lo, hi) in zip(ys, rows):

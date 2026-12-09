@@ -350,11 +350,8 @@ G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (440.0, 220.0, 880.0, 270.0)   # d: speed time series axes
 G_TS_DIST = (440.0, 280.0, 880.0, 330.0)    # d: neighbor distance axes
 G_TS_ALIGN = (440.0, 340.0, 880.0, 392.0)   # d: group alignment axes
-#: d: per-individual following (mean cos of the group-relative heading) bins.
-FOLLOW_ZEBRA_BIN_S = 60.0
-FOLLOW_ZEBRA_MIN_STEPS = 5
 #: e: one polar per period (pre, post), each spanning that period's range
-#: of alignment of the others as drawn in g (2nd to 98th percentile): the
+#: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
 G_POLARS_E = ((457.0, 585.0), (578.0, 585.0))
 G_POLAR_D = G_POLARS_E[0]
@@ -370,7 +367,7 @@ G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 G_HEADINGS = [("Approach effect by path", 674.5, 482.0),
               ("Population", 416.0, 682.0),
               ("Individuals", 416.0, 872.0)]
-G_COLUMN_TITLES = [("Group-relative heading", 503.0, 482.0)]
+G_COLUMN_TITLES = [("Relative heading", 503.0, 482.0)]
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
@@ -392,35 +389,39 @@ GROUP_CAPTION = (
     'straight-line travel as arrows (orange before the approach, purple '
     'after). The circular insets magnify the moments indicated by each '
     "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
-    'can change the concentration (kappa) of an individual\'s heading around '
-    'the group direction directly, or through the state of the group: speed, '
-    'neighbor distance and the alignment of the others (mediators). Speed and '
-    'neighbor distance also affect alignment, so the models adjust for them; '
-    'the alignment -> kappa arrow is blue. (d) One approach: speed and neighbor '
+    'can change following directly, or through the state of the group: speed, '
+    'neighbor distance and group alignment (mediators). Terms used throughout: '
+    'the group direction and group alignment are the circular mean and '
+    'resultant length of the other individuals\' body orientations; the '
+    'relative heading is an individual\'s heading minus the group direction; '
+    'following is how concentrated relative headings are around 0 (the von '
+    'Mises kappa in the model, the resultant length A(kappa) in the data). '
+    'Speed and neighbor distance also affect group alignment, so the models '
+    'adjust for them; the group alignment -> following arrow is blue. (d) One approach: speed and neighbor '
     'distance (geometric-mean distance to the other tracked individuals) of '
-    'each individual (thin lines; thick, the median) and group alignment (the '
-    'resultant length of all tracked body orientations) in 5 s bins, in '
-    'minutes from the approach (dashed line), and in blue how closely '
-    'individuals follow the group: the mean cosine of the group-relative '
-    'heading (each step\'s heading minus the group direction), per '
-    'individual (thin lines, 60 s bins with at least 5 steps) and pooling '
-    'all individuals\' steps (thick, bins with at least 8 steps). '
+    'each individual (thin lines; thick, the median) and group alignment '
+    '(here of all tracked individuals) in 5 s bins, in '
+    'minutes from the approach (dashed line), and in blue following: the '
+    'resultant length of relative headings (each step\'s heading minus the '
+    'group direction) of 2 m steps started every second, weighted as the '
+    'spatial steps are (by steps per second), over centred 30 s windows, per '
+    'individual (thin) and pooled (thick); for illustration, the models use '
+    'the spatial steps. '
     '(e-j) Each track was resampled '
     "into 2 m steps; the response is each step's heading, and the group "
-    'direction and alignment are the circular mean and resultant length of '
-    "the other individuals' body orientations over that step's frames (the "
-    'focal individual left out). The mean direction is the group direction '
+    "direction and group alignment are taken over that step's frames. "
+    'The mean direction is the group direction '
     'plus a shift for the approach and the individual (flights pooled). log '
     'kappa is linear in the approach, the standardised log group '
     'concentration (the von Mises kappa whose mean resultant length is the '
-    'alignment of the others), their interaction, the standardised log(1 + '
+    'group alignment), their interaction, the standardised log(1 + '
     'speed) and of the neighbor distance (the geometric-mean distance to the '
     'tracked group mates), with a per-individual intercept and '
-    'per-individual slopes on alignment and the approach. (e) Predicted headings'
-    ' relative to the group direction (0° at the top, clockwise) for a new '
+    'per-individual slopes on group alignment and the approach. (e) Predicted relative headings'
+    ' (0° at the top, clockwise) for a new '
     'individual (individual effects at zero), pre-approach (left) and '
     'post-approach (right), each across its own range of '
-    'alignment of the others as in g (2nd and 98th percentiles and their '
+    'group alignment as in g (2nd and 98th percentiles and their '
     'midpoint, light to dark, values below), averaged over the observed steps of the period (their speed '
     'and neighbor distance) and 100 posterior draws; density drawn outward from the '
     'grey ring; the grey tick marks the group '
@@ -429,13 +430,13 @@ GROUP_CAPTION = (
     'group direction (averaged over ±15° of it) for a new individual before '
     'and after the approach (points, 90% HDI), and the change split into the '
     'direct path of the approach and its paths through speed, neighbor '
-    'distance and alignment of the others (bars, posterior mean; lines, 90% '
+    'distance and group alignment (bars, posterior mean; lines, 90% '
     'HDI). Each is the Shapley contribution of moving that factor from its '
     'pre- to its post-approach values (observed steps, paired at random), '
     'averaged over the orders of moving them, so they add up to the total. '
     'The log-kappa coefficients are in the supplement. (g-j) Predictive density at the '
     'group direction (averaged over ±15° of it, rad^-1) against the '
-    'alignment of the others, and its paired draw-wise difference, post '
+    'group alignment, and its paired draw-wise difference, post '
     'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
     ' and zero. (g, h) Population: averaged over the speeds and neighbor distances '
     'observed in each period, over the alignments seen in that '
@@ -604,7 +605,7 @@ def load_group_context(root, group_fit_dir=None):
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = posthoc.relative_heading_densities(best, df)
-    # e: each period across its own range of alignment of the others (the
+    # e: each period across its own range of group alignment (the
     # range drawn in g: both ends and the midpoint), speed averaged over
     # the period's observed steps.
     align_rel = {}
@@ -621,16 +622,13 @@ def load_group_context(root, group_fit_dir=None):
                                                      data_root=Path(root))
     sel = df["Observation"] == GROUP_DIRECTION_OBS
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
-    follow = posthoc.observed_following_trace(df[sel], scare)
-    follow_zebra = posthoc.observed_following_by_zebra(
-        df[sel], scare, bin_s=FOLLOW_ZEBRA_BIN_S, min_steps=FOLLOW_ZEBRA_MIN_STEPS)
     # f: the approach's total effect on the density at the group direction,
     # split into its direct path and its paths through the mediators.
     decomposition = posthoc.approach_decomposition(best, df)
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
-            "decomposition": decomposition, "follow_zebra": follow_zebra,
+            "decomposition": decomposition,
             "align_rel": align_rel, "individuals": individuals,
-            "bins": bins, "follow": follow, "gates": gates,
+            "bins": bins, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
@@ -1049,7 +1047,7 @@ def _draw_group_panels(fig, g, sizes):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         # The predictor is the alignment of the other zebras (the focal
         # zebra left out), unlike panel d's whole-group alignment.
-        ax.set_xlabel("Alignment of others", fontsize=sizes["axis"], labelpad=4)
+        ax.set_xlabel("Group alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
 
     # c: the causal diagram (speed is adjusted for as a common cause).
@@ -1077,25 +1075,12 @@ def _draw_group_panels(fig, g, sizes):
         ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
                   fontsize=sizes["tick"] * 0.9, weight="bold",
                   transform=ax_s.get_xaxis_transform())
-    fo = g["follow"]
-    # Following: each zebra's mean cos(heading - group direction) (thin)
-    # and all zebras' steps pooled (thick), on the alignment's 0-1 scale.
-    for _, z in g["follow_zebra"].groupby("Track"):
-        # Break the line where a zebra has no bin (no connecting segments).
-        t = z["time_s"].to_numpy()
-        gap = np.r_[False, np.diff(t) > 1.5 * FOLLOW_ZEBRA_BIN_S]
-        t = np.insert(t, np.flatnonzero(gap), np.nan)
-        c = np.insert(z["cos"].to_numpy(), np.flatnonzero(gap), np.nan)
-        ax_a.plot(t / 60.0, c, color=est, lw=0.4, alpha=0.3, zorder=1)
-    ax_a.plot(fo["time_s"] / 60.0, fo["cos"], color=est, lw=1.1, marker="o",
-              ms=2.6, mew=0, zorder=6)
-    ax_a.set_ylim(-0.5, 1.4)
-    ax_a.set_yticks([0.0, 1.0], ["0", "1.0"])
-    ax_a.set_ylabel("Alignment,\nfollowing", fontsize=sizes["axis"] * 0.8, labelpad=6)
+    ax_a.set_ylim(0.0, 1.32)
+    ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"] * 0.8, labelpad=6)
     fig.align_ylabels([ax_s, ax_d, ax_a])
-    ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Alignment"),
-                         Line2D([], [], color=est, lw=1.1, marker="o", ms=2.6,
-                                mew=0, label="Following (mean cos)")],
+    ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Group alignment"),
+                         Line2D([], [], color=est, lw=1.2, label="Following")],
                 loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
                 handlelength=1.4, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
@@ -1152,11 +1137,11 @@ def _draw_group_panels(fig, g, sizes):
             x += w + 8.0
     fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
                              below + 32.0)),
-             "Alignment of others", color="black", ha="center", va="center",
+             "Group alignment", color="black", ha="center", va="center",
              fontsize=sizes["axis"])
 
     # g-j: predictive density at the group direction (averaged over the
-    # +/-15 degree window, per radian) against the alignment of the others,
+    # +/-15 degree window, per radian) against the group alignment,
     # and the paired post - pre difference: population (g, h) and each
     # individual's posterior mean (i, j).
     uniform = 1.0 / (2.0 * np.pi)

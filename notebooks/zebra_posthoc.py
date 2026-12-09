@@ -1280,22 +1280,6 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
     return out[out["n"] >= min_steps].reset_index(drop=True)
 
 
-def observed_following_by_zebra(df, scare_frame, *, bin_s=30.0, min_steps=3, fps=30.0):
-    """Each zebra's mean ``cos(RelHeading)`` over time (``bin_s`` second bins).
-
-    The cosine of a step's heading relative to the group direction is 1
-    when it travels with the group and -1 when against it; its mean over a
-    zebra's steps in a bin (bins with at least ``min_steps`` steps) is that
-    zebra's following, on the scale of the pooled trace's ``cos`` column.
-    """
-    t = ((df["FrameStart"] + df["FrameEnd"]) / 2 - scare_frame) / fps
-    g = pd.DataFrame({"bin": np.floor(t / bin_s), "Track": df["Track"].astype(str).to_numpy(),
-                      "cos": np.cos(df["RelHeading"].to_numpy(float))})
-    out = g.groupby(["Track", "bin"]).agg(cos=("cos", "mean"), n=("cos", "size")).reset_index()
-    out["time_s"] = (out.pop("bin") + 0.5) * bin_s
-    return out[out["n"] >= min_steps].reset_index(drop=True)
-
-
 #: Half-width of the window around the group direction over which the
 #: predictive and observed densities at the group direction are averaged.
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
@@ -2105,7 +2089,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: approach indicator itself (the direct path) and the three mediators.
 DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
                          ("Neighbor distance", "DistanceZ"),
-                         ("Alignment", "AlignmentZ"))
+                         ("Group alignment", "AlignmentZ"))
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,

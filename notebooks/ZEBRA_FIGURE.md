@@ -111,11 +111,12 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   path between the two adjustments.
 - d: speed and neighbor distance of each individual and group alignment over flight 088, in
   minutes from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`), with following in blue: the mean
-  cos(heading − group direction) per individual (thin, 60 s bins with at
-  least 5 steps, `zebra_posthoc.observed_following_by_zebra`) and pooled
-  over individuals (thick, bins with at least 8 steps,
-  `zebra_posthoc.observed_following_trace`).
+  `zebra_plots.draw_time_series`), with following in blue: the resultant
+  length of relative headings of 2 m steps started every second, weighted
+  by steps per second (as the spatial steps weight them), over centred
+  30 s windows, per individual (thin) and pooled (thick)
+  (`zebra_preprocess.following_samples`). For illustration only: the
+  models use the spatial step table.
 - e: predicted headings relative to the group direction (0° at the top,
   clockwise) for a new individual, one polar per period, each across
   its own range of alignment of the others as drawn in g (2nd and 98th

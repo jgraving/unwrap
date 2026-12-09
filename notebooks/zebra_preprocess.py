@@ -365,7 +365,8 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
 
 
 def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0,
-                       frame_max=None, smooth_frames=SMOOTH_FRAMES, data_root=None):
+                       frame_max=None, smooth_frames=SMOOTH_FRAMES, data_root=None,
+                       follow_sample_s=1.0, follow_window_s=30.0, follow_min_steps=5):
     """Speed, neighbor distance and group alignment over time for one flight.
 
     Per frame, each Grevy's zebra's speed is the distance its smoothed
@@ -377,9 +378,16 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     seconds from the flight's approach frame (``scare_frames.csv``), so
     negative times are before the approach.
 
+    Following is the resultant length of relative headings (heading minus
+    group direction) of 2 m steps started every ``follow_sample_s`` seconds
+    (:func:`following_samples`), over a centred ``follow_window_s`` window
+    (windows with fewer than ``follow_min_steps`` steps are NaN), per
+    animal and pooled. It is for illustration: the models use the spatial
+    step table.
+
     Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
-    ``speed``, m/s, ``distance``, m) and a per-bin table (``time_s``, ``alignment``,
-    ``n_tracked``).
+    ``speed``, m/s, ``distance``, m, ``following``) and a per-bin table (``time_s``, ``alignment``,
+    ``following``, pooled over animals, ``n_tracked``).
     """
     scare = load_scare_frames(data_root)[observation]
     tracks = grevys_tracks(observation, data_root)
@@ -420,12 +428,90 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     group = grp.agg(alignment=("alignment", "mean"), n_tracked=("n_tracked", "median"))
     group = group.reset_index()
     group["time_s"] = (group.pop("bin") + 0.5) * bin_s
+    # Following over time: relative headings of 2 m steps taken at regular
+    # times (for illustration; the models use the spatial steps).
+    rel_t, rel_k, rel_z, rel_w = following_samples(xy, b, sample_s=follow_sample_s)
+    rel_bin = np.floor((rel_t - scare) / FPS / bin_s).astype(int)
+    half = max(int(round(follow_window_s / bin_s / 2)), 0)
+
+    def rolling_R(bins_k, z_k, w_k, index):
+        roll = dict(window=2 * half + 1, center=True, min_periods=1)
+        sz = pd.Series(z_k).groupby(bins_k).sum().reindex(index, fill_value=0)
+        sw = pd.Series(w_k).groupby(bins_k).sum().reindex(index, fill_value=0)
+        nz = pd.Series(np.ones(z_k.size)).groupby(bins_k).sum().reindex(index, fill_value=0)
+        sz, sw, nz = (x.rolling(**roll).sum().to_numpy() for x in (sz, sw, nz))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.where(nz >= follow_min_steps, np.abs(sz) / sw, np.nan)
+
+    group["following"] = rolling_R(rel_bin, rel_z, rel_w, group["time_s"].pipe(
+        lambda x: np.floor(x / bin_s).astype(int)))
     rows = []
     for k, track in enumerate(tracks):
         s = pd.Series(speed[k]).groupby(bins).mean()
         nd = pd.Series(dist[k]).groupby(bins).mean().reindex(s.index)
+        sel = rel_k == k
+        fol = rolling_R(rel_bin[sel], rel_z[sel], rel_w[sel], s.index)
         rows.append(pd.DataFrame({"time_s": (s.index.to_numpy() + 0.5) * bin_s,
                                   "Track": track, "speed": s.to_numpy(),
-                                  "distance": nd.to_numpy()}))
+                                  "distance": nd.to_numpy(), "following": fol}))
     speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
-    return speeds, group[["time_s", "alignment", "n_tracked"]]
+    return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
+
+
+def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
+                      max_step_s=30.0):
+    """Relative headings of 2 m steps started at regular times, for plots.
+
+    Every ``sample_s`` seconds each tracked animal's step is the straight
+    line from its position to the first later frame at least
+    ``step_length`` metres along its path (steps longer than ``max_step_s``
+    are dropped: the animal is standing). The group direction is taken as
+    in :func:`build_step_table_from_arrays`: the circular mean of the
+    other animals' mean body orientations over the step's frames. Returns
+    the step's mid frame, the animal index, ``w * exp(i * relative
+    heading)`` and the weight ``w``, the steps per second (1 / duration),
+    so that time-sampled steps are weighted as the spatial step table
+    weights them.
+    """
+    n_tracks, n_frames = bearings.shape
+    valid_b = np.isfinite(bearings)
+    cum_c = _cumulative(np.where(valid_b, np.cos(bearings), 0.0))
+    cum_s = _cumulative(np.where(valid_b, np.sin(bearings), 0.0))
+    cum_n = _cumulative(valid_b.astype(float))
+    every = max(int(round(sample_s * FPS)), 1)
+    out_t, out_k, out_z, out_w = [], [], [], []
+    for k in range(n_tracks):
+        ok = np.flatnonzero(np.all(np.isfinite(xy[k]), axis=1))
+        if ok.size < 2:
+            continue
+        p = xy[k, ok]
+        arc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        start = np.flatnonzero(ok % every == 0)
+        end = np.searchsorted(arc, arc[start] + step_length)
+        keep = end < ok.size
+        start, end = start[keep], end[keep]
+        f0, f1 = ok[start], ok[end]
+        keep = (f1 - f0) <= max_step_s * FPS
+        start, end, f0, f1 = start[keep], end[keep], f0[keep], f1[keep]
+        if not f0.size:
+            continue
+        d = p[end] - p[start]
+        heading = np.arctan2(d[:, 0], d[:, 1])
+        others = np.array([j for j in range(n_tracks) if j != k])
+        c = _window_sums(cum_c[others], f0, f1)
+        s = _window_sums(cum_s[others], f0, f1)
+        n = _window_sums(cum_n[others], f0, f1)
+        norm = np.hypot(c, s)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            ux = np.where((n > 0) & (norm > 0), s / norm, np.nan)
+            uy = np.where((n > 0) & (norm > 0), c / norm, np.nan)
+            gh = np.arctan2(np.nanmean(ux, axis=0), np.nanmean(uy, axis=0))
+        good = np.isfinite(gh)
+        out_t.append(((f0 + f1) / 2)[good])
+        out_k.append(np.full(good.sum(), k))
+        # Weight by steps per second, so time samples count as the spatial
+        # steps would (a fast animal makes more 2 m steps per second).
+        out_w.append((FPS / np.maximum(f1 - f0, 1))[good])
+        out_z.append(np.exp(1j * (heading - gh))[good])
+    return (np.concatenate(out_t), np.concatenate(out_k),
+            np.concatenate(out_w) * np.concatenate(out_z), np.concatenate(out_w))
