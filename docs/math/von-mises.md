@@ -39,7 +39,8 @@ how strongly observations cluster around that mean. At $\kappa=0$, the density
 is uniform, $1/(2\pi)$, and no mean direction is preferred. Positive values
 describe progressively stronger directional consistency.
 
-![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg#only-light)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density-dark.svg#only-dark)
 
 Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
 without moving it. Shifting $\mu$ by a quarter turn moves the peak and
@@ -76,7 +77,8 @@ population MRL is about 0.70. A population MRL of 0.86 corresponds to a
 $\kappa$ close to 4. Doubling $\kappa$ from 4 to 8 increases the MRL only
 from 0.86 to 0.94, as the curve approaches its upper limit of one.
 
-![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl.svg)
+![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl.svg#only-light)
+![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl-dark.svg#only-dark)
 
 The [sample MRL](../angle-basics.md#mean-direction-and-mean-resultant-length)
 varies from sample to sample. For independent observations from a single

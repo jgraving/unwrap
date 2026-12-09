@@ -23,8 +23,8 @@ import matplotlib.pyplot as plt
 from scipy.special import i0e
 
 from docs_figure_style import (
-    AMBER, BLUE, DATA, GREY, INK, MUTED, RULE, THETA, figure_style, ring_axes, ring_curve,
-    save,
+    AMBER, BLUE, DARK, DATA, GREY, INK, MUTED, PAPER, RULE, THETA, figure_style, ring_axes,
+    ring_curve, save,
 )
 from unwrap.preprocess import rediscretize_trajectory
 
@@ -155,7 +155,7 @@ def why_figure():
     ax.plot(xt, yt, color=RULE, lw=0.8, zorder=1)
     ax.scatter(xt, yt, s=5, color=DATA, lw=0, zorder=2)
     ax.plot(xr + shift, yr, color=BLUE, lw=1.2, zorder=3)
-    ax.scatter(xr + shift, yr, s=20, color=BLUE, edgecolor="white", lw=0.6, zorder=4)
+    ax.scatter(xr + shift, yr, s=20, color=BLUE, edgecolor=PAPER, lw=0.6, zorder=4)
     pause_start = 251  # first stationary fix
     px, py = xt[pause_start:pause_start + 120].mean(), yt[pause_start:pause_start + 120].mean()
     ax.annotate("pause:\n120 fixes", (px - 1.2, py), xytext=(-14, 0),
@@ -220,7 +220,8 @@ def how_figure():
         ax.scatter(np.linspace(xs[i], xs[i + 1], n), np.linspace(ys[i], ys[i + 1], n),
                    s=3, color=AMBER, lw=0, zorder=2)
     panel_label(ax, "a", "Fill in the track")
-    ax.text(0.5, -0.04, "Raw fixes (dark) are joined by\nstraight lines and filled with\n"
+    ax.text(0.5, -0.04, f"Raw fixes ({'light' if DARK else 'dark'}) are joined by\n"
+            "straight lines and filled with\n"
             "closely spaced points (amber).", transform=ax.transAxes, ha="center",
             va="top", size=8.5, color=MUTED)
 
@@ -229,7 +230,7 @@ def how_figure():
         ax.add_patch(Circle((xr[i], yr[i]), step, edgecolor=GREY, facecolor="none",
                             lw=0.9, ls=(0, (3, 2)), zorder=2, clip_on=False))
         ax.plot([xr[i], xr[i + 1]], [yr[i], yr[i + 1]], color=GREY, lw=0.8, zorder=2)
-    ax.scatter(xr, yr, s=30, color=BLUE, edgecolor="white", lw=0.7, zorder=5)
+    ax.scatter(xr, yr, s=30, color=BLUE, edgecolor=PAPER, lw=0.7, zorder=5)
     ax.annotate("L", ((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2), xytext=(4, -4),
                 textcoords="offset points", size=10, style="italic", color=INK)
     panel_label(ax, "b", "Step to the circle")
@@ -239,7 +240,7 @@ def how_figure():
 
     ax = axes[2]
     step_arrows(ax, xr, yr, BLUE)
-    ax.scatter(xr, yr, s=30, color=BLUE, edgecolor="white", lw=0.7, zorder=5)
+    ax.scatter(xr, yr, s=30, color=BLUE, edgecolor=PAPER, lw=0.7, zorder=5)
     # Heading of the second step as a compass angle from north.
     i = 1
     ax.plot([xr[i], xr[i]], [yr[i], yr[i] + 3.2], color=MUTED, lw=0.8, ls=(0, (2, 2)))
@@ -289,7 +290,7 @@ def chord_arc_figure():
         track_axes(ax)
         ax.plot(xs, ys, color=RULE, lw=1.2, zorder=1)
         step_arrows(ax, px, py, BLUE, lw=1.2)
-        ax.scatter(px, py, s=22, color=BLUE, edgecolor="white", lw=0.6, zorder=5)
+        ax.scatter(px, py, s=22, color=BLUE, edgecolor=PAPER, lw=0.6, zorder=5)
         panel_label(ax, letter, title, x=0.08)
         ax.text(0.5, -0.03, note, transform=ax.transAxes, ha="center", va="top", size=8.5,
                 color=MUTED)

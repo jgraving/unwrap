@@ -13,7 +13,8 @@ cut. On $[0°,360°)$ the two headings are 350° and 10°, and their arithmetic
 mean is 180°. On $[-180°,180°)$ they are −10° and 10°, and the arithmetic
 mean is 0°. The data are the same in both cases, and only the cut moved.
 
-![Headings at 350° and 10° sit at opposite ends of a strip cut at 0°, where their arithmetic mean is 180°, and side by side on a strip cut at −180°, where it is 0°. On the circle they are 20° apart and their circular mean is 0°.](assets/angle-basics.svg)
+![Headings at 350° and 10° sit at opposite ends of a strip cut at 0°, where their arithmetic mean is 180°, and side by side on a strip cut at −180°, where it is 0°. On the circle they are 20° apart and their circular mean is 0°.](assets/angle-basics.svg#only-light)
+![Headings at 350° and 10° sit at opposite ends of a strip cut at 0°, where their arithmetic mean is 180°, and side by side on a strip cut at −180°, where it is 0°. On the circle they are 20° apart and their circular mean is 0°.](assets/angle-basics-dark.svg#only-dark)
 
 Any one-number representation of an angle has a discontinuity somewhere,
 and methods that treat the number as a point on a line fail near it. A
@@ -33,7 +34,8 @@ $(\cos\theta,\sin\theta)$. Both components change continuously with
 $\theta$, so there is no discontinuity, and headings of 350° and −10° give
 exactly the same vector.
 
-![Left: an arrow at 60° has horizontal component cos 60° = 0.50 and vertical component sin 60° = 0.87. Middle and right: the same arrow is 60° anticlockwise from the right in Cartesian angles, or 30° clockwise from north as a compass bearing.](assets/angle-conventions.svg)
+![Left: an arrow at 60° has horizontal component cos 60° = 0.50 and vertical component sin 60° = 0.87. Middle and right: the same arrow is 60° anticlockwise from the right in Cartesian angles, or 30° clockwise from north as a compass bearing.](assets/angle-conventions.svg#only-light)
+![Left: an arrow at 60° has horizontal component cos 60° = 0.50 and vertical component sin 60° = 0.87. Middle and right: the same arrow is 60° anticlockwise from the right in Cartesian angles, or 30° clockwise from north as a compass bearing.](assets/angle-conventions-dark.svg#only-dark)
 
 The angle is recovered with $\operatorname{atan2}(y,x)$. Unlike
 $\arctan(y/x)$, it uses the signs of both components, so it distinguishes
@@ -59,7 +61,8 @@ separate pieces of information.
   (MRL). It measures how concentrated the headings are, from 1 when every
   heading is identical down to 0 when the vectors cancel.
 
-![Three pairs of headings at ±10°, ±60° and ±90°. Their mean arrows shrink from length 0.98 to 0.50 to zero.](assets/mean-resultant.svg)
+![Three pairs of headings at ±10°, ±60° and ±90°. Their mean arrows shrink from length 0.98 to 0.50 to zero.](assets/mean-resultant.svg#only-light)
+![Three pairs of headings at ±10°, ±60° and ±90°. Their mean arrows shrink from length 0.98 to 0.50 to zero.](assets/mean-resultant-dark.svg#only-dark)
 
 Spreading the headings apart shortens the resultant. At ±60° each vector
 contributes $\cos 60°=0.5$ along the mean, so the MRL is 0.5. At ±90° the
@@ -73,7 +76,8 @@ around the circle give a low MRL, and so do two tight clusters in
 opposite directions. These call for very different biological
 interpretations.
 
-![Twenty headings in one cluster have an MRL of 0.91. Twenty headings scattered around the circle and twenty headings in two opposite clusters both have an MRL close to zero.](assets/angle-same-mrl.svg)
+![Twenty headings in one cluster have an MRL of 0.91. Twenty headings scattered around the circle and twenty headings in two opposite clusters both have an MRL close to zero.](assets/angle-same-mrl.svg#only-light)
+![Twenty headings in one cluster have an MRL of 0.91. Twenty headings scattered around the circle and twenty headings in two opposite clusters both have an MRL close to zero.](assets/angle-same-mrl-dark.svg#only-dark)
 
 Plot the headings before summarizing them with a mean direction and an
 MRL. If the data look like the right-hand panel, consider a

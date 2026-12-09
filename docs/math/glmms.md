@@ -88,7 +88,8 @@ between animals (low between-animal alignment). The reverse is also
 possible: animals that agree on a direction but individually wander around
 it.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
 Angular treatment offsets can be modeled similarly when supported by the
 experimental design.
 
@@ -114,7 +115,8 @@ so the average $\kappa$ is not softplus of the average predictor. In particular,
 dispersion both shape the distribution of headings pooled across animals.
 Posterior predictive checks at both levels help distinguish these patterns.
 
-![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg#only-light)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels-dark.svg#only-dark)
 
 ## Leave-one-individual-out
 

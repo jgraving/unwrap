@@ -28,15 +28,14 @@ from scipy.stats import norm, vonmises
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    AMBER, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED, THETA, deg,
-    figure_style, hdi_arc, hdi_grid, radial_tick, ring_axes, ring_curve, ring_legend,
-    rim_points, save,
+    AMBER, AMBER_TEXT, BASE, BLUE, DATA, FAINT, FILL_ALPHA, GREY, HDI_PROB, INK, MUTED,
+    PAPER, THETA, deg, figure_style, hdi_arc, hdi_grid, radial_tick, rim_points, ring_axes,
+    ring_curve, ring_legend, save,
 )
 
 HEADINGS = np.array([-6, -1, 21, 24, 40, 55, 55, 64, 70, 126])
 MU_PRIOR_KAPPA = 1.0
 ETA_CENTER, ETA_SD = np.log(np.expm1(2.0)), 1.0
-AMBER_TEXT = "#b77a00"
 CUE_LABELS = ("0° cue", "90°", "180°", "−90°")
 
 # Parameter grid: μ in one-degree cells, κ from 0.02 to 12.
@@ -117,7 +116,7 @@ def joint_axes(fig, spec, labels=True):
         for k in (0, 4, 8):
             ax.text(np.deg2rad(-135), kappa_radius(k), f"κ = {k}" if k == 8 else str(k),
                     size=7, color=MUTED, ha="center", va="center", zorder=9,
-                    bbox=dict(fc="white", ec="none", pad=0.3))
+                    bbox=dict(fc=PAPER, ec="none", pad=0.3))
     return ax
 
 

@@ -38,7 +38,8 @@ python -m unittest discover -s tests -p test_notebook_cells.py
 The figures on the foundations pages (angle, Bayesian and regression basics,
 priors, the mathematical guide and the circular links page) are drawn by
 `draw_angle_basics.py`, `draw_bayes_basics.py`, `draw_regression_basics.py`,
-`draw_prior_choices.py` and `draw_math_guide.py`. They share `docs_figure_style.py`, which sets the
+`draw_prior_choices.py`, `draw_math_guide.py`, `draw_rediscretization.py` and
+`draw_circular_mcse.py`. They share `docs_figure_style.py`, which sets the
 palette of the study figures (grey and amber, with blue for posteriors),
 renders in Arial with text outlined to paths, writes an SVG for the site and a
 PNG for pull-request previews, and records the Arial font files in
@@ -52,11 +53,32 @@ radius 1 rather than at the centre, which avoids the fisheye distortion of a
 radial axis that starts at zero. Intervals are 90% highest density intervals,
 drawn as capped arcs.
 
-Install Arial first (see `AGENTS.md`), then run each script from the
-repository root, for example:
+Every figure has a light and a dark version. The dark one (`<name>-dark.svg`
+and `.png`) is drawn on the background of the site's dark (slate) scheme, with
+the same colour roles lightened where they would vanish on it. Pages include
+both, and Material shows the one that matches the reader's theme:
+
+```markdown
+![Description](assets/bayes-update.svg#only-light)
+![Description](assets/bayes-update-dark.svg#only-dark)
+```
+
+When you add a figure, add both lines, and keep the descriptions the same
+unless the text names a colour that differs between themes.
+
+Install Arial first (see `AGENTS.md`), then redraw every figure in both
+themes from the repository root:
 
 ```sh
-python tools/draw_bayes_basics.py
+python tools/draw_docs_figures.py
+python tools/draw_docs_figures.py bayes_basics   # one script, both themes
+```
+
+A single script draws the light theme by default; set `UNWRAP_DOCS_THEME=dark`
+for the dark one:
+
+```sh
+UNWRAP_DOCS_THEME=dark python tools/draw_bayes_basics.py
 ```
 
 The scripts are deterministic: re-running them without code changes leaves

@@ -41,7 +41,8 @@ The figure shows the data, the prior, the likelihood and the posterior,
 first for both parameters jointly and then for each parameter on its
 own.
 
-![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg)
+![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg#only-light)
+![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update-dark.svg#only-dark)
 
 **Both parameters together.** In the top-row polar plots, the angle is a
 candidate mean direction $\mu$ and the distance from the inner ring is a
@@ -86,7 +87,8 @@ $(\mu,\kappa)$ pair describes a complete von Mises distribution over
 headings. Drawing a few of those distributions on the arena circle shows
 what the prior and posterior mean for the beetles themselves.
 
-![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg)
+![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves.svg#only-light)
+![Left: 40 prior draws of the mean direction and concentration, each drawn as a von Mises density over headings, centred on all directions with varied widths. Right: 40 posterior draws, all peaking near 43° with similar widths, matching the ten observed headings on the rim.](assets/bayes-heading-curves-dark.svg#only-dark)
 
 Under the prior, the implied heading distributions are centred anywhere and
 range from almost flat to fairly peaked. Under the posterior, they are centred
@@ -105,7 +107,8 @@ Repeating both steps many times builds the **posterior predictive
 distribution**. Equivalently, it is the average of all the posterior
 curves above.
 
-![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction.svg)
+![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction.svg#only-light)
+![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction-dark.svg#only-dark)
 
 The predictive interval, −37° to 119°, is far wider than the interval for
 the mean direction. It combines two sources of variation: uncertainty about
@@ -125,7 +128,8 @@ in this arena, revise the prior or the model before looking at the data.
 After fitting, repeat with draws from the posterior and compare summaries
 of the simulated sets with the same summaries of the observed headings.
 
-![Left, a ring histogram: circular means of ten headings simulated from the prior spread around the whole circle, while posterior simulations cluster near the observed mean of 43°. Right: MRLs of simulated sets. The prior allows anything from scattered to tight sets. Posterior sets resemble the data, and 41% are at least as tight as the observed MRL of 0.81.](assets/bayes-predictive-check.svg)
+![Left, a ring histogram: circular means of ten headings simulated from the prior spread around the whole circle, while posterior simulations cluster near the observed mean of 43°. Right: MRLs of simulated sets. The prior allows anything from scattered to tight sets. Posterior sets resemble the data, and 41% are at least as tight as the observed MRL of 0.81.](assets/bayes-predictive-check.svg#only-light)
+![Left, a ring histogram: circular means of ten headings simulated from the prior spread around the whole circle, while posterior simulations cluster near the observed mean of 43°. Right: MRLs of simulated sets. The prior allows anything from scattered to tight sets. Posterior sets resemble the data, and 41% are at least as tight as the observed MRL of 0.81.](assets/bayes-predictive-check-dark.svg#only-dark)
 
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
