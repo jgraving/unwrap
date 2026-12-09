@@ -131,7 +131,19 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
     prec = 1.0 / sd ** 2
     floor = (1e-3 * jnp.min(prec, axis=1))[:, None] * jnp.ones((1, G), sd.dtype)
 
+    x64 = sd.dtype == jnp.float64
+    # Stopping rules: as in NumPy in double precision; in single precision
+    # the change in the log integrand cannot be resolved below about 1e-7
+    # of its size, and cells would otherwise retry until max_iter.
+    def converging(decrement, f):
+        return decrement > (1e-10 if x64 else 1e-7 * (1 + jnp.abs(f)))
+
+    t_min = 1e-12 if x64 else 1e-6
+
     def precision(H):
+        if d == 1:   # no eigendecomposition needed
+            lam = jnp.maximum(-H[..., 0], floor[..., None])
+            return lam, jnp.ones_like(H)
         lam, V = jnp.linalg.eigh(-H)
         return jnp.maximum(lam, floor[..., None]), V
 
@@ -147,14 +159,14 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
             dirn = jnp.einsum("sgij,sgj->sgi", V, jnp.einsum("sgji,sgj->sgi", V, g) / lam)
             dirn = jnp.clip(dirn, -4 * sd[:, None, :], 4 * sd[:, None, :])
             decrement = jnp.einsum("sgi,sgi->sg", g, dirn)
-            active = active & (decrement > 1e-10)
+            active = active & converging(decrement, f)
             prop = theta + jnp.where(active, t, 0.0)[..., None] * dirn
             f_new = value(prop)
             ok = active & (f_new >= f - 1e-9 * (1 + jnp.abs(f)))
             theta = jnp.where(ok[..., None], prop, theta)
             f = jnp.where(ok, f_new, f)
             t = jnp.where(ok, jnp.minimum(1.0, 2 * t), jnp.where(active, 0.25 * t, t))
-            active = active & (t > 1e-12)
+            active = active & (t > t_min)
             return it + 1, theta, f, t, active
 
         # Stops once every cell has converged, as the NumPy loop does (a
@@ -226,6 +238,10 @@ def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, 
 # Draws per batch that fitted in device memory, by problem size; a batch
 # that runs out of memory halves and the size that fits is remembered.
 _BATCH = {}
+
+# Draws per batch in the mode-finding stage (measured on a GTX 1080 Ti:
+# 256-draw batches were about 20 times slower per draw than 32-draw ones).
+_MODE_BATCH = 32
 
 
 def _is_oom(err):
@@ -337,7 +353,10 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
             b = min(b, 1 << (s - 1).bit_length())
         while True:
             try:
-                m1, m2, valley, two, width = _in_batches(modes, draws, shared, s, b)
+                # Newton runs until the slowest cell of a batch converges, so
+                # the mode stage uses small batches; the node sums use b.
+                m1, m2, valley, two, width = _in_batches(modes, draws, shared, s,
+                                                         min(b, _MODE_BATCH))
                 any_two = bool(jnp.any(two))
                 out = []
                 for first_mode, mode in ((True, m1), (False, m2)):
