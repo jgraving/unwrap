@@ -39,7 +39,7 @@ $$
 
 where $I_0$ and $I_1$ are modified Bessel functions. The ratio describes how concentrated the headings are; $\cos\mu$ describes where that concentration points relative to the reference. Strong positive alignment requires both a direction near the reference and sufficiently concentrated headings. Modeling $\mu$ and $\kappa$ separately lets us distinguish these contributions.
 
-The analysis has two stages. First, one mean direction per recording provides a compact comparison of candidate predictor sets. Second, a hierarchical model uses all retained headings and allows concentration to differ among recordings. These stages answer related questions at different levels of the data.
+The analysis has two stages. First, one mean direction per recording gives a compact first look at how direction and concentration change with density and order. Second, a hierarchical model uses all retained headings and allows concentration to differ among recordings. Five versions of the hierarchical model, with different predictor sets, are compared by how well each predicts a held-out individual.
 
 
 ## Setup
@@ -176,7 +176,7 @@ The tracking parts are stored in [jgraving/unwrap-data](https://github.com/jgrav
 
 The current preprocessing starts with 470 recording identifiers and retains **444 recordings containing 23,740 headings**. The observed density levels are $1,4,8,16,32,64$ virtual locusts per square metre, and the order levels are $0,0.2,0.4,0.6,0.8,1$. These give a $6\times6$ grid of possible conditions. The number of recordings and the number of headings need not be equal across that grid.
 
-The two sample sizes have different roles. The screening models use 444 recording summaries. The final model uses 23,740 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory; it does not turn those headings into the same number of independently sampled animals.
+The two sample sizes have different roles. The screening fit uses 444 recording summaries. The final model uses 23,740 headings, with repeated headings grouped by recording. Having many headings improves information about a recorded trajectory; it does not turn those headings into the same number of independently sampled animals.
 
 ## From trajectories to headings
 
@@ -302,7 +302,7 @@ $$
 
 The ray points along the recording's mean displacement direction. Its length is the magnitude of that average displacement in target-length units. Headings that reinforce one another produce a longer ray; displacements in differing directions tend to cancel. Because the selected displacement lengths are only approximately equal, this is approximately, rather than exactly, the circular resultant obtained by averaging unit heading vectors.
 
-A short ray also warns that its angle may be poorly determined: small changes in a nearly cancelling vector can rotate its direction substantially. The subsequent screening models use the ray's angle alone. They do not use its length or the number of headings as a separate response or precision weight.
+A short ray also warns that its angle may be poorly determined: small changes in a nearly cancelling vector can rotate its direction substantially. The screening fit below uses the ray's angle alone. They do not use its length or the number of headings as a separate response or precision weight.
 
 The synthetic drawings in this section serve a different purpose. Their dots and generated walks illustrate density and directional coherence. Their paths are not measured responses, and the number of dots drawn should not be read as the actual number of virtual animals in the experiment.
 
@@ -389,7 +389,7 @@ save_figure(schematic_plot(), "order_density_trajectories", 2.2, 6.6)
 
 ```
 
-## Screening models with one direction per recording
+## A first look with one direction per recording
 
 For this first comparison, each recording contributes the angle of its average displacement,
 
@@ -409,7 +409,7 @@ $$
 
 where $d$ is virtual density and $o$ is stimulus order. Both range from $-1$ to $1$ over the experimental range. A doubling of density increases $x_d$ by $1/3$; increasing order from 0 to 1 increases $x_o$ by 2. Thus a density coefficient describes a response to multiplicative changes in crowding, rather than a constant effect of adding one virtual locust per square metre.
 
-The candidate models contain neither predictor, density alone, order alone, both predictors additively, or both main effects and their interaction. The interaction allows the association with order to vary with density. Each candidate uses its selected terms in **both** the direction and concentration components, so this comparison does not isolate a predictor's contribution to just one of those components.
+The screening fit uses both main effects and their interaction in **both** the direction and concentration components. The interaction allows the association with order to vary with density. This fit is a descriptive first look. Which predictors the data support is assessed later, on the hierarchical model of all headings, by leaving out whole individuals.
 
 
 ```{r}
@@ -509,59 +509,6 @@ save_figure(screen_alignment_plot(screen_alignment_df), "order_density_alignment
 
 ```
 
-## Comparing predictive performance of the screening models
-
-Leave-one-out prediction asks how well a model predicts a recording's mean direction after that summary is withheld. Expected log predictive density, or ELPD, rewards assigning higher predictive density to the held-out direction. The comparison plot places the best saved model at zero; more negative differences mean worse predictive performance. The standard error describes uncertainty in the paired difference across recording summaries, rather than uncertainty in a regression coefficient.
-
-The saved R comparison ranks the interaction model first, with the additive density-plus-order model only **2.04 ELPD units lower**, a difference with standard error **2.67**. The order-only model is 9.01 units lower, with standard error 5.77. The density-only and intercept-only models are much farther behind. Thus the saved results favor including order, while the additive and interaction models are close enough that the interaction's extra predictive value is less settled.
-
-We retain the interaction as a flexible final specification. Its first-place rank is not evidence that it is uniquely necessary, that density has exactly no effect, or that the focal animal follows a particular behavioral rule. Because the same predictor sets enter both mean direction and concentration, the model comparison also does not tell us that order acts exclusively through one component.
-
-The numerical comparison remains conditional on adequate sampling and a reliable leave-one-out approximation. The R convergence helper requires an iteration-by-chain dimension check before its printed diagnostics can establish convergence. The Python version additionally has a likelihood-coordinate issue; agreement between the two saved tables is not an independent validation of those implementation details.
-
-Here the held-out unit is one recording summary. This differs from predicting the full heading distribution of an unseen recording and from the conditional heading-level leave-one-out calculation used later.
-
-
-```{r}
-#| cell-id: "locust-density-order-17"
-# EQUIVALENCE NOTE: the sweep's CircularUniform prior is the von Mises
-# (0, kappa) flat-circle convention with kappa = double-precision machine
-# epsilon (2.220446049250313e-16), the exact value of the Python twin's
-# CircularUniformPrior() - a unbounded-direction parameterization, not a
-# bounded uniform prior on brms's centered intercept.
-# Review the intercept convention in the generated Stan.
-sweep_fits <- sweep_loo <- vector("list", length(candidate_rhs))
-names(sweep_fits) <- names(sweep_loo) <- names(candidate_rhs)
-for (name in names(candidate_rhs)) {
-  cat("Fitting screening model:", name, "\n")
-  rhs <- candidate_rhs[[name]]
-  sweep_fits[[name]] <- unwrap_load_fit_cache(paste0("locust_d_screen_v2_", name), SEED, SCREEN_ITER, SCREEN_WARMUP)
-  if (is.null(sweep_fits[[name]])) {
-    sweep_fits[[name]] <- brm(screen_formula(rhs), data = screen_df,
-      prior = screen_priors(rhs, uniform = TRUE),
-      stanvars = stan_unwrap_fun + modulo_circular_fun, backend = "cmdstanr",
-      chains = CHAINS, iter = SCREEN_ITER, warmup = SCREEN_WARMUP, cores = CHAINS,
-      seed = SEED, control = list(adapt_delta = 0.95))
-    unwrap_save_fit_cache(paste0("locust_d_screen_v2_", name), sweep_fits[[name]], SEED, SCREEN_ITER, SCREEN_WARMUP)
-  }
-  print(diagnose_fit(sweep_fits[[name]], "b_Intercept"))
-  sweep_loo[[name]] <- explicit_loo(sweep_fits[[name]], screen_df)
-}
-sweep_df <- sweep_delta_table(sweep_loo)
-sweep_df
-```
-
-```{r}
-#| cell-id: "locust-density-order-18"
-# Python twin: compact 1.8 x 0.33n delta-ELPD forest of the five-model
-# sweep. Blue circles = order-included models, orange squares =
-# order-excluded, +/-1 SE caps, best model (delta 0) on top, dashed
-# zero line, framed upper-left legend, model names wrapped at width 40.
-p_selection <- selection_forest_plot(sweep_df)
-save_figure(p_selection, "order_density_model_selection", 1.8,
-  0.33 * nrow(sweep_df))
-```
-
 ## A hierarchical model for the retained headings
 
 The final model returns to the 23,740 headings rather than fitting only 444 mean directions. It uses the same density and order predictors to describe the direction and concentration of headings, while allowing recordings to differ in concentration. For heading $j$ in recording $i$,
@@ -593,26 +540,59 @@ The priors favor directions around the reference and regularize changes with den
 
 The equations use the original scaled predictors defined above. With these coordinates, the intercept describes density 8 and order 0.5. Software may center design columns internally for fitting, but predictions must transform intercepts and predictors consistently. Concentration coefficients act before softplus, and an interaction makes each main effect depend on the other predictor. We therefore interpret condition-specific predictions alongside the coefficients.
 
+The five candidates of this model use, in both components, neither predictor, density alone, order alone, both predictors additively, or both main effects and their interaction. Every candidate keeps the concentration offset $b_i$ and the same priors for the terms it contains.
 
 ```{r}
-#| cell-id: "locust-density-order-20"
+#| cell-id: "locust-density-order-17"
+# Step-level modelling table of the hierarchical fits.
 data <- merged_df
 data$y <- mod_circular(data$direction)
 data$t_order <- 2 * data$order - 1
 data$t_density <- 2 * log2(data$density) / log2(64) - 1
-form_vonmises <- bf(y ~ t_density * t_order,
-  kappa ~ t_density * t_order + (1 | animal_id), family = unwrap_von_mises)
-prior_vonmises <- (
-  prior("unwrap_von_mises(0, 3)", class = "Intercept") +
-  prior("normal(0, pi()/2)", class = "b", coef = "t_density") +
-  prior("normal(0, pi()/2)", class = "b", coef = "t_order") +
-  prior("normal(0, pi()/4)", class = "b", coef = "t_density:t_order") +
-  prior("normal(log(exp(2) - 1), 0.5)", class = "Intercept", dpar = "kappa") +
-  prior("normal(0, 0.6)", class = "b", coef = "t_density", dpar = "kappa") +
-  prior("normal(0, 0.6)", class = "b", coef = "t_order", dpar = "kappa") +
-  prior("normal(0, 0.4)", class = "b", coef = "t_density:t_order", dpar = "kappa") +
-  prior("normal(log(exp(1) - 1), 0.3)", class = "sd", dpar = "kappa")
-)
+# Fit the five candidates (hier_formula / hier_priors in
+# locust_density_order_posthoc.R) with the final fit's sampling budget
+# (ITER, WARMUP, ADAPT_DELTA), and gate every b_, sd_ and r_ parameter of
+# every fit: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences. A fit
+# that fails a gate stops the notebook. The Density x Order candidate is
+# the final fit (fit cache "locust_d_final").
+candidates <- fit_candidates(data, SEED, ITER, WARMUP, ADAPT_DELTA, CHAINS)
+candidates$gates
+```
+
+```{r}
+#| cell-id: "locust-density-order-18"
+# PSIS leave-one-individual-out of every candidate: each held-out
+# individual's concentration offset is integrated over N(0, sd^2) with
+# 60-node Gauss-Hermite quadrature (loo_group_marginal), on 1000 evenly
+# spaced draws per chain; the candidates are ranked by ELPD with
+# differences paired across individuals (best model at 0).
+# n_k_over_threshold counts individuals with Pareto k > 0.7.
+loio_cmp <- loio_comparison(candidates$fits, data)
+sweep_df <- loio_cmp$table
+print(sweep_df)
+p_selection <- selection_forest_plot(sweep_df)
+save_figure(p_selection, "order_density_model_selection", 1.8,
+  0.33 * nrow(sweep_df))
+```
+
+## Comparing models by leaving out whole individuals
+
+The question for model comparison is how well each candidate predicts the headings of a **new individual**. Leaving out one heading at a time does not answer it, because the other headings of the same individual stay in the fit and inform its concentration offset. Instead, each individual is left out as a whole and scored with its own offset unknown: the offset $b_i$ is integrated over its population distribution $\mathcal N(0,\sigma_\kappa^2)$,
+
+$$
+\mathrm{elpd}_i=\log p(\mathbf y_i\mid\mathbf y_{-i})
+=\log\int p(\mathbf y_i\mid\Theta,b)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d b\,\mathrm d\Theta .
+$$
+
+Refitting every candidate 444 times would be slow. Pareto smoothed importance sampling (PSIS) instead reweights the draws of one full-data fit towards the fit without individual $i$, using that individual's log-likelihood with its offset integrated out (60-node Gauss–Hermite quadrature). This is `loo_group_marginal` in `R/unwrap_helpers.R`, the twin of `unwrap.inference.loo_group_marginal`. The ELPD is the sum of $\mathrm{elpd}_i$ over individuals, and differences between candidates are paired across individuals.
+
+The Pareto $\hat k$ diagnostic says, for each individual, whether its importance weights can be trusted. Individuals with $\hat k>0.7$ have unreliable PSIS scores, so treat those individuals' estimates with caution. If one of them matters to a conclusion, refit the model without that individual and score it on its held-out headings. The comparison table lists the number of such individuals for each candidate, and the cell after the final model lists them.
+
+```{r}
+#| cell-id: "locust-density-order-20"
+# The final model is the Density x Order candidate fitted above.
+form_vonmises <- hier_formula("t_density * t_order")
+prior_vonmises <- hier_priors("t_density * t_order")
 # SD EQUIVALENCE NOTE (framework exception, random-effect
 # parameterization): Python places Normal(mu = inverse_softplus(1), sigma
 # = 0.3) on a FREE real coordinate and maps it to the positive scale with
@@ -632,27 +612,16 @@ prior_vonmises
 
 ```{r}
 #| cell-id: "locust-density-order-21"
-fit <- unwrap_load_fit_cache("locust_d_final", SEED, ITER, WARMUP)
-if (is.null(fit)) {
-  fit <- brm(form_vonmises, data = data, prior = prior_vonmises,
-    stanvars = stan_unwrap_fun + modulo_circular_fun, backend = "cmdstanr",
-    chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-    seed = SEED, control = list(adapt_delta = ADAPT_DELTA))
-  unwrap_save_fit_cache("locust_d_final", fit, SEED, ITER, WARMUP)
-}
-
+fit <- candidates$fits[["Density x Order"]]
+# Individuals whose PSIS score is unreliable (Pareto k > 0.7), per model.
+high_k_individuals(loio_cmp$results)
 ```
 
-## Sampling diagnostics and limits of conditional leave-one-out prediction
+## Sampling diagnostics and limits of the comparison
 
-Sampling diagnostics assess exploration of the fitted posterior, rather than biological adequacy. The saved summary reports no flagged parameters at its displayed thresholds, but the diagnostic helper must be checked before that result can establish convergence. Its extraction of each parameter must retain an **iterations-by-chains** matrix; the current conversion can flatten the chain structure. Between-chain R-hat and effective-sample-size calculations need to be recomputed with dimensions verified explicitly. Divergence flags are reported as unavailable, which is different from observing zero divergences.
+Sampling diagnostics assess exploration of the fitted posterior, not biological adequacy. The gate table above covers every population, group-level and scale parameter of the five candidate fits, including divergent transitions, and the summary below repeats the checks for the final fit's population parameters.
 
-The saved final leave-one-out calculation flags **72 of 23,740 headings** with Pareto $k>0.7$, including **53 with $k>1$**. These values can make the importance-sampling approximation unreliable, even though the affected headings form a small fraction of the dataset. The warnings require targeted assessment rather than being dismissed through the overall sample size.
-
-Here a held-out heading leaves the remaining headings from its recording available. The prediction is conditional on information about an already recorded group. It is not a prediction for an unseen animal or an entire unseen recording. Its absolute ELPD is also on a different scale from the screening comparison, which uses one mean direction per recording.
-
-Neither $p_{\mathrm{loo}}$ nor the printed ratio of observations to $p_{\mathrm{loo}}$ establishes independence, adequate sampling, or biological fit. Those questions require their own checks. In particular, the effect of serially related headings and the consequences of influential observations remain relevant after the numerical diagnostic helper is corrected.
-
+Leave-one-individual-out prediction scores a new individual from the same population, with its concentration offset drawn from the fitted population distribution. It does not score a new experiment, other stimulus values, or animals from a different population. The ELPD differences are sums over 444 individuals, so read them together with their paired standard errors: a difference that is small next to its standard error does not separate two candidates. The individuals with Pareto $\hat k>0.7$ are listed above. Their scores are less reliable than the rest, and a conclusion that hinges on them needs a refit without those individuals.
 
 ```{r}
 #| cell-id: "locust-density-order-23"
@@ -679,15 +648,12 @@ save_figure(trace_plot(fit, trace_parameters, circular_parameters), "trace", 9, 
 
 ```{r}
 #| cell-id: "locust-density-order-26"
-# Step-level conditional LOO, as in the Python final-fit notebook.
-# This is not leave-one-animal-out validation and is not compared against
-# the individual-level screening ELPDs.
-final_loo <- explicit_loo(fit, data)
-final_loo
-c(p_loo = final_loo$estimates["p_loo", "Estimate"],
-  N_over_p_loo = nrow(data) / final_loo$estimates["p_loo", "Estimate"],
-  fraction_pareto_k_above_0.7 = mean(final_loo$diagnostics$pareto_k > 0.7))
-
+# PSIS leave-one-individual-out of the final model (not per-step LOO):
+# ELPD, its SE and the Pareto k summary over the 444 individuals.
+final_loio <- loio_cmp$results[["Density x Order"]]
+c(elpd = final_loio$elpd, se = final_loio$se,
+  max_pareto_k = max(final_loio$pareto_k),
+  n_pareto_k_above_0.7 = sum(final_loio$pareto_k > 0.7))
 ```
 
 ## Reading the final predictions
@@ -716,7 +682,7 @@ With an interaction, the order slope in the concentration predictor is $\alpha_o
 
 In the saved fit, the positive concentration coefficient for order is the most prominent of the displayed concentration slopes. This is consistent with headings becoming more concentrated as the virtual directions become more coherent, within the selected model. The density and interaction terms describe how that tendency varies with crowding. They should not be translated into a claim that density is irrelevant or that the same additive effect applies everywhere. Mean direction and concentration must still be combined to interpret alignment.
 
-The combined figure places the earlier screening comparison next to these final-model coefficients. Its panels answer different questions: the left compares predictions of recording mean directions; the right describes parameters of the model for all retained headings. A coefficient interval is not an ELPD difference, and a coefficient that differs from zero does not by itself establish that including its term produces a decisive predictive improvement.
+The combined figure places the leave-one-individual-out comparison next to these final-model coefficients. Its panels answer different questions: the left compares how well each candidate predicts a new individual; the right describes parameters of the final model. A coefficient interval is not an ELPD difference, and a coefficient that differs from zero does not by itself establish that including its term produces a decisive predictive improvement.
 
 
 ```{r}
@@ -778,7 +744,7 @@ The displayed checks use 95% intervals for their bootstrap and replicated alignm
 
 ## Two distinct pieces of evidence in one figure
 
-Before the predictive checks, the combined figure brings together the screening comparison and the final coefficients. Keep their observational units in view: the left panel compares models of recording mean directions, while the right summarizes the hierarchical model of all headings. The close additive-versus-interaction comparison concerns predictive performance. The direction and concentration intervals describe parameters conditional on the selected final model. Neither panel converts the other into a test of a specific behavioral mechanism.
+Before the predictive checks, the combined figure brings together the leave-one-individual-out comparison and the final coefficients. The left panel compares how well each candidate predicts a new individual, while the right summarizes the parameters of the final model. The close comparison among the specifications that contain order concerns predictive performance. The direction and concentration intervals describe parameters conditional on the selected final model. Neither panel converts the other into a test of a specific behavioral mechanism.
 
 
 ```{r}
@@ -835,11 +801,11 @@ save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
 
 ## Biological interpretation and remaining limits
 
-The observed summaries show a greater tendency to move along the reference direction when the virtual group is more coherent. The saved screening comparisons likewise place models containing order ahead of density-only and intercept-only models, while leaving the additive and interaction specifications close. These patterns make stimulus order central to the interpretation, with the numerical model-comparison qualifications described above still applying.
+The observed summaries show a greater tendency to move along the reference direction when the virtual group is more coherent. The leave-one-individual-out comparison likewise places models containing order ahead of density-only and intercept-only models, while leaving the specifications that contain order close to one another relative to their standard errors. These patterns make stimulus order central to the interpretation.
 
 The hierarchical analysis separates a shared directional response from variation in consistency among recordings. Its concentration component provides a useful account of changing alignment, but a concentration offset cannot represent every form of individual variation. In particular, consistently different preferred directions can be obscured by a condition average. The predictive checks therefore matter as much for the discrepancies they reveal as for the trends they reproduce.
 
-The original study already reported a strong relationship with stimulus order and no statistically significant density dependence in its analysis. This notebook examines the direction and concentration of the response with a different statistical description. Neither the original nonsignificant density result nor a close screening comparison establishes an exactly zero density effect. Interpret density and interaction terms within the tested range and the selected model, rather than extrapolating a universal response.
+The original study already reported a strong relationship with stimulus order and no statistically significant density dependence in its analysis. This notebook examines the direction and concentration of the response with a different statistical description. Neither the original nonsignificant density result nor a close model comparison establishes an exactly zero density effect. Interpret density and interaction terms within the tested range and the selected model, rather than extrapolating a universal response.
 
 These are responses to imposed virtual stimuli. They do not establish that locusts explicitly copy their neighbors' velocities, identify a unique interaction rule, or demonstrate a self-organized phase transition in a freely interacting swarm. Those mechanistic claims require evidence beyond a fitted association between stimulus conditions and headings.
 
