@@ -79,12 +79,6 @@ with it at $\pm\pi$. The centred ESS was about 700 in both cases.
 On the Bambi fits above, the circular R-hat was 1.00 for every intercept and
 contrast, in Python and R alike, where the linear R-hat was 1.5 to 2.4.
 
-Earlier versions of `unwrap` used the largest R-hat over
-$\sin\theta$, $\cos\theta$, $\sin 2\theta$ and $\cos 2\theta$. It agrees with
-the centred R-hat on unimodal posteriors and on chains stuck at different
-directions. In R, `Rhat_unwrap(x, method = "harmonic")` (or `"sine"` for the
-first two only) still computes it to reproduce old output.
-
 ## The Monte Carlo error of a circular mean
 
 The Monte Carlo standard error (MCSE) of the posterior circular mean says
@@ -176,8 +170,8 @@ diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
 
 ArviZ 0.23's `az.summary(..., circ_var_names=...)` made the mean, SD and
 interval circular but left R-hat and ESS linear, and ArviZ 1.x dropped the
-argument. `circular_summary(..., circ_diag="linear")` reproduces the old
-behaviour, for comparison only.
+argument. `circular_summary(..., circ_diag="linear")` computes R-hat and
+ESS the way ArviZ 0.23 did, for comparison only.
 
 ## What R-hat cannot show
 

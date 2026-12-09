@@ -222,7 +222,7 @@ summary_frame <- do.call(rbind, lapply(parameters, function(name) {
     centered <- if (angular) mod_circular(a - center) else a
     data.frame(parameter = name, mean = center,
         sd = if (angular) circ_sd(a) else sd(a),
-        rhat = if (angular) Rhat_unwrap(a, method = "sine") else posterior::rhat(a),
+        rhat = if (angular) circular_rhat(a) else posterior::rhat(a),
         ess_bulk = posterior::ess_bulk(centered), ess_tail = posterior::ess_tail(centered))
 }))
 summary_frame$truth <- c(beta0, beta1, alpha0, alpha1)

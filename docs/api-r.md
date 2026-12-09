@@ -19,7 +19,7 @@ an earlier one, and the examples rely on that order.
 ```r
 repo_root <- "path/to/unwrap"
 source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and legacy helpers
+source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and R-hat helpers
 source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
 ```
 
@@ -133,7 +133,7 @@ res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
 | `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
-| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median; `"sine"`, `max(rhat(sin x), rhat(cos x))`, and `"harmonic"`, which adds `sin 2x` and `cos 2x`, are the earlier conventions, kept to reproduce old output |
+| `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median |
 | `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: `posterior::mcse_mean` of `sin` of the deviations from the pooled circular mean, divided by their mean resultant length. Same as Python's `circular_mcse` |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
@@ -239,9 +239,9 @@ Only do either when you know the fit used the current data. `ensure_data`,
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
 
-## Plotting and legacy helpers: `R/unwrap_functions.R`
+## Plotting helpers: `R/unwrap_functions.R`
 
-These functions come from the original R analyses. They draw base-R
+These functions draw base-R
 circular plots with the **circular** package and are used by
 [`Circular Dataset Structures.Rmd`](https://github.com/jgraving/unwrap/blob/main/docs/Circular%20Dataset%20Structures.Rmd).
 Several take angles in **degrees**.
