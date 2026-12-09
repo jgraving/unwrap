@@ -16,8 +16,7 @@ magnetic manipulation (n = 15), or in combination with both magnetic
 manipulation and anosmia (n = 9). The cyan polygon is the lake (Agamon), one of
 the two homing destinations; the star marks the roost (the other destination),
 crosses mark release sites, and dashed segments indicate tracking gaps.
-The photograph is a placeholder Kuhl’s pipistrelle (not a study animal)
-by Arianna via iNaturalist (observation 372885919), CC BY 4.0. Basemap © OpenStreetMap contributors (ODbL).
+Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
 of a directed von Mises component and an undirected uniform component.
@@ -65,14 +64,14 @@ pinned fit and data snapshots:
 ```bash
 uv pip install -e '.[figure,notebook]'
 python notebooks/goldshtein_bats_layout_review.py --download \
-    --font-family Arial --font-dir /path/to/arial-fonts \
-    --photo notebooks/assets/goldshtein_bats_figure/pipistrelle_placeholder_inat_681420672.jpg
+    --font-family Arial --font-dir /path/to/arial-fonts
 ```
 
 Pass `--data-root` to use verified local inputs without downloading. The
 renderer writes the PDF, PNG, and provenance JSON to this directory by default.
-Pass `--output-dir` to choose a separate destination and `--photo` to supply
-the tagged-bat photograph.
+Pass `--output-dir` to choose a separate destination. Panel a draws
+`notebooks/assets/goldshtein_bats_figure/goldshtein_tagged_bat_photo.jpg`
+(photo by Aya Goldshtein) by default; pass `--photo` to draw another image.
 
 ## Basemaps
 
