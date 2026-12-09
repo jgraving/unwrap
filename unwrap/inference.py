@@ -511,53 +511,111 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         lam, V = np.linalg.eigh(-H)
         return np.maximum(lam, floor[..., None]), V
 
-    # Damped Newton's method for the mode of every (draw, group): a cell whose
-    # step does not increase the integrand stays put and retries with a
-    # quarter of the step, so each iteration costs one evaluation.
     floor = 1e-3 * np.min(prec, axis=1)[:, None] * np.ones((1, G))
-    theta = np.zeros((s, G, d))
-    f = value(theta)
-    t = np.ones((s, G))
-    active = np.ones((s, G), bool)
-    for _ in range(max_iter):
+
+    def newton(theta):
+        """Damped Newton's method for a mode of every (draw, group), from
+        ``theta``: a cell whose step does not increase the integrand stays
+        put and retries with a quarter of the step."""
+        f = value(theta)
+        t = np.ones((s, G))
+        active = np.ones((s, G), bool)
+        for _ in range(max_iter):
+            g, H = derivs(theta)
+            lam, V = precision(H, floor)
+            dirn = np.einsum("sgij,sgj->sgi", V, np.einsum("sgji,sgj->sgi", V, g) / lam)
+            # Trust region: no step longer than 4 prior SDs in any direction.
+            dirn = np.clip(dirn, -4 * sd[:, None, :], 4 * sd[:, None, :])
+            decrement = np.einsum("sgi,sgi->sg", g, dirn)
+            active &= decrement > 1e-10
+            if not active.any():
+                break
+            prop = theta + np.where(active, t, 0.0)[..., None] * dirn
+            f_new = value(prop)
+            ok = active & (f_new >= f - 1e-9 * (1 + np.abs(f)))
+            theta = np.where(ok[..., None], prop, theta)
+            f = np.where(ok, f_new, f)
+            t = np.where(ok, np.minimum(1.0, 2 * t), np.where(active, 0.25 * t, t))
+            active &= t > 1e-12
         g, H = derivs(theta)
         lam, V = precision(H, floor)
-        dirn = np.einsum("sgij,sgj->sgi", V, np.einsum("sgji,sgj->sgi", V, g) / lam)
-        # Trust region: no step longer than 4 prior SDs in any direction.
-        dirn = np.clip(dirn, -4 * sd[:, None, :], 4 * sd[:, None, :])
-        decrement = np.einsum("sgi,sgi->sg", g, dirn)
-        active &= decrement > 1e-10
-        if not active.any():
-            break
-        prop = theta + np.where(active, t, 0.0)[..., None] * dirn
-        f_new = value(prop)
-        ok = active & (f_new >= f - 1e-9 * (1 + np.abs(f)))
-        theta = np.where(ok[..., None], prop, theta)
-        f = np.where(ok, f_new, f)
-        t = np.where(ok, np.minimum(1.0, 2 * t), np.where(active, 0.25 * t, t))
-        active &= t > 1e-12
-    g, H = derivs(theta)
-    lam, V = precision(H, floor)
-    L = V / np.sqrt(lam)[..., None, :]                 # theta = mode + L u
-    log_det_L = -0.5 * np.sum(np.log(lam), axis=2)    # (s, G)
+        return theta, f, lam, V
 
-    if rule == "sinh":
-        # Reach out to `reach` prior SDs (plus the mode) in every direction,
-        # in units of the narrowest scale, so long tails are covered.
-        r = float(np.max((reach * sd.max(axis=1)[:, None] + np.abs(theta).max(axis=2))
-                         * np.sqrt(lam.max(axis=2))))
-        u1, lw1 = _sinh_rule(step, min(max(r, 4.0), 1e5))
-    elif rule == "gauss_hermite":
-        z, lw = _gauss_hermite(n_nodes)
-        u1, lw1 = z[:, None], lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
-    else:
-        raise ValueError(f"unknown rule {rule!r}")
-    terms = []
-    for idx in product(range(u1.shape[0]), repeat=d):
-        u = u1[list(idx), 0]                               # (d,)
-        lw_q = float(np.sum(lw1[list(idx)]))
-        terms.append(value(theta + np.einsum("sgij,j->sgi", L, u)) + lw_q)
-    return log_det_L + logsumexp(np.stack(terms), axis=0)
+    # The integrand can have two modes along the first effect (the
+    # intercept): a group heading against its predicted direction is
+    # explained either by kappa -> 0 or, with a direction offset, by a high
+    # kappa about the flipped direction. A coarse scan along that axis, over
+    # +-7 prior SDs, finds the two highest peaks; Newton's method refines
+    # each, and each mode integrates its share of the integrand under a
+    # smooth split at the valley between them.
+    zs = np.linspace(-7.0, 7.0, 57)
+    scan = np.stack([value(np.concatenate([np.broadcast_to((sd[:, 0] * z)[:, None, None], (s, G, 1)),
+                                           np.zeros((s, G, d - 1))], axis=2)) for z in zs])
+    peak = np.zeros_like(scan, bool)                       # (Z, s, G) local maxima
+    peak[1:-1] = (scan[1:-1] >= scan[:-2]) & (scan[1:-1] >= scan[2:])
+    peak[0] = scan[0] >= scan[1]
+    peak[-1] = scan[-1] >= scan[-2]
+    ranked = np.where(peak, scan, -np.inf)
+    first = np.argmax(ranked, axis=0)                      # (s, G)
+    ranked2 = ranked.copy()
+    np.put_along_axis(ranked2, first[None], -np.inf, axis=0)
+    second = np.argmax(ranked2, axis=0)
+    has_second = np.isfinite(np.take_along_axis(ranked2, second[None], axis=0)[0])
+    second = np.where(has_second, second, first)
+
+    def start(idx):
+        th = np.zeros((s, G, d))
+        th[..., 0] = sd[:, 0][:, None] * zs[idx]
+        return th
+
+    modes = [newton(start(first)), newton(start(second))]
+    a1, a2 = modes[0][0][..., 0], modes[1][0][..., 0]
+    lo_i, hi_i = np.minimum(first, second), np.maximum(first, second)
+    idx = np.arange(zs.size)[:, None, None]
+    between = (idx > lo_i) & (idx < hi_i)
+    valley_i = np.argmin(np.where(between, scan, np.inf), axis=0)
+    valley = sd[:, 0][:, None] * zs[valley_i]
+    # Two distinct modes need a scan point between them, and Newton's method
+    # must have kept them on either side of it.
+    two = (has_second & between.any(axis=0)
+           & ((a1 - valley) * (a2 - valley) < 0))
+    # The weight must be ~1 at each mode (each mode's nodes do not reach the
+    # other's peak), so the split is sharp next to the distances to the
+    # valley; the finer step below resolves it where the valley holds mass.
+    width = np.maximum(np.minimum(np.abs(a1 - valley), np.abs(a2 - valley)) / 20.0, 1e-12)
+    contributions = []
+    for m, (theta, f, lam, V) in enumerate(modes):
+        L = V / np.sqrt(lam)[..., None, :]                 # theta = mode + L u
+        log_det_L = -0.5 * np.sum(np.log(lam), axis=2)    # (s, G)
+        if rule == "sinh":
+            # Reach out to `reach` prior SDs (plus the mode) in every
+            # direction, in units of the narrowest scale, so long tails are
+            # covered.
+            r = float(np.max((reach * sd.max(axis=1)[:, None] + np.abs(theta).max(axis=2))
+                             * np.sqrt(lam.max(axis=2))))
+            # The split weight varies on the scale of the distance between
+            # the modes, so chunks with two modes use a finer step.
+            h = step * (0.4 if two.any() else 1.0)
+            u1, lw1 = _sinh_rule(h, min(max(r, 4.0), 1e5))
+        elif rule == "gauss_hermite":
+            z, lw = _gauss_hermite(n_nodes + (4 if two.any() else 0))
+            u1, lw1 = z[:, None], lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
+        else:
+            raise ValueError(f"unknown rule {rule!r}")
+        # A smooth partition of unity splits the integrand between the two
+        # modes: weight sigmoid(+-(valley - theta_0) / width), so each part
+        # stays smooth and the rule still converges.
+        sign = np.where(theta[..., 0] < valley, 1.0, -1.0)
+        terms = []
+        for q in product(range(u1.shape[0]), repeat=d):
+            u = u1[list(q), 0]
+            node = theta + np.einsum("sgij,j->sgi", L, u)
+            v = value(node) + float(np.sum(lw1[list(q)]))
+            part = -np.logaddexp(0.0, -sign * (valley - node[..., 0]) / width)
+            terms.append(np.where(two, v + part, v if m == 0 else -np.inf))
+        contributions.append(log_det_L + logsumexp(np.stack(terms), axis=0))
+    with np.errstate(invalid="ignore"):
+        return np.logaddexp(contributions[0], contributions[1])
 
 
 def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,

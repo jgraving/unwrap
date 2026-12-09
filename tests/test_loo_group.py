@@ -320,3 +320,63 @@ def test_rejects_unknown_method(one_group):
     with pytest.raises(ValueError):
         group_marginal_log_likelihood(y, np.zeros(y.size), mu, eta, concentration_sigma=1.0,
                                       method="laplace")
+
+
+@pytest.mark.parametrize("n, kb, sd_a, e0, link_name, seed", [
+    (276, 20.66, 1.39, 1.26, "exp", 0),      # dominant high-kappa mode, minor low-kappa mode
+    (24, 5.25, 1.89, -0.93, "softplus", 1),  # two modes of about equal height
+    (74, 25.1, 1.75, -0.64, "softplus", 2),
+    (60, 20.0, 0.55, 1.0, "exp", 3),
+])
+def test_adaptive_handles_two_modes(n, kb, sd_a, e0, link_name, seed):
+    """A group heading against its predicted direction is explained either
+    by kappa -> 0 or by a high kappa about the flipped direction (through the
+    direction offset), so the integrand over the concentration offset has
+    two modes. Both must be found and counted."""
+    rng = np.random.default_rng(seed)
+    y = rng.vonmises(np.pi - 0.3, 3.0, n)
+    mu = np.zeros(n)
+    eta = np.full(n, e0)
+    link = _softplus if link_name == "softplus" else np.exp
+    a = np.linspace(-14, 14, 400_001) * sd_a
+    ref_parts = []
+    for ch in np.array_split(a, 40):
+        k = link(eta[None, :] + ch[:, None])
+        R = np.hypot(np.sum(k * np.cos(y), 1) + kb, np.sum(k * np.sin(y), 1))
+        ref_parts.append(-np.sum(np.log(2 * np.pi * i0e(k)) + k, 1) + np.log(i0e(R)) + R
+                         - np.log(i0e(kb)) - kb - 0.5 * (ch / sd_a) ** 2
+                         - np.log(np.sqrt(2 * np.pi) * sd_a))
+    v = np.concatenate(ref_parts)
+    ref = float(logsumexp(v) + np.log(a[1] - a[0]))
+    ll, _ = group_marginal_log_likelihood(y, np.zeros(n), mu[None], eta[None],
+                                          direction_kappa=kb, concentration_sigma=sd_a,
+                                          kappa_link=link_name)
+    assert ll[0, 0] == pytest.approx(ref, abs=1e-4)
+
+
+def test_adaptive_two_modes_with_slope():
+    """The same two modes with a concentration slope, against a dense 2D grid."""
+    rng = np.random.default_rng(8)
+    n, kb, sd_a, sd_c = 120, 20.0, 1.0, 0.4
+    x = rng.normal(size=n)
+    y = rng.vonmises(np.pi - 0.2, 3.0, n)
+    eta = np.full(n, 0.8)
+
+    def logf(A, C):
+        k = np.exp(eta[None, :] + A[:, None] + C[:, None] * x[None, :])
+        R = np.hypot(np.sum(k * np.cos(y), 1) + kb, np.sum(k * np.sin(y), 1))
+        return (-np.sum(np.log(2 * np.pi * i0e(k)) + k, 1) + np.log(i0e(R)) + R
+                - np.log(i0e(kb)) - kb - 0.5 * (A / sd_a) ** 2 - 0.5 * (C / sd_c) ** 2
+                - np.log(2 * np.pi * sd_a * sd_c))
+
+    ga = np.linspace(-9, 9, 1801) * sd_a
+    gc = np.linspace(-7, 7, 701) * sd_c
+    A, C = np.meshgrid(ga, gc, indexing="ij")
+    v = np.concatenate([logf(a, c) for a, c in zip(np.array_split(A.ravel(), 200),
+                                                   np.array_split(C.ravel(), 200))])
+    ref = float(logsumexp(v) + np.log(ga[1] - ga[0]) + np.log(gc[1] - gc[0]))
+    ll, _ = group_marginal_log_likelihood(
+        y, np.zeros(n), np.zeros((1, n)), eta[None], direction_kappa=kb,
+        concentration_sigma=sd_a, concentration_slopes=[(sd_c, x)], kappa_link="exp",
+        n_nodes=7)
+    assert ll[0, 0] == pytest.approx(ref, abs=2e-3)

@@ -647,39 +647,91 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
     h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
     list(g = g, h = h)
   }
-  # Damped Newton's method for the mode of every (draw, group): a cell whose
-  # step does not increase the integrand retries with a quarter of the step.
+  lse <- function(arr) apply(arr, c(1, 2), function(v) {
+    m <- max(v)
+    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
+  })
   floor <- 1e-3 * prec
-  a <- matrix(0, S, G)
-  f <- value(a)
-  t <- matrix(1, S, G)
-  active <- matrix(TRUE, S, G)
-  for (it in seq_len(max_iter)) {
-    d <- derivs(a)
-    lam <- pmax(-d$h, floor)
-    dirn <- d$g / lam
-    # Trust region: no step longer than 4 prior SDs.
-    dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
-    active <- active & (d$g * dirn > 1e-10)
-    if (!any(active)) break
-    prop <- a + ifelse(active, t, 0) * dirn
-    f_new <- value(prop)
-    ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
-    a <- ifelse(ok, prop, a)
-    f <- ifelse(ok, f_new, f)
-    t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
-    active <- active & (t > 1e-12)
+  # Damped Newton's method for a mode of every (draw, group), from a: a cell
+  # whose step does not increase the integrand retries with a quarter of the
+  # step.
+  newton <- function(a) {
+    f <- value(a)
+    t <- matrix(1, S, G)
+    active <- matrix(TRUE, S, G)
+    for (it in seq_len(max_iter)) {
+      d <- derivs(a)
+      lam <- pmax(-d$h, floor)
+      dirn <- d$g / lam
+      # Trust region: no step longer than 4 prior SDs.
+      dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
+      active <- active & (d$g * dirn > 1e-10)
+      if (!any(active)) break
+      prop <- a + ifelse(active, t, 0) * dirn
+      f_new <- value(prop)
+      ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
+      a <- ifelse(ok, prop, a)
+      f <- ifelse(ok, f_new, f)
+      t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
+      active <- active & (t > 1e-12)
+    }
+    list(a = a, lam = pmax(-derivs(a)$h, floor))
   }
-  lam <- pmax(-derivs(a)$h, floor)
-  tau <- 1 / sqrt(lam)
-  r <- max((reach * sd_a + abs(a)) / tau)
-  r <- min(max(r, 4), 1e5)
-  i_max <- ceiling(asinh(r) / step)
-  tt <- step * seq(-i_max, i_max)
-  terms <- vapply(tt, function(ti) value(a + tau * sinh(ti)) + log(step * cosh(ti)),
-                  matrix(0, S, G))
-  terms <- array(terms, c(S, G, length(tt)))
-  log(tau) + apply(terms, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
+  # The integrand can have two modes: a group heading against its predicted
+  # direction is explained either by kappa -> 0 or, with a direction offset,
+  # by a high kappa about the flipped direction. A coarse scan over +-7
+  # prior SDs finds the two highest peaks, Newton's method refines each, and
+  # each mode integrates its share under a smooth split at the valley.
+  zs <- seq(-7, 7, length.out = 57)
+  Z <- length(zs)
+  scan <- array(vapply(zs, function(z) value(matrix(sd_a * z, S, G)), matrix(0, S, G)),
+                c(S, G, Z))
+  peak <- array(FALSE, c(S, G, Z))
+  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
+    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
+  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
+  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
+  ranked <- ifelse(peak, scan, -Inf)
+  first <- apply(ranked, c(1, 2), which.max)
+  idx <- array(rep(seq_len(Z), each = S * G), c(S, G, Z))
+  ranked2 <- ranked
+  ranked2[idx == as.vector(first)] <- -Inf
+  second <- apply(ranked2, c(1, 2), which.max)
+  has_second <- is.finite(apply(ranked2, c(1, 2), max))
+  second <- ifelse(has_second, second, first)
+  m1 <- newton(matrix(sd_a * zs[first], S, G))
+  m2 <- newton(matrix(sd_a * zs[second], S, G))
+  lo <- pmin(first, second)
+  hi <- pmax(first, second)
+  between <- idx > as.vector(lo) & idx < as.vector(hi)
+  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
+  valley <- matrix(sd_a * zs[valley_i], S, G)
+  two <- has_second & apply(between, c(1, 2), any) &
+    ((m1$a - valley) * (m2$a - valley) < 0)
+  # The weight must be ~1 at each mode, so the split is sharp next to the
+  # distances to the valley; a finer step resolves it where needed.
+  width <- pmax(pmin(abs(m1$a - valley), abs(m2$a - valley)) / 20, 1e-12)
+  h <- step * (if (any(two)) 0.4 else 1)
+  contribution <- function(m, first_mode) {
+    tau <- 1 / sqrt(m$lam)
+    r <- max((reach * sd_a + abs(m$a)) / tau)
+    r <- min(max(r, 4), 1e5)
+    i_max <- ceiling(asinh(r) / h)
+    tt <- h * seq(-i_max, i_max)
+    sgn <- ifelse(m$a < valley, 1, -1)
+    terms <- vapply(tt, function(ti) {
+      node <- m$a + tau * sinh(ti)
+      v <- value(node) + log(h * cosh(ti))
+      part <- -log1p(exp(-sgn * (valley - node) / width))
+      part <- ifelse(is.finite(part), part, sgn * (valley - node) / width)
+      ifelse(two, v + part, if (first_mode) v else -Inf)
+    }, matrix(0, S, G))
+    log(tau) + lse(array(terms, c(S, G, length(tt))))
+  }
+  c1 <- contribution(m1, TRUE)
+  c2 <- contribution(m2, FALSE)
+  mx <- pmax(c1, c2)
+  ifelse(is.finite(c2), mx + log(exp(c1 - mx) + exp(c2 - mx)), c1)
 }
 
 # S x G log-likelihood of each group with its own offsets integrated out.
