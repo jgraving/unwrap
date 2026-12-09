@@ -59,10 +59,10 @@ CAPTION = (
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error; "
     "blue models include order, orange models exclude it. "
-    "(g) Change in alignment (mean resultant length) from the lowest to the "
-    "highest value of one stimulus, with the other held at the value in "
-    "parentheses; posterior means and 90% highest-density intervals from the "
-    "saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: "
+    "(g) Posterior predictive von Mises densities (0°, the march direction, "
+    "pointing right and marked by a line) at "
+    "three densities and three order levels, from the saved hierarchical fit "
+    "to 23,740 headings from 444 individuals. (h) Rings: "
     "posterior predictive von Mises densities (0° pointing right), linked to "
     "their f(0) on the curve. Reference density at the march direction, f(0), with "
     "the individual concentration offset set to zero. Curves are exp(mean(log "
@@ -154,43 +154,14 @@ def reference_summary(post, order, density):
     return {"mean": np.exp(logp.mean(axis=0)), "low": np.exp(low), "high": np.exp(high)}
 
 
-#: Panel g contrasts: (label, (order, density) start, (order, density) end).
-CONTRASTS = (
-    ("Order (density 1)", (0., 1.), (1., 1.)),
-    ("Order (density 64)", (0., 64.), (1., 64.)),
-    ("Density (order 0)", (0., 1.), (0., 64.)),
-    ("Density (order 1)", (1., 1.), (1., 64.)),
-)
-
-
-def _summary(values):
-    lo, hi = hdi(values[:, None], .90)
-    return [float(values.mean()), float(lo[0]), float(hi[0])]
-
-
-def contrast_stats(post):
-    """Change in mean heading (degrees) and in alignment, the mean resultant
-    length A(kappa) = I1(kappa)/I0(kappa), between two stimulus conditions,
-    with the concentration offset at zero. The heading change is the wrapped
-    difference of the predicted mean directions (identity link, so exact);
-    alignment is compared on its own 0-1 scale because the softplus
-    concentration link makes a coefficient's effect on kappa depend on the
-    baseline."""
-    rows = []
-    for label, start, end in CONTRASTS:
-        (mu_a, k_a), (mu_b, k_b) = (reference_parameters(post, *c) for c in (start, end))
-        heading = np.degrees(circular_modulo(mu_b - mu_a)).ravel()
-        align = (i1e(k_b) / i0e(k_b) - i1e(k_a) / i0e(k_a)).ravel()
-        rows.append({"label": label, "heading_deg": _summary(heading),
-                     "alignment": _summary(align)})
-    return rows
-
-
 #: Panel h rings: von Mises posterior predictive PDFs at three conditions
 #: along the top curve of each panel, (order, density).
 RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
          "over_density": ((1., 1.), (1., 8.), (1., 64.))}
 RING_THETA = np.linspace(-np.pi, np.pi, 361)
+#: Panel g ring grid: rows are order, columns are density.
+GRID_ORDER = (0., .5, 1.)
+GRID_DENSITY = (1., 8., 64.)
 
 
 def ring_pdf(post, order, density):
@@ -226,7 +197,7 @@ def statistics(post):
             "over_order": [reference_summary(post, order_grid, d) for d in DENSITY_LEVELS],
             "over_density": [reference_summary(post, o, density_grid) for o in ORDER_LEVELS],
             "coefficients": np.asarray(coefficients),
-            "contrasts": contrast_stats(post),
+            "grid": [[ring_pdf(post, o, d) for d in GRID_DENSITY] for o in GRID_ORDER],
             "rings": {k: [ring_pdf(post, o, d) for o, d in v] for k, v in RINGS.items()}}
 
 
@@ -384,21 +355,29 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        # Panel g: change in alignment for each stimulus contrast.
-        n = len(stats["contrasts"])
+        # Panel g: posterior predictive von Mises rings over a 3 x 3 grid of
+        # stimuli (columns density, rows order), 0° pointing right, in the
+        # plain ring style of panel h. Ring colour follows order, as in h.
         ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
         style_axis(ax)
-        for i, row in enumerate(stats["contrasts"]):
-            mean, low, high = row["alignment"]
-            y = n - 1 - i
-            ax.errorbar((low+high)/2, y, xerr=(high-low)/2, color=KAPPA_COLOR,
-                        fmt="none", capsize=3, elinewidth=1.1, capthick=1)
-            ax.plot(mean, y, "^", ms=6, color=KAPPA_COLOR)
-        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-        ax.set_ylim(-.5, n - .5)
-        ax.set_yticks(range(n), [r["label"] for r in stats["contrasts"]][::-1])
-        ax.set_xlim(-.1, 1.0); ax.set_xticks([0, .5, 1], ["0", "0.5", "1"])
-        ax.set_xlabel("Δ alignment", labelpad=6)
+        step = 4.2
+        for r_i, row in enumerate(stats["grid"]):
+            color = plt.cm.Purples(.45 + .5*GRID_ORDER[r_i])
+            for c_i, ring in enumerate(row):
+                cx, cy = c_i*step, r_i*step
+                r_m = 1 + ring["mean"]
+                xs, ys = cx + r_m*np.cos(RING_THETA), cy + r_m*np.sin(RING_THETA)
+                ax.fill(xs, ys, color=color, alpha=.35, lw=0)
+                ax.plot(xs, ys, color=color, lw=.9)
+                ax.fill(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color="white", lw=0)
+                ax.plot(cx + np.cos(RING_THETA), cy + np.sin(RING_THETA), color=MUTED, lw=.5)
+                ax.plot([cx, cx + 1.95], [cy, cy], color=INK, lw=.5, solid_capstyle="butt")  # 0°
+        half = step/2
+        ax.set_xlim(-half, 2*step + half); ax.set_ylim(-half, 2*step + half)
+        ax.set_aspect("equal", adjustable="box", anchor="W")
+        ax.set_xticks([0, step, 2*step], [f"{d:g}" for d in GRID_DENSITY])
+        ax.set_yticks([0, step, 2*step], [f"{o:g}" for o in GRID_ORDER])
+        ax.set_xlabel("Density", labelpad=6); ax.set_ylabel("Order", labelpad=4)
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
             ("over_density", "density_grid", 587.715, ORDER_LEVELS, plt.cm.Purples, "Density"),
@@ -447,6 +426,7 @@ def draw_figure(stats, selection, *, family="Arial"):
                 rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
                 rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
                 rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
+                rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
                 rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
                 from matplotlib.patches import ConnectionPatch
                 ax.add_artist(ConnectionPatch(
@@ -545,7 +525,9 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 <main><nav><a href="locust_density_publication.svg">SVG</a> · <a href="locust_density_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>''')
     metadata["summaries"] = {"coefficients": stats["coefficients"].tolist(),
-        "contrasts": stats["contrasts"],
+        "grid_density_at_zero": [dict(order=r["order"], density=r["density"],
+            geometric_mean=float(np.interp(0.0, RING_THETA, r["mean"])))
+            for row in stats["grid"] for r in row],
         "density_at_zero_order_endpoints": [dict(density=float(d), geometric_mean=curve["mean"][[0,-1]].tolist(),
             low=curve["low"][[0,-1]].tolist(), high=curve["high"][[0,-1]].tolist())
             for d,curve in zip(DENSITY_LEVELS,stats["over_order"])]}
