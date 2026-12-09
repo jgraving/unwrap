@@ -1,0 +1,1 @@
+dfXY["fname"].unique().shape

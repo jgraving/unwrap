@@ -1,0 +1,1 @@
+summary_df[(summary_df["r_hat"]>1.01)]

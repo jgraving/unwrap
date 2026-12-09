@@ -1,0 +1,1 @@
+dfXY["loss"].min(), dfXY["loss"].max()

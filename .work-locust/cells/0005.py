@@ -1,0 +1,1 @@
+np.sort(dfXY["density"].unique()), np.sort(dfXY["order"].unique())

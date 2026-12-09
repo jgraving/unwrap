@@ -1,0 +1,1 @@
+merged_df["animal_id"].nunique()
