@@ -646,7 +646,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None):
     photo_h = 102
     photo_top = route_center - photo_h / 2
     photo = axes_at(18, photo_top, 108, photo_h)
-    with Image.open(photo_path or source.ASSET_DIR / "image_279.jpeg") as image:
+    with Image.open(photo_path or source.TAGGED_BAT_PHOTO) as image:
         photo.imshow(image.convert("RGB"))
     photo.axis("off")
     letter(18, route_top - 9, "a")

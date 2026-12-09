@@ -65,6 +65,8 @@ ASSET_SHA256 = {
         "9da0eb2639fea22d6af64820e1072524de6b159705b42cfe8d12c05e3d851730",
     "basemap_osm.geojson.gz":
         "f8eecc4a968875ada1dace186651d49239aeb94955a832b453bd63f16c4392d7",
+    "goldshtein_tagged_bat_photo.jpg":
+        "319b2f1df88100720407fd02669077daa06a28f2c9bd4800bee4f0598913d3d1",
     "image_279.jpeg":
         "6ffabea4e91fc7e53c7a97a97cb651642c8f8c392b1e4add3ae2fc7fad269734",
     "reference.pdf":
@@ -170,6 +172,10 @@ PANEL_H_AXES = (
 #: Panel h colorbar gradient bar (the reference's colorbar image_36
 #: placement); the regenerated colorbar's bar is snapped to it.
 PANEL_H_CBAR_BAR = (364.46, 586.24, 465.74, 591.26)
+#: Panel a photograph: a tagged Kuhl's pipistrelle, photo by Aya
+#: Goldshtein (used with permission; see the asset README).
+TAGGED_BAT_PHOTO = ASSET_DIR / "goldshtein_tagged_bat_photo.jpg"
+
 #: The tagged-bat photograph (image_279 placement; 0.4684 page alpha).
 PANEL_B_PHOTO = (204.74, 6.62, 305.06, 92.57)
 PANEL_B_PHOTO_ALPHA = 0.4684
