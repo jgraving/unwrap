@@ -52,7 +52,8 @@ The example combines a treatment with a continuous predictor. Four
 flights are pooled. Every model measures each step's direction from the
 others' average direction (an offset in the mean-direction submodel) and
 adjusts its concentration for the approach (before or after), speed and
-the flight. Three models, compared with leave-one-individual-out
+group spacing, with each zebra's own concentration intercept and slopes on
+alignment and the approach. Three models, compared with leave-one-individual-out
 cross-validation, then ask how concentration depends on the alignment of
 the others: not at all, as a continuous predictor, or with an approach ×
 alignment interaction. The Python notebook

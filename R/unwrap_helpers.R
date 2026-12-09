@@ -565,13 +565,22 @@ log_sum_exp_rows <- function(m) {
 # b ~ VonMises(0, direction_kappa), integrated in closed form.
 # direction_sigma: Normal direction offset, b ~ Normal(0, direction_sigma).
 # concentration_sigma: Normal offset on eta (brms's sd_<group>__kappa_Intercept).
-# The last two are integrated by n_nodes-point Gauss-Hermite quadrature.
-# Each scale is a length-S vector (or a scalar). Columns are the sorted
-# unique groups.
+# concentration_slopes: independent Normal group slopes on eta, a list of
+# list(sigma = <length-S scale>, x = <length-n covariate>) (brms's
+# sd_<group>__kappa_<x> of a (1 + x || group) term); each adds c * x with
+# c ~ Normal(0, sigma).
+# The last three are integrated by n_nodes-point Gauss-Hermite quadrature
+# (the concentration terms jointly, on a tensor grid of n_nodes per
+# dimension, so keep n_nodes small, about 6 to 10, with slopes).
+# Each scale is a length-S vector (or a scalar). kappa_link is the inverse
+# link from eta to kappa (softplus, or exp for a log link). Columns are the
+# sorted unique groups. Draws are processed chunk at a time.
 group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
-                                   kappa_link = softplus, n_nodes = 40) {
+                                   concentration_slopes = NULL,
+                                   kappa_link = softplus, n_nodes = 40,
+                                   chunk = 256L) {
   if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
     stop("give at most one of direction_kappa and direction_sigma")
   }
@@ -586,20 +595,53 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   if (nrow(mu) == 1L) mu <- mu[rep(1L, S), , drop = FALSE]
   if (nrow(eta) == 1L) eta <- eta[rep(1L, S), , drop = FALSE]
   stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) == S, nrow(eta) == S)
+  if (S > chunk) {
+    # Draws in blocks of chunk, to bound memory (each block holds a few
+    # chunk x n matrices).
+    pick <- function(v, ii) if (is.null(v) || length(v) == 1L) v else rep_len(as.numeric(v), S)[ii]
+    blocks <- split(seq_len(S), ceiling(seq_len(S) / chunk))
+    return(do.call(rbind, lapply(blocks, function(ii) group_marginal_log_lik(
+      y, group, mu[ii, , drop = FALSE], eta[ii, , drop = FALSE],
+      direction_kappa = pick(direction_kappa, ii),
+      direction_sigma = pick(direction_sigma, ii),
+      concentration_sigma = pick(concentration_sigma, ii),
+      concentration_slopes = lapply(concentration_slopes, function(sl)
+        list(sigma = pick(sl$sigma, ii), x = sl$x)),
+      kappa_link = kappa_link, n_nodes = n_nodes, chunk = chunk))))
+  }
   per_draw <- function(v) if (is.null(v)) NULL else rep_len(as.numeric(v), S)
   kb <- per_draw(direction_kappa)
   sd_b <- per_draw(direction_sigma)
   sd_a <- per_draw(concentration_sigma)
   gh <- gauss_hermite_normal(n_nodes)
-  ga <- if (is.null(sd_a)) list(z = 0, logw = 0) else gh
+  slopes <- lapply(concentration_slopes, function(sl) {
+    stopifnot(length(sl$x) == n)
+    list(sigma = per_draw(sl$sigma), x = as.numeric(sl$x))
+  })
+  # Quadrature grid over the concentration effects: one row per node, one
+  # column per dimension (the intercept, if any, then the slopes).
+  dims <- c(if (!is.null(sd_a)) list(NULL), slopes)
+  if (length(dims)) {
+    idx <- as.matrix(expand.grid(rep(list(seq_along(gh$z)), length(dims))))
+    grid_z <- matrix(gh$z[idx], nrow(idx))
+    grid_logw <- rowSums(matrix(gh$logw[idx], nrow(idx)))
+  } else {
+    grid_z <- matrix(0, 1, 0)
+    grid_logw <- 0
+  }
   r <- matrix(y, S, n, byrow = TRUE) - mu
   cos_r <- cos(r)
   sin_r <- sin(r)
   # group sums of each row: (S x n) -> (S x G)
   gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
-  per_a <- array(NA_real_, c(S, length(labels), length(ga$z)))
-  for (q in seq_along(ga$z)) {
-    k <- kappa_link(if (is.null(sd_a)) eta else eta + sd_a * ga$z[q])
+  per_a <- array(NA_real_, c(S, length(labels), length(grid_logw)))
+  for (q in seq_along(grid_logw)) {
+    e <- eta
+    for (d in seq_along(dims)) {
+      e <- if (is.null(dims[[d]])) e + sd_a * grid_z[q, d] else
+        e + outer(dims[[d]]$sigma * grid_z[q, d], dims[[d]]$x)
+    }
+    k <- kappa_link(e)
     C <- gsum(k * cos_r)
     Sn <- gsum(k * sin_r)
     norm <- -gsum(log(2 * pi) + log_i0(k))
@@ -614,7 +656,7 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
     } else {
       norm + C
     }
-    per_a[, , q] <- ll + ga$logw[q]
+    per_a[, , q] <- ll + grid_logw[q]
   }
   out <- apply(per_a, c(1, 2), function(v) { m <- max(v); m + log(sum(exp(v - m))) })
   out <- matrix(out, S, length(labels))
@@ -631,22 +673,28 @@ heldout_elpd <- function(ll) {
 }
 
 # PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
-# eta or kappa (converted with the inverse softplus), and chain_id (length S) for
+# eta or kappa (converted with the inverse softplus; softplus link only), and chain_id (length S) for
 # loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
 # groups, exact (all FALSE), needs_refit (groups with pareto_k > threshold),
 # threshold, log_lik (S x G) and loo (the loo object).
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
-                               concentration_sigma = NULL, n_nodes = 40,
+                               concentration_sigma = NULL,
+                               concentration_slopes = NULL,
+                               kappa_link = softplus, n_nodes = 40,
                                threshold = 0.7) {
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
-  if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
+  if (is.null(eta)) {
+    if (!identical(kappa_link, softplus)) stop("give eta with a kappa_link other than softplus")
+    eta <- kappa + log(-expm1(-kappa))   # inverse softplus
+  }
   ll <- group_marginal_log_lik(y, group, mu, eta,
                                direction_kappa = direction_kappa,
                                direction_sigma = direction_sigma,
                                concentration_sigma = concentration_sigma,
-                               n_nodes = n_nodes)
+                               concentration_slopes = concentration_slopes,
+                               kappa_link = kappa_link, n_nodes = n_nodes)
   if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
   r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
   fit <- loo::loo(ll, r_eff = r_eff)

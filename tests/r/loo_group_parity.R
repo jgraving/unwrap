@@ -20,9 +20,15 @@ cases <- list(none = list(), conc = list(concentration_sigma = sc$sd_a),
               normal = list(direction_sigma = sc$sd_b),
               vm_conc = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a),
               normal_conc = list(direction_sigma = sc$sd_b, concentration_sigma = sc$sd_a))
+xs <- rd("x.csv")
+slopes <- list(list(sigma = sc$sd_c1, x = xs[, 1]), list(sigma = sc$sd_c2, x = xs[, 2]))
+cases$vm_conc_slopes_exp <- list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
+                                 concentration_slopes = slopes, kappa_link = exp,
+                                 n_nodes = 6, chunk = 64L)
+cases$slope_only <- list(concentration_slopes = slopes[1], n_nodes = 6)
 for (nm in names(cases)) {
-  ll <- do.call(group_marginal_log_lik,
-                c(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30), cases[[nm]]))
+  args <- modifyList(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30), cases[[nm]])
+  ll <- do.call(group_marginal_log_lik, args)
   write.table(ll, file.path(dir, paste0("ll_", nm, ".csv")), sep = ",",
               row.names = FALSE, col.names = FALSE)
 }

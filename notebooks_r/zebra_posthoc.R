@@ -2,76 +2,122 @@
 #
 # Sourced by notebooks_r/zebra_escape.ipynb (no standalone output). R twin
 # of the model section of notebooks/zebra_posthoc.py: the three brms
-# models (approach; approach + group; approach x group), their priors, the
-# PSIS-LOO comparison and the draw-level summaries the figures use.
+# models (group direction; + alignment; x alignment), their priors, the
+# leave-one-zebra-out comparison and the draw-level summaries the figures
+# use.
 #
-# The models are the Python twin's Bambi models written with the
-# unwrap_von_mises custom family. The per-zebra direction offsets are von
-# Mises with a shared LogNormal(log 30, 0.5) concentration (nonlinear
-# coefficient vectors with explicit target priors, as in the other R
-# twins); the group direction enters the mean direction as an offset
-# (coefficient fixed at 1) inside the nonlinear formula.
+# The models are the Python twin's Bambi models written as a brms custom
+# family, zebra_von_mises (the unwrap_von_mises density with a log link for
+# the concentration). Every model takes the group direction
+# as an offset in the mean direction (coefficient fixed at 1, inside the
+# nonlinear formula), a fitted shift (beta0: intercept and approach) and a
+# von Mises offset per zebra (bias0, with a shared LogNormal(log 30, 0.5)
+# concentration through explicit target priors, as in the other R twins).
+# The concentration has the approach, speed (SpeedZ) and group spacing
+# (DistanceZ), the alignment terms of the second and third models, and per
+# zebra an intercept and slopes on alignment and the approach. The zebra
+# terms are independent (|| in brms), as in Bambi, which has no correlated
+# group-level terms; brms could correlate them, but then the twins would
+# fit different models. Flights are pooled with no flight terms: every
+# model measures direction from the group, so directions are comparable
+# across flights.
+
+# The von Mises likelihood with kappa = exp(eta), as in the Python twin
+# (KAPPA_LINK = "log"). Same density as unwrap_von_mises, but with the
+# normalizing constant computed stably: Stan's von_mises_lpdf evaluates
+# I0(kappa) directly, which overflows (a fatal error, not a rejected
+# proposal) when exp(eta) passes about 700 during warmup.
+zebra_von_mises <- custom_family(
+  name = "zebra_von_mises", dpars = c("mu", "kappa"),
+  links = c("identity", "log"), lb = c(NA, 0), ub = c(NA, NA), type = "real")
+
+stan_zebra_von_mises <- stanvar(scode = "
+  // log I0(kappa): direct below 500, else the asymptotic series
+  // kappa - log(2 pi kappa) / 2 + log(1 + 1/(8k) + 9/(128k^2) + 225/(3072k^3)),
+  // whose next term is below 1e-12 there. Stan's
+  // log_modified_bessel_first_kind also overflows for large kappa.
+  real zebra_log_i0(real kappa) {
+    if (kappa < 500) return log(modified_bessel_first_kind(0, kappa));
+    return kappa - 0.5 * log(2 * pi() * kappa)
+      + log1p(1 / (8 * kappa) + 9 / (128 * square(kappa))
+              + 225 / (3072 * kappa^3));
+  }
+  real zebra_von_mises_lpdf(real y, real mu, real kappa) {
+    return kappa * cos(y - mu) - log(2 * pi()) - zebra_log_i0(kappa);
+  }
+  real zebra_von_mises_vect_lpdf(vector y, real mu, real kappa) {
+    return kappa * sum(cos(y - mu))
+      - num_elements(y) * (log(2 * pi()) + zebra_log_i0(kappa));
+  }
+", block = "functions")
+
+# Von Mises target priors with the stable density (the shared
+# vm_target_prior / vm_vector_target_prior use von_mises_lpdf, which
+# overflows when the zebra offsets' concentration kmu_intercept passes
+# about 700 during warmup).
+zebra_vm_prior <- function(coef, center, kappa, vector = FALSE) {
+  set_prior(paste0("target += zebra_von_mises", if (vector) "_vect", "_lpdf(",
+                   coef, " | ", center, ", ", kappa, ")"), check = FALSE)
+}
 
 ZEBRA_MODELS <- list(
-  "Approach" = list(code = "M0", group = FALSE, slope = TRUE,
-    kappa = "0 + Intercept + Approach + (1 | Track)",
-    question = "Do zebras head somewhere else after the approach?"),
-  "Approach + group" = list(code = "M1", group = TRUE, slope = FALSE,
-    kappa = "0 + Intercept + Approach + AlignmentZ + (1 | Track)",
-    question = "Do steps follow the group direction, more closely when the group is aligned?"),
-  "Approach × group" = list(code = "M2", group = TRUE, slope = FALSE,
-    kappa = "0 + Intercept + Approach * AlignmentZ + (1 | Track)",
-    question = "Does the effect of alignment change after the approach?")
+  "Group direction" = list(code = "M0",
+    kappa = "0 + Intercept + Approach + SpeedZ + DistanceZ + (1 + Approach || Track)",
+    question = "Do steps follow the group direction, more closely after the approach?"),
+  "+ alignment" = list(code = "M1",
+    kappa = paste("0 + Intercept + Approach + SpeedZ + DistanceZ + AlignmentZ +",
+                  "(1 + AlignmentZ + Approach || Track)"),
+    question = "Do steps follow the group direction more closely when the group is aligned?"),
+  "× alignment" = list(code = "M2",
+    kappa = paste("0 + Intercept + Approach * AlignmentZ + SpeedZ + DistanceZ +",
+                  "(1 + AlignmentZ + Approach || Track)"),
+    question = "Does the effect of group alignment change after the approach?")
 )
-
-zebra_mu_formula <- function(name) {
-  spec <- ZEBRA_MODELS[[name]]
-  paste("mu ~", paste(c(if (spec$group) "GroupHeading", "beta0", "bias0",
-                        if (spec$slope) "Approach * bias1"), collapse = " + "))
-}
 
 zebra_formula <- function(name) {
   spec <- ZEBRA_MODELS[[name]]
-  parts <- list(Heading ~ mu, nlf(as.formula(zebra_mu_formula(name))),
-                beta0 ~ 1 + Approach, bias0 ~ 0 + Track)
-  if (spec$slope) parts <- c(parts, list(bias1 ~ 0 + Track))
-  parts <- c(parts, list(as.formula(paste("kappa ~", spec$kappa))))
-  do.call(bf, c(parts, list(family = unwrap_von_mises)))
+  bf(Heading ~ mu, nlf(mu ~ GroupHeading + beta0 + bias0),
+     beta0 ~ 1 + Approach, bias0 ~ 0 + Track,
+     as.formula(paste("kappa ~", spec$kappa)), family = zebra_von_mises)
 }
 
 zebra_stanvars <- function(name) {
-  spec <- ZEBRA_MODELS[[name]]
-  params <- paste0("  real<lower=0> kmu_intercept;\n",
-                   if (spec$slope) "  real<lower=0> kmu_slope;\n" else "")
-  stan_unwrap_fun + modulo_circular_fun + stan_unwrap_vector_lpdf +
-    stanvar(scode = params, block = "parameters")
+  stan_zebra_von_mises + modulo_circular_fun +
+    stanvar(scode = "  real<lower=0> kmu_intercept;\n", block = "parameters")
 }
 
 # Priors of the Python twin (zebra_posthoc.model_priors). Direction
 # coefficients are unconstrained reals with von Mises target priors (the
-# 1e-6 intercept term is effectively flat over any 2*pi window); kappa
-# coefficients are on the pre-softplus scale.
+# 1e-6 intercept term is effectively flat over any 2*pi window).
+# Concentration (log scale): Normal(log 2, 1) intercept, Normal(0, 2) for
+# the approach, Normal(0, 1) for speed, spacing, alignment and the
+# interaction, HalfNormal(2) for the SD of the zebra intercepts and
+# HalfNormal(1) for the SDs of the zebra slopes (brms's sd are bounded at
+# zero, so a normal prior is half-normal).
 zebra_priors <- function(name) {
   spec <- ZEBRA_MODELS[[name]]
-  p <- vm_target_prior("b_beta0[1]", "0", "1e-6") +
-    vm_target_prior("b_beta0[2]", "0", "2") +
-    vm_vector_target_prior("b_bias0", "0", "kmu_intercept") +
-    lognormal_target_prior("kmu_intercept", "log(30)", "0.5")
-  if (spec$slope) {
-    p <- p + vm_vector_target_prior("b_bias1", "0", "kmu_slope") +
-      lognormal_target_prior("kmu_slope", "log(30)", "0.5")
-  }
-  p <- p +
-    prior("normal(log(exp(2) - 1), 1)", class = "b", dpar = "kappa",
-          coef = "Intercept") +
+  has <- function(term) grepl(term, spec$kappa, fixed = TRUE)
+  group_term <- sub(".*\\(", "(", spec$kappa)
+  p <- zebra_vm_prior("b_beta0[1]", "0", "1e-6") +
+    zebra_vm_prior("b_beta0[2]", "0", "2") +
+    zebra_vm_prior("b_bias0", "0", "kmu_intercept", vector = TRUE) +
+    lognormal_target_prior("kmu_intercept", "log(30)", "0.5") +
+    prior("normal(log(2), 1)", class = "b", dpar = "kappa", coef = "Intercept") +
     prior("normal(0, 2)", class = "b", dpar = "kappa", coef = "Approach") +
-    prior("normal(0, 2)", class = "sd", dpar = "kappa")
-  if (grepl("AlignmentZ", spec$kappa, fixed = TRUE))
-    p <- p + prior("normal(0, 1)", class = "b", dpar = "kappa",
-                   coef = "AlignmentZ")
-  if (grepl("Approach * AlignmentZ", spec$kappa, fixed = TRUE))
+    prior("normal(0, 1)", class = "b", dpar = "kappa", coef = "SpeedZ") +
+    prior("normal(0, 1)", class = "b", dpar = "kappa", coef = "DistanceZ") +
+    prior("normal(0, 2)", class = "sd", dpar = "kappa", group = "Track",
+          coef = "Intercept")
+  if (has("AlignmentZ +") || has("* AlignmentZ"))
+    p <- p + prior("normal(0, 1)", class = "b", dpar = "kappa", coef = "AlignmentZ")
+  if (has("Approach * AlignmentZ"))
     p <- p + prior("normal(0, 1)", class = "b", dpar = "kappa",
                    coef = "Approach:AlignmentZ")
+  for (slope in c("AlignmentZ", "Approach")) {
+    if (grepl(paste0("+ ", slope, " "), group_term, fixed = TRUE))
+      p <- p + prior_string("normal(0, 1)", class = "sd", dpar = "kappa",
+                            group = "Track", coef = slope)
+  }
   p
 }
 
@@ -79,15 +125,9 @@ zebra_priors <- function(name) {
 # posterior repeats every 2*pi), near the origin; this changes only the
 # sampler's path, never the posterior.
 zebra_init <- function(name, n_track, anchor_seed) {
-  spec <- ZEBRA_MODELS[[name]]
   set.seed(anchor_seed)
   j <- function(n) runif(n, -0.25, 0.25)
-  init <- list(b_beta0 = j(2), b_bias0 = j(n_track), kmu_intercept = 30)
-  if (spec$slope) {
-    init$b_bias1 <- j(n_track)
-    init$kmu_slope <- 30
-  }
-  init
+  list(b_beta0 = j(2), b_bias0 = j(n_track), kmu_intercept = 30)
 }
 
 zebra_check_stancode <- function(name, data) {
@@ -96,13 +136,19 @@ zebra_check_stancode <- function(name, data) {
   stopifnot(grepl("vector[K_beta0] b_beta0;", code, fixed = TRUE),
             grepl("vector[K_bias0] b_bias0;", code, fixed = TRUE),
             !grepl("uniform_lpdf", code, fixed = TRUE),
-            grepl("unwrap_von_mises_vect_lpdf(b_bias0", code, fixed = TRUE))
+            grepl("zebra_von_mises_vect_lpdf(b_bias0", code, fixed = TRUE),
+            !grepl("von_mises_lpdf(", gsub("zebra_von_mises_lpdf(", "", code, fixed = TRUE),
+                   fixed = TRUE),   # only the stable density
+            grepl("kappa = exp(kappa)", code, fixed = TRUE),
+            grepl("zebra_von_mises_lpdf(Y[n]", code, fixed = TRUE),
+            !grepl("L_1", code, fixed = TRUE))   # no correlated zebra terms
   invisible(code)
 }
 
 zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
                              chains, iter, warmup, adapt_delta,
-                             backend = getOption("brms.backend", "cmdstanr")) {
+                             backend = getOption("brms.backend", "cmdstanr"),
+                             cores = chains) {
   n_track <- nlevels(data$Track)
   fits <- list()
   for (name in models) {
@@ -110,12 +156,12 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
     # Bump the version suffix whenever a formula, prior or sampling
     # setting changes (the cache keys on name, seed, iter, warmup and a
     # hash of the input data).
-    cache_name <- paste0("zebra_group_", ZEBRA_MODELS[[name]]$code, "_v1")
+    cache_name <- paste0("zebra_pooled_slopes_", ZEBRA_MODELS[[name]]$code, "_v1")
     fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
         backend = backend, chains = chains, iter = iter, warmup = warmup,
-        cores = chains, seed = seed, refresh = 0,
+        cores = cores, seed = seed, refresh = 0,
         init = lapply(seq_len(chains), function(k) zebra_init(name, n_track, seed + k)),
         control = list(adapt_delta = adapt_delta))
     })
@@ -133,73 +179,142 @@ zebra_angular_parameters <- function(fit) {
   v[grepl("^b_(beta0|bias0|bias1)_", v)]
 }
 
-# Pointwise log-likelihood from the response parameters (as in the locust
-# twin), in blocks to limit memory; mu includes the group-direction offset.
-zebra_loo <- function(fit, data, response = "Heading") {
-  draw_index <- posterior::as_draws_df(fit)
-  log_lik <- matrix(0, nrow = nrow(draw_index), ncol = nrow(data))
-  for (start in seq.int(1L, nrow(data), by = 512L)) {
-    ii <- seq.int(start, min(start + 511L, nrow(data)))
-    block <- data[ii, , drop = FALSE]
-    mu_ll <- mod_circular(posterior_linpred(fit, newdata = block,
-                                            dpar = "mu", transform = FALSE))
-    k_ll <- posterior_linpred(fit, newdata = block, dpar = "kappa",
-                              transform = TRUE)
-    log_lik[, ii] <- vm_logpdf(matrix(block[[response]], nrow = nrow(mu_ll),
-      ncol = nrow(block), byrow = TRUE), mu_ll, k_ll)
+zebra_draw <- function(d, name) {
+  if (name %in% names(d)) as.numeric(d[[name]]) else rep(0, nrow(d))
+}
+
+# S x n_track draws of a per-zebra term (r_Track__kappa[<track>,<coef>],
+# or the direction offsets b_bias0_Track<track>), zeros if the fit has no
+# such term.
+zebra_track_draws <- function(d, tracks, coef) {
+  sapply(tracks, function(t) {
+    nm <- if (coef == "bias0") paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))
+      else sprintf("r_Track__kappa[%s,%s]", t, coef)
+    zebra_draw(d, nm)
+  })
+}
+
+# Population parts of each step's predictors for every draw (S x n): the
+# group offset, shift and approach in mu; intercept, approach, alignment,
+# interaction, speed and spacing in eta. No zebra terms (twin of Python's
+# _fixed_parts, used to integrate a held-out zebra's terms out).
+zebra_fixed_parts <- function(d, data) {
+  x <- data$Approach
+  z <- data$AlignmentZ
+  col <- function(name) zebra_draw(d, name)
+  mu <- outer(col("b_beta0_Intercept"), rep(1, nrow(data))) +
+    outer(col("b_beta0_Approach"), x) +
+    matrix(data$GroupHeading, nrow(d), nrow(data), byrow = TRUE)
+  eta <- outer(col("b_kappa_Intercept"), rep(1, nrow(data))) +
+    outer(col("b_kappa_Approach"), x) +
+    outer(col("b_kappa_AlignmentZ"), z) +
+    outer(col("b_kappa_Approach:AlignmentZ"), x * z) +
+    outer(col("b_kappa_SpeedZ"), data$SpeedZ) +
+    outer(col("b_kappa_DistanceZ"), data$DistanceZ)
+  list(mu = mu, eta = eta)
+}
+
+# PSIS leave-one-zebra-out table, ranked best first (twin of Python's
+# loio_comparison). Each zebra's whole track is scored with its direction
+# offset (von Mises, kmu_intercept) and concentration intercept and slopes
+# (Normal, sd_Track__kappa_*) integrated over their population
+# distributions: the direction offset in closed form, the concentration
+# terms on a Gauss-Hermite grid (n_slope_nodes per dimension, on every
+# slope_thin-th draw, for models with slopes). se_delta is the SE of the
+# paired differences across zebras; pareto_k above 0.7 flags zebras whose
+# PSIS estimate is unreliable.
+zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 6L,
+                                  slope_thin = 4L) {
+  results <- list()
+  for (name in names(fits)) {
+    d <- posterior::as_draws_df(fits[[name]])
+    slope_vars <- c(AlignmentZ = "sd_Track__kappa_AlignmentZ",
+                    Approach = "sd_Track__kappa_Approach")
+    slope_vars <- slope_vars[slope_vars %in% names(d)]
+    # Every slope_thin-th draw of each chain (equal lengths per chain, for
+    # loo's relative efficiency).
+    if (length(slope_vars)) d <- d[(d$.iteration - 1L) %% slope_thin == 0L, ]
+    parts <- zebra_fixed_parts(d, data)
+    slopes <- lapply(names(slope_vars), function(v)
+      list(sigma = d[[slope_vars[[v]]]], x = data[[v]]))
+    results[[name]] <- loo_group_marginal(
+      data$Heading, as.character(data$Track), parts$mu, eta = parts$eta,
+      chain_id = d$.chain, direction_kappa = d$kmu_intercept,
+      concentration_sigma = d$sd_Track__kappa_Intercept,
+      concentration_slopes = if (length(slopes)) slopes else NULL,
+      kappa_link = function(e) exp(pmin(e, 50)),
+      n_nodes = if (length(slopes)) n_slope_nodes else n_nodes)
+    rm(parts)
   }
-  likelihood <- exp(sweep(log_lik, 2, apply(log_lik, 2, max), "-"))
-  r_eff <- loo::relative_eff(likelihood, chain_id = draw_index[[".chain"]])
-  loo::loo(log_lik, r_eff = r_eff)
+  table <- compare_group_loo(results)
+  names(table)[names(table) == "n_k_over_threshold"] <- "n_k_over_0.7"
+  table$zebras_k_over_0.7 <- vapply(table$model, function(m) {
+    r <- results[[m]]
+    paste(r$groups[r$pareto_k > 0.7], collapse = ", ")
+  }, character(1))
+  table$question <- vapply(table$model, function(m) ZEBRA_MODELS[[m]]$question, character(1))
+  table$alignment <- grepl("AlignmentZ", vapply(table$model, function(m)
+    ZEBRA_MODELS[[m]]$kappa, character(1)), fixed = TRUE)
+  # Column shared with the step-level table, so the plot takes either.
+  table$se_delta_track <- table$se_delta
+  rownames(table) <- NULL
+  table
 }
 
-# PSIS-LOO table ranked best first. se_delta is the usual pointwise SE of
-# the difference; se_delta_track sums the pointwise differences within each
-# zebra first and takes the SE across zebras (allows for dependence
-# between steps of the same animal).
-zebra_loo_comparison <- function(loos, data) {
-  elpd <- vapply(loos, function(l) l$estimates["elpd_loo", "Estimate"], numeric(1))
-  best <- names(which.max(elpd))
-  best_pw <- loos[[best]]$pointwise[, "elpd_loo"]
-  out <- do.call(rbind, lapply(names(loos), function(name) {
-    l <- loos[[name]]
-    d <- l$pointwise[, "elpd_loo"] - best_pw
-    per_track <- tapply(d, data$Track, sum)
-    data.frame(model = name,
-      group = ZEBRA_MODELS[[name]]$group,
-      elpd = elpd[[name]], se = l$estimates["elpd_loo", "SE"],
-      p_loo = l$estimates["p_loo", "Estimate"],
-      delta_elpd = sum(d), se_delta = sqrt(length(d) * var(d)),
-      se_delta_track = sqrt(length(per_track) * var(per_track)),
-      pareto_k_max = max(l$diagnostics$pareto_k),
-      n_k_over_0.7 = sum(l$diagnostics$pareto_k > 0.7),
-      check.names = FALSE, row.names = NULL)
-  }))
-  out[order(out$delta_elpd, decreasing = TRUE), , drop = FALSE]
+# The model's AlignmentZ at raw group alignments: AlignmentZ standardizes
+# LogGroupKappa = log A^-1(alignment) (zebra_preprocess.R); the
+# standardization is read back from the two columns, so a subset of the
+# fitted table keeps the fit's scale.
+zebra_alignment_to_z <- function(data, alignment) {
+  lk <- data$LogGroupKappa
+  z <- data$AlignmentZ
+  s <- sd(lk) / sd(z)
+  m <- mean(lk) - s * mean(z)
+  a <- pmin(pmax(alignment, ZEBRA_ALIGN_CLIP[1]), ZEBRA_ALIGN_CLIP[2])
+  (log(vapply(a, inverse_A1, numeric(1))) - m) / s
 }
 
-zebra_draw <- function(fit, name) {
-  d <- posterior::as_draws_df(fit)
-  if (name %in% names(d)) as.numeric(d[[name]]) else 0
+# Speed and spacing terms (list of length-S vectors) at n steps spread
+# evenly over the observed steps (of the period approach, or of all of
+# data): the steps at evenly spaced quantiles of the posterior-mean term.
+# Curves average the predicted mean resultant length over them, so they
+# are standardized over the speeds and spacings actually seen (twin of
+# Python's _speed_terms).
+zebra_adjust_terms <- function(d, data, approach = NULL, n = 25L) {
+  bsp <- zebra_draw(d, "b_kappa_SpeedZ")
+  bd <- zebra_draw(d, "b_kappa_DistanceZ")
+  sel <- if (is.null(approach)) rep(TRUE, nrow(data)) else data$Approach == approach
+  sp <- data$SpeedZ[sel]
+  dist <- data$DistanceZ[sel]
+  if (!length(sp)) return(list(rep(0, nrow(d))))
+  c <- mean(bsp) * sp + mean(bd) * dist
+  o <- order(c)
+  rows <- o[pmin(floor(((seq_len(n) - 0.5) / n) * length(c)) + 1L, length(c))]
+  lapply(rows, function(r) bsp * sp[r] + bd * dist[r])
 }
 
-# Population mean resultant length A(kappa) of the heading relative to the
-# group, from the kappa coefficients at standardized alignment z.
-zebra_kappa_eta <- function(fit, approach, z) {
-  zebra_draw(fit, "b_kappa_Intercept") +
-    approach * zebra_draw(fit, "b_kappa_Approach") +
-    z * (zebra_draw(fit, "b_kappa_AlignmentZ") +
-         approach * zebra_draw(fit, "b_kappa_Approach:AlignmentZ"))
+zebra_kappa <- function(eta) exp(pmin(eta, 50))
+
+# Population concentration predictor at approach (0/1) and AlignmentZ z.
+zebra_kappa_eta <- function(d, approach, z) {
+  zebra_draw(d, "b_kappa_Intercept") +
+    approach * zebra_draw(d, "b_kappa_Approach") +
+    z * (zebra_draw(d, "b_kappa_AlignmentZ") +
+         approach * zebra_draw(d, "b_kappa_Approach:AlignmentZ"))
 }
 
+# Mean resultant length A(kappa) of the heading relative to the group at
+# chosen alignments, before and after the approach: population level (zebra
+# terms at zero), averaged over the speeds and spacings seen in the period.
 zebra_resultant_length_table <- function(fit, data, alignments = c(0.6, 0.8),
                                          prob = 0.9) {
-  m <- mean(data$GroupAlignment)
-  s <- sd(data$GroupAlignment)
+  d <- posterior::as_draws_df(fit)
   do.call(rbind, lapply(c("pre-approach", "post-approach"), function(label) {
+    x <- as.integer(label == "post-approach")
+    adj <- zebra_adjust_terms(d, data, x)
     do.call(rbind, lapply(alignments, function(a) {
-      R <- A1_safe(softplus(zebra_kappa_eta(fit, label == "post-approach",
-                                            (a - m) / s)))
+      eta <- zebra_kappa_eta(d, x, zebra_alignment_to_z(data, a))
+      R <- Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
       iv <- interval_row(R, prob = prob)
       data.frame(approach = label, group_alignment = a,
                  mean_resultant_length = iv[["mean"]],
@@ -209,13 +324,17 @@ zebra_resultant_length_table <- function(fit, data, alignments = c(0.6, 0.8),
 }
 
 zebra_alignment_response <- function(fit, data, grid_size = 60L, prob = 0.9) {
+  d <- posterior::as_draws_df(fit)
   a <- data$GroupAlignment
   grid <- seq(quantile(a, 0.02, names = FALSE), quantile(a, 0.98, names = FALSE),
               length.out = grid_size)
-  z <- (grid - mean(a)) / sd(a)
+  z <- zebra_alignment_to_z(data, grid)
   do.call(rbind, lapply(c("pre-approach", "post-approach"), function(label) {
+    x <- as.integer(label == "post-approach")
+    adj <- zebra_adjust_terms(d, data, x)
     do.call(rbind, lapply(seq_along(grid), function(g) {
-      R <- A1_safe(softplus(zebra_kappa_eta(fit, label == "post-approach", z[g])))
+      eta <- zebra_kappa_eta(d, x, z[g])
+      R <- Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
       iv <- interval_row(R, prob = prob)
       data.frame(condition = label, alignment = grid[g], mean = iv[["mean"]],
                  low = iv[["low"]], high = iv[["high"]])
@@ -239,7 +358,8 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
 }
 
 # Group- and individual-level summaries of the interaction model (twin of
-# Python's group_summary_stats).
+# Python's group_summary_stats), for one flight (the notebook passes
+# observation088, the flight on the map).
 # Directions are compass bearings, as on the map. A step's predicted mean
 # direction is the group direction over that step plus the fitted shift and
 # the zebra's own offset. A zebra's direction in a period is the circular
@@ -248,20 +368,24 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
 # is the circular mean over zebras (equal weights). Both are computed per
 # draw. Rings are kernel densities of those draws; observed counterparts
 # are circular means of Heading.
-# Alignment: A(kappa) against group alignment, the population curve with
-# HDI band and one posterior-mean curve per zebra (adding its kappa offset)
-# over the alignment range it experienced.
+# Alignment: A(kappa) against group alignment over each period's alignment
+# range, the population curve with HDI band (averaged over the period's
+# speeds and spacings) and one posterior-mean curve per zebra (adding its
+# concentration intercept and slopes, averaged over its own steps) over
+# the alignment range it experienced. data must keep the full table's
+# LogGroupKappa and AlignmentZ columns.
 zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
   d <- posterior::as_draws_df(fit)
-  tracks <- levels(data$Track)
+  tracks <- unique(as.character(data$Track))
   b0 <- d[["b_beta0_Intercept"]]; b1 <- d[["b_beta0_Approach"]]
   a0 <- d[["b_kappa_Intercept"]]; a1 <- d[["b_kappa_Approach"]]
   ba <- d[["b_kappa_AlignmentZ"]]; bpa <- d[["b_kappa_Approach:AlignmentZ"]]
-  b_i <- sapply(tracks, function(t)
-    d[[paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))]])
-  a_i <- sapply(tracks, function(t)
-    d[[sprintf("r_Track__kappa[%s,Intercept]", t)]])
-  a_mean <- mean(data$GroupAlignment); a_sd <- sd(data$GroupAlignment)
+  b_i <- zebra_track_draws(d, tracks, "bias0")
+  a_i <- zebra_track_draws(d, tracks, "Intercept")
+  aZ_i <- zebra_track_draws(d, tracks, "AlignmentZ")
+  aP_i <- zebra_track_draws(d, tracks, "Approach")
+  mean_A <- function(eta, adj)
+    Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
   theta <- seq(-pi, pi, length.out = 360L)
   ring <- function(draws, kappa)
     vapply(theta, function(t) mean(exp(vm_logpdf(t, draws, kappa))), numeric(1))
@@ -289,23 +413,25 @@ zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
     group_mu[[k]] <- data.frame(condition = k, mu = circ_mean(mu_g))
     observed[[k]] <- data.frame(condition = k, mu = emp[ok])
 
-    grid <- seq(quantile(data$GroupAlignment, 0.02, names = FALSE),
-                quantile(data$GroupAlignment, 0.98, names = FALSE),
+    al_k <- data$GroupAlignment[data$Approach == x]
+    grid <- seq(quantile(al_k, 0.02, names = FALSE), quantile(al_k, 0.98, names = FALSE),
                 length.out = grid_size)
-    z <- (grid - a_mean) / a_sd
-    R <- A1_safe(softplus(outer(a0 + x * a1, rep(1, grid_size)) +
-                          outer(ba + x * bpa, z)))
+    z <- zebra_alignment_to_z(data, grid)
+    adj <- zebra_adjust_terms(d, data, x)
+    R <- mean_A(outer(a0 + x * a1, rep(1, grid_size)) + outer(ba + x * bpa, z), adj)
     iv <- t(apply(R, 2, interval_row, prob = prob))
     band[[k]] <- data.frame(condition = k, alignment = grid, mean = iv[, "mean"],
                             low = iv[, "low"], high = iv[, "high"])
     curves[[k]] <- do.call(rbind, lapply(seq_along(tracks), function(j) {
-      al <- data$GroupAlignment[data$Track == tracks[j] & data$Approach == x]
+      sel <- data$Track == tracks[j] & data$Approach == x
+      al <- data$GroupAlignment[sel]
       if (length(al) < 5L) return(NULL)
       gj <- seq(quantile(al, 0.05, names = FALSE), quantile(al, 0.95, names = FALSE),
                 length.out = grid_size)
-      zj <- (gj - a_mean) / a_sd
-      Rj <- A1_safe(softplus(outer(a0 + x * a1 + a_i[, j], rep(1, grid_size)) +
-                             outer(ba + x * bpa, zj)))
+      zj <- zebra_alignment_to_z(data, gj)
+      Rj <- mean_A(outer(a0 + x * a1 + a_i[, j] + x * aP_i[, j], rep(1, grid_size)) +
+                   outer(ba + x * bpa + aZ_i[, j], zj),
+                   zebra_adjust_terms(d, data[sel, ], NULL, n = 10L))
       data.frame(condition = k, Track = tracks[j], alignment = gj,
                  R = colMeans(Rj))
     }))
@@ -339,18 +465,21 @@ rvonmises_vec <- function(mu, kappa) {
 
 # Posterior predictive check of the interaction model (twin of Python's
 # ppc_stats): simulate a travel direction for every observed step from the
-# full model for n_draws posterior draws and compare with the data on the
+# full model (its speed, spacing, alignment, and the zebra's direction
+# offset and concentration intercept and slopes) for n_draws posterior draws and compare with the data on the
 # mean resultant length of the heading from the group direction, by
 # group-alignment bin (hierarchical bootstrap: zebras, then steps) and per
 # zebra (bootstrap of its steps).
 zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
                             n_bins = 8L, prob = 0.9) {
   d <- posterior::as_draws_df(fit)
-  tracks <- levels(data$Track)
-  b_i <- sapply(tracks, function(t)
-    d[[paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))]])
-  a_i <- sapply(tracks, function(t)
-    d[[sprintf("r_Track__kappa[%s,Intercept]", t)]])
+  tracks <- unique(as.character(data$Track))
+  b_i <- zebra_track_draws(d, tracks, "bias0")
+  a_i <- zebra_track_draws(d, tracks, "Intercept")
+  aZ_i <- zebra_track_draws(d, tracks, "AlignmentZ")
+  aP_i <- zebra_track_draws(d, tracks, "Approach")
+  bsp <- zebra_draw(d, "b_kappa_SpeedZ")
+  bd <- zebra_draw(d, "b_kappa_DistanceZ")
   j <- match(as.character(data$Track), tracks)
   x <- data$Approach; g <- data$GroupHeading; z <- data$AlignmentZ
   edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L),
@@ -373,9 +502,10 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
   for (s in seq_along(draws)) {
     i <- draws[s]
     mu <- g + d$b_beta0_Intercept[i] + x * d$b_beta0_Approach[i] + b_i[i, j]
-    kappa <- softplus(d$b_kappa_Intercept[i] + x * d$b_kappa_Approach[i] +
+    kappa <- zebra_kappa(d$b_kappa_Intercept[i] + x * d$b_kappa_Approach[i] +
       z * (d$b_kappa_AlignmentZ[i] + x * d[["b_kappa_Approach:AlignmentZ"]][i]) +
-      a_i[i, j])
+      data$SpeedZ * bsp[i] + data$DistanceZ * bd[i] +
+      a_i[i, j] + x * aP_i[i, j] + z * aZ_i[i, j])
     rel <- rvonmises_vec(mu, kappa) - g
     pp_cell[s, ] <- vapply(cell_of, function(ii) R(rel[ii]), numeric(1))
     pp_ind[s, ] <- vapply(ind_of, function(ii) R(rel[ii]), numeric(1))

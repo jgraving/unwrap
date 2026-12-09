@@ -35,8 +35,11 @@ def test_r_matches_python(tmp_path):
     sc = pd.DataFrame({"chain": np.repeat(np.arange(1, nc + 1), nd),
                        "sd_a": 0.6 + rng.normal(0, 0.03, S),
                        "kb": 5.0 + rng.normal(0, 0.3, S),
-                       "sd_b": 0.4 + rng.normal(0, 0.03, S)})
-    for name, a in (("y", y[:, None]), ("group", group[:, None]), ("mu", mu), ("eta", eta)):
+                       "sd_b": 0.4 + rng.normal(0, 0.03, S),
+                       "sd_c1": 0.3 + rng.normal(0, 0.02, S),
+                       "sd_c2": 0.5 + rng.normal(0, 0.02, S)})
+    x = np.column_stack([rng.normal(0, 1, n), rng.integers(0, 2, n)])
+    for name, a in (("y", y[:, None]), ("group", group[:, None]), ("mu", mu), ("eta", eta), ("x", x)):
         np.savetxt(tmp_path / f"{name}.csv", a, delimiter=",", fmt="%.17g")
     sc.to_csv(tmp_path / "scales.csv", index=False)
     res = subprocess.run([RSCRIPT, "tests/r/loo_group_parity.R", str(tmp_path)], cwd=ROOT,
@@ -47,8 +50,14 @@ def test_r_matches_python(tmp_path):
              "vm": {"direction_kappa": sc.kb}, "normal": {"direction_sigma": sc.sd_b},
              "vm_conc": {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a},
              "normal_conc": {"direction_sigma": sc.sd_b, "concentration_sigma": sc.sd_a}}
+    slopes = [(sc.sd_c1, x[:, 0]), (sc.sd_c2, x[:, 1])]
+    cases["vm_conc_slopes_exp"] = {"direction_kappa": sc.kb, "concentration_sigma": sc.sd_a,
+                                   "concentration_slopes": slopes, "kappa_link": "exp",
+                                   "n_nodes": 6}
+    cases["slope_only"] = {"concentration_slopes": slopes[:1], "n_nodes": 6}
     for name, kw in cases.items():
-        py, _ = group_marginal_log_likelihood(y, group, mu, eta, n_nodes=30, **kw)
+        kw = {"n_nodes": 30, **kw}
+        py, _ = group_marginal_log_likelihood(y, group, mu, eta, **kw)
         r = np.loadtxt(tmp_path / f"ll_{name}.csv", delimiter=",")
         np.testing.assert_allclose(r, py, rtol=1e-10, err_msg=name)
 

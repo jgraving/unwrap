@@ -48,21 +48,21 @@ zebra_theme <- function(base_size = 7) {
 }
 
 # Locust-style forest of ELPD differences (best model at zero, on top),
-# with +/- one zebra-level SE; purple circles = models with the group,
-# orange squares = approach only.
+# with +/- one zebra-level SE; purple circles = models with group
+# alignment, orange squares = the model without it.
 zebra_loo_plot <- function(loo_table) {
   df <- loo_table
   df$y <- rev(seq_len(nrow(df)))
-  df$set <- ifelse(df$group, "With group", "Approach only")
+  df$set <- ifelse(df$alignment, "With alignment", "No alignment")
   ggplot(df, aes(delta_elpd, y, colour = set, shape = set)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
                       xmax = delta_elpd + se_delta_track),
                   orientation = "y", width = 0.25, linewidth = 0.4) +
     geom_point(size = 1.8) +
-    scale_colour_manual(values = c("With group" = ZEBRA_POST,
-                                   "Approach only" = ZEBRA_PRE), name = NULL) +
-    scale_shape_manual(values = c("With group" = 16, "Approach only" = 15),
+    scale_colour_manual(values = c("With alignment" = ZEBRA_POST,
+                                   "No alignment" = ZEBRA_PRE), name = NULL) +
+    scale_shape_manual(values = c("With alignment" = 16, "No alignment" = 15),
                        name = NULL) +
     scale_y_continuous(breaks = df$y, labels = df$model,
                        limits = c(0.5, nrow(df) + 0.5)) +
@@ -154,7 +154,7 @@ zebra_group_summary_plot <- function(summary, loo_table) {
 
   res <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
   res$y <- rev(seq_len(nrow(res)))
-  res$set <- ifelse(res$group, "group", "approach")
+  res$set <- ifelse(res$alignment, "group", "approach")
   p_a <- ggplot(res, aes(delta_elpd, y, colour = set, shape = set)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
