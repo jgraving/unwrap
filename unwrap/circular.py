@@ -423,7 +423,8 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     unconverged, and the results do not depend on the origin.
     ``"linear"`` reproduces arviz 0.23 exactly: ``r_hat`` and ESS on the
     raw angles and the batched circular MCSE, which can report R-hat well
-    above 1.01 for a well-mixed angle. Use it only to reproduce old output.
+    above 1.01 for a well-mixed angle. Use it only to compare with arviz
+    0.23.
 
     Name every angular quantity in ``circ_var_names``: mean-direction
     intercepts, categorical contrasts, group-level direction offsets and

@@ -290,7 +290,7 @@ angles](math/diagnostics.md) explains why.
 - `"linear"` computes R-hat and ESS on the raw angles and the batched
   circular MCSE, as ArviZ 0.23 did. Linear
   R-hat can exceed 1.5 for an angle whose chains agree. Use it only to
-  reproduce old output.
+  compare with ArviZ 0.23.
 
 ```python
 from unwrap.circular import circular_summary

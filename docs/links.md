@@ -87,7 +87,7 @@ arctangent where the modulo needs an addition, a remainder and a subtraction.
 
 ![Two panels plot the mean direction against the linear predictor from −540° to 540°. On the left, circular_modulo wraps it into −180° to 180°, and on the right modulo wraps it into 0° to 360°. Each is a rising line that leaves the top of the window and re-enters at the bottom every full turn. Three linear predictors, −300°, 60° and 420°, all give the same direction, 60°.](assets/link-circular.svg)
 
-You can also wrap $\mu$ inside the model, as older versions of unwrap did.
+You can also wrap $\mu$ inside the model.
 Because the likelihood is periodic, this gives exactly the same likelihood,
 gradient and posterior as the identity link, so there is no reason to. Use
 `circular_modulo` from `unwrap.link` (or `circ_mod` from `unwrap.circular`)

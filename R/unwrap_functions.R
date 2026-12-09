@@ -800,8 +800,8 @@ CI_unwrap = function(data,
 # animal's angular deviation from the population mean direction) and
 # mixture means; continuous slopes and kappa coefficients keep
 # posterior::rhat. "median" centres on the circular median instead.
-# "sine" (max of R-hat on sin x and cos x) and "harmonic" (also sin 2x and
-# cos 2x) are the earlier conventions, kept to reproduce old output.
+# "sine" is the max of R-hat on sin x and cos x; "harmonic" also includes
+# sin 2x and cos 2x.
 Rhat_unwrap = function(x,
                        method = 'mean')
 {

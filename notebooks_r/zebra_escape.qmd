@@ -97,8 +97,8 @@ suppressPackageStartupMessages({
 
 # The repository's R helpers live next to the notebook; make them
 # reachable regardless of the working directory. unwrap_family.R
-# defines the brms custom family, unwrap_functions.R is the legacy R
-# library, unwrap_helpers.R is the shared layer (figure plumbing, circular
+# defines the brms custom family, unwrap_functions.R holds the base-R
+# circular plots, unwrap_helpers.R is the shared layer (figure plumbing, circular
 # statistics, the von Mises model components and the diagnostic gate),
 # and the zebra scripts hold this example's step table, models and figures.
 repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
