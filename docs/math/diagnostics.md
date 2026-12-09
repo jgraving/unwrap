@@ -174,6 +174,14 @@ interval circular but left R-hat and ESS linear, and ArviZ 1.x dropped the
 argument. `circular_summary(..., circ_diag="linear")` computes R-hat and
 ESS the way ArviZ 0.23 did, for comparison only.
 
+The circular R-hat, ESS and MCSE described here, with the same centring on
+the pooled circular mean, have since been merged into ArviZ
+([arviz-stats#610](https://github.com/arviz-devs/arviz-stats/pull/610)) as
+`rhat(..., circular=True)`, `ess(..., circular=True)`,
+`mcse(..., circular=True)` and `summary(..., circ_var_names=[...])`. They
+will be available from the first arviz-stats release after 1.3.3. Until
+then, use `circular_summary`.
+
 ## What R-hat cannot show
 
 A posterior spread evenly around the circle passes the circular R-hat, as

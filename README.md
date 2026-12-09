@@ -6,15 +6,17 @@
 </p>
 
 <p align="center">
-  <a href="https://circularstats.org/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c"></a>
-  <a href="https://circularstats.org/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c"></a>
-  <a href="https://circularstats.org/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c"></a>
-  <a href="https://circularstats.org/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c"></a>
-  <a href="https://circularstats.org/api-r/"><img alt="R guide" src="https://img.shields.io/badge/R-guide-087f7c"></a>
-  <a href="https://circularstats.org/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c"></a>
-  <a href="https://github.com/jgraving/unwrap/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/tests.yml?branch=main&amp;label=tests"></a>
-  <a href="https://github.com/jgraving/unwrap/actions/workflows/docs.yml"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/docs.yml?branch=main&amp;label=docs%20build"></a>
-  <a href="LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
+  <a href="https://circularstats.org/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/api-r/"><img alt="R guide" src="https://img.shields.io/badge/R-guide-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c?style=flat-square"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/jgraving/unwrap/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/tests.yml?branch=main&amp;label=tests&amp;style=flat-square"></a>
+  <a href="https://github.com/jgraving/unwrap/actions/workflows/docs.yml"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/docs.yml?branch=main&amp;label=docs%20build&amp;style=flat-square"></a>
+  <a href="LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square"></a>
 </p>
 
 `unwrap` helps you explain which direction animals tend to move in, how consistent their
@@ -42,8 +44,10 @@ between animals while estimating population-level responses.
 - **Post-processing:** wrapping, circular summaries, and converting
   concentration to mean resultant length.
 - **Plotting:** figures of directions and their uncertainty.
-- **Diagnostics:** circular R-hat and effective sample size, not yet in
-  general-purpose tools such as ArviZ.
+- **Diagnostics:** circular R-hat and effective sample size. The same
+  diagnostics are now merged into ArviZ
+  ([arviz-stats#610](https://github.com/arviz-devs/arviz-stats/pull/610))
+  and will ship in its next release after 1.3.3.
 - **Model comparison:** leave-one-animal-out cross-validation.
 - **Data:** loaders for the example datasets.
 
