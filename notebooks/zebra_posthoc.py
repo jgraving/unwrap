@@ -2086,15 +2086,16 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
-#: approach indicator itself (the direct path) and the three mediators.
+#: approach indicator itself (the direct effect) and the three mediators.
 DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
-                           n_zebras=8, hdi_prob=SUMMARY_HDI_PROB, n_theta=181, seed=0):
-    """Split the approach's total effect on following into its paths.
+                           n_zebras=8, n_match=10, hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
+                           seed=0):
+    """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
     headings at the group direction (averaged over the +/-
@@ -2102,27 +2103,39 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     panels g-j) or, with ``stat="mrl"``, the mean resultant length around
     the group direction, for a new zebra (its direction offset and
     concentration intercept and slopes drawn from their population
-    distributions) on a randomly drawn step. Each step state has
-    four factors: the approach indicator (the direct path) and the three
-    mediators, speed, neighbor distance and alignment of the others. A
-    factor is set either to its pre-approach or post-approach value: a
-    pre-approach step ``i`` and a post-approach step ``j`` are paired at
-    random, and each mediator is read from ``j`` when shifted and from
-    ``i`` otherwise. With nothing shifted this is the observed pre-approach
-    steps and with everything shifted the observed post-approach steps, so
-    the difference is the total effect of the approach (marginal over the
-    observed mediators, no adjustment). Mixed states break the correlation
-    between shifted and unshifted mediators.
+    distributions) on a randomly drawn step. Each step state has four
+    factors: the approach indicator (the direct effect) and the three
+    mediators, speed, neighbor distance and neighbor alignment.
 
-    Each factor's contribution is its Shapley value: its marginal change in
-    ``R`` averaged over the orders in which the factors can be shifted.
-    The contributions add up to the total effect, for every posterior
-    draw; ``"Indirect"`` is the three mediators' together (total minus
-    direct). The per-mediator split is a descriptive attribution
-    (Shapley-averaged interventional contrasts under the DAG), not a
-    causal mediation share: the focal zebra and its neighbors influence
-    each other, the environment is unmeasured, and correlated mediators
-    are moved independently. Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
+    The attribution follows causal Shapley values (Heskes et al. 2020,
+    NeurIPS, arXiv:2011.01625) under the causal ordering approach ->
+    {speed, neighbor distance, neighbor alignment} -> heading
+    concentration, with the three mediators as one chain component (no
+    known order among them):
+
+    * The mediators move as a block. A pre-approach step ``i`` and a
+      post-approach step ``j`` are drawn at random; "mediators pre" reads
+      all three from ``i`` and "mediators post" all three from ``j``, so
+      both keep the mediators' observed joint distribution. The approach
+      and the block share the total effect as a two-player Shapley value:
+      ``Direct`` is the approach's average change with the block pre and
+      post, and ``Indirect`` (the block's value) is the rest. Together they
+      add up to the total effect for every posterior draw.
+    * Within the block, the dependence among the mediators is treated as
+      confounding (shared drivers such as the group's movement and the
+      terrain), so the paper's conditional (observational) rule applies:
+      when a subset of mediators is moved to its post-approach values
+      ``x_S(j)``, the others take values from a pre-approach step drawn
+      from the ``n_match`` nearest in ``x_S`` (z-scored), an empirical
+      ``p(x_rest | x_S, pre)``. Each mediator's contribution is its
+      Shapley value within the block, averaged over the approach off and
+      on (the Owen value for the coalition structure {approach},
+      {mediators}), so the three add up to ``Indirect``.
+
+    The per-mediator split is still an attribution, not path-specific
+    effects: the mediators have no known order, the focal zebra and its
+    neighbors influence each other, and the environment is unmeasured.
+    Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
     "theta": grid, "density": {state: density}}`` where ``state`` is
     ``"pre"``, ``"direct"`` (approach on, mediators pre) and ``"post"``.
     """
@@ -2154,16 +2167,34 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     u0, ul, ua = s0[:, None] * z[0], sl[:, None] * z[1], sa[:, None] * z[2]
     v_dir = rng.vonmises(0.0, k_dir[:, None], (d.size, n_zebras))     # direction offsets
 
+    from scipy.spatial import cKDTree
+
     pre_rows = np.flatnonzero(df["Approach"].to_numpy() == 0)
     post_rows = np.flatnonzero(df["Approach"].to_numpy() == 1)
     i = rng.choice(pre_rows, n_pairs)
     j = rng.choice(post_rows, n_pairs)
     cols = {c: df[c].to_numpy(float) for _, c in DECOMPOSITION_FACTORS if c}
     names = [n for n, _ in DECOMPOSITION_FACTORS]
+    mediators = [n for n, c in DECOMPOSITION_FACTORS if c]
+    col_of = {n: c for n, c in DECOMPOSITION_FACTORS if c}
+
+    # Pre-approach step whose unshifted mediators go with the shifted
+    # mediators' post values: i (none shifted), j itself (all shifted), or
+    # a pre step drawn from the n_match nearest in the shifted mediators.
+    zcols = {n: (cols[c] - cols[c][pre_rows].mean()) / cols[c][pre_rows].std()
+             for n, c in col_of.items()}
+    match = {frozenset(): i, frozenset(mediators): j}
+    for r in (1, 2):
+        for c in combinations(mediators, r):
+            X = np.column_stack([zcols[n] for n in c])
+            _, nn = cKDTree(X[pre_rows]).query(X[j], k=n_match)
+            match[frozenset(c)] = pre_rows[nn[np.arange(n_pairs),
+                                              rng.integers(0, n_match, n_pairs)]]
 
     def eta_mu(shifted):
         a = 1.0 if "Direct" in shifted else 0.0
-        x = {c: cols[c][j if n in shifted else i] for n, c in DECOMPOSITION_FACTORS if c}
+        S = frozenset(shifted) - {"Direct"}
+        x = {c: cols[c][j if n in S else match[S]] for n, c in col_of.items()}
         L = x["AlignmentZ"][None, None, :]
         eta = ((k0 + ka * a)[:, None, None] + (kl + kal * a)[:, None, None] * L
                + ks[:, None, None] * x["SpeedZ"][None, None, :]
@@ -2180,25 +2211,32 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
 
     R = {frozenset(c): R_of(frozenset(c)) for r in range(5)
          for c in combinations(names, r)}
-    n = len(names)
-    rows, phis = [], {}
-    for f in names:
+    none, block = frozenset(), frozenset(mediators)
+    D = frozenset({"Direct"})
+    total = R[block | D] - R[none]
+    # Two-player Shapley value between the approach and the mediator block.
+    phis = {"Direct": 0.5 * ((R[D] - R[none]) + (R[block | D] - R[block]))}
+    # Shapley values within the block, averaged over the approach off and on.
+    m = len(mediators)
+    for f in mediators:
+        others = [g for g in mediators if g != f]
         phi = np.zeros(d.size)
-        others = [g for g in names if g != f]
-        for r in range(n):
-            w = factorial(r) * factorial(n - r - 1) / factorial(n)
-            for c in combinations(others, r):
-                phi = phi + w * (R[frozenset(c) | {f}] - R[frozenset(c)])
+        for base in (none, D):
+            for r in range(m):
+                w = factorial(r) * factorial(m - r - 1) / factorial(m)
+                for c in combinations(others, r):
+                    S = frozenset(c) | base
+                    phi = phi + 0.5 * w * (R[S | {f}] - R[S])
         phis[f] = phi
-        lo, hi = _linear_hdi(phi, hdi_prob)
-        rows.append({"factor": f, "mean": float(phi.mean()), "lo": lo, "hi": hi,
-                     "share": float(phi.mean() / (R[frozenset(names)] - R[frozenset()]).mean())})
-    total = R[frozenset(names)] - R[frozenset()]
+    rows = []
+    for f in names:
+        lo, hi = _linear_hdi(phis[f], hdi_prob)
+        rows.append({"factor": f, "mean": float(phis[f].mean()), "lo": lo, "hi": hi,
+                     "share": float(phis[f].mean() / total.mean())})
     lo, hi = _linear_hdi(total, hdi_prob)
     rows.append({"factor": "Total", "mean": float(total.mean()), "lo": lo, "hi": hi,
                  "share": 1.0})
-    # The joint indirect part: all three mediators together (the total
-    # minus the direct path's contribution).
+    # The mediator block's value: the three mediators together.
     indirect = total - phis["Direct"]
     lo, hi = _linear_hdi(indirect, hdi_prob)
     rows.append({"factor": "Indirect", "mean": float(indirect.mean()), "lo": lo, "hi": hi,

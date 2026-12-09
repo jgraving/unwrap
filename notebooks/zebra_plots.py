@@ -1804,7 +1804,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
 
     Top to bottom: the pre-approach level (orange point, 90% HDI), each
-    path's contribution as a bar starting where the previous one ended
+    contribution (direct, then each mediator) as a bar starting where the previous one ended
     (blue, with its 90% HDI drawn at the bar's end), and the post-approach
     level (purple point). Thin grey connectors join the steps; the
     contributions add up to the post - pre difference. ``summary`` writes
@@ -1834,14 +1834,17 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     ax.set_yticks(y, list(DECOMPOSITION_ROWS[:1]) + steps + list(DECOMPOSITION_ROWS[-1:]))
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
-    ax.set_ylim(y[-1] - 0.6, y[0] + 0.6)
+    # Headroom above the top row so the summary text clears the HDI bars.
+    ax.set_ylim(y[-1] - 0.6, y[0] + (2.3 if summary == "short" else 0.6))
     if summary:
         # Total, direct and the joint indirect effect (all mediators).
         def fmt(k):
             m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
             txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
             return txt.replace("-", "\u2212")
-        lines = [f"{k} {fmt(k)}" for k in ("Total", "Direct", "Indirect") if k in c.index]
+        names = {"Indirect": "Indirect (neighbor state)"}
+        lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
+                 if k in c.index]
         x0, y0, ha, va = 1.0, 1.0, "right", "top"
         ax.text(x0, y0, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
                 fontsize=summary_fontsize or plt.rcParams["font.size"], linespacing=1.3)
@@ -1882,11 +1885,11 @@ def plot_approach_decomposition(dec, *, save=True,
     zebras' direction, clockwise; density outward from the grey ring):
     before the approach (orange), with the approach switched on but speed,
     neighbor distance and alignment kept at their pre-approach values (the
-    direct path; purple, dashed), and after the approach (purple).
+    direct effect; purple, dashed), and after the approach (purple).
     b. The predictive density at the neighbor direction from before to after
     the approach (points, 90% HDI), with the change split into the direct
-    path and the three mediators (Shapley contributions, posterior mean and
-    90% HDI; they add up to the total).
+    effect and the three mediators (causal Shapley contributions, Heskes et al.
+    2020; posterior mean and 90% HDI; they add up to the total).
     """
     fig = plt.figure(figsize=(7.2, 2.7))
     ax_p = fig.add_axes([0.0, 0.22, 0.3, 0.68], projection="polar")

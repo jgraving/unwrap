@@ -54,7 +54,7 @@
     "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
     "zebra_bearings/zebra_bearings_blocks.parquet": "51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d"
   },
-  "code_revision": "ada02062621ad13e93e07f6f512793a801ae7775",
+  "code_revision": "ecff51d69595427054b381b34ab9ee0606229a69",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
@@ -553,7 +553,7 @@
     ],
     "nT": 18
   },
-  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-j all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, the rest of the group in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets magnify the moments indicated by each callout. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them; the neighbor alignment -> heading concentration arrow is blue. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median) and neighbor alignment (here of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the resultant length of relative headings (each step's heading minus the neighbor direction) of 2 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-j) Each track was resampled into 2 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), their interaction, the standardised log(1 + speed) and of the neighbor distance (the geometric-mean distance to the tracked group mates), with a per-individual intercept and per-individual slopes on neighbor alignment and the approach. (e) Predicted relative headings (0\u00b0 at the top, clockwise) for a new individual (individual effects at zero), pre-approach (left) and post-approach (right), each across its own range of neighbor alignment as in g (2nd and 98th percentiles and their midpoint, light to dark, values below), averaged over the observed steps of the period (their speed and neighbor distance) and 100 posterior draws; density drawn outward from the grey ring; the grey tick marks the group direction. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it) for a new individual before and after the approach (points, 90% HDI), and the change split into the direct path of the approach and its paths through speed, neighbor distance and neighbor alignment (bars, posterior mean; lines, 90% HDI), with the total, direct and joint indirect (all three mediators) effects written in the panel: total +0.38 [0.26, 0.50], direct +0.03 [-0.06, 0.13], indirect +0.36 [0.29, 0.42] (rad^-1, 90% HDI). The split is a descriptive attribution under the DAG (Shapley-averaged interventional contrasts: each factor moved from its pre- to its post-approach values, observed steps paired at random, averaged over the orders of moving them, so the parts add up to the total), not a causal mediation share. The approach's effect on heading concentration runs almost entirely through the change in the neighbors' state; the direct effect is small and its interval spans zero. Limitations: the focal individual and its neighbors influence each other, the environment is not measured, and correlated mediators are moved independently. The log-kappa coefficients are in the supplement. (g-j) Predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it, rad^-1) against the neighbor alignment, and its paired draw-wise difference, post minus pre, at the same alignment; dashed lines, uniform density 1/(2\u03c0) and zero. (g, h) Population: averaged over the speeds and neighbor distances observed in each period, over the alignments seen in that period (h: after the approach); posterior mean and 90% HDI band; points mark each period's median neighbor alignment (0.70 before, 0.93 after). Going from the orange to the purple point combines the move along the curve (the neighbor alignment path) and the gap between the curves at the same neighbor alignment (the direct, speed and neighbor distance paths, h). (i, j) Individuals: each individual's posterior mean, with its concentration intercept and slopes, averaged over its own speeds and neighbor distances, over the alignment range it experienced. Observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels e-j come from the interaction model (4 chains x 2,000 draws, zero divergent transitions); a check of the alignment arrow by PSIS leave-one-individual-out is in the supplement.",
+  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-j all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, the rest of the group in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets magnify the moments indicated by each callout. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them; the neighbor alignment -> heading concentration arrow is blue. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median) and neighbor alignment (here of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the resultant length of relative headings (each step's heading minus the neighbor direction) of 2 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-j) Each track was resampled into 2 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), their interaction, the standardised log(1 + speed) and of the neighbor distance (the geometric-mean distance to the tracked group mates), with a per-individual intercept and per-individual slopes on neighbor alignment and the approach. (e) Predicted relative headings (0\u00b0 at the top, clockwise) for a new individual (individual effects at zero), pre-approach (left) and post-approach (right), each across its own range of neighbor alignment as in g (2nd and 98th percentiles and their midpoint, light to dark, values below), averaged over the observed steps of the period (their speed and neighbor distance) and 100 posterior draws; density drawn outward from the grey ring; the grey tick marks the group direction. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it) for a new individual before and after the approach (points, 90% HDI), and the contributions of the approach itself (direct) and of the changes in speed, neighbor distance and neighbor alignment (bars, posterior mean; lines, 90% HDI), with the total, direct and indirect (through the neighbor state, all three mediators together) effects written in the panel: total +0.38 [0.26, 0.50], direct +0.02 [-0.06, 0.13], indirect +0.36 [0.29, 0.42] (rad^-1, 90% HDI). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the three mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect), with the mediators moved together from the same observed post-approach steps so their joint distribution is kept; within the block, each mediator's share is its Shapley value, with the unmoved mediators taken from pre-approach steps that match the moved ones (their correlation treated as shared drivers). The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The approach's effect on heading concentration runs almost entirely through the change in the neighbors' state; the direct effect is small and its interval spans zero. Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-j) Predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it, rad^-1) against the neighbor alignment, and its paired draw-wise difference, post minus pre, at the same alignment; dashed lines, uniform density 1/(2\u03c0) and zero. (g, h) Population: averaged over the speeds and neighbor distances observed in each period, over the alignments seen in that period (h: after the approach); posterior mean and 90% HDI band; points mark each period's median neighbor alignment (0.70 before, 0.93 after). Going from the orange to the purple point combines the move along the curve (the neighbor alignment contribution) and the gap between the curves at the same neighbor alignment (the direct, speed and neighbor distance contributions, h). (i, j) Individuals: each individual's posterior mean, with its concentration intercept and slopes, averaged over its own speeds and neighbor distances, over the alignment range it experienced. Observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels e-j come from the interaction model (4 chains x 2,000 draws, zero divergent transitions); a check of the alignment arrow by PSIS leave-one-individual-out is in the supplement.",
   "group_models": {
     "fit_revision": null,
     "fit_sha256": {
@@ -932,31 +932,31 @@
       "contributions": [
         {
           "factor": "Direct",
-          "mean": 0.025593726144115286,
-          "lo": -0.062398281888908225,
-          "hi": 0.13221201921752357,
-          "share": 0.06649185806351147
+          "mean": 0.02446037413675863,
+          "lo": -0.06290216523038814,
+          "hi": 0.12875461530793253,
+          "share": 0.06354743799803063
         },
         {
           "factor": "Speed",
-          "mean": 0.0615728591366188,
-          "lo": 0.053938454069269434,
-          "hi": 0.07060182215287436,
-          "share": 0.15996474242254835
+          "mean": 0.05033140346983293,
+          "lo": 0.03966623075627011,
+          "hi": 0.06289130759106253,
+          "share": 0.1307597227855368
         },
         {
           "factor": "Neighbor distance",
-          "mean": 0.07106677006767492,
-          "lo": 0.06034392008953903,
-          "hi": 0.0836184880722142,
-          "share": 0.18462968470335608
+          "mean": 0.0683502735514925,
+          "lo": 0.05719235563276911,
+          "hi": 0.07852084222512912,
+          "share": 0.17757229494436017
         },
         {
           "factor": "Neighbor alignment",
-          "mean": 0.22668183411236303,
-          "lo": 0.16455407716100398,
-          "hi": 0.28621204604461203,
-          "share": 0.588913714810584
+          "mean": 0.24177313830268798,
+          "lo": 0.17880605929348414,
+          "hi": 0.30379625313055736,
+          "share": 0.6281205442720723
         },
         {
           "factor": "Total",
@@ -967,10 +967,10 @@
         },
         {
           "factor": "Indirect",
-          "mean": 0.35932146331665676,
-          "lo": 0.2900428171987617,
-          "hi": 0.4203988216713371,
-          "share": 0.9335081419364885
+          "mean": 0.3604548153240134,
+          "lo": 0.29127540319813117,
+          "hi": 0.4217749042888422,
+          "share": 0.9364525620019692
         }
       ]
     },
@@ -2402,9 +2402,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "97582f5ebbc4a54b1a1658e9afd6c79ec5defdf0b2d3114351e559e5c286270f",
-    ".pdf": "d8efb8336f080c9a71fee3501cbcb4fce7072d8d6311375aacade3b88c25a3d8",
-    ".png": "99a2f1b508ab2617037c60aac3f8c7141913f056cf615717147809af4f6f85a2",
-    ".html": "ffe035f581bd4c241bda18bb2ac0ceb9fb9230683b0d2c950b87ab2bc8929d45"
+    ".svg": "ba6459101594f65b8044483b3fc1b469927b47df021e30d7749178eabdd535ca",
+    ".pdf": "84a57f913e4752b1564b7e263645171ad50f0a68a9ac26429b06b33e897a3bd9",
+    ".png": "19ce6736034af691bf5d4d407416c627b0efe4a572988741b708ea559be9c095",
+    ".html": "047a68b7f60bcc05cf7eb4b30551090f3d9e95ffe15fbcd52b42d52633a85271"
   }
 }

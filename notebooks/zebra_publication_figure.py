@@ -364,7 +364,7 @@ G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
 G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
 G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
-G_HEADINGS = [("Approach effect by path", 674.5, 482.0),
+G_HEADINGS = [("Approach effect contribution", 674.5, 482.0),
               ("Population", 416.0, 682.0),
               ("Individuals", 416.0, 872.0)]
 G_COLUMN_TITLES = [("Relative heading", 503.0, 482.0)]
@@ -428,22 +428,26 @@ GROUP_CAPTION = (
     'direction.'
     ' (f) What drives the approach response: the predictive density at the '
     'neighbor direction (averaged over ±15° of it) for a new individual before '
-    'and after the approach (points, 90% HDI), and the change split into the '
-    'direct path of the approach and its paths through speed, neighbor '
-    'distance and neighbor alignment (bars, posterior mean; lines, 90% '
-    'HDI), with the total, direct and joint indirect (all three mediators) '
-    'effects written in the panel: total +0.38 [0.26, 0.50], direct +0.03 '
+    'and after the approach (points, 90% HDI), and the contributions of the '
+    'approach itself (direct) and of the changes in speed, neighbor distance '
+    'and neighbor alignment (bars, posterior mean; lines, 90% HDI), with the '
+    'total, direct and indirect (through the neighbor state, all three '
+    'mediators together) effects written in the panel: total +0.38 [0.26, 0.50], direct +0.02 '
     '[-0.06, 0.13], indirect +0.36 [0.29, 0.42] (rad^-1, 90% HDI). The split '
-    'is a descriptive attribution under the DAG (Shapley-averaged '
-    'interventional contrasts: each factor moved from its pre- to its '
-    'post-approach values, observed steps paired at random, averaged over '
-    'the orders of moving them, so the parts add up to the total), not a '
-    'causal mediation share. The approach\'s effect on heading concentration '
+    'follows causal Shapley values (Heskes et al. 2020) under the ordering '
+    'approach, then the three mediators as one block, then heading '
+    'concentration: the approach and the mediator block share the total '
+    'effect (direct and indirect), with the mediators moved together from '
+    'the same observed post-approach steps so their joint distribution is '
+    'kept; within the block, each mediator\'s share is its Shapley value, '
+    'with the unmoved mediators taken from pre-approach steps that match '
+    'the moved ones (their correlation treated as shared drivers). The parts '
+    'add up to the total. The per-mediator split is an attribution, not a '
+    'path-specific effect, because the mediators have no known order. The approach\'s effect on heading concentration '
     'runs almost entirely through the change in the neighbors\' state; the '
     'direct effect is small and its interval spans zero. Limitations: the '
-    'focal individual and its neighbors influence each other, the '
-    'environment is not measured, and correlated mediators are moved '
-    'independently. The log-kappa coefficients are in the supplement. '
+    'focal individual and its neighbors influence each other, and the '
+    'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-j) Predictive density at the '
     'neighbor direction (averaged over ±15° of it, rad^-1) against the '
     'neighbor alignment, and its paired draw-wise difference, post '
@@ -453,9 +457,9 @@ GROUP_CAPTION = (
     'period (h: after the approach); posterior mean and 90% HDI band; '
     'points mark each period\'s median neighbor alignment (0.70 before, '
     '0.93 after). Going from the orange to the purple point combines the '
-    'move along the curve (the neighbor alignment path) and the gap between '
-    'the curves at the same neighbor alignment (the direct, speed and '
-    'neighbor distance paths, h). (i, '
+    'move along the curve (the neighbor alignment contribution) and the gap '
+    'between the curves at the same neighbor alignment (the direct, speed '
+    'and neighbor distance contributions, h). (i, '
     "j) Individuals: each individual's posterior mean, with its "
     'concentration intercept and slopes, averaged over its own speeds and neighbor distances, '
     'over the alignment range it experienced. Observed densities are '
@@ -638,7 +642,7 @@ def load_group_context(root, group_fit_dir=None):
     sel = df["Observation"] == GROUP_DIRECTION_OBS
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
     # f: the approach's total effect on the density at the group direction,
-    # split into its direct path and its paths through the mediators.
+    # split into direct and indirect effects and attributed to the mediators.
     decomposition = posthoc.approach_decomposition(best, df)
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
@@ -1106,7 +1110,7 @@ def _draw_group_panels(fig, g, sizes):
                 handlelength=1.8, columnspacing=1.0,
                 fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
 
-    # f: the approach's effect on following, split by path (the log-kappa
+    # f: contributions to the approach effect (the log-kappa
     # coefficients are in the supplement, zebra_kappa_effects).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)

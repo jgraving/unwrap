@@ -123,10 +123,13 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   percentiles and their midpoint, `G_ALIGN_RANGE_Q`, light to dark), drawn like the bat densities (no
   polar grid, density outward from a grey ring), averaged over each period's observed steps and 100 posterior draws
   (`zebra_posthoc.relative_heading_densities(alignment=...)`).
-- f: the approach's effect on the predictive density at the group
-  direction for a new individual, split into the direct path and the paths
-  through speed, neighbor distance and alignment of the others (Shapley
-  contributions over counterfactual pre/post states,
+- f: contributions to the approach's effect on the predictive density at
+  the neighbor direction for a new individual: total, direct and indirect
+  (through the neighbor state), with the indirect part attributed to
+  speed, neighbor distance and neighbor alignment (causal Shapley values,
+  Heskes et al. 2020: the mediators move as one block from the same observed
+  post-approach steps, and within the block the unmoved mediators come from
+  matched pre-approach steps; an attribution, not path-specific effects;
   `zebra_posthoc.approach_decomposition`, drawn by
   `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
   moved to the supplement (`zebra_plots.plot_kappa_effects`,
