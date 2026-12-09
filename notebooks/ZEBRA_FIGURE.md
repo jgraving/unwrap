@@ -109,7 +109,7 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   group, so the models adjust for both; the target arrow (alignment → κ)
   is blue, and the dashed speed → neighbor distance arrow is a possible
   path between the two adjustments.
-- d: speed of each individual and group alignment over flight 088, in
+- d: speed and neighbor distance of each individual and group alignment over flight 088, in
   minutes from the approach (`zebra_preprocess.flight_time_series`,
   `zebra_plots.draw_time_series`), with the observed mean resultant length
   of headings around the group direction in blue (30 s bins with at least

@@ -366,17 +366,19 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
 
 def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0,
                        frame_max=None, smooth_frames=SMOOTH_FRAMES, data_root=None):
-    """Speed and group alignment over time for one flight.
+    """Speed, neighbor distance and group alignment over time for one flight.
 
     Per frame, each Grevy's zebra's speed is the distance its smoothed
-    centre moves over ``speed_window_s`` seconds (centred), and the group
+    centre moves over ``speed_window_s`` seconds (centred), its neighbor
+    distance is the geometric-mean distance (m) to the other tracked
+    Grevy's (as in :func:`step_group_distance`), and the group
     alignment is the resultant length of every tracked Grevy's body
-    orientation. Both are averaged in ``bin_s`` second bins. Time is in
+    orientation. All are averaged in ``bin_s`` second bins. Time is in
     seconds from the flight's approach frame (``scare_frames.csv``), so
     negative times are before the approach.
 
     Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
-    ``speed``, m/s) and a per-bin table (``time_s``, ``alignment``,
+    ``speed``, m/s, ``distance``, m) and a per-bin table (``time_s``, ``alignment``,
     ``n_tracked``).
     """
     scare = load_scare_frames(data_root)[observation]
@@ -395,6 +397,15 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     speed = np.full(xy.shape[:2], np.nan)
     speed[:, h:-h] = np.hypot(*(xy[:, 2 * h:] - xy[:, :-2 * h]).transpose(2, 0, 1)) \
         / (2 * h / FPS)
+    dist = np.full(xy.shape[:2], np.nan)
+    for k in range(xy.shape[0]):
+        others = np.delete(xy, k, axis=0)
+        d = np.hypot(*(others - xy[k][None]).transpose(2, 0, 1))         # (T-1, F)
+        ok = np.isfinite(d)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            logd = np.where(ok, np.log(np.maximum(d, DISTANCE_CLIP_M)), 0.0)
+            dist[k] = np.exp(logd.sum(0) / ok.sum(0))
+        dist[k, ~ok.any(axis=0) | ~np.isfinite(xy[k, :, 0])] = np.nan
     raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
     b = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]                # (T, F)
@@ -412,7 +423,9 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     rows = []
     for k, track in enumerate(tracks):
         s = pd.Series(speed[k]).groupby(bins).mean()
+        nd = pd.Series(dist[k]).groupby(bins).mean().reindex(s.index)
         rows.append(pd.DataFrame({"time_s": (s.index.to_numpy() + 0.5) * bin_s,
-                                  "Track": track, "speed": s.to_numpy()}))
+                                  "Track": track, "speed": s.to_numpy(),
+                                  "distance": nd.to_numpy()}))
     speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
     return speeds, group[["time_s", "alignment", "n_tracked"]]

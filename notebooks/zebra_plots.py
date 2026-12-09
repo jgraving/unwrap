@@ -1295,12 +1295,16 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     ax.axis("off")
 
 
-def draw_time_series(ax_s, ax_a, speeds, group, *, lw_zebra=0.4, lw_median=1.6,
-                     xlabel=True, approach_label=False):
-    """Draw the speed (``ax_s``) and group alignment (``ax_a``) time series."""
+def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
+                     lw_median=1.6, xlabel=True, approach_label=False):
+    """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
+    group alignment (``ax_a``) time series."""
     med = speeds.groupby("time_s")["speed"].median()
-    for ax in (ax_s, ax_a):
+    axes = [ax for ax in (ax_s, ax_d, ax_a) if ax is not None]
+    for ax in axes:
         ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
+    if ax_d is not None:
+        med_d = speeds.groupby("time_s")["distance"].median()
     for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
                           ("post", lambda t: t >= 0, POST_COLOR)):
         for _, g in speeds.groupby("Track"):
@@ -1308,12 +1312,24 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, lw_zebra=0.4, lw_median=1.6,
             ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_zebra, alpha=0.35)
         m = med[sel(med.index.to_numpy())]
         ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
+        if ax_d is not None:
+            for _, g in speeds.groupby("Track"):
+                g = g[sel(g["time_s"].to_numpy())]
+                ax_d.plot(g["time_s"] / 60, g["distance"], color=color,
+                          lw=lw_zebra, alpha=0.35)
+            m = med_d[sel(med_d.index.to_numpy())]
+            ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         a = group[sel(group["time_s"].to_numpy())]
         ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9)
     # Show the whole median curve; single zebras may run off the top.
     top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
     ax_s.set_ylim(0, top)
     ax_s.set_ylabel("Speed (m/s)")
+    if ax_d is not None:
+        ax_d.set_ylim(0, max(float(np.nanquantile(speeds["distance"], 0.995)),
+                             1.08 * float(med_d.max())))
+        ax_d.set_ylabel("Neighbor\ndistance (m)")
+        ax_d.tick_params(labelbottom=False)
     ax_a.set_ylim(0, 1)
     ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
     ax_a.set_ylabel("Group alignment")
@@ -1322,26 +1338,29 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, lw_zebra=0.4, lw_median=1.6,
     if approach_label:
         ax_s.text(0.0, 1.0, " approach", transform=ax_s.get_xaxis_transform(),
                   ha="left", va="top", fontsize=plt.rcParams["font.size"] * 0.9)
-    for ax in (ax_s, ax_a):
+    for ax in axes:
         _despine(ax)
         _restore_ticks(ax)
-    ax_s.tick_params(labelbottom=False)
+    for ax in axes[:-1]:
+        ax.tick_params(labelbottom=False)
 
 
 def plot_time_series(speeds, group, *, observation="observation088", save=True,
                      save_path="figures/zebra/zebra_time_series.pdf"):
-    """Speed and group alignment over one flight, before and after the approach.
+    """Speed, neighbor distance and group alignment over one flight, before and after the approach.
 
     ``speeds`` and ``group`` come from
     :func:`zebra_preprocess.flight_time_series`. Top: each zebra's speed
-    (thin lines) and the median over zebras (thick). Bottom: the group
+    (thin lines) and the median over zebras (thick). Middle: each zebra's
+    neighbor distance (geometric-mean distance to the other tracked zebras)
+    and the median. Bottom: the group
     alignment, the resultant length of every tracked zebra's body
     orientation. Time is in minutes from the approach (dashed line); orange
     before and purple after.
     """
-    fig, (ax_s, ax_a) = plt.subplots(2, 1, figsize=(7.2, 3.4), sharex=True,
-                                     gridspec_kw={"hspace": 0.18})
-    draw_time_series(ax_s, ax_a, speeds, group)
+    fig, (ax_s, ax_d, ax_a) = plt.subplots(3, 1, figsize=(7.2, 4.8), sharex=True,
+                                           gridspec_kw={"hspace": 0.2})
+    draw_time_series(ax_s, ax_a, speeds, group, ax_d=ax_d)
     ax_s.set_title(f"Flight {observation.removeprefix('observation')}",
                    fontweight="bold", pad=4)
     handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
@@ -1350,8 +1369,9 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
                Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
     fig.legend(handles=handles, loc="lower center", frameon=False, ncol=4,
                bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
-    fig.subplots_adjust(left=0.09, right=0.98, top=0.92, bottom=0.2)
-    for ax, letter in ((ax_s, "a."), (ax_a, "b.")):
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)
+    fig.align_ylabels([ax_s, ax_d, ax_a])
+    for ax, letter in ((ax_s, "a."), (ax_d, "b."), (ax_a, "c.")):
         p = ax.get_position()
         fig.text(0.015, p.y1 + 0.005, letter, fontsize=10, fontweight="bold",
                  ha="left", va="bottom")

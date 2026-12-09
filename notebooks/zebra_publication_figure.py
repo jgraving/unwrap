@@ -347,8 +347,9 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 222.0, 880.0, 300.0)   # d: speed time series axes
-G_TS_ALIGN = (440.0, 312.0, 880.0, 390.0)   # d: group alignment axes
+G_TS_SPEED = (440.0, 220.0, 880.0, 270.0)   # d: speed time series axes
+G_TS_DIST = (440.0, 280.0, 880.0, 330.0)    # d: neighbor distance axes
+G_TS_ALIGN = (440.0, 340.0, 880.0, 392.0)   # d: group alignment axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of alignment of the others as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -394,8 +395,9 @@ GROUP_CAPTION = (
     ' groups line up, so the models adjust for it; the target is the '
     'alignment -> kappa arrow (blue). If an aligned group then speeds up '
     '(dashed arrow), speed is partly a mediator and the adjusted effect is '
-    'the direct effect of alignment. (d) One approach: speed of each '
-    'individual (thin lines; thick, the median) and group alignment (the '
+    'the direct effect of alignment. (d) One approach: speed and neighbor '
+    'distance (geometric-mean distance to the other tracked individuals) of '
+    'each individual (thin lines; thick, the median) and group alignment (the '
     'resultant length of all tracked body orientations) in 5 s bins, in '
     'minutes from the approach (dashed line), and in blue the observed mean'
     ' resultant length of group-relative headings (each individual\'s '
@@ -1041,15 +1043,18 @@ def _draw_group_panels(fig, g, sizes):
     # d: speed and group alignment over the mapped flight, with the
     # observed mean resultant length of headings around the group direction.
     ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
+    ax_d = fig.add_axes(_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
     ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
-    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"],
+    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d,
                            lw_zebra=0.35, lw_median=1.6)
-    for ax in (ax_s, ax_a):
+    for ax in (ax_s, ax_d, ax_a):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     ax_s.tick_params(labelbottom=False)
-    ax_s.set_ylabel("Speed\n(m/s)", fontsize=sizes["axis"], labelpad=6)
+    ax_s.set_ylabel("Speed\n(m/s)", fontsize=sizes["axis"] * 0.8, labelpad=6)
+    ax_d.tick_params(labelbottom=False)
+    ax_d.set_ylabel("Neighbor\ndist. (m)", fontsize=sizes["axis"] * 0.8, labelpad=6)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_a.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
     for x, text, color in ((-20.0, "Pre-approach", pre), (5.0, "Post-approach", post)):
@@ -1062,8 +1067,8 @@ def _draw_group_panels(fig, g, sizes):
     # Both are resultant lengths: of the group's body orientations
     # (alignment) and of travel around the other zebras' direction.
     ax_a.set_ylim(0.0, 1.32)
-    ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"], labelpad=6)
-    fig.align_ylabels([ax_s, ax_a])
+    ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"] * 0.8, labelpad=6)
+    fig.align_ylabels([ax_s, ax_d, ax_a])
     ax_a.legend(handles=[Line2D([], [], color=pre, lw=1.6, label="Alignment"),
                          Line2D([], [], color=est, lw=1.1, marker="o", ms=2.6,
                                 mew=0, label="Group-relative heading")],
