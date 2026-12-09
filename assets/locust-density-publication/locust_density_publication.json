@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "4aba096f37bc033d4280226b443b7ff0f503f37e",
+  "code_revision": "30717f092a6de778dd309381ff4d23708723e2fd",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "abfd95c271332895a6c98b565793cca6ef4a087b77be9c16c756c1e59074ce60",
+    "notebooks/locust_density_figure.py": "f72560ebf57bb5e181ce12c4ea7dc0513a79f3698faf03dfac9529e4f2a8b9b8",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -29,11 +29,11 @@
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "Arial.TTF",
+      "file": "Arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arialbd.TTF",
+      "file": "Arial_Bold.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -276,9 +276,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "fdb7749d6397920aac35601c77bd8e9295fa4b3634c7984b56ab317e4ed8e938",
-    ".pdf": "4bb52b686f8142e2cc965a40baa5b311213c8c5b35dbbf11c7c4c1e62d27be79",
-    ".png": "80e412e64e18ff38bf899f7b301b11eb8692ff934c1060851fce6f26f41b4df6",
-    ".html": "c03f26619de681e54623648b3fe1c0f58cbb0ceeb7f2932f5d8eb741a746a6db"
+    ".svg": "7e562e250ef638d7dd2b61174cb0129e536a9433e7e8f3f4936c8a7bf291ad1f",
+    ".pdf": "0d43d36233a0a568fa7860478496474bc3d8aa6705cb5a125f1abe8ff518f894",
+    ".png": "148f5b7753df0a5cfe9d989d45cebd247255c848ba1dd6e416217684a02370de",
+    ".html": "13e13abebf44c42ac819b19aa94bedf4e70c9c68ee68c6321b7ad0010709a272"
   }
 }
