@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "e3aab2cb4ab4bc1ac86d74048ef59c462ff4c9d0",
+  "code_revision": "33e3f013aac9901cdfa008d5b59a94d94a7b8a2c",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "4507b7991bf1683a5e3029499d215f861e3d5a598b2e34da28ab2b22af5bf488",
+    "notebooks/locust_density_figure.py": "81e6ce2beec6b64a3c605ef931de1fbff135c44d6d0f035a0af12e4cc0260c79",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -130,7 +130,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; purple models include order, red models exclude it. (g) Posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line): top, at each order level with every density overlaid; bottom, at each density with every order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0 pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; blue models include order, orange models exclude it. (g) Posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line): top, at each order level with every density overlaid; bottom, at each density with every order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0 pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "coefficients": [
       [
@@ -638,9 +638,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "4e987c74f45b96e5fb4314b8286d2461069ed6abeb17f411a35a15dff39b641f",
-    ".pdf": "b2c738671257f532ead3fbb98f586412ad9acc4bc1df7e0871449e70ae2257eb",
-    ".png": "0c39e3374041b9d6e8d375e552f057d1c92a7c2fb8cdfdd0e99cc0fc2b836f4b",
-    ".html": "5cf11e8370852acd272c6b5af73fa8b4dcddeadfb339c608a73df133896ca232"
+    ".svg": "09d36c901c8b2ea4057c9cc4ae5831950fbecbd437a77cf3ca57df18ea93ef1f",
+    ".pdf": "2bfc571e27a66655a91fb926dc3133c91543124cd663bb1885fa5cb64a58c18c",
+    ".png": "fbc96cb51bb3adc964b21e359f596d89f46ab2afe7250809564f4582f7a7f718",
+    ".html": "b3ae614ca89d144cb204bbaf6de4d0ee952a9d3f32a44a5284cd8eadc16cc929"
   }
 }

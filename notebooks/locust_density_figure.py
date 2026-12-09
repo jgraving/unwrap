@@ -58,7 +58,7 @@ CAPTION = (
     "scored with its concentration random intercept integrated out; 1–11 of 444 "
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error; "
-    "purple models include order, red models exclude it. "
+    "blue models include order, orange models exclude it. "
     "(g) Posterior predictive von Mises densities (0°, the march direction, "
     "pointing right and marked by a line): top, at each order level with "
     "every density overlaid; bottom, at each density with every order "
@@ -164,9 +164,9 @@ RING_THETA = np.linspace(-np.pi, np.pi, 361)
 #: column per order level with every density overlaid (reds), the bottom row
 #: one column per density with every order level overlaid (purples).
 G_ORDER_COLUMNS = tuple(float(v) for v in ORDER_LEVELS)
-#: Panel f: the order purple and density red of panels e, g and h.
-ORDER_INCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Purples(.85))
-ORDER_EXCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Reds(.75))
+#: Panel f: blue for models that include order, orange for those that do
+#: not (kept apart from the stimulus reds and purples of e, g and h).
+ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = "#1f77b4", "#ff7f0e"
 G_DENSITY_COLUMNS = tuple(float(v) for v in DENSITY_LEVELS)
 
 
@@ -352,7 +352,7 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
         # No legend: the row labels carry the colour of their group
-        # (order purple includes order, density red excludes it).
+        # (blue includes order, orange excludes it).
         for label, row in zip(ax.get_yticklabels(), rows[::-1]):
             label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
         ax.set_ylim(-.5, 4.5)

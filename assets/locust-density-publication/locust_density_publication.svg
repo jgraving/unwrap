@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns1="http://www.w3.org/1999/xlink" xmlns:ns3="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="750pt" height="525pt" viewBox="0 0 750 525" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <title id="figure-title">Locust density and order</title><desc id="figure-description">Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1–11 of 444 individuals per specification have Pareto k &gt; 0.7. Points show ELPD differences from the best model, bars ±1 standard error; purple models include order, red models exclude it. (g) Posterior predictive von Mises densities (0°, the march direction, pointing right and marked by a line): top, at each order level with every density overlaid; bottom, at each density with every order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0° pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).</desc><rect x="0" y="0" width="750" height="525" fill="white" /><svg version="1.1" width="750" height="525" viewBox="0 0 750 525" x="0" y="0">
+ <title id="figure-title">Locust density and order</title><desc id="figure-description">Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1–11 of 444 individuals per specification have Pareto k &gt; 0.7. Points show ELPD differences from the best model, bars ±1 standard error; blue models include order, orange models exclude it. (g) Posterior predictive von Mises densities (0°, the march direction, pointing right and marked by a line): top, at each order level with every density overlaid; bottom, at each density with every order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0° pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).</desc><rect x="0" y="0" width="750" height="525" fill="white" /><svg version="1.1" width="750" height="525" viewBox="0 0 750 525" x="0" y="0">
 <defs>
 <clipPath id="original-clip_1">
 <path transform="matrix(1,0,0,-1,0,525)" d="M0 0H750V525H0Z" />
@@ -3727,7 +3727,7 @@
      </g>
      <g id="text_5">
 
-      <g style="fill: #ca181d" transform="translate(384.524625 328.344523) scale(0.09 -0.09)">
+      <g style="fill: #ff7f0e" transform="translate(384.524625 328.344523) scale(0.09 -0.09)">
        <defs>
         <path id="ArialMT-56" d="M 197 991  L 753 1078  Q 800 744 1014 566  Q 1228 388 1613 388  Q 2000 388 2187 545  Q 2375 703 2375 916  Q 2375 1106 2209 1216  Q 2094 1291 1634 1406  Q 1016 1563 777 1677  Q 538 1791 414 1992  Q 291 2194 291 2438  Q 291 2659 392 2848  Q 494 3038 669 3163  Q 800 3259 1026 3326  Q 1253 3394 1513 3394  Q 1903 3394 2198 3281  Q 2494 3169 2634 2976  Q 2775 2784 2828 2463  L 2278 2388  Q 2241 2644 2061 2787  Q 1881 2931 1553 2931  Q 1166 2931 1000 2803  Q 834 2675 834 2503  Q 834 2394 903 2306  Q 972 2216 1119 2156  Q 1203 2125 1616 2013  Q 2213 1853 2448 1751  Q 2684 1650 2818 1456  Q 2953 1263 2953 975  Q 2953 694 2789 445  Q 2625 197 2315 61  Q 2006 -75 1616 -75  Q 969 -75 630 194  Q 291 463 197 991  z " transform="scale(0.015625)" />
         <path id="ArialMT-57" d="M 1650 503  L 1731 6  Q 1494 -44 1306 -44  Q 1000 -44 831 53  Q 663 150 594 308  Q 525 466 525 972  L 525 2881  L 113 2881  L 113 3319  L 525 3319  L 525 4141  L 1084 4478  L 1084 3319  L 1650 3319  L 1650 2881  L 1084 2881  L 1084 941  Q 1084 700 1114 631  Q 1144 563 1211 522  Q 1278 481 1403 481  Q 1497 481 1650 503  z " transform="scale(0.015625)" />
@@ -3751,7 +3751,7 @@
      </g>
      <g id="text_6">
 
-      <g style="fill: #ca181d" transform="translate(360.010875 305.105323) scale(0.09 -0.09)">
+      <g style="fill: #ff7f0e" transform="translate(360.010875 305.105323) scale(0.09 -0.09)">
        <defs>
         <path id="ArialMT-2c" d="M 597 0  L 597 4581  L 1203 4581  L 1203 0  L 597 0  z " transform="scale(0.015625)" />
         <path id="ArialMT-53" d="M 422 -1272  L 422 3319  L 934 3319  L 934 2888  Q 1116 3141 1344 3267  Q 1572 3394 1897 3394  Q 2322 3394 2647 3175  Q 2972 2956 3137 2557  Q 3303 2159 3303 1684  Q 3303 1175 3120 767  Q 2938 359 2589 142  Q 2241 -75 1856 -75  Q 1575 -75 1351 44  Q 1128 163 984 344  L 984 -1272  L 422 -1272  z M 931 1641  Q 931 1000 1190 694  Q 1450 388 1819 388  Q 2194 388 2461 705  Q 2728 1022 2728 1688  Q 2728 2322 2467 2637  Q 2206 2953 1844 2953  Q 1484 2953 1207 2617  Q 931 2281 931 1641  z " transform="scale(0.015625)" />
@@ -3784,7 +3784,7 @@
      </g>
      <g id="text_7">
 
-      <g style="fill: #582f93" transform="translate(351.264 281.868672) scale(0.09 -0.09)">
+      <g style="fill: #1f77b4" transform="translate(351.264 281.868672) scale(0.09 -0.09)">
        <defs>
         <path id="ArialMT-e" d="M 1603 741  L 1603 1997  L 356 1997  L 356 2522  L 1603 2522  L 1603 3769  L 2134 3769  L 2134 2522  L 3381 2522  L 3381 1997  L 2134 1997  L 2134 741  L 1603 741  z " transform="scale(0.015625)" />
         <path id="ArialMT-32" d="M 309 2231  Q 309 3372 921 4017  Q 1534 4663 2503 4663  Q 3138 4663 3647 4359  Q 4156 4056 4423 3514  Q 4691 2972 4691 2284  Q 4691 1588 4409 1038  Q 4128 488 3612 205  Q 3097 -78 2500 -78  Q 1853 -78 1343 234  Q 834 547 571 1087  Q 309 1628 309 2231  z M 934 2222  Q 934 1394 1379 917  Q 1825 441 2497 441  Q 3181 441 3623 922  Q 4066 1403 4066 2288  Q 4066 2847 3877 3264  Q 3688 3681 3323 3911  Q 2959 4141 2506 4141  Q 1863 4141 1398 3698  Q 934 3256 934 2222  z " transform="scale(0.015625)" />
@@ -3815,7 +3815,7 @@
      </g>
      <g id="text_8">
 
-      <g style="fill: #582f93" transform="translate(391.530562 258.629472) scale(0.09 -0.09)">
+      <g style="fill: #1f77b4" transform="translate(391.530562 258.629472) scale(0.09 -0.09)">
        <use ns1:href="#ArialMT-32" />
        <use ns1:href="#ArialMT-55" transform="translate(77.78125 0)" />
        <use ns1:href="#ArialMT-47" transform="translate(111.078125 0)" />
@@ -3832,7 +3832,7 @@
      </g>
      <g id="text_9">
 
-      <g style="fill: #582f93" transform="translate(351.264 235.390272) scale(0.09 -0.09)">
+      <g style="fill: #1f77b4" transform="translate(351.264 235.390272) scale(0.09 -0.09)">
        <defs>
         <path id="ArialMT-ee" d="M 503 1278  L 1488 2263  L 506 3244  L 888 3625  L 1869 2644  L 2847 3622  L 3222 3244  L 2247 2266  L 3228 1284  L 2847 903  L 1866 1884  L 881 900  L 503 1278  z " transform="scale(0.015625)" />
        </defs>
@@ -3856,74 +3856,74 @@
     </g>
    </g>
    <g id="LineCollection_1">
-    <path d="M 425.404864 325.0684  L 480.991923 325.0684  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #ca181d; stroke-width: 1.1" />
+    <path d="M 425.404864 325.0684  L 480.991923 325.0684  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #ff7f0e; stroke-width: 1.1" />
    </g>
    <g id="line2d_9">
     <defs>
-     <path id="m73a88dd869" d="M 0 3  L 0 -3  " style="stroke: #ca181d" />
+     <path id="m8d878873ab" d="M 0 3  L 0 -3  " style="stroke: #ff7f0e" />
     </defs>
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m73a88dd869" x="425.404864" y="325.0684" style="fill: #ca181d; stroke: #ca181d" />
+     <use ns1:href="#m8d878873ab" x="425.404864" y="325.0684" style="fill: #ff7f0e; stroke: #ff7f0e" />
     </g>
    </g>
    <g id="line2d_10">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m73a88dd869" x="480.991923" y="325.0684" style="fill: #ca181d; stroke: #ca181d" />
+     <use ns1:href="#m8d878873ab" x="480.991923" y="325.0684" style="fill: #ff7f0e; stroke: #ff7f0e" />
     </g>
    </g>
    <g id="LineCollection_2">
-    <path d="M 425.871228 301.8292  L 487.100063 301.8292  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #ca181d; stroke-width: 1.1" />
+    <path d="M 425.871228 301.8292  L 487.100063 301.8292  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #ff7f0e; stroke-width: 1.1" />
    </g>
    <g id="line2d_11">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m73a88dd869" x="425.871228" y="301.8292" style="fill: #ca181d; stroke: #ca181d" />
+     <use ns1:href="#m8d878873ab" x="425.871228" y="301.8292" style="fill: #ff7f0e; stroke: #ff7f0e" />
     </g>
    </g>
    <g id="line2d_12">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m73a88dd869" x="487.100063" y="301.8292" style="fill: #ca181d; stroke: #ca181d" />
+     <use ns1:href="#m8d878873ab" x="487.100063" y="301.8292" style="fill: #ff7f0e; stroke: #ff7f0e" />
     </g>
    </g>
    <g id="LineCollection_3">
-    <path d="M 459.045062 278.59  L 515.024969 278.59  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #582f93; stroke-width: 1.1" />
+    <path d="M 459.045062 278.59  L 515.024969 278.59  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #1f77b4; stroke-width: 1.1" />
    </g>
    <g id="line2d_13">
     <defs>
-     <path id="m8d9ebd4f1d" d="M 0 3  L 0 -3  " style="stroke: #582f93" />
+     <path id="m8198469d6a" d="M 0 3  L 0 -3  " style="stroke: #1f77b4" />
     </defs>
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="459.045062" y="278.59" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="459.045062" y="278.59" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_14">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="515.024969" y="278.59" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="515.024969" y="278.59" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="LineCollection_4">
-    <path d="M 459.419887 255.3508  L 522.822136 255.3508  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #582f93; stroke-width: 1.1" />
+    <path d="M 459.419887 255.3508  L 522.822136 255.3508  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #1f77b4; stroke-width: 1.1" />
    </g>
    <g id="line2d_15">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="459.419887" y="255.3508" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="459.419887" y="255.3508" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_16">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="522.822136" y="255.3508" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="522.822136" y="255.3508" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="LineCollection_5">
-    <path d="M 502.385705 232.1116  L 502.385705 232.1116  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #582f93; stroke-width: 1.1" />
+    <path d="M 502.385705 232.1116  L 502.385705 232.1116  " clip-path="url(#p4c364a9570)" style="fill: none; stroke: #1f77b4; stroke-width: 1.1" />
    </g>
    <g id="line2d_17">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="502.385705" y="232.1116" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="502.385705" y="232.1116" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_18">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8d9ebd4f1d" x="502.385705" y="232.1116" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#m8198469d6a" x="502.385705" y="232.1116" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_19">
@@ -3931,33 +3931,33 @@
    </g>
    <g id="line2d_20">
     <defs>
-     <path id="m91a80239d5" d="M -2.85 2.85  L 2.85 2.85  L 2.85 -2.85  L -2.85 -2.85  z " style="stroke: #ca181d; stroke-linejoin: miter" />
+     <path id="m8146c6c4d1" d="M -2.85 2.85  L 2.85 2.85  L 2.85 -2.85  L -2.85 -2.85  z " style="stroke: #ff7f0e; stroke-linejoin: miter" />
     </defs>
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m91a80239d5" x="453.198393" y="325.0684" style="fill: #ca181d; stroke: #ca181d; stroke-linejoin: miter" />
+     <use ns1:href="#m8146c6c4d1" x="453.198393" y="325.0684" style="fill: #ff7f0e; stroke: #ff7f0e; stroke-linejoin: miter" />
     </g>
    </g>
    <g id="line2d_21">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m91a80239d5" x="456.485646" y="301.8292" style="fill: #ca181d; stroke: #ca181d; stroke-linejoin: miter" />
+     <use ns1:href="#m8146c6c4d1" x="456.485646" y="301.8292" style="fill: #ff7f0e; stroke: #ff7f0e; stroke-linejoin: miter" />
     </g>
    </g>
    <g id="line2d_22">
     <defs>
-     <path id="m8c7fbba7f9" d="M 0 2.85  C 0.755829 2.85 1.480803 2.549706 2.015254 2.015254  C 2.549706 1.480803 2.85 0.755829 2.85 0  C 2.85 -0.755829 2.549706 -1.480803 2.015254 -2.015254  C 1.480803 -2.549706 0.755829 -2.85 0 -2.85  C -0.755829 -2.85 -1.480803 -2.549706 -2.015254 -2.015254  C -2.549706 -1.480803 -2.85 -0.755829 -2.85 0  C -2.85 0.755829 -2.549706 1.480803 -2.015254 2.015254  C -1.480803 2.549706 -0.755829 2.85 0 2.85  z " style="stroke: #582f93" />
+     <path id="md504be80a3" d="M 0 2.85  C 0.755829 2.85 1.480803 2.549706 2.015254 2.015254  C 2.549706 1.480803 2.85 0.755829 2.85 0  C 2.85 -0.755829 2.549706 -1.480803 2.015254 -2.015254  C 1.480803 -2.549706 0.755829 -2.85 0 -2.85  C -0.755829 -2.85 -1.480803 -2.549706 -2.015254 -2.015254  C -2.549706 -1.480803 -2.85 -0.755829 -2.85 0  C -2.85 0.755829 -2.549706 1.480803 -2.015254 2.015254  C -1.480803 2.549706 -0.755829 2.85 0 2.85  z " style="stroke: #1f77b4" />
     </defs>
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8c7fbba7f9" x="487.035016" y="278.59" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#md504be80a3" x="487.035016" y="278.59" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_23">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8c7fbba7f9" x="491.121012" y="255.3508" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#md504be80a3" x="491.121012" y="255.3508" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="line2d_24">
     <g clip-path="url(#p4c364a9570)">
-     <use ns1:href="#m8c7fbba7f9" x="502.385705" y="232.1116" style="fill: #582f93; stroke: #582f93" />
+     <use ns1:href="#md504be80a3" x="502.385705" y="232.1116" style="fill: #1f77b4; stroke: #1f77b4" />
     </g>
    </g>
    <g id="patch_2">
