@@ -1842,7 +1842,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
             m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
             txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
             return txt.replace("-", "\u2212")
-        names = {"Indirect": "Indirect (neighbor state)"}
+        names = {}
         lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
                  if k in c.index]
         x0, y0, ha, va = 1.0, 1.0, "right", "top"

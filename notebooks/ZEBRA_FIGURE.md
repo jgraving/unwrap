@@ -125,7 +125,7 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   (`zebra_posthoc.relative_heading_densities(alignment=...)`).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
-  (through the neighbor state), with the indirect part attributed to
+  (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
   speed, neighbor distance and neighbor alignment (causal Shapley values,
   Heskes et al. 2020: the mediators move as one block from the same observed
   post-approach steps, and within the block the unmoved mediators come from
