@@ -1,8 +1,20 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-logo-dark.svg">
-    <img src="docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
+    <img src="docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="340" height="117">
   </picture>
+</p>
+
+<p align="center">
+  <a href="https://circularstats.org/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c"></a>
+  <a href="https://circularstats.org/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c"></a>
+  <a href="https://circularstats.org/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c"></a>
+  <a href="https://circularstats.org/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c"></a>
+  <a href="https://circularstats.org/api-r/"><img alt="R guide" src="https://img.shields.io/badge/R-guide-087f7c"></a>
+  <a href="https://circularstats.org/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c"></a>
+  <a href="https://github.com/jgraving/unwrap/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/tests.yml?branch=main&amp;label=tests"></a>
+  <a href="https://github.com/jgraving/unwrap/actions/workflows/docs.yml"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/docs.yml?branch=main&amp;label=docs%20build"></a>
+  <a href="LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
 `unwrap` helps you explain which direction animals tend to move in, how consistent their
