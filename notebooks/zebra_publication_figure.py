@@ -318,27 +318,28 @@ SCARE_FRAME_NOTE = (
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
 #: The three cached step-level fits of zebra_escape.ipynb ("Group direction",
-#: "+ alignment", "x alignment"), pooled over the four flights, with speed
-#: and the log group concentration on a log kappa link
-#: (``zebra_pooled_logk_M0..M2``). They are read from ``--group-fit-dir``
+#: "+ alignment", "x alignment"), pooled over the four flights, on a log
+#: kappa link with speed, neighbor distance and per-zebra slopes
+#: (``zebra_pooled_slopes_M0..M2``). They are read from ``--group-fit-dir``
 #: (default: ``<data-root>/fit_cache``); nothing is refit. The files are
-#: pinned to unwrap-data :data:`GROUP_FIT_REVISION` and checked against
-#: these hashes.
-GROUP_FIT_PREFIX = "zebra_pooled_logk"
-GROUP_FIT_REVISION = "46cc25fb26ea31d9675f982278fc4ac63ef9bb26"
+#: checked against these hashes. They come from the local rerun of
+#: 2dc7d64 (seed 42, 4 x 2,000 draws) and are not yet in unwrap-data, so
+#: :data:`GROUP_FIT_REVISION` is None until they are published there.
+GROUP_FIT_PREFIX = "zebra_pooled_slopes"
+GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_pooled_logk_M0.nc":
-        "9156557d8a84c124601fb27549afe06b35fc2a60eac8d123edcf9a5818d1aea7",
-    "zebra_pooled_logk_M0.meta.json":
-        "894bf71a2994601bf6a508fa6bb00b012570bacd33fb77df9c44dfb7505dfc62",
-    "zebra_pooled_logk_M1.nc":
-        "2f0291228a2958776bba3ab60937a12e62fe9932bfbf9d31105e794583a780fc",
-    "zebra_pooled_logk_M1.meta.json":
-        "ec848af075977f0fb612a99a24ef6ca8d57951da57f189acc3fd07c7258dc042",
-    "zebra_pooled_logk_M2.nc":
-        "8ee53e5e9f72c9cc678ed10bd08c42559faafd5d2367e86193e30ac40c5a1aae",
-    "zebra_pooled_logk_M2.meta.json":
-        "3537140d96afca2a35f030556fc911c847e177a00b266191336cc4152868cf52",
+    "zebra_pooled_slopes_M0.nc":
+        "c424500753c95720ffe308cf20d657df821ae0ca9bc20a3a3e82b799704d9e7f",
+    "zebra_pooled_slopes_M0.meta.json":
+        "f7a25550e37fa46fadcfd4ff85368cc392d7863ad28c358ac2a9a030d887df09",
+    "zebra_pooled_slopes_M1.nc":
+        "4e3186b417bf03c375029fb359004f4fb89bfb57c509bdcda1dd3c96a47889b3",
+    "zebra_pooled_slopes_M1.meta.json":
+        "fdec2f8eb0cc7464c0ea5f2ae93f849f570dbb4860a63ffdd06111f50cc4c7b0",
+    "zebra_pooled_slopes_M2.nc":
+        "101eafd1b0a377ce75b4b032753b82a64180a37c53cfb4485321a32937101d56",
+    "zebra_pooled_slopes_M2.meta.json":
+        "91d82bec8157c0a2011a5e4ee267d47b7f5c247d58104611c224b68d3c8579e3",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -1642,7 +1643,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_group_M0..M2 fit caches "
+                        help="directory with the zebra_pooled_slopes_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
