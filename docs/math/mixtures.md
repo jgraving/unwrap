@@ -62,7 +62,8 @@ depends on the experiment, and membership alone does not establish a behavioral
 mechanism. If $\kappa_n$ is near zero, the directed component also becomes
 nearly uniform, making its weight difficult to distinguish from concentration.
 
-![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg)
+![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
+![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
 
 Headings near the directed mean are most likely, but never certain, to come
 from the directed component, because the uniform component has density in
@@ -89,7 +90,8 @@ be checked against the observations. The mean of the whole mixture can lie
 between its preferred directions or be undefined when their effects cancel.
 Inspect the predictive density and component-specific predictions as well.
 
-![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component.svg)
+![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component.svg#only-light)
+![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component-dark.svg#only-dark)
 
 ## Add animal differences to a mixture
 

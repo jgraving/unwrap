@@ -17,7 +17,7 @@ from scipy import stats
 from scipy.special import i0e, i1e, ive
 
 import matplotlib.pyplot as plt
-from docs_figure_style import AMBER, BLUE, DATA, GREY, INK, MUTED, RULE, figure_style, save
+from docs_figure_style import PAPER, AMBER, BLUE, DATA, GREY, INK, MUTED, RULE, figure_style, save
 
 N = 1024
 REPS = 4000
@@ -123,13 +123,13 @@ def panel_sweep(ax):
     for kappa_ in (0.5, 1, 2, 8):
         actual, old, new = compare(von_mises(kappa_, reps=1500))
         rho = i1e(kappa_) / i0e(kappa_)
-        ax.scatter(rho, old / actual, s=22, marker="s", facecolor="white", edgecolor=AMBER,
+        ax.scatter(rho, old / actual, s=22, marker="s", facecolor=PAPER, edgecolor=AMBER,
                    zorder=3)
-        ax.scatter(rho, new / actual, s=22, marker="s", facecolor="white", edgecolor=BLUE,
+        ax.scatter(rho, new / actual, s=22, marker="s", facecolor=PAPER, edgecolor=BLUE,
                    zorder=3)
     ax.axhline(1, color=BLUE, lw=1.6, label="MCSE of sin / ρ (both)")
     ax.scatter([], [], s=22, color=MUTED, label="simulated, two directions")
-    ax.scatter([], [], s=22, marker="s", facecolor="white", edgecolor=MUTED,
+    ax.scatter([], [], s=22, marker="s", facecolor=PAPER, edgecolor=MUTED,
                label="simulated, von Mises")
     ax.set(xlim=(0, 1), ylim=(0.4, 1.4), xlabel="Mean resultant length ρ of the draws",
            ylabel="Estimate / actual spread")

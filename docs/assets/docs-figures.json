@@ -5,7 +5,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-basics.svg",
-        "docs/assets/angle-basics.png"
+        "docs/assets/angle-basics.png",
+        "docs/assets/angle-basics-dark.svg",
+        "docs/assets/angle-basics-dark.png"
       ]
     },
     "angle-conventions": {
@@ -13,7 +15,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-conventions.svg",
-        "docs/assets/angle-conventions.png"
+        "docs/assets/angle-conventions.png",
+        "docs/assets/angle-conventions-dark.svg",
+        "docs/assets/angle-conventions-dark.png"
       ]
     },
     "angle-same-mrl": {
@@ -21,7 +25,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-same-mrl.svg",
-        "docs/assets/angle-same-mrl.png"
+        "docs/assets/angle-same-mrl.png",
+        "docs/assets/angle-same-mrl-dark.svg",
+        "docs/assets/angle-same-mrl-dark.png"
       ]
     },
     "bayes-heading-curves": {
@@ -29,7 +35,9 @@
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-heading-curves.svg",
-        "docs/assets/bayes-heading-curves.png"
+        "docs/assets/bayes-heading-curves.png",
+        "docs/assets/bayes-heading-curves-dark.svg",
+        "docs/assets/bayes-heading-curves-dark.png"
       ]
     },
     "bayes-heading-prediction": {
@@ -37,7 +45,9 @@
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-heading-prediction.svg",
-        "docs/assets/bayes-heading-prediction.png"
+        "docs/assets/bayes-heading-prediction.png",
+        "docs/assets/bayes-heading-prediction-dark.svg",
+        "docs/assets/bayes-heading-prediction-dark.png"
       ]
     },
     "bayes-predictive-check": {
@@ -45,7 +55,9 @@
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-predictive-check.svg",
-        "docs/assets/bayes-predictive-check.png"
+        "docs/assets/bayes-predictive-check.png",
+        "docs/assets/bayes-predictive-check-dark.svg",
+        "docs/assets/bayes-predictive-check-dark.png"
       ]
     },
     "bayes-update": {
@@ -53,7 +65,9 @@
       "script": "tools/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-update.svg",
-        "docs/assets/bayes-update.png"
+        "docs/assets/bayes-update.png",
+        "docs/assets/bayes-update-dark.svg",
+        "docs/assets/bayes-update-dark.png"
       ]
     },
     "diagnostics-circular-mcse": {
@@ -61,7 +75,9 @@
       "script": "tools/draw_circular_mcse.py",
       "files": [
         "docs/assets/diagnostics-circular-mcse.svg",
-        "docs/assets/diagnostics-circular-mcse.png"
+        "docs/assets/diagnostics-circular-mcse.png",
+        "docs/assets/diagnostics-circular-mcse-dark.svg",
+        "docs/assets/diagnostics-circular-mcse-dark.png"
       ]
     },
     "glm-linear-predictors": {
@@ -69,7 +85,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/glm-linear-predictors.svg",
-        "docs/assets/glm-linear-predictors.png"
+        "docs/assets/glm-linear-predictors.png",
+        "docs/assets/glm-linear-predictors-dark.svg",
+        "docs/assets/glm-linear-predictors-dark.png"
       ]
     },
     "glmm-alignment": {
@@ -77,7 +95,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-alignment.svg",
-        "docs/assets/glmm-alignment.png"
+        "docs/assets/glmm-alignment.png",
+        "docs/assets/glmm-alignment-dark.svg",
+        "docs/assets/glmm-alignment-dark.png"
       ]
     },
     "glmm-prediction-levels": {
@@ -85,7 +105,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-prediction-levels.svg",
-        "docs/assets/glmm-prediction-levels.png"
+        "docs/assets/glmm-prediction-levels.png",
+        "docs/assets/glmm-prediction-levels-dark.svg",
+        "docs/assets/glmm-prediction-levels-dark.png"
       ]
     },
     "link-circular": {
@@ -93,7 +115,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/link-circular.svg",
-        "docs/assets/link-circular.png"
+        "docs/assets/link-circular.png",
+        "docs/assets/link-circular-dark.svg",
+        "docs/assets/link-circular-dark.png"
       ]
     },
     "link-positive": {
@@ -101,7 +125,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/link-positive.svg",
-        "docs/assets/link-positive.png"
+        "docs/assets/link-positive.png",
+        "docs/assets/link-positive-dark.svg",
+        "docs/assets/link-positive-dark.png"
       ]
     },
     "mean-resultant": {
@@ -109,7 +135,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/mean-resultant.svg",
-        "docs/assets/mean-resultant.png"
+        "docs/assets/mean-resultant.png",
+        "docs/assets/mean-resultant-dark.svg",
+        "docs/assets/mean-resultant-dark.png"
       ]
     },
     "mixture-two-component": {
@@ -117,7 +145,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/mixture-two-component.svg",
-        "docs/assets/mixture-two-component.png"
+        "docs/assets/mixture-two-component.png",
+        "docs/assets/mixture-two-component-dark.svg",
+        "docs/assets/mixture-two-component-dark.png"
       ]
     },
     "mixture-vmu": {
@@ -125,7 +155,9 @@
       "script": "tools/draw_math_guide.py",
       "files": [
         "docs/assets/mixture-vmu.svg",
-        "docs/assets/mixture-vmu.png"
+        "docs/assets/mixture-vmu.png",
+        "docs/assets/mixture-vmu-dark.svg",
+        "docs/assets/mixture-vmu-dark.png"
       ]
     },
     "prior-alignment": {
@@ -133,7 +165,9 @@
       "script": "tools/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-alignment.svg",
-        "docs/assets/prior-alignment.png"
+        "docs/assets/prior-alignment.png",
+        "docs/assets/prior-alignment-dark.svg",
+        "docs/assets/prior-alignment-dark.png"
       ]
     },
     "prior-angles": {
@@ -141,7 +175,9 @@
       "script": "tools/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-angles.svg",
-        "docs/assets/prior-angles.png"
+        "docs/assets/prior-angles.png",
+        "docs/assets/prior-angles-dark.svg",
+        "docs/assets/prior-angles-dark.png"
       ]
     },
     "prior-concentration": {
@@ -149,7 +185,9 @@
       "script": "tools/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-concentration.svg",
-        "docs/assets/prior-concentration.png"
+        "docs/assets/prior-concentration.png",
+        "docs/assets/prior-concentration-dark.svg",
+        "docs/assets/prior-concentration-dark.png"
       ]
     },
     "prior-mixture": {
@@ -157,7 +195,9 @@
       "script": "tools/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-mixture.svg",
-        "docs/assets/prior-mixture.png"
+        "docs/assets/prior-mixture.png",
+        "docs/assets/prior-mixture-dark.svg",
+        "docs/assets/prior-mixture-dark.png"
       ]
     },
     "rediscretization-chord-arc": {
@@ -165,7 +205,9 @@
       "script": "tools/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-chord-arc.svg",
-        "docs/assets/rediscretization-chord-arc.png"
+        "docs/assets/rediscretization-chord-arc.png",
+        "docs/assets/rediscretization-chord-arc-dark.svg",
+        "docs/assets/rediscretization-chord-arc-dark.png"
       ]
     },
     "rediscretization-how": {
@@ -173,7 +215,9 @@
       "script": "tools/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-how.svg",
-        "docs/assets/rediscretization-how.png"
+        "docs/assets/rediscretization-how.png",
+        "docs/assets/rediscretization-how-dark.svg",
+        "docs/assets/rediscretization-how-dark.png"
       ]
     },
     "rediscretization-step-length": {
@@ -181,7 +225,9 @@
       "script": "tools/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-step-length.svg",
-        "docs/assets/rediscretization-step-length.png"
+        "docs/assets/rediscretization-step-length.png",
+        "docs/assets/rediscretization-step-length-dark.svg",
+        "docs/assets/rediscretization-step-length-dark.png"
       ]
     },
     "rediscretization-why": {
@@ -189,7 +235,9 @@
       "script": "tools/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-why.svg",
-        "docs/assets/rediscretization-why.png"
+        "docs/assets/rediscretization-why.png",
+        "docs/assets/rediscretization-why-dark.svg",
+        "docs/assets/rediscretization-why-dark.png"
       ]
     },
     "regression-continuous": {
@@ -197,7 +245,9 @@
       "script": "tools/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-continuous.svg",
-        "docs/assets/regression-continuous.png"
+        "docs/assets/regression-continuous.png",
+        "docs/assets/regression-continuous-dark.svg",
+        "docs/assets/regression-continuous-dark.png"
       ]
     },
     "regression-cue-effects": {
@@ -205,7 +255,9 @@
       "script": "tools/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-cue-effects.svg",
-        "docs/assets/regression-cue-effects.png"
+        "docs/assets/regression-cue-effects.png",
+        "docs/assets/regression-cue-effects-dark.svg",
+        "docs/assets/regression-cue-effects-dark.png"
       ]
     },
     "regression-partial-pooling": {
@@ -213,7 +265,9 @@
       "script": "tools/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-partial-pooling.svg",
-        "docs/assets/regression-partial-pooling.png"
+        "docs/assets/regression-partial-pooling.png",
+        "docs/assets/regression-partial-pooling-dark.svg",
+        "docs/assets/regression-partial-pooling-dark.png"
       ]
     },
     "regression-shrinkage": {
@@ -221,7 +275,9 @@
       "script": "tools/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-shrinkage.svg",
-        "docs/assets/regression-shrinkage.png"
+        "docs/assets/regression-shrinkage.png",
+        "docs/assets/regression-shrinkage-dark.svg",
+        "docs/assets/regression-shrinkage-dark.png"
       ]
     },
     "von-mises-density": {
@@ -229,7 +285,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/von-mises-density.svg",
-        "docs/assets/von-mises-density.png"
+        "docs/assets/von-mises-density.png",
+        "docs/assets/von-mises-density-dark.svg",
+        "docs/assets/von-mises-density-dark.png"
       ]
     },
     "von-mises-mrl": {
@@ -237,7 +295,9 @@
       "script": "tools/draw_angle_basics.py",
       "files": [
         "docs/assets/von-mises-mrl.svg",
-        "docs/assets/von-mises-mrl.png"
+        "docs/assets/von-mises-mrl.png",
+        "docs/assets/von-mises-mrl-dark.svg",
+        "docs/assets/von-mises-mrl-dark.png"
       ]
     }
   },

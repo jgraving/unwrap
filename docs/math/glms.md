@@ -55,7 +55,8 @@ predictions to $[-\pi,\pi)$ with the circular modulo,
 $\operatorname{wrap}(\eta)=\bigl((\eta+\pi)\bmod 2\pi\bigr)-\pi$. The [link reference](../links.md)
 describes the numerical functions and boundary behavior.
 
-![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. Wrapped with circular_modulo for display, the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg)
+![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. Wrapped with circular_modulo for display, the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors.svg#only-light)
+![A two-by-two grid against a predictor x from −2 to 2. Top row: the mean-direction linear predictor is a straight line from 30° to 270°. Wrapped with circular_modulo for display, the mean direction rises from 30° to 180°, leaves the top of the axis and continues from −180° to −90°. Bottom row: the concentration linear predictor is a straight line from −1.3 to 2.3, and after softplus the concentration curves upward from about 0.24 to 2.4 and stays positive.](../assets/glm-linear-predictors-dark.svg#only-dark)
 
 Each linear predictor is a straight line in the predictor. The mean direction
 keeps turning at a constant rate, even where its wrapped (reported) value passes the

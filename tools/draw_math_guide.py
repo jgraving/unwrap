@@ -24,12 +24,11 @@ from unwrap.plots import plot_wrapped_band
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    AMBER, BASE, BLUE, DATA, GREY, INK, MUTED, RULE, THETA, deg, figure_style, hdi_arc,
-    hdi_grid, radial_tick, ring_axes, ring_curve, ring_legend, rim_points, save,
+    AMBER, BASE, BLUE, DARK, DATA, GREY, INK, MUTED, PAPER, RULE, THETA, deg, figure_style,
+    hdi_arc, hdi_grid, radial_tick, rim_points, ring_axes, ring_curve, ring_legend, save,
 )
 
 SIGNED = ("0°", "90°", "±180°", "−90°")
-AMBER_TEXT = "#b77a00"
 
 
 def vm(mu_deg, kappa):
@@ -65,7 +64,7 @@ def link_circular():
         for e, m in zip(same, mapped):
             ax.plot([e, e], [lower, m], color=RULE, lw=0.8, ls=(0, (2, 2)), zorder=1)
         ax.axhline(mapped[0], color=RULE, lw=0.8, ls=(0, (2, 2)), zorder=1)
-        ax.scatter(same, mapped, s=26, color=AMBER, edgecolor="white", lw=0.6, zorder=5)
+        ax.scatter(same, mapped, s=26, color=AMBER, edgecolor=PAPER, lw=0.6, zorder=5)
         ax.set_xlim(-540, 540)
         ax.set_xticks([-540, -360, -180, 0, 180, 360, 540],
                       [deg(t) for t in (-540, -360, -180, 0, 180, 360, 540)])
@@ -107,7 +106,7 @@ def link_positive():
     for k in (1, 2, 4, 8):
         e = float(np.log(np.expm1(k)))
         rk = bessel_ratio(k)
-        ax.plot([e], [rk], "o", color=BLUE, ms=4, mec="white", mew=0.6)
+        ax.plot([e], [rk], "o", color=BLUE, ms=4, mec=PAPER, mew=0.6)
         ax.text(e + 0.18, rk - 0.035, f"κ = {k}", size=8.5, color=MUTED, va="top")
     ax.set(xlim=(-5, 9), ylim=(0, 1), xlabel=r"Linear predictor $\eta_\kappa$",
            ylabel="Mean resultant length")
@@ -284,7 +283,7 @@ def mixture_vmu():
     ax.plot(grid, resp, color=BLUE, lw=1.9, zorder=3)
     d = omega * vonmises.pdf(y, kappa, loc=np.deg2rad(mu_deg))
     ax.scatter(y_deg, d / (d + (1 - omega) / (2 * np.pi)), s=16, color=DATA,
-               edgecolor="white", lw=0.5, zorder=4)
+               edgecolor=PAPER, lw=0.5, zorder=4)
     ax.axhline(0.5, color=RULE, lw=0.8, zorder=0)
     ax.set(xlim=(-180, 180), ylim=(0, 1.02), xlabel="Heading",
            ylabel="P(directed | heading)")
@@ -300,7 +299,8 @@ def mixture_vmu():
     save(fig, "mixture-vmu", "A von Mises–uniform mixture and its responsibilities",
          f"Left: a ring plot of a von Mises–uniform mixture. The blue directed component has "
          f"weight {omega:g}, mean {mu_deg}° and concentration {kappa:g}, stacked on the grey "
-         f"uniform component, a constant band of weight {1 - omega:g}; the black outline is "
+         f"uniform component, a constant band of weight {1 - omega:g}; the "
+         f"{'light' if DARK else 'black'} outline is "
          "the mixture density. "
          "Forty simulated headings sit on the rim. Right: the probability that a heading "
          "came from the directed component, plotted against heading. It is near 0.9 around "

@@ -16,7 +16,8 @@ instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
 
-![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg#only-light)
+![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles-dark.svg#only-dark)
 
 *The cue-centered prior has concentration 4. The two slopes on the right
 differ by a full turn per unit, so data from only the ends of the predictor
@@ -43,7 +44,8 @@ centered at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there
 almost every heading is equally likely, and the data say little about mean
 direction.
 
-![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg)
+![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg#only-light)
+![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration-dark.svg#only-dark)
 
 *A Normal intercept prior centered at `inverse_softplus(2.0)` with standard
 deviation 1. Its middle 90% allows anything from broadly scattered to fairly
@@ -64,7 +66,8 @@ animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
 heading reliably even if the animals move in different directions.
 
-![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg#only-light)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment-dark.svg#only-dark)
 
 *Each density on the right averages over its whole hyperprior, so it shows
 how far a new animal's baseline direction could sit from the population
@@ -96,7 +99,8 @@ $\omega_i=0.98$ usually uses the same component. A prior on the logit of
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
 
 *Both directional components have concentration 6 and centers at −90° and
 +90°. Only the weight differs.*

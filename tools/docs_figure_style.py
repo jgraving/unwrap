@@ -16,6 +16,12 @@ paper's study figures:
   same on systems without Arial. Each figure is written as SVG for the site
   and PNG for pull-request previews, and the fonts are recorded in
   ``docs/assets/docs-figures.json``.
+* Every figure has a light and a dark version. The theme comes from the
+  ``UNWRAP_DOCS_THEME`` environment variable (``light``, the default, or
+  ``dark``); dark files get a ``-dark`` suffix and are drawn on the
+  background of the site's dark (slate) scheme. Pages show the right one
+  with Material's ``#only-light`` / ``#only-dark`` image fragments.
+  ``tools/draw_docs_figures.py`` runs every script in both themes.
 
 Install Arial before running (see AGENTS.md). The helpers refuse to render
 with any other typeface.
@@ -26,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import os
 from contextlib import contextmanager
 from io import StringIO
 from pathlib import Path
@@ -44,16 +51,37 @@ ASSETS = ROOT / "docs" / "assets"
 PROVENANCE = ASSETS / "docs-figures.json"
 
 # Palette, shared with the study figures (grey = light off, amber = light on).
-# Each role keeps its colour on every page.
-INK = "#222222"
-MUTED = "#6b6b6b"
-RULE = "#c8c8c8"  # rims and guide circles
-FAINT = "#ececec"  # cross hairs
-GREY = "#9e9e9e"  # priors, reference condition, population
-AMBER = "#f4a300"  # likelihood, cue on, new headings
-BLUE = "#2f64ad"  # posteriors and fitted estimates
-DATA = "#3a3a3a"  # observed headings
-FILL_ALPHA = 0.22
+# Each role keeps its colour on every page and in both themes; the dark theme
+# lightens the colours that would vanish on a dark background.
+THEME = os.environ.get("UNWRAP_DOCS_THEME", "light").lower()
+if THEME not in ("light", "dark"):
+    raise ValueError(f"UNWRAP_DOCS_THEME must be 'light' or 'dark', not {THEME!r}")
+DARK = THEME == "dark"
+
+if DARK:
+    PAPER = "#1e2129"  # Material's slate background, hsl(225, 15%, 14%)
+    INK = "#dcdfe5"
+    MUTED = "#9aa0ab"
+    RULE = "#4f5562"  # rims and guide circles
+    FAINT = "#2d313b"  # cross hairs
+    GREY = "#9e9e9e"  # priors, reference condition, population
+    AMBER = "#f4a300"  # likelihood, cue on, new headings
+    AMBER_TEXT = "#ffbf47"  # amber for text and thin marks
+    BLUE = "#6f9de0"  # posteriors and fitted estimates
+    DATA = "#d2d5db"  # observed headings
+    FILL_ALPHA = 0.30
+else:
+    PAPER = "#ffffff"
+    INK = "#222222"
+    MUTED = "#6b6b6b"
+    RULE = "#c8c8c8"  # rims and guide circles
+    FAINT = "#ececec"  # cross hairs
+    GREY = "#9e9e9e"  # priors, reference condition, population
+    AMBER = "#f4a300"  # likelihood, cue on, new headings
+    AMBER_TEXT = "#b77a00"  # amber for text and thin marks
+    BLUE = "#2f64ad"  # posteriors and fitted estimates
+    DATA = "#3a3a3a"  # observed headings
+    FILL_ALPHA = 0.22
 
 FONT_FAMILY = "Arial"
 HDI_PROB = 0.90
@@ -107,8 +135,9 @@ def rc():
         "legend.handlelength": 1.6,
         "lines.linewidth": 2,
         "lines.solid_capstyle": "round",
-        "figure.facecolor": "white",
-        "savefig.facecolor": "white",
+        "axes.facecolor": PAPER,
+        "figure.facecolor": PAPER,
+        "savefig.facecolor": PAPER,
         "mathtext.fontset": "custom",
         "mathtext.rm": FONT_FAMILY,
         "mathtext.it": f"{FONT_FAMILY}:italic",
@@ -216,7 +245,7 @@ def ring_curve(ax, density, color, *, scale=1.0, fill=True, lw=1.8, ls="-", labe
 def rim_points(ax, angles_deg, color=DATA, *, r=None, s=30, **kw):
     r = ax._rim if r is None else r
     a = np.deg2rad(np.asarray(angles_deg, dtype=float))
-    kw.setdefault("edgecolor", "white")
+    kw.setdefault("edgecolor", PAPER)
     kw.setdefault("linewidths", 0.6)
     ax.scatter(a, np.full(a.size, r), s=s, color=color, zorder=6, clip_on=False, **kw)
 
@@ -247,8 +276,17 @@ def ring_legend(fig, handles, *, ncol=None, y=0.0):
 # Output
 
 
+def file_stem(name):
+    """``name`` for the light theme, ``name-dark`` for the dark theme."""
+    return f"{name}-dark" if DARK else name
+
+
 def save(fig, name, title, description):
-    """Write ``name``.svg (accessible, outlined Arial) and ``name``.png."""
+    """Write ``name``.svg (accessible, outlined Arial) and ``name``.png.
+
+    In the dark theme the files are ``name-dark``.svg and ``name-dark``.png.
+    """
+    stem = file_stem(name)
     svg = StringIO()
     fig.savefig(svg, format="svg", metadata={"Title": title, "Date": None})
     content = svg.getvalue().replace(
@@ -256,10 +294,10 @@ def save(fig, name, title, description):
     ).replace(
         "<title>", f'<desc id="desc">{escape(description)}</desc>\n <title id="title">', 1,
     )
-    (ASSETS / f"{name}.svg").write_text(
+    (ASSETS / f"{stem}.svg").write_text(
         "\n".join(line.rstrip() for line in content.splitlines()) + "\n", encoding="utf-8",
     )
-    fig.savefig(ASSETS / f"{name}.png", dpi=150, metadata={"Software": None})
+    fig.savefig(ASSETS / f"{stem}.png", dpi=150, metadata={"Software": None})
     plt.close(fig)
     _record(name, title)
 
@@ -280,7 +318,11 @@ def _record(name, title):
     record["figures"][name] = {
         "title": title,
         "script": str(caller.relative_to(ROOT)),
-        "files": [f"docs/assets/{name}.svg", f"docs/assets/{name}.png"],
+        "files": [
+            f"docs/assets/{stem}.{ext}"
+            for stem in (name, f"{name}-dark") for ext in ("svg", "png")
+            if (ASSETS / f"{stem}.{ext}").exists()
+        ],
     }
     record["figures"] = {  # drop figures whose files were removed
         k: v for k, v in sorted(record["figures"].items()) if (ASSETS / f"{k}.svg").exists()

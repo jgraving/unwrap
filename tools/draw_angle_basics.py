@@ -16,12 +16,12 @@ from scipy.stats import vonmises
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
-    AMBER, BLUE, DATA, FAINT, GREY, INK, MUTED, RULE, THETA, degree_ticks, figure_style,
-    ring_axes, ring_curve, ring_legend, save, deg,
+    AMBER, AMBER_TEXT, BLUE, DATA, FAINT, GREY, INK, MUTED, PAPER, RULE, THETA, deg,
+    degree_ticks, figure_style, ring_axes, ring_curve, ring_legend, save,
 )
 
 TEAL = DATA  # headings
-RUST = "#b77a00"  # arithmetic means and mean vectors' labels
+RUST = AMBER_TEXT  # arithmetic means and mean vectors' labels
 VIOLET = BLUE  # circular means
 
 
@@ -82,7 +82,7 @@ def angle_views():
                     weight="bold", size=10)
     circle.add_patch(Arc((0, 0), 0.9, 0.9, theta1=-10, theta2=10, color=INK, lw=1.2))
     circle.text(0.5, 0.0, "20°", ha="left", va="center", size=9.5,
-                bbox=dict(fc="white", ec="none", pad=0.6))
+                bbox=dict(fc=PAPER, ec="none", pad=0.6))
     circle.scatter(1.0, 0, marker="+", color=VIOLET, s=90, lw=2, zorder=5)
     circle.text(0, 1.18, "90°", ha="center", va="bottom", size=9.5, color=MUTED)
     circle.text(-1.16, 0, "180°", ha="right", va="center", size=9.5, color=MUTED)
@@ -175,7 +175,7 @@ def same_mrl():
         dial(ax, 1.3)
         a = np.deg2rad(degrees)
         ax.scatter(np.cos(a) * 1.0, np.sin(a) * 1.0, s=26, color=TEAL, alpha=0.85, zorder=3,
-                   edgecolor="white", lw=0.5)
+                   edgecolor=PAPER, lw=0.5)
         c, s = np.cos(a).mean(), np.sin(a).mean()
         r = np.hypot(c, s)
         if r > 0.03:
