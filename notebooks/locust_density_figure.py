@@ -27,7 +27,7 @@ from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath, TextToPath
 from matplotlib.transforms import Affine2D
 import numpy as np
-from scipy.special import i0e
+from scipy.special import i0e, i1e
 import xarray as xr
 
 from unwrap.circular import circular_mean
@@ -58,12 +58,14 @@ CAPTION = (
     "scored with its concentration random intercept integrated out; 1–11 of 444 "
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error. "
-    "(g) Population fixed-effect coefficients "
-    "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
-    "Points show posterior means (circular for the direction intercept), bars "
-    "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
-    "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
-    "pre-link scale. (h) Reference density at the march direction, f(0), with "
+    "(g) Stimulus effects from the saved hierarchical fit to 23,740 headings "
+    "from 444 individuals: the change in mean heading (degrees) and in "
+    "alignment (mean resultant length) when one stimulus goes from its lowest "
+    "to its highest value with the other held at either end. Points show "
+    "posterior means, bars 90% highest-density intervals. (h) Rings show the "
+    "posterior predictive von Mises density at three stimulus conditions, "
+    "with 0° (the marching direction) pointing right; the dot marks its value "
+    "at 0°, which the curves below trace. Reference density at the march direction, f(0), with "
     "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
@@ -153,6 +155,57 @@ def reference_summary(post, order, density):
     return {"mean": np.exp(logp.mean(axis=0)), "low": np.exp(low), "high": np.exp(high)}
 
 
+#: Panel g contrasts: (label, (order, density) start, (order, density) end).
+CONTRASTS = (
+    ("Order 0 → 1\nat density 1", (0., 1.), (1., 1.)),
+    ("Order 0 → 1\nat density 64", (0., 64.), (1., 64.)),
+    ("Density 1 → 64\nat order 0", (0., 1.), (0., 64.)),
+    ("Density 1 → 64\nat order 1", (1., 1.), (1., 64.)),
+)
+
+
+def _summary(values):
+    lo, hi = hdi(values[:, None], .90)
+    return [float(values.mean()), float(lo[0]), float(hi[0])]
+
+
+def contrast_stats(post):
+    """Change in mean heading (degrees) and in alignment, the mean resultant
+    length A(kappa) = I1(kappa)/I0(kappa), between two stimulus conditions,
+    with the concentration offset at zero. The heading change is the wrapped
+    difference of the predicted mean directions (identity link, so exact);
+    alignment is compared on its own 0-1 scale because the softplus
+    concentration link makes a coefficient's effect on kappa depend on the
+    baseline."""
+    rows = []
+    for label, start, end in CONTRASTS:
+        (mu_a, k_a), (mu_b, k_b) = (reference_parameters(post, *c) for c in (start, end))
+        heading = np.degrees(circular_modulo(mu_b - mu_a)).ravel()
+        align = (i1e(k_b) / i0e(k_b) - i1e(k_a) / i0e(k_a)).ravel()
+        rows.append({"label": label, "heading_deg": _summary(heading),
+                     "alignment": _summary(align)})
+    return rows
+
+
+#: Panel h rings: von Mises posterior predictive PDFs at three conditions
+#: along the top curve of each panel, (order, density).
+RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
+         "over_density": ((1., 1.), (1., 8.), (1., 64.))}
+RING_THETA = np.linspace(-np.pi, np.pi, 361)
+
+
+def ring_pdf(post, order, density):
+    """exp(mean log f(theta)) over draws with the concentration offset at
+    zero: the same geometric summary as panel h, so f(0) on the ring is the
+    plotted curve value."""
+    mu, kappa = reference_parameters(post, order, density)
+    mu, kappa = mu.ravel()[:, None], kappa.ravel()[:, None]
+    logp = kappa * (np.cos(RING_THETA[None] - mu) - 1) - np.log(2*np.pi) - np.log(i0e(kappa))
+    low, high = hdi(logp, .90)
+    return {"order": order, "density": density, "mean": np.exp(logp.mean(axis=0)),
+            "low": np.exp(low), "high": np.exp(high)}
+
+
 def statistics(post):
     order_grid = np.linspace(0, 1, 101)
     density_grid = np.geomspace(1, 64, 101)
@@ -173,7 +226,9 @@ def statistics(post):
     return {"order_grid": order_grid, "density_grid": density_grid,
             "over_order": [reference_summary(post, order_grid, d) for d in DENSITY_LEVELS],
             "over_density": [reference_summary(post, o, density_grid) for o in ORDER_LEVELS],
-            "coefficients": np.asarray(coefficients)}
+            "coefficients": np.asarray(coefficients),
+            "contrasts": contrast_stats(post),
+            "rings": {k: [ring_pdf(post, o, d) for o, d in v] for k, v in RINGS.items()}}
 
 
 # Native superscript metrics measured in the original circstats PDF:
@@ -303,8 +358,8 @@ def draw_figure(stats, selection, *, family="Arial"):
         fig.patch.set_visible(False)
         # Retain the original title wording and positions with a common weight.
         for text, x, y in (("Model selection", 471.45, 198.81),
-                           ("Population-level\ncoefficients", 663.04, 193.39),
-                           ("Population-level summary", 547.97, 377.55)):
+                           ("Stimulus effects", 663.04, 198.81),
+                           ("Predictive density in the marching direction (0°)", 547.97, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
         # The order key sits in one row under the title, so the axes start
@@ -334,29 +389,38 @@ def draw_figure(stats, selection, *, family="Arial"):
                   loc="lower center", bbox_to_anchor=(.12, 1.0), ncol=2, frameon=False,
                   fontsize=9, borderpad=.2, borderaxespad=.1, handlelength=.8,
                   handletextpad=.35, columnspacing=1.0)
-        ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
-        style_axis(ax)
-        for term, row in enumerate(stats["coefficients"]):
-            for j, (color, marker) in enumerate(((MU_COLOR, "D"), (KAPPA_COLOR, "^"))):
-                y = 3-term + (.075 if j == 0 else -.075)
-                mean, low, high = row[j]
-                midpoint = (low+high)/2
-                ax.errorbar(midpoint, y, xerr=(high-low)/2, color=color,
+        # Panel g: each contrast's change in mean heading (left) and in
+        # alignment (right), on their own scales, sharing the row labels.
+        n = len(stats["contrasts"])
+        for k, (key, color, marker, xlabel, ref) in enumerate((
+                ("heading_deg", MU_COLOR, "D", "Δ heading (°)", 0.0),
+                ("alignment", KAPPA_COLOR, "^", "Δ alignment", 0.0))):
+            ax = axes_at(fig, 607.833 + k*58.0, 220.492, 49.159, 116.196)
+            style_axis(ax)
+            for i, row in enumerate(stats["contrasts"]):
+                mean, low, high = row[key]
+                y = n - 1 - i
+                ax.errorbar((low+high)/2, y, xerr=(high-low)/2, color=color,
                             fmt="none", capsize=3, elinewidth=1.1, capthick=1)
                 ax.plot(mean, y, marker, ms=6, color=color)
-        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-        ax.set_yticks(range(4), ["Density × Order", "Order", "Density", "Intercept"])
-        ax.set_ylim(-.25, 3.25); ax.set_xlim(-.35, 3.02); ax.set_xticks([0, 2])
-        ax.set_xlabel("Coefficient value", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=6)
-                           for c, m, t in ((MU_COLOR, "D", "μ"), (KAPPA_COLOR, "^", "κ"))],
-                  loc="upper right", frameon=False, fontsize=9, borderpad=.25,
-                  handlelength=.8, handletextpad=.35, labelspacing=.15)
+            ax.axvline(ref, lw=.8, color=MUTED, ls=(0, (4, 3)))
+            ax.set_ylim(-.5, n - .5)
+            if k == 0:
+                ax.set_yticks(range(n), [r["label"] for r in stats["contrasts"]][::-1])
+                for t in ax.get_yticklabels():
+                    t.set_linespacing(1.0)
+                ax.set_xlim(-55, 55); ax.set_xticks([-40, 0, 40])
+            else:
+                ax.set_yticks(range(n), [""]*n)
+                ax.tick_params(axis="y", length=0)
+                ax.set_xlim(-.15, 1.0); ax.set_xticks([0, .5, 1], ["0", "0.5", "1"])
+            ax.set_xlabel(xlabel, labelpad=6)
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
             ("over_density", "density_grid", 587.715, ORDER_LEVELS, plt.cm.Purples, "Density"),
         ):
-            ax = axes_at(fig, x, 401.301, 110.682, 89.75)
+            # Axes start lower to leave a row for the ring PDFs above them.
+            ax = axes_at(fig, x, 432.301, 110.682, 58.75)
             style_axis(ax)
             handles = []
             for i in range(len(levels)-1, -1, -1):
@@ -371,12 +435,48 @@ def draw_figure(stats, selection, *, family="Arial"):
             if key == "over_order":
                 ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
                 ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-                add_compact_unit_label(fig, 380.576, height - (401.301 + 89.75/2),
+                add_compact_unit_label(fig, 380.576, height - (432.301 + 58.75/2),
                                        "Predictive density", "rad", -1,
                                        fontsize=9, family=family, rotation=90)
             else:
                 ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
                 ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
+            # Ring PDFs (0° = marching direction, pointing right): density
+            # drawn outward from a unit ring; the dot is f(0), the value the
+            # connector carries down to the curve.
+            top_i = len(levels) - 1
+            ring_color = cmap(.45 + .10*top_i)
+            for r_i, ring in enumerate(stats["rings"][key]):
+                xval = ring["order"] if key == "over_order" else ring["density"]
+                f0 = float(np.interp(0.0, RING_THETA, ring["mean"]))
+                # place ring centre in page points above the axes
+                xa = ax.transData.transform((xval, f0))
+                xfig = fig.transFigure.inverted().transform(xa)
+                size = 28.0
+                cx_pt = np.clip(xfig[0]*width, x + size/2, x + 110.682 - size/2)
+                rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
+                                    size/width, size/height])
+                rax.set_aspect("equal"); rax.axis("off")
+                scale = 1.0
+                for band, alpha in ((("low", "high"), .25),):
+                    r_lo = 1 + scale*ring[band[0]]; r_hi = 1 + scale*ring[band[1]]
+                    rax.fill(np.r_[r_hi*np.cos(RING_THETA), (r_lo*np.cos(RING_THETA))[::-1]],
+                             np.r_[r_hi*np.sin(RING_THETA), (r_lo*np.sin(RING_THETA))[::-1]],
+                             color=ring_color, alpha=alpha, lw=0)
+                r_m = 1 + scale*ring["mean"]
+                rax.fill(np.r_[r_m*np.cos(RING_THETA), np.cos(RING_THETA)[::-1]],
+                         np.r_[r_m*np.sin(RING_THETA), np.sin(RING_THETA)[::-1]],
+                         color=ring_color, alpha=.55, lw=0)
+                rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
+                rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
+                rax.plot([1, 1 + scale*f0], [0, 0], color=INK, lw=.6)
+                rax.plot(1 + scale*f0, 0, "o", ms=2.2, color=INK)
+                rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
+                ax.plot(xval, f0, "o", ms=3, mfc="white", mec=INK, mew=.7, zorder=5, clip_on=False)
+                from matplotlib.patches import ConnectionPatch
+                ax.add_artist(ConnectionPatch(
+                    xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
+                    color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
@@ -469,6 +569,7 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 <main><nav><a href="locust_density_publication.svg">SVG</a> · <a href="locust_density_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>''')
     metadata["summaries"] = {"coefficients": stats["coefficients"].tolist(),
+        "contrasts": stats["contrasts"],
         "density_at_zero_order_endpoints": [dict(density=float(d), geometric_mean=curve["mean"][[0,-1]].tolist(),
             low=curve["low"][[0,-1]].tolist(), high=curve["high"][[0,-1]].tolist())
             for d,curve in zip(DENSITY_LEVELS,stats["over_order"])]}

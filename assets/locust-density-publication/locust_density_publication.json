@@ -5,9 +5,9 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "30717f092a6de778dd309381ff4d23708723e2fd",
+  "code_revision": "9db00b6b18e43eba13b333ba550cc7a897d0d5d0",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "f72560ebf57bb5e181ce12c4ea7dc0513a79f3698faf03dfac9529e4f2a8b9b8",
+    "notebooks/locust_density_figure.py": "190b73e0788db23fca57d8f9fe8eb64c8c0b0313337100de1144ad06f7405456",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
@@ -130,7 +130,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error. (g) Population fixed-effect coefficients from the saved hierarchical fit to 23,740 headings from 444 individuals. Points show posterior means (circular for the direction intercept), bars 90% highest-density intervals. Density is log\u2082-scaled from 1\u201364 m\u207b\u00b2 to [\u22121, 1]; order is scaled from 0\u20131 to [\u22121, 1]. Coefficients are on the pre-link scale. (h) Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error. (g) Stimulus effects from the saved hierarchical fit to 23,740 headings from 444 individuals: the change in mean heading (degrees) and in alignment (mean resultant length) when one stimulus goes from its lowest to its highest value with the other held at either end. Points show posterior means, bars 90% highest-density intervals. (h) Rings show the posterior predictive von Mises density at three stimulus conditions, with 0\u00b0 (the marching direction) pointing right; the dot marks its value at 0\u00b0, which the curves below trace. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "coefficients": [
       [
@@ -181,6 +181,60 @@
           0.9952934481664063
         ]
       ]
+    ],
+    "contrasts": [
+      {
+        "label": "Order 0 \u2192 1\nat density 1",
+        "heading_deg": [
+          -27.838715752441992,
+          -34.05271152213474,
+          -21.645860949663163
+        ],
+        "alignment": [
+          0.5814415219427416,
+          0.4741673897445539,
+          0.6856518761463127
+        ]
+      },
+      {
+        "label": "Order 0 \u2192 1\nat density 64",
+        "heading_deg": [
+          24.824161449882975,
+          20.367509135412092,
+          29.682989139927408
+        ],
+        "alignment": [
+          0.8055700556590824,
+          0.7699890629626976,
+          0.841175990651123
+        ]
+      },
+      {
+        "label": "Density 1 \u2192 64\nat order 0",
+        "heading_deg": [
+          -45.6987622945089,
+          -52.47220282157513,
+          -38.20323215859286
+        ],
+        "alignment": [
+          -0.02478431638736978,
+          -0.07723383526256536,
+          0.03861838028072113
+        ]
+      },
+      {
+        "label": "Density 1 \u2192 64\nat order 1",
+        "heading_deg": [
+          6.964114907816067,
+          3.479137322994116,
+          10.764386080640554
+        ],
+        "alignment": [
+          0.199344217328971,
+          0.10608728699194614,
+          0.2861720145006593
+        ]
+      }
     ],
     "density_at_zero_order_endpoints": [
       {
@@ -276,9 +330,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "7e562e250ef638d7dd2b61174cb0129e536a9433e7e8f3f4936c8a7bf291ad1f",
-    ".pdf": "0d43d36233a0a568fa7860478496474bc3d8aa6705cb5a125f1abe8ff518f894",
-    ".png": "148f5b7753df0a5cfe9d989d45cebd247255c848ba1dd6e416217684a02370de",
-    ".html": "13e13abebf44c42ac819b19aa94bedf4e70c9c68ee68c6321b7ad0010709a272"
+    ".svg": "07858fdc53718adf88c0883bfa1bfee10326f9972e830beddc41f08daeeaa9c3",
+    ".pdf": "575f05ac749c478f5942b38214b7e541443e7622fc63c5eaf8f2031e61baf793",
+    ".png": "30a32cd7fbac773db962284b320fe5d0e9c27333e6fea916d696fef530482cc1",
+    ".html": "639a8ae9b9ecb677c43e2dd9b8e3d6e6173801b793d48aa30aef1267b81dc67f"
   }
 }
