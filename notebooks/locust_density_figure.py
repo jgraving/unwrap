@@ -60,8 +60,8 @@ CAPTION = (
     "Points show ELPD differences from the best model, bars ±1 standard error; "
     "purple models include order, red models exclude it. "
     "(g) Posterior predictive von Mises densities (0°, the march direction, "
-    "pointing right and marked by a line): top, at order 0, 0.5 and 1 with "
-    "each density overlaid; bottom, at density 1, 8 and 64 with each order "
+    "pointing right and marked by a line): top, at each order level with "
+    "every density overlaid; bottom, at each density with every order "
     "level overlaid; colours as in (h). From the saved hierarchical fit "
     "to 23,740 headings from 444 individuals. (h) Rings: "
     "posterior predictive von Mises densities (0° pointing right), linked to "
@@ -163,11 +163,11 @@ RING_THETA = np.linspace(-np.pi, np.pi, 361)
 #: Panel g rings, as in the supplemental PDF grid: the top row has one
 #: column per order level with every density overlaid (reds), the bottom row
 #: one column per density with every order level overlaid (purples).
-G_ORDER_COLUMNS = (0., .5, 1.)
+G_ORDER_COLUMNS = tuple(float(v) for v in ORDER_LEVELS)
 #: Panel f: the order purple and density red of panels e, g and h.
 ORDER_INCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Purples(.85))
 ORDER_EXCLUDED_COLOR = mpl.colors.to_hex(plt.cm.Reds(.75))
-G_DENSITY_COLUMNS = (1., 8., 64.)
+G_DENSITY_COLUMNS = tuple(float(v) for v in DENSITY_LEVELS)
 
 
 def ring_pdf(post, order, density):
@@ -369,11 +369,11 @@ def draw_figure(stats, selection, *, family="Arial"):
         # row: columns are order, rings overlay the densities (reds, as in
         # h's density legend). Bottom row: columns are density, rings overlay
         # the order levels (purples, as in h's order legend).
-        step = 3.5
+        step = 3.45
         for row_i, (key, columns, levels, cmap, label, fmt) in enumerate((
-                ("by_order", G_ORDER_COLUMNS, DENSITY_LEVELS, plt.cm.Reds, "Order", "{:g}"),
+                ("by_order", G_ORDER_COLUMNS, DENSITY_LEVELS, plt.cm.Reds, "Order", "{:.1f}"),
                 ("by_density", G_DENSITY_COLUMNS, ORDER_LEVELS, plt.cm.Purples, "Density", "{:g}"))):
-            ax = axes_at(fig, 600.0, 220.0 + row_i*70.0, 138.0, 39.4)
+            ax = axes_at(fig, 600.0, 232.0 + row_i*62.0, 138.0, 20.0)
             for c_i, rings in enumerate(stats["g_rows"][key]):
                 cx = c_i*step
                 ax.fill(cx + np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0, zorder=1)
@@ -383,13 +383,13 @@ def draw_figure(stats, selection, *, family="Arial"):
                             color=cmap(.45 + .10*i), lw=.9, zorder=2 + i)
                 ax.plot(cx + np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5, zorder=10)
                 ax.plot([cx, cx + 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt", zorder=11)
-            ax.set_xlim(-1.5, 2*step + 2.0); ax.set_ylim(-1.5, 1.5)
+            ax.set_xlim(-1.5, 5*step + 2.0); ax.set_ylim(-1.5, 1.5)
             ax.set_aspect("equal", adjustable="box")
             for side in ("left", "top", "right"):
                 ax.spines[side].set_visible(False)
             ax.spines["bottom"].set_visible(False)
             ax.set_yticks([])
-            ax.set_xticks(np.arange(3)*step, [fmt.format(v) for v in columns])
+            ax.set_xticks(np.arange(len(columns))*step, [fmt.format(v) for v in columns])
             ax.tick_params(axis="x", length=0, pad=2, labelcolor=INK)
             ax.set_xlabel(label, labelpad=2)
         H_WIDTH = 96.0
