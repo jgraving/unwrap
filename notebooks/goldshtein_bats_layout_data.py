@@ -12,7 +12,7 @@ from unwrap.link.numpy import circular_modulo, softplus
 
 
 PANEL_C_HDI_PROB = 0.90
-PANEL_C_CLOSE_HALF_WIDTH_DEG = 45
+PANEL_C_CLOSE_HALF_WIDTH_DEG = 30
 PANEL_C_GOAL_HALF_WIDTH_DEG = 90
 
 
