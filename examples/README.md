@@ -54,8 +54,9 @@ headings by π/2 puts the mean directions next to the ±π bound of the
 2·arctan link, and the sampler can only reach them by sending the intercept
 towards ±∞. Earlier bakes pinned seed 42 because it was the only tested seed
 (0, 1, 2, 42, 123, 1000) at which this fit passed. On the current PyMC/Bambi
-stack, seed 42 fails as well (rhat_max 1.54 on `Intercept`, bulk ESS 7), so
-that pass was luck. It was never a property of the model. A bounded link
+stack, seed 42 fails as well, and it fails again on the log1p(distance)
+predictor (rhat_max 1.17 on `log_distance`, bulk ESS 16), so that pass was
+luck. It was never a property of the model. A bounded link
 that can't be fitted at all once the angular origin moves is the strongest
 form of what this example shows. The notebook now reports it that way:
 
@@ -73,7 +74,12 @@ The gate lines from the current bake are printed by the fit cell. They are
 recorded here once the notebook has been rerun on the identity link:
 
 ```
-(pending the local rerun)
+[gate] original vm_identity  rhat_max=1.0030 @kappa ess_bulk_min=3827 divergences=0  pass
+[gate] original vm_tan2      rhat_max=1.0031 @log_distance ess_bulk_min=1747 divergences=0  pass
+[gate] original gaussian     rhat_max=1.0007 @sigma ess_bulk_min=3981 divergences=0  pass
+[gate] rotated  vm_identity  rhat_max=1.0003 @kappa ess_bulk_min=3616 divergences=0  pass
+[gate] rotated  vm_tan2      rhat_max=1.1686 @log_distance ess_bulk_min=16 divergences=0  did not converge (expected)
+[gate] rotated  gaussian     rhat_max=1.0017 @Intercept ess_bulk_min=4198 divergences=0  pass
 ```
 
 The authoritative PDFs live in the paper repository, and
