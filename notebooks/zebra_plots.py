@@ -52,6 +52,9 @@ AX_LW = 0.6
 FONT_SZ = 7
 
 _EXTRA_RC = {
+    # Math text (e.g. rad$^{-1}$) in the figure font, not DejaVu.
+    "mathtext.fontset": "custom", "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic", "mathtext.default": "regular",
     "font.size": FONT_SZ,
     "axes.labelsize": FONT_SZ,
     "axes.titlesize": FONT_SZ,
