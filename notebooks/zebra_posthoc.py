@@ -2082,3 +2082,122 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
          **dict(zip([f"ppc_{q}" for q in keys], summ(pp_ind[:, i])))}
         for i, (t, c) in enumerate(ind)])
     return pop, indiv
+
+
+#: The factors of :func:`approach_decomposition`, in display order: the
+#: approach indicator itself (the direct path) and the three mediators.
+DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
+                         ("Neighbor distance", "DistanceZ"),
+                         ("Alignment", "AlignmentZ"))
+
+
+def approach_decomposition(idata, df, *, n_draws=400, n_pairs=800, n_zebras=8,
+                           hdi_prob=SUMMARY_HDI_PROB, n_theta=181, seed=0):
+    """Split the approach's total effect on following into its paths.
+
+    Following is the mean resultant length of headings around the group
+    direction, ``R = A(kappa) cos(mu) A(kappa_zebra_direction)``, for a new
+    zebra (its concentration intercept and slopes drawn from their
+    population distributions) on a randomly drawn step. Each step state has
+    four factors: the approach indicator (the direct path) and the three
+    mediators, speed, neighbor distance and alignment of the others. A
+    factor is set either to its pre-approach or post-approach value: a
+    pre-approach step ``i`` and a post-approach step ``j`` are paired at
+    random, and each mediator is read from ``j`` when shifted and from
+    ``i`` otherwise. With nothing shifted this is the observed pre-approach
+    steps and with everything shifted the observed post-approach steps, so
+    the difference is the total effect of the approach (marginal over the
+    observed mediators, no adjustment). Mixed states break the correlation
+    between shifted and unshifted mediators.
+
+    Each factor's contribution is its Shapley value: its marginal change in
+    ``R`` averaged over the orders in which the factors can be shifted.
+    The contributions add up to the total effect, for every posterior
+    draw. Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
+    "theta": grid, "density": {state: density}}`` where ``state`` is
+    ``"pre"``, ``"direct"`` (approach on, mediators pre) and ``"post"``.
+    """
+    from itertools import combinations
+    from math import factorial
+
+    from scipy.special import i0e
+
+    post = idata.posterior
+    rng = np.random.default_rng(seed)
+    S = post.sizes["chain"] * post.sizes["draw"]
+    d = np.sort(rng.choice(S, min(n_draws, S), replace=False))
+
+    def draws(name):
+        if name not in post:
+            return np.zeros(d.size)
+        return post[name].stack(sample=("chain", "draw")).to_numpy()[..., d].reshape(-1)
+
+    b_mu = draws("Intercept")
+    b_mu_a = draws("Approach")
+    k_dir = draws("1|Track_kappa")
+    k0, ka, kl, kal = (draws("kappa_Intercept"), draws("kappa_Approach"),
+                       draws("kappa_AlignmentZ"), draws("kappa_Approach:AlignmentZ"))
+    ks, kd = draws("kappa_SpeedZ"), draws("kappa_DistanceZ")
+    s0, sl, sa = (draws("kappa_1|Track_sigma"), draws("kappa_AlignmentZ|Track_sigma"),
+                  draws("kappa_Approach|Track_sigma"))
+    # A new zebra's concentration intercept and slopes: n_zebras per draw.
+    z = rng.standard_normal((3, d.size, n_zebras))
+    u0, ul, ua = s0[:, None] * z[0], sl[:, None] * z[1], sa[:, None] * z[2]
+
+    pre_rows = np.flatnonzero(df["Approach"].to_numpy() == 0)
+    post_rows = np.flatnonzero(df["Approach"].to_numpy() == 1)
+    i = rng.choice(pre_rows, n_pairs)
+    j = rng.choice(post_rows, n_pairs)
+    cols = {c: df[c].to_numpy(float) for _, c in DECOMPOSITION_FACTORS if c}
+    names = [n for n, _ in DECOMPOSITION_FACTORS]
+    a_dir = _A_of_kappa(k_dir)
+
+    def eta_mu(shifted):
+        a = 1.0 if "Direct" in shifted else 0.0
+        x = {c: cols[c][j if n in shifted else i] for n, c in DECOMPOSITION_FACTORS if c}
+        L = x["AlignmentZ"][None, None, :]
+        eta = ((k0 + ka * a)[:, None, None] + (kl + kal * a)[:, None, None] * L
+               + ks[:, None, None] * x["SpeedZ"][None, None, :]
+               + kd[:, None, None] * x["DistanceZ"][None, None, :]
+               + u0[..., None] + ul[..., None] * L + ua[..., None] * a)
+        return eta, (b_mu + b_mu_a * a)
+
+    def R_of(shifted):
+        eta, mu = eta_mu(shifted)
+        R = _A_of_kappa(_kappa_of(eta)).mean(axis=(1, 2))
+        return R * np.cos(mu) * a_dir                                   # (draws,)
+
+    R = {frozenset(c): R_of(frozenset(c)) for r in range(5)
+         for c in combinations(names, r)}
+    n = len(names)
+    rows = []
+    for f in names:
+        phi = np.zeros(d.size)
+        others = [g for g in names if g != f]
+        for r in range(n):
+            w = factorial(r) * factorial(n - r - 1) / factorial(n)
+            for c in combinations(others, r):
+                phi = phi + w * (R[frozenset(c) | {f}] - R[frozenset(c)])
+        lo, hi = _linear_hdi(phi, hdi_prob)
+        rows.append({"factor": f, "mean": float(phi.mean()), "lo": lo, "hi": hi,
+                     "share": float(phi.mean() / (R[frozenset(names)] - R[frozenset()]).mean())})
+    total = R[frozenset(names)] - R[frozenset()]
+    lo, hi = _linear_hdi(total, hdi_prob)
+    rows.append({"factor": "Total", "mean": float(total.mean()), "lo": lo, "hi": hi,
+                 "share": 1.0})
+
+    theta = np.linspace(-np.pi, np.pi, n_theta)
+    states = {"pre": frozenset(), "direct": frozenset({"Direct"}),
+              "post": frozenset(names)}
+    out_R, dens = {}, {}
+    for k, c in states.items():
+        v = R[c]
+        out_R[k] = (float(v.mean()), *_linear_hdi(v, hdi_prob))
+        eta, mu = eta_mu(c)
+        kap = _kappa_of(eta)                                            # (D, Z, P)
+        acc = np.zeros(n_theta)
+        for t, th in enumerate(theta):
+            acc[t] = np.mean(np.exp(kap * (np.cos(th - mu)[:, None, None] - 1.0))
+                             / (2 * np.pi * i0e(kap)))
+        dens[k] = acc
+    return {"R": out_R, "contrib": pd.DataFrame(rows), "theta": theta, "density": dens}

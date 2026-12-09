@@ -1775,3 +1775,74 @@ def plot_speed_alignment(resp, *, save=True,
         axes[row, 1].set_xlabel("Speed (m/s)")
     _save(fig, save, save_path)
     return fig
+
+
+def plot_approach_decomposition(dec, *, save=True,
+                                save_path="figures/zebra/zebra_approach_decomposition.pdf"):
+    """What drives the approach response: :func:`zebra_posthoc.approach_decomposition`.
+
+    a. Predicted group-relative headings of a new zebra (0 = the other
+    zebras' direction, clockwise), as density outward from a ring:
+    before the approach (orange), with the approach switched on but speed,
+    neighbor distance and alignment kept at their pre-approach values (the
+    direct path; purple, dashed), and after the approach (purple).
+    b. Mean resultant length around the group direction from before to
+    after the approach (points, 90% HDI), with the total change split into the direct path
+    and the three mediators (Shapley contributions, posterior mean and 90%
+    HDI; they add up to the total).
+    """
+    fig = plt.figure(figsize=(7.2, 2.9))
+    ax_p = fig.add_axes([0.03, 0.3, 0.3, 0.6], projection="polar")
+    ax_w = fig.add_axes([0.44, 0.27, 0.54, 0.63])
+    theta, dens = dec["theta"], dec["density"]
+    ring, scale = 1.0, 0.9 / max(float(v.max()) for v in dens.values())
+    ax_p.set_theta_zero_location("N")
+    ax_p.set_theta_direction(-1)
+    ax_p.plot(theta, np.full_like(theta, ring), color="0.6", lw=0.6)
+    for k, color, ls, label in (("pre", PRE_COLOR, "-", "Pre-approach"),
+                                ("direct", POST_COLOR, "--", "Approach only (direct)"),
+                                ("post", POST_COLOR, "-", "Post-approach")):
+        ax_p.plot(theta, ring + scale * dens[k], color=color, lw=1.4, ls=ls, label=label)
+    ax_p.set_rlim(0, ring + scale * max(float(v.max()) for v in dens.values()) + 0.05)
+    ax_p.set_yticks([])
+    ax_p.set_xticks(np.deg2rad([0, 90, 180, 270]), ["0°", "90°", "180°", "−90°"])
+    ax_p.tick_params(axis="x", pad=-2)
+    ax_p.grid(False)
+    ax_p.spines["polar"].set_visible(False)
+    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False,
+                fontsize=plt.rcParams["font.size"] * 0.85, ncol=1, handlelength=1.8)
+
+    c = dec["contrib"].set_index("factor")
+    pre, post = dec["R"]["pre"], dec["R"]["post"]
+    steps = [f for f in c.index if f != "Total"]
+    labels = ["Pre", *[s.replace("Neighbor distance", "Neighbor\ndistance") for s in steps], "Post"]
+    x = np.arange(len(labels))
+    ax_w.errorbar(0, pre[0], yerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]], color=PRE_COLOR,
+                  lw=1.2, capsize=2.5, marker="o", ms=6)
+    level = pre[0]
+    for xi, f in zip(x[1:-1], steps):
+        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
+        ax_w.bar(xi, m, bottom=level, color=ESTIMATE_COLOR, width=0.6)
+        ax_w.errorbar(xi, level + m, yerr=[[m - lo], [hi - m]], color="k", lw=0.8, capsize=2.5)
+        ax_w.plot([xi - 1 + (0.1 if xi == 1 else 0.3), xi - 0.3], [level, level], color="0.5", lw=0.6)
+        ax_w.text(xi, max(level + hi, level) + 0.012, f"+{m:.2f}", ha="center",
+                  va="bottom", fontsize=plt.rcParams["font.size"] * 0.85)
+        level += m
+    ax_w.plot([x[-2] + 0.3, x[-1] - 0.1], [level, level], color="0.5", lw=0.6)
+    ax_w.errorbar(x[-1], post[0], yerr=[[post[0] - post[1]], [post[2] - post[0]]],
+                  color=POST_COLOR, lw=1.2, capsize=2.5, marker="o", ms=6)
+    lo_y = max(0.0, np.floor((pre[1] - 0.05) * 10) / 10)
+    ax_w.set_ylim(lo_y, 1.0)
+    ax_w.set_xticks(x, labels)
+    ax_w.set_ylabel("Mean resultant length\naround group direction")
+    tot = c.loc["Total"]
+    ax_w.set_title(f"Total effect of the approach +{tot['mean']:.2f} "
+                   f"[{tot['lo']:.2f}, {tot['hi']:.2f}]",
+                   fontsize=plt.rcParams["font.size"], pad=4)
+    _despine(ax_w)
+    for ax, letter in ((ax_p, "a."), (ax_w, "b.")):
+        p = ax.get_position()
+        fig.text(p.x0 - (0.02 if ax is ax_p else 0.07), 0.95, letter, fontsize=10,
+                 fontweight="bold", ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
