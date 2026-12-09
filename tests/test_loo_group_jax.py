@@ -116,6 +116,11 @@ def test_jax_halves_batches_on_out_of_memory(monkeypatch):
     # 20 -> 10 -> 5 run out of memory; 2 fits and is kept
     assert seen[:3] == [20, 10, 5] and set(seen[3:]) == {2}
     assert list(_loio_jax._BATCH.values()) == [2]
+    # later chunks and calls start at the size that fitted
+    seen.clear()
+    out, _ = group_marginal_log_likelihood(y, g, mu, eta, backend="jax", chunk=7, **kw)
+    np.testing.assert_allclose(out, ref, rtol=0, atol=1e-10)
+    assert set(seen) == {2}
 
 
 def test_jax_reports_when_one_draw_does_not_fit(monkeypatch):
@@ -143,3 +148,30 @@ def test_jax_other_errors_are_not_retried(monkeypatch):
     y, g, mu, eta, x, kb, sa, sc = _data(S=4)
     with pytest.raises(ValueError, match="something else"):
         group_marginal_log_likelihood(y, g, mu, eta, concentration_sigma=sa[:4], backend="jax")
+
+
+def test_jax_start_batch_from_device_memory(monkeypatch):
+    pytest.importorskip("jax")
+    from unwrap import _loio_jax
+
+    class Device:
+        def memory_stats(self):
+            return {"bytes_limit": 8 * 2 ** 30, "bytes_in_use": 0}
+
+    monkeypatch.setattr(_loio_jax.jax, "devices", lambda: [Device()])
+    # 15,629 observations, 3 effects, float64: about 13 MB per draw -> 256
+    assert _loio_jax._start_batch(15629, 3, 8) == 256
+    assert _loio_jax._start_batch(15629, 3, 4) == 512
+    assert _loio_jax._start_batch(10 ** 9, 3, 8) == 1
+    monkeypatch.setattr(_loio_jax.jax, "devices", lambda: [object()])
+    assert _loio_jax._start_batch(100, 1, 8) is None
+
+
+def test_jax_node_padding_has_zero_weight():
+    pytest.importorskip("jax")
+    from unwrap import _loio_jax
+
+    U, LW = _loio_jax._pad_nodes(np.ones((33, 2)), np.zeros(33))
+    assert U.shape == (40, 2) and np.isneginf(LW[33:]).all() and (LW[:33] == 0).all()
+    U, LW = _loio_jax._pad_nodes(np.ones((32, 1)), np.zeros(32))
+    assert U.shape == (32, 1)

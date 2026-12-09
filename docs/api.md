@@ -424,10 +424,11 @@ Install JAX with `pip install "unwrap[jax]"`, or install JAX's CUDA build for
 a GPU (for example `pip install "jax[cuda12]"`). It is the same algorithm as
 the NumPy code and agrees with it to rounding. `float32=True` computes in
 single precision, which is several times faster on consumer GPUs at an
-ELPD error of about 1e-3. The draws of each `chunk` run on the device in
-batches that halve when they run out of device memory, and the size that
-fits is kept for the session. Each batch size compiles once (10 to 45 s on
-a GPU), so keep `chunk` fixed between calls. Without JAX, or with a callable
+ELPD error of about 1e-3. The draws run on the device in batches of one
+size, started from the device's free memory and the problem size. A batch
+that runs out of memory is retried at half the size, and the size that fits
+is kept for the rest of the session. Each batch size compiles once (10 to
+45 s on a GPU), so the first call is the slow one. Without JAX, or with a callable
 `kappa_link`, the computation warns and runs in NumPy.
 
 ```python

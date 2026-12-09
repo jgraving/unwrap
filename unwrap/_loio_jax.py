@@ -233,6 +233,39 @@ def _is_oom(err):
     return "RESOURCE_EXHAUSTED" in msg or "out of memory" in msg.lower()
 
 
+def _pow2_floor(x):
+    return 1 << max(0, int(x).bit_length() - 1)
+
+
+def _start_batch(U, d, itemsize):
+    """Draws per batch to try first: half the device's free memory over an
+    estimate of the working memory per draw (about (24 + 10 d^2) arrays of
+    one draw's observations, measured on the slopes case), rounded down to a
+    power of two. None where the device reports no memory limit (CPU)."""
+    try:
+        stats = jax.devices()[0].memory_stats() or {}
+    except Exception:  # noqa: BLE001 - not every backend reports memory
+        stats = {}
+    limit = stats.get("bytes_limit")
+    if not limit:
+        return None
+    free = limit - stats.get("bytes_in_use", 0)
+    per_draw = U * itemsize * (24 + 10 * d * d)
+    return _pow2_floor(max(1, 0.5 * free / per_draw))
+
+
+def _pad_nodes(Ug, LWg, multiple=8):
+    """Pad the node grid to a multiple of ``multiple`` nodes with zero weight
+    (log weight -inf), so the node count, which varies from chunk to chunk
+    with the sinh rule's reach, takes few distinct values and compiles few
+    times."""
+    extra = (-Ug.shape[0]) % multiple
+    if extra == 0:
+        return Ug, LWg
+    return (np.concatenate([Ug, np.zeros((extra, Ug.shape[1]))]),
+            np.concatenate([LWg, np.full(extra, -np.inf)]))
+
+
 def _pad(a, b):
     """Pad axis 0 to a multiple of b by repeating the last row."""
     extra = (-a.shape[0]) % b
@@ -292,7 +325,16 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
             return f
 
         key = (U_n, d, G, dtype)
-        b = min(s, _BATCH.get(key, s))
+        if key not in _BATCH:
+            start = _start_batch(U_n, d, 8 if x64 else 4)
+            if start is not None:
+                _BATCH[key] = start
+        # One batch shape for every chunk and call (the last, smaller chunk
+        # is padded rather than compiled again); a call with fewer draws
+        # than the batch uses the next power of two above its draw count.
+        b = _BATCH.get(key, s)
+        if s < b:
+            b = min(b, 1 << (s - 1).bit_length())
         while True:
             try:
                 m1, m2, valley, two, width = _in_batches(modes, draws, shared, s, b)
@@ -313,8 +355,9 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
                     else:
                         raise ValueError(f"unknown rule {rule!r}")
                     grid = list(product(range(u1.size), repeat=d))
-                    Ug = jnp.asarray(np.array([[u1[i] for i in q] for q in grid]), dt)
-                    LWg = jnp.asarray(np.array([sum(lw1[i] for i in q) for q in grid]), dt)
+                    Ug, LWg = _pad_nodes(np.array([[u1[i] for i in q] for q in grid]),
+                                         np.array([sum(lw1[i] for i in q) for q in grid]))
+                    Ug, LWg = jnp.asarray(Ug, dt), jnp.asarray(LWg, dt)
                     out.append(_in_batches(contribution(first_mode, Ug, LWg),
                                            draws + [mode, valley, two, width], shared, s, b))
                 break

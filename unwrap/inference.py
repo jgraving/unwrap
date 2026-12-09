@@ -720,13 +720,13 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         (install with ``pip install "unwrap[jax]"``, or JAX's CUDA build for
         a GPU). It is the same algorithm and agrees with NumPy to rounding
         in float64. Other rules, and a callable ``kappa_link``, run in
-        NumPy. Without JAX it warns and falls back on NumPy. Within each
-        ``chunk`` the draws run on the device in batches: a batch that runs
-        out of device memory is retried at half the size, and the size that
-        fits is kept for the session (a ``MemoryError`` if not even one draw
-        fits). Each batch size compiles once (10 to 45 s on a GPU), so keep
-        ``chunk`` fixed between calls. The default ``chunk`` is a safe start;
-        a larger one gains little once the device is busy.
+        NumPy. Without JAX it warns and falls back on NumPy. The draws run
+        on the device in batches of one size, started from the device's free
+        memory and the problem size. A batch that runs out of device memory
+        is retried at half the size (a ``MemoryError`` if not even one draw
+        fits), and the size that fits is kept for later chunks and calls in
+        the session. Each batch size and node count compiles once (10 to
+        45 s on a GPU), so the first call is the slow one.
     float32 : bool
         With ``backend="jax"``, compute in single precision: several times
         faster on consumer GPUs, at an ELPD error of about 1e-3 (default
