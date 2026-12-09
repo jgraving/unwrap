@@ -1,0 +1,265 @@
+"""JAX backend of the adaptive leave-one-group-out quadrature.
+
+A step-for-step port of :func:`unwrap.inference._adaptive_group_ll` (same
+Newton's method, two-mode scan, valley split and node rules), so it runs on a
+GPU when JAX has one. It is used through
+``group_marginal_log_likelihood(..., backend="jax")``; it is not public API.
+Install JAX with ``pip install "unwrap[jax]"`` (CPU) or with JAX's CUDA build
+for a GPU (``pip install "jax[cuda12]"``).
+
+Two compiled stages per chunk: stage one finds the modes (scan, Newton,
+valley), stage two sums the nodes. The node rule depends on the chunk (a
+finer rule where a cell has two modes; the sinh rule's reach), so it is
+chosen on the host between the stages, as in the NumPy code. Each new array
+shape compiles once.
+"""
+from functools import partial
+from itertools import product
+import math
+
+import numpy as np
+import jax
+import jax.numpy as jnp
+from jax.scipy.special import i0e, i1e
+
+_LOG_2PI = math.log(2.0 * math.pi)
+
+# Double precision for the duration of a call, without changing the
+# caller's JAX default (jax.enable_x64 is newer; older JAX has it under
+# jax.experimental).
+_enable_x64 = getattr(jax, "enable_x64", None)
+if _enable_x64 is None:
+    from jax.experimental import enable_x64 as _enable_x64  # noqa: N813
+
+
+def _log_i0(k):
+    return jnp.log(i0e(k)) + jnp.abs(k)
+
+
+def _ratio(k):
+    """A(k) = I1(k)/I0(k) and A'(k)."""
+    A = i1e(k) / i0e(k)
+    safe = jnp.where(k > 1e-6, k, 1.0)
+    dA = jnp.where(k > 1e-6, 1.0 - A / safe - A * A, 0.5)
+    return A, dA
+
+
+def _link3(link, x):
+    if link == "softplus":
+        s = jax.nn.sigmoid(x)
+        return jax.nn.softplus(x), s, s * (1.0 - s)
+    if link == "exp":
+        hi = 700.0 if x.dtype == jnp.float64 else 80.0
+        k = jnp.exp(jnp.minimum(x, hi))
+        return k, k, k
+    if link == "identity":
+        return x, jnp.ones_like(x), jnp.zeros_like(x)
+    raise ValueError(f"the JAX backend does not support kappa_link {link!r}")
+
+
+def _model(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link):
+    """value(theta) and derivs(theta), as in the NumPy code."""
+    d = X.shape[1]
+    XX = X[:, :, None] * X[:, None, :]
+    prec = 1.0 / sd ** 2
+    log_prior_norm = -0.5 * jnp.sum(jnp.log(2 * jnp.pi * sd ** 2), axis=1)
+
+    def seg(a):
+        # (s, U, ...) -> (s, G, ...): sum over each group's units
+        out = jax.ops.segment_sum(jnp.moveaxis(a, 1, 0), grp, num_segments=G,
+                                  indices_are_sorted=True)
+        return jnp.moveaxis(out, 0, 1)
+
+    def lin(theta):
+        return e_u + jnp.einsum("sud,ud->su", theta[:, grp, :], X)
+
+    def value(theta):
+        k = _link3(link, lin(theta))[0]
+        norm = -seg(w_u * (_LOG_2PI + _log_i0(k)))
+        if kb is None:
+            ll = norm + seg(k * c_u)
+        else:
+            C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
+            ll = norm + _log_i0(jnp.hypot(C, Sn)) - _log_i0(kb)[:, None]
+        ll = ll - 0.5 * jnp.sum(theta ** 2 * prec[:, None, :], axis=2) + log_prior_norm[:, None]
+        return jnp.where(jnp.isfinite(ll), ll, -jnp.inf)
+
+    def derivs(theta):
+        k, k1, k2 = _link3(link, lin(theta))
+        A, dA = _ratio(k)
+        if kb is None:
+            gu = (c_u - w_u * A) * k1
+            hu = (c_u - w_u * A) * k2 - w_u * dA * k1 ** 2
+            g = seg(gu[..., None] * X)
+            H = seg(hu[..., None, None] * XX)
+        else:
+            g = -seg((w_u * A * k1)[..., None] * X)
+            H = -seg((w_u * (A * k2 + dA * k1 ** 2))[..., None, None] * XX)
+            C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
+            R = jnp.maximum(jnp.hypot(C, Sn), 1e-300 if C.dtype == jnp.float64 else 1e-30)
+            dC, dS = seg((k1 * c_u)[..., None] * X), seg((k1 * s_u)[..., None] * X)
+            d2C = seg((k2 * c_u)[..., None, None] * XX)
+            d2S = seg((k2 * s_u)[..., None, None] * XX)
+            dR = (C[..., None] * dC + Sn[..., None] * dS) / R[..., None]
+
+            def outer(a):
+                return a[..., :, None] * a[..., None, :]
+
+            d2R = (outer(dC) + C[..., None, None] * d2C + outer(dS) + Sn[..., None, None] * d2S
+                   - outer(dR)) / R[..., None, None]
+            AR, dAR = _ratio(R)
+            g = g + AR[..., None] * dR
+            H = H + dAR[..., None, None] * outer(dR) + AR[..., None, None] * d2R
+        eye = jnp.eye(d, dtype=theta.dtype)
+        g = g - theta * prec[:, None, :]
+        H = H - prec[:, None, :, None] * eye
+        bad = ~(jnp.all(jnp.isfinite(g), axis=2) & jnp.all(jnp.isfinite(H), axis=(2, 3)))
+        g = jnp.where(bad[..., None], -theta * prec[:, None, :], g)
+        H = jnp.where(bad[..., None, None], -prec[:, None, :, None] * eye, H)
+        return g, H
+
+    return value, derivs
+
+
+@partial(jax.jit, static_argnames=("G", "link", "has_kb", "max_iter"))
+def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
+    value, derivs = _model(c_u, s_u, w_u, e_u, X, grp, sd, kb if has_kb else None,
+                           G=G, link=link)
+    s = e_u.shape[0]
+    d = X.shape[1]
+    prec = 1.0 / sd ** 2
+    floor = (1e-3 * jnp.min(prec, axis=1))[:, None] * jnp.ones((1, G), sd.dtype)
+
+    def precision(H):
+        lam, V = jnp.linalg.eigh(-H)
+        return jnp.maximum(lam, floor[..., None]), V
+
+    def newton(theta):
+        f = value(theta)
+        t = jnp.ones((s, G), sd.dtype)
+        active = jnp.ones((s, G), bool)
+
+        def body(carry):
+            it, theta, f, t, active = carry
+            g, H = derivs(theta)
+            lam, V = precision(H)
+            dirn = jnp.einsum("sgij,sgj->sgi", V, jnp.einsum("sgji,sgj->sgi", V, g) / lam)
+            dirn = jnp.clip(dirn, -4 * sd[:, None, :], 4 * sd[:, None, :])
+            decrement = jnp.einsum("sgi,sgi->sg", g, dirn)
+            active = active & (decrement > 1e-10)
+            prop = theta + jnp.where(active, t, 0.0)[..., None] * dirn
+            f_new = value(prop)
+            ok = active & (f_new >= f - 1e-9 * (1 + jnp.abs(f)))
+            theta = jnp.where(ok[..., None], prop, theta)
+            f = jnp.where(ok, f_new, f)
+            t = jnp.where(ok, jnp.minimum(1.0, 2 * t), jnp.where(active, 0.25 * t, t))
+            active = active & (t > 1e-12)
+            return it + 1, theta, f, t, active
+
+        # Stops once every cell has converged, as the NumPy loop does (a
+        # cell that has converged no longer moves either way).
+        _, theta, f, _, _ = jax.lax.while_loop(
+            lambda c: (c[0] < max_iter) & jnp.any(c[4]), body, (0, theta, f, t, active))
+        lam, V = precision(derivs(theta)[1])
+        return theta, lam, V
+
+    zs = jnp.linspace(-7.0, 7.0, 57, dtype=sd.dtype)
+
+    def at_first(a0):
+        return jnp.concatenate([a0[..., None], jnp.zeros((s, G, d - 1), sd.dtype)], axis=2)
+
+    scan = jax.vmap(lambda z: value(at_first(jnp.broadcast_to((sd[:, 0] * z)[:, None], (s, G)))))(zs)
+    Z = zs.size
+    peak = jnp.zeros(scan.shape, bool)
+    peak = peak.at[1:-1].set((scan[1:-1] >= scan[:-2]) & (scan[1:-1] >= scan[2:]))
+    peak = peak.at[0].set(scan[0] >= scan[1])
+    peak = peak.at[-1].set(scan[-1] >= scan[-2])
+    ranked = jnp.where(peak, scan, -jnp.inf)
+    first = jnp.argmax(ranked, axis=0)
+    idx = jnp.arange(Z)[:, None, None]
+    ranked2 = jnp.where(idx == first[None], -jnp.inf, ranked)
+    second = jnp.argmax(ranked2, axis=0)
+    has_second = jnp.isfinite(jnp.max(ranked2, axis=0))
+    second = jnp.where(has_second, second, first)
+
+    def start(i):
+        return at_first(sd[:, 0][:, None] * zs[i])
+
+    m1 = newton(start(first))
+    m2 = newton(start(second))
+    a1, a2 = m1[0][..., 0], m2[0][..., 0]
+    lo_i, hi_i = jnp.minimum(first, second), jnp.maximum(first, second)
+    between = (idx > lo_i) & (idx < hi_i)
+    valley_i = jnp.argmin(jnp.where(between, scan, jnp.inf), axis=0)
+    valley = sd[:, 0][:, None] * zs[valley_i]
+    two = has_second & jnp.any(between, axis=0) & ((a1 - valley) * (a2 - valley) < 0)
+    width = jnp.maximum(jnp.minimum(jnp.abs(a1 - valley), jnp.abs(a2 - valley)) / 20.0, 1e-12)
+    return m1, m2, valley, two, width
+
+
+@partial(jax.jit, static_argnames=("G", "link", "has_kb", "first_mode"))
+def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, U, LW, *,
+                  G, link, has_kb, first_mode):
+    value, _ = _model(c_u, s_u, w_u, e_u, X, grp, sd, kb if has_kb else None, G=G, link=link)
+    theta, lam, V = mode
+    L = V / jnp.sqrt(lam)[..., None, :]
+    log_det_L = -0.5 * jnp.sum(jnp.log(lam), axis=2)
+    sign = jnp.where(theta[..., 0] < valley, 1.0, -1.0)
+
+    def body(acc, node_w):
+        u, lw = node_w
+        node = theta + jnp.einsum("sgij,j->sgi", L, u)
+        v = value(node) + lw
+        part = -jnp.logaddexp(0.0, -sign * (valley - node[..., 0]) / width)
+        term = jnp.where(two, v + part, v if first_mode else -jnp.inf)
+        return jnp.logaddexp(acc, term), None
+
+    acc0 = jnp.full(valley.shape, -jnp.inf, valley.dtype)
+    acc, _ = jax.lax.scan(body, acc0, (U, LW))
+    return log_det_L + acc
+
+
+def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
+                      reach, max_iter=60, dtype="float64"):
+    """JAX twin of :func:`unwrap.inference._adaptive_group_ll` (``link`` by name)."""
+    from unwrap.inference import _gauss_hermite, _sinh_rule
+
+    if not isinstance(link, str):
+        raise ValueError("the JAX backend needs kappa_link by name")
+    x64 = dtype == "float64"
+    with _enable_x64(x64):
+        dt = jnp.float64 if x64 else jnp.float32
+        U_n, d = X.shape
+        G = int(np.asarray(starts).size)
+        grp = np.repeat(np.arange(G), np.diff(np.r_[starts, U_n]))
+        has_kb = kb is not None
+        args = (jnp.asarray(c_u, dt), jnp.asarray(s_u, dt),
+                jnp.asarray(np.broadcast_to(w_u, (U_n,)), dt), jnp.asarray(e_u, dt),
+                jnp.asarray(X, dt), jnp.asarray(grp), jnp.asarray(sd, dt),
+                jnp.asarray(kb if has_kb else np.zeros(sd.shape[0]), dt))
+        m1, m2, valley, two, width = _modes(*args, G=G, link=link, has_kb=has_kb,
+                                            max_iter=int(max_iter))
+        any_two = bool(jnp.any(two))
+        out = []
+        for first_mode, mode in ((True, m1), (False, m2)):
+            theta, lam, _ = mode
+            if rule == "sinh":
+                r = float(jnp.max((reach * jnp.max(args[6], axis=1)[:, None]
+                                   + jnp.max(jnp.abs(theta), axis=2))
+                                  * jnp.sqrt(jnp.max(lam, axis=2))))
+                h = step * (0.4 if any_two else 1.0)
+                u1, lw1 = _sinh_rule(h, min(max(r, 4.0), 1e5))
+                u1 = u1[:, 0]
+            elif rule == "gauss_hermite":
+                z, lw = _gauss_hermite(n_nodes + (4 if any_two else 0))
+                u1, lw1 = z, lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
+            else:
+                raise ValueError(f"unknown rule {rule!r}")
+            grid = list(product(range(u1.size), repeat=d))
+            Ug = np.array([[u1[i] for i in q] for q in grid])
+            LWg = np.array([sum(lw1[i] for i in q) for q in grid])
+            out.append(_contribution(*args, mode, valley, two, width, jnp.asarray(Ug, dt),
+                                     jnp.asarray(LWg, dt), G=G, link=link, has_kb=has_kb,
+                                     first_mode=first_mode))
+        res = jnp.logaddexp(out[0], out[1])
+        return np.asarray(res, dtype=float)
