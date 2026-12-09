@@ -6,8 +6,8 @@
 # every step keeps the first and last video frame it spans. Over exactly
 # that frame window the other Grevy's zebras of the same flight give the
 # group direction (circular mean of their mean body orientations), the
-# group alignment (resultant length of those orientations) and the group
-# spacing (geometric-mean distance to them). The functions mirror the
+# group alignment (resultant length of those orientations) and the
+# neighbor distance (geometric-mean distance to them). The functions mirror the
 # Python twin so both notebooks fit the same table; the constants are
 # documented there.
 

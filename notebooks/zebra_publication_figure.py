@@ -408,7 +408,7 @@ GROUP_CAPTION = (
     'kappa is linear in the approach, the standardised log group '
     'concentration (the von Mises kappa whose mean resultant length is the '
     'alignment of the others), their interaction, the standardised log(1 + '
-    'speed) and of the group spacing (the geometric-mean distance to the '
+    'speed) and of the neighbor distance (the geometric-mean distance to the '
     'tracked group mates), with a per-individual intercept and '
     'per-individual slopes on alignment and the approach. (e) Predicted headings'
     ' relative to the group direction (0° at the top, clockwise) for a new '
@@ -416,7 +416,7 @@ GROUP_CAPTION = (
     'post-approach (right), each across its own range of '
     'alignment of the others as in g (2nd and 98th percentiles and their '
     'midpoint, light to dark, values below), averaged over the observed steps of the period (their speed '
-    'and spacing) and 100 posterior draws; density drawn outward from the '
+    'and neighbor distance) and 100 posterior draws; density drawn outward from the '
     'grey ring; the grey tick marks the group '
     'direction.'
     ' (f) The log-kappa coefficients per standard deviation of each '
@@ -424,11 +424,11 @@ GROUP_CAPTION = (
     'group direction (averaged over ±15° of it, rad^-1) against the '
     'alignment of the others, and its paired draw-wise difference, post '
     'minus pre, at the same alignment; dashed lines, uniform density 1/(2π)'
-    ' and zero. (g, h) Population: averaged over the speeds and spacings '
+    ' and zero. (g, h) Population: averaged over the speeds and neighbor distances '
     'observed in each period, over the alignments seen in that '
     'period (h: after the approach); posterior mean and 90% HDI band. (i, '
     "j) Individuals: each individual's posterior mean, with its "
-    'concentration intercept and slopes, averaged over its own speeds and spacings, '
+    'concentration intercept and slopes, averaged over its own speeds and neighbor distances, '
     'over the alignment range it experienced. Observed densities are '
     'compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
@@ -1073,7 +1073,7 @@ def _draw_group_panels(fig, g, sizes):
     # f: the standardized log-kappa effects (the DAG's arrows into following).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
-    short = {"Group alignment": "Alignment", "Group spacing": "Spacing"}
+    short = {"Group alignment": "Alignment"}
     rows = [(short.get(r[0], r[0]), *r[1:]) for r in eff["effects"]]
     ys = np.arange(len(rows))[::-1]
     for y, (label, m, lo, hi) in zip(ys, rows):

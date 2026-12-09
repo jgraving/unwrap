@@ -1246,15 +1246,15 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
 def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     """Causal diagram of the alignment question on ``ax``.
 
-    The approach can change speed, group spacing, group alignment and how
+    The approach can change speed, neighbor distance, group alignment and how
     closely a zebra follows the group (its concentration ``kappa`` around
     the group direction). Speed is a common cause of alignment and
     ``kappa`` (moving animals travel straighter, and moving groups are
-    aligned), and so is group spacing (the geometric-mean distance to the
+    aligned), and so is neighbor distance (the geometric-mean distance to the
     group mates: tighter groups align, and crowding constrains a heading),
     so the model adjusts for both. The target is the bold alignment ->
-    kappa arrow. Speed may also change spacing (dashed). If alignment
-    instead drives speed or spacing (an aligned group gets moving, or
+    kappa arrow. Speed may also change neighbor distance (dashed). If
+    alignment instead drives speed or neighbor distance (an aligned group gets moving, or
     tightens up), they are partly mediators, and adjusting for them
     understates the total effect of alignment.
     """
@@ -1262,7 +1262,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
 
     nodes = {"approach": (0.5, 0.92, "Approach"),
              "speed": (0.12, 0.5, "Speed"),
-             "spacing": (0.5, 0.47, "Group\nspacing"),
+             "spacing": (0.5, 0.47, "Neighbor\ndistance"),
              "align": (0.88, 0.5, "Group\nalignment"),
              "kappa": (0.5, 0.08, "Concentration around\ngroup direction (κ)")}
     boxes = {}

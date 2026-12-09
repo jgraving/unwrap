@@ -1339,7 +1339,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     z = _alignment_to_z(df, grid)
     ratio = (grid, *band(np.exp(bp[:, None] + bpa[:, None] * z[None, :])))
     names = [("Group alignment", "kappa_AlignmentZ"), ("Approach", "kappa_Approach"),
-             ("Speed", "kappa_SpeedZ"), ("Group spacing", "kappa_DistanceZ"),
+             ("Speed", "kappa_SpeedZ"), ("Neighbor distance", "kappa_DistanceZ"),
              ("Approach \u00d7 alignment", "kappa_Approach:AlignmentZ")]
     effects = []
     for label, var in names:

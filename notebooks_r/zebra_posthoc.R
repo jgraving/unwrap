@@ -13,7 +13,7 @@
 # nonlinear formula), a fitted shift (beta0: intercept and approach) and a
 # von Mises offset per zebra (bias0, with a shared LogNormal(log 30, 0.5)
 # concentration through explicit target priors, as in the other R twins).
-# The concentration has the approach, speed (SpeedZ) and group spacing
+# The concentration has the approach, speed (SpeedZ) and neighbor distance
 # (DistanceZ), the alignment terms of the second and third models, and per
 # zebra an intercept and slopes on alignment and the approach. The zebra
 # terms are independent (|| in brms), as in Bambi, which has no correlated
@@ -90,7 +90,7 @@ zebra_stanvars <- function(name) {
 # coefficients are unconstrained reals with von Mises target priors (the
 # 1e-6 intercept term is effectively flat over any 2*pi window).
 # Concentration (log scale): Normal(log 2, 1) intercept, Normal(0, 2) for
-# the approach, Normal(0, 1) for speed, spacing, alignment and the
+# the approach, Normal(0, 1) for speed, neighbor distance, alignment and the
 # interaction, HalfNormal(2) for the SD of the zebra intercepts and
 # HalfNormal(1) for the SDs of the zebra slopes (brms's sd are bounded at
 # zero, so a normal prior is half-normal).
@@ -196,7 +196,7 @@ zebra_track_draws <- function(d, tracks, coef) {
 
 # Population parts of each step's predictors for every draw (S x n): the
 # group offset, shift and approach in mu; intercept, approach, alignment,
-# interaction, speed and spacing in eta. No zebra terms (twin of Python's
+# interaction, speed and neighbor distance in eta. No zebra terms (twin of Python's
 # _fixed_parts, used to integrate a held-out zebra's terms out).
 zebra_fixed_parts <- function(d, data) {
   x <- data$Approach
@@ -274,11 +274,11 @@ zebra_alignment_to_z <- function(data, alignment) {
   (log(vapply(a, inverse_A1, numeric(1))) - m) / s
 }
 
-# Speed and spacing terms (list of length-S vectors) at n steps spread
+# Speed and neighbor-distance terms (list of length-S vectors) at n steps spread
 # evenly over the observed steps (of the period approach, or of all of
 # data): the steps at evenly spaced quantiles of the posterior-mean term.
 # Curves average the predicted mean resultant length over them, so they
-# are standardized over the speeds and spacings actually seen (twin of
+# are standardized over the speeds and neighbor distances actually seen (twin of
 # Python's _speed_terms).
 zebra_adjust_terms <- function(d, data, approach = NULL, n = 25L) {
   bsp <- zebra_draw(d, "b_kappa_SpeedZ")
@@ -305,7 +305,7 @@ zebra_kappa_eta <- function(d, approach, z) {
 
 # Mean resultant length A(kappa) of the heading relative to the group at
 # chosen alignments, before and after the approach: population level (zebra
-# terms at zero), averaged over the speeds and spacings seen in the period.
+# terms at zero), averaged over the speeds and neighbor distances seen in the period.
 zebra_resultant_length_table <- function(fit, data, alignments = c(0.6, 0.8),
                                          prob = 0.9) {
   d <- posterior::as_draws_df(fit)
@@ -370,7 +370,7 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
 # are circular means of Heading.
 # Alignment: A(kappa) against group alignment over each period's alignment
 # range, the population curve with HDI band (averaged over the period's
-# speeds and spacings) and one posterior-mean curve per zebra (adding its
+# speeds and neighbor distances) and one posterior-mean curve per zebra (adding its
 # concentration intercept and slopes, averaged over its own steps) over
 # the alignment range it experienced. data must keep the full table's
 # LogGroupKappa and AlignmentZ columns.
@@ -465,7 +465,7 @@ rvonmises_vec <- function(mu, kappa) {
 
 # Posterior predictive check of the interaction model (twin of Python's
 # ppc_stats): simulate a travel direction for every observed step from the
-# full model (its speed, spacing, alignment, and the zebra's direction
+# full model (its speed, neighbor distance, alignment, and the zebra's direction
 # offset and concentration intercept and slopes) for n_draws posterior draws and compare with the data on the
 # mean resultant length of the heading from the group direction, by
 # group-alignment bin (hierarchical bootstrap: zebras, then steps) and per

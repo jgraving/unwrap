@@ -165,8 +165,8 @@ focal zebra is left out):
   orientations;
 - the **group alignment**, the resultant length of those orientations,
   from 0 (facing every way) to 1 (all facing the same way);
-- the **group spacing**, the geometric-mean distance from the zebra to
-  its tracked group mates, averaged over the step's frames.
+- the **neighbor distance**, the geometric-mean distance from the zebra
+  to its tracked group mates, averaged over the step's frames.
 
 Each step also has a **speed**, the step length over its duration.
 
@@ -192,7 +192,7 @@ stopifnot(nrow(df_steps) == 15629L, nlevels(df_steps$Track) == 59L)
 head(df_steps)
 ```
 
-Count the steps in each flight before and after the approach, and look at the speed, spacing and group alignment.
+Count the steps in each flight before and after the approach, and look at the speed, neighbor distance and group alignment.
 
 ```{r}
 #| cell-id: "b5c65f2c"
@@ -202,7 +202,7 @@ do.call(rbind, lapply(split(df_steps, list(df_steps$Observation, df_steps$Condit
              steps = nrow(g), zebras = length(unique(g$Track)),
              median_step_s = median(g$StepSeconds),
              median_speed = median(g$Speed),
-             median_spacing_m = median(g$GroupDistance),
+             median_neighbor_distance_m = median(g$GroupDistance),
              mean_alignment = mean(g$GroupAlignment))
 }))
 ```
@@ -239,7 +239,7 @@ The group enters both submodels.
   $$
   where $R_z$ is the standardized log of the group's own concentration
   (from its alignment), $v_z$ the standardized log1p speed and $d_z$ the
-  standardized log1p group spacing. A positive slope means steps cluster
+  standardized log1p neighbor distance. A positive slope means steps cluster
   more tightly around the group direction when the group agrees. Each
   zebra has its own intercept $a_{0i}$ and its own alignment and approach
   slopes $a_{1i}$, $a_{2i}$.
@@ -252,9 +252,9 @@ predicted way, 0 means the prediction says nothing about the step.
 
 | Model | Mean direction $\mu$ | Concentration $\kappa$ | Question |
 | --- | --- | --- | --- |
-| Group direction | group direction (offset) + approach | approach + speed + spacing | Do steps follow the group direction, more closely after the approach? |
-| + alignment | group direction (offset) + approach | approach + speed + spacing + alignment | Do steps follow the group direction more closely when the group is aligned? |
-| × alignment | group direction (offset) + approach | approach × alignment + speed + spacing | Does the effect of alignment change after the approach? |
+| Group direction | group direction (offset) + approach | approach + speed + neighbor distance | Do steps follow the group direction, more closely after the approach? |
+| + alignment | group direction (offset) + approach | approach + speed + neighbor distance + alignment | Do steps follow the group direction more closely when the group is aligned? |
+| × alignment | group direction (offset) + approach | approach × alignment + speed + neighbor distance | Does the effect of alignment change after the approach? |
 
 Every model also has a per-zebra direction offset, and per-zebra
 concentration effects: an intercept and slopes on alignment and on the
@@ -278,7 +278,7 @@ The priors follow the original zebra model: a circular-uniform mean
 direction intercept, a mild VonMises(0, 2) shift for the approach,
 per-zebra direction offsets with concentration near 30, a log-concentration
 intercept centered at $\log 2$, Normal(0, 2) for the approach on
-concentration, Normal(0, 1) for the speed, spacing and alignment slopes
+concentration, Normal(0, 1) for the speed, neighbor-distance and alignment slopes
 and the interaction, and non-centered per-zebra concentration effects
 (intercepts with a HalfNormal(2) scale, slopes with HalfNormal(1)).
 
@@ -331,8 +331,8 @@ gate
 
 ## Check the alignment arrow by prediction
 
-The three models share the adjustment set (approach, speed, spacing and
-zebra) and write the alignment → κ arrow three ways: absent ("Group
+The three models share the adjustment set (approach, speed, neighbor distance
+and zebra) and write the alignment → κ arrow three ways: absent ("Group
 direction"), constant ("+ alignment"), or changing with the approach
 ("× alignment"). This section checks which form carries over to new data,
 by how well each model predicts a **new zebra**: PSIS
@@ -380,7 +380,7 @@ alignment, so they are hard to read directly. Instead, compute the mean
 resultant length $A(\kappa)$ that the interaction model predicts at two
 typical group alignments, 0.6 and 0.8, before and after the approach.
 Zebra-specific effects are set to zero, so these are predictions for an
-average zebra, averaged over the speeds and spacings of the steps in each
+average zebra, averaged over the speeds and neighbor distances of the steps in each
 period.
 
 ```{r}
@@ -390,7 +390,7 @@ zebra_resultant_length_table(fits[["\u00d7 alignment"]], df_steps)
 
 Lines and bands show the posterior mean and 90% HDI of the mean resultant
 length before (orange) and after (purple) the approach, across the
-observed range of group alignment, averaged over the speeds and spacings
+observed range of group alignment, averaged over the speeds and neighbor distances
 of each period. Open markers show the observed mean
 resultant length of steps measured from the group direction, in eight
 alignment bins before and after the approach, sized by the number of
@@ -425,7 +425,7 @@ the map; compass directions differ between flights).
 - **Alignment effect (c, e):** mean resultant length against group
   alignment, over each period's alignment range. Panel c shows the
   population curves with 90% HDI bands, averaged over the period's speeds
-  and spacings. Panel e shows one posterior-mean curve per zebra, which
+  and neighbor distances. Panel e shows one posterior-mean curve per zebra, which
   adds its own concentration intercept and slopes, over the alignment
   range that zebra experienced and averaged over its own steps.
 
@@ -448,7 +448,7 @@ save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summar
 A posterior predictive check asks whether the fitted model can produce
 data that look like the observations. For each of 400 posterior draws we
 simulate a new travel direction for every observed step. Each simulated
-step uses that step's own group direction, alignment, speed and spacing,
+step uses that step's own group direction, alignment, speed and neighbor distance,
 the approach, and the zebra's own direction offset and concentration
 intercept and slopes. We then summarize the
 simulated and the observed steps the same way, as the mean resultant
