@@ -1,0 +1,42 @@
+Package: unwrap
+Type: Package
+Title: Bayesian Circular Regression of Headings with 'brms'
+Version: 0.0.1
+Authors@R: c(
+    person("Jake", "Graving", role = c("aut", "cre"),
+           email = "5445636+jgraving@users.noreply.github.com"),
+    person("James", "Foster", role = "aut"))
+Description: A von Mises custom family for 'brms' with an identity link for
+    the mean direction and a softplus link for the concentration, plus
+    helpers for circular summaries, circular R-hat and effective sample
+    size, posterior-target priors, a development fit cache and
+    leave-one-group-out cross-validation with group effects integrated out.
+    The R twin of the 'unwrap' Python package.
+License: Apache License (>= 2)
+URL: https://circularstats.org/, https://github.com/jgraving/unwrap
+BugReports: https://github.com/jgraving/unwrap/issues
+Encoding: UTF-8
+Depends:
+    R (>= 4.1),
+    brms (>= 2.20)
+Imports:
+    circular,
+    digest,
+    graphics,
+    grDevices,
+    loo,
+    parallel,
+    posterior,
+    stats,
+    utils
+Suggests:
+    cmdstanr,
+    ggplot2,
+    IRdisplay,
+    MASS,
+    ragg,
+    testthat (>= 3.0.0)
+Additional_repositories: https://stan-dev.r-universe.dev
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

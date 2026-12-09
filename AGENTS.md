@@ -38,7 +38,7 @@ full text in one file: <https://circularstats.org/llms-full.txt>.
 | `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes) and the Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
 | `notebooks_r/` | R twins of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R`. The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`, so never edit them by hand. |
-| `R/` | `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`), `unwrap_functions.R`, and a standalone `brms_example.R`. |
+| `R/`, `DESCRIPTION`, `NAMESPACE`, `man/`, `tests/testthat/`, `inst/examples/` | The R package (`remotes::install_github("jgraving/unwrap")`). `R/` holds only package code: `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`) and `unwrap_functions.R`; the notebooks still `source()` these files. Docs are roxygen comments in `R/`, so run `roxygen2::roxygenise()` after changing them and commit `man/` and `NAMESPACE`. `.Rbuildignore` keeps everything else out of the package build. `inst/examples/brms_example.R` is a standalone fit. |
 | `docs/` | MkDocs Material site, with navigation in `mkdocs.yml`. `docs/math/` is the mathematical guide. `docs/notebooks*/` are gitignored copies made by `sync_docs_notebooks.py`. Diagram SVGs under `docs/assets/` are drawn by `tools/draw_*.py`. |
 | `docs_hooks/` | MkDocs hooks for notebook pages, and `llmstxt_math.py`, which keeps LaTeX readable in `llms.txt` / `llms-full.txt`. |
 | `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing, described in `tools/README.md`, which you should read before editing any notebook), `ipynb_to_qmd.py`, docs diagram generators, figure-asset scripts. |
@@ -69,6 +69,11 @@ uv run --no-project --python .venv-docs mkdocs build --strict
 
 # After any R notebook change
 python tools/ipynb_to_qmd.py
+
+# R package: regenerate docs, run its tests, and check the build
+Rscript -e 'roxygen2::roxygenise()'
+Rscript -e 'devtools::test()'
+R CMD build . && R CMD check --no-manual unwrap_*.tar.gz
 ```
 
 Python 3.12 or newer. Python dependencies are in `requirements.txt` with

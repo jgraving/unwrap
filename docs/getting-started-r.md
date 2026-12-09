@@ -1,5 +1,26 @@
 # R setup
 
+## Just the package
+
+To use unwrap's brms family and helpers in your own analysis, install the
+R package from GitHub (it is not on CRAN) and CmdStan once:
+
+```r
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
+
+library(unwrap)  # also attaches brms
+```
+
+On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
+first. The [R guide](api-r.md) documents every function.
+
+## The pinned environment for the examples
+
 There are two ways to run the R examples, and both share the same
 one-time environment:
 
@@ -123,7 +144,7 @@ setup fails fast instead of slowly at the first fit.
 The tutorial creates its own data, so no download is needed. It fits
 a circular generalized linear model (GLM) with `brms`' formula
 interface and the repository's custom von Mises family
-(`R/unwrap_family.R`): the identity link for the direction (the periodic
+(`R/unwrap_family.R`, the same code as the R package): the identity link for the direction (the periodic
 likelihood wraps it) and a softplus link for the concentration, with both depending on a
 predictor.
 The [visual regression guide](regression-basics.md) shows what GLMs and

@@ -110,10 +110,13 @@ Fitted circular models are used to estimate these effects and compare hypotheses
 # Set up workspace
 
 Before generating these examples, we need to load the appropriate functions.
-Make sure that the `circular`, `cmdstanr` and `brms` are installed, and (on Windows) that you have installed the latest version of [Rtools](https://cran.r-project.org/bin/windows/Rtools/).
+Make sure that `circular`, `cmdstanr`, `brms` and the unwrap R package (`remotes::install_github("jgraving/unwrap")`) are installed, and (on Windows) that you have installed the latest version of [Rtools](https://cran.r-project.org/bin/windows/Rtools/).
 
 ```{r Load functions and packages}
-source('unwrap_functions.R')
+library(circular)
+library(cmdstanr)
+library(brms)
+library(unwrap)
 ```
 
 Set up some colours for plotting.

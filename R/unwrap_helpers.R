@@ -1,6 +1,6 @@
 # Shared R helpers and model components for the unwrap R examples.
 #
-# Every R notebook sources this file in its Setup cell, right after
+# Part of the unwrap R package (library(unwrap)). Every R notebook sources this file in its Setup cell, right after
 # R/unwrap_family.R and R/unwrap_functions.R and before its own
 # notebooks_r/<stem>_posthoc.R / <stem>_plots.R scripts, so a stem script
 # can still specialise any definition here for a single example.
@@ -33,6 +33,15 @@
 
 # The notebook defines data_root in its Setup before this is first called
 # (each example keeps its own UNWRAP_DATA_ROOT override there).
+#' Fetch one study's data from jgraving/unwrap-data
+#'
+#' Sparse-clones `https://github.com/jgraving/unwrap-data` into `data_root`
+#' (on first use) and checks out `subdir`. Needs `git`. Notebook plumbing:
+#' `data_root` must be defined in the calling session.
+#'
+#' @param subdir Study subdirectory of the data repository.
+#' @return The path of the study data.
+#' @export
 ensure_data <- function(subdir) {
   target <- file.path(data_root, subdir)
   if (!dir.exists(target)) {
@@ -61,12 +70,26 @@ ensure_data <- function(subdir) {
 # returned instead and a native-R renderer (RStudio, Quarto) draws it -
 # the twin of the fallback tools/ipynb_to_qmd.py has always spliced into
 # the generated .qmd files.
+#' Render a figure for a notebook
+#'
+#' `show_figure()` renders `plot` to `FIG_DIR/<name>.png` with ragg and
+#' displays it inline in Jupyter (or returns the plot elsewhere).
+#' `save_figure()` also saves a vector PDF. Notebook plumbing: `FIG_DIR`
+#' must be defined in the calling session, and the ragg (and, for Jupyter,
+#' IRdisplay) packages installed.
+#'
+#' @param plot A ggplot or other printable plot.
+#' @param name File name without extension.
+#' @param width,height Size in inches.
+#' @param res PNG resolution.
+#' @return `NULL` invisibly in Jupyter, otherwise `plot`.
+#' @export
 show_figure <- function(plot, name, width, height, res = 110) {
   file <- file.path(FIG_DIR, paste0(name, ".png"))
   ragg::agg_png(file, width = width, height = height, units = "in",
                 res = res)
   print(plot)
-  invisible(dev.off())
+  invisible(grDevices::dev.off())
   tryCatch({
     IRdisplay::display_png(file = file)
     invisible(NULL)
@@ -75,12 +98,14 @@ show_figure <- function(plot, name, width, height, res = 110) {
 
 # All figure call sites in the current examples pass width and height
 # explicitly; the defaults only serve a standalone script calling bare.
+#' @rdname show_figure
+#' @export
 save_figure <- function(plot, name, width = 8, height = 4) {
   # cairo_pdf instead of the default pdf device: the Type-1 fonts behind
   # grDevices::pdf cannot encode Greek axis labels (mu/kappa), which both
   # warns (mbcsToSbcs) and silently degrades the vector copy; cairo_pdf
   # shapes the same text the inline ragg PNG already shows, warning-free.
-  ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
+  ggplot2::ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
          width = width, height = height, device = grDevices::cairo_pdf)
   show_figure(plot, name, width, height)
 }
@@ -90,9 +115,27 @@ save_figure <- function(plot, name, width = 8, height = 4) {
 # Canonical modulo wrap (-pi, pi]; byte-identical to the copies in the
 # bats, locust-mixture and policy examples, and value-identical to the
 # older atan2(sin(x), cos(x)) form on all reals (wrap PR #126).
+#' Wrap angles to the circle
+#'
+#' `wrap()` wraps radians to `[-pi, pi)` by modulo; `mod_circular()` does
+#' the same with `atan2(sin(x), cos(x))`, giving `(-pi, pi]`. Use either to
+#' report mean-direction draws, predictions and contrasts.
+#' `unwrap_circular()` and `unwrap_circular_median()` instead return each
+#' angle within `pi` of the circular mean (or median) of all of them, so a
+#' cluster that straddles the `+-pi` seam stays continuous.
+#'
+#' @param x Angles in radians.
+#' @return Angles in radians.
+#' @examples
+#' wrap(c(-4, 0, 4))
+#' mod_circular(c(-4, 0, 4))
+#' unwrap_circular(c(3.1, -3.1))
+#' @export
 wrap <- function(x) (x + pi) %% (2 * pi) - pi
 
 # the radian equivalent
+#' @rdname wrap
+#' @export
 mod_circular = function(x)
 {
   atan2(y = sin(x),
@@ -100,18 +143,22 @@ mod_circular = function(x)
 }
 
 # the unwrapped (no discontinuities)
+#' @rdname wrap
+#' @export
 unwrap_circular = function(x)
 {
-  mux = mean.circular(x = circular(x = x, template = 'none'))
+  mux = circular::mean.circular(x = circular::circular(x = x, template = 'none'))
   centx = atan2(y = sin(x - mux),
                 x = cos(x  - mux))
   unwrx = centx + mux
 }
 
 # the unwrapped (no discontinuities)
+#' @rdname wrap
+#' @export
 unwrap_circular_median = function(x)
 {
-  mux = median.circular(x = circular(x = x, template = 'none'))[[1]]
+  mux = circular::median.circular(x = circular::circular(x = x, template = 'none'))[[1]]
   centx = atan2(y = sin(x - mux),
                 x = cos(x  - mux))
   unwrx = centx + mux
@@ -133,18 +180,43 @@ unwrap_circular_median = function(x)
 # animal's angular deviation from the population mean direction) and
 # mixture means; continuous slopes and kappa coefficients keep
 # posterior::rhat. "median" centres on the circular median instead.
+#' Circular R-hat and Monte Carlo standard error
+#'
+#' R-hat for an angular parameter, measured on the circle: the draws are
+#' centred on the circular mean of all chains pooled, wrapped to
+#' `(-pi, pi]` and passed to [posterior::rhat()]. Chains that agree on a
+#' direction but whose raw values differ by a multiple of `2*pi` therefore
+#' count as agreeing. The same as `unwrap.circular.circular_rhat` in
+#' Python. `circular_rhat()` is `Rhat_unwrap(x, "mean")`.
+#' `circular_mcse()` is the Monte Carlo standard error of the circular
+#' mean.
+#'
+#' Use these for intercepts, contrasts on the mean direction, group-level
+#' direction offsets and mixture means; continuous slopes and kappa
+#' coefficients keep [posterior::rhat()].
+#'
+#' @param x Draws of one angle, shaped `[iteration, chain]`.
+#' @param method `"mean"` (default) or `"median"`, the centre used.
+#' @return A number.
+#' @seealso [diagnose_fit()], [UnwrapRhats()]
+#' @examples
+#' x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
+#' circular_rhat(x)
+#' @export
 Rhat_unwrap = function(x,
                        method = 'mean')
 {
   m <- atan2(mean(sin(x)), mean(cos(x)))  # circular mean, all chains pooled
   switch(EXPR = method,
-         mean = rhat(atan2(sin(x - m), cos(x - m))),
-         median = rhat(unwrap_circular_median(x)),
+         mean = posterior::rhat(atan2(sin(x - m), cos(x - m))),
+         median = posterior::rhat(unwrap_circular_median(x)),
          stop("method must be 'mean' or 'median'") )
 
 }
 
 # Clearer name for the circular R-hat, matching Python's circular_rhat.
+#' @rdname Rhat_unwrap
+#' @export
 circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 
 # Monte Carlo standard error of the circular mean of an angle, for draws
@@ -152,32 +224,81 @@ circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 # circular mean of all chains pooled, divided by the square root of their
 # posterior::ess_mean. Same as unwrap.circular.circular_mcse and
 # arviz_stats.mcse(..., circular = TRUE).
+#' @rdname Rhat_unwrap
+#' @export
 circular_mcse <- function(x) {
   m <- atan2(mean(sin(x)), mean(cos(x)))
   d <- atan2(sin(x - m), cos(x - m))
   sqrt(-2 * log(Mod(mean(exp(1i * d))))) / sqrt(posterior::ess_mean(d))
 }
 
+#' Circular summary statistics
+#'
+#' `circ_mean()` is the circular mean, `resultant()` the mean resultant
+#' length, `circ_sd()` the circular SD `sqrt(-2 log R)` about `m`,
+#' `A1_safe()` the ratio of Bessel functions `I1(k) / I0(k)` (kappa to mean
+#' resultant length) without overflow, and `inverse_A1()` its inverse
+#' (mean resultant length to kappa).
+#'
+#' @param a Angles in radians.
+#' @param m Centre for the SD (the circular mean by default).
+#' @param k Concentration (vector or matrix).
+#' @param r Mean resultant length in `[0, 1]`.
+#' @return A number (or, for `A1_safe()`, an object shaped like `k`).
+#' @examples
+#' a <- c(0.1, -0.2, 0.3)
+#' circ_mean(a)
+#' resultant(a)
+#' inverse_A1(A1_safe(2))
+#' @export
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
+#' @rdname circ_mean
+#' @export
 resultant <- function(a) Mod(mean(exp(1i * a)))
+#' @rdname circ_mean
+#' @export
 circ_sd <- function(a, m = circ_mean(a)) {
   sqrt(-2 * log(min(1, Mod(mean(exp(1i * (a - m)))))))
 }
 # Scaled Bessel functions avoid overflow when concentrations are large.
+#' @rdname circ_mean
+#' @export
 A1_safe <- function(k) {
   out <- besselI(k, 1, expon.scaled = TRUE) /
     besselI(k, 0, expon.scaled = TRUE)
   if (is.matrix(k)) dim(out) <- dim(k)
   out
 }
+#' Von Mises log density and simulation
+#'
+#' `vm_logpdf()` is the von Mises log density, stable for large `kappa`.
+#' `simulate_angles()` draws one angle for each element of the matrices
+#' `mu` and `kappa` (e.g. posterior predictive draws) and wraps it to
+#' `(-pi, pi]`. `vmu()` and `vm_ctrl` are the `circular` settings it uses.
+#'
+#' @param y Angles in radians.
+#' @param mu,kappa Mean direction and concentration (matrices of the same
+#'   shape for `simulate_angles()`).
+#' @param m Mean direction for [circular::rvonmises()].
+#' @return Log densities, a matrix of angles, or a `circular` object.
+#' @examples
+#' vm_logpdf(0, 0, 2)
+#' @export
 vm_logpdf <- function(y, mu, kappa) {
   kappa * (cos(y - mu) - 1) - log(2 * pi) -
     log(besselI(kappa, 0, expon.scaled = TRUE))
 }
 # Exact tutorial sampler convention: scalar mu/kappa, then wrap the draw.
+#' @rdname vm_logpdf
+#' @export
 vmu <- function(m) circular::circular(
     m, units = "radians", template = "none", modulo = "2pi")
+#' @rdname vm_logpdf
+#' @format NULL
+#' @export
 vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
+#' @rdname vm_logpdf
+#' @export
 simulate_angles <- function(mu, kappa) {
   stopifnot(is.matrix(mu), identical(dim(mu), dim(kappa)))
   replicated <- matrix(0, nrow = nrow(mu), ncol = ncol(mu))
@@ -190,6 +311,21 @@ simulate_angles <- function(mu, kappa) {
   }
   mod_circular(replicated)
 }
+#' Highest density intervals
+#'
+#' `hdi()` is the shortest interval holding `prob` of the draws.
+#' `interval_row()` returns the mean and HDI, on the circle when
+#' `angular = TRUE` (the draws are unwrapped around their circular mean
+#' first, so endpoints can lie just beyond `+-pi`).
+#'
+#' @param x Draws.
+#' @param prob Interval mass.
+#' @param angular Treat `x` as angles in radians.
+#' @return A named numeric vector.
+#' @examples
+#' hdi(rnorm(1000), 0.9)
+#' interval_row(c(3.1, -3.1, 3.0), angular = TRUE)
+#' @export
 hdi <- function(x, prob = 0.95) {
   x <- sort(as.numeric(x))
   stopifnot(length(x) > 1L, all(is.finite(x)))
@@ -198,6 +334,8 @@ hdi <- function(x, prob = 0.95) {
   j <- starts[which.min(x[starts + gap] - x[starts])]
   c(low = x[j], high = x[j + gap])
 }
+#' @rdname hdi
+#' @export
 interval_row <- function(x, angular = FALSE, prob = 0.95) {
   m <- if (angular) circ_mean(x) else mean(x)
   # Unwrap angular intervals around their circular mean before drawing;
@@ -205,6 +343,8 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
   z <- if (angular) m + mod_circular(x - m) else x
   c(mean = m, hdi(z, prob))
 }
+#' @rdname circ_mean
+#' @export
 inverse_A1 <- function(r) {
   if (r <= 0) {
     return(0)
@@ -219,6 +359,17 @@ inverse_A1 <- function(r) {
 # Stable inverse softplus link. Mathematically identical to
 # log(exp(x) + 1) in R/unwrap_functions.R but finite for large |x|; the
 # stems that source this file pick up this copy.
+#' Softplus inverse link
+#'
+#' `log(1 + exp(x))`, computed stably. The inverse link for `kappa` in
+#' [unwrap_von_mises].
+#'
+#' @param x Values on the predictor scale.
+#' @return Positive values.
+#' @seealso [inv_softplus()]
+#' @examples
+#' softplus(c(-50, 0, 50))
+#' @export
 softplus <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
 
 # --- Reusable model components -------------------------------------------------
@@ -230,7 +381,31 @@ softplus <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
 # family's unwrap_von_mises_lpdf from R/unwrap_family.R, so supply it to
 # brm() together with stan_unwrap_fun. The Stan text is the exact block
 # the examples carried inline.
-stan_unwrap_vector_lpdf <- stanvar(scode = "
+#' Vector von Mises Stan function and posterior-target priors
+#'
+#' `stan_unwrap_vector_lpdf` is a [brms::stanvar()] defining
+#' `unwrap_von_mises_vect_lpdf(vector y | mu, kappa)`, the summed von Mises
+#' log density of a coefficient vector. Supply it together with
+#' [stan_unwrap_fun].
+#'
+#' `vm_target_prior()` adds a von Mises prior on one direction coefficient
+#' straight to the target (`target += unwrap_von_mises_lpdf(...)`), so the
+#' coefficient stays an unbounded real instead of being boxed in by a
+#' uniform prior. `vm_vector_target_prior()` does the same for a whole
+#' coefficient vector (it needs `stan_unwrap_vector_lpdf`), and
+#' `lognormal_target_prior()` adds a log-normal prior on a declared
+#' positive parameter.
+#'
+#' @param coef,param Stan name of the coefficient or parameter.
+#' @param center,kappa Prior mean direction and concentration (numbers or
+#'   Stan expressions).
+#' @param mu,sigma Log-normal location and scale.
+#' @return A `brmsprior` object (or, for `stan_unwrap_vector_lpdf`, a
+#'   `stanvars` object).
+#' @examples
+#' vm_target_prior("b_Intercept", 0, 1e-16)
+#' @export
+stan_unwrap_vector_lpdf <- brms::stanvar(scode = "
   real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
     real lp = 0;
     for (i in 1:num_elements(y)) {
@@ -244,21 +419,27 @@ stan_unwrap_vector_lpdf <- stanvar(scode = "
 # coefficient is an unconstrained real with a periodic von Mises prior:
 # its log density is added straight to the target instead of using a
 # bounded uniform (uniform boxes pin NUTS chains against the +-pi walls).
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 vm_target_prior <- function(coef, center, kappa) {
-  set_prior(paste0("target += unwrap_von_mises_lpdf(", coef,
+  brms::set_prior(paste0("target += unwrap_von_mises_lpdf(", coef,
                    " | ", center, ", ", kappa, ")"), check = FALSE)
 }
 
 # Same, applied to a whole direction-coefficient vector (it needs the
 # stan_unwrap_vector_lpdf Stan function supplied via stanvars).
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 vm_vector_target_prior <- function(coef, center, kappa) {
-  set_prior(paste0("target += unwrap_von_mises_vect_lpdf(", coef,
+  brms::set_prior(paste0("target += unwrap_von_mises_vect_lpdf(", coef,
                    " | ", center, ", ", kappa, ")"), check = FALSE)
 }
 
 # LogNormal posterior-target prior for a declared positive parameter.
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 lognormal_target_prior <- function(param, mu, sigma) {
-  set_prior(paste0("target += lognormal_lpdf(", param,
+  brms::set_prior(paste0("target += lognormal_lpdf(", param,
                    " | ", mu, ", ", sigma, ")"), check = FALSE)
 }
 
@@ -287,10 +468,36 @@ lognormal_target_prior <- function(param, mu, sigma) {
 # With UNWRAP_R_FIT_CACHE unset (the default,
 # and how committed notebooks are validated) these helpers are silent
 # no-ops and nothing is read from or written to disk.
+#' Development fit cache
+#'
+#' With the environment variable `UNWRAP_R_FIT_CACHE=1`, brms fits are
+#' saved to and reused from `UNWRAP_R_FIT_CACHE_DIR` (default
+#' `~/.unwrap_fit_cache`) across sessions. A snapshot is reused only when
+#' `name`, `seed`, `iter`, `warmup` and the number of fixed effects match
+#' and, when `data` is given, the hash of the input data
+#' ([unwrap_data_hash()]) is unchanged. Bump `name` whenever the model
+#' changes. With the variable unset these functions do nothing.
+#'
+#' `unwrap_brms_fit()` is the usual entry point: it loads a valid snapshot
+#' or calls `fit_call()` and saves the result.
+#' `unwrap_stamp_fit_cache_data_hash()` backfills the data hash of a
+#' snapshot saved before data hashing.
+#'
+#' @param name Snapshot name; identifies the model and its settings.
+#' @param fit A brms fit.
+#' @param seed,iter,warmup Sampler settings the snapshot must match.
+#' @param data The model's input data, hashed to detect changes.
+#' @param fit_call A function with no arguments that runs the fit.
+#' @return `unwrap_brms_fit()` and `unwrap_load_fit_cache()` return a fit
+#'   (or `NULL` on a miss); `unwrap_fit_cache_path()` a file path or
+#'   `NULL`; `unwrap_fit_cache_enabled()` a logical.
+#' @export
 unwrap_fit_cache_enabled <- function() {
   identical(Sys.getenv("UNWRAP_R_FIT_CACHE"), "1")
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_fit_cache_path <- function(name) {
   if (!unwrap_fit_cache_enabled()) {
     return(NULL)
@@ -312,6 +519,16 @@ unwrap_fit_cache_path <- function(name) {
 # values count; row names do not, because the models never see them. The
 # encoding is canonical (not serialize()), so the hash does not depend on
 # the R version.
+#' SHA-256 hash of a model's input data
+#'
+#' Column names, types, row order and values count; row names do not. The
+#' encoding is canonical, so the hash does not depend on the R version.
+#'
+#' @param data A data frame, or a list of vectors.
+#' @return A hex string.
+#' @examples
+#' unwrap_data_hash(data.frame(y = c(0.1, 0.2)))
+#' @export
 unwrap_data_hash <- function(data) {
   chunks <- list()
   put <- function(kind, payload = raw(0)) {
@@ -368,6 +585,8 @@ unwrap_data_hash <- function(data) {
   digest::digest(do.call(c, chunks), algo = "sha256", serialize = FALSE)
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
@@ -390,7 +609,7 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   if (ok && !is.na(meta$n_fixed)) {
     # `==` (not identical): length() is integer, the stored count numeric.
     ok <- tryCatch(
-      length(fixef(entry)) == as.numeric(meta$n_fixed),
+      length(brms::fixef(entry)) == as.numeric(meta$n_fixed),
       error = function(e) FALSE)
   }
   if (!ok) {
@@ -429,6 +648,7 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   entry
 }
 
+#' @noRd
 unwrap_write_fit_cache <- function(path, fit) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   tmp <- paste0(path, ".tmp")
@@ -436,13 +656,15 @@ unwrap_write_fit_cache <- function(path, fit) {
   file.rename(tmp, path)
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
                                   data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
     return(invisible(NULL))
   }
-  n_fixed <- tryCatch(length(fixef(fit)), error = function(e) NA_real_)
+  n_fixed <- tryCatch(length(brms::fixef(fit)), error = function(e) NA_real_)
   meta <- list(name = name, seed = seed, iter = iter, warmup = warmup,
                n_fixed = n_fixed,
                saved_utc = format(Sys.time(), usetz = TRUE))
@@ -461,6 +683,8 @@ unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
 # unwrap_load_fit_cache(..., data = data) calls reuse it instead of
 # refitting. Refuses to overwrite a different hash that is already
 # stored, since that means the data really did change. Returns the hash.
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_stamp_fit_cache_data_hash <- function(name, data) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
@@ -490,6 +714,8 @@ unwrap_stamp_fit_cache_data_hash <- function(name, data) {
 # when the fit cache is enabled; otherwise run the (quoted) brm() call
 # and store its result. fit_call is only evaluated on a cache miss.
 # data is the model's input data, hashed so a data change is a miss.
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
                             data = NULL) {
   fit <- unwrap_load_fit_cache(name, seed, iter, warmup, data = data)
@@ -505,6 +731,18 @@ unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
 # flag in the fit object, so probe for it and report what the fit object
 # actually carries (the R-hat and ESS values below are the primary
 # convergence checks either way).
+#' Convergence diagnostics for a brms fit
+#'
+#' Prints the number of divergences (when the fit object keeps them) and
+#' returns mean, SD, R-hat and bulk ESS for every `b_`, `sd_`, `r_` and
+#' `kmu_` parameter. Parameters named in `circular_parameters` are
+#' summarised on the circle, with [circular_rhat()].
+#'
+#' @param fit A brms fit.
+#' @param circular_parameters Names of angular parameters, such as
+#'   `"b_Intercept"`.
+#' @return A data frame with one row per parameter.
+#' @export
 diagnose_fit <- function(fit, circular_parameters = character()) {
   divergences <- tryCatch({
     div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
@@ -967,6 +1205,51 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # uses n_nodes-point Gauss-Hermite. Each scale is a length-S vector (or a
 # scalar). Draws are processed `chunk` at a time. Columns are the sorted
 # unique groups.
+#' Leave-one-group-out cross-validation with group effects integrated out
+#'
+#' Scores each group (animal, track, recording) as a new group: its
+#' direction and concentration offsets are integrated over their
+#' population distributions, and Pareto smoothed importance sampling
+#' reweights the full-data posterior towards the fit without it. The R
+#' twin of `unwrap.inference.loo_group_marginal` and friends.
+#'
+#' `group_marginal_log_lik()` returns the draws-by-groups log-likelihood.
+#' `loo_group_marginal()` runs PSIS on it and lists the groups whose
+#' Pareto k is above `threshold` in `needs_refit`. `compare_group_loo()`
+#' ranks named `loo_group_marginal()` results, best first, with paired
+#' differences across groups.
+#'
+#' @param y Response angles (radians), length n.
+#' @param group Group labels, length n.
+#' @param mu Mean direction without the group's offsets, an S x n matrix
+#'   (or a length-n vector), e.g. `posterior_linpred(fit, dpar = "mu",
+#'   re_formula = NA)`.
+#' @param eta Concentration linear predictor without the group's offsets,
+#'   S x n. For `loo_group_marginal()` give either `eta` or `kappa`.
+#' @param kappa Concentration, converted to `eta` with the inverse
+#'   softplus.
+#' @param direction_kappa Concentration of a von Mises direction offset,
+#'   integrated in closed form (length S or scalar).
+#' @param direction_sigma SD of a Normal direction offset.
+#' @param concentration_sigma SD of a Normal offset on `eta`
+#'   (brms's `sd_<group>__kappa_Intercept`).
+#' @param concentration_slopes List of group slopes on `eta`, each
+#'   `list(sigma = <length-S SDs>, x = <length-n covariate>)`.
+#' @param kappa_link Inverse link for `kappa`.
+#' @param n_nodes Gauss-Hermite nodes per dimension.
+#' @param method `"adaptive"` (default) or `"gauss_hermite"`.
+#' @param step,reach Spacing and reach (in prior SDs) of the adaptive
+#'   trapezoid rule.
+#' @param chunk Draws processed at a time.
+#' @param chain_id Chain of each draw, for [loo::relative_eff()].
+#' @param threshold Pareto k above which a group is flagged.
+#' @param results Named list of `loo_group_marginal()` results over the
+#'   same groups.
+#' @return `group_marginal_log_lik()`: an S x G matrix.
+#'   `loo_group_marginal()`: a list with `elpd`, `se`, `elpd_i`,
+#'   `pareto_k`, `groups`, `needs_refit`, `threshold`, `log_lik` and
+#'   `loo`. `compare_group_loo()`: a data frame.
+#' @export
 group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
@@ -1070,6 +1353,8 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
 # groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
 # are unreliable: treat them with caution and refit without such a group if
 # its score matters), threshold, log_lik (S x G) and loo (the loo object).
+#' @rdname group_marginal_log_lik
+#' @export
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
@@ -1110,6 +1395,8 @@ group_loo_totals <- function(res) {
 
 # Rank named loo_group_marginal results (same groups), best first, with
 # paired differences across groups.
+#' @rdname group_marginal_log_lik
+#' @export
 compare_group_loo <- function(results) {
   best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]
   out <- do.call(rbind, lapply(names(results), function(nm) {
