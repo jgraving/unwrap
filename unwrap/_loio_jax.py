@@ -10,8 +10,9 @@ for a GPU (``pip install "jax[cuda12]"``).
 Two compiled stages per chunk: stage one finds the modes (scan, Newton,
 valley), stage two sums the nodes. The node rule depends on the chunk (a
 finer rule where a cell has two modes; the sinh rule's reach), so it is
-chosen on the host between the stages, as in the NumPy code. Each new array
-shape compiles once.
+chosen on the host between the stages, as in the NumPy code. Both stages run
+in draw batches of one shape (the last is padded), so each problem size
+compiles once; a batch that runs out of device memory halves.
 """
 from functools import partial
 from itertools import product
@@ -168,7 +169,10 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
     def at_first(a0):
         return jnp.concatenate([a0[..., None], jnp.zeros((s, G, d - 1), sd.dtype)], axis=2)
 
-    scan = jax.vmap(lambda z: value(at_first(jnp.broadcast_to((sd[:, 0] * z)[:, None], (s, G)))))(zs)
+    # One scan point at a time: vectorising over the 57 points multiplies
+    # the peak memory by 57.
+    scan = jax.lax.map(lambda z: value(at_first(jnp.broadcast_to((sd[:, 0] * z)[:, None], (s, G)))),
+                       zs)
     Z = zs.size
     peak = jnp.zeros(scan.shape, bool)
     peak = peak.at[1:-1].set((scan[1:-1] >= scan[:-2]) & (scan[1:-1] >= scan[2:]))
@@ -219,9 +223,46 @@ def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, 
     return log_det_L + acc
 
 
+# Draws per batch that fitted in device memory, by problem size; a batch
+# that runs out of memory halves and the size that fits is remembered.
+_BATCH = {}
+
+
+def _is_oom(err):
+    msg = str(err)
+    return "RESOURCE_EXHAUSTED" in msg or "out of memory" in msg.lower()
+
+
+def _pad(a, b):
+    """Pad axis 0 to a multiple of b by repeating the last row."""
+    extra = (-a.shape[0]) % b
+    if extra == 0:
+        return a
+    return jnp.concatenate([a, jnp.repeat(a[-1:], extra, axis=0)], axis=0)
+
+
+def _in_batches(fn, per_draw, shared, s, b):
+    """fn(*per_draw_batch, *shared) over draw batches of b (one shape, so one
+    compile), concatenated and cut back to s draws."""
+    padded = [jax.tree_util.tree_map(lambda a: _pad(a, b), x) for x in per_draw]
+    outs = []
+    for i in range(0, padded[0].shape[0], b):
+        batch = [jax.tree_util.tree_map(lambda a: a[i:i + b], x) for x in padded]
+        outs.append(fn(*batch, *shared))
+    out = jax.tree_util.tree_map(lambda *xs: jnp.concatenate(xs, axis=0)[:s], *outs)
+    jax.block_until_ready(out)
+    return out
+
+
 def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
                       reach, max_iter=60, dtype="float64"):
-    """JAX twin of :func:`unwrap.inference._adaptive_group_ll` (``link`` by name)."""
+    """JAX twin of :func:`unwrap.inference._adaptive_group_ll` (``link`` by name).
+
+    The draws run in batches. A batch that runs out of device memory is
+    retried at half the size, and the size that fits is remembered for the
+    rest of the session. The node rule is still chosen over all the draws
+    passed in, as in the NumPy code.
+    """
     from unwrap.inference import _gauss_hermite, _sinh_rule
 
     if not isinstance(link, str):
@@ -229,37 +270,63 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
     x64 = dtype == "float64"
     with _enable_x64(x64):
         dt = jnp.float64 if x64 else jnp.float32
+        s = e_u.shape[0]
         U_n, d = X.shape
         G = int(np.asarray(starts).size)
         grp = np.repeat(np.arange(G), np.diff(np.r_[starts, U_n]))
         has_kb = kb is not None
-        args = (jnp.asarray(c_u, dt), jnp.asarray(s_u, dt),
-                jnp.asarray(np.broadcast_to(w_u, (U_n,)), dt), jnp.asarray(e_u, dt),
-                jnp.asarray(X, dt), jnp.asarray(grp), jnp.asarray(sd, dt),
-                jnp.asarray(kb if has_kb else np.zeros(sd.shape[0]), dt))
-        m1, m2, valley, two, width = _modes(*args, G=G, link=link, has_kb=has_kb,
-                                            max_iter=int(max_iter))
-        any_two = bool(jnp.any(two))
-        out = []
-        for first_mode, mode in ((True, m1), (False, m2)):
-            theta, lam, _ = mode
-            if rule == "sinh":
-                r = float(jnp.max((reach * jnp.max(args[6], axis=1)[:, None]
-                                   + jnp.max(jnp.abs(theta), axis=2))
-                                  * jnp.sqrt(jnp.max(lam, axis=2))))
-                h = step * (0.4 if any_two else 1.0)
-                u1, lw1 = _sinh_rule(h, min(max(r, 4.0), 1e5))
-                u1 = u1[:, 0]
-            elif rule == "gauss_hermite":
-                z, lw = _gauss_hermite(n_nodes + (4 if any_two else 0))
-                u1, lw1 = z, lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
-            else:
-                raise ValueError(f"unknown rule {rule!r}")
-            grid = list(product(range(u1.size), repeat=d))
-            Ug = np.array([[u1[i] for i in q] for q in grid])
-            LWg = np.array([sum(lw1[i] for i in q) for q in grid])
-            out.append(_contribution(*args, mode, valley, two, width, jnp.asarray(Ug, dt),
-                                     jnp.asarray(LWg, dt), G=G, link=link, has_kb=has_kb,
-                                     first_mode=first_mode))
+        draws = [jnp.asarray(c_u, dt), jnp.asarray(s_u, dt), jnp.asarray(e_u, dt),
+                 jnp.asarray(sd, dt), jnp.asarray(kb if has_kb else np.zeros(s), dt)]
+        shared = [jnp.asarray(np.broadcast_to(w_u, (U_n,)), dt), jnp.asarray(X, dt),
+                  jnp.asarray(grp)]
+
+        def modes(c, sn, e, sdv, k, w, Xa, g):
+            return _modes(c, sn, w, e, Xa, g, sdv, k, G=G, link=link, has_kb=has_kb,
+                          max_iter=int(max_iter))
+
+        def contribution(first_mode, Ug, LWg):
+            def f(c, sn, e, sdv, k, mode, valley, two, width, w, Xa, g):
+                return _contribution(c, sn, w, e, Xa, g, sdv, k, mode, valley, two, width,
+                                     Ug, LWg, G=G, link=link, has_kb=has_kb,
+                                     first_mode=first_mode)
+            return f
+
+        key = (U_n, d, G, dtype)
+        b = min(s, _BATCH.get(key, s))
+        while True:
+            try:
+                m1, m2, valley, two, width = _in_batches(modes, draws, shared, s, b)
+                any_two = bool(jnp.any(two))
+                out = []
+                for first_mode, mode in ((True, m1), (False, m2)):
+                    theta, lam, _ = mode
+                    if rule == "sinh":
+                        r = float(jnp.max((reach * jnp.max(draws[3], axis=1)[:, None]
+                                           + jnp.max(jnp.abs(theta), axis=2))
+                                          * jnp.sqrt(jnp.max(lam, axis=2))))
+                        h = step * (0.4 if any_two else 1.0)
+                        u1, lw1 = _sinh_rule(h, min(max(r, 4.0), 1e5))
+                        u1 = u1[:, 0]
+                    elif rule == "gauss_hermite":
+                        z, lw = _gauss_hermite(n_nodes + (4 if any_two else 0))
+                        u1, lw1 = z, lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
+                    else:
+                        raise ValueError(f"unknown rule {rule!r}")
+                    grid = list(product(range(u1.size), repeat=d))
+                    Ug = jnp.asarray(np.array([[u1[i] for i in q] for q in grid]), dt)
+                    LWg = jnp.asarray(np.array([sum(lw1[i] for i in q) for q in grid]), dt)
+                    out.append(_in_batches(contribution(first_mode, Ug, LWg),
+                                           draws + [mode, valley, two, width], shared, s, b))
+                break
+            except Exception as err:  # noqa: BLE001 - only out-of-memory is retried
+                if not _is_oom(err):
+                    raise
+                if b == 1:
+                    raise MemoryError(
+                        "backend='jax' ran out of device memory with a single draw "
+                        f"({U_n} observations, {d} concentration effects); use "
+                        "backend='numpy' or a device with more memory") from err
+                b = max(1, b // 2)
+                _BATCH[key] = b
         res = jnp.logaddexp(out[0], out[1])
         return np.asarray(res, dtype=float)

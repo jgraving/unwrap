@@ -91,3 +91,55 @@ def test_rejects_unknown_backend():
     y, g, mu, eta, x, kb, sa, sc = _data(S=2)
     with pytest.raises(ValueError, match="backend"):
         group_marginal_log_likelihood(y, g, mu, eta, concentration_sigma=sa[:2], backend="cuda")
+
+
+def test_jax_halves_batches_on_out_of_memory(monkeypatch):
+    pytest.importorskip("jax")
+    from unwrap import _loio_jax
+
+    y, g, mu, eta, x, kb, sa, sc = _data(seed=3, S=20)
+    kw = dict(concentration_sigma=sa, direction_kappa=kb)
+    ref, _ = group_marginal_log_likelihood(y, g, mu, eta, **kw)
+    real = _loio_jax._modes
+    seen = []
+
+    def small_device(c_u, *args, **kwargs):
+        seen.append(c_u.shape[0])
+        if c_u.shape[0] > 4:
+            raise RuntimeError("RESOURCE_EXHAUSTED: Out of memory while trying to allocate")
+        return real(c_u, *args, **kwargs)
+
+    monkeypatch.setattr(_loio_jax, "_modes", small_device)
+    monkeypatch.setattr(_loio_jax, "_BATCH", {})
+    out, _ = group_marginal_log_likelihood(y, g, mu, eta, backend="jax", **kw)
+    np.testing.assert_allclose(out, ref, rtol=0, atol=1e-10)
+    # 20 -> 10 -> 5 run out of memory; 2 fits and is kept
+    assert seen[:3] == [20, 10, 5] and set(seen[3:]) == {2}
+    assert list(_loio_jax._BATCH.values()) == [2]
+
+
+def test_jax_reports_when_one_draw_does_not_fit(monkeypatch):
+    pytest.importorskip("jax")
+    from unwrap import _loio_jax
+
+    def no_memory(*args, **kwargs):
+        raise RuntimeError("RESOURCE_EXHAUSTED: Out of memory")
+
+    monkeypatch.setattr(_loio_jax, "_modes", no_memory)
+    monkeypatch.setattr(_loio_jax, "_BATCH", {})
+    y, g, mu, eta, x, kb, sa, sc = _data(S=4)
+    with pytest.raises(MemoryError, match="single draw"):
+        group_marginal_log_likelihood(y, g, mu, eta, concentration_sigma=sa[:4], backend="jax")
+
+
+def test_jax_other_errors_are_not_retried(monkeypatch):
+    pytest.importorskip("jax")
+    from unwrap import _loio_jax
+
+    def broken(*args, **kwargs):
+        raise ValueError("something else")
+
+    monkeypatch.setattr(_loio_jax, "_modes", broken)
+    y, g, mu, eta, x, kb, sa, sc = _data(S=4)
+    with pytest.raises(ValueError, match="something else"):
+        group_marginal_log_likelihood(y, g, mu, eta, concentration_sigma=sa[:4], backend="jax")
