@@ -634,16 +634,35 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: more flexibility than another. "Self" has the zebra's own speed;
 #: "+ others' motion" adds the group mates' speed and the neighbor distance;
 #: "+ neighbor alignment" adds the alignment of the others.
+#: Own speed enters as a quadratic in SpeedZ (``SpeedSq``, population-level
+#: with its approach interaction, no per-zebra slope), so its effect can
+#: level off at flight speeds, which the pre-approach steps hardly cover.
+#: With a straight line in SpeedZ (80eca0e) the "+ neighbor alignment" fit
+#: credited the approach with a negative direct effect (-0.14 rad^-1 on the
+#: density at the neighbor direction), an extrapolation; with the quadratic
+#: it was -0.02 [-0.09, 0.05], and leave-one-zebra-out preferred it by
+#: +60 +/- 28 (39 of 59 zebras; seed 42, 4 x 2,000 draws, target_accept
+#: 0.95; 0 divergences, R-hat 1.007, ESS 590).
 _SELF = ["SpeedZ"]
 _OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
 _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 #: Every standardized concentration predictor a model can have.
-KAPPA_TERMS = tuple(_ALL)
+KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
 def _kappa_rhs(terms):
     t = " + ".join(terms)
-    return f"Approach * ({t}) + (1 + Approach + {t} | Track)"
+    fixed = " + ".join((["SpeedSq"] if "SpeedZ" in terms else []) + list(terms))
+    return f"Approach * ({fixed}) + (1 + Approach + {t} | Track)"
+
+
+def speed_sq_of(df, z):
+    """``SpeedSq`` at SpeedZ values ``z``, with the standardization read back from ``df``."""
+    sq = df["SpeedZ"].to_numpy(float) ** 2
+    q = df["SpeedSq"].to_numpy(float)
+    sd = float(np.std(sq) / np.std(q))
+    mean = float(sq.mean() - sd * q.mean())
+    return (np.asarray(z, float) ** 2 - mean) / sd
 
 
 MODELS = {
@@ -681,7 +700,7 @@ def _kappa_of(eta):
     return np.exp(np.minimum(eta, 50.0))
 
 
-#: Short codes for the fit-cache file names (``zebra_symmetric5m_M0`` ...).
+#: Short codes for the fit-cache file names (``zebra_curved5m_M0`` ...).
 CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
@@ -740,7 +759,7 @@ def model_priors(mu_rhs, kappa_rhs):
     if "Approach" in kappa_rhs:
         k["Approach"] = bmb.Prior("Normal", mu=0, sigma=2.0)
     # Standardized slopes and their approach interactions: Normal(0, 1).
-    for term in ("SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"):
+    for term in KAPPA_TERMS:
         if term in kappa_rhs:
             k[term] = bmb.Prior("Normal", mu=0, sigma=1.0)
             k[f"Approach:{term}"] = bmb.Prior("Normal", mu=0, sigma=1.0)
@@ -776,7 +795,7 @@ def build_model(name, df):
     )
 
 
-def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_symmetric5m",
+def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_curved5m",
                fit_cache=None):
     """Fit the models and attach their pointwise log-likelihoods.
 
@@ -1073,8 +1092,11 @@ def _step_kappa_eta(idata, df, draws, *, track=True, override=None):
     post = idata.posterior
     draws = np.asarray(draws)
     x = df["Approach"].to_numpy(float)
+    override = dict(override or {})
+    if "SpeedZ" in override and "SpeedSq" in df and "SpeedSq" not in override:
+        override["SpeedSq"] = speed_sq_of(df, override["SpeedZ"])
     cols = {t: (np.broadcast_to(np.asarray(override[t], float), (len(df),))
-                if override and t in override else df[t].to_numpy(float))
+                if t in override else df[t].to_numpy(float))
             for t in KAPPA_TERMS if t in df}
 
     def v(name):
@@ -1198,19 +1220,22 @@ def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),
     ba = _draws(idata, "kappa_AlignmentZ")
     bpa = (_draws(idata, "kappa_Approach:AlignmentZ")
            if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
-    bsp = _draws(idata, "kappa_SpeedZ")
-    bpsp = (_draws(idata, "kappa_Approach:SpeedZ")
-            if "kappa_Approach:SpeedZ" in post else np.zeros_like(b0))
+    def coef(var):
+        return _draws(idata, var) if var in post else np.zeros_like(b0)
+
+    bsp, bpsp = coef("kappa_SpeedZ"), coef("kappa_Approach:SpeedZ")
+    bsq, bpsq = coef("kappa_SpeedSq"), coef("kappa_Approach:SpeedSq")
     terms = _flight_kappa_terms(idata, df, flight)
 
     def curve(z_al, z_sp, p):
         # The other concentration predictors (neighbor speed and distance)
         # averaged over their observed values in the period.
-        others = _speed_terms(idata, df, p, exclude=("AlignmentZ", "SpeedZ"))
+        others = _speed_terms(idata, df, p, exclude=("AlignmentZ", "SpeedZ", "SpeedSq"))
         terms_p = [np.atleast_1d(t) + o for t in terms for o in others]
         # z_al, z_sp: (G,) predictor values along the curve.
+        q_sp = speed_sq_of(df, z_sp) if "SpeedSq" in df else np.zeros_like(z_sp)
         eta = (b0 + p * bp)[None, :] + z_al[:, None] * (ba + p * bpa)[None, :] \
-            + z_sp[:, None] * (bsp + p * bpsp)[None, :]
+            + z_sp[:, None] * (bsp + p * bpsp)[None, :] + q_sp[:, None] * (bsq + p * bpsq)[None, :]
         R = np.mean([_A_of_kappa(_kappa_of(eta + t[None, :]))
                      for t in terms_p], axis=0)                              # (G, S)
         hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
@@ -2142,8 +2167,9 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
-#: approach indicator itself (the direct effect) and the three mediators.
-DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
+#: approach indicator itself (the direct effect) and the mediators (own speed
+#: moves with its square).
+DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", ("SpeedZ", "SpeedSq")),
                          ("Neighbor speed", "NeighborSpeedZ"),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
@@ -2222,9 +2248,12 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     b_mu_a = draws("Approach")
     k_dir = draws("1|Track_kappa")
     k0, ka = draws("kappa_Intercept"), draws("kappa_Approach")
-    factors = [(n, c) for n, c in DECOMPOSITION_FACTORS
-               if c is None or f"kappa_{c}" in post]
-    terms = [c for _, c in factors if c]
+    # A factor moves one column or several together (own speed and its
+    # square); it is in the model if its first column is.
+    factors = [(n, None if c is None else ((c,) if isinstance(c, str) else tuple(c)))
+               for n, c in DECOMPOSITION_FACTORS]
+    factors = [(n, c) for n, c in factors if c is None or f"kappa_{c[0]}" in post]
+    terms = [t for _, c in factors if c for t in c if t in df]
     kb = {c: draws(f"kappa_{c}") for c in terms}                  # slopes
     kx = {c: draws(f"kappa_Approach:{c}") for c in terms}         # x approach
     # A new zebra's concentration intercept and slopes: n_zebras per draw.
@@ -2249,7 +2278,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     # Pre-approach step whose unshifted mediators go with the shifted
     # mediators' post values: i (none shifted), j itself (all shifted), or
     # a pre step drawn from the n_match nearest in the shifted mediators.
-    zcols = {n: (cols[c] - cols[c][pre_rows].mean()) / cols[c][pre_rows].std()
+    zcols = {n: (cols[c[0]] - cols[c[0]][pre_rows].mean()) / cols[c[0]][pre_rows].std()
              for n, c in col_of.items()}
     match = {frozenset(): i, frozenset(mediators): j}
     for r in range(1, len(mediators)):
@@ -2264,7 +2293,8 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     def eta_mu(shifted):
         a = 1.0 if "Direct" in shifted else 0.0
         S = frozenset(shifted) - {"Direct"}
-        x = {c: cols[c][j if n in S else match[S]] for n, c in col_of.items()}
+        x = {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
+             for t in c if t in cols}
         eta = (k0 + ka * a)[:, None, None] + u0[..., None] + ua[..., None] * a
         for c in terms:
             xc = x[c][None, None, :]

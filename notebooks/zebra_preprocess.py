@@ -383,6 +383,11 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
     log_speed = np.log1p(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
+    # The square of SpeedZ, standardized, lets the speed effect level off:
+    # pre-approach steps are almost all slow, and a straight line on
+    # SpeedZ fitted to them overshoots at flight speeds.
+    speed_sq = df["SpeedZ"] ** 2
+    df["SpeedSq"] = (speed_sq - speed_sq.mean()) / speed_sq.std()
     # Local group density as the geometric-mean distance (m) to the tracked
     # group mates over the step's frames, on the same scale as speed:
     # DistanceZ standardizes log1p(distance). Larger is a looser group.
