@@ -147,6 +147,7 @@ def test_individual_sd_rows_follow_panel_f():
 
 def test_extract_individual_sd_from_cached_fits(tmp_path):
     """The extractor summarises sigma per fit and refuses a changed cache."""
+    pytest.importorskip("h5netcdf")  # fit caches are grouped netCDF4 (figure extra)
     import hashlib
     sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
     import extract_locust_individual_sd as extract
