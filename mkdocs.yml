@@ -72,6 +72,8 @@ theme:
   name: material
   logo: assets/unwrap-mark.svg
   favicon: assets/unwrap-mark.svg
+  icon:
+    repo: fontawesome/brands/github
   font: false
   palette:
     - media: "(prefers-color-scheme: light)"

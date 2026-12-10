@@ -1,5 +1,5 @@
 ---
-title: unwrap
+title: Bayesian circular regression in Python and R
 ---
 
 <div class="unwrap-brand">
