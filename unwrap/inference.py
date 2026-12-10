@@ -30,6 +30,8 @@ Two families that the study scripts each reimplemented:
   posterior. Groups with Pareto k above 0.7 are listed, since their scores
   are unreliable; :func:`compare_group_loo` ranks models.
 """
+import gc
+
 import numpy as np
 import arviz as az
 import pymc as pm
@@ -150,7 +152,7 @@ def graph_free_rvs(idata, model):
     return aug
 
 
-def graph_log_likelihood(idata, model, *, progressbar=False):
+def graph_log_likelihood(idata, model, *, chunk=250, progressbar=False):
     """Attach the pointwise log-likelihood of a Bambi fit.
 
     The replacement for ``idata_kwargs={"log_likelihood": True}``. For a
@@ -160,18 +162,64 @@ def graph_log_likelihood(idata, model, *, progressbar=False):
     ``pm.compute_log_likelihood`` runs on :func:`graph_free_rvs`. Either
     way only the ``log_likelihood`` group is added, to a shallow copy of
     ``idata`` whose posterior is left as stored. Returns that copy.
+
+    Parameters
+    ----------
+    chunk : int or None
+        Posterior draws evaluated per call, one chain at a time. Bambi
+        materialises every linear predictor and response parameter as a
+        ``(chain, draw, obs)`` array before evaluating the density, so
+        evaluating all draws at once needs several times the memory of the
+        result (over 31 GB for the 8000-draw zebra fits). Chunking bounds
+        that working memory to about ``chunk * n_obs`` per array and gives
+        the same values. ``None`` evaluates every draw in one call.
     """
+    if chunk is not None and int(chunk) < 1:
+        raise ValueError(f"chunk must be a positive integer or None, got {chunk!r}")
     if _is_bambi_model(model):
-        tmp = idata.copy(deep=False)
-        model.compute_log_likelihood(tmp, inplace=True)
-        ll = tmp["log_likelihood"]
+        def evaluate(part):
+            tmp = part.copy(deep=False)
+            model.compute_log_likelihood(tmp, inplace=True)
+            return tmp["log_likelihood"].to_dataset()
     else:
-        ll = pm.compute_log_likelihood(
-            graph_free_rvs(idata, model),
-            model=model.backend.model,
-            extend_inferencedata=False,
-            progressbar=progressbar,
-        )
+        def evaluate(part):
+            ll = pm.compute_log_likelihood(
+                graph_free_rvs(part, model),
+                model=model.backend.model,
+                extend_inferencedata=False,
+                progressbar=progressbar,
+            )
+            return ll.to_dataset() if hasattr(ll, "to_dataset") else ll
+
+    post = idata.posterior.to_dataset()
+    n_chain, n_draw = post.sizes["chain"], post.sizes["draw"]
+    if chunk is None or int(chunk) >= n_draw:
+        ll = evaluate(idata)
+    else:
+        # Chunks are written into one preallocated array per variable, so
+        # the result is never held twice (as chunks and as their concat).
+        step = int(chunk)
+        ll = None
+        for c in range(n_chain):
+            for d0 in range(0, n_draw, step):
+                part = idata.copy(deep=False)
+                part["posterior"] = post.isel(chain=slice(c, c + 1),
+                                              draw=slice(d0, d0 + step))
+                res = evaluate(part)
+                if ll is None:
+                    ll = res.isel(chain=[0] * n_chain, draw=[0] * n_draw)
+                    ll = ll.assign_coords(chain=post["chain"].values,
+                                          draw=post["draw"].values)
+                for name, da in res.data_vars.items():
+                    da = da.transpose("chain", "draw", ...)
+                    target = ll[name].transpose("chain", "draw", ...)
+                    target.values[c:c + 1, d0:d0 + da.sizes["draw"]] = da.values
+                # Each call leaves its compiled graph, with the chunk's
+                # intermediates folded in as constants, in reference cycles;
+                # without a collection they pile up across chunks and the
+                # peak is close to the unchunked one.
+                del part, res
+                gc.collect()
     out = idata.copy(deep=False)
     out["log_likelihood"] = ll
     return out
