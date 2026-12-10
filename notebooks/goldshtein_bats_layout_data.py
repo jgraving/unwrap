@@ -109,12 +109,13 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
         group = sorted((i for i, row in enumerate(rows) if row["treatment"] == level),
                        key=lambda i: (rows[i]["mean"], rows[i]["tag"]))
         eligible = [r for r, i in enumerate(group) if offsets[i] <= PANEL_C_EXAMPLE_MAX_OFFSET_DEG]
-        if not eligible:
-            raise ValueError(f"No bat in treatment {level} within the example offset")
+        eligible = eligible or list(range(len(group)))
         middle = (len(group) - 1) / 2
         chosen = {}
         for target in (0, len(group) - 1, (len(group) - 1) // 2):
-            free = [r for r in eligible if r not in chosen.values()] or eligible
+            free = ([r for r in eligible if r not in chosen.values()]
+                    or [r for r in range(len(group)) if r not in chosen.values()]
+                    or eligible)
             chosen[target] = min(free, key=lambda r: (abs(r - target), abs(r - middle)))
         picks = [group[chosen[target]] for target in sorted(chosen)]
         profiles[int(level)] = {}
