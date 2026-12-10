@@ -12,7 +12,7 @@ analysis has to follow.
 | What | Use it when | How |
 | --- | --- | --- |
 | **Agent Skill** | You analyse your own data with an agent that supports [Agent Skills](https://agentskills.io) (most do). | Install `skills/unwrap-circular-analysis` into your analysis project (below). The agent loads it when a task involves circular data. |
-| **`llms.txt`** | The agent can fetch web pages. | Point it at <https://circularstats.org/llms.txt>, a Markdown index of these docs, or <https://circularstats.org/llms-full.txt>, the full text in one file. Every page is also available as Markdown at its URL followed by `index.md`. |
+| **`llms.txt`** | The agent can fetch web pages. | Point it at <https://circularstats.org/unwrap/llms.txt>, a Markdown index of these docs, or <https://circularstats.org/unwrap/llms-full.txt>, the full text in one file. Every page is also available as Markdown at its URL followed by `index.md`. |
 | **`AGENTS.md`** | The agent works inside a clone of the unwrap repository, for example to read the examples or to contribute. | Nothing to do. Agents read it automatically. It maps the code, lists the commands, and states the repository's rules. |
 
 ### Install the Skill
@@ -84,7 +84,7 @@ Deliverable: [Notebook or script, the figures and tables I need]
 
 ## Read first
 Do not rely on memory of unwrap's API. Read:
-- https://circularstats.org/llms.txt and the pages it lists for
+- https://circularstats.org/unwrap/llms.txt and the pages it lists for
   models, links, priors, and the API (or llms-full.txt for all of them).
 - The closest worked example: notebooks/ (Python) or notebooks_r/ (R) in
   the repository. Clone it if you can (git clone --depth 1

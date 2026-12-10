@@ -26,7 +26,13 @@ jobs:
       - run: uv pip install -r requirements-docs.txt
       - name: Sync study notebooks into the docs tree
         run: uv run --no-project python sync_docs_notebooks.py
-      - run: uv run --no-project mkdocs build --strict
+      # The docs live at circularstats.org/unwrap/, so build into site/unwrap/
+      # and add the root files (redirects to /unwrap/; see site_root/README.md).
+      - run: uv run --no-project mkdocs build --strict --site-dir site/unwrap
+      - name: Add root redirect pages
+        run: |
+          cp site_root/index.html site_root/404.html site/
+          cp site/unwrap/llms.txt site/unwrap/llms-full.txt site/
       - uses: actions/upload-artifact@v4
         with:
           name: documentation-site

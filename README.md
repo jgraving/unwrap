@@ -6,12 +6,12 @@
 </p>
 
 <p align="center">
-  <a href="https://circularstats.org/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/api-r/"><img alt="R API" src="https://img.shields.io/badge/R-API-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/api-r/"><img alt="R API" src="https://img.shields.io/badge/R-API-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/unwrap/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c?style=flat-square"></a>
 </p>
 <p align="center">
   <a href="https://github.com/jgraving/unwrap/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/tests.yml?branch=main&amp;label=tests&amp;style=flat-square"></a>
@@ -59,7 +59,7 @@ Both packages provide these tools. The [Python API guide](docs/api.md) and
 The repository also includes a limited set of [MATLAB examples](#matlab).
 
 <p align="center">
-  <a href="https://circularstats.org/choose-a-model/">
+  <a href="https://circularstats.org/unwrap/choose-a-model/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-model-map-dark.svg">
       <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use a coding agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="600">
@@ -67,7 +67,7 @@ The repository also includes a limited set of [MATLAB examples](#matlab).
   </a>
 </p>
 
-The map links to each page in the [interactive version](https://circularstats.org/choose-a-model/).
+The map links to each page in the [interactive version](https://circularstats.org/unwrap/choose-a-model/).
 The same links are here:
 
 | Start here | Links |
@@ -343,7 +343,7 @@ worth. For angles, these functions measure how far apart chains are around
 the circle, so chains that land on the same direction count as agreeing even if
 their raw values differ by `2*pi`. Without this, a model that has worked can
 look as if it failed. See
-[diagnostics for angles](https://circularstats.org/math/diagnostics/).
+[diagnostics for angles](https://circularstats.org/unwrap/math/diagnostics/).
 
 In the simulated data the preferred heading passes through ±180° and
 concentration rises from 0.69 to 4.02 across the predictor range. The circular
@@ -375,7 +375,7 @@ biological analyses are in [`notebooks/`](notebooks/) (Python) and
 describes each analysis and its data requirements, and the
 [examples page](docs/examples.md) lists them all.
 
-The [documentation](https://circularstats.org/) includes installation,
+The [documentation](https://circularstats.org/unwrap/) includes installation,
 [a visual guide to circular GLMs and multilevel GLMs](docs/regression-basics.md), biological interpretation, circular
 links, and API guides for [Python](docs/api.md), [R](docs/api-r.md) and
 [MATLAB](docs/api-matlab.md). Readers familiar with GLMs can go directly to the

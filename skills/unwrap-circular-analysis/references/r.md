@@ -24,7 +24,7 @@ library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circ_mean, mod_circular, d
 - To reproduce the example notebooks exactly, clone the repository
   instead (`git clone https://github.com/jgraving/unwrap`), which pins
   the R environment in `renv.lock`, and follow
-  https://circularstats.org/getting-started-r/ for the system libraries,
+  https://circularstats.org/unwrap/getting-started-r/ for the system libraries,
   `renv` restore, and CmdStan (R 4.5.3 is the recorded version). Do not
   install unpinned packages into that environment. The notebooks
   `source()` `R/unwrap_family.R`, `R/unwrap_functions.R` and
