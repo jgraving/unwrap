@@ -24,6 +24,7 @@ import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
 _LOG_2PI = math.log(2.0 * math.pi)
+_KAPPA_MAX = 1e8   # unwrap.inference._KAPPA_MAX
 
 # Double precision for the duration of a call, without changing the
 # caller's JAX default (jax.enable_x64 is newer; older JAX has it under
@@ -83,7 +84,9 @@ def _model(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link):
             C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
             ll = norm + _log_i0(jnp.hypot(C, Sn)) - _log_i0(kb)[:, None]
         ll = ll - 0.5 * jnp.sum(theta ** 2 * prec[:, None, :], axis=2) + log_prior_norm[:, None]
-        return jnp.where(jnp.isfinite(ll), ll, -jnp.inf)
+        # As in NumPy: beyond _KAPPA_MAX the terms cancel to rounding noise.
+        too_big = seg((k > _KAPPA_MAX).astype(ll.dtype)) > 0
+        return jnp.where(jnp.isfinite(ll) & ~too_big, ll, -jnp.inf)
 
     def derivs(theta):
         k, k1, k2 = _link3(link, lin(theta))
@@ -145,6 +148,9 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
             lam = jnp.maximum(-H[..., 0], floor[..., None])
             return lam, jnp.ones_like(H)
         lam, V = jnp.linalg.eigh(-H)
+        # The sign convention of unwrap.inference._canonical_signs.
+        i = jnp.argmax(jnp.abs(V), axis=-2)[..., None, :]
+        V = V * jnp.sign(jnp.take_along_axis(V, i, axis=-2))
         return jnp.maximum(lam, floor[..., None]), V
 
     def newton(theta):
@@ -235,6 +241,51 @@ def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, 
     return log_det_L + acc
 
 
+@partial(jax.jit, static_argnames=("G", "link", "has_kb", "df"))
+def _qmc(c_u, s_u, w_u, e_u, X, grp, sd, kb, m1, m2, T1, T2, ZP, log_t_const, *,
+         G, link, has_kb, df):
+    """Defensive importance sampling, as unwrap.inference._defensive_qmc:
+    each mode's Student-t points (T1, T2) and the prior points (ZP)."""
+    value, _ = _model(c_u, s_u, w_u, e_u, X, grp, sd, kb if has_kb else None, G=G, link=link)
+    d = X.shape[1]
+    n_t, n_p = T1.shape[0] + T2.shape[0], ZP.shape[0]
+    log_share_t = math.log(n_t / (n_t + n_p))
+    log_share_p = math.log(n_p / (n_t + n_p))
+    comps = []
+    for theta, lam, V in (m1, m2):
+        L = V / jnp.sqrt(lam)[..., None, :]
+        Linv = jnp.sqrt(lam)[..., :, None] * jnp.swapaxes(V, -1, -2)
+        comps.append((theta, L, Linv, -0.5 * jnp.sum(jnp.log(lam), axis=2)))
+    log_prior_c = -0.5 * d * _LOG_2PI - jnp.sum(jnp.log(sd), axis=1)[:, None]
+
+    def log_q(node):
+        lp = log_prior_c - 0.5 * jnp.sum((node / sd[:, None, :]) ** 2, axis=2)
+        lt = []
+        for theta, _, Linv, ldet in comps:
+            u = jnp.einsum("sgij,sgj->sgi", Linv, node - theta)
+            lt.append(log_t_const - 0.5 * (df + d) * jnp.log1p(jnp.sum(u ** 2, axis=-1) / df)
+                      - ldet)
+        lt = jnp.logaddexp(lt[0], lt[1]) - math.log(2.0)
+        return jnp.logaddexp(lp + log_share_p, lt + log_share_t)
+
+    def term(node):
+        return value(node) - log_q(node)
+
+    def acc_over(points, make):
+        def body(acc, u):
+            return jnp.logaddexp(acc, term(make(u))), None
+        acc0 = jnp.full(sd.shape[:1] + (G,), -jnp.inf, sd.dtype)
+        return jax.lax.scan(body, acc0, points)[0]
+
+    total = jnp.full(sd.shape[:1] + (G,), -jnp.inf, sd.dtype)
+    for (theta, L, _, _), T in zip(comps, (T1, T2)):
+        total = jnp.logaddexp(total, acc_over(
+            T, lambda u, theta=theta, L=L: theta + jnp.einsum("sgij,j->sgi", L, u)))
+    total = jnp.logaddexp(total, acc_over(
+        ZP, lambda z: jnp.broadcast_to((z[None, :] * sd)[:, None, :], sd.shape[:1] + (G, d))))
+    return total - math.log(n_t + n_p)
+
+
 # Draws per batch that fitted in device memory, by problem size; a batch
 # that runs out of memory halves and the size that fits is remembered.
 _BATCH = {}
@@ -304,7 +355,7 @@ def _in_batches(fn, per_draw, shared, s, b):
 
 
 def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
-                      reach, max_iter=60, dtype="float64"):
+                      reach, n_qmc=1024, max_iter=60, dtype="float64"):
     """JAX twin of :func:`unwrap.inference._adaptive_group_ll` (``link`` by name).
 
     The draws run in batches. A batch that runs out of device memory is
@@ -357,6 +408,24 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
                 # the mode stage uses small batches; the node sums use b.
                 m1, m2, valley, two, width = _in_batches(modes, draws, shared, s,
                                                          min(b, _MODE_BATCH))
+                if rule == "qmc":
+                    from scipy.special import gammaln
+
+                    from unwrap.inference import _qmc_points
+
+                    df = 3.0
+                    (T1, T2), ZP = _qmc_points(n_qmc, d, df, 0, 2)
+                    log_t_const = float(gammaln((df + d) / 2) - gammaln(df / 2)
+                                        - 0.5 * d * np.log(df * np.pi))
+                    pts = [jnp.asarray(a, dt) for a in (T1, T2, ZP)]
+
+                    def qmc(c, sn, e, sdv, k, mo1, mo2, w, Xa, g):
+                        return _qmc(c, sn, w, e, Xa, g, sdv, k, mo1, mo2, *pts,
+                                    jnp.asarray(log_t_const, dt), G=G, link=link,
+                                    has_kb=has_kb, df=df)
+
+                    res = _in_batches(qmc, draws + [m1, m2], shared, s, b)
+                    return np.asarray(res, dtype=float)
                 any_two = bool(jnp.any(two))
                 out = []
                 for first_mode, mode in ((True, m1), (False, m2)):

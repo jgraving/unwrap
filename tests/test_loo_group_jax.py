@@ -175,3 +175,14 @@ def test_jax_node_padding_has_zero_weight():
     assert U.shape == (40, 2) and np.isneginf(LW[33:]).all() and (LW[:33] == 0).all()
     U, LW = _loio_jax._pad_nodes(np.ones((32, 1)), np.zeros(32))
     assert U.shape == (32, 1)
+
+
+@pytest.mark.parametrize("name", ["conc", "vm_conc_exp", "vm_slope_exp", "two_slopes",
+                                  "slope_only"])
+def test_jax_qmc_matches_numpy(name):
+    pytest.importorskip("jax")
+    y, g, mu, eta, x, kb, sa, sc = _data(S=8)
+    kw = {**_cases(x, kb[:8], sa[:8], sc[:8])[name], "rule": "qmc", "n_qmc": 256}
+    ref, _ = group_marginal_log_likelihood(y, g, mu, eta, **kw)
+    out, _ = group_marginal_log_likelihood(y, g, mu, eta, backend="jax", chunk=4, **kw)
+    np.testing.assert_allclose(out, ref, rtol=0, atol=1e-8)
