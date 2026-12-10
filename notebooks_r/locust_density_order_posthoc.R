@@ -117,7 +117,9 @@ fit_candidates <- function(data, seed, iter, warmup, adapt_delta, chains) {
 # spaced draws per chain are used, to bound memory (draws x 23,740
 # matrices). cores runs blocks of draws in parallel (Unix only).
 loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L,
+                 method = c("adaptive", "gauss_hermite"),
                  cores = getOption("mc.cores", 1L)) {
+  method <- match.arg(method)
   ids <- as.character(data$animal_id)
   first <- data[!duplicated(ids), , drop = FALSE]
   row <- match(ids, as.character(first$animal_id))
@@ -135,7 +137,7 @@ loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L,
     variable = "sd_animal_id__kappa_Intercept")[draw_ids, 1]
   loo_group_marginal(data$y, ids, mu, eta = eta, chain_id = chain_id,
                      concentration_sigma = as.numeric(sigma), n_nodes = n_nodes,
-                     cores = cores)
+                     method = method, cores = cores)
 }
 
 # Rank the candidates by PSIS-LOIO ELPD with differences paired across

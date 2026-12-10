@@ -345,6 +345,35 @@ def sampling_gates(idata):
     return out
 
 
+def uncentre_intercepts(model, idata):
+    """Put the intercepts of a raw-graph fit on Bambi's uncentred scale.
+
+    ``fit_hierarchical`` samples the PyMC graph with nutpie directly, so
+    the stored ``Intercept`` and ``kappa_Intercept`` are those of the
+    graph, which uses centred predictors. ``model.fit`` would subtract
+    ``mean(X) @ coefs`` from each intercept after sampling, and Bambi's
+    ``predict`` (and :func:`loio`) expect that. This does the same
+    subtraction, mirroring ``bambi.backend.pymc`` ``_clean_results``, on
+    the posterior in place, and marks it so it is applied only once.
+    Returns ``idata``."""
+    from bambi.utils import get_aliased_name
+
+    post = idata.posterior
+    if post.attrs.get("unwrap_intercepts") == "uncentred":
+        return idata
+    for component in model.backend.distributional_components.values():
+        term = component.component
+        if not (term.intercept_term and term.common_terms and model.center_predictors):
+            continue
+        X = np.asarray(component.design_matrix_without_intercept, float)
+        names = [get_aliased_name(t) for t in term.common_terms.values()]
+        shift = sum(post[n] * m for n, m in zip(names, X.mean(axis=0)))
+        name = get_aliased_name(term.intercept_term)
+        post[name] = post[name] - shift
+    post.attrs["unwrap_intercepts"] = "uncentred"
+    return idata
+
+
 def fit_candidates(df, seed=123, cache=None):
     """Fit the five candidates and check each against ``GATES``.
 
@@ -365,6 +394,9 @@ def fit_candidates(df, seed=123, cache=None):
                 label=f"hierarchical fit {name}")
         else:
             idata = fit_fn()
+        # The fit and its cached snapshot both hold the graph's centred
+        # intercepts; convert them once, after the cache.
+        idata = uncentre_intercepts(model, idata)
         g = sampling_gates(idata)
         rows.append({"model": name, **g})
         print(f"{name}: R-hat {g['max_rhat']:.4f}, bulk ESS {g['min_ess_bulk']:.0f}, "
