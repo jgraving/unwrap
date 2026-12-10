@@ -1458,6 +1458,13 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   }
   failed <- vapply(parts, inherits, TRUE, "try-error")
   if (any(failed)) stop(parts[[which(failed)[1]]])
+  # A worker that dies (for example killed for memory) returns NULL with
+  # only a warning from mclapply; rbind would then drop its rows silently.
+  lost <- vapply(parts, is.null, TRUE)
+  if (any(lost)) {
+    stop(sum(lost), " of ", length(parts), " blocks of draws returned no result ",
+         "(a parallel worker died, often for lack of memory); rerun with fewer cores")
+  }
   out <- do.call(rbind, parts)
   out <- matrix(out, S, G)
   colnames(out) <- as.character(labels)
