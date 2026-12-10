@@ -681,7 +681,7 @@ def _kappa_of(eta):
     return np.exp(np.minimum(eta, 50.0))
 
 
-#: Short codes for the fit-cache file names (``zebra_pooled_slopes_M0`` ...).
+#: Short codes for the fit-cache file names (``zebra_symmetric5m_M0`` ...).
 CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
@@ -693,7 +693,12 @@ CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "
 #: offsets (posterior correlation about -0.87 in a short test), so the
 #: chains mix slowly along that ridge. More draws, not new priors or
 #: tuning; the 4 x 2,000 result is recorded in the PR.
-MODEL_SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.8}
+#: target_accept 0.95 for the symmetric 5 m models: at 0.8 "+ others' motion"
+#: had 21 divergences, all in one of four chains, with max R-hat 1.002 and min
+#: bulk ESS 1,534 (seed 42, 4 x 2,000, tune 2,000). At 0.95 it had 0
+#: divergences, max R-hat 1.004, min ESS 1,122; "+ neighbor alignment" 0, 1.005
+#: and 737. The model and priors are unchanged.
+MODEL_SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95}
 
 
 def model_priors(mu_rhs, kappa_rhs):
@@ -771,7 +776,7 @@ def build_model(name, df):
     )
 
 
-def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled_slopes",
+def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_symmetric5m",
                fit_cache=None):
     """Fit the models and attach their pointwise log-likelihoods.
 
@@ -798,7 +803,7 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_pooled_slopes",
         if fit_cache is not None:
             idata = fit_cache.load_or_fit(
                 f"{cache_prefix}_{CACHE_CODES[name]}", _fit,
-                meta={"model": f"zebra_pooled_slopes {name}",
+                meta={"model": f"{cache_prefix} {name}",
                       "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
                       "seed": int(seed), "n_obs": int(len(df)),
                       **MODEL_SAMPLING},
