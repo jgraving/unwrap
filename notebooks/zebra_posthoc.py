@@ -2109,7 +2109,7 @@ DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
-                           n_zebras=8, n_match=10, within="conditional",
+                           n_zebras=8, n_match=10, within="interventional",
                            hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
                            seed=0):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
@@ -2138,22 +2138,22 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
       ``Direct`` is the approach's average change with the block pre and
       post, and ``Indirect`` (the block's value) is the rest. Together they
       add up to the total effect for every posterior draw.
-    * Within the block, the dependence among the mediators is treated as
-      confounding (shared drivers such as the group's movement and the
-      terrain), so the paper's conditional (observational) rule applies:
-      when a subset of mediators is moved to its post-approach values
-      ``x_S(j)``, the others take values from a pre-approach step drawn
-      from the ``n_match`` nearest in ``x_S`` (z-scored), an empirical
-      ``p(x_rest | x_S, pre)``. Each mediator's contribution is its
-      Shapley value within the block, averaged over the approach off and
-      on (the Owen value for the coalition structure {approach},
-      {mediators}), so they add up to ``Indirect``.
-      With ``within="interventional"`` the mediators are instead treated
-      as causally linked: the unmoved ones keep the step's own
-      pre-approach values. A mediator then gets credit only through its
-      own model terms, so a correlated mediator with no effect gets zero,
-      whereas the conditional rule lets it carry correlated mediators'
-      effect. Direct, Indirect and the total are the same under both.
+    * Within the block, the mediators are treated as causally linked
+      (``within="interventional"``, the default): when a subset of
+      mediators is moved to its post-approach values ``x_S(j)``, the
+      others keep the step's own pre-approach values. A mediator then gets
+      credit only through its own model terms, so a mediator with no
+      effect gets zero even when it is correlated with others (neighbor
+      speed is correlated 0.91 with own speed at 5 m steps). Each
+      mediator's contribution is its Shapley value within the block,
+      averaged over the approach off and on (the Owen value for the
+      coalition structure {approach}, {mediators}), so they add up to
+      ``Indirect``. ``within="conditional"`` instead treats the
+      dependence as confounding and draws the unmoved mediators from a
+      pre-approach step among the ``n_match`` nearest in ``x_S``
+      (z-scored), an empirical ``p(x_rest | x_S, pre)``; that rule lets
+      a correlated mediator carry the others' effect. Direct, Indirect
+      and the total are the same under both.
 
     The per-mediator split is still an attribution, not path-specific
     effects: the mediators have no known order, the focal zebra and its
