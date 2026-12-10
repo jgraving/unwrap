@@ -431,24 +431,67 @@ def _sinh_rule(step, reach):
     return np.sinh(t)[:, None], np.log(step * np.cosh(t))
 
 
-def _qmc_t_rule(d, n_points, df=7.0, seed=0):
-    """Nodes and log weights for the integral of f(u) du over R^d, by
-    importance sampling from a multivariate Student-t (``df`` degrees of
-    freedom) with a scrambled Sobol sequence (randomized quasi-Monte Carlo):
-    ``int f = E_t[f(u) / t(u)]``. ``n_points`` is rounded up to a power of 2.
+#: Largest concentration at which a node of the adaptive group integral is
+#: evaluated (see ``_adaptive_group_ll``).
+_KAPPA_MAX = 1e8
+
+
+def _defensive_qmc(value, modes, sd, n_points, d, df=3.0, seed=0):
+    """log of the group integral by defensive importance sampling.
+
+    The proposal is a mixture of a Student-t (``df`` degrees of freedom) on
+    each mode found by Newton's method and its curvature (split evenly when
+    there are two modes), with ``n_points`` points (rounded up to a power of
+    2), and the population (prior) distribution of the effects,
+    ``N(0, diag(sd^2))``, with a quarter as many, so the prior's share of
+    the mixture is 1/5. Each part is its own scrambled Sobol sequence
+    (randomized quasi-Monte Carlo), shared by every draw and group. The prior
+    part keeps the estimate sound when the integrand has mass away from the
+    mode found (a group whose likelihood favours a slope far in the prior's
+    tail), and the mode-centred part keeps it precise when the likelihood is
+    narrow (Hesterberg 1995, Technometrics 37:185; Owen and Zhou 2000, JASA
+    95:135).
     """
-    from scipy.special import gammaln
+    from scipy.special import gammaln, logsumexp
     from scipy.stats import chi2, norm, qmc
 
-    m = int(np.ceil(np.log2(max(int(n_points), 2))))
-    q = qmc.Sobol(d + 1, scramble=True, seed=seed).random_base2(m)
-    q = np.clip(q, 1e-12, 1 - 1e-12)
-    z = norm.ppf(q[:, :d])
-    w = chi2.ppf(q[:, d], df)
-    u = z * np.sqrt(df / w)[:, None]
-    log_t = (gammaln((df + d) / 2) - gammaln(df / 2) - 0.5 * d * np.log(df * np.pi)
-             - 0.5 * (df + d) * np.log1p(np.sum(u ** 2, axis=1) / df))
-    return u, -log_t - np.log(u.shape[0])
+    m = int(np.ceil(np.log2(max(int(n_points), 8))))
+    q = np.clip(qmc.Sobol(d + 1, scramble=True, seed=seed).random_base2(m), 1e-12, 1 - 1e-12)
+    t_u = norm.ppf(q[:, :d]) * np.sqrt(df / chi2.ppf(q[:, d], df))[:, None]
+    qp = np.clip(qmc.Sobol(d, scramble=True, seed=seed + 1).random_base2(m - 2), 1e-12, 1 - 1e-12)
+    z_p = norm.ppf(qp)
+    n_t, n_p = t_u.shape[0], z_p.shape[0]
+    log_share_t, log_share_p = np.log(n_t / (n_t + n_p)), np.log(n_p / (n_t + n_p))
+    log_t_const = gammaln((df + d) / 2) - gammaln(df / 2) - 0.5 * d * np.log(df * np.pi)
+
+    s_, G = modes[0][0].shape[:2]
+    comps = []
+    for theta, _, lam, V in modes:
+        L = V / np.sqrt(lam)[..., None, :]                   # theta = mode + L u
+        Linv = np.sqrt(lam)[..., :, None] * np.swapaxes(V, -1, -2)
+        comps.append((theta, L, Linv, -0.5 * np.sum(np.log(lam), axis=2)))
+    log_prior_c = -0.5 * d * np.log(2 * np.pi) - np.sum(np.log(sd), axis=1)[:, None]
+
+    def log_q(node):
+        """Mixture density at node (s, G, d)."""
+        lp = log_prior_c - 0.5 * np.sum((node / sd[:, None, :]) ** 2, axis=2)
+        lt = []
+        for theta, _, Linv, ldet in comps:
+            u = np.einsum("sgij,sgj->sgi", Linv, node - theta)
+            lt.append(log_t_const - 0.5 * (df + d) * np.log1p(np.sum(u ** 2, axis=-1) / df)
+                      - ldet)
+        lt = logsumexp(np.stack(lt), axis=0) - np.log(len(comps))
+        return np.logaddexp(lp + log_share_p, lt + log_share_t)
+
+    terms = []
+    for i in range(n_t):
+        theta, L, _, _ = comps[i % len(comps)]
+        node = theta + np.einsum("sgij,j->sgi", L, t_u[i])
+        terms.append(value(node) - log_q(node))
+    for i in range(n_p):
+        node = np.broadcast_to((z_p[i] * sd)[:, None, :], (s_, G, d))
+        terms.append(value(node) - log_q(node))
+    return logsumexp(np.stack(terms), axis=0) - np.log(n_t + n_p)
 
 
 def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_nodes,
@@ -464,9 +507,9 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
     (adaptive quadrature): ``rule="sinh"``, a trapezoid rule on
     ``theta = mode + L sinh(t)`` (any d, used for one dimension), or
     ``rule="gauss_hermite"``, adaptive Gauss-Hermite with ``n_nodes`` per
-    dimension, or ``rule="qmc"``, importance sampling from a Student-t
-    (7 df) on the same location and scale with ``n_qmc`` scrambled Sobol
-    points, whose cost does not grow with the dimension.
+    dimension, or ``rule="qmc"``, defensive importance sampling with
+    ``n_qmc`` randomized quasi-Monte Carlo points (``_defensive_qmc``),
+    whose cost does not grow with the dimension.
     """
     from itertools import product
     from scipy.special import logsumexp
@@ -492,7 +535,13 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
             C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
             ll = norm + _log_i0(np.hypot(C, Sn)) - _log_i0(kb)[:, None]
         ll = ll - 0.5 * np.sum(theta ** 2 * prec[:, None, :], axis=2) + log_prior_norm[:, None]
-        return np.where(np.isfinite(ll), ll, -np.inf)
+        # With kappa beyond _KAPPA_MAX the terms k cos(.) and log I0(k)
+        # cancel to within rounding (about 2**-52 of k), so the sum is noise
+        # that can come out hugely positive. The true log-likelihood there is
+        # about -k * sum(1 - cos(.)), far below anything that matters, so such
+        # nodes are dropped.
+        too_big = seg((k > _KAPPA_MAX).astype(float)) > 0
+        return np.where(np.isfinite(ll) & ~too_big, ll, -np.inf)
 
     def derivs(theta):
         x = e_u + np.einsum("sud,ud->su", theta[:, grp, :], X)
@@ -605,6 +654,8 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
     # other's peak), so the split is sharp next to the distances to the
     # valley; the finer step below resolves it where the valley holds mass.
     width = np.maximum(np.minimum(np.abs(a1 - valley), np.abs(a2 - valley)) / 20.0, 1e-12)
+    if rule == "qmc":
+        return _defensive_qmc(value, modes, sd, n_qmc, d)
     contributions = []
     for m, (theta, f, lam, V) in enumerate(modes):
         L = V / np.sqrt(lam)[..., None, :]                 # theta = mode + L u
@@ -622,14 +673,10 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         elif rule == "gauss_hermite":
             z, lw = _gauss_hermite(n_nodes + (4 if two.any() else 0))
             u1, lw1 = z[:, None], lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
-        elif rule != "qmc":
-            raise ValueError(f"unknown rule {rule!r}")
-        if rule == "qmc":
-            uq, lwq = _qmc_t_rule(d, n_qmc * (2 if two.any() else 1))
-            nodes = zip(uq, lwq)
         else:
-            nodes = ((u1[list(q), 0], float(np.sum(lw1[list(q)])))
-                     for q in product(range(u1.shape[0]), repeat=d))
+            raise ValueError(f"unknown rule {rule!r}")
+        nodes = ((u1[list(q), 0], float(np.sum(lw1[list(q)])))
+                 for q in product(range(u1.shape[0]), repeat=d))
         # A smooth partition of unity splits the integrand between the two
         # modes: weight sigmoid(+-(valley - theta_0) / width), so each part
         # stays smooth and the rule still converges.
@@ -716,7 +763,9 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         The adaptive rule. None picks ``"sinh"`` for one concentration effect
         and ``"gauss_hermite"`` for more. ``"qmc"`` replaces the tensor
         grid (``n_nodes**d`` nodes) by ``n_qmc`` randomized quasi-Monte Carlo
-        points from a Student-t around the mode, for four or more effects.
+        points from an equal mixture of the population distribution and a
+        Student-t around the mode (defensive importance sampling), for four
+        or more effects.
     n_qmc : int
         Points of the ``"qmc"`` rule (rounded up to a power of 2).
     step, reach : float
@@ -784,7 +833,10 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     # Quadrature grid over the concentration effects: (Q, d) nodes, (Q,) log
     # weights; d counts the intercept (if any) and the slopes.
     dims_q = ([None] if sd_a is not None else []) + slopes
-    if dims_q:
+    adaptive = method == "adaptive" and bool(dims_q) and sd_b is None
+    # The fixed grid is only needed without the adaptive rule (it has
+    # n_nodes**d nodes, which with several slopes would not fit in memory).
+    if dims_q and not adaptive:
         grids = np.meshgrid(*([z] * len(dims_q)), indexing="ij")
         za = np.stack([g.reshape(-1) for g in grids], axis=1)
         lw = np.meshgrid(*([logw] * len(dims_q)), indexing="ij")
@@ -802,7 +854,6 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         for a in (mu, eta))
     if method not in ("adaptive", "gauss_hermite"):
         raise ValueError(f"unknown method {method!r}")
-    adaptive = method == "adaptive" and bool(dims_q) and sd_b is None
     if adaptive:
         link3 = _link_derivs(kappa_link)
     if constant:
