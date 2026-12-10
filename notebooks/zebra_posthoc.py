@@ -637,12 +637,14 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: Own speed enters as a quadratic in SpeedZ (``SpeedSq``, population-level
 #: with its approach interaction, no per-zebra slope), so its effect can
 #: level off at flight speeds, which the pre-approach steps hardly cover.
-#: With a straight line in SpeedZ (80eca0e) the "+ neighbor alignment" fit
-#: credited the approach with a negative direct effect (-0.14 rad^-1 on the
-#: density at the neighbor direction), an extrapolation; with the quadratic
-#: it was -0.02 [-0.09, 0.05], and leave-one-zebra-out preferred it by
-#: +60 +/- 28 (39 of 59 zebras; seed 42, 4 x 2,000 draws, target_accept
-#: 0.95; 0 divergences, R-hat 1.007, ESS 590).
+#: Tested on the glitch-masked 5 m steps (seed 42, 4 x 2,000 draws,
+#: target_accept 0.95; the "(linear speed)" variants in MODEL_VARIANTS):
+#: leave-one-zebra-out prefers the quadratic modestly, by +15.8 +/- 9.0 ELPD
+#: for "+ neighbor alignment" (37 of 59 zebras; +8.6 +/- 5.6 without
+#: 083-3), +20 +/- 13 for "Self" and +40 +/- 17 for "+ others' motion".
+#: The total approach effect is the same under both forms (+0.325); the
+#: quadratic gives a direct effect of -0.157 [-0.236, -0.067] and speed
+#: +0.187, the straight line -0.252 [-0.314, -0.188] and speed +0.293.
 _SELF = ["SpeedZ"]
 _OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
 _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
@@ -2193,9 +2195,8 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: The factors of :func:`approach_decomposition`, in display order: the
 #: approach indicator itself (the direct effect) and the mediators. Own speed
 #: (with its square) and the neighbors' speed move together as one factor:
-#: they are correlated 0.91, and how the model splits their credit depended
-#: on the form of the speed term (straight line: own +0.16, neighbors +0.02;
-#: quadratic: -0.06 and +0.13), while their sum held.
+#: they are correlated 0.91, and how the model splits their credit between
+#: them depended on the form of the speed term, while their sum held.
 DECOMPOSITION_FACTORS = (("Direct", None),
                          ("Speed", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
                          ("Neighbor distance", "DistanceZ"),
