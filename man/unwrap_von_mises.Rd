@@ -17,13 +17,15 @@ direction, \code{identity} link, unbounded) and \code{kappa} (concentration,
 Concentration coefficients are on the pre-softplus scale. Wrap reported
 mean directions to \verb{[-pi, pi)} with \code{\link[=mod_circular]{mod_circular()}} or \code{\link[=wrap]{wrap()}}.
 \code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}} gives brms the pointwise log-likelihood, so
-\code{loo()} works on a fit.
+\code{loo()} works on a fit, and \code{\link[=posterior_predict_unwrap_von_mises]{posterior_predict_unwrap_von_mises()}} and
+\code{\link[=posterior_epred_unwrap_von_mises]{posterior_epred_unwrap_von_mises()}} give it predictions, so
+\code{posterior_predict()}, \code{pp_check()} and \code{posterior_epred()} work.
 }
 \examples{
 form <- brms::bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
 }
 \seealso{
 \link{stan_unwrap_fun}, \code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}},
-\code{\link[=diagnose_fit]{diagnose_fit()}}
+\code{\link[=posterior_predict_unwrap_von_mises]{posterior_predict_unwrap_von_mises()}}, \code{\link[=diagnose_fit]{diagnose_fit()}}
 }
 \keyword{datasets}

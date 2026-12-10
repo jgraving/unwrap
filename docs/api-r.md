@@ -92,6 +92,27 @@ kappa_draws <- posterior_linpred(fit, newdata = grid, dpar = "kappa", transform 
 mu_wrapped <- mod_circular(mu_draws)
 ```
 
+### Posterior predictions
+
+`posterior_predict(fit)` draws replicate headings, one von Mises draw per
+posterior draw and observation, wrapped to `[-pi, pi)` as Bambi's
+`predict(kind="response")` does in Python. Use them for posterior
+predictive checks, with `pp_check(fit)` or with circular statistics of
+each replicate:
+
+```r
+yrep <- posterior_predict(fit)            # draws by observations
+rep_R <- apply(yrep, 1, resultant)        # one mean resultant length per draw
+mean(rep_R >= resultant(data$y))          # predictive p-value
+```
+
+`posterior_epred(fit)` returns the mean direction `mu` wrapped to
+`[-pi, pi)`. `posterior_predict_unwrap_von_mises()` and
+`posterior_epred_unwrap_von_mises()` supply both to brms, which calls them
+for you. `predict(fit)` and `fitted(fit)` summarise the same draws with a
+linear mean, which is wrong for angles, so summarise the draws yourself
+with `circ_mean` or `interval_row(x, angular = TRUE)`.
+
 ### LOO
 
 `log_lik_unwrap_von_mises(i, prep)` gives brms the pointwise
