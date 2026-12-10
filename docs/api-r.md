@@ -1,12 +1,12 @@
-# R guide
+# R API guide
 
-The R side of unwrap fits the same circular GLMs and multilevel GLMs as
+The `unwrap` R package fits the same circular GLMs and multilevel GLMs as
 the Python package, with [brms](https://paulbuerkner.com/brms/) on
-CmdStan through **cmdstanr**. The unwrap R package supplies a custom brms
-family and a set of helper functions, from three files under
-[`R/`](https://github.com/jgraving/unwrap/tree/main/R). Every study in the
+CmdStan through **cmdstanr**. It provides a von Mises family for brms
+and the circular functions you need around it: summaries, convergence
+checks, priors and model comparison. Every study in the
 [examples](examples.md) has an R notebook under `notebooks_r/` that uses
-them.
+it.
 
 ## Installing
 
@@ -33,22 +33,10 @@ The package imports **brms**, **circular**, **posterior** and **loo**.
 (`?diagnose_fit`, `help(package = "unwrap")`). All angles are in radians
 unless a name says degrees.
 
-To run the example notebooks, install the pinned R environment instead, as
-described on the [R setup page](getting-started-r.md). The notebooks
-`source()` the three files from the clone in this order, so local edits take
-effect without reinstalling:
+To run the example notebooks, set up the pinned R environment described
+on the [R setup page](getting-started-r.md).
 
-```r
-repo_root <- "path/to/unwrap"
-source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and R-hat helpers
-source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
-```
-
-Sourced this way, the files expect **brms** and **circular** to be attached
-first (`library(brms)`, `library(circular)`), as the notebooks do.
-
-## The von Mises family: `R/unwrap_family.R`
+## The von Mises family
 
 | Object | What it is |
 | --- | --- |
@@ -106,16 +94,16 @@ mu_wrapped <- mod_circular(mu_draws)
 
 ### LOO
 
-`log_lik_unwrap_von_mises(i, prep)` in `unwrap_functions.R` gives brms the
-pointwise log-likelihood of the custom family (with censoring, truncation
-and weights handled as for brms's own von Mises family), so `loo(fit)`
-works once the package is loaded (or that file is sourced).
+`log_lik_unwrap_von_mises(i, prep)` gives brms the pointwise
+log-likelihood of the custom family (with censoring, truncation and
+weights handled as for brms's own von Mises family), so `loo(fit)` works
+once the package is loaded.
 
 ### Leave-one-individual-out
 
-`R/unwrap_helpers.R` has the twins of Python's leave-one-individual-out
-helpers, which give the same numbers (see
-[Python API](api.md#leave-one-individual-out)):
+These functions match the Python package's leave-one-individual-out
+functions and give the same numbers (see the
+[Python API guide](api.md#leave-one-individual-out)):
 
 | Function | Result |
 | --- | --- |
@@ -150,7 +138,7 @@ the earlier rule, nodes spread over the prior, which needs many more nodes
 for groups with many observations. Correlated group effects (`(1 + x | g)`)
 are not covered: the integral assumes independent Normal effects.
 
-## Circular statistics: `R/unwrap_helpers.R`
+## Circular statistics
 
 | Function | Result |
 | --- | --- |
@@ -198,13 +186,13 @@ diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
 `UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
-digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
+digits = 5, ...)` applies `Rhat_unwrap` to every
 matching variable of a fit, keeping the chains apart.
 
 ## Priors added to the Stan target
 
 Some models need a circular prior on a coefficient that brms's `prior()`
-cannot express directly. These helpers return `set_prior(...,
+cannot express directly. These functions return `set_prior(...,
 check = FALSE)` terms that add the log density to the Stan `target`:
 
 | Function | Prior |
@@ -220,7 +208,7 @@ periodic. A bounded uniform prior would pin chains against ±pi.
 
 ## Directions against a continuous predictor
 
-The R helpers have no wrapped-band function, but the approach of
+The R package has no wrapped-band function yet, but the approach of
 `unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`
 carries over: unwrap the centre line along the grid, take the interval
 of the deviations around it, and draw copies shifted by whole turns so
@@ -276,7 +264,7 @@ Only do either when you know the fit used the current data. `ensure_data`,
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
 
-## Plotting helpers: `R/unwrap_functions.R`
+## Base-R circular plots
 
 These functions draw base-R
 circular plots with the **circular** package and are used by
@@ -297,7 +285,7 @@ Several take angles in **degrees**.
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
 | `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
-| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its mathematical inverse `log(exp(x) - 1)` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`). `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
+| `inv_softplus(x)` | `log(exp(x) - 1)`, the mathematical inverse of `softplus` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`) |
 
 [`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
 writes the simulated datasets of the `.Rmd` to the CSV files the
@@ -308,14 +296,30 @@ reference rather than a ready-to-run script.
 
 ## Running the R notebooks
 
-Each R notebook mirrors its Python twin with the same data and model.
-Open the `.qmd` in RStudio or the `.ipynb` in Jupyter with the **R
-(`ir`) kernel**, and run the cells in order. The first code cell checks
-the environment and stops with a pointer to the
+Each R notebook fits the same model to the same data as the Python
+notebook of the same name. Open the `.qmd` in RStudio or the `.ipynb` in
+Jupyter with the **R (`ir`) kernel**, and run the cells in order. The
+first code cell checks the environment and stops with a pointer to the
 [R setup page](getting-started-r.md) if anything is missing. The study
 fits are long, so the committed outputs come from a complete run of each
 notebook (see the
 [notebook test](development.md#notebook-execution-local-only)).
+
+The notebooks load the package code with `source()` from the clone
+instead of `library(unwrap)`, so edits to `R/` take effect without
+reinstalling:
+
+```r
+repo_root <- "path/to/unwrap"
+library(brms)
+library(circular)
+source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
+source(file.path(repo_root, "R", "unwrap_functions.R"))  # base-R circular plots and R-hat helpers
+source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
+```
+
+Load **brms** and **circular** first, as above, and source the files in
+this order.
 
 ## Checking that two implementations agree
 

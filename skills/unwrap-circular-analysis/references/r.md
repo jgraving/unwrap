@@ -1,8 +1,7 @@
 # R: brms, CmdStan and the unwrap family
 
 The R workflow uses brms with the custom family, Stan functions and
-helpers of the unwrap R package (the `R/` folder of the unwrap
-repository). Check patterns against `notebooks_r/*.qmd` before use.
+circular functions of the unwrap R package. Check patterns against `notebooks_r/*.qmd` before use.
 
 ## Setup
 

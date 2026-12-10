@@ -1,15 +1,15 @@
 # Examples
 
 **Every example is available in Python and in R.** The Python notebooks
-live under `notebooks/`, built on **PyMC** (with **Bambi** for the formula
-interface), and the site's "Open in Colab" button launches them in the
-cloud. The R notebooks live under `notebooks_r/` next to their Python
-counterparts, fitted with [brms](https://paulbuerkner.com/brms/) on
-CmdStan. The biological studies use the same observations across languages. The
-simulated regression tutorials draw independent samples from the same model. The [Python setup page](getting-started.md) covers the
-Python environment and the [R setup page](getting-started-r.md) the R one.
-the [R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the R helpers
-and the MATLAB examples.
+are in `notebooks/` and use **PyMC** (with **Bambi** for formulas), and
+the site's "Open in Colab" button runs them in the cloud. The R notebooks
+are in `notebooks_r/` and use [brms](https://paulbuerkner.com/brms/) on
+CmdStan. Each study's Python and R notebooks analyze the same
+observations. The two regression tutorials each simulate their own data
+from the same model. The [Python setup page](getting-started.md) and the
+[R setup page](getting-started-r.md) cover installation, and the
+[Python API guide](api.md), [R API guide](api-r.md) and
+[MATLAB guide](api-matlab.md) list the functions.
 
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
 lists all examples, their inputs, and what each validated run covers.
@@ -55,8 +55,7 @@ alignment in the concentration submodel, then the approach × alignment
 interaction. The Python notebook
 also maps the tracks and the focal animal's body orientation over an aerial
 image of the site. These maps show the recorded data, not model output.
-The R notebook still fits the earlier before-and-after model of 10 s
-body-orientation blocks.
+The R notebook builds the same step table and fits the same three models.
 
 Data: B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
 and I. D. Couzin, "Quantifying the movement, behaviour and environmental
@@ -189,11 +188,11 @@ behavior that the fitted mean direction and concentration describe in the
 
 The docs display the outputs saved in each notebook. Run it locally to
 reproduce the figures with the current source. The
-[Python setup guide](getting-started.md) covers the environment. The R
-notebooks follow the [R setup guide](getting-started-r.md) and load the same
-published data through a Git-managed local checkout. The
-animal-behavior notebooks load their observations through the
-`unwrap.datasets` accessors, which fetch the raw data from the
-[`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) repository
-on first use (cloned to `~/.cache/unwrap-data`) and then resolve to the
-cache without network access.
+[Python setup guide](getting-started.md) and the
+[R setup guide](getting-started-r.md) cover the environments. The
+animal-behavior notebooks in both languages download their observations
+from the [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data)
+repository the first time they run and reuse the local copy after that.
+Python keeps it in `~/.cache/unwrap-data` (through `unwrap.datasets`), and
+R in an `unwrap-data/` folder inside the repository (through
+`ensure_data`, or the folder in `UNWRAP_DATA_ROOT`).

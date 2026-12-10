@@ -36,14 +36,16 @@ use.
 | | Python | R |
 | --- | --- | --- |
 | Models written in | **Bambi** formulas or explicit **PyMC** | **brms** formulas, sampled with **CmdStan** |
-| `unwrap` supplies | The `unwrap` package: softplus concentration link, circular priors, a wrap function for reporting, circular summaries and convergence checks | A brms von Mises family and helper scripts in `R/`: the same links, priors, wrap function, summaries and convergence checks |
-| Setup | [Python setup](getting-started.md) | [R setup](getting-started-r.md) (pinned environment, RStudio + Quarto or Jupyter) |
+| Install | `pip install git+https://github.com/jgraving/unwrap.git` | `remotes::install_github("jgraving/unwrap")` |
+| `unwrap` supplies | Softplus concentration link, circular priors, a wrap function for reporting, circular summaries and convergence checks | A von Mises family for brms with the same links, plus the same priors, wrap function, summaries and convergence checks |
+| Setup | [Python setup](getting-started.md) | [R setup](getting-started-r.md) |
 | Tutorial | [Circular regression in Python](../notebooks/circular_regression.ipynb) | [Circular regression in R](../notebooks_r/circular_regression.ipynb) |
-| Reference | [Python API guide](api.md) | [R guide](api-r.md) |
+| Reference | [Python API guide](api.md) | [R API guide](api-r.md) |
 
-The study notebooks are Python/R pairs that analyze the same biological
-observations. The simulated regression tutorials draw independent samples
-from the same design.
+Each study has a Python notebook and an R notebook that do the same
+analysis on the same observations. The two regression tutorials each
+simulate their own data from the same design, so their numbers differ
+slightly.
 
 ## Learn the foundations
 
@@ -123,8 +125,8 @@ the mean directions vary between animals.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
 - [Convergence checks for angles](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
 - [Links and wrapping](links.md): how predictors map to directions and concentration.
-- [Python API guide](api.md): components for Bambi and PyMC models.
-- [R guide](api-r.md): the brms family and R helpers for brms models.
+- [Python API guide](api.md): the links, priors and circular functions for Bambi and PyMC models.
+- [R API guide](api-r.md): the von Mises family, priors and circular functions for brms models.
 - [MATLAB guide](api-matlab.md): native MATLAB and MatlabStan versions of the models.
 
 The [development guide](development.md#notebook-execution-local-only) describes

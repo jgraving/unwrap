@@ -5,7 +5,7 @@ and leaves the model itself to **Bambi** (formulas) or **PyMC** (explicit
 models). Write and fit the model with those libraries, and import the
 `unwrap` helpers you need from their defining modules. The
 [formula section](#model-formulas-with-bambi) shows how the pieces fit together, and the
-[R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the other two
+[R API guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the other two
 languages.
 
 | Model component | What it does | Python interface |
@@ -285,7 +285,7 @@ angles](math/diagnostics.md) explains why.
   their values differ by a multiple of 2π, or sit on either side of ±π,
   are not reported as unconverged, and chains that settle on different
   directions still are. Apply both gates and check trace plots
-  ([details](math/diagnostics.md)). The R helpers (`diagnose_fit`,
+  ([details](math/diagnostics.md)). The R package (`diagnose_fit`,
   `circular_rhat`, `Rhat_unwrap`) use the same convention.
 - `"linear"` computes R-hat and ESS on the raw angles and the batched
   circular MCSE, as ArviZ 0.23 did. Linear

@@ -22,7 +22,7 @@ plugins:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
       markdown_description: >-
-        unwrap is a Python package (with R and MATLAB twins) for Bayesian
+        unwrap is a Python and R package (with MATLAB examples) for Bayesian
         circular regression: von Mises GLMs, multilevel GLMs and mixtures of animal
         headings. Models are written in Bambi or PyMC (Python) or brms on
         CmdStan (R); unwrap supplies links (`identity` for mean direction,
@@ -40,7 +40,7 @@ plugins:
           - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
-          - getting-started-r.md: Pinned R environment, CmdStan, running the R notebooks
+          - getting-started-r.md: R install, pinned environment, CmdStan, running examples
         Models and API:
           - api.md: Python API by model component
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
@@ -147,7 +147,7 @@ nav:
           - Python: notebooks/von_mises_policy.ipynb
           - R: notebooks_r/von_mises_policy.ipynb
   - Python API guide: api.md
-  - R guide: api-r.md
+  - R API guide: api-r.md
   - MATLAB guide: api-matlab.md
   - Development: development.md
 validation:

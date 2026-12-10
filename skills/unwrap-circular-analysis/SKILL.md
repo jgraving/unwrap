@@ -78,7 +78,7 @@ type, and anything odd in the plots.
   `goldshtein_bats` (von Mises plus uniform mixture),
   `locust_direction_mixture_model` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).
-  Python notebooks are in `notebooks/`, R twins in `notebooks_r/`.
+  Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`.
 - Decide what each predictor should affect: `mu` (does the preferred
   direction change?), `kappa` (does consistency change?), or both.
   These are separate biological claims. Model both when the question is
