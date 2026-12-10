@@ -1127,8 +1127,9 @@ def _draw_group_panels(fig, g, sizes):
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndist. (m)"),
-                      (ax_a, "Neighbor\nalignment"), (ax_f, "Concen-\ntration")):
-        ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0)
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconcentration")):
+        ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0,
+                      rotation=0, ha="right", va="center", multialignment="right")
     for ax in (ax_s, ax_d, ax_a):
         ax.tick_params(labelbottom=False)
     ax_f.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
@@ -1143,9 +1144,10 @@ def _draw_group_panels(fig, g, sizes):
     for ax in (ax_s, ax_d, ax_a, ax_f):
         ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.85)
     fig.align_ylabels([ax_s, ax_d, ax_a, ax_f])
-    # Labels sit left of the widest tick labels (the distance axis's "50").
+    # Horizontal labels, right-aligned left of the widest tick labels (the
+    # distance axis's "50"), so "Heading concentration" fits beside its row.
     for ax in (ax_s, ax_d, ax_a, ax_f):
-        ax.yaxis.set_label_coords(-0.085, 0.5)
+        ax.yaxis.set_label_coords(-0.07, 0.5)
 
     # f: contributions to the approach effect (the log-kappa
     # coefficients are in the supplement, zebra_kappa_effects).
@@ -1200,16 +1202,18 @@ def _draw_group_panels(fig, g, sizes):
         below = cy + G_POLAR_EDGE_PT * G_POLAR_RING / (G_POLAR_RING + 1.02)
         y = below + 14.0
         txt = [f"{v:.2f}" for v in levels]
-        seg, gap, space = 7.0, 2.0, 5.0
-        widths = [seg + gap + len(t) * 5.2 for t in txt]
-        x = cx - (sum(widths) + space * (len(txt) - 1)) / 2.0
-        for t, c, w in zip(txt, shades, widths):
-            (x0, y0), (x1, _) = _figure_point((x, y)), _figure_point((x + seg, y))
+        # Each level's line swatch sits above its value, so the swatch is
+        # not read as a minus sign.
+        seg, space = 12.0, 26.0
+        x = cx - space * (len(txt) - 1) / 2.0
+        for t, c in zip(txt, shades):
+            (x0, y0), (x1, _) = (_figure_point((x - seg / 2.0, y - 4.0)),
+                                 _figure_point((x + seg / 2.0, y - 4.0)))
             fig.add_artist(Line2D([x0, x1], [y0, y0], color=c, lw=1.6,
                                   transform=fig.transFigure))
-            fig.text(*_figure_point((x + seg + gap, y)), t, color=c, ha="left",
+            fig.text(*_figure_point((x, y + 4.0)), t, color=c, ha="center",
                      va="center", fontsize=sizes["tick"] * 0.68, weight="bold")
-            x += w + space
+            x += space
     fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
                              below + 32.0)),
              "Neighbor alignment", color="black", ha="center", va="center",
