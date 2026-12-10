@@ -499,7 +499,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     last = int(pos["frame"].max())
     if observation == OBSERVATION:
         last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
-    pos, _ = mask_glitches(pos[pos["frame"] <= last])
+    pos, glitches = mask_glitches(pos[pos["frame"] <= last])
     pos = smooth_positions(pos, smooth_frames)
     n_frames = last + 1
     xy = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)          # (T, F, 2)
@@ -520,6 +520,9 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
             dist[k] = np.exp(logd.sum(0) / ok.sum(0))
         dist[k, ~ok.any(axis=0) | ~np.isfinite(xy[k, :, 0])] = np.nan
     raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+    bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
+    raw = raw[~pd.MultiIndex.from_arrays(
+        [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
     b = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]                # (T, F)
     with np.errstate(invalid="ignore"):
@@ -535,18 +538,20 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     group["time_s"] = (group.pop("bin") + 0.5) * bin_s
     # Following over time: relative headings of 2 m steps taken at regular
     # times (for illustration; the models use the spatial steps).
-    rel_t, rel_k, rel_z, rel_w = following_samples(xy, b, sample_s=follow_sample_s)
+    rel_t, rel_k, rel_z, rel_w = following_samples(xy, b, sample_s=follow_sample_s,
+                                                   segments=seg)
     rel_bin = np.floor((rel_t - scare) / FPS / bin_s).astype(int)
     half = max(int(round(follow_window_s / bin_s / 2)), 0)
 
     def rolling_R(bins_k, z_k, w_k, index):
         roll = dict(window=2 * half + 1, center=True, min_periods=1)
-        sz = pd.Series(z_k).groupby(bins_k).sum().reindex(index, fill_value=0)
-        sw = pd.Series(w_k).groupby(bins_k).sum().reindex(index, fill_value=0)
-        nz = pd.Series(np.ones(z_k.size)).groupby(bins_k).sum().reindex(index, fill_value=0)
-        sz, sw, nz = (x.rolling(**roll).sum().to_numpy() for x in (sz, sw, nz))
+        # Real and imaginary parts are summed separately: a pandas rolling
+        # sum of complex values keeps only the real part.
+        parts = [pd.Series(v).groupby(bins_k).sum().reindex(index, fill_value=0)
+                 for v in (z_k.real, z_k.imag, w_k, np.ones(z_k.size))]
+        sc, ss, sw, nz = (x.rolling(**roll).sum().to_numpy() for x in parts)
         with np.errstate(invalid="ignore", divide="ignore"):
-            return np.where(nz >= follow_min_steps, np.abs(sz) / sw, np.nan)
+            return np.where(nz >= follow_min_steps, np.hypot(sc, ss) / sw, np.nan)
 
     group["following"] = rolling_R(rel_bin, rel_z, rel_w, group["time_s"].pipe(
         lambda x: np.floor(x / bin_s).astype(int)))
@@ -564,8 +569,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
 
 
 def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
-                      max_step_s=30.0):
-    """Relative headings of 2 m steps started at regular times, for plots.
+                      max_step_s=30.0, segments=None):
+    """Relative headings of spatial steps started at regular times, for plots.
 
     Every ``sample_s`` seconds each tracked animal's step is the straight
     line from its position to the first later frame at least
@@ -576,7 +581,8 @@ def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
     the step's mid frame, the animal index, ``w * exp(i * relative
     heading)`` and the weight ``w``, the steps per second (1 / duration),
     so that time-sampled steps are weighted as the spatial step table
-    weights them.
+    weights them. With ``segments`` (:func:`mask_glitches` pieces on the
+    frame grid) a step must start and end in the same piece.
     """
     n_tracks, n_frames = bearings.shape
     valid_b = np.isfinite(bearings)
@@ -597,6 +603,8 @@ def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
         start, end = start[keep], end[keep]
         f0, f1 = ok[start], ok[end]
         keep = (f1 - f0) <= max_step_s * FPS
+        if segments is not None:
+            keep &= segments[k, f0] == segments[k, f1]
         start, end, f0, f1 = start[keep], end[keep], f0[keep], f1[keep]
         if not f0.size:
             continue
