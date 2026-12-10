@@ -19,9 +19,9 @@ wrap function for reporting, circular priors, circular summaries, and
 inference helpers. Most of the repository by volume is the example
 notebooks, their helper scripts, and publication figures.
 
-Human-facing docs: <https://circularstats.org/> (built from
-`docs/`). Agent-facing docs index: <https://circularstats.org/llms.txt>,
-full text in one file: <https://circularstats.org/llms-full.txt>.
+Human-facing docs: <https://circularstats.org/unwrap/> (built from
+`docs/`). Agent-facing docs index: <https://circularstats.org/unwrap/llms.txt>,
+full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 
 ## Repository map
 

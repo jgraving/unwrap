@@ -16,12 +16,12 @@ leave-one-group-out cross-validation (\code{\link[=loo_group_marginal]{loo_group
 }
 \details{
 Angles are in radians unless a name says degrees. Documentation and
-worked examples: \url{https://circularstats.org/}.
+worked examples: \url{https://circularstats.org/unwrap/}.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://circularstats.org/}
+  \item \url{https://circularstats.org/unwrap/}
   \item \url{https://github.com/jgraving/unwrap}
   \item Report bugs at \url{https://github.com/jgraving/unwrap/issues}
 }

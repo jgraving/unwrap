@@ -1,5 +1,5 @@
 site_name: unwrap
-site_url: https://circularstats.org/
+site_url: https://circularstats.org/unwrap/
 site_description: "Bayesian circular GLMs and multilevel GLMs: von Mises regression in Python (PyMC, Bambi) and R (brms), with animal-behavior examples and a mathematical guide"
 repo_url: https://github.com/jgraving/unwrap
 # Study notebooks render from their committed outputs (never executed at
