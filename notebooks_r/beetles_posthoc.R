@@ -211,11 +211,13 @@ beetle_chain_id <- function(fit) {
 # Baseline model: direction offset (von Mises, kmu_intercept) in closed form,
 # concentration offset (Normal) by adaptive quadrature.
 loio_baseline <- function(fit_base, data, cores = 1L) {
-  n <- nrow(data)
+  # S x n predictor matrices: every observation shares the population
+  # intercepts, so each draw's value is repeated across the n columns.
+  ones <- rep(1, nrow(data))
   loo_group_marginal(
     data$HeadingRadians, as.character(data$Individual),
-    mu = beetle_draw(fit_base, "b_beta0_Intercept"),
-    eta = beetle_draw(fit_base, "b_kappa_Intercept"),
+    mu = outer(beetle_draw(fit_base, "b_beta0_Intercept"), ones),
+    eta = outer(beetle_draw(fit_base, "b_kappa_Intercept"), ones),
     chain_id = beetle_chain_id(fit_base),
     direction_kappa = beetle_draw(fit_base, "kmu_intercept"),
     concentration_sigma = beetle_draw(fit_base, "sd_Individual__kappa_Intercept"),
