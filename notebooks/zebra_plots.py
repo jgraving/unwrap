@@ -1249,8 +1249,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
 def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     """Causal diagram of the alignment question on ``ax``.
 
-    The approach can change speed, neighbor speed, neighbor distance,
-    neighbor alignment and how closely a zebra follows the group (its
+    The approach can change speed (the zebra's own and its neighbors', one
+    node), neighbor distance, neighbor alignment and how closely a zebra follows the group (its
     concentration ``kappa`` around the neighbor direction). The zebra's own
     speed and its neighbors' speed are common causes of alignment and
     ``kappa`` (moving animals travel straighter, and moving groups are
@@ -1264,12 +1264,15 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     """
     from matplotlib.patches import FancyArrowPatch
 
+    # Mediators in a row with a gap in the middle for the direct
+    # approach -> kappa arrow; alignment sits lower right, so the arrows
+    # into it from the other mediators pass below the row and no arrow
+    # crosses a node.
     nodes = {"approach": (0.5, 0.92, "Approach"),
-             "speed": (0.09, 0.5, "Speed"),
-             "nspeed": (0.34, 0.5, "Neighbor\nspeed"),
-             "spacing": (0.63, 0.5, "Neighbor\ndistance"),
-             "align": (0.91, 0.5, "Neighbor\nalignment"),
-             "kappa": (0.5, 0.08, "Heading\nconcentration (κ)")}
+             "speed": (0.2, 0.58, "Speed\n(own, neighbors)"),
+             "spacing": (0.72, 0.58, "Neighbor\ndistance"),
+             "align": (0.9, 0.3, "Neighbor\nalignment"),
+             "kappa": (0.5, 0.07, "Heading\nconcentration (κ)")}
     boxes = {}
     for key, (x, y, text) in nodes.items():
         t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
@@ -1288,13 +1291,12 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
                                      shrinkA=2, shrinkB=2,
                                      connectionstyle=f"arc3,rad={rad}", zorder=4))
 
-    for a, b in (("approach", "speed"), ("approach", "nspeed"), ("approach", "align"),
-                 ("approach", "spacing"), ("speed", "kappa"), ("nspeed", "kappa"),
-                 ("spacing", "align"), ("spacing", "kappa")):
+    for a, b in (("approach", "speed"), ("approach", "spacing"), ("approach", "kappa"),
+                 ("speed", "kappa"), ("spacing", "kappa"), ("spacing", "align")):
         arrow(a, b)
-    arrow("approach", "kappa", rad=0.62)
-    arrow("speed", "align", rad=-0.5)
-    arrow("nspeed", "align", rad=-0.4)
+    # Around the right of neighbor distance, and below it.
+    arrow("approach", "align", rad=-0.35)
+    arrow("speed", "align", rad=0.2)
     arrow("align", "kappa", color=target_color, lw=1.8)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
@@ -1798,7 +1800,7 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 #: Row labels of the decomposition waterfall, top to bottom.
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor speed", "Neighbor distance",
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed (own, neighbors)", "Neighbor distance",
                       "Neighbor alignment", "Post-approach")
 
 

@@ -367,10 +367,11 @@ G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
 G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
 G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
 #: Row titles, left-aligned beside the row's first letter.
-G_HEADINGS = [("Approach effect contribution", 674.5, 482.0),
+G_HEADINGS = [("Heading relative to neighbors", 416.0, 482.0),
+              ("Approach effect contribution", 674.5, 482.0),
               ("Population", 416.0, 682.0),
               ("Individuals", 416.0, 872.0)]
-G_COLUMN_TITLES = [("Relative heading", 503.0, 482.0)]
+G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
@@ -1123,6 +1124,9 @@ def _draw_group_panels(fig, g, sizes):
                                         for t in ax_x.get_yticklabels()],
                     fontsize=sizes["tick"] * 0.85)
     ax_x.tick_params(axis="y", length=0)
+    for lab in ax_x.get_yticklabels():
+        if lab.get_text() in ("Pre-approach", "Post-approach"):
+            lab.set_color(pre if lab.get_text() == "Pre-approach" else post)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
@@ -1153,19 +1157,29 @@ def _draw_group_panels(fig, g, sizes):
         ax_d.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
         for (v, r), c in zip(loops, shades):
             ax_d.plot(th, ring + np.append(r, r[0]) / top, color=c, lw=1.6)
+        # The period above the polar, and below it a key: a short line in
+        # each curve's shade with the neighbor alignment it is drawn at.
+        top_y = cy - G_POLAR_EDGE_PT - 6.0
+        fig.text(*_figure_point((cx, top_y)),
+                 "Pre-approach" if k == "pre" else "Post-approach", color=color,
+                 ha="center", va="bottom", fontsize=sizes["tick"] * 0.85, weight="bold")
         levels = [v for v, _ in g["align_rel"][k]]
         below = cy + G_POLAR_EDGE_PT * G_POLAR_RING / (G_POLAR_RING + 1.02)
         y = below + 14.0
         txt = [f"{v:.2f}" for v in levels]
-        widths = [len(t) * 6.2 for t in txt]
-        x = cx - (sum(widths) + 8.0 * (len(txt) - 1)) / 2.0
+        seg, gap, space = 7.0, 2.0, 5.0
+        widths = [seg + gap + len(t) * 5.2 for t in txt]
+        x = cx - (sum(widths) + space * (len(txt) - 1)) / 2.0
         for t, c, w in zip(txt, shades, widths):
-            fig.text(*_figure_point((x, y)), t, color=c, ha="left", va="center",
-                     fontsize=sizes["tick"] * 0.75, weight="bold")
-            x += w + 8.0
+            (x0, y0), (x1, _) = _figure_point((x, y)), _figure_point((x + seg, y))
+            fig.add_artist(Line2D([x0, x1], [y0, y0], color=c, lw=1.6,
+                                  transform=fig.transFigure))
+            fig.text(*_figure_point((x + seg + gap, y)), t, color=c, ha="left",
+                     va="center", fontsize=sizes["tick"] * 0.68, weight="bold")
+            x += w + space
     fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
                              below + 32.0)),
-             "Neighbor alignment", color="black", ha="center", va="center",
+             "Curves at neighbor alignment", color="black", ha="center", va="center",
              fontsize=sizes["axis"])
 
     # g-j: predictive density at the neighbor direction (averaged over the

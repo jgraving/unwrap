@@ -2167,10 +2167,13 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
-#: approach indicator itself (the direct effect) and the mediators (own speed
-#: moves with its square).
-DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", ("SpeedZ", "SpeedSq")),
-                         ("Neighbor speed", "NeighborSpeedZ"),
+#: approach indicator itself (the direct effect) and the mediators. Own speed
+#: (with its square) and the neighbors' speed move together as one factor:
+#: they are correlated 0.91, and how the model splits their credit depended
+#: on the form of the speed term (straight line: own +0.16, neighbors +0.02;
+#: quadratic: -0.06 and +0.13), while their sum held.
+DECOMPOSITION_FACTORS = (("Direct", None),
+                         ("Speed (own, neighbors)", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
 
