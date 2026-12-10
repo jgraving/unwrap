@@ -431,8 +431,28 @@ def _sinh_rule(step, reach):
     return np.sinh(t)[:, None], np.log(step * np.cosh(t))
 
 
+def _qmc_t_rule(d, n_points, df=7.0, seed=0):
+    """Nodes and log weights for the integral of f(u) du over R^d, by
+    importance sampling from a multivariate Student-t (``df`` degrees of
+    freedom) with a scrambled Sobol sequence (randomized quasi-Monte Carlo):
+    ``int f = E_t[f(u) / t(u)]``. ``n_points`` is rounded up to a power of 2.
+    """
+    from scipy.special import gammaln
+    from scipy.stats import chi2, norm, qmc
+
+    m = int(np.ceil(np.log2(max(int(n_points), 2))))
+    q = qmc.Sobol(d + 1, scramble=True, seed=seed).random_base2(m)
+    q = np.clip(q, 1e-12, 1 - 1e-12)
+    z = norm.ppf(q[:, :d])
+    w = chi2.ppf(q[:, d], df)
+    u = z * np.sqrt(df / w)[:, None]
+    log_t = (gammaln((df + d) / 2) - gammaln(df / 2) - 0.5 * d * np.log(df * np.pi)
+             - 0.5 * (df + d) * np.log1p(np.sum(u ** 2, axis=1) / df))
+    return u, -log_t - np.log(u.shape[0])
+
+
 def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_nodes,
-                       step, reach, max_iter=60):
+                       step, reach, n_qmc=1024, max_iter=60):
     """log of int exp(l_g(theta)) N(theta | 0, diag(sd^2)) dtheta per draw and group.
 
     Units ``u`` (observations, or groups with their sufficient statistics)
@@ -444,7 +464,9 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
     (adaptive quadrature): ``rule="sinh"``, a trapezoid rule on
     ``theta = mode + L sinh(t)`` (any d, used for one dimension), or
     ``rule="gauss_hermite"``, adaptive Gauss-Hermite with ``n_nodes`` per
-    dimension.
+    dimension, or ``rule="qmc"``, importance sampling from a Student-t
+    (7 df) on the same location and scale with ``n_qmc`` scrambled Sobol
+    points, whose cost does not grow with the dimension.
     """
     from itertools import product
     from scipy.special import logsumexp
@@ -600,17 +622,22 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         elif rule == "gauss_hermite":
             z, lw = _gauss_hermite(n_nodes + (4 if two.any() else 0))
             u1, lw1 = z[:, None], lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
-        else:
+        elif rule != "qmc":
             raise ValueError(f"unknown rule {rule!r}")
+        if rule == "qmc":
+            uq, lwq = _qmc_t_rule(d, n_qmc * (2 if two.any() else 1))
+            nodes = zip(uq, lwq)
+        else:
+            nodes = ((u1[list(q), 0], float(np.sum(lw1[list(q)])))
+                     for q in product(range(u1.shape[0]), repeat=d))
         # A smooth partition of unity splits the integrand between the two
         # modes: weight sigmoid(+-(valley - theta_0) / width), so each part
         # stays smooth and the rule still converges.
         sign = np.where(theta[..., 0] < valley, 1.0, -1.0)
         terms = []
-        for q in product(range(u1.shape[0]), repeat=d):
-            u = u1[list(q), 0]
+        for u, lw_q in nodes:
             node = theta + np.einsum("sgij,j->sgi", L, u)
-            v = value(node) + float(np.sum(lw1[list(q)]))
+            v = value(node) + lw_q
             part = -np.logaddexp(0.0, -sign * (valley - node[..., 0]) / width)
             terms.append(np.where(two, v + part, v if m == 0 else -np.inf))
         contributions.append(log_det_L + logsumexp(np.stack(terms), axis=0))
@@ -622,7 +649,8 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   direction_sigma=None, concentration_sigma=None,
                                   concentration_slopes=None,
                                   kappa_link="softplus", n_nodes=40, chunk=256,
-                                  method="adaptive", step=0.25, reach=10.0):
+                                  method="adaptive", step=0.25, reach=10.0,
+                                  rule=None, n_qmc=1024):
     """Each group's joint log-likelihood with its own effects integrated out.
 
     For every posterior draw ``s`` and group ``g`` this returns
@@ -684,6 +712,13 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     n_nodes : int
         Gauss-Hermite nodes per dimension (``method="gauss_hermite"``, or
         ``"adaptive"`` with slopes, where 5 to 7 suffice).
+    rule : None, ``"sinh"``, ``"gauss_hermite"`` or ``"qmc"``
+        The adaptive rule. None picks ``"sinh"`` for one concentration effect
+        and ``"gauss_hermite"`` for more. ``"qmc"`` replaces the tensor
+        grid (``n_nodes**d`` nodes) by ``n_qmc`` randomized quasi-Monte Carlo
+        points from a Student-t around the mode, for four or more effects.
+    n_qmc : int
+        Points of the ``"qmc"`` rule (rounded up to a power of 2).
     step, reach : float
         Spacing and reach of the one-dimensional adaptive rule. The
         defaults are accurate to about 1e-4 per draw; ``step=0.2`` to about
@@ -800,8 +835,8 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
             out[sl] = _adaptive_group_ll(
                 cos_r, sin_r, w_u, np.array(e, float), X, st, sd,
                 None if kb is None else kb[sl], link3,
-                rule="sinh" if len(dims_q) == 1 else "gauss_hermite",
-                n_nodes=n_nodes, step=step, reach=reach)
+                rule=rule or ("sinh" if len(dims_q) == 1 else "gauss_hermite"),
+                n_nodes=n_nodes, step=step, reach=reach, n_qmc=n_qmc)
             continue
         per_a = np.empty((len(za), s, labels.size))
         for q, zq in enumerate(za):
@@ -885,7 +920,8 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                        direction_kappa=None, direction_sigma=None,
                        concentration_sigma=None, concentration_slopes=None,
                        kappa_link="softplus", n_nodes=40,
-                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0):
+                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0,
+                       rule=None, n_qmc=1024):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
     Scores every group (an individual, track or recording) as if it had
@@ -917,7 +953,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         Group slopes on the concentration: ``sigma`` a posterior variable
         name or ``(chain, draw)`` array, ``x`` the (n,) covariate; see
         :func:`group_marginal_log_likelihood`.
-    method, n_nodes, step, reach :
+    method, n_nodes, step, reach, rule, n_qmc :
         Quadrature over the concentration effects; see
         :func:`group_marginal_log_likelihood`.
 
@@ -965,7 +1001,8 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                   for sd, x in concentration_slopes]
     ll, labels = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
-        concentration_slopes=slopes, method=method, step=step, reach=reach, **scales)
+        concentration_slopes=slopes, method=method, step=step, reach=reach,
+        rule=rule, n_qmc=n_qmc, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),

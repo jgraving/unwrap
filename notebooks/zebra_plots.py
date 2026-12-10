@@ -1794,8 +1794,9 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 #: Row labels of the decomposition waterfall, top to bottom.
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor speed", "Neighbor distance",
                       "Neighbor alignment", "Post-approach")
+
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,

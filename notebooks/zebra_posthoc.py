@@ -629,19 +629,33 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: <= 0.4 and 0.4-0.5; predicted 0.08 and 0.12 with linear alignment on
 #: softplus, 0.41 and 0.50 with this form) and raised the leave-one-zebra-out
 #: ELPD by about 450.
+#: The symmetric model set: every predictor of the concentration enters
+#: with an approach interaction and a per-zebra slope, so no predictor gets
+#: more flexibility than another. "Self" has the zebra's own speed;
+#: "+ others' motion" adds the group mates' speed and the neighbor distance;
+#: "+ neighbor alignment" adds the alignment of the others.
+_SELF = ["SpeedZ"]
+_OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
+_ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
+#: Every standardized concentration predictor a model can have.
+KAPPA_TERMS = tuple(_ALL)
+
+
+def _kappa_rhs(terms):
+    t = " + ".join(terms)
+    return f"Approach * ({t}) + (1 + Approach + {t} | Track)"
+
+
 MODELS = {
-    "Group direction": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
-        "Approach + SpeedZ + DistanceZ + (1 + Approach | Track)",
-        "Do steps follow the group direction, more closely after the approach?"),
-    "+ alignment": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
-        "Approach + SpeedZ + DistanceZ + AlignmentZ + (1 + AlignmentZ + Approach | Track)",
-        "Do steps follow the group direction more closely when the group is aligned?"),
-    "× alignment": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)",
-        "Approach * AlignmentZ + SpeedZ + DistanceZ + (1 + AlignmentZ + Approach | Track)",
-        "Does the effect of group alignment change after the approach?"),
+    "Self": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_SELF),
+        "Does a zebra's own speed set how closely it follows the neighbor direction?"),
+    "+ others' motion": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_OTHERS),
+        "Do the neighbors' speed and distance add to the zebra's own speed?"),
+    "+ neighbor alignment": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_ALL),
+        "Does the alignment of the neighbors add to their motion and distance?"),
 }
 #: The models pool every flight (``Observation``), with zebras (``Track``)
 #: nested in flights. Compass bearings differ between flights, so every
@@ -668,7 +682,7 @@ def _kappa_of(eta):
 
 
 #: Short codes for the fit-cache file names (``zebra_pooled_slopes_M0`` ...).
-CACHE_CODES = {"Group direction": "M0", "+ alignment": "M1", "× alignment": "M2"}
+CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
 
 #: Sampling settings shared by every model fit (those of the original
 #: zebra fit, tune 2,000 and target_accept 0.8) with 2,000 draws per chain.
@@ -720,25 +734,21 @@ def model_priors(mu_rhs, kappa_rhs):
     }
     if "Approach" in kappa_rhs:
         k["Approach"] = bmb.Prior("Normal", mu=0, sigma=2.0)
-    if "AlignmentZ" in kappa_rhs:
-        k["AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
-    if "Approach * AlignmentZ" in kappa_rhs:
-        k["Approach:AlignmentZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
+    # Standardized slopes and their approach interactions: Normal(0, 1).
+    for term in ("SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"):
+        if term in kappa_rhs:
+            k[term] = bmb.Prior("Normal", mu=0, sigma=1.0)
+            k[f"Approach:{term}"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     # Per-zebra slopes of the concentration (independent of the intercept:
-    # Bambi has no correlated group-level terms).
+    # Bambi has no correlated group-level terms), non-centered, HalfNormal(1).
     group_term = kappa_rhs[kappa_rhs.rfind("("):]
-    for slope in ("AlignmentZ", "Approach"):
-        if f"+ {slope} " in group_term:
+    for slope in ("Approach", "SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"):
+        if f"+ {slope} " in group_term or f"+ {slope}|" in group_term:
             k[f"{slope}|Track"] = bmb.Prior(
                 "Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1.0),
                 noncentered=True)
     if "Observation" in kappa_rhs:
-        # Flight differences in concentration, as wide as the approach's.
         k["Observation"] = bmb.Prior("Normal", mu=0, sigma=2.0)
-    if "SpeedZ" in kappa_rhs:
-        k["SpeedZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
-    if "DistanceZ" in kappa_rhs:
-        k["DistanceZ"] = bmb.Prior("Normal", mu=0, sigma=1.0)
     pri["kappa"] = k
     return pri
 
@@ -879,7 +889,6 @@ def _fixed_parts(post, df):
         return post[name].stack(sample=("chain", "draw")).to_numpy()
 
     x = df["Approach"].to_numpy(float)
-    z = df["AlignmentZ"].to_numpy(float)
     mu = v("Intercept")[:, None] + v("Approach")[:, None] * x
     if _has_group_offset(post):
         mu = mu + df["GroupHeading"].to_numpy(float)
@@ -887,18 +896,17 @@ def _fixed_parts(post, df):
     mu_obs, eta_obs = _observation_terms(post, df, x, draws=np.arange(S))
     mu = mu + mu_obs
     eta = v("kappa_Intercept")[:, None] + v("kappa_Approach")[:, None] * x + eta_obs
-    if "kappa_AlignmentZ" in post:
-        eta = eta + v("kappa_AlignmentZ")[:, None] * z
-    if "kappa_Approach:AlignmentZ" in post:
-        eta = eta + v("kappa_Approach:AlignmentZ")[:, None] * x * z
-    if "kappa_SpeedZ" in post:
-        eta = eta + v("kappa_SpeedZ")[:, None] * df["SpeedZ"].to_numpy(float)
-    if "kappa_DistanceZ" in post:
-        eta = eta + v("kappa_DistanceZ")[:, None] * df["DistanceZ"].to_numpy(float)
+    for term in KAPPA_TERMS:
+        if f"kappa_{term}" in post:
+            col = df[term].to_numpy(float)
+            eta = eta + v(f"kappa_{term}")[:, None] * col
+            if f"kappa_Approach:{term}" in post:
+                eta = eta + v(f"kappa_Approach:{term}")[:, None] * x * col
     return mu, eta
 
 
-def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4):
+def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
+                    n_qmc=1024, force_qmc=False):
     """PSIS leave-one-zebra-out table for the models, ranked best first.
 
     The unit is the zebra: each zebra's whole track is scored with its own
@@ -920,24 +928,26 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4):
 
     results = {}
     for name, (_, idata) in fits.items():
-        if any(v in idata.posterior for v in ("kappa_AlignmentZ|Track_sigma",
-                                              "kappa_Approach|Track_sigma")):
-            # The adaptive rule evaluates n_slope_nodes**3 nodes per mode;
-            # every slope_thin-th draw keeps the cost down.
+        if any(f"kappa_{t}|Track_sigma" in idata.posterior
+               for t in ("Approach",) + KAPPA_TERMS):
+            # Every slope_thin-th draw keeps the cost of the adaptive rule down.
             idata = idata.isel(draw=slice(None, None, slope_thin))
         mu, eta = _fixed_parts(idata.posterior, df)
         # Per-zebra concentration slopes are integrated out jointly with the
         # intercept (adaptive quadrature, unwrap.inference).
-        slopes = [(f"{var}|Track_sigma", df[col].to_numpy(float))
-                  for var, col in (("kappa_AlignmentZ", "AlignmentZ"),
-                                   ("kappa_Approach", "Approach"))
-                  if f"{var}|Track_sigma" in idata.posterior]
+        slopes = [(f"kappa_{col}|Track_sigma", df[col].to_numpy(float))
+                  for col in ("Approach",) + KAPPA_TERMS
+                  if f"kappa_{col}|Track_sigma" in idata.posterior]
         results[name] = loo_group_marginal(
             idata, df["Track"].astype(str).to_numpy(), mu=mu, eta=eta,
             y=df["Heading"].to_numpy(float), direction_kappa="1|Track_kappa",
             concentration_sigma="kappa_1|Track_sigma",
             concentration_slopes=slopes or None,
             n_nodes=n_slope_nodes if slopes else n_nodes,
+            # Tensor-product Gauss-Hermite grows as n_slope_nodes**d; with
+            # more than three concentration effects, randomized QMC from a
+            # Student-t around the mode (n_qmc points) instead.
+            rule="qmc" if len(slopes) + 1 > 3 or force_qmc else None, n_qmc=n_qmc,
             kappa_link="exp" if KAPPA_LINK == "log" else KAPPA_LINK)
         del mu, eta
     table = compare_group_loo(results).rename(
@@ -2088,6 +2098,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: The factors of :func:`approach_decomposition`, in display order: the
 #: approach indicator itself (the direct effect) and the three mediators.
 DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
+                         ("Neighbor speed", "NeighborSpeedZ"),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
 
@@ -2157,14 +2168,18 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     b_mu = draws("Intercept")
     b_mu_a = draws("Approach")
     k_dir = draws("1|Track_kappa")
-    k0, ka, kl, kal = (draws("kappa_Intercept"), draws("kappa_Approach"),
-                       draws("kappa_AlignmentZ"), draws("kappa_Approach:AlignmentZ"))
-    ks, kd = draws("kappa_SpeedZ"), draws("kappa_DistanceZ")
-    s0, sl, sa = (draws("kappa_1|Track_sigma"), draws("kappa_AlignmentZ|Track_sigma"),
-                  draws("kappa_Approach|Track_sigma"))
+    k0, ka = draws("kappa_Intercept"), draws("kappa_Approach")
+    factors = [(n, c) for n, c in DECOMPOSITION_FACTORS
+               if c is None or f"kappa_{c}" in post]
+    terms = [c for _, c in factors if c]
+    kb = {c: draws(f"kappa_{c}") for c in terms}                  # slopes
+    kx = {c: draws(f"kappa_Approach:{c}") for c in terms}         # x approach
     # A new zebra's concentration intercept and slopes: n_zebras per draw.
-    z = rng.standard_normal((3, d.size, n_zebras))
-    u0, ul, ua = s0[:, None] * z[0], sl[:, None] * z[1], sa[:, None] * z[2]
+    zr = rng.standard_normal((2 + len(terms), d.size, n_zebras))
+    u0 = draws("kappa_1|Track_sigma")[:, None] * zr[0]
+    ua = draws("kappa_Approach|Track_sigma")[:, None] * zr[1]
+    us = {c: draws(f"kappa_{c}|Track_sigma")[:, None] * zr[2 + q]
+          for q, c in enumerate(terms)}
     v_dir = rng.vonmises(0.0, k_dir[:, None], (d.size, n_zebras))     # direction offsets
 
     from scipy.spatial import cKDTree
@@ -2173,10 +2188,10 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     post_rows = np.flatnonzero(df["Approach"].to_numpy() == 1)
     i = rng.choice(pre_rows, n_pairs)
     j = rng.choice(post_rows, n_pairs)
-    cols = {c: df[c].to_numpy(float) for _, c in DECOMPOSITION_FACTORS if c}
-    names = [n for n, _ in DECOMPOSITION_FACTORS]
-    mediators = [n for n, c in DECOMPOSITION_FACTORS if c]
-    col_of = {n: c for n, c in DECOMPOSITION_FACTORS if c}
+    cols = {c: df[c].to_numpy(float) for c in terms}
+    names = [n for n, _ in factors]
+    mediators = [n for n, c in factors if c]
+    col_of = {n: c for n, c in factors if c}
 
     # Pre-approach step whose unshifted mediators go with the shifted
     # mediators' post values: i (none shifted), j itself (all shifted), or
@@ -2184,7 +2199,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     zcols = {n: (cols[c] - cols[c][pre_rows].mean()) / cols[c][pre_rows].std()
              for n, c in col_of.items()}
     match = {frozenset(): i, frozenset(mediators): j}
-    for r in (1, 2):
+    for r in range(1, len(mediators)):
         for c in combinations(mediators, r):
             X = np.column_stack([zcols[n] for n in c])
             _, nn = cKDTree(X[pre_rows]).query(X[j], k=n_match)
@@ -2195,11 +2210,10 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
         a = 1.0 if "Direct" in shifted else 0.0
         S = frozenset(shifted) - {"Direct"}
         x = {c: cols[c][j if n in S else match[S]] for n, c in col_of.items()}
-        L = x["AlignmentZ"][None, None, :]
-        eta = ((k0 + ka * a)[:, None, None] + (kl + kal * a)[:, None, None] * L
-               + ks[:, None, None] * x["SpeedZ"][None, None, :]
-               + kd[:, None, None] * x["DistanceZ"][None, None, :]
-               + u0[..., None] + ul[..., None] * L + ua[..., None] * a)
+        eta = (k0 + ka * a)[:, None, None] + u0[..., None] + ua[..., None] * a
+        for c in terms:
+            xc = x[c][None, None, :]
+            eta = eta + (kb[c] + kx[c] * a)[:, None, None] * xc + us[c][..., None] * xc
         return eta, (b_mu + b_mu_a * a)[:, None, None] + v_dir[..., None]
 
     def R_of(shifted):
@@ -2209,7 +2223,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
             return _window_density(mu, kap).mean(axis=(1, 2))           # (draws,)
         return (_A_of_kappa(kap) * np.cos(mu)).mean(axis=(1, 2))
 
-    R = {frozenset(c): R_of(frozenset(c)) for r in range(5)
+    R = {frozenset(c): R_of(frozenset(c)) for r in range(len(names) + 1)
          for c in combinations(names, r)}
     none, block = frozenset(), frozenset(mediators)
     D = frozenset({"Direct"})
