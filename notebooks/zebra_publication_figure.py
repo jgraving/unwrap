@@ -412,16 +412,18 @@ GROUP_CAPTION = (
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
     '(e-j) Each track was resampled '
-    "into 2 m steps; the response is each step's heading, and the group "
+    "into 5 m steps; the response is each step's heading, and the group "
     "direction and neighbor alignment are taken over that step's frames. "
     'The mean direction is the neighbor direction '
     'plus a shift for the approach and the individual (flights pooled). log '
-    'kappa is linear in the approach, the standardised log group '
-    'concentration (the von Mises kappa whose mean resultant length is the '
-    'neighbor alignment), their interaction, the standardised log(1 + '
-    'speed) and of the neighbor distance (the geometric-mean distance to the '
-    'tracked group mates), with a per-individual intercept and '
-    'per-individual slopes on neighbor alignment and the approach. (e) Predicted relative headings'
+    'kappa is linear in the approach, the standardised log(1 + speed) and its '
+    "square, the standardised log(1 + neighbors' speed), the standardised "
+    'log(1 + neighbor distance) (the geometric-mean distance to the tracked '
+    'group mates) and the standardised log group concentration (the von '
+    'Mises kappa whose mean resultant length is the neighbor alignment), each '
+    'with its approach interaction, with a per-individual intercept and '
+    'per-individual slopes on the approach and each predictor except the '
+    'squared speed. (e) Predicted relative headings'
     ' (0° at the top, clockwise) for a new '
     'individual (individual effects at zero), pre-approach (left) and '
     'post-approach (right), each across its own range of '
@@ -434,22 +436,24 @@ GROUP_CAPTION = (
     'neighbor direction (averaged over ±15° of it) for a new individual before '
     'and after the approach (points, 90% HDI), and the contributions of the '
     'approach itself (direct) and of the changes in speed, neighbor distance '
-    'and neighbor alignment (bars, posterior mean; lines, 90% HDI), with the '
-    'total, direct and indirect (speed, neighbor distance and neighbor '
-    'alignment together) effects written in the panel: total +0.38 [0.26, 0.50], direct +0.02 '
-    '[-0.06, 0.13], indirect +0.36 [0.29, 0.42] (rad^-1, 90% HDI). The split '
+    'and neighbor alignment (bars, posterior mean; lines, 90% HDI). Speed '
+    "combines the individual's own speed and its neighbors' speed: the two "
+    'rise together when the group flees (correlation 0.91 over all steps), so '
+    'the data cannot separate their '
+    'contributions and they are moved as one. {decomposition} The split '
     'follows causal Shapley values (Heskes et al. 2020) under the ordering '
-    'approach, then the three mediators as one block, then heading '
+    'approach, then the mediators as one block, then heading '
     'concentration: the approach and the mediator block share the total '
-    'effect (direct and indirect), with the mediators moved together from '
-    'the same observed post-approach steps so their joint distribution is '
-    'kept; within the block, each mediator\'s share is its Shapley value, '
-    'with the unmoved mediators taken from pre-approach steps that match '
-    'the moved ones (their correlation treated as shared drivers). The parts '
+    'effect (direct and indirect); within the block, each mediator\'s share '
+    'is its Shapley value under an interventional rule, with the unmoved '
+    'mediators kept at their pre-approach values. The parts '
     'add up to the total. The per-mediator split is an attribution, not a '
-    'path-specific effect, because the mediators have no known order. The approach\'s effect on heading concentration '
-    'runs almost entirely through the mediators, mostly neighbor alignment; the '
-    'direct effect is small and its interval spans zero. Limitations: the '
+    'path-specific effect, because the mediators have no known order. The '
+    'direct effect is the change in heading concentration if the approach '
+    'happened and nothing else about the group changed. The approach\'s '
+    'effect on heading concentration runs almost entirely through the '
+    'mediators, mostly neighbor alignment; the direct effect is small and its '
+    'interval spans zero. Limitations: the '
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-j) Predictive density at the '
@@ -474,6 +478,21 @@ GROUP_CAPTION = (
     '2,000 draws, zero divergent transitions); a check of the alignment '
     'arrow by PSIS leave-one-individual-out is in the supplement.'
 )
+
+
+def group_caption(decomposition):
+    """:data:`GROUP_CAPTION` with panel f's total, direct and indirect
+    effects (posterior mean and 90% HDI) filled in from ``decomposition``."""
+    c = decomposition["contrib"].set_index("factor")
+
+    def fmt(k):
+        m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
+        return f"{m:+.2f} [{lo:.2f}, {hi:.2f}]".replace("-", "\u2212")
+
+    text = (f"Total effect {fmt('Total')}, direct {fmt('Direct')}, indirect "
+            f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
+            "mean [90% HDI]).")
+    return GROUP_CAPTION.replace("{decomposition}", text)
 
 
 def sha256(path):
@@ -1119,7 +1138,7 @@ def _draw_group_panels(fig, g, sizes):
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
     plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
-                             summary="short", summary_fontsize=sizes["tick"] * 0.7)
+                             summary=False)
     ax_x.set_yticks(ax_x.get_yticks(), [t.get_text()
                                         for t in ax_x.get_yticklabels()],
                     fontsize=sizes["tick"] * 0.85)
@@ -1179,7 +1198,7 @@ def _draw_group_panels(fig, g, sizes):
             x += w + space
     fig.text(*_figure_point((0.5 * (G_POLARS_E[0][0] + G_POLARS_E[1][0]),
                              below + 32.0)),
-             "Curves at neighbor alignment", color="black", ha="center", va="center",
+             "Neighbor alignment", color="black", ha="center", va="center",
              fontsize=sizes["axis"])
 
     # g-j: predictive density at the neighbor direction (averaged over the
@@ -1548,7 +1567,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    caption = (GROUP_CAPTION if group else
+    caption = (group_caption(ctx["group"]["decomposition"]) if group else
                COMPANION_CAPTION if companion else CAPTION)
     return _embed_artwork(buffer.getvalue(), ctx, caption=caption,
                           photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
@@ -1785,7 +1804,8 @@ def main(argv=None):
         "summary_numbers": {k: v for k, v in numbers.items()
                             if k != "stats"},
         "caption": {"companion": COMPANION_CAPTION,
-                    "group": GROUP_CAPTION}.get(args.style, CAPTION),
+                    "group": (group_caption(ctx["group"]["decomposition"])
+                              if args.style == "group" else None)}.get(args.style, CAPTION),
     }
     if args.style == "group":
         g = ctx["group"]

@@ -1030,6 +1030,12 @@ ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 
+#: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
+#: name the fit caches, stay as they are).
+MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ neighbors' motion",
+                "+ neighbor alignment": "+ neighbor alignment"}
+
+
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
     """Delta-ELPD forest of the models, in the layout of the locust
@@ -1047,7 +1053,8 @@ def plot_loo_comparison(table, *, save=True,
 
     res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
-    labels = [textwrap.fill(str(n), width=40) for n in res["model"]]
+    labels = [textwrap.fill(MODEL_LABELS.get(str(n), str(n)), width=40)
+              for n in res["model"]]
     rel = res["mu"].str.contains("GroupHeading")
     g_rel, g_abs = res[rel].copy(), res[~rel].copy()
     g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
@@ -1269,8 +1276,8 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     # into it from the other mediators pass below the row and no arrow
     # crosses a node.
     nodes = {"approach": (0.5, 0.92, "Approach"),
-             "speed": (0.2, 0.58, "Speed\n(own, neighbors)"),
-             "spacing": (0.72, 0.58, "Neighbor\ndistance"),
+             "speed": (0.2, 0.58, "Speed"),
+             "spacing": (0.64, 0.58, "Neighbor\ndistance"),
              "align": (0.9, 0.3, "Neighbor\nalignment"),
              "kappa": (0.5, 0.07, "Heading\nconcentration (κ)")}
     boxes = {}
@@ -1295,7 +1302,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
                  ("speed", "kappa"), ("spacing", "kappa"), ("spacing", "align")):
         arrow(a, b)
     # Around the right of neighbor distance, and below it.
-    arrow("approach", "align", rad=-0.35)
+    arrow("approach", "align", rad=-0.3)
     arrow("speed", "align", rad=0.2)
     arrow("align", "kappa", color=target_color, lw=1.8)
     ax.set_xlim(0, 1)
@@ -1800,7 +1807,7 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 #: Row labels of the decomposition waterfall, top to bottom.
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed (own, neighbors)", "Neighbor distance",
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
                       "Neighbor alignment", "Post-approach")
 
 

@@ -2173,7 +2173,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: on the form of the speed term (straight line: own +0.16, neighbors +0.02;
 #: quadratic: -0.06 and +0.13), while their sum held.
 DECOMPOSITION_FACTORS = (("Direct", None),
-                         ("Speed (own, neighbors)", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
+                         ("Speed", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
 
