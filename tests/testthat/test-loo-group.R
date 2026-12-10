@@ -62,3 +62,48 @@ test_that("loo_group_marginal and compare_group_loo", {
   expect_equal(cmp$delta_elpd[1], 0)
   expect_lt(cmp$delta_elpd[2], 0)
 })
+
+test_that("groups with constant predictors match the per-observation path", {
+  set.seed(5)
+  n_g <- c(4, 30, 9)
+  n <- sum(n_g)
+  S <- 6
+  group <- rep(c("a", "b", "c"), n_g)
+  y <- as.numeric(circular::rvonmises(n, circular::circular(0.4), 3))
+  y[group == "c"] <- y[group == "c"] + pi            # a group heading the wrong way
+  codes <- match(group, c("a", "b", "c"))
+  mu <- matrix(rnorm(S * 3, 0.4, 0.2), S, 3)[, codes]
+  eta <- matrix(rnorm(S * 3, 1.5, 0.3), S, 3)[, codes]
+  sd_a <- runif(S, 0.3, 1)
+  kb <- runif(S, 2, 6)
+  # A fourth group whose predictors vary within it forces every group
+  # through the per-observation sums; the others must not change.
+  y2 <- c(y, 0.1, -0.2, 0.3)
+  group2 <- c(group, rep("d", 3))
+  mu2 <- cbind(mu, matrix(rnorm(S * 3, 0.4, 0.2), S, 3))
+  eta2 <- cbind(eta, matrix(rnorm(S * 3, 1.5, 0.3), S, 3))
+  for (args in list(list(concentration_sigma = sd_a),
+                    list(concentration_sigma = sd_a, direction_kappa = kb),
+                    list(concentration_sigma = sd_a, method = "gauss_hermite",
+                         n_nodes = 30))) {
+    a <- do.call(group_marginal_log_lik, c(list(y, group, mu, eta), args))
+    b <- do.call(group_marginal_log_lik, c(list(y2, group2, mu2, eta2), args))
+    expect_equal(a, b[, c("a", "b", "c")], tolerance = 1e-6)
+  }
+})
+
+test_that("draws run in parallel give the same result", {
+  skip_on_os("windows")
+  set.seed(6)
+  n <- 30
+  S <- 40
+  y <- as.numeric(circular::rvonmises(n, circular::circular(0), 2))
+  group <- rep(1:6, each = 5)
+  mu <- matrix(rnorm(S * n, 0, 0.3), S, n)
+  eta <- matrix(rnorm(S * n, 1, 0.3), S, n)
+  a <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+                              chunk = 8)
+  b <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+                              chunk = 8, cores = 2)
+  expect_equal(a, b)
+})

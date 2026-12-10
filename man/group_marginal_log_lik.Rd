@@ -20,7 +20,8 @@ group_marginal_log_lik(
   method = c("adaptive", "gauss_hermite"),
   step = 0.25,
   reach = 10,
-  chunk = 256
+  chunk = 256,
+  cores = 1L
 )
 
 loo_group_marginal(
@@ -40,7 +41,8 @@ loo_group_marginal(
   method = c("adaptive", "gauss_hermite"),
   step = 0.25,
   reach = 10,
-  chunk = 256
+  chunk = 256,
+  cores = 1L
 )
 
 compare_group_loo(results)
@@ -76,7 +78,13 @@ integrated in closed form (length S or scalar).}
 \item{step, reach}{Spacing and reach (in prior SDs) of the adaptive
 trapezoid rule.}
 
-\item{chunk}{Draws processed at a time.}
+\item{chunk}{Draws processed at a time. When \code{mu} and \code{eta} are constant
+within each group (and there are no slopes), each group is reduced to
+its count and its sums of \code{cos(y)} and \code{sin(y)}, which is exact, and
+the chunk is enlarged to match.}
+
+\item{cores}{Number of forked processes the chunks run on
+(\code{\link[parallel:mclapply]{parallel::mclapply()}}, Unix only; 1 runs them in this process).}
 
 \item{kappa}{Concentration, converted to \code{eta} with the inverse
 softplus.}
