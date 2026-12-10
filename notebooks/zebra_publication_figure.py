@@ -327,10 +327,10 @@ SCARE_FRAME_NOTE = (
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
 #: refit. The files are checked against these hashes. They come from the
 #: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
-#: and are on the unwrap-data branch zebra-masked5m-caches; :data:`GROUP_FIT_REVISION`
-#: is None until they are merged there.
+#: and were merged into unwrap-data in jgraving/unwrap-data#26
+#: (:data:`GROUP_FIT_REVISION`).
 GROUP_FIT_PREFIX = "zebra_masked5m"
-GROUP_FIT_REVISION = None
+GROUP_FIT_REVISION = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
 GROUP_FIT_HASHES = {
     "zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
