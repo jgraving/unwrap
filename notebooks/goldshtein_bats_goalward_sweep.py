@@ -131,7 +131,9 @@ def main():
         k: int(d[np.argmin(c[:, 0])]) for k, c in contrasts.items()
         for d in [np.asarray(result["half_width_degrees"])]}
     result["interval_below_zero_up_to_degrees"] = {
-        k: int(max(np.flatnonzero(c[1:, 2] < 0) + 1)) for k, c in contrasts.items()}
+        # None when the interval never lies below zero at any half-width
+        k: (int(max(below) + 1) if (below := np.flatnonzero(c[1:, 2] < 0)).size else None)
+        for k, c in contrasts.items()}
     plot(result, args.output_dir)
     (args.output_dir / "bat_goalward_sweep.json").write_text(json.dumps(result, indent=1))
     print(json.dumps({k: result[k] for k in ("largest_difference_half_width_degrees",
