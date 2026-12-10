@@ -34,8 +34,9 @@ difference at every half-width from 0° to 90° is in
 The contrasts pair draws with individual offsets set to zero. The individual
 dot plot and small polar curves use ±90°, equivalent to a positive projection
 toward the goal. Each bat’s probability includes its own offsets under its
-observed treatment. The small polars show each group’s lowest, middle, and
-highest bats by posterior mean goalward probability (7th of 14 for eye cover).
+observed treatment. The small polars show, for each group, the bats nearest
+the lowest, middle, and highest ranks by posterior mean goalward probability
+among bats whose posterior mean direction is within 20° of the goal.
 Curves and points show posterior means.
 Bands and bars show 90% highest-density intervals, pointwise for the curves.
 Uniform headings have goalward probability 0.5 (dashed line in the individual panel).
