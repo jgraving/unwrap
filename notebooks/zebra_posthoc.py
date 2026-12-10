@@ -930,7 +930,7 @@ def _fixed_parts(post, df):
 
 
 def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
-                    n_qmc=1024, force_qmc=False):
+                    n_qmc=1024, force_qmc=False, backend=None):
     """PSIS leave-one-zebra-out table for the models, ranked best first.
 
     The unit is the zebra: each zebra's whole track is scored with its own
@@ -946,9 +946,15 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     model predicts a new zebra. ``se_delta`` is the SE of the
     paired differences across zebras. ``pareto_k`` above 0.7 flags zebras
     whose PSIS estimate is unreliable (they would need an exact refit
-    without that zebra).
+    without that zebra). ``backend`` is passed to ``loo_group_marginal``;
+    None uses ``"jax"`` when JAX is installed (the same numbers, much
+    faster on a GPU) and ``"numpy"`` otherwise.
     """
     from unwrap.inference import compare_group_loo, loo_group_marginal
+
+    if backend is None:
+        import importlib.util
+        backend = "jax" if importlib.util.find_spec("jax") else "numpy"
 
     results = {}
     for name, (_, idata) in fits.items():
@@ -972,7 +978,8 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
             # more than three concentration effects, randomized QMC from a
             # Student-t around the mode (n_qmc points) instead.
             rule="qmc" if len(slopes) + 1 > 3 or force_qmc else None, n_qmc=n_qmc,
-            kappa_link="exp" if KAPPA_LINK == "log" else KAPPA_LINK)
+            kappa_link="exp" if KAPPA_LINK == "log" else KAPPA_LINK,
+            backend=backend)
         del mu, eta
     table = compare_group_loo(results).rename(
         columns={"elpd": "elpd_loio", "n_k_over_threshold": "n_k_over_0.7"})

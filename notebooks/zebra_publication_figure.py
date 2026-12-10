@@ -362,7 +362,8 @@ G_POLAR_EDGE_PT = 70.0
 G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
-G_POP_DENS = (455.0, 712.0, 600.0, 805.0)    # g: population density
+G_POP_DENS = (455.0, 732.0, 600.0, 805.0)    # g: population density
+G_POP_KDE = (455.0, 696.0, 600.0, 728.0)     # g: neighbor alignment of the steps, per period
 G_POP_DIFF = (735.0, 712.0, 880.0, 805.0)    # h: population difference
 G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
 G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual differences
@@ -407,7 +408,7 @@ GROUP_CAPTION = (
     '(here of all tracked individuals) in 5 s bins, in '
     'minutes from the approach (dashed line), and in blue heading concentration: the '
     'resultant length of relative headings (each step\'s heading minus the '
-    'neighbor direction) of 2 m steps started every second, weighted as the '
+    'neighbor direction) of 5 m steps started every second, weighted as the '
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
@@ -463,8 +464,9 @@ GROUP_CAPTION = (
     ' and zero. (g, h) Population: averaged over the speeds and neighbor distances '
     'observed in each period, over the alignments seen in that '
     'period (h: after the approach); posterior mean and 90% HDI band; '
-    'points mark each period\'s median neighbor alignment (0.70 before, '
-    '0.93 after). Going from the orange to the purple point combines the '
+    'points mark each period\'s median neighbor alignment ({medians}), and '
+    'the curves above g show how neighbor alignment is distributed over the '
+    'steps of each period (kernel density). Going from the orange to the purple point combines the '
     'move along the curve (the neighbor alignment contribution) and the gap '
     'between the curves at the same neighbor alignment (the direct, speed '
     'and neighbor distance contributions, h). (i, '
@@ -480,10 +482,15 @@ GROUP_CAPTION = (
 )
 
 
-def group_caption(decomposition):
-    """:data:`GROUP_CAPTION` with panel f's total, direct and indirect
-    effects (posterior mean and 90% HDI) filled in from ``decomposition``."""
-    c = decomposition["contrib"].set_index("factor")
+def group_caption(g):
+    """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
+    in from the group context ``g``: panel f's total, direct and indirect
+    effects (posterior mean and 90% HDI) and panel g's median neighbor
+    alignment of each period."""
+    c = g["decomposition"]["contrib"].set_index("factor")
+    df = g["df"]
+    med = [float(np.median(df.loc[df["Approach"] == post, "GroupAlignment"]))
+           for post in (0, 1)]
 
     def fmt(k):
         m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
@@ -492,7 +499,8 @@ def group_caption(decomposition):
     text = (f"Total effect {fmt('Total')}, direct {fmt('Direct')}, indirect "
             f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
             "mean [90% HDI]).")
-    return GROUP_CAPTION.replace("{decomposition}", text)
+    return (GROUP_CAPTION.replace("{decomposition}", text)
+            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
 
 
 def sha256(path):
@@ -1243,6 +1251,20 @@ def _draw_group_panels(fig, g, sizes):
                                         "GroupAlignment"]))
         meds[k] = (a, float(np.interp(a, gx, m)))
         ax_pd.plot(*meds[k], "o", color=color, ms=6.5, mec="white", mew=1.0, zorder=8)
+    # Above g: how the steps' neighbor alignment is distributed in each
+    # period (kernel density, reflected at 0 and 1 so it stays on [0, 1]),
+    # on panel g's x axis.
+    from scipy.stats import gaussian_kde
+    ax_kde = fig.add_axes(_figure_rect(G_POP_KDE), sharex=ax_pd, zorder=5)
+    grid = np.linspace(0.0, 1.0, 401)
+    for k, color, *_ in marks:
+        a = g["df"].loc[g["df"]["Approach"] == (k == "post"), "GroupAlignment"].to_numpy(float)
+        kde = gaussian_kde(np.concatenate([a, -a, 2.0 - a]))
+        dens = 3.0 * kde(grid)
+        ax_kde.fill_between(grid, dens, color=color, alpha=0.25, linewidth=0)
+        ax_kde.plot(grid, dens, color=color, lw=1.2)
+    ax_kde.set_ylim(0.0, None)
+    ax_kde.axis("off")
     ax_id = density_axes(G_IND_DENS)
     for k, color, *_ in marks:
         for r in inds:
@@ -1567,7 +1589,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    caption = (group_caption(ctx["group"]["decomposition"]) if group else
+    caption = (group_caption(ctx["group"]) if group else
                COMPANION_CAPTION if companion else CAPTION)
     return _embed_artwork(buffer.getvalue(), ctx, caption=caption,
                           photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
@@ -1804,7 +1826,7 @@ def main(argv=None):
         "summary_numbers": {k: v for k, v in numbers.items()
                             if k != "stats"},
         "caption": {"companion": COMPANION_CAPTION,
-                    "group": (group_caption(ctx["group"]["decomposition"])
+                    "group": (group_caption(ctx["group"])
                               if args.style == "group" else None)}.get(args.style, CAPTION),
     }
     if args.style == "group":
