@@ -108,8 +108,13 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
   yourself, then check a few values against the Stan fit. brms
   handles the centring of design columns here. Do not rebuild
   predictions from the coefficients by hand.
-- `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicate
-  headings for predictive checks of `circ_mean` and `resultant`.
+- `posterior_predict(fit)` draws replicate headings (draws by
+  observations, wrapped to `[-pi, pi)`) for predictive checks of
+  `circ_mean` and `resultant`, and `pp_check(fit)` works.
+  `posterior_epred(fit)` is the wrapped mean direction. Summarise both
+  on the circle: `predict(fit)` and `fitted(fit)` average linearly.
+  `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicates
+  from `mu` and `kappa` matrices you built yourself.
 - `loo(fit)` for PSIS-LOO. The custom family's `log_lik` is defined in
   `unwrap_functions.R`.
 
