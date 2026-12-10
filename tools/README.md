@@ -38,8 +38,7 @@ python -m unittest discover -s tests -p test_notebook_cells.py
 The figures on the foundations pages (angle, Bayesian and regression basics,
 priors, the mathematical guide and the circular links page) are drawn by
 `draw_angle_basics.py`, `draw_bayes_basics.py`, `draw_regression_basics.py`,
-`draw_prior_choices.py`, `draw_math_guide.py`, `draw_rediscretization.py` and
-`draw_circular_mcse.py`. They share `docs_figure_style.py`, which sets the
+`draw_prior_choices.py`, `draw_math_guide.py` and `draw_rediscretization.py`. They share `docs_figure_style.py`, which sets the
 palette of the study figures (grey and amber, with blue for posteriors),
 renders in Arial with text outlined to paths, writes an SVG for the site and a
 PNG for pull-request previews, and records the Arial font files in

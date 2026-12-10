@@ -29,6 +29,10 @@ setup(
             "h5py>=3.10",
             "pymupdf>=1.26.6,<2",
         ],
+        # optional JAX backend of the leave-one-group-out quadrature
+        # (unwrap.inference.loo_group_marginal(..., backend="jax")); for a
+        # GPU install JAX's CUDA build instead, e.g. "jax[cuda12]"
+        "jax": ["jax>=0.4.30"],
         "notebook": [
             "jupyterlab>=4,<5",
             "nbclient>=0.10,<1",

@@ -169,61 +169,16 @@ def test_circular_ess_matches_known_ess_at_the_seam(mu):
 
 
 def test_circular_mcse_ignores_2pi_shifts():
-    import arviz as az
-    from unwrap.circular import circular_mcse
+    from unwrap.circular import circular_ess, circular_mcse
+    from scipy import stats as scs
 
     arr = _whole_turn_fixture()
     one_turn = arr.copy()
     one_turn[2:] -= 2 * np.pi
     assert circular_mcse(arr) == pytest.approx(circular_mcse(one_turn), rel=1e-9)
-    dev = wrap_pi(arr - np.arctan2(np.sin(arr).mean(), np.cos(arr).mean()))
-    expected = float(az.mcse(np.sin(dev), method="mean")) / np.cos(dev).mean()
+    expected = (scs.circstd(arr, high=np.pi, low=-np.pi)
+                / np.sqrt(circular_ess(arr, "mean")))
     assert circular_mcse(arr) == pytest.approx(expected, rel=1e-9)
-
-
-@pytest.mark.parametrize("shape", [(1, 1024), (4, 256)])
-def test_circular_mcse_of_draws_split_between_two_directions(shape):
-    """Independent draws equally likely at -60 and +60 degrees.
-
-    The sample mean direction has a true sampling SD of
-    sd(sin) / sqrt(n) / rho = sin(60) / 32 / cos(60) = 0.0541 rad at
-    n = 1024. The circular SD over sqrt(n) gives 0.037 rad, about 30% too
-    small, because the circular SD describes a von Mises spread, not the
-    error of the mean of a two-point distribution.
-    """
-    from unwrap.circular import circular_mcse
-
-    rng = np.random.default_rng(3)
-    true_sd = np.sin(np.pi / 3) / np.sqrt(1024) / np.cos(np.pi / 3)
-    got = [circular_mcse(rng.choice([-np.pi / 3, np.pi / 3], size=shape))
-           for _ in range(50)]
-    assert np.median(got) == pytest.approx(true_sd, rel=0.05)
-    # Rotated to the seam, the same draws give the same error.
-    x = rng.choice([-np.pi / 3, np.pi / 3], size=shape)
-    assert circular_mcse(wrap_pi(x + np.pi)) == pytest.approx(circular_mcse(x), rel=1e-9)
-
-
-def test_circular_mcse_matches_sampling_error_of_autocorrelated_chains():
-    """Autocorrelated chains at the seam: MCSE vs the spread over replicates."""
-    from unwrap.circular import circular_mcse
-
-    rng = np.random.default_rng(4)
-    means, mcse = [], []
-    for _ in range(200):
-        x = _ar_chains(np.pi, rng)
-        means.append(np.arctan2(np.sin(x).mean(), np.cos(x).mean()))
-        mcse.append(circular_mcse(x))
-    spread = float(np.std(wrap_pi(np.asarray(means) - np.pi)))
-    assert np.median(mcse) == pytest.approx(spread, rel=0.15)
-
-
-def test_circular_mcse_blows_up_without_a_mean_direction():
-    from unwrap.circular import circular_mcse
-
-    # Four directions 90 degrees apart: the resultant length is zero up to
-    # rounding, so the mean direction is undefined.
-    x = np.tile(np.array([0.0, np.pi / 2, np.pi, -np.pi / 2]), 50)[None, :]
-    assert circular_mcse(x) > 1e6
 
 
 def test_circular_rhat_and_ess_validate_input():

@@ -119,6 +119,65 @@ def test_assets_selection_and_vector_export(posterior, tmp_path):
     assert stem.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
 
 
+def test_individual_sd_rows_follow_panel_f():
+    """Panel g draws one checked-in SD summary per model, in panel f's order."""
+    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
+    asset = json.loads((figure.ASSETS / "individual_sd.json").read_text())
+    rows = figure.individual_sd_rows(selection)
+    assert [row["name"] for row in rows] == [model["name"] for model in selection["models"]]
+    assert all(row["has_order"] == model["has_order"]
+               for row, model in zip(rows, selection["models"]))
+    assert asset["variable"] == "kappa_1|animal_id_sigma" and asset["hdi_probability"] == .90
+    assert all(row["divergences"] == 0 and row["chains"]*row["draws_per_chain"] == 4000
+               for row in rows)
+    # Every model with order leaves less variation between individuals than
+    # every model without it (the intervals do not overlap).
+    assert (max(row["high"] for row in rows if row["has_order"])
+            < min(row["low"] for row in rows if not row["has_order"]))
+    reference = next(row for row in rows if row["name"] == asset["reference"])
+    assert reference["variance_explained"] == 0
+    shuffled = dict(asset, models=asset["models"][::-1])
+    assert figure.individual_sd_rows(selection, shuffled) == rows
+    with pytest.raises(ValueError, match="different models"):
+        figure.individual_sd_rows(selection, dict(asset, models=asset["models"][:4]))
+    broken = dict(asset, models=[dict(row, low=row["high"] + 1) for row in asset["models"]])
+    with pytest.raises(ValueError, match="Invalid between-individual SD"):
+        figure.individual_sd_rows(selection, broken)
+
+
+def test_extract_individual_sd_from_cached_fits(tmp_path):
+    """The extractor summarises sigma per fit and refuses a changed cache."""
+    pytest.importorskip("h5netcdf")  # fit caches are grouped netCDF4 (figure extra)
+    import hashlib
+    sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
+    import extract_locust_individual_sd as extract
+
+    cache = tmp_path / "fit_cache"; cache.mkdir()
+    rng = np.random.default_rng(5)
+    scales = dict(zip(extract.FITS, (1.9, 2.0, 1.95, 2.5, 2.45)))
+    for name, stem in extract.FITS.items():
+        sigma = scales[name] + rng.normal(scale=.05, size=(2, 50))
+        path = cache / f"{stem}.nc"
+        xr.Dataset({extract.VARIABLE: (("chain", "draw"), sigma)}).to_netcdf(
+            path, group="posterior", engine="h5netcdf")
+        xr.Dataset({"diverging": (("chain", "draw"), np.zeros((2, 50), bool))}).to_netcdf(
+            path, group="sample_stats", engine="h5netcdf", mode="a")
+        (cache / f"{stem}.meta.json").write_text(json.dumps(
+            {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "extra": {"seed": 123}}))
+    rows = {row["name"]: row for row in extract.summarize(tmp_path)}
+    assert list(rows) == list(extract.FITS)
+    for name, row in rows.items():
+        assert row["low"] < row["mean"] < row["high"]
+        assert abs(row["mean"] - scales[name]) < .03
+        assert row["has_order"] == ("Order" in name)
+    assert rows["Intercept-only"]["variance_explained"] == 0
+    assert abs(rows["Density × Order"]["variance_explained"] - (1 - (1.9/2.5)**2)) < .03
+    stem = extract.FITS["Order"]
+    (cache / f"{stem}.meta.json").write_text(json.dumps({"sha256": "0"*64, "extra": {}}))
+    with pytest.raises(ValueError, match="metadata checksum"):
+        extract.summarize(tmp_path)
+
+
 def test_polish_preserves_photo_geometry_and_calibrated_scale():
     """Presentation edits must not change any image or its ancestor transforms.
 

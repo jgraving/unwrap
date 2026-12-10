@@ -1,6 +1,6 @@
 # Shared R helpers and model components for the unwrap R examples.
 #
-# Every R notebook sources this file in its Setup cell, right after
+# Part of the unwrap R package (library(unwrap)). Every R notebook sources this file in its Setup cell, right after
 # R/unwrap_family.R and R/unwrap_functions.R and before its own
 # notebooks_r/<stem>_posthoc.R / <stem>_plots.R scripts, so a stem script
 # can still specialise any definition here for a single example.
@@ -33,6 +33,15 @@
 
 # The notebook defines data_root in its Setup before this is first called
 # (each example keeps its own UNWRAP_DATA_ROOT override there).
+#' Fetch one study's data from jgraving/unwrap-data
+#'
+#' Sparse-clones `https://github.com/jgraving/unwrap-data` into `data_root`
+#' (on first use) and checks out `subdir`. Needs `git`. Notebook plumbing:
+#' `data_root` must be defined in the calling session.
+#'
+#' @param subdir Study subdirectory of the data repository.
+#' @return The path of the study data.
+#' @export
 ensure_data <- function(subdir) {
   target <- file.path(data_root, subdir)
   if (!dir.exists(target)) {
@@ -61,12 +70,26 @@ ensure_data <- function(subdir) {
 # returned instead and a native-R renderer (RStudio, Quarto) draws it -
 # the twin of the fallback tools/ipynb_to_qmd.py has always spliced into
 # the generated .qmd files.
+#' Render a figure for a notebook
+#'
+#' `show_figure()` renders `plot` to `FIG_DIR/<name>.png` with ragg and
+#' displays it inline in Jupyter (or returns the plot elsewhere).
+#' `save_figure()` also saves a vector PDF. Notebook plumbing: `FIG_DIR`
+#' must be defined in the calling session, and the ragg (and, for Jupyter,
+#' IRdisplay) packages installed.
+#'
+#' @param plot A ggplot or other printable plot.
+#' @param name File name without extension.
+#' @param width,height Size in inches.
+#' @param res PNG resolution.
+#' @return `NULL` invisibly in Jupyter, otherwise `plot`.
+#' @export
 show_figure <- function(plot, name, width, height, res = 110) {
   file <- file.path(FIG_DIR, paste0(name, ".png"))
   ragg::agg_png(file, width = width, height = height, units = "in",
                 res = res)
   print(plot)
-  invisible(dev.off())
+  invisible(grDevices::dev.off())
   tryCatch({
     IRdisplay::display_png(file = file)
     invisible(NULL)
@@ -75,12 +98,14 @@ show_figure <- function(plot, name, width, height, res = 110) {
 
 # All figure call sites in the current examples pass width and height
 # explicitly; the defaults only serve a standalone script calling bare.
+#' @rdname show_figure
+#' @export
 save_figure <- function(plot, name, width = 8, height = 4) {
   # cairo_pdf instead of the default pdf device: the Type-1 fonts behind
   # grDevices::pdf cannot encode Greek axis labels (mu/kappa), which both
   # warns (mbcsToSbcs) and silently degrades the vector copy; cairo_pdf
   # shapes the same text the inline ragg PNG already shows, warning-free.
-  ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
+  ggplot2::ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
          width = width, height = height, device = grDevices::cairo_pdf)
   show_figure(plot, name, width, height)
 }
@@ -90,9 +115,27 @@ save_figure <- function(plot, name, width = 8, height = 4) {
 # Canonical modulo wrap (-pi, pi]; byte-identical to the copies in the
 # bats, locust-mixture and policy examples, and value-identical to the
 # older atan2(sin(x), cos(x)) form on all reals (wrap PR #126).
+#' Wrap angles to the circle
+#'
+#' `wrap()` wraps radians to `[-pi, pi)` by modulo; `mod_circular()` does
+#' the same with `atan2(sin(x), cos(x))`, giving `(-pi, pi]`. Use either to
+#' report mean-direction draws, predictions and contrasts.
+#' `unwrap_circular()` and `unwrap_circular_median()` instead return each
+#' angle within `pi` of the circular mean (or median) of all of them, so a
+#' cluster that straddles the `+-pi` seam stays continuous.
+#'
+#' @param x Angles in radians.
+#' @return Angles in radians.
+#' @examples
+#' wrap(c(-4, 0, 4))
+#' mod_circular(c(-4, 0, 4))
+#' unwrap_circular(c(3.1, -3.1))
+#' @export
 wrap <- function(x) (x + pi) %% (2 * pi) - pi
 
 # the radian equivalent
+#' @rdname wrap
+#' @export
 mod_circular = function(x)
 {
   atan2(y = sin(x),
@@ -100,18 +143,22 @@ mod_circular = function(x)
 }
 
 # the unwrapped (no discontinuities)
+#' @rdname wrap
+#' @export
 unwrap_circular = function(x)
 {
-  mux = mean.circular(x = circular(x = x, template = 'none'))
+  mux = circular::mean.circular(x = circular::circular(x = x, template = 'none'))
   centx = atan2(y = sin(x - mux),
                 x = cos(x  - mux))
   unwrx = centx + mux
 }
 
 # the unwrapped (no discontinuities)
+#' @rdname wrap
+#' @export
 unwrap_circular_median = function(x)
 {
-  mux = median.circular(x = circular(x = x, template = 'none'))[[1]]
+  mux = circular::median.circular(x = circular::circular(x = x, template = 'none'))[[1]]
   centx = atan2(y = sin(x - mux),
                 x = cos(x  - mux))
   unwrx = centx + mux
@@ -133,58 +180,125 @@ unwrap_circular_median = function(x)
 # animal's angular deviation from the population mean direction) and
 # mixture means; continuous slopes and kappa coefficients keep
 # posterior::rhat. "median" centres on the circular median instead.
+#' Circular R-hat and Monte Carlo standard error
+#'
+#' R-hat for an angular parameter, measured on the circle: the draws are
+#' centred on the circular mean of all chains pooled, wrapped to
+#' `(-pi, pi]` and passed to [posterior::rhat()]. Chains that agree on a
+#' direction but whose raw values differ by a multiple of `2*pi` therefore
+#' count as agreeing. The same as `unwrap.circular.circular_rhat` in
+#' Python. `circular_rhat()` is `Rhat_unwrap(x, "mean")`.
+#' `circular_mcse()` is the Monte Carlo standard error of the circular
+#' mean.
+#'
+#' Use these for intercepts, contrasts on the mean direction, group-level
+#' direction offsets and mixture means; continuous slopes and kappa
+#' coefficients keep [posterior::rhat()].
+#'
+#' @param x Draws of one angle, shaped `[iteration, chain]`.
+#' @param method `"mean"` (default) or `"median"`, the centre used.
+#' @return A number.
+#' @seealso [diagnose_fit()], [UnwrapRhats()]
+#' @examples
+#' x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
+#' circular_rhat(x)
+#' @export
 Rhat_unwrap = function(x,
                        method = 'mean')
 {
   m <- atan2(mean(sin(x)), mean(cos(x)))  # circular mean, all chains pooled
   switch(EXPR = method,
-         mean = rhat(atan2(sin(x - m), cos(x - m))),
-         median = rhat(unwrap_circular_median(x)),
+         mean = posterior::rhat(atan2(sin(x - m), cos(x - m))),
+         median = posterior::rhat(unwrap_circular_median(x)),
          stop("method must be 'mean' or 'median'") )
 
 }
 
 # Clearer name for the circular R-hat, matching Python's circular_rhat.
+#' @rdname Rhat_unwrap
+#' @export
 circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 
 # Monte Carlo standard error of the circular mean of an angle, for draws
-# shaped [iteration, chain]. With d the deviations from the circular mean of
-# all chains pooled, it is posterior::mcse_mean(sin(d)) divided by the mean
-# resultant length rho = mean(cos(d)): the delta-method error of
-# atan2(mean(sin x), mean(cos x)). The circular SD over sqrt(ESS) is only
-# right for von Mises shaped draws and is too small for draws split between
-# two directions (0.037 rad instead of 0.054 for 1024 independent draws at
-# -60 and +60 degrees). rho near zero means the mean direction is barely
-# defined, and the error grows without bound (Inf at rho = 0). Same as
-# unwrap.circular.circular_mcse and arviz_stats.mcse(..., circular = TRUE).
+# shaped [iteration, chain]: the circular SD of the deviations from the
+# circular mean of all chains pooled, divided by the square root of their
+# posterior::ess_mean. Same as unwrap.circular.circular_mcse and
+# arviz_stats.mcse(..., circular = TRUE).
+#' @rdname Rhat_unwrap
+#' @export
 circular_mcse <- function(x) {
   m <- atan2(mean(sin(x)), mean(cos(x)))
   d <- atan2(sin(x - m), cos(x - m))
-  rho <- mean(cos(d))
-  if (rho <= 0) return(Inf)
-  posterior::mcse_mean(sin(d)) / rho
+  sqrt(-2 * log(Mod(mean(exp(1i * d))))) / sqrt(posterior::ess_mean(d))
 }
 
+#' Circular summary statistics
+#'
+#' `circ_mean()` is the circular mean, `resultant()` the mean resultant
+#' length, `circ_sd()` the circular SD `sqrt(-2 log R)` about `m`,
+#' `A1_safe()` the ratio of Bessel functions `I1(k) / I0(k)` (kappa to mean
+#' resultant length) without overflow, and `inverse_A1()` its inverse
+#' (mean resultant length to kappa).
+#'
+#' @param a Angles in radians.
+#' @param m Centre for the SD (the circular mean by default).
+#' @param k Concentration (vector or matrix).
+#' @param r Mean resultant length in `[0, 1]`.
+#' @return A number (or, for `A1_safe()`, an object shaped like `k`).
+#' @examples
+#' a <- c(0.1, -0.2, 0.3)
+#' circ_mean(a)
+#' resultant(a)
+#' inverse_A1(A1_safe(2))
+#' @export
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
+#' @rdname circ_mean
+#' @export
 resultant <- function(a) Mod(mean(exp(1i * a)))
+#' @rdname circ_mean
+#' @export
 circ_sd <- function(a, m = circ_mean(a)) {
   sqrt(-2 * log(min(1, Mod(mean(exp(1i * (a - m)))))))
 }
 # Scaled Bessel functions avoid overflow when concentrations are large.
+#' @rdname circ_mean
+#' @export
 A1_safe <- function(k) {
   out <- besselI(k, 1, expon.scaled = TRUE) /
     besselI(k, 0, expon.scaled = TRUE)
   if (is.matrix(k)) dim(out) <- dim(k)
   out
 }
+#' Von Mises log density and simulation
+#'
+#' `vm_logpdf()` is the von Mises log density, stable for large `kappa`.
+#' `simulate_angles()` draws one angle for each element of the matrices
+#' `mu` and `kappa` (e.g. posterior predictive draws) and wraps it to
+#' `(-pi, pi]`. `vmu()` and `vm_ctrl` are the `circular` settings it uses.
+#'
+#' @param y Angles in radians.
+#' @param mu,kappa Mean direction and concentration (matrices of the same
+#'   shape for `simulate_angles()`).
+#' @param m Mean direction for [circular::rvonmises()].
+#' @return Log densities, a matrix of angles, or a `circular` object.
+#' @examples
+#' vm_logpdf(0, 0, 2)
+#' @export
 vm_logpdf <- function(y, mu, kappa) {
   kappa * (cos(y - mu) - 1) - log(2 * pi) -
     log(besselI(kappa, 0, expon.scaled = TRUE))
 }
 # Exact tutorial sampler convention: scalar mu/kappa, then wrap the draw.
+#' @rdname vm_logpdf
+#' @export
 vmu <- function(m) circular::circular(
     m, units = "radians", template = "none", modulo = "2pi")
+#' @rdname vm_logpdf
+#' @format NULL
+#' @export
 vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
+#' @rdname vm_logpdf
+#' @export
 simulate_angles <- function(mu, kappa) {
   stopifnot(is.matrix(mu), identical(dim(mu), dim(kappa)))
   replicated <- matrix(0, nrow = nrow(mu), ncol = ncol(mu))
@@ -197,6 +311,21 @@ simulate_angles <- function(mu, kappa) {
   }
   mod_circular(replicated)
 }
+#' Highest density intervals
+#'
+#' `hdi()` is the shortest interval holding `prob` of the draws.
+#' `interval_row()` returns the mean and HDI, on the circle when
+#' `angular = TRUE` (the draws are unwrapped around their circular mean
+#' first, so endpoints can lie just beyond `+-pi`).
+#'
+#' @param x Draws.
+#' @param prob Interval mass.
+#' @param angular Treat `x` as angles in radians.
+#' @return A named numeric vector.
+#' @examples
+#' hdi(rnorm(1000), 0.9)
+#' interval_row(c(3.1, -3.1, 3.0), angular = TRUE)
+#' @export
 hdi <- function(x, prob = 0.95) {
   x <- sort(as.numeric(x))
   stopifnot(length(x) > 1L, all(is.finite(x)))
@@ -205,6 +334,8 @@ hdi <- function(x, prob = 0.95) {
   j <- starts[which.min(x[starts + gap] - x[starts])]
   c(low = x[j], high = x[j + gap])
 }
+#' @rdname hdi
+#' @export
 interval_row <- function(x, angular = FALSE, prob = 0.95) {
   m <- if (angular) circ_mean(x) else mean(x)
   # Unwrap angular intervals around their circular mean before drawing;
@@ -212,6 +343,8 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
   z <- if (angular) m + mod_circular(x - m) else x
   c(mean = m, hdi(z, prob))
 }
+#' @rdname circ_mean
+#' @export
 inverse_A1 <- function(r) {
   if (r <= 0) {
     return(0)
@@ -226,6 +359,17 @@ inverse_A1 <- function(r) {
 # Stable inverse softplus link. Mathematically identical to
 # log(exp(x) + 1) in R/unwrap_functions.R but finite for large |x|; the
 # stems that source this file pick up this copy.
+#' Softplus inverse link
+#'
+#' `log(1 + exp(x))`, computed stably. The inverse link for `kappa` in
+#' [unwrap_von_mises].
+#'
+#' @param x Values on the predictor scale.
+#' @return Positive values.
+#' @seealso [inv_softplus()]
+#' @examples
+#' softplus(c(-50, 0, 50))
+#' @export
 softplus <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
 
 # --- Reusable model components -------------------------------------------------
@@ -237,7 +381,31 @@ softplus <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
 # family's unwrap_von_mises_lpdf from R/unwrap_family.R, so supply it to
 # brm() together with stan_unwrap_fun. The Stan text is the exact block
 # the examples carried inline.
-stan_unwrap_vector_lpdf <- stanvar(scode = "
+#' Vector von Mises Stan function and posterior-target priors
+#'
+#' `stan_unwrap_vector_lpdf` is a [brms::stanvar()] defining
+#' `unwrap_von_mises_vect_lpdf(vector y | mu, kappa)`, the summed von Mises
+#' log density of a coefficient vector. Supply it together with
+#' [stan_unwrap_fun].
+#'
+#' `vm_target_prior()` adds a von Mises prior on one direction coefficient
+#' straight to the target (`target += unwrap_von_mises_lpdf(...)`), so the
+#' coefficient stays an unbounded real instead of being boxed in by a
+#' uniform prior. `vm_vector_target_prior()` does the same for a whole
+#' coefficient vector (it needs `stan_unwrap_vector_lpdf`), and
+#' `lognormal_target_prior()` adds a log-normal prior on a declared
+#' positive parameter.
+#'
+#' @param coef,param Stan name of the coefficient or parameter.
+#' @param center,kappa Prior mean direction and concentration (numbers or
+#'   Stan expressions).
+#' @param mu,sigma Log-normal location and scale.
+#' @return A `brmsprior` object (or, for `stan_unwrap_vector_lpdf`, a
+#'   `stanvars` object).
+#' @examples
+#' vm_target_prior("b_Intercept", 0, 1e-16)
+#' @export
+stan_unwrap_vector_lpdf <- brms::stanvar(scode = "
   real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
     real lp = 0;
     for (i in 1:num_elements(y)) {
@@ -251,21 +419,27 @@ stan_unwrap_vector_lpdf <- stanvar(scode = "
 # coefficient is an unconstrained real with a periodic von Mises prior:
 # its log density is added straight to the target instead of using a
 # bounded uniform (uniform boxes pin NUTS chains against the +-pi walls).
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 vm_target_prior <- function(coef, center, kappa) {
-  set_prior(paste0("target += unwrap_von_mises_lpdf(", coef,
+  brms::set_prior(paste0("target += unwrap_von_mises_lpdf(", coef,
                    " | ", center, ", ", kappa, ")"), check = FALSE)
 }
 
 # Same, applied to a whole direction-coefficient vector (it needs the
 # stan_unwrap_vector_lpdf Stan function supplied via stanvars).
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 vm_vector_target_prior <- function(coef, center, kappa) {
-  set_prior(paste0("target += unwrap_von_mises_vect_lpdf(", coef,
+  brms::set_prior(paste0("target += unwrap_von_mises_vect_lpdf(", coef,
                    " | ", center, ", ", kappa, ")"), check = FALSE)
 }
 
 # LogNormal posterior-target prior for a declared positive parameter.
+#' @rdname stan_unwrap_vector_lpdf
+#' @export
 lognormal_target_prior <- function(param, mu, sigma) {
-  set_prior(paste0("target += lognormal_lpdf(", param,
+  brms::set_prior(paste0("target += lognormal_lpdf(", param,
                    " | ", mu, ", ", sigma, ")"), check = FALSE)
 }
 
@@ -294,10 +468,36 @@ lognormal_target_prior <- function(param, mu, sigma) {
 # With UNWRAP_R_FIT_CACHE unset (the default,
 # and how committed notebooks are validated) these helpers are silent
 # no-ops and nothing is read from or written to disk.
+#' Development fit cache
+#'
+#' With the environment variable `UNWRAP_R_FIT_CACHE=1`, brms fits are
+#' saved to and reused from `UNWRAP_R_FIT_CACHE_DIR` (default
+#' `~/.unwrap_fit_cache`) across sessions. A snapshot is reused only when
+#' `name`, `seed`, `iter`, `warmup` and the number of fixed effects match
+#' and, when `data` is given, the hash of the input data
+#' ([unwrap_data_hash()]) is unchanged. Bump `name` whenever the model
+#' changes. With the variable unset these functions do nothing.
+#'
+#' `unwrap_brms_fit()` is the usual entry point: it loads a valid snapshot
+#' or calls `fit_call()` and saves the result.
+#' `unwrap_stamp_fit_cache_data_hash()` backfills the data hash of a
+#' snapshot saved before data hashing.
+#'
+#' @param name Snapshot name; identifies the model and its settings.
+#' @param fit A brms fit.
+#' @param seed,iter,warmup Sampler settings the snapshot must match.
+#' @param data The model's input data, hashed to detect changes.
+#' @param fit_call A function with no arguments that runs the fit.
+#' @return `unwrap_brms_fit()` and `unwrap_load_fit_cache()` return a fit
+#'   (or `NULL` on a miss); `unwrap_fit_cache_path()` a file path or
+#'   `NULL`; `unwrap_fit_cache_enabled()` a logical.
+#' @export
 unwrap_fit_cache_enabled <- function() {
   identical(Sys.getenv("UNWRAP_R_FIT_CACHE"), "1")
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_fit_cache_path <- function(name) {
   if (!unwrap_fit_cache_enabled()) {
     return(NULL)
@@ -319,6 +519,16 @@ unwrap_fit_cache_path <- function(name) {
 # values count; row names do not, because the models never see them. The
 # encoding is canonical (not serialize()), so the hash does not depend on
 # the R version.
+#' SHA-256 hash of a model's input data
+#'
+#' Column names, types, row order and values count; row names do not. The
+#' encoding is canonical, so the hash does not depend on the R version.
+#'
+#' @param data A data frame, or a list of vectors.
+#' @return A hex string.
+#' @examples
+#' unwrap_data_hash(data.frame(y = c(0.1, 0.2)))
+#' @export
 unwrap_data_hash <- function(data) {
   chunks <- list()
   put <- function(kind, payload = raw(0)) {
@@ -375,6 +585,8 @@ unwrap_data_hash <- function(data) {
   digest::digest(do.call(c, chunks), algo = "sha256", serialize = FALSE)
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
@@ -397,7 +609,7 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   if (ok && !is.na(meta$n_fixed)) {
     # `==` (not identical): length() is integer, the stored count numeric.
     ok <- tryCatch(
-      length(fixef(entry)) == as.numeric(meta$n_fixed),
+      length(brms::fixef(entry)) == as.numeric(meta$n_fixed),
       error = function(e) FALSE)
   }
   if (!ok) {
@@ -436,6 +648,7 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   entry
 }
 
+#' @noRd
 unwrap_write_fit_cache <- function(path, fit) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   tmp <- paste0(path, ".tmp")
@@ -443,13 +656,15 @@ unwrap_write_fit_cache <- function(path, fit) {
   file.rename(tmp, path)
 }
 
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
                                   data = NULL) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
     return(invisible(NULL))
   }
-  n_fixed <- tryCatch(length(fixef(fit)), error = function(e) NA_real_)
+  n_fixed <- tryCatch(length(brms::fixef(fit)), error = function(e) NA_real_)
   meta <- list(name = name, seed = seed, iter = iter, warmup = warmup,
                n_fixed = n_fixed,
                saved_utc = format(Sys.time(), usetz = TRUE))
@@ -468,6 +683,8 @@ unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
 # unwrap_load_fit_cache(..., data = data) calls reuse it instead of
 # refitting. Refuses to overwrite a different hash that is already
 # stored, since that means the data really did change. Returns the hash.
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_stamp_fit_cache_data_hash <- function(name, data) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) {
@@ -497,6 +714,8 @@ unwrap_stamp_fit_cache_data_hash <- function(name, data) {
 # when the fit cache is enabled; otherwise run the (quoted) brm() call
 # and store its result. fit_call is only evaluated on a cache miss.
 # data is the model's input data, hashed so a data change is a miss.
+#' @rdname unwrap_fit_cache_enabled
+#' @export
 unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
                             data = NULL) {
   fit <- unwrap_load_fit_cache(name, seed, iter, warmup, data = data)
@@ -507,19 +726,51 @@ unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
   fit
 }
 
-# Convergence diagnostic gate shared by the examples. NUTS divergences.
-# Not every brms/cmdstanr combination keeps the per-iteration divergence
-# flag in the fit object, so probe for it and report what the fit object
-# actually carries (the R-hat and ESS values below are the primary
-# convergence checks either way).
+# NUTS divergences. Stan keeps the per-iteration divergent__ flag among
+# the sampler parameters (an attribute of each chain in the stanfit, for
+# the rstan and cmdstanr backends alike), not as a draw column, so read it
+# with brms::nuts_params(), which excludes warmup.
+#' Count NUTS divergences in a brms fit
+#'
+#' Sums the post-warmup `divergent__` sampler flag over all chains.
+#'
+#' @param fit A brms fit, or a data frame in the long format returned by
+#'   [brms::nuts_params()] (columns `Parameter` and `Value`).
+#' @return The number of divergent transitions, or `NA` when the fit
+#'   carries no sampler parameters (for example a fit with no draws).
+#' @seealso [diagnose_fit()]
+#' @export
+count_divergences <- function(fit) {
+  params <- if (is.data.frame(fit)) fit else
+    tryCatch(brms::nuts_params(fit), error = function(e) NULL)
+  if (is.null(params) || !all(c("Parameter", "Value") %in% names(params))) {
+    return(NA_real_)
+  }
+  flags <- params$Value[as.character(params$Parameter) == "divergent__"]
+  if (!length(flags)) return(NA_real_)
+  sum(flags)
+}
+
+# Convergence diagnostic gate shared by the examples. The R-hat and ESS
+# values are the primary convergence checks; divergences are reported
+# alongside them and kept as the "divergences" attribute of the result.
+#' Convergence diagnostics for a brms fit
+#'
+#' Prints the number of NUTS divergences and returns mean, SD, R-hat and
+#' bulk ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
+#' named in `circular_parameters` are summarised on the circle, with
+#' [circular_rhat()].
+#'
+#' @param fit A brms fit.
+#' @param circular_parameters Names of angular parameters, such as
+#'   `"b_Intercept"`.
+#' @return A data frame with one row per parameter, with the divergence
+#'   count from [count_divergences()] in its `"divergences"` attribute.
+#' @export
 diagnose_fit <- function(fit, circular_parameters = character()) {
-  divergences <- tryCatch({
-    div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
-    if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-    else sum(unlist(div_flags))
-  }, error = function(e) NA_real_)
+  divergences <- count_divergences(fit)
   if (is.na(divergences)) {
-      cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
+      cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
       cat("Divergences:", divergences, "\n")
   }
@@ -543,6 +794,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   }))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
+  attr(out, "divergences") <- divergences
   out
 }
 
@@ -590,18 +842,87 @@ link_derivs <- function(kappa_link) {
   }
 }
 
+# Elementwise log(exp(a) + exp(b)), with -Inf on both sides giving -Inf.
+log_add_exp <- function(a, b) {
+  m <- pmax(a, b)
+  out <- m + log1p(exp(-abs(a - b)))
+  bad <- !is.finite(m)
+  out[bad] <- m[bad]
+  out
+}
+
+# The two highest local maxima of a coarse scan (a list of S x G matrices,
+# one per scan point) and the lowest point between them, per cell, with
+# which.max / which.min tie-breaking (first index). Streams over the scan
+# points, so no cell-by-cell apply().
+scan_two_modes <- function(scan) {
+  Z <- length(scan)
+  dims <- dim(scan[[1]])
+  ranked <- vector("list", Z)
+  first <- matrix(1L, dims[1], dims[2])
+  best <- matrix(-Inf, dims[1], dims[2])
+  for (i in seq_len(Z)) {
+    v <- scan[[i]]
+    pk <- if (Z == 1L) TRUE else if (i == 1L) v >= scan[[2]] else if (i == Z)
+      v >= scan[[Z - 1L]] else v >= scan[[i - 1L]] & v >= scan[[i + 1L]]
+    r <- v
+    r[!pk] <- -Inf
+    ranked[[i]] <- r
+    up <- r > best
+    best[up] <- r[up]
+    first[up] <- i
+  }
+  second <- matrix(1L, dims[1], dims[2])
+  best2 <- matrix(-Inf, dims[1], dims[2])
+  for (i in seq_len(Z)) {
+    r <- ranked[[i]]
+    r[first == i] <- -Inf
+    up <- r > best2
+    best2[up] <- r[up]
+    second[up] <- i
+  }
+  has_second <- is.finite(best2)
+  second[!has_second] <- first[!has_second]
+  lo <- pmin(first, second)
+  hi <- pmax(first, second)
+  valley <- matrix(1L, dims[1], dims[2])
+  low <- matrix(Inf, dims[1], dims[2])
+  for (i in seq_len(Z)) {
+    v <- scan[[i]]
+    v[!(i > lo & i < hi)] <- Inf
+    dn <- v < low
+    low[dn] <- v[dn]
+    valley[dn] <- i
+  }
+  list(first = first, second = second, has_second = has_second,
+       any_between = hi - lo > 1L, valley = valley)
+}
+
 # Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
 # (the R twin of unwrap.inference._adaptive_group_ll for one dimension).
+# Units u are observations (w = 1, the default) or whole groups with their
+# sufficient statistics: cos_r, sin_r (S x U) are the unit's sums of
+# cos(y - mu) and sin(y - mu), eta (S x U) its linear predictor and w (length
+# U) its number of observations, so a unit contributes
+# k cos_r - w (log 2 pi + log I0(k)). codes maps units to groups and gsum
+# sums an S x U matrix into S x G.
 adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
                                       kappa_link, gsum, step, reach,
-                                      max_iter = 60) {
+                                      max_iter = 60, w = NULL) {
   S <- nrow(eta)
   G <- max(codes)
   ld <- link_derivs(kappa_link)
+  identity_codes <- length(codes) == G && all(codes == seq_len(G))
+  expand <- if (identity_codes) function(a) a else function(a) a[, codes, drop = FALSE]
+  wmul <- if (is.null(w) || all(w == 1)) function(m) m else {
+    W <- rep(as.numeric(w), each = S)
+    function(m) m * W
+  }
+  log_2pi <- log(2 * pi)
   prec <- 1 / sd_a^2                                   # length S
   value <- function(a) {
-    k <- ld(eta + a[, codes, drop = FALSE])$k
-    norm <- -gsum(log(2 * pi) + log_i0(k))
+    k <- ld(eta + expand(a))$k
+    norm <- -gsum(wmul(log_2pi + log_i0(k)))
     ll <- if (is.null(kb)) norm + gsum(k * cos_r) else {
       C <- gsum(k * cos_r) + kb
       norm + log_i0(sqrt(C^2 + gsum(k * sin_r)^2)) - log_i0(kb)
@@ -612,17 +933,21 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
   }
   ratio <- function(k) {
     A <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
-    list(A = A, dA = ifelse(k > 1e-6, 1 - A / k - A^2, 0.5))
+    dA <- 1 - A / k - A^2
+    small <- !(k > 1e-6)
+    dA[small] <- 0.5
+    list(A = A, dA = dA)
   }
   derivs <- function(a) {
-    l <- ld(eta + a[, codes, drop = FALSE])
+    l <- ld(eta + expand(a))
     r <- ratio(l$k)
     if (is.null(kb)) {
-      g <- gsum((cos_r - r$A) * l$d1)
-      h <- gsum((cos_r - r$A) * l$d2 - r$dA * l$d1^2)
+      res <- cos_r - wmul(r$A)
+      g <- gsum(res * l$d1)
+      h <- gsum(res * l$d2 - wmul(r$dA * l$d1^2))
     } else {
-      g <- -gsum(r$A * l$d1)
-      h <- -gsum(r$A * l$d2 + r$dA * l$d1^2)
+      g <- -gsum(wmul(r$A * l$d1))
+      h <- -gsum(wmul(r$A * l$d2 + r$dA * l$d1^2))
       C <- gsum(l$k * cos_r) + kb
       Sn <- gsum(l$k * sin_r)
       R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
@@ -638,14 +963,12 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
     h <- h - prec
     # Far from the mode the sums can overflow; fall back on the prior there.
     bad <- !is.finite(g) | !is.finite(h)
-    g[bad] <- (-a * prec)[bad]
-    h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
+    if (any(bad)) {
+      g[bad] <- (-a * prec)[bad]
+      h[bad] <- matrix(-prec, nrow(a), ncol(a))[bad]
+    }
     list(g = g, h = h)
   }
-  lse <- function(arr) apply(arr, c(1, 2), function(v) {
-    m <- max(v)
-    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
-  })
   floor <- 1e-3 * prec
   # Damped Newton's method for a mode of every (draw, group), from a: a cell
   # whose step does not increase the integrand retries with a quarter of the
@@ -662,11 +985,11 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
       dirn <- pmax(pmin(dirn, 4 * sd_a), -4 * sd_a)
       active <- active & (d$g * dirn > 1e-10)
       if (!any(active)) break
-      prop <- a + ifelse(active, t, 0) * dirn
+      prop <- a + active * t * dirn
       f_new <- value(prop)
       ok <- active & (f_new >= f - 1e-9 * (1 + abs(f)))
-      a <- ifelse(ok, prop, a)
-      f <- ifelse(ok, f_new, f)
+      a[ok] <- prop[ok]
+      f[ok] <- f_new[ok]
       t <- ifelse(ok, pmin(1, 2 * t), ifelse(active, 0.25 * t, t))
       active <- active & (t > 1e-12)
     }
@@ -678,34 +1001,18 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
   # prior SDs finds the two highest peaks, Newton's method refines each, and
   # each mode integrates its share under a smooth split at the valley.
   zs <- seq(-7, 7, length.out = 57)
-  Z <- length(zs)
-  scan <- array(vapply(zs, function(z) value(matrix(sd_a * z, S, G)), matrix(0, S, G)),
-                c(S, G, Z))
-  peak <- array(FALSE, c(S, G, Z))
-  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
-    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
-  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
-  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
-  ranked <- ifelse(peak, scan, -Inf)
-  first <- apply(ranked, c(1, 2), which.max)
-  idx <- array(rep(seq_len(Z), each = S * G), c(S, G, Z))
-  ranked2 <- ranked
-  ranked2[idx == as.vector(first)] <- -Inf
-  second <- apply(ranked2, c(1, 2), which.max)
-  has_second <- is.finite(apply(ranked2, c(1, 2), max))
-  second <- ifelse(has_second, second, first)
-  m1 <- newton(matrix(sd_a * zs[first], S, G))
-  m2 <- newton(matrix(sd_a * zs[second], S, G))
-  lo <- pmin(first, second)
-  hi <- pmax(first, second)
-  between <- idx > as.vector(lo) & idx < as.vector(hi)
-  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
-  valley <- matrix(sd_a * zs[valley_i], S, G)
-  two <- has_second & apply(between, c(1, 2), any) &
-    ((m1$a - valley) * (m2$a - valley) < 0)
+  pk <- scan_two_modes(lapply(zs, function(z) value(matrix(sd_a * z, S, G))))
+  m1 <- newton(matrix(sd_a * zs[pk$first], S, G))
+  candidates <- pk$has_second & pk$any_between
+  valley <- matrix(sd_a * zs[pk$valley], S, G)
+  if (any(candidates)) {
+    m2 <- newton(matrix(sd_a * zs[pk$second], S, G))
+    two <- candidates & ((m1$a - valley) * (m2$a - valley) < 0)
+  } else {
+    two <- matrix(FALSE, S, G)
+  }
   # The weight must be ~1 at each mode, so the split is sharp next to the
   # distances to the valley; a finer step resolves it where needed.
-  width <- pmax(pmin(abs(m1$a - valley), abs(m2$a - valley)) / 20, 1e-12)
   h <- step * (if (any(two)) 0.4 else 1)
   contribution <- function(m, first_mode) {
     tau <- 1 / sqrt(m$lam)
@@ -714,19 +1021,22 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
     i_max <- ceiling(asinh(r) / h)
     tt <- h * seq(-i_max, i_max)
     sgn <- ifelse(m$a < valley, 1, -1)
-    terms <- vapply(tt, function(ti) {
+    width <- if (any(two)) pmax(pmin(abs(m1$a - valley), abs(m2$a - valley)) / 20, 1e-12)
+    acc <- matrix(-Inf, S, G)
+    for (ti in tt) {
       node <- m$a + tau * sinh(ti)
       v <- value(node) + log(h * cosh(ti))
-      part <- -log1p(exp(-sgn * (valley - node) / width))
-      part <- ifelse(is.finite(part), part, sgn * (valley - node) / width)
-      ifelse(two, v + part, if (first_mode) v else -Inf)
-    }, matrix(0, S, G))
-    log(tau) + lse(array(terms, c(S, G, length(tt))))
+      if (any(two)) {
+        part <- -softplus(-sgn * (valley - node) / width)
+        v <- if (first_mode) ifelse(two, v + part, v) else ifelse(two, v + part, -Inf)
+      }
+      acc <- log_add_exp(acc, v)
+    }
+    log(tau) + acc
   }
   c1 <- contribution(m1, TRUE)
-  c2 <- contribution(m2, FALSE)
-  mx <- pmax(c1, c2)
-  ifelse(is.finite(c2), mx + log(exp(c1 - mx) + exp(c2 - mx)), c1)
+  if (!any(two)) return(c1)
+  log_add_exp(c1, contribution(m2, FALSE))
 }
 
 # Adaptive quadrature over d independent Normal concentration effects
@@ -880,37 +1190,15 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
   }
   # Scan the first effect for a second mode (see adaptive_concentration_ll).
   zs <- seq(-7, 7, length.out = 57)
-  Z <- length(zs)
-  scan <- array(vapply(zs, function(z) value(at_first(matrix(sd[, 1] * z, S, G))),
-                       matrix(0, S, G)), c(S, G, Z))
-  peak <- array(FALSE, c(S, G, Z))
-  peak[, , 2:(Z - 1)] <- scan[, , 2:(Z - 1)] >= scan[, , 1:(Z - 2)] &
-    scan[, , 2:(Z - 1)] >= scan[, , 3:Z]
-  peak[, , 1] <- scan[, , 1] >= scan[, , 2]
-  peak[, , Z] <- scan[, , Z] >= scan[, , Z - 1]
-  ranked <- ifelse(peak, scan, -Inf)
-  first <- apply(ranked, c(1, 2), which.max)
-  idx <- array(rep(seq_len(Z), each = SG), c(S, G, Z))
-  ranked2 <- ranked
-  ranked2[idx == as.vector(first)] <- -Inf
-  second <- apply(ranked2, c(1, 2), which.max)
-  has_second <- is.finite(apply(ranked2, c(1, 2), max))
-  second <- ifelse(has_second, second, first)
-  modes <- list(newton(at_first(matrix(sd[, 1] * zs[first], S, G))),
-                newton(at_first(matrix(sd[, 1] * zs[second], S, G))))
+  pk <- scan_two_modes(lapply(zs, function(z) value(at_first(matrix(sd[, 1] * z, S, G)))))
+  modes <- list(newton(at_first(matrix(sd[, 1] * zs[pk$first], S, G))),
+                newton(at_first(matrix(sd[, 1] * zs[pk$second], S, G))))
   a1 <- sl(modes[[1]]$theta, 1)
   a2 <- sl(modes[[2]]$theta, 1)
-  lo <- pmin(first, second)
-  hi <- pmax(first, second)
-  between <- idx > as.vector(lo) & idx < as.vector(hi)
-  valley_i <- apply(ifelse(between, scan, Inf), c(1, 2), which.min)
-  valley <- matrix(sd[, 1] * zs[valley_i], S, G)
-  two <- has_second & apply(between, c(1, 2), any) & ((a1 - valley) * (a2 - valley) < 0)
+  valley <- matrix(sd[, 1] * zs[pk$valley], S, G)
+  two <- pk$has_second & pk$any_between & ((a1 - valley) * (a2 - valley) < 0)
   width <- pmax(pmin(abs(a1 - valley), abs(a2 - valley)) / 20, 1e-12)
-  lae <- function(a, b) {
-    m <- pmax(a, b)
-    ifelse(is.finite(m), m + log(exp(a - m) + exp(b - m)), m)
-  }
+  lae <- log_add_exp
   contribution <- function(m, first_mode) {
     if (rule == "sinh") {
       r <- max((reach * apply(sd, 1, max) + apply(abs(m$theta), c(1, 2), max)) *
@@ -972,15 +1260,70 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # Gauss-Hermite nodes per dimension spread over the prior, which needs many
 # nodes for groups with many observations. A Normal direction offset always
 # uses n_nodes-point Gauss-Hermite. Each scale is a length-S vector (or a
-# scalar). Draws are processed `chunk` at a time. Columns are the sorted
-# unique groups.
+# scalar). Draws are processed `chunk` at a time, on `cores` forked
+# processes (Unix only). When mu and eta are constant within each group and
+# there are no slopes, each group is reduced to its count and its sums of
+# cos y and sin y first, which is exact and makes the integral cost depend
+# on the number of groups, not observations. Columns are the sorted unique
+# groups.
+#' Leave-one-group-out cross-validation with group effects integrated out
+#'
+#' Scores each group (animal, track, recording) as a new group: its
+#' direction and concentration offsets are integrated over their
+#' population distributions, and Pareto smoothed importance sampling
+#' reweights the full-data posterior towards the fit without it. The R
+#' twin of `unwrap.inference.loo_group_marginal` and friends.
+#'
+#' `group_marginal_log_lik()` returns the draws-by-groups log-likelihood.
+#' `loo_group_marginal()` runs PSIS on it and lists the groups whose
+#' Pareto k is above `threshold` in `needs_refit`. `compare_group_loo()`
+#' ranks named `loo_group_marginal()` results, best first, with paired
+#' differences across groups.
+#'
+#' @param y Response angles (radians), length n.
+#' @param group Group labels, length n.
+#' @param mu Mean direction without the group's offsets, an S x n matrix
+#'   (or a length-n vector), e.g. `posterior_linpred(fit, dpar = "mu",
+#'   re_formula = NA)`.
+#' @param eta Concentration linear predictor without the group's offsets,
+#'   S x n. For `loo_group_marginal()` give either `eta` or `kappa`.
+#' @param kappa Concentration, converted to `eta` with the inverse
+#'   softplus.
+#' @param direction_kappa Concentration of a von Mises direction offset,
+#'   integrated in closed form (length S or scalar).
+#' @param direction_sigma SD of a Normal direction offset.
+#' @param concentration_sigma SD of a Normal offset on `eta`
+#'   (brms's `sd_<group>__kappa_Intercept`).
+#' @param concentration_slopes List of group slopes on `eta`, each
+#'   `list(sigma = <length-S SDs>, x = <length-n covariate>)`.
+#' @param kappa_link Inverse link for `kappa`.
+#' @param n_nodes Gauss-Hermite nodes per dimension.
+#' @param method `"adaptive"` (default) or `"gauss_hermite"`.
+#' @param step,reach Spacing and reach (in prior SDs) of the adaptive
+#'   trapezoid rule.
+#' @param chunk Draws processed at a time. When `mu` and `eta` are constant
+#'   within each group (and there are no slopes), each group is reduced to
+#'   its count and its sums of `cos(y)` and `sin(y)`, which is exact, and
+#'   the chunk is enlarged to match.
+#' @param cores Number of forked processes the chunks run on
+#'   ([parallel::mclapply()], Unix only; 1 runs them in this process).
+#' @param chain_id Chain of each draw, for [loo::relative_eff()].
+#' @param threshold Pareto k above which a group is flagged.
+#' @param results Named list of `loo_group_marginal()` results over the
+#'   same groups.
+#' @return `group_marginal_log_lik()`: an S x G matrix.
+#'   `loo_group_marginal()`: a list with `elpd`, `se`, `elpd_i`,
+#'   `pareto_k`, `groups`, `needs_refit`, `threshold`, `log_lik` and
+#'   `loo`. `compare_group_loo()`: a data frame.
+#' @export
 group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
                                    concentration_slopes = NULL,
                                    kappa_link = softplus, n_nodes = 40,
                                    method = c("adaptive", "gauss_hermite"),
-                                   step = 0.25, reach = 10, chunk = 256) {
+                                   step = 0.25, reach = 10, chunk = 256,
+                                   cores = 1L) {
   method <- match.arg(method)
   if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
     stop("give at most one of direction_kappa and direction_sigma")
@@ -989,13 +1332,13 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   stopifnot(length(group) == n)
   labels <- sort(unique(group))
   codes <- match(group, labels)
+  G <- length(labels)
   as_mat <- function(a) if (is.matrix(a)) a else matrix(a, nrow = 1)
   mu <- as_mat(mu)
   eta <- as_mat(eta)
   S <- max(nrow(mu), nrow(eta))
-  if (nrow(mu) == 1L) mu <- mu[rep(1L, S), , drop = FALSE]
-  if (nrow(eta) == 1L) eta <- eta[rep(1L, S), , drop = FALSE]
-  stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) == S, nrow(eta) == S)
+  stopifnot(ncol(mu) == n, ncol(eta) == n, nrow(mu) %in% c(1L, S),
+            nrow(eta) %in% c(1L, S))
   per_draw <- function(v) if (is.null(v)) NULL else rep_len(as.numeric(v), S)
   kb <- per_draw(direction_kappa)
   sd_b <- per_draw(direction_sigma)
@@ -1011,33 +1354,74 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   X <- do.call(cbind, c(if (!is.null(sd_a)) list(rep(1, n)), lapply(slopes, `[[`, "x")))
   d <- length(sds)
   gh <- gauss_hermite_normal(n_nodes)
-  # group sums of each row: (S x n) -> (S x G)
-  gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
-  lse <- function(arr) apply(arr, c(1, 2), function(v) {
-    m <- max(v)
-    if (!is.finite(m)) m else m + log(sum(exp(v - m)))
-  })
+  log_2pi <- log(2 * pi)
+
+  # When mu and eta are constant within each group (group-level covariates
+  # only, equal to 1e-12 to allow for rounding) and there are no slopes, a
+  # group's sums over its observations reduce exactly to its count and its
+  # sums of cos y and sin y, so every step below works on S x G matrices
+  # instead of S x n (53 times fewer cells on the locust data). Checked a
+  # block of draws at a time to bound memory.
+  first_obs <- match(seq_len(G), codes)
+  constant <- length(slopes) == 0 && all(vapply(list(mu, eta), function(a) {
+    rep_obs <- first_obs[codes]
+    for (r0 in seq(1, nrow(a), by = 256)) {
+      rr <- r0:min(nrow(a), r0 + 255)
+      ref <- a[rr, rep_obs, drop = FALSE]
+      if (any(abs(a[rr, , drop = FALSE] - ref) > 1e-12 + 1e-12 * abs(ref))) return(FALSE)
+    }
+    TRUE
+  }, TRUE))
+  if (constant) {
+    w_u <- tabulate(codes, G)
+    cy <- as.vector(rowsum(cos(y), codes, reorder = TRUE))
+    sy <- as.vector(rowsum(sin(y), codes, reorder = TRUE))
+    mu <- mu[, first_obs, drop = FALSE]
+    eta <- eta[, first_obs, drop = FALSE]
+    X <- X[first_obs, , drop = FALSE]
+    unit_codes <- seq_len(G)
+    U <- G
+    gsum <- function(m) m
+    # The same cells per chunk as the per-observation path, within a bound
+    # on the S x G x 57 scan of the adaptive rule.
+    chunk <- max(chunk, min(floor(chunk * n / G), floor(5e5 / G)))
+  } else {
+    w_u <- rep(1, n)
+    unit_codes <- codes
+    U <- n
+    # group sums of each row: (S x n) -> (S x G)
+    gsum <- function(m) t(rowsum(t(m), codes, reorder = TRUE))
+  }
   one_chunk <- function(rows) {
     s <- length(rows)
-    r <- matrix(y, s, n, byrow = TRUE) - mu[rows, , drop = FALSE]
-    cos_r <- cos(r)
-    sin_r <- sin(r)
-    e <- eta[rows, , drop = FALSE]
+    m <- mu[if (nrow(mu) == 1L) rep(1L, s) else rows, , drop = FALSE]
+    e <- eta[if (nrow(eta) == 1L) rep(1L, s) else rows, , drop = FALSE]
+    if (constant) {
+      cm <- cos(m); sm <- sin(m)
+      Cy <- rep(cy, each = s); Sy <- rep(sy, each = s)
+      cos_r <- Cy * cm + Sy * sm
+      sin_r <- Sy * cm - Cy * sm
+    } else {
+      r <- matrix(y, s, n, byrow = TRUE) - m
+      cos_r <- cos(r)
+      sin_r <- sin(r)
+    }
     kb_s <- kb[rows]
     if (method == "adaptive" && d > 0 && is.null(sd_b)) {
       sd_s <- matrix(vapply(sds, function(v) v[rows], numeric(s)), s, d)
       if (d == 1 && length(slopes) == 0) {
-        return(adaptive_concentration_ll(cos_r, sin_r, e, codes, sd_s[, 1], kb_s,
-                                         kappa_link, gsum, step, reach))
+        return(adaptive_concentration_ll(cos_r, sin_r, e, unit_codes, sd_s[, 1], kb_s,
+                                         kappa_link, gsum, step, reach, w = w_u))
       }
       return(adaptive_effects_ll(cos_r, sin_r, e, X, codes, sd_s, kb_s, kappa_link,
                                  gsum, rule = if (d == 1) "sinh" else "gauss_hermite",
                                  n_nodes = n_nodes, step = step, reach = reach))
     }
+    W <- rep(w_u, each = s)
     # Tensor Gauss-Hermite grid over the concentration effects.
     grid <- if (d > 0) as.matrix(expand.grid(rep(list(seq_along(gh$z)), d))) else
       matrix(integer(0), 1, 0)
-    per_a <- array(NA_real_, c(s, length(labels), nrow(grid)))
+    acc <- matrix(-Inf, s, G)
     for (q in seq_len(nrow(grid))) {
       ee <- e
       lw <- 0
@@ -1048,25 +1432,34 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
       k <- kappa_link(ee)
       C <- gsum(k * cos_r)
       Sn <- gsum(k * sin_r)
-      norm <- -gsum(log(2 * pi) + log_i0(k))
+      norm <- -gsum(W * (log_2pi + log_i0(k)))
       ll <- if (!is.null(kb)) {
         norm + log_i0(sqrt((C + kb_s)^2 + Sn^2)) - log_i0(kb_s)
       } else if (!is.null(sd_b)) {
-        terms <- vapply(seq_along(gh$z), function(j) {
+        inner <- matrix(-Inf, s, G)
+        for (j in seq_along(gh$z)) {
           b <- sd_b[rows] * gh$z[j]
-          C * cos(b) + Sn * sin(b) + gh$logw[j]
-        }, matrix(0, s, length(labels)))
-        norm + lse(array(terms, c(s, length(labels), length(gh$z))))
+          inner <- log_add_exp(inner, C * cos(b) + Sn * sin(b) + gh$logw[j])
+        }
+        norm + inner
       } else {
         norm + C
       }
-      per_a[, , q] <- ll + lw
+      acc <- log_add_exp(acc, ll + lw)
     }
-    matrix(lse(per_a), s, length(labels))
+    acc
   }
   starts <- seq(1, S, by = chunk)
-  out <- do.call(rbind, lapply(starts, function(c0) one_chunk(c0:min(S, c0 + chunk - 1))))
-  out <- matrix(out, S, length(labels))
+  run <- function(c0) one_chunk(c0:min(S, c0 + chunk - 1))
+  parts <- if (cores > 1L && .Platform$OS.type == "unix" && length(starts) > 1L) {
+    parallel::mclapply(starts, run, mc.cores = cores, mc.preschedule = FALSE)
+  } else {
+    lapply(starts, run)
+  }
+  failed <- vapply(parts, inherits, TRUE, "try-error")
+  if (any(failed)) stop(parts[[which(failed)[1]]])
+  out <- do.call(rbind, parts)
+  out <- matrix(out, S, G)
   colnames(out) <- as.character(labels)
   out
 }
@@ -1077,6 +1470,8 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
 # groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
 # are unreliable: treat them with caution and refit without such a group if
 # its score matters), threshold, log_lik (S x G) and loo (the loo object).
+#' @rdname group_marginal_log_lik
+#' @export
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
                                direction_sigma = NULL,
@@ -1085,7 +1480,8 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                kappa_link = softplus, n_nodes = 40,
                                threshold = 0.7,
                                method = c("adaptive", "gauss_hermite"),
-                               step = 0.25, reach = 10, chunk = 256) {
+                               step = 0.25, reach = 10, chunk = 256,
+                               cores = 1L) {
   method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
   if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
@@ -1096,7 +1492,8 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                concentration_slopes = concentration_slopes,
                                kappa_link = kappa_link,
                                n_nodes = n_nodes, method = method,
-                               step = step, reach = reach, chunk = chunk)
+                               step = step, reach = reach, chunk = chunk,
+                               cores = cores)
   if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
   r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
   fit <- loo::loo(ll, r_eff = r_eff)
@@ -1117,6 +1514,8 @@ group_loo_totals <- function(res) {
 
 # Rank named loo_group_marginal results (same groups), best first, with
 # paired differences across groups.
+#' @rdname group_marginal_log_lik
+#' @export
 compare_group_loo <- function(results) {
   best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]
   out <- do.call(rbind, lapply(names(results), function(nm) {

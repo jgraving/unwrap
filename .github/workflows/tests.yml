@@ -59,6 +59,27 @@ jobs:
       - name: Run tests
         run: uv run --no-project python -m pytest -q
 
+  jax:
+    name: JAX backend (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+          enable-cache: true
+      - name: Create environment
+        run: uv venv
+      - name: Install with the jax extra
+        run: uv pip install -e '.[test,jax]'
+      - name: Record versions
+        run: uv pip freeze | grep -i -E '^(jax|jaxlib|numpy|scipy)=='
+      - name: Run the LOIO tests
+        run: uv run --no-project python -m pytest -q tests/test_loo_group_jax.py tests/test_loo_group.py
+
   build:
     name: Build and install distributions
     runs-on: ubuntu-latest

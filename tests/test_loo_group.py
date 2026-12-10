@@ -380,3 +380,26 @@ def test_adaptive_two_modes_with_slope():
         concentration_sigma=sd_a, concentration_slopes=[(sd_c, x)], kappa_link="exp",
         n_nodes=7)
     assert ll[0, 0] == pytest.approx(ref, abs=2e-3)
+
+
+def test_qmc_rule_matches_adaptive_gauss_hermite():
+    """The QMC rule (defensive importance sampling around the modes) agrees
+    with adaptive Gauss-Hermite, which matches a dense grid here, including a
+    group heading against its predicted direction (two modes, each sampled
+    by its own sequence)."""
+    rng = np.random.default_rng(21)
+    n_groups, n_per, S = 6, 40, 3
+    n = n_groups * n_per
+    group = np.repeat(np.arange(n_groups), n_per)
+    x = rng.normal(size=(2, n))
+    centre = np.where(group == 0, np.pi - 0.3, 0.2)
+    y = rng.vonmises(centre, 3.0)
+    mu = rng.normal(0, 0.1, (S, n))
+    eta = rng.normal(0.8, 0.2, (S, 1)) + 0.3 * x[:1]
+    kw = dict(direction_kappa=rng.uniform(5, 30, S), concentration_sigma=rng.uniform(0.5, 1.2, S),
+              concentration_slopes=[(rng.uniform(0.2, 0.5, S), x[0]),
+                                    (rng.uniform(0.2, 0.5, S), x[1])],
+              kappa_link="exp")
+    gh, _ = group_marginal_log_likelihood(y, group, mu, eta, rule="gauss_hermite", n_nodes=11, **kw)
+    q, _ = group_marginal_log_likelihood(y, group, mu, eta, rule="qmc", n_qmc=4096, **kw)
+    np.testing.assert_allclose(q, gh, rtol=0, atol=2e-3)

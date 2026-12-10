@@ -10,7 +10,7 @@
   <a href="https://circularstats.org/getting-started/"><img alt="Python setup" src="https://img.shields.io/badge/Python-setup-087f7c?style=flat-square"></a>
   <a href="https://circularstats.org/getting-started-r/"><img alt="R setup" src="https://img.shields.io/badge/R-setup-087f7c?style=flat-square"></a>
   <a href="https://circularstats.org/api/"><img alt="Python API" src="https://img.shields.io/badge/Python-API-087f7c?style=flat-square"></a>
-  <a href="https://circularstats.org/api-r/"><img alt="R guide" src="https://img.shields.io/badge/R-guide-087f7c?style=flat-square"></a>
+  <a href="https://circularstats.org/api-r/"><img alt="R API" src="https://img.shields.io/badge/R-API-087f7c?style=flat-square"></a>
   <a href="https://circularstats.org/examples/"><img alt="Examples" src="https://img.shields.io/badge/examples-notebooks-087f7c?style=flat-square"></a>
 </p>
 <p align="center">
@@ -32,10 +32,12 @@ between animals while estimating population-level responses.
 
 `unwrap` works with Python and R:
 
-- **Python:** models are written in **PyMC** or **Bambi**, a formula-based
-  interface built on PyMC. See the [Python guide](docs/api.md).
-- **R:** models are written as **brms** formulas with the `unwrap_von_mises`
-  family and fitted with Stan through CmdStan. See the [R guide](docs/api-r.md).
+- **Python:** install the `unwrap` Python package and write models in
+  **PyMC** or **Bambi**, a formula-based interface built on PyMC. See the
+  [Python API guide](docs/api.md).
+- **R:** install the `unwrap` R package and write models as **brms**
+  formulas with its `unwrap_von_mises` family, fitted with Stan through
+  CmdStan. See the [R API guide](docs/api-r.md).
 
 `unwrap` adds tools for angles:
 
@@ -51,8 +53,8 @@ between animals while estimating population-level responses.
 - **Model comparison:** leave-one-animal-out cross-validation.
 - **Data:** loaders for the example datasets.
 
-The [Python guide](docs/api.md) and [R guide](docs/api-r.md) list the
-functions available in each language.
+Both packages provide these tools. The [Python API guide](docs/api.md) and
+[R API guide](docs/api-r.md) list the functions in each language.
 
 The repository also includes a limited set of [MATLAB examples](#matlab).
 
@@ -101,9 +103,9 @@ parameters is called **distributional regression**. It extends the usual GLM
 approach beyond modelling only the mean.
 
 The [visual regression guide](docs/regression-basics.md) shows what GLMs and
-multilevel GLMs estimate. The [R guide](docs/api-r.md) writes them as brms
-formulas and the [Python guide](docs/api.md#model-formulas-with-bambi) as
-Bambi formulas. The
+multilevel GLMs estimate. The [Python API guide](docs/api.md#model-formulas-with-bambi)
+writes them as Bambi formulas and the [R API guide](docs/api-r.md) as brms
+formulas. The
 [mathematical guide](docs/math/von-mises.md)
 builds from the von Mises likelihood through GLMs, multilevel GLMs, and mixture
 extensions, with equations and biological interpretations at each level.
@@ -206,10 +208,35 @@ print(
 )
 ```
 
+The [Python circular regression notebook](notebooks/circular_regression.ipynb)
+continues from this fit to plot the fitted curves and predictive checks.
+
 ## Getting started in R
 
-The R implementation is a set of source files in [`R/`](R/), used from a clone
-of this repository with a pinned package environment:
+Install the R package from GitHub. It needs
+[brms](https://paulbuerkner.com/brms/) and CmdStan through
+[cmdstanr](https://mc-stan.org/cmdstanr/):
+
+```r
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+
+# CmdStan, once per machine
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
+
+library(unwrap)  # also attaches brms
+```
+
+The package is not on CRAN. On Windows, install
+[Rtools](https://cran.r-project.org/bin/windows/Rtools/) first so CmdStan can
+compile models.
+
+### Running the R notebooks with the pinned environment
+
+The example notebooks in [`notebooks_r/`](notebooks_r/) run from a clone of
+this repository with a pinned package environment:
 
 ```bash
 git clone https://github.com/jgraving/unwrap.git
@@ -249,13 +276,9 @@ circular GLM in which both mean direction (`mu`) and concentration (`kappa`)
 depend on `x`. In a biological study, `x` might be a standardised cue strength
 and `y` the animal's heading. The brms formulas `y ~ x` and `kappa ~ x` specify
 the two relationships, and the `unwrap_von_mises` family supplies their links.
-Run it from the repository root.
 
 ```r
-library(brms)
-source("R/unwrap_family.R")
-source("R/unwrap_functions.R")
-source("R/unwrap_helpers.R")
+library(unwrap)
 
 set.seed(42)
 levels_x <- seq(-1, 1, length.out = 9)
@@ -303,8 +326,8 @@ Angles are in **radians**.
   more tightly. The concentration slope is on the scale before softplus, so
   judge its size by comparing predicted `kappa` at different values of `x`.
 - The mean-intercept prior, a von Mises prior with near-zero concentration
-  (`CircularUniformPrior()` in Python), gives every direction nearly equal
-  weight.
+  (`CircularUniformPrior()` in Python, `unwrap_von_mises(0, 2.220446049250313e-16)`
+  in R), gives every direction nearly equal weight.
 
 The priors above are examples. Adapt them to the scale of your predictors.
 Before you interpret results, check that the sampler worked and compare data
@@ -338,9 +361,9 @@ left out as a whole. Refitting the model once per animal is slow.
 smoothed importance sampling, PSIS), and `compare_group_loo` ranks the models.
 It also lists any animals where the shortcut is unreliable, so you can refit
 the model without just those animals. The functions are in
-`unwrap.inference` for Python and in [`R/unwrap_helpers.R`](R/unwrap_helpers.R)
-for R. See [leave-one-individual-out](docs/api.md#leave-one-individual-out)
-and the [R guide](docs/api-r.md) for how to use them.
+`unwrap.inference` in Python and in the R package. See leave-one-individual-out
+in the [Python API guide](docs/api.md#leave-one-individual-out) and the
+[R API guide](docs/api-r.md#leave-one-individual-out) for how to use them.
 
 ## Examples and documentation
 
@@ -362,17 +385,20 @@ links, and API guides for [Python](docs/api.md), [R](docs/api-r.md) and
 
 Each R notebook can be run in RStudio/Quarto (the `.qmd` file, plain R) or in
 Jupyter (the `.ipynb` file, R kernel), after the one-time
-[R setup](docs/getting-started-r.md).
+[R setup](docs/getting-started-r.md). The notebooks load the package code
+from the clone with `source()`, so edits to [`R/`](R/) take effect without
+reinstalling.
 
-The standalone example [`R/brms_example.R`](R/brms_example.R) uses
-[`R/unwrap_family.R`](R/unwrap_family.R) to define the custom von Mises family
-for brms, the same machinery the R notebooks build on. It loads `brms` and
-`circular` and uses [`R/vonmises_data.csv`](R/vonmises_data.csv). Its relative
-paths assume that the working directory is `R/`. Additional functions and
-analysis are in [`R/unwrap_functions.R`](R/unwrap_functions.R),
-[`R/unwrap_helpers.R`](R/unwrap_helpers.R) and
+The standalone example
+[`inst/examples/brms_example.R`](inst/examples/brms_example.R) fits a
+one-predictor model to
+[`inst/examples/vonmises_data.csv`](inst/examples/vonmises_data.csv). With the
+package installed, run it from anywhere with
+`source(system.file("examples", "brms_example.R", package = "unwrap"))`.
+Further analysis is in
 [the R Markdown analysis](docs/Circular%20Dataset%20Structures.Rmd). The
-[R guide](docs/api-r.md) documents every helper.
+[R API guide](docs/api-r.md) documents every function, and
+`help(package = "unwrap")` lists them in R.
 
 ## MATLAB
 
