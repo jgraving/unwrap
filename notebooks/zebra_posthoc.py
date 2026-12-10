@@ -795,7 +795,7 @@ def build_model(name, df):
     )
 
 
-def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_curved5m",
+def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_masked5m",
                fit_cache=None):
     """Fit the models and attach their pointwise log-likelihoods.
 

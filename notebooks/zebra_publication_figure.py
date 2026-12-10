@@ -809,6 +809,11 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                       if path.parent == Path("zebra_bearings/raw")]
     df_pos = load_zebra_postures(data_root=root, observation=OBS,
                                  tracks=posture_tracks)
+    # Drop tracking glitches and break the lines at jumps, as the models do
+    # (zebra_preprocess.mask_glitches).
+    import zebra_preprocess as _pre
+    df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
+    df_pos, _ = _pre.mask_glitches(df_pos)
     df_bearings = load_zebra_bearings_raw(data_root=root, tracks=bearing_tracks)
     if group:
         # The raw pre_scare flag flips at observation053's frame for every

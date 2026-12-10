@@ -182,7 +182,7 @@ def step_neighbor_speed(tracks, positions, steps):
 def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
                                  step_length=STEP_LENGTH_M,
                                  tolerance=TOLERANCE_M,
-                                 observation=OBSERVATION):
+                                 observation=OBSERVATION, segments=None):
     """Spatial steps per animal with group predictors over the same frames.
 
     Parameters
@@ -212,6 +212,11 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     ``HeadingRadians``; ``RelHeading`` is it minus ``GroupHeading``,
     wrapped to ``[-pi, pi)``. Steps whose
     window spans the approach onset are dropped.
+
+    ``segments`` (int, shape ``(n_tracks, n_frames)``, optional) splits a
+    path where the tracking breaks (:func:`mask_glitches`): steps are built
+    within each segment and never bridge two, and ``Step`` keeps counting
+    across a track's segments.
     """
     tracks = list(tracks)
     positions = np.asarray(positions, float)
@@ -224,9 +229,17 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     cum_s = _cumulative(np.where(valid_b, np.sin(bearings), 0.0))
     cum_n = _cumulative(valid_b.astype(float))
 
+    if segments is None:
+        segments = np.zeros((n_tracks, n_frames), int)
     rows = []
-    for t, track in enumerate(tracks):
-        ok = np.flatnonzero(np.all(np.isfinite(positions[t]), axis=1))
+    pieces = []
+    for t in range(n_tracks):
+        ok_all = np.flatnonzero(np.all(np.isfinite(positions[t]), axis=1))
+        for seg in np.unique(segments[t, ok_all]):
+            pieces.append((t, ok_all[segments[t, ok_all] == seg]))
+    step0 = np.zeros(n_tracks, int)
+    for t, ok in pieces:
+        track = tracks[t]
         if ok.size < 2:
             continue
         x, y = positions[t, ok, 0], positions[t, ok, 1]
@@ -260,7 +273,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         rows.append(pd.DataFrame({
             "Track": track,
             "Observation": observation,
-            "Step": np.arange(f0.size),
+            "Step": step0[t] + np.arange(f0.size),
             "FrameStart": f0,
             "FrameEnd": f1,
             "X": xr[1:],
@@ -270,8 +283,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
             "GroupHeading": group_heading,
             "GroupAlignment": alignment,
             "NNeighbors": n_nb,
-            "_straddles": post0 != post1,
+            "_straddles": (post0 != post1) | (f1 <= f0),
         }))
+        step0[t] += f0.size
 
     df = pd.concat(rows, ignore_index=True)
     df = df[~df.pop("_straddles")]
@@ -287,12 +301,55 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     return df.reset_index(drop=True)
 
 
+#: Fastest plausible zebra movement between two tracked frames (m/s). A
+#: centre that moves faster than this is a tracking glitch: positions that
+#: jump tens to hundreds of meters for a few frames, often at the same frame
+#: for several animals (frame 33,008 of observation083 moves nine zebras at
+#: once) and at the start or end of some tracks. Grevy's zebras gallop at up
+#: to about 15 m/s. Before masking, 31 of 5,914 5 m steps spanned such a
+#: frame (26 pre-approach), with implied speeds up to 19 m/s.
+MAX_SPEED_MS = 15.0
+#: Pieces of a track shorter than this (frames, 1 s) between two jumps are
+#: dropped as glitches (:func:`mask_glitches`).
+MIN_SEGMENT_FRAMES = 30
+
+
+def mask_glitches(pos, max_speed=MAX_SPEED_MS, min_frames=MIN_SEGMENT_FRAMES,
+                  fps=FPS):
+    """Split each track where the tracking jumps, and drop short pieces.
+
+    A jump is a move of the centre faster than ``max_speed`` m/s from the
+    previous tracked frame (time from the frame numbers at ``fps``). The
+    track is cut at every jump into segments (column ``segment``, numbered
+    within the track), so a later step never bridges a jump: this handles a
+    glitch that jumps away and back (a short segment) and a lasting shift of
+    the georeferencing (the path continues in a new segment). Segments of
+    fewer than ``min_frames`` frames are dropped. Returns the kept rows and
+    a DataFrame of the dropped ``track_number``/``frame`` pairs (to mask the
+    bearings at the same frames).
+    """
+    pos = pos.sort_values(["track_number", "frame"])
+    keep_parts, drop_parts = [], []
+    for _, g in pos.groupby("track_number", sort=False):
+        f = g["frame"].to_numpy(int)
+        xy = g[["kp0_x", "kp0_y"]].to_numpy(float)
+        v = np.hypot(*np.diff(xy, axis=0).T) / (np.diff(f) / fps)
+        seg = np.concatenate([[0], np.cumsum(v > max_speed)])
+        size = np.bincount(seg)[seg]
+        keep = size >= min_frames
+        keep_parts.append(g[keep].assign(segment=seg[keep]))
+        drop_parts.append(g.loc[~keep, ["track_number", "frame"]])
+    return (pd.concat(keep_parts), pd.concat(drop_parts, ignore_index=True))
+
+
 def smooth_positions(pos, window=SMOOTH_FRAMES):
-    """Centered rolling median of ``kp0_x``/``kp0_y`` within each track."""
+    """Centered rolling median of ``kp0_x``/``kp0_y`` within each track
+    (and each of its ``segment``s, when :func:`mask_glitches` added them)."""
     pos = pos.sort_values(["track_number", "frame"]).copy()
     if window and window > 1:
         cols = ["kp0_x", "kp0_y"]
-        pos[cols] = (pos.groupby("track_number", sort=False)[cols]
+        keys = ["track_number"] + (["segment"] if "segment" in pos else [])
+        pos[cols] = (pos.groupby(keys, sort=False)[cols]
                      .transform(lambda c: c.rolling(window, center=True,
                                                     min_periods=1).median()))
     return pos
@@ -351,16 +408,24 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         last = int(pos["frame"].max())
         if obs == OBSERVATION:
             last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
-        pos = smooth_positions(pos[pos["frame"] <= last], smooth_frames)
+        pos, glitches = mask_glitches(pos[pos["frame"] <= last])
+        pos = smooth_positions(pos, smooth_frames)
         n_frames = last + 1
         positions = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+        segments = np.nan_to_num(_frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
+                                 nan=-1).astype(int)
         raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+        # The bearings come from the same keypoints: mask the glitch frames.
+        bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
+        raw = raw[~pd.MultiIndex.from_arrays(
+            [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
         raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
         bearings = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
         approach = np.arange(n_frames) >= scare[obs]
         part = build_step_table_from_arrays(
             tracks, positions, bearings, approach,
-            step_length=step_length, tolerance=tolerance, observation=obs)
+            step_length=step_length, tolerance=tolerance, observation=obs,
+            segments=segments)
         part = part[part["NNeighbors"] >= min_neighbors]
         part = part.assign(GroupDistance=step_group_distance(tracks, positions, part),
                            NeighborSpeed=step_neighbor_speed(tracks, positions, part))
@@ -434,13 +499,17 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     last = int(pos["frame"].max())
     if observation == OBSERVATION:
         last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
-    pos = smooth_positions(pos[pos["frame"] <= last], smooth_frames)
+    pos, _ = mask_glitches(pos[pos["frame"] <= last])
+    pos = smooth_positions(pos, smooth_frames)
     n_frames = last + 1
     xy = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)          # (T, F, 2)
     h = max(int(round(speed_window_s * FPS / 2)), 1)
     speed = np.full(xy.shape[:2], np.nan)
     speed[:, h:-h] = np.hypot(*(xy[:, 2 * h:] - xy[:, :-2 * h]).transpose(2, 0, 1)) \
         / (2 * h / FPS)
+    # No speed across a tracking jump (mask_glitches segments).
+    seg = np.nan_to_num(_frame_grid(pos, ["segment"], tracks, n_frames)[..., 0], nan=-1)
+    speed[:, h:-h][seg[:, 2 * h:] != seg[:, :-2 * h]] = np.nan
     dist = np.full(xy.shape[:2], np.nan)
     for k in range(xy.shape[0]):
         others = np.delete(xy, k, axis=0)

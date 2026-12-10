@@ -793,7 +793,9 @@ def draw_escape_map(
     if arrow_post_color is None:
         arrow_post_color = POST_COLOR
 
-    def _line_segments(x, y):
+    def _line_segments(x, y, piece=None):
+        # ``piece`` (the ``segment`` column of zebra_preprocess.mask_glitches)
+        # keeps lines from bridging a tracking jump.
         x = np.asarray(x)
         y = np.asarray(y)
         keep = np.isfinite(x) & np.isfinite(y)
@@ -801,7 +803,13 @@ def draw_escape_map(
         if x.size < 2:
             return np.zeros((0, 2, 2))
         pts = np.column_stack([x, y])
-        return np.stack([pts[:-1], pts[1:]], axis=1)
+        out = np.stack([pts[:-1], pts[1:]], axis=1)
+        if piece is not None:
+            piece = np.asarray(piece)[keep]
+            out = out[piece[:-1] == piece[1:]]
+        return out
+
+    has_piece = "segment" in pos.columns
 
     left, right, bottom, top = extent
 
@@ -810,9 +818,11 @@ def draw_escape_map(
     focal_x = focal["kp0_x"].to_numpy(float)
     focal_y = focal["kp0_y"].to_numpy(float)
     focal_frame = focal["frame"].to_numpy(int)
+    focal_piece = focal["segment"].to_numpy(int) if has_piece else np.zeros(len(focal), int)
     if frame_max is not None:
         clip = focal_frame <= int(frame_max)
         focal_x, focal_y, focal_frame = focal_x[clip], focal_y[clip], focal_frame[clip]
+        focal_piece = focal_piece[clip]
 
     ax.imshow(img, extent=(left, right, bottom, top), origin="upper")
 
@@ -827,13 +837,13 @@ def draw_escape_map(
             g = g[g["frame"] <= int(frame_max)]
         gx = g["kp0_x"].to_numpy(float)
         gy = g["kp0_y"].to_numpy(float)
+        gp = g["segment"].to_numpy(int) if has_piece else np.zeros(len(g), int)
         if decimate_m is None:
-            gx = gx[::other_stride]
-            gy = gy[::other_stride]
+            gx, gy, gp = gx[::other_stride], gy[::other_stride], gp[::other_stride]
         else:
             sel = _decimate_points(gx, gy, decimate_m)
-            gx, gy = gx[sel], gy[sel]
-        s = _line_segments(gx, gy)
+            gx, gy, gp = gx[sel], gy[sel], gp[sel]
+        s = _line_segments(gx, gy, gp)
         if s.size:
             segs.append(s)
     if segs:
@@ -845,10 +855,11 @@ def draw_escape_map(
     focal_stride = max(int(focal_stride), 1)
     fx = focal_x[::focal_stride]
     fy = focal_y[::focal_stride]
+    fp = focal_piece[::focal_stride]
     if decimate_m is not None:
         sel = _decimate_points(focal_x, focal_y, decimate_m)
-        fx, fy = focal_x[sel], focal_y[sel]
-    seg_focal = _line_segments(fx, fy)
+        fx, fy, fp = focal_x[sel], focal_y[sel], focal_piece[sel]
+    seg_focal = _line_segments(fx, fy, fp)
     if seg_focal.size:
         ax.add_collection(LineCollection(
             seg_focal, colors=focal_line_color, linewidths=focal_lw, zorder=3))
