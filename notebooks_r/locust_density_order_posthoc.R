@@ -111,9 +111,13 @@ fit_candidates <- function(data, seed, iter, warmup, adapt_delta, chains) {
 # around each draw's and individual's mode (loo_group_marginal in
 # R/unwrap_helpers.R; n_nodes matters only with method = "gauss_hermite"). The
 # predictors are constant within an individual, so the linear predictors
-# are computed once per individual and expanded. n_draws evenly spaced
-# draws per chain are used, to bound memory (draws x 23,740 matrices).
-loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L) {
+# are computed once per individual and expanded, and loo_group_marginal
+# reduces each individual to its step count and sums of cos y and sin y
+# (about a minute per model on one core for 4000 draws). n_draws evenly
+# spaced draws per chain are used, to bound memory (draws x 23,740
+# matrices). cores runs blocks of draws in parallel (Unix only).
+loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L,
+                 cores = getOption("mc.cores", 1L)) {
   ids <- as.character(data$animal_id)
   first <- data[!duplicated(ids), , drop = FALSE]
   row <- match(ids, as.character(first$animal_id))
@@ -130,7 +134,8 @@ loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L) {
   sigma <- posterior::as_draws_matrix(fit,
     variable = "sd_animal_id__kappa_Intercept")[draw_ids, 1]
   loo_group_marginal(data$y, ids, mu, eta = eta, chain_id = chain_id,
-                     concentration_sigma = as.numeric(sigma), n_nodes = n_nodes)
+                     concentration_sigma = as.numeric(sigma), n_nodes = n_nodes,
+                     cores = cores)
 }
 
 # Rank the candidates by PSIS-LOIO ELPD with differences paired across
