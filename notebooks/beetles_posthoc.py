@@ -35,7 +35,15 @@ from unwrap.circular import (
     stack_posterior_1d as _stack_1d,
     vonmises_logpdf,
 )
-from unwrap.inference import graph_free_rvs, graph_response_params
+from unwrap.inference import (
+    GroupLOO,
+    compare_group_loo,
+    graph_free_rvs,
+    graph_response_params,
+    group_marginal_log_likelihood,
+    loo_group_marginal,
+    loo_pointwise,
+)
 from unwrap.link.numpy import circular_modulo
 
 
@@ -400,3 +408,120 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
         "R_off_draw": R_off_draw,   "R_on_draw": R_on_draw,
         "R_group_off_draw": R_group_off_draw, "R_group_on_draw": R_group_on_draw,
     }
+
+
+# ---------------------------------------------------------------------------
+# Leave-one-beetle-out comparison of the light model with a baseline model.
+# ---------------------------------------------------------------------------
+def _flat(idata, name):
+    return idata.posterior[name].values.reshape(-1)
+
+
+def _default_backend():
+    """JAX (GPU when available) if it is installed, otherwise NumPy."""
+    try:
+        import jax  # noqa: F401
+    except ImportError:
+        return "numpy"
+    return "jax"
+
+
+def loio_baseline(idata, df):
+    """PSIS leave-one-beetle-out of the baseline model (no light terms).
+
+    The held-out beetle's direction offset (von Mises) is integrated in
+    closed form and its concentration offset (Normal) by adaptive
+    quadrature (:func:`unwrap.inference.loo_group_marginal`).
+    """
+    S = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
+    return loo_group_marginal(
+        idata, df["Individual"].astype(str).to_numpy(),
+        mu=np.broadcast_to(_flat(idata, "Intercept")[:, None], (S, len(df))),
+        eta=np.broadcast_to(_flat(idata, "kappa_Intercept")[:, None], (S, len(df))),
+        y=df["HeadingRadians"].to_numpy(float),
+        direction_kappa="1|Individual_kappa",
+        concentration_sigma="kappa_1|Individual_sigma")
+
+
+def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None):
+    """Each beetle's log-likelihood under the light model, with all four of its
+    offsets integrated out. Returns ``(ll, labels)``, ``ll`` (draws, beetles).
+
+    The beetle's light-on direction offset ``b1 ~ VonMises(0, k1)`` acts on
+    the light-on exits only, which
+    :func:`unwrap.inference.group_marginal_log_likelihood` does not cover.
+    It is integrated by the trapezoid rule on ``n_grid`` equally spaced
+    angles (exponentially accurate for a smooth periodic integrand). At each
+    angle the library integrates the rest: the direction intercept offset in
+    closed form, and the concentration intercept and light offsets by
+    adaptive Gauss-Hermite quadrature with ``n_nodes`` per dimension.
+    """
+    from scipy.special import logsumexp
+    from unwrap.inference import _log_i0
+
+    backend = backend or _default_backend()
+    y = df["HeadingRadians"].to_numpy(float)
+    x = df["Light"].to_numpy(float)
+    ids = df["Individual"].astype(str).to_numpy()
+    mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+    eta = (_flat(idata, "kappa_Intercept")[:, None]
+           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
+    k1 = _flat(idata, "Light|Individual_kappa")
+    log_norm_k1 = np.log(2 * np.pi) + _log_i0(k1)
+    parts = []
+    for b1 in np.linspace(-np.pi, np.pi, int(n_grid), endpoint=False):
+        ll, labels = group_marginal_log_likelihood(
+            y, ids, mu + b1 * x[None, :], eta,
+            direction_kappa=_flat(idata, "1|Individual_kappa"),
+            concentration_sigma=_flat(idata, "kappa_1|Individual_sigma"),
+            concentration_slopes=[(_flat(idata, "kappa_Light|Individual_sigma"), x)],
+            n_nodes=n_nodes, backend=backend)
+        parts.append(ll + (k1 * np.cos(b1) - log_norm_k1)[:, None])
+    return logsumexp(np.stack(parts), axis=0) + np.log(2 * np.pi / int(n_grid)), labels
+
+
+def _group_loo(idata, ll, labels, threshold=0.7):
+    """PSIS over a (draws, groups) log-likelihood, as in loo_group_marginal."""
+    import arviz as az
+
+    nc, nd = int(idata.posterior.sizes["chain"]), int(idata.posterior.sizes["draw"])
+    ll_c = ll.reshape(nc, nd, labels.size)
+    tmp = az.from_dict({"posterior": {"_": np.zeros((nc, nd))},
+                        "log_likelihood": {"group": ll_c}},
+                       dims={"group": ["group"]}, coords={"group": labels})
+    elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
+    import xarray as xr
+    ll_da = xr.DataArray(ll_c, dims=("chain", "draw", "group"), coords={"group": labels})
+    return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
+
+
+def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
+    """PSIS leave-one-beetle-out of the light model; see
+    :func:`light_group_log_likelihood`."""
+    ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
+                                            backend=backend)
+    return _group_loo(idata, ll, labels)
+
+
+def loio_comparison(idata_baseline, idata_treat, df, **kw):
+    """Leave-one-beetle-out ELPD of both models, ranked with paired
+    differences across beetles. Returns ``(table, results)``."""
+    results = {
+        "Light (direction and concentration)": loio_light(idata_treat, df, **kw),
+        "Baseline (no light terms)": loio_baseline(idata_baseline, df),
+    }
+    return compare_group_loo(results), results
+
+
+def loio_by_beetle(results):
+    """Per-beetle ELPD of each model, their difference and Pareto k."""
+    names = list(results)
+    first = results[names[0]]
+    out = pd.DataFrame({"beetle": first.groups})
+    for nm in names:
+        out[f"elpd {nm}"] = results[nm].elpd_i
+        out[f"k {nm}"] = results[nm].pareto_k
+    out["elpd difference"] = results[names[0]].elpd_i - results[names[1]].elpd_i
+    order = np.argsort(pd.to_numeric(out["beetle"], errors="coerce").fillna(np.inf).to_numpy(),
+                       kind="stable")
+    return out.iloc[order].reset_index(drop=True)
