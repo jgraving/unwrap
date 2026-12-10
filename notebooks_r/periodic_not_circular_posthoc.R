@@ -57,19 +57,10 @@ draw_matrix <- function(fit, parameters) {
 }
 
 diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
-  # Probe exactly the flags retained by this brms/backend combination.
-  divergences <- tryCatch({
-    samples <- fit$fit@sim$samples
-    if (is.null(samples) || !length(samples)) {
-      NA_real_
-    } else {
-      div_flags <- lapply(samples, function(ch) ch[["divergent"]])
-      if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-      else sum(unlist(div_flags))
-    }
-  }, error = function(e) NA_real_)
+  # NUTS divergences from the sampler parameters (count_divergences).
+  divergences <- count_divergences(fit)
   if (is.na(divergences)) {
-    cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
+    cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
     cat("Divergences:", divergences, "\n")
     stopifnot(divergences == 0)

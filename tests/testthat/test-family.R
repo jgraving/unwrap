@@ -55,5 +55,8 @@ test_that("a fit samples and gives a log-likelihood (needs CmdStan)", {
     seed = 1, refresh = 0, backend = "cmdstanr")
   d <- diagnose_fit(fit, circular_parameters = "b_Intercept")
   expect_true(all(d$rhat < 1.05))
+  divergences <- attr(d, "divergences")
+  expect_false(is.na(divergences))
+  expect_equal(divergences, sum(brms::nuts_params(fit, pars = "divergent__")$Value))
   expect_equal(dim(brms::log_lik(fit)), c(600L, 120L))
 })

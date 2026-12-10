@@ -13,11 +13,12 @@ diagnose_fit(fit, circular_parameters = character())
 \code{"b_Intercept"}.}
 }
 \value{
-A data frame with one row per parameter.
+A data frame with one row per parameter, with the divergence
+count from \code{\link[=count_divergences]{count_divergences()}} in its \code{"divergences"} attribute.
 }
 \description{
-Prints the number of divergences (when the fit object keeps them) and
-returns mean, SD, R-hat and bulk ESS for every \code{b_}, \code{sd_}, \code{r_} and
-\code{kmu_} parameter. Parameters named in \code{circular_parameters} are
-summarised on the circle, with \code{\link[=circular_rhat]{circular_rhat()}}.
+Prints the number of NUTS divergences and returns mean, SD, R-hat and
+bulk ESS for every \code{b_}, \code{sd_}, \code{r_} and \code{kmu_} parameter. Parameters
+named in \code{circular_parameters} are summarised on the circle, with
+\code{\link[=circular_rhat]{circular_rhat()}}.
 }
