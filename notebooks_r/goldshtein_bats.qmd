@@ -559,7 +559,7 @@ track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) *
 
 ## The analyzed sample
 
-The preprocessing produces 5,072 resampled trajectory rows. Rows that do not provide the quantities needed for a usable bearing are excluded from the model table, leaving **4,942 bearings from 67 bats**. Both the single von Mises model and the mixture use this same table.
+The preprocessing produces 4,219 resampled trajectory rows. Rows that do not provide the quantities needed for a usable bearing are excluded from the model table, leaving **4,098 bearings from 67 bats**. Both the single von Mises model and the mixture use this same table.
 
 | Treatment | Bats | Modeled bearings |
 |---|---:|---:|
@@ -583,7 +583,7 @@ log_sd <- sqrt(mean((df_track$log_dist - mean(df_track$log_dist))^2))
 df_track$z_log_dist <- (df_track$log_dist - mean(df_track$log_dist)) / ifelse(log_sd > 0, log_sd, 1)
 rownames(df_track) <- NULL
 cat("Full-trajectory rows:", nrow(df_track), "tags:", nlevels(df_track$tag), "\n")
-stopifnot(nrow(df_track) == 4942L, nlevels(df_track$tag) == 67L,
+stopifnot(nrow(df_track) == 4098L, nlevels(df_track$tag) == 67L,
           identical(levels(df_track$treatment), c("1", "2", "3", "4")))
 treatment_labels <- setNames(vapply(levels(df_track$treatment), function(t) {
   as.character(df_track$treatmentName[which(df_track$treatment == t)[1]])
