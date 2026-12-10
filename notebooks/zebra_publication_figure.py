@@ -322,27 +322,28 @@ SCARE_FRAME_NOTE = (
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
 #: approach interaction and a per-zebra slope, and own speed also enters as
-#: a quadratic (``zebra_curved5m_M0..M2``). They are read from
+#: a quadratic (``zebra_masked5m_M0..M2``; tracking glitches masked, see
+#: ``zebra_preprocess.mask_glitches``). They are read from
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
 #: refit. The files are checked against these hashes. They come from the
-#: local run of 861ea38 (seed 42, 4 x 2,000 draws, target_accept 0.95) and
-#: are on the unwrap-data branch zebra-curved5m-caches; :data:`GROUP_FIT_REVISION`
+#: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
+#: and are on the unwrap-data branch zebra-masked5m-caches; :data:`GROUP_FIT_REVISION`
 #: is None until they are merged there.
-GROUP_FIT_PREFIX = "zebra_curved5m"
+GROUP_FIT_PREFIX = "zebra_masked5m"
 GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_curved5m_M0.meta.json":
-        "eba4319e62ca4de9217b30209014f20a1d48b54f911ae68d3b333b1de17f5380",
-    "zebra_curved5m_M0.nc":
-        "0c9709e4673c615ff18274a1e54b83f223f8fcce6e8f05428cb0bb686950f96f",
-    "zebra_curved5m_M1.meta.json":
-        "391eac76456549d354e9f9f7b017d7c00fbc567bf58122a15df78a6d2d2fe1fc",
-    "zebra_curved5m_M1.nc":
-        "ac372993204019043e604f8ad307b77b6dcc7a10ac56800277450016f4c73eb6",
-    "zebra_curved5m_M2.meta.json":
-        "c168c80788ee1e06b880aae3ee103863fc3c5421bf28d31dd804c61bcecfbc0d",
-    "zebra_curved5m_M2.nc":
-        "57544415ef8779b655205cf954c32f56f4640e3766b4d0804bc965558736bc55",
+    "zebra_masked5m_M0.meta.json":
+        "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
+    "zebra_masked5m_M0.nc":
+        "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
+    "zebra_masked5m_M1.meta.json":
+        "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
+    "zebra_masked5m_M1.nc":
+        "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
+    "zebra_masked5m_M2.meta.json":
+        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
+    "zebra_masked5m_M2.nc":
+        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -629,7 +630,7 @@ def load_group_context(root, group_fit_dir=None):
 
     df = preprocess.build_zebra_step_table(data_root=Path(root))
     fits, gates = {}, {}
-    for name, code in posthoc.CACHE_CODES.items():
+    for name, code in ((n, posthoc.CACHE_CODES[n]) for n in posthoc.MODELS):
         idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
         divergences = int(idata.sample_stats.diverging.values.sum())
         circ = [v for v in ("Intercept", "Approach", "Observation",
@@ -1761,7 +1762,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_curved5m_M0..M2 fit caches "
+                        help="directory with the zebra_masked5m_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
