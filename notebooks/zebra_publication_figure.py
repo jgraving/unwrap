@@ -351,10 +351,10 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 220.0, 880.0, 256.0)   # d: speed time series axes
-G_TS_DIST = (440.0, 264.0, 880.0, 300.0)    # d: neighbor distance axes
-G_TS_ALIGN = (440.0, 308.0, 880.0, 344.0)   # d: neighbor alignment axes
-G_TS_FOLLOW = (440.0, 352.0, 880.0, 392.0)  # d: heading concentration axes
+G_TS_SPEED = (440.0, 220.0, 880.0, 258.0)   # d: speed time series axes
+G_TS_DIST = (440.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
+G_TS_ALIGN = (440.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
+G_TS_FOLLOW = (440.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -468,9 +468,10 @@ GROUP_CAPTION = (
     ' and zero. (g, h) Population: averaged over the speeds and neighbor distances '
     'observed in each period, over the alignments seen in that '
     'period (h: after the approach); posterior mean and 90% HDI band; '
-    'points mark each period\'s median neighbor alignment ({medians}), and '
     'the curves above g show how neighbor alignment is distributed over the '
-    'steps of each period (kernel density, bandwidth 0.03). Going from the orange to the purple point combines the '
+    'steps of each period (kernel density, bandwidth 0.03), with dashed lines at '
+    'each period\'s median ({medians}). Going from the orange curve at the orange median to the purple '
+    'curve at the purple median combines the '
     'move along the curve (the neighbor alignment contribution) and the gap '
     'between the curves at the same neighbor alignment (the direct, speed '
     'and neighbor distance contributions, h). (i, '
@@ -1126,7 +1127,7 @@ def _draw_group_panels(fig, g, sizes):
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndist. (m)"),
-                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconc.")):
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Concen-\ntration")):
         ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0)
     for ax in (ax_s, ax_d, ax_a):
         ax.tick_params(labelbottom=False)
@@ -1246,16 +1247,6 @@ def _draw_group_panels(fig, g, sizes):
         gx, m, lo, hi = eff["density"][k]
         ax_pd.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
         ax_pd.plot(gx, m, color=color, lw=2.2)
-    # Each period's median neighbor alignment on its curve: going from the
-    # orange to the purple point is the move along the curve (neighbor
-    # alignment path) plus the gap between the curves (the other paths).
-    meds = {}
-    for k, color, *_ in marks:
-        gx, m, lo, hi = eff["density"][k]
-        a = float(np.median(g["df"].loc[g["df"]["Approach"] == (k == "post"),
-                                        "GroupAlignment"]))
-        meds[k] = (a, float(np.interp(a, gx, m)))
-        ax_pd.plot(*meds[k], "o", color=color, ms=6.5, mec="white", mew=1.0, zorder=8)
     # Above g: how the steps' neighbor alignment is distributed in each
     # period (kernel density, reflected at 0 and 1 so it stays on [0, 1]),
     # on panel g's x axis.
@@ -1271,6 +1262,8 @@ def _draw_group_panels(fig, g, sizes):
         dens = 3.0 * kde(grid)
         ax_kde.fill_between(grid, dens, color=color, alpha=0.25, linewidth=0)
         ax_kde.plot(grid, dens, color=color, lw=1.2)
+        # The period's median neighbor alignment, as a vertical line.
+        ax_kde.axvline(float(np.median(a)), color=color, lw=1.2, ls=(0, (3, 1.5)), zorder=6)
     ax_kde.set_ylim(0.0, None)
     _style_bar(ax_kde, tick_color="0.22", tick_lw=1.0)
     for side in ("top", "right"):
