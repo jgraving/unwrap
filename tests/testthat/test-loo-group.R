@@ -107,3 +107,26 @@ test_that("draws run in parallel give the same result", {
                               chunk = 8, cores = 2)
   expect_equal(a, b)
 })
+
+test_that("a parallel worker that returns nothing is an error", {
+  skip_on_os("windows")
+  set.seed(7)
+  n <- 30
+  S <- 40
+  y <- runif(n, -pi, pi)
+  group <- rep(1:6, each = 5)
+  mu <- matrix(rnorm(S * n, 0, 0.3), S, n)
+  eta <- matrix(rnorm(S * n, 1, 0.3), S, n)
+  # mclapply gives NULL (with a warning) for a worker that was killed.
+  local_mocked_bindings(
+    mclapply = function(X, FUN, ...) {
+      out <- lapply(X, FUN)
+      out[2] <- list(NULL)
+      out
+    },
+    .package = "parallel")
+  expect_error(
+    group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+                           chunk = 8, cores = 2),
+    "returned no result")
+})
