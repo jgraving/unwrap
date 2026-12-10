@@ -487,7 +487,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     step table.
 
     Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
-    ``speed``, m/s, ``distance``, m, ``following``) and a per-bin table (``time_s``, ``alignment``,
+    ``speed``, m/s, ``distance``, m, ``alignment`` of the animal's neighbors,
+    ``following``) and a per-bin table (``time_s``, ``alignment``,
     ``following``, pooled over animals, ``n_tracked``).
     """
     scare = load_scare_frames(data_root)[observation]
@@ -527,7 +528,13 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     b = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]                # (T, F)
     with np.errstate(invalid="ignore"):
         n = np.sum(np.isfinite(b), axis=0)
-        align = np.hypot(np.nansum(np.cos(b), axis=0), np.nansum(np.sin(b), axis=0)) / n
+        cb, sb = np.nan_to_num(np.cos(b)), np.nan_to_num(np.sin(b))
+        align = np.hypot(cb.sum(0), sb.sum(0)) / n
+        # Each animal's neighbor alignment: the resultant length of the
+        # other animals' orientations (leave-one-out), as in the step table.
+        n_oth = n[None] - np.isfinite(b)
+        align_k = np.where(n_oth >= 2, np.hypot(cb.sum(0)[None] - cb, sb.sum(0)[None] - sb)
+                           / np.maximum(n_oth, 1), np.nan)
 
     t = (np.arange(n_frames) - scare) / FPS
     bins = np.floor(t / bin_s).astype(int)
@@ -536,7 +543,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     group = grp.agg(alignment=("alignment", "mean"), n_tracked=("n_tracked", "median"))
     group = group.reset_index()
     group["time_s"] = (group.pop("bin") + 0.5) * bin_s
-    # Following over time: relative headings of 2 m steps taken at regular
+    # Following over time: relative headings of spatial steps taken at regular
     # times (for illustration; the models use the spatial steps).
     rel_t, rel_k, rel_z, rel_w = following_samples(xy, b, sample_s=follow_sample_s,
                                                    segments=seg)
@@ -545,13 +552,17 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
 
     def rolling_R(bins_k, z_k, w_k, index):
         roll = dict(window=2 * half + 1, center=True, min_periods=1)
-        # Real and imaginary parts are summed separately: a pandas rolling
-        # sum of complex values keeps only the real part.
+        # Mean cosine of the relative heading: the resultant length along
+        # the neighbor direction, so a zebra that keeps a steady heading at
+        # an angle to its neighbors does not count as following them (the
+        # plain resultant length measures persistence instead, and is near
+        # 1 for almost every zebra over 30 s). The pooled line is then the
+        # step-weighted average of the individual ones.
         parts = [pd.Series(v).groupby(bins_k).sum().reindex(index, fill_value=0)
-                 for v in (z_k.real, z_k.imag, w_k, np.ones(z_k.size))]
-        sc, ss, sw, nz = (x.rolling(**roll).sum().to_numpy() for x in parts)
+                 for v in (z_k.real, w_k, np.ones(z_k.size))]
+        sc, sw, nz = (x.rolling(**roll).sum().to_numpy() for x in parts)
         with np.errstate(invalid="ignore", divide="ignore"):
-            return np.where(nz >= follow_min_steps, np.hypot(sc, ss) / sw, np.nan)
+            return np.where(nz >= follow_min_steps, sc / sw, np.nan)
 
     group["following"] = rolling_R(rel_bin, rel_z, rel_w, group["time_s"].pipe(
         lambda x: np.floor(x / bin_s).astype(int)))
@@ -559,11 +570,13 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     for k, track in enumerate(tracks):
         s = pd.Series(speed[k]).groupby(bins).mean()
         nd = pd.Series(dist[k]).groupby(bins).mean().reindex(s.index)
+        na = pd.Series(align_k[k]).groupby(bins).mean().reindex(s.index)
         sel = rel_k == k
         fol = rolling_R(rel_bin[sel], rel_z[sel], rel_w[sel], s.index)
         rows.append(pd.DataFrame({"time_s": (s.index.to_numpy() + 0.5) * bin_s,
                                   "Track": track, "speed": s.to_numpy(),
-                                  "distance": nd.to_numpy(), "following": fol}))
+                                  "distance": nd.to_numpy(), "alignment": na.to_numpy(),
+                                  "following": fol}))
     speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
 

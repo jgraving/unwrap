@@ -1321,12 +1321,17 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     ax.axis("off")
 
 
-def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
+def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebra=0.4,
                      lw_median=1.6, xlabel=True, approach_label=False, following=True):
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
-    neighbor alignment (``ax_a``) time series."""
+    neighbor alignment (``ax_a``) time series.
+
+    With ``ax_f`` the heading concentration (following) gets its own axes,
+    and ``ax_a`` also shows each zebra's neighbor alignment (thin lines);
+    without it, following is drawn on ``ax_a``.
+    """
     med = speeds.groupby("time_s")["speed"].median()
-    axes = [ax for ax in (ax_s, ax_d, ax_a) if ax is not None]
+    axes = [ax for ax in (ax_s, ax_d, ax_a, ax_f) if ax is not None]
     for ax in axes:
         ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
     if ax_d is not None:
@@ -1345,17 +1350,23 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
                           lw=lw_zebra, alpha=0.35)
             m = med_d[sel(med_d.index.to_numpy())]
             ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
+        if ax_f is not None and "alignment" in speeds:
+            for _, g in speeds.groupby("Track"):
+                g = g[sel(g["time_s"].to_numpy())]
+                ax_a.plot(g["time_s"] / 60, g["alignment"], color=color,
+                          lw=lw_zebra, alpha=0.35)
         a = group[sel(group["time_s"].to_numpy())]
         ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
                   zorder=4)
     if following and "following" in group:
-        # Following: resultant length of relative headings (2 m steps taken
+        # Following: mean cosine of relative headings (spatial steps taken
         # at regular times), each zebra (thin) and pooled (thick).
+        ax_fol = ax_a if ax_f is None else ax_f
         for _, g in speeds.groupby("Track"):
-            ax_a.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
-                      lw=lw_zebra * 0.8, alpha=0.15, zorder=1)
-        ax_a.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
-                  lw=lw_median * 0.8, zorder=5)
+            ax_fol.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
+                        lw=lw_zebra * 0.8, alpha=0.15 if ax_f is None else 0.35, zorder=1)
+        ax_fol.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
+                    lw=lw_median * 0.8, zorder=5)
     # Show the whole median curve; single zebras may run off the top.
     top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
     ax_s.set_ylim(0, top)
@@ -1368,9 +1379,14 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, lw_zebra=0.4,
     ax_a.set_ylim(0, 1)
     ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
     ax_a.set_ylabel("Resultant length" if following and "following" in group
-                    else "Neighbor alignment")
+                    and ax_f is None else "Neighbor alignment")
+    if ax_f is not None:
+        ax_f.set_ylim(-0.5, 1)
+        ax_f.axhline(0.0, color="0.6", lw=0.6, ls=(0, (3, 2)), zorder=0)
+        ax_f.set_yticks([-0.5, 0, 0.5, 1], ["\u22120.5", "0", "0.5", "1.0"])
+        ax_f.set_ylabel("Heading\nconcentration")
     if xlabel:
-        ax_a.set_xlabel("Time from approach (min)")
+        (ax_a if ax_f is None else ax_f).set_xlabel("Time from approach (min)")
     if approach_label:
         ax_s.text(0.0, 1.0, " approach", transform=ax_s.get_xaxis_transform(),
                   ha="left", va="top", fontsize=plt.rcParams["font.size"] * 0.9)

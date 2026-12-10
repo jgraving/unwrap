@@ -351,9 +351,10 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 220.0, 880.0, 270.0)   # d: speed time series axes
-G_TS_DIST = (440.0, 280.0, 880.0, 330.0)    # d: neighbor distance axes
-G_TS_ALIGN = (440.0, 340.0, 880.0, 392.0)   # d: group alignment axes
+G_TS_SPEED = (440.0, 220.0, 880.0, 256.0)   # d: speed time series axes
+G_TS_DIST = (440.0, 264.0, 880.0, 300.0)    # d: neighbor distance axes
+G_TS_ALIGN = (440.0, 308.0, 880.0, 344.0)   # d: neighbor alignment axes
+G_TS_FOLLOW = (440.0, 352.0, 880.0, 392.0)  # d: heading concentration axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -405,11 +406,13 @@ GROUP_CAPTION = (
     'Speed and neighbor distance also affect neighbor alignment, so the models '
     'adjust for them; the neighbor alignment -> heading concentration arrow is blue. (d) One approach: speed and neighbor '
     'distance (geometric-mean distance to the other tracked individuals) of '
-    'each individual (thin lines; thick, the median) and neighbor alignment '
-    '(here of all tracked individuals) in 5 s bins, in '
+    'each individual (thin lines; thick, the median), neighbor alignment '
+    '(thin, of each individual\'s neighbors leaving it out; thick, of all '
+    'tracked individuals) in 5 s bins, in '
     'minutes from the approach (dashed line), and in blue heading concentration: the '
-    'resultant length of relative headings (each step\'s heading minus the '
-    'neighbor direction) of 5 m steps started every second, weighted as the '
+    'mean cosine of relative headings (each step\'s heading minus the '
+    'neighbor direction; 1 when every step follows the neighbors, 0 when '
+    'headings are unrelated to them) of 5 m steps started every second, weighted as the '
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
@@ -1115,37 +1118,33 @@ def _draw_group_panels(fig, g, sizes):
     ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
     ax_d = fig.add_axes(_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
     ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
-    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d,
+    ax_f = fig.add_axes(_figure_rect(G_TS_FOLLOW), zorder=5, sharex=ax_s)
+    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d, ax_f=ax_f,
                            lw_zebra=0.35, lw_median=1.6)
-    for ax in (ax_s, ax_d, ax_a):
+    for ax in (ax_s, ax_d, ax_a, ax_f):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
-    ax_s.tick_params(labelbottom=False)
-    ax_s.set_ylabel("Speed\n(m/s)", fontsize=sizes["axis"] * 0.8, labelpad=6)
-    ax_d.tick_params(labelbottom=False)
-    ax_d.set_ylabel("Neighbor\ndist. (m)", fontsize=sizes["axis"] * 0.8, labelpad=6)
-    ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-    ax_a.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
+    for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndist. (m)"),
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconc.")):
+        ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0)
+    for ax in (ax_s, ax_d, ax_a):
+        ax.tick_params(labelbottom=False)
+    ax_f.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
     for x, text, color in ((-20.0, "Pre-approach", pre), (5.0, "Post-approach", post)):
         ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
                   fontsize=sizes["tick"] * 0.9, weight="bold",
                   transform=ax_s.get_xaxis_transform())
-    ax_a.set_ylim(0.0, 1.32)
+    ax_a.set_ylim(0.0, 1.05)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-    ax_a.set_ylabel("Resultant\nlength", fontsize=sizes["axis"] * 0.8, labelpad=6)
-    fig.align_ylabels([ax_s, ax_d, ax_a])
-    # Neighbor alignment is orange before and purple after the approach:
-    # its key shows both halves.
-    from matplotlib.legend_handler import HandlerTuple
-    ax_a.legend(handles=[(Line2D([], [], color=pre, lw=1.6),
-                          Line2D([], [], color=post, lw=1.6)),
-                         Line2D([], [], color=est, lw=1.2)],
-                labels=["Neighbor alignment", "Heading concentration"],
-                handler_map={tuple: HandlerTuple(ndivide=None, pad=0.0)},
-                loc="upper left", ncol=2, frameon=False, borderaxespad=0.0,
-                handlelength=1.8, columnspacing=1.0,
-                fontsize=sizes["tick"] * 0.75, bbox_to_anchor=(0.0, 1.04))
+    ax_f.set_ylim(-0.5, 1.05)
+    ax_f.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    for ax in (ax_s, ax_d, ax_a, ax_f):
+        ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.85)
+    fig.align_ylabels([ax_s, ax_d, ax_a, ax_f])
+    # Labels sit left of the widest tick labels (the distance axis's "50").
+    for ax in (ax_s, ax_d, ax_a, ax_f):
+        ax.yaxis.set_label_coords(-0.085, 0.5)
 
     # f: contributions to the approach effect (the log-kappa
     # coefficients are in the supplement, zebra_kappa_effects).
