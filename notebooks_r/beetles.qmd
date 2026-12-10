@@ -847,4 +847,14 @@ loio_by_beetle(loio_results)
 
 ### What the comparison shows
 
-RESULTS_PLACEHOLDER
+The light model predicts the exits of a new beetle much better than the
+baseline. Its leave-one-beetle-out ELPD is higher by about 91, with a
+standard error of the paired difference of about 32. The gain is not
+spread evenly. Six beetles (1, 2, 3, 5, 9 and 10) shifted their observed
+mean bearing by 70° or more when the lamp came on, and the light model
+scores each of them 11 to 26 higher. Beetles 4, 6, 7 and 8 were already
+heading roughly south-southwest with the lamp off and changed by 50° or
+less. For them the two models score within about 4 of each other, and the
+baseline scores slightly higher for beetles 4 and 6. No beetle has a
+Pareto $\hat k$ above 0.7, so every PSIS estimate is usable. The Python
+notebook reaches the same totals.
