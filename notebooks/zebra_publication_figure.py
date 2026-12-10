@@ -321,27 +321,28 @@ SCARE_FRAME_NOTE = (
 #: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
-#: approach interaction and a per-zebra slope (``zebra_symmetric5m_M0..M2``).
-#: They are read from ``--group-fit-dir`` (default:
-#: ``<data-root>/fit_cache``); nothing is refit. The files are checked
-#: against these hashes. They come from the local run of 80eca0e (seed 42,
-#: 4 x 2,000 draws, target_accept 0.95) and are not yet in unwrap-data, so
-#: :data:`GROUP_FIT_REVISION` is None until they are published there.
-GROUP_FIT_PREFIX = "zebra_symmetric5m"
+#: approach interaction and a per-zebra slope, and own speed also enters as
+#: a quadratic (``zebra_curved5m_M0..M2``). They are read from
+#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
+#: refit. The files are checked against these hashes. They come from the
+#: local run of 861ea38 (seed 42, 4 x 2,000 draws, target_accept 0.95) and
+#: are on the unwrap-data branch zebra-curved5m-caches; :data:`GROUP_FIT_REVISION`
+#: is None until they are merged there.
+GROUP_FIT_PREFIX = "zebra_curved5m"
 GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_symmetric5m_M0.meta.json":
-        "406ac078f812f7ec0eb462002da51db9f2aa6140780a1a9f50b44103764abdc3",
-    "zebra_symmetric5m_M0.nc":
-        "09cd35c12676dc8a9ee082d00ce2fdef80539a4e28cda61eb31aefbdb311dfe0",
-    "zebra_symmetric5m_M1.meta.json":
-        "85c2783682217187f157fddb5e41ab7f42a67ace8c50ba379c2977a272f9cbc9",
-    "zebra_symmetric5m_M1.nc":
-        "f8504ed797ddb1ee5344b8a29474852e5ee36542bb86506b2287e20988ee1447",
-    "zebra_symmetric5m_M2.meta.json":
-        "57e3491042ee7e6b971294c4520d8e618f36980e047b6dc8899e361c74f79d53",
-    "zebra_symmetric5m_M2.nc":
-        "b032c80548acf3b354c42a6a4ea3ed2b4153e1c12ccee44e9789df1fa3c94264",
+    "zebra_curved5m_M0.meta.json":
+        "eba4319e62ca4de9217b30209014f20a1d48b54f911ae68d3b333b1de17f5380",
+    "zebra_curved5m_M0.nc":
+        "0c9709e4673c615ff18274a1e54b83f223f8fcce6e8f05428cb0bb686950f96f",
+    "zebra_curved5m_M1.meta.json":
+        "391eac76456549d354e9f9f7b017d7c00fbc567bf58122a15df78a6d2d2fe1fc",
+    "zebra_curved5m_M1.nc":
+        "ac372993204019043e604f8ad307b77b6dcc7a10ac56800277450016f4c73eb6",
+    "zebra_curved5m_M2.meta.json":
+        "c168c80788ee1e06b880aae3ee103863fc3c5421bf28d31dd804c61bcecfbc0d",
+    "zebra_curved5m_M2.nc":
+        "57544415ef8779b655205cf954c32f56f4640e3766b4d0804bc965558736bc55",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -1689,7 +1690,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_symmetric5m_M0..M2 fit caches "
+                        help="directory with the zebra_curved5m_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
