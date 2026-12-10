@@ -2133,6 +2133,10 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
         m = float(M(a))
         dev = np.angle(np.exp(1j * (a - m)))
         lo, hi = _linear_hdi(dev, hdi_prob)
+        # With few steps the bootstrap means spread around the circle and the
+        # shortest interval need not contain their circular mean (a zebra
+        # with a handful of steps in a period); widen it to reach the mean.
+        lo, hi = min(lo, 0.0), max(hi, 0.0)
         return tuple(float(np.rad2deg(v)) for v in (m, m + lo, m + hi))
 
     pp_cell = np.stack([M(rel_pp[:, cell_of[ck]]) for ck in cells], axis=1)
