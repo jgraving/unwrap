@@ -11,7 +11,7 @@ Description: A von Mises custom family for 'brms' with an identity link for
     helpers for circular summaries, circular R-hat and effective sample
     size, posterior-target priors, a development fit cache and
     leave-one-group-out cross-validation with group effects integrated out.
-    The R twin of the 'unwrap' Python package.
+    The R version of 'unwrap', which is also available for Python.
 License: Apache License (>= 2)
 URL: https://circularstats.org/, https://github.com/jgraving/unwrap
 BugReports: https://github.com/jgraving/unwrap/issues

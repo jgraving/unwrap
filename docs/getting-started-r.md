@@ -1,9 +1,8 @@
 # R setup
 
-## Just the package
+## Install the package
 
-To use unwrap's brms family and helpers in your own analysis, install the
-R package from GitHub (it is not on CRAN) and CmdStan once:
+To use `unwrap` in your own analysis, install the R package from GitHub (it is not on CRAN) and CmdStan once:
 
 ```r
 install.packages("remotes")
@@ -17,7 +16,7 @@ library(unwrap)  # also attaches brms
 ```
 
 On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
-first. The [R guide](api-r.md) documents every function.
+first. The [R API guide](api-r.md) documents every function.
 
 ## The pinned environment for the examples
 
@@ -144,12 +143,12 @@ setup fails fast instead of slowly at the first fit.
 The tutorial creates its own data, so no download is needed. It fits
 a circular generalized linear model (GLM) with `brms`' formula
 interface and the repository's custom von Mises family
-(`R/unwrap_family.R`, the same code as the R package): the identity link for the direction (the periodic
+(`unwrap_von_mises` from the `unwrap` package): the identity link for the direction (the periodic
 likelihood wraps it) and a softplus link for the concentration, with both depending on a
 predictor.
 The [visual regression guide](regression-basics.md) shows what GLMs and
 multilevel GLMs for repeated observations of animals or groups estimate,
-and the [R guide](api-r.md) shows how to write them with brms.
+and the [R API guide](api-r.md) shows how to write them with brms.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions. Steps 4 and 5 run once per machine.
@@ -242,7 +241,7 @@ Remember that the angles wrap: the average of 179° and −179° is near
 that handle this. The [link guide](links.md) explains the
 mathematical conventions.
 
-## Run a study example
+## Run a biological example
 
 The [example guide](examples.md) organizes the notebooks into the
 circular regression tutorial (simulated toy data, not a biological
@@ -251,11 +250,10 @@ but not circular, and the von Mises navigation policy). After the
 tutorial, try `beetles`, `locust_density_order`, or `zebra_escape`,
 in RStudio or Jupyter.
 
-The animal-behavior notebooks load each study through a data cell that
-fetches the raw files from the `jgraving/unwrap-data` repository on
-first use (needs Git) into a `unwrap-data/` checkout next to the
-repository, then resolves from that checkout. Set `UNWRAP_DATA_ROOT`
-to an existing checkout to reuse local files.
+The animal-behavior notebooks download their observations from the
+`jgraving/unwrap-data` repository the first time they run (this needs
+Git) into an `unwrap-data/` folder inside the repository, and reuse that
+copy after that. Set `UNWRAP_DATA_ROOT` to an existing copy to reuse it.
 
 `locust_density_order` downloads roughly 870 MB of tracking parts and
 fits five individual-level screening models before the final
