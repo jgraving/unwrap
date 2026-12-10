@@ -2109,7 +2109,8 @@ DECOMPOSITION_FACTORS = (("Direct", None), ("Speed", "SpeedZ"),
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
-                           n_zebras=8, n_match=10, hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
+                           n_zebras=8, n_match=10, within="conditional",
+                           hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
                            seed=0):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
@@ -2146,7 +2147,13 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
       ``p(x_rest | x_S, pre)``. Each mediator's contribution is its
       Shapley value within the block, averaged over the approach off and
       on (the Owen value for the coalition structure {approach},
-      {mediators}), so the three add up to ``Indirect``.
+      {mediators}), so they add up to ``Indirect``.
+      With ``within="interventional"`` the mediators are instead treated
+      as causally linked: the unmoved ones keep the step's own
+      pre-approach values. A mediator then gets credit only through its
+      own model terms, so a correlated mediator with no effect gets zero,
+      whereas the conditional rule lets it carry correlated mediators'
+      effect. Direct, Indirect and the total are the same under both.
 
     The per-mediator split is still an attribution, not path-specific
     effects: the mediators have no known order, the focal zebra and its
@@ -2208,8 +2215,10 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
         for c in combinations(mediators, r):
             X = np.column_stack([zcols[n] for n in c])
             _, nn = cKDTree(X[pre_rows]).query(X[j], k=n_match)
-            match[frozenset(c)] = pre_rows[nn[np.arange(n_pairs),
-                                              rng.integers(0, n_match, n_pairs)]]
+            pick = pre_rows[nn[np.arange(n_pairs), rng.integers(0, n_match, n_pairs)]]
+            # within="interventional": the unmoved mediators keep their own
+            # pre-approach values (step i), independent of the moved ones.
+            match[frozenset(c)] = i if within == "interventional" else pick
 
     def eta_mu(shifted):
         a = 1.0 if "Direct" in shifted else 0.0
