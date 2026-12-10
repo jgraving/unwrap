@@ -1,0 +1,602 @@
+{
+ "gates": {
+  "max_rhat": 1.01,
+  "min_ess": 400,
+  "max_divergences": 0
+ },
+ "glmm": {
+  "n_datasets": 120,
+  "n_recovery": 106,
+  "n_selection": 73,
+  "params": {
+   "Intercept": {
+    "n": 106,
+    "coverage": 0.8773584905660378,
+    "coverage_se": 0.0318606295164746,
+    "bias": 0.009042726079425393,
+    "bias_se": 0.004039114668906453,
+    "rmse": 0.0423649367088861,
+    "display_scale": 57.29577951308232
+   },
+   "x": {
+    "n": 49,
+    "coverage": 0.8775510204081632,
+    "coverage_se": 0.04682909155746067,
+    "bias": -0.010353171803474948,
+    "bias_se": 0.00996737112621805,
+    "rmse": 0.0698277563039584,
+    "display_scale": 57.29577951308232
+   },
+   "kappa_Intercept": {
+    "n": 106,
+    "coverage": 0.9056603773584906,
+    "coverage_se": 0.02839074693823693,
+    "bias": -0.04852390842567673,
+    "bias_se": 0.01387788117875944,
+    "rmse": 0.15025680091143576,
+    "display_scale": 1.0
+   },
+   "kappa_x": {
+    "n": 55,
+    "coverage": 0.9454545454545454,
+    "coverage_se": 0.030620922120752167,
+    "bias": -0.05724427188984342,
+    "bias_se": 0.031902758558987915,
+    "rmse": 0.24132416137333715,
+    "display_scale": 1.0
+   },
+   "kappa_1|ind_sigma": {
+    "n": 106,
+    "coverage": 0.8773584905660378,
+    "coverage_se": 0.0318606295164746,
+    "bias": -0.04581405745576557,
+    "bias_se": 0.01729417615631178,
+    "rmse": 0.18303885761701583,
+    "display_scale": 1.0
+   }
+  },
+  "selection_counts": {
+   "models": [
+    "Intercept-only",
+    "x on mean",
+    "x on concentration",
+    "x on both"
+   ],
+   "counts": [
+    [
+     10,
+     3,
+     5,
+     0
+    ],
+    [
+     0,
+     17,
+     0,
+     3
+    ],
+    [
+     0,
+     0,
+     12,
+     3
+    ],
+    [
+     0,
+     0,
+     0,
+     20
+    ]
+   ]
+  },
+  "truth_within_2se_of_best": {
+   "Intercept-only": 1.0,
+   "x on mean": 1.0,
+   "x on concentration": 1.0,
+   "x on both": 1.0
+  },
+  "fits": {
+   "n_fits": 480,
+   "n_failed_gates": 53,
+   "failed": [
+    {
+     "truth_model": "Intercept-only",
+     "rep": 3,
+     "fitted_model": "Intercept-only",
+     "max_rhat": 1.0050596492765775,
+     "min_ess_bulk": 636.8286463492092,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 7,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.7368815168318408,
+     "min_ess_bulk": 6.1088981777258065,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 10,
+     "fitted_model": "Intercept-only",
+     "max_rhat": 1.0066342657895009,
+     "min_ess_bulk": 852.9849635890392,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 11,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5328593371258874,
+     "min_ess_bulk": 7.168132148058653,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 15,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5303585543555094,
+     "min_ess_bulk": 7.179700350789884,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 16,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5330236159580315,
+     "min_ess_bulk": 7.141028705060552,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 17,
+     "fitted_model": "x on concentration",
+     "max_rhat": 1.0063484294717564,
+     "min_ess_bulk": 654.0182868886491,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 19,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5311570075076908,
+     "min_ess_bulk": 7.173219702220809,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 26,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5364330955858028,
+     "min_ess_bulk": 7.18898899560468,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 27,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5291549940182878,
+     "min_ess_bulk": 7.136306016418522,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 27,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5313196613206872,
+     "min_ess_bulk": 7.21879237057831,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 28,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.532404695678589,
+     "min_ess_bulk": 7.162890803718881,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 29,
+     "fitted_model": "Intercept-only",
+     "max_rhat": 1.0106416024888882,
+     "min_ess_bulk": 498.43568636769544,
+     "divergences": 0
+    },
+    {
+     "truth_model": "Intercept-only",
+     "rep": 29,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.530607299786062,
+     "min_ess_bulk": 7.179071283779685,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 0,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.53591606757272,
+     "min_ess_bulk": 7.1473150668741905,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 0,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5371593612657228,
+     "min_ess_bulk": 7.148235549840531,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 3,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5304173304642188,
+     "min_ess_bulk": 7.152553388642812,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 3,
+     "fitted_model": "x on both",
+     "max_rhat": 1.529536832831483,
+     "min_ess_bulk": 7.1920889904817615,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 6,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.538442287247409,
+     "min_ess_bulk": 7.153797347922836,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 7,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5317646221526782,
+     "min_ess_bulk": 7.183542708066849,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 11,
+     "fitted_model": "x on mean",
+     "max_rhat": 2.4168060719041575,
+     "min_ess_bulk": 4.907433873060787,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 13,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5342969117856415,
+     "min_ess_bulk": 7.170641841079038,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 14,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5357463641597686,
+     "min_ess_bulk": 7.152401799163811,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 21,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5337898978705058,
+     "min_ess_bulk": 7.165390307861806,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 25,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5311476307001752,
+     "min_ess_bulk": 7.163619340662971,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on mean",
+     "rep": 26,
+     "fitted_model": "x on both",
+     "max_rhat": 1.007024500913066,
+     "min_ess_bulk": 685.7299014864423,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 3,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5353156261813548,
+     "min_ess_bulk": 7.199169191243574,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 4,
+     "fitted_model": "Intercept-only",
+     "max_rhat": 1.008705762164032,
+     "min_ess_bulk": 586.44733274738,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 5,
+     "fitted_model": "x on both",
+     "max_rhat": 1.5294701468561132,
+     "min_ess_bulk": 7.185654969596179,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 6,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5304659331177195,
+     "min_ess_bulk": 7.2076754523878535,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 7,
+     "fitted_model": "x on both",
+     "max_rhat": 1.7356844693647522,
+     "min_ess_bulk": 6.117354639494552,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 8,
+     "fitted_model": "x on both",
+     "max_rhat": 1.0112968466779404,
+     "min_ess_bulk": 778.7124092196362,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 10,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5323760440708334,
+     "min_ess_bulk": 7.152929562909103,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 13,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5343200109206634,
+     "min_ess_bulk": 7.16084374226139,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 14,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5342112463155924,
+     "min_ess_bulk": 7.137403958065504,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 15,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5342230342170835,
+     "min_ess_bulk": 7.119482982651536,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 21,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.530564358985974,
+     "min_ess_bulk": 7.169362734505021,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 23,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5330705865609204,
+     "min_ess_bulk": 7.142168453319994,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 25,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.531702788176754,
+     "min_ess_bulk": 7.156864854321706,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 26,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5356717071243187,
+     "min_ess_bulk": 7.169115462879581,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on concentration",
+     "rep": 29,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5313079503561768,
+     "min_ess_bulk": 7.191218493016689,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 3,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.52896132344812,
+     "min_ess_bulk": 7.16954185606203,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 3,
+     "fitted_model": "x on both",
+     "max_rhat": 1.0070260219315277,
+     "min_ess_bulk": 541.9557904994191,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 6,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5304801941465644,
+     "min_ess_bulk": 7.190281866047319,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 11,
+     "fitted_model": "x on both",
+     "max_rhat": 1.7389086044048851,
+     "min_ess_bulk": 6.117250579917136,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 12,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5317378441085787,
+     "min_ess_bulk": 7.182782493273016,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 14,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5297425687643729,
+     "min_ess_bulk": 7.145025467252007,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 15,
+     "fitted_model": "x on both",
+     "max_rhat": 1.533228427749711,
+     "min_ess_bulk": 7.189327319289145,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 18,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.532425924606569,
+     "min_ess_bulk": 7.154614301507896,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 20,
+     "fitted_model": "x on both",
+     "max_rhat": 1.550514995576613,
+     "min_ess_bulk": 7.119925541583383,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 22,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5320918007886986,
+     "min_ess_bulk": 7.150386943167062,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 22,
+     "fitted_model": "x on both",
+     "max_rhat": 1.531395645450635,
+     "min_ess_bulk": 7.149832100939786,
+     "divergences": 0
+    },
+    {
+     "truth_model": "x on both",
+     "rep": 24,
+     "fitted_model": "x on mean",
+     "max_rhat": 1.5295896399777167,
+     "min_ess_bulk": 7.166305076677592,
+     "divergences": 0
+    }
+   ],
+   "max_rhat": 2.4168060719041575,
+   "min_ess_bulk": 4.907433873060787,
+   "min_ess_tail": 25.67358828686911,
+   "fits_with_divergences": 0,
+   "total_divergences": 0,
+   "fits_with_k_over_0.7": 44,
+   "groups_with_k_over_0.7": 118
+  }
+ },
+ "mixture": {
+  "n_datasets": 200,
+  "n_recovery_vmu": 100,
+  "n_selection": 200,
+  "params": {
+   "mu": {
+    "n": 100,
+    "coverage": 0.87,
+    "coverage_se": 0.03363034344160047,
+    "bias": 0.0010460655627036086,
+    "bias_se": 0.0037999186292120867,
+    "rmse": 0.037823181125285425,
+    "display_scale": 57.29577951308232
+   },
+   "kappa": {
+    "n": 100,
+    "coverage": 0.85,
+    "coverage_se": 0.035707142142714254,
+    "bias": -0.2812363660398384,
+    "bias_se": 0.03611274328256581,
+    "rmse": 0.45629243484321724,
+    "display_scale": 1.0
+   },
+   "w": {
+    "n": 100,
+    "coverage": 0.89,
+    "coverage_se": 0.031288975694324025,
+    "bias": 0.014286823091609342,
+    "bias_se": 0.003266861280070101,
+    "rmse": 0.03550604446780642,
+    "display_scale": 1.0
+   }
+  },
+  "selection_counts": {
+   "models": [
+    "von Mises",
+    "von Mises-Uniform"
+   ],
+   "counts": [
+    [
+     89,
+     11
+    ],
+    [
+     0,
+     100
+    ]
+   ]
+  },
+  "truth_within_2se_of_best": {
+   "von Mises": 1.0,
+   "von Mises-Uniform": 1.0
+  },
+  "fits": {
+   "n_fits": 400,
+   "n_failed_gates": 0,
+   "failed": [],
+   "max_rhat": 1.0073468517260764,
+   "min_ess_bulk": 1780.3132433917356,
+   "min_ess_tail": 1123.9526532612838,
+   "fits_with_divergences": 0,
+   "total_divergences": 0,
+   "fits_with_k_over_0.7": 0,
+   "groups_with_k_over_0.7": 0
+  }
+ }
+}
