@@ -107,8 +107,7 @@ neighbor distance, with per-zebra concentration intercepts and slopes):
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
   group, so the models adjust for both; the target arrow (alignment → κ)
-  is blue, and the dashed speed → neighbor distance arrow is a possible
-  path between the two adjustments.
+  is blue.
 - d: speed and neighbor distance of each individual and neighbor alignment over flight 088, in
   minutes from the approach (`zebra_preprocess.flight_time_series`,
   `zebra_plots.draw_time_series`), with heading concentration in blue: the resultant

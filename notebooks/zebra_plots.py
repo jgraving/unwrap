@@ -1256,7 +1256,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     aligned), and so is neighbor distance (the geometric-mean distance to the
     group mates: tighter groups align, and crowding constrains a heading),
     so the model adjusts for both. The target is the bold alignment ->
-    kappa arrow. Speed may also change neighbor distance (dashed). If
+    kappa arrow. If
     alignment instead drives speed or neighbor distance (an aligned group gets moving, or
     tightens up), they are partly mediators, and adjusting for them
     understates the total effect of alignment.
@@ -1291,7 +1291,6 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
         arrow(a, b)
     arrow("approach", "kappa", rad=0.62)
     arrow("speed", "align", rad=-0.55)
-    arrow("speed", "spacing", ls=(0, (3, 2)), color="0.45")
     arrow("align", "kappa", color=target_color, lw=1.8)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
