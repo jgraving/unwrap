@@ -422,12 +422,6 @@ def _log_i0_ratio(k):
 
 
 
-def _canonical_signs(V):
-    """Flip eigenvector columns (..., d, d) so each one's largest component is positive."""
-    i = np.argmax(np.abs(V), axis=-2)[..., None, :]
-    return V * np.sign(np.take_along_axis(V, i, axis=-2) + 0.0)
-
-
 def _sinh_rule(step, reach):
     """Nodes and log weights of the trapezoid rule on u = sinh(t), t = step * i,
     for the integral of f(u) du over |u| <= reach (weight step * cosh(t))."""
@@ -584,13 +578,9 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         return g, H
 
     def precision(H, floor):
-        """Eigen-decomposition of -H with eigenvalues clipped below.
-
-        Each eigenvector's sign is fixed (its largest component positive),
-        so the QMC points around the mode do not depend on the sign
-        convention of the LAPACK build (or of the JAX backend)."""
+        """Eigen-decomposition of -H with eigenvalues clipped below."""
         lam, V = np.linalg.eigh(-H)
-        return np.maximum(lam, floor[..., None]), _canonical_signs(V)
+        return np.maximum(lam, floor[..., None]), V
 
     floor = 1e-3 * np.min(prec, axis=1)[:, None] * np.ones((1, G))
 
@@ -707,7 +697,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   concentration_slopes=None,
                                   kappa_link="softplus", n_nodes=40, chunk=256,
                                   method="adaptive", step=0.25, reach=10.0,
-                                  rule=None, n_qmc=1024, backend="numpy"):
+                                  rule=None, n_qmc=1024):
     """Each group's joint log-likelihood with its own effects integrated out.
 
     For every posterior draw ``s`` and group ``g`` this returns
@@ -782,12 +772,6 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         Spacing and reach of the one-dimensional adaptive rule. The
         defaults are accurate to about 1e-4 per draw; ``step=0.2`` to about
         1e-5.
-    backend : ``"numpy"`` (default) or ``"jax"``
-        Where the adaptive integral runs. ``"jax"`` evaluates the same
-        integrand, mode search and rule with JAX (on a GPU where JAX has
-        one), with automatic derivatives, and agrees with ``"numpy"`` to
-        rounding. It needs the ``jax`` extra and a named ``kappa_link``.
-        Other methods ignore it.
     chunk : int
         Draws processed at a time (memory is about
         ``chunk * n * 8`` bytes per array, times ``d * d`` for the
@@ -870,8 +854,6 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         for a in (mu, eta))
     if method not in ("adaptive", "gauss_hermite"):
         raise ValueError(f"unknown method {method!r}")
-    if backend not in ("numpy", "jax"):
-        raise ValueError(f"unknown backend {backend!r}")
     if adaptive:
         link3 = _link_derivs(kappa_link)
     if constant:
@@ -901,14 +883,9 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
             else:
                 X = np.stack([np.ones(n) if dim is None else dim[1] for dim in dims_q], axis=1)
                 w_u, st = np.ones(n), starts
-            if backend == "jax":
-                from ._jax_quadrature import adaptive_group_ll as integral
-                link_arg = kappa_link
-            else:
-                integral, link_arg = _adaptive_group_ll, link3
-            out[sl] = integral(
+            out[sl] = _adaptive_group_ll(
                 cos_r, sin_r, w_u, np.array(e, float), X, st, sd,
-                None if kb is None else kb[sl], link_arg,
+                None if kb is None else kb[sl], link3,
                 rule=rule or ("sinh" if len(dims_q) == 1 else "gauss_hermite"),
                 n_nodes=n_nodes, step=step, reach=reach, n_qmc=n_qmc)
             continue
@@ -995,7 +972,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                        concentration_sigma=None, concentration_slopes=None,
                        kappa_link="softplus", n_nodes=40,
                        threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0,
-                       rule=None, n_qmc=1024, backend="numpy"):
+                       rule=None, n_qmc=1024):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
     Scores every group (an individual, track or recording) as if it had
@@ -1027,7 +1004,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         Group slopes on the concentration: ``sigma`` a posterior variable
         name or ``(chain, draw)`` array, ``x`` the (n,) covariate; see
         :func:`group_marginal_log_likelihood`.
-    method, n_nodes, step, reach, rule, n_qmc, backend :
+    method, n_nodes, step, reach, rule, n_qmc :
         Quadrature over the concentration effects; see
         :func:`group_marginal_log_likelihood`.
 
@@ -1076,7 +1053,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     ll, labels = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
         concentration_slopes=slopes, method=method, step=step, reach=reach,
-        rule=rule, n_qmc=n_qmc, backend=backend, **scales)
+        rule=rule, n_qmc=n_qmc, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),

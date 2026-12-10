@@ -18,9 +18,6 @@ setup(
         # first line compatible with numpy 2, which the minimum-deps CI
         # job resolves
         "test": ["pytest>=8,<10", "pyarrow>=16"],
-        # optional JAX backend of the leave-one-group-out integral
-        # (unwrap.inference, backend="jax"); for a GPU install jax[cuda12]
-        "jax": ["jax>=0.4.30"],
         # publication-figure generators (zebra/locust/beetles): SVG->PDF
         # raster export, PDF image-object restore, and netcdf fit caches
         "figure": [
