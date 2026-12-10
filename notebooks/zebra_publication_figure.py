@@ -466,7 +466,7 @@ GROUP_CAPTION = (
     'period (h: after the approach); posterior mean and 90% HDI band; '
     'points mark each period\'s median neighbor alignment ({medians}), and '
     'the curves above g show how neighbor alignment is distributed over the '
-    'steps of each period (kernel density). Going from the orange to the purple point combines the '
+    'steps of each period (kernel density, bandwidth 0.03). Going from the orange to the purple point combines the '
     'move along the curve (the neighbor alignment contribution) and the gap '
     'between the curves at the same neighbor alignment (the direct, speed '
     'and neighbor distance contributions, h). (i, '
@@ -1259,12 +1259,23 @@ def _draw_group_panels(fig, g, sizes):
     grid = np.linspace(0.0, 1.0, 401)
     for k, color, *_ in marks:
         a = g["df"].loc[g["df"]["Approach"] == (k == "post"), "GroupAlignment"].to_numpy(float)
-        kde = gaussian_kde(np.concatenate([a, -a, 2.0 - a]))
+        # Bandwidth 0.03 in alignment (Scott's rule gives about 0.1 here,
+        # which hides the pile-up just below 1).
+        refl = np.concatenate([a, -a, 2.0 - a])
+        kde = gaussian_kde(refl, bw_method=0.03 / refl.std(ddof=1))
         dens = 3.0 * kde(grid)
         ax_kde.fill_between(grid, dens, color=color, alpha=0.25, linewidth=0)
         ax_kde.plot(grid, dens, color=color, lw=1.2)
     ax_kde.set_ylim(0.0, None)
-    ax_kde.axis("off")
+    _style_bar(ax_kde, tick_color="0.22", tick_lw=1.0)
+    for side in ("top", "right"):
+        ax_kde.spines[side].set_visible(False)
+    ax_kde.spines["bottom"].set_visible(False)
+    ax_kde.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+    ax_kde.yaxis.set_major_locator(plt.MaxNLocator(2, integer=True))
+    ax_kde.tick_params(axis="y", labelsize=sizes["tick"] * 0.75)
+    ax_kde.text(0.03, 1.0, "Density of steps", transform=ax_kde.transAxes, ha="left",
+                va="top", fontsize=sizes["tick"] * 0.75, color="0.22")
     ax_id = density_axes(G_IND_DENS)
     for k, color, *_ in marks:
         for r in inds:
