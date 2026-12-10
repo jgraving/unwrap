@@ -726,31 +726,51 @@ unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
   fit
 }
 
-# Convergence diagnostic gate shared by the examples. NUTS divergences.
-# Not every brms/cmdstanr combination keeps the per-iteration divergence
-# flag in the fit object, so probe for it and report what the fit object
-# actually carries (the R-hat and ESS values below are the primary
-# convergence checks either way).
+# NUTS divergences. Stan keeps the per-iteration divergent__ flag among
+# the sampler parameters (an attribute of each chain in the stanfit, for
+# the rstan and cmdstanr backends alike), not as a draw column, so read it
+# with brms::nuts_params(), which excludes warmup.
+#' Count NUTS divergences in a brms fit
+#'
+#' Sums the post-warmup `divergent__` sampler flag over all chains.
+#'
+#' @param fit A brms fit, or a data frame in the long format returned by
+#'   [brms::nuts_params()] (columns `Parameter` and `Value`).
+#' @return The number of divergent transitions, or `NA` when the fit
+#'   carries no sampler parameters (for example a fit with no draws).
+#' @seealso [diagnose_fit()]
+#' @export
+count_divergences <- function(fit) {
+  params <- if (is.data.frame(fit)) fit else
+    tryCatch(brms::nuts_params(fit), error = function(e) NULL)
+  if (is.null(params) || !all(c("Parameter", "Value") %in% names(params))) {
+    return(NA_real_)
+  }
+  flags <- params$Value[as.character(params$Parameter) == "divergent__"]
+  if (!length(flags)) return(NA_real_)
+  sum(flags)
+}
+
+# Convergence diagnostic gate shared by the examples. The R-hat and ESS
+# values are the primary convergence checks; divergences are reported
+# alongside them and kept as the "divergences" attribute of the result.
 #' Convergence diagnostics for a brms fit
 #'
-#' Prints the number of divergences (when the fit object keeps them) and
-#' returns mean, SD, R-hat and bulk ESS for every `b_`, `sd_`, `r_` and
-#' `kmu_` parameter. Parameters named in `circular_parameters` are
-#' summarised on the circle, with [circular_rhat()].
+#' Prints the number of NUTS divergences and returns mean, SD, R-hat and
+#' bulk ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
+#' named in `circular_parameters` are summarised on the circle, with
+#' [circular_rhat()].
 #'
 #' @param fit A brms fit.
 #' @param circular_parameters Names of angular parameters, such as
 #'   `"b_Intercept"`.
-#' @return A data frame with one row per parameter.
+#' @return A data frame with one row per parameter, with the divergence
+#'   count from [count_divergences()] in its `"divergences"` attribute.
 #' @export
 diagnose_fit <- function(fit, circular_parameters = character()) {
-  divergences <- tryCatch({
-    div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
-    if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-    else sum(unlist(div_flags))
-  }, error = function(e) NA_real_)
+  divergences <- count_divergences(fit)
   if (is.na(divergences)) {
-      cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
+      cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
       cat("Divergences:", divergences, "\n")
   }
@@ -774,6 +794,7 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   }))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
+  attr(out, "divergences") <- divergences
   out
 }
 

@@ -177,7 +177,7 @@ and `interval_row()`.
 ## Convergence checks
 
 `diagnose_fit(fit, circular_parameters = character())` prints the number
-of divergent transitions (when the fit object keeps them) and returns a
+of post-warmup divergent transitions and returns a
 data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
@@ -189,7 +189,9 @@ every angle: mean-direction intercepts, contrasts on the mean direction
 offsets (e.g. an animal's angular deviation from the population mean
 direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Convergence checks for angles](math/diagnostics.md) explains
-why.
+why. The divergence count is also kept in the result's `"divergences"`
+attribute, and `count_divergences(fit)` returns it on its own (`NA` when
+the fit carries no sampler parameters).
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))

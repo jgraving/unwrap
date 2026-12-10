@@ -66,17 +66,10 @@ simulate_angles <- function(mu, kappa) {
 }
 
 diagnose_fit <- function(fit, circular_parameters = character()) {
-  # NUTS divergences. Not every brms/cmdstanr combination keeps the
-  # per-iteration divergence flag in the fit object, so probe for it and
-  # report what the fit object actually carries (the R-hat and ESS values
-  # below are the primary convergence checks either way).
-  divergences <- tryCatch({
-    div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
-    if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-    else sum(unlist(div_flags))
-  }, error = function(e) NA_real_)
+  # NUTS divergences from the sampler parameters (count_divergences).
+  divergences <- count_divergences(fit)
   if (is.na(divergences)) {
-      cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
+      cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
       cat("Divergences:", divergences, "\n")
   }
