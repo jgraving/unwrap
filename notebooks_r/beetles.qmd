@@ -845,6 +845,12 @@ print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
 loio_by_beetle(loio_results)
 ```
 
+```{r}
+#| cell-id: "672712d6"
+p_loio <- loio_comparison_plot(compare_group_loo(loio_results), loio_results)
+save_figure(p_loio, "loio_elpd", 7.4, 2.8)
+```
+
 ### What the comparison shows
 
 The light model predicts the exits of a new beetle much better than the
