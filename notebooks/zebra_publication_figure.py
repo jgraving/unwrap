@@ -317,29 +317,31 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
-#: The three cached step-level fits of zebra_escape.ipynb ("Group direction",
-#: "+ alignment", "x alignment"), pooled over the four flights, on a log
-#: kappa link with speed, neighbor distance and per-zebra slopes
-#: (``zebra_pooled_slopes_M0..M2``). They are read from ``--group-fit-dir``
-#: (default: ``<data-root>/fit_cache``); nothing is refit. The files are
-#: checked against these hashes. They come from the local rerun of
-#: 2dc7d64 (seed 42, 4 x 2,000 draws) and are not yet in unwrap-data, so
+#: The three cached step-level fits of zebra_escape.ipynb ("Self",
+#: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
+#: four flights, on a log kappa link: every concentration predictor (own
+#: speed, neighbor speed, neighbor distance, neighbor alignment) has an
+#: approach interaction and a per-zebra slope (``zebra_symmetric5m_M0..M2``).
+#: They are read from ``--group-fit-dir`` (default:
+#: ``<data-root>/fit_cache``); nothing is refit. The files are checked
+#: against these hashes. They come from the local run of 80eca0e (seed 42,
+#: 4 x 2,000 draws, target_accept 0.95) and are not yet in unwrap-data, so
 #: :data:`GROUP_FIT_REVISION` is None until they are published there.
-GROUP_FIT_PREFIX = "zebra_pooled_slopes"
+GROUP_FIT_PREFIX = "zebra_symmetric5m"
 GROUP_FIT_REVISION = None
 GROUP_FIT_HASHES = {
-    "zebra_pooled_slopes_M0.nc":
-        "c424500753c95720ffe308cf20d657df821ae0ca9bc20a3a3e82b799704d9e7f",
-    "zebra_pooled_slopes_M0.meta.json":
-        "f7a25550e37fa46fadcfd4ff85368cc392d7863ad28c358ac2a9a030d887df09",
-    "zebra_pooled_slopes_M1.nc":
-        "4e3186b417bf03c375029fb359004f4fb89bfb57c509bdcda1dd3c96a47889b3",
-    "zebra_pooled_slopes_M1.meta.json":
-        "fdec2f8eb0cc7464c0ea5f2ae93f849f570dbb4860a63ffdd06111f50cc4c7b0",
-    "zebra_pooled_slopes_M2.nc":
-        "101eafd1b0a377ce75b4b032753b82a64180a37c53cfb4485321a32937101d56",
-    "zebra_pooled_slopes_M2.meta.json":
-        "91d82bec8157c0a2011a5e4ee267d47b7f5c247d58104611c224b68d3c8579e3",
+    "zebra_symmetric5m_M0.meta.json":
+        "406ac078f812f7ec0eb462002da51db9f2aa6140780a1a9f50b44103764abdc3",
+    "zebra_symmetric5m_M0.nc":
+        "09cd35c12676dc8a9ee082d00ce2fdef80539a4e28cda61eb31aefbdb311dfe0",
+    "zebra_symmetric5m_M1.meta.json":
+        "85c2783682217187f157fddb5e41ab7f42a67ace8c50ba379c2977a272f9cbc9",
+    "zebra_symmetric5m_M1.nc":
+        "f8504ed797ddb1ee5344b8a29474852e5ee36542bb86506b2287e20988ee1447",
+    "zebra_symmetric5m_M2.meta.json":
+        "57e3491042ee7e6b971294c4520d8e618f36980e047b6dc8899e361c74f79d53",
+    "zebra_symmetric5m_M2.nc":
+        "b032c80548acf3b354c42a6a4ea3ed2b4153e1c12ccee44e9789df1fa3c94264",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -619,7 +621,7 @@ def load_group_context(root, group_fit_dir=None):
     # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
     # integrated out).
     loo = posthoc.loio_comparison(fits, df)
-    best = fits["\u00d7 alignment"][1]
+    best = fits["+ neighbor alignment"][1]
     # Compass directions only mean something within one flight: panels d-g
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
@@ -1687,7 +1689,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_pooled_slopes_M0..M2 fit caches "
+                        help="directory with the zebra_symmetric5m_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
