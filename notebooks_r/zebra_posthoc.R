@@ -544,3 +544,179 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
     summ(bs_ind[, i], "boot"), summ(pp_ind[, i], "ppc"))))
   list(population = pop, individual = indiv)
 }
+
+# Half-width of the window around the neighbor direction for the predictive
+# density (twin of Python's DENSITY_HALF_WIDTH).
+ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
+
+# Von Mises density averaged over [-half_width, half_width] (per radian) by
+# the midpoint rule: P(|theta| < half_width) / (2 half_width), on the scale
+# of the observed share of steps in that window (twin of _window_density).
+zebra_window_density <- function(mu, kappa, half_width = ZEBRA_DENSITY_HALF_WIDTH,
+                                 n = 11L) {
+  x <- (seq_len(n) - 0.5) / n * 2 * half_width - half_width
+  acc <- 0
+  for (xi in x) acc <- acc + exp(kappa * (cos(xi - mu) - 1))
+  acc / n / (2 * pi * besselI(kappa, 0, expon.scaled = TRUE))
+}
+
+# The factors of zebra_approach_decomposition, in display order: the
+# approach itself (the direct effect) and the three mediators.
+ZEBRA_DECOMPOSITION_FACTORS <- c(Direct = NA, Speed = "SpeedZ",
+                                 "Neighbor distance" = "DistanceZ",
+                                 "Neighbor alignment" = "AlignmentZ")
+
+# Split the approach's total effect on heading concentration into direct and
+# indirect effects, and attribute the indirect effect to speed, neighbor
+# distance and neighbor alignment (twin of Python's approach_decomposition;
+# see its docstring for the full description). Causal Shapley values
+# (Heskes et al. 2020) under the ordering approach -> {speed, neighbor
+# distance, neighbor alignment} -> heading concentration, with the three
+# mediators as one chain component:
+# * The mediators move as a block: "pre" reads all three from a random
+#   pre-approach step i, "post" from a random post-approach step j, so both
+#   keep their observed joint distribution. The approach and the block share
+#   the total effect as a two-player Shapley value (Direct and Indirect).
+# * Within the block the mediators' correlation is treated as confounding
+#   (the paper's conditional rule): when a subset is moved to x_S(j), the
+#   others come from a pre-approach step drawn from the n_match nearest in
+#   x_S (z-scored). Each mediator's share is its Shapley value within the
+#   block, averaged over the approach off and on, so the three add up to
+#   Indirect.
+# stat = "density" is the predictive density of headings over +/-15 deg of
+# the neighbor direction for a new zebra (direction offset and
+# concentration intercept and slopes drawn from their population
+# distributions); "mrl" is the mean resultant length around it. Returns
+# list(R = data.frame of the pre/direct/post levels, contrib = data.frame,
+# theta, density = list(pre, direct, post), stat).
+zebra_approach_decomposition <- function(fit, data, stat = c("density", "mrl"),
+                                         n_draws = 400L, n_pairs = 800L,
+                                         n_zebras = 8L, n_match = 10L,
+                                         prob = 0.9, n_theta = 181L, seed = 0L) {
+  stat <- match.arg(stat)
+  set.seed(seed)
+  d <- posterior::as_draws_df(fit)
+  d <- d[sort(sample.int(nrow(d), min(n_draws, nrow(d)))), ]
+  D <- nrow(d)
+  draw <- function(name) zebra_draw(d, name)
+  sig <- function(name) draw(name)
+  rand <- list(
+    u0 = sig("sd_Track__kappa_Intercept") * matrix(rnorm(D * n_zebras), D),
+    ul = sig("sd_Track__kappa_AlignmentZ") * matrix(rnorm(D * n_zebras), D),
+    ua = sig("sd_Track__kappa_Approach") * matrix(rnorm(D * n_zebras), D),
+    v = matrix(rvonmises_vec(rep(0, D * n_zebras), rep(draw("kmu_intercept"), n_zebras)), D))
+  pre_rows <- which(data$Approach == 0)
+  post_rows <- which(data$Approach == 1)
+  i <- pre_rows[sample.int(length(pre_rows), n_pairs, replace = TRUE)]
+  j <- post_rows[sample.int(length(post_rows), n_pairs, replace = TRUE)]
+  med <- names(ZEBRA_DECOMPOSITION_FACTORS)[-1]
+  zs <- lapply(ZEBRA_DECOMPOSITION_FACTORS[med], function(c) {
+    x <- data[[c]]
+    (x - mean(x[pre_rows])) / sd(x[pre_rows])
+  })
+  # Matched pre-approach step for every proper, non-empty subset of the
+  # mediators: one of the n_match nearest (Euclidean, z-scored) to x_S(j).
+  match <- list()
+  for (r in 1:2) for (S in combn(med, r, simplify = FALSE)) {
+    X <- do.call(cbind, zs[S])
+    Xp <- X[pre_rows, , drop = FALSE]
+    pick <- vapply(seq_len(n_pairs), function(p) {
+      dist2 <- colSums((t(Xp) - X[j[p], ])^2)
+      nn <- order(dist2)[seq_len(n_match)]
+      nn[sample.int(n_match, 1L)]
+    }, integer(1))
+    match[[paste(sort(S), collapse = "|")]] <- pre_rows[pick]
+  }
+  zebra_decomposition_from(d, data, i, j, match, rand, stat = stat, prob = prob,
+                           n_theta = n_theta)
+}
+
+# The deterministic part of zebra_approach_decomposition, given the draws
+# d, the pre/post step pairs i and j, the matched pre steps per mediator
+# subset (named by the sorted mediator names joined with "|") and the new
+# zebras' terms rand = list(u0, ul, ua, v), each draws x zebras. Kept apart
+# so the parity test can feed it the Python twin's random numbers.
+zebra_decomposition_from <- function(d, data, i, j, match, rand,
+                                     stat = "density", prob = 0.9, n_theta = 181L) {
+  draw <- function(name) zebra_draw(d, name)
+  D <- nrow(d)
+  Z <- ncol(rand$u0)
+  P <- length(i)
+  k0 <- draw("b_kappa_Intercept"); ka <- draw("b_kappa_Approach")
+  kl <- draw("b_kappa_AlignmentZ"); kal <- draw("b_kappa_Approach:AlignmentZ")
+  ks <- draw("b_kappa_SpeedZ"); kd <- draw("b_kappa_DistanceZ")
+  b_mu <- draw("b_beta0_Intercept"); b_mu_a <- draw("b_beta0_Approach")
+  factors <- names(ZEBRA_DECOMPOSITION_FACTORS)
+  med <- factors[-1]
+  key <- function(S) paste(sort(S), collapse = "|")
+  # The empty state needs a non-empty list name.
+  rkey <- function(S) paste0("s:", key(S))
+  # Arrays are draws x zebras x pairs: a[d, z, p].
+  dzp <- function(v_d = NULL, m_dz = NULL, x_p = NULL) {
+    out <- array(0, c(D, Z, P))
+    if (!is.null(v_d)) out <- out + v_d
+    if (!is.null(m_dz)) out <- out + as.vector(m_dz)
+    if (!is.null(x_p)) out <- out + rep(x_p, each = D * Z)
+    out
+  }
+  state <- function(shifted) {
+    a <- as.numeric("Direct" %in% shifted)
+    S <- intersect(med, shifted)
+    rows <- if (!length(S)) i else if (length(S) == length(med)) j else match[[key(S)]]
+    x <- lapply(ZEBRA_DECOMPOSITION_FACTORS[med], function(c) data[[c]][rows])
+    names(x) <- ZEBRA_DECOMPOSITION_FACTORS[med]
+    for (n in S) x[[ZEBRA_DECOMPOSITION_FACTORS[[n]]]] <- data[[ZEBRA_DECOMPOSITION_FACTORS[[n]]]][j]
+    L <- dzp(x_p = x$AlignmentZ)
+    eta <- dzp(k0 + ka * a) + dzp(kl + kal * a) * L +
+      dzp(ks) * dzp(x_p = x$SpeedZ) + dzp(kd) * dzp(x_p = x$DistanceZ) +
+      dzp(m_dz = rand$u0) + dzp(m_dz = rand$ul) * L + dzp(m_dz = rand$ua * a)
+    mu <- dzp(b_mu + b_mu_a * a) + dzp(m_dz = rand$v)
+    list(kappa = zebra_kappa(eta), mu = mu)
+  }
+  R_of <- function(shifted) {
+    s <- state(shifted)
+    v <- if (stat == "density") zebra_window_density(s$mu, s$kappa)
+      else A1_safe(s$kappa) * cos(s$mu)
+    apply(v, 1, mean)
+  }
+  subsets <- unlist(lapply(0:length(factors), function(r)
+    combn(factors, r, simplify = FALSE)), recursive = FALSE)
+  R <- list()
+  for (S in subsets) R[[rkey(S)]] <- R_of(S)
+  Rk <- function(S) R[[rkey(S)]]
+  total <- Rk(factors) - Rk(character(0))
+  phis <- list(Direct = 0.5 * ((Rk("Direct") - Rk(character(0))) +
+                                 (Rk(factors) - Rk(med))))
+  m <- length(med)
+  for (f in med) {
+    others <- setdiff(med, f)
+    phi <- 0
+    for (base in list(character(0), "Direct")) for (r in 0:(m - 1)) {
+      w <- factorial(r) * factorial(m - r - 1) / factorial(m)
+      for (S in if (r) combn(others, r, simplify = FALSE) else list(character(0))) {
+        phi <- phi + 0.5 * w * (Rk(c(base, S, f)) - Rk(c(base, S)))
+      }
+    }
+    phis[[f]] <- phi
+  }
+  phis$Total <- total
+  phis$Indirect <- total - phis$Direct
+  contrib <- do.call(rbind, lapply(names(phis), function(f) {
+    iv <- interval_row(phis[[f]], prob = prob)
+    data.frame(factor = f, mean = iv[["mean"]], lo = iv[["low"]], hi = iv[["high"]],
+               share = mean(phis[[f]]) / mean(total))
+  }))
+  theta <- seq(-pi, pi, length.out = n_theta)
+  states <- list(pre = character(0), direct = "Direct", post = factors)
+  levels <- do.call(rbind, lapply(names(states), function(k) {
+    iv <- interval_row(Rk(states[[k]]), prob = prob)
+    data.frame(state = k, mean = iv[["mean"]], lo = iv[["low"]], hi = iv[["high"]])
+  }))
+  density <- lapply(states, function(S) {
+    s <- state(S)
+    norm <- 2 * pi * besselI(s$kappa, 0, expon.scaled = TRUE)
+    vapply(theta, function(th) mean(exp(s$kappa * (cos(th - s$mu) - 1)) / norm),
+           numeric(1))
+  })
+  list(R = levels, contrib = contrib, theta = theta, density = density, stat = stat)
+}

@@ -237,3 +237,51 @@ zebra_ppc_plot <- function(ppc) {
   patchwork::wrap_plots(p_a, p_b, ncol = 1) &
     theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
+
+# Horizontal waterfall of zebra_approach_decomposition (twin of Python's
+# draw_decomposition): the pre-approach level (orange point, 90% HDI), the
+# contributions of the approach itself (Direct) and of the three mediators
+# (blue bars, posterior mean; black lines, 90% HDI), and the post-approach
+# level (purple point). Total, direct and indirect are written top right.
+zebra_decomposition_plot <- function(dec) {
+  rows <- c("Pre-approach", "Direct", "Speed", "Neighbor distance",
+            "Neighbor alignment", "Post-approach")
+  c <- dec$contrib
+  rownames(c) <- c$factor
+  R <- dec$R
+  rownames(R) <- R$state
+  steps <- rows[2:5]
+  start <- R["pre", "mean"] + c(0, cumsum(c[steps, "mean"]))[seq_along(steps)]
+  bars <- data.frame(row = steps, y = 6 - match(steps, rows) + 1,
+                     xmin = pmin(start, start + c[steps, "mean"]),
+                     xmax = pmax(start, start + c[steps, "mean"]),
+                     end = start + c[steps, "mean"],
+                     lo = start + c[steps, "lo"], hi = start + c[steps, "hi"])
+  ends <- data.frame(row = rows[c(1, 6)], y = c(6, 1), state = c("pre", "post"),
+                     x = R[c("pre", "post"), "mean"],
+                     lo = R[c("pre", "post"), "lo"], hi = R[c("pre", "post"), "hi"])
+  fmt <- function(k) gsub("-", "\u2212", sprintf("%s %+.2f [%.2f, %.2f]", k,
+                                                c[k, "mean"], c[k, "lo"], c[k, "hi"]))
+  label <- paste(vapply(c("Total", "Direct", "Indirect"), fmt, ""), collapse = "\n")
+  xlab <- if (identical(dec$stat, "mrl")) "Heading concentration\n(resultant length)" else
+    "Predictive density at\nneighbor direction (rad⁻¹)"
+  ggplot() +
+    geom_segment(data = bars, aes(x = end, xend = end, y = y - 0.3, yend = y - 0.7),
+                 colour = "grey65", linewidth = 0.3) +
+    geom_segment(aes(x = R["pre", "mean"], xend = R["pre", "mean"], y = 6, yend = 4.7),
+                 colour = "grey65", linewidth = 0.3) +
+    geom_rect(data = bars, aes(xmin = xmin, xmax = xmax, ymin = y - 0.28, ymax = y + 0.28),
+              fill = "#2f64ad") +
+    geom_errorbarh(data = bars, aes(xmin = lo, xmax = hi, y = y), height = 0,
+                   linewidth = 0.5, colour = "black") +
+    geom_errorbarh(data = ends, aes(xmin = lo, xmax = hi, y = y, colour = state),
+                   height = 0, linewidth = 0.5) +
+    geom_point(data = ends, aes(x, y, colour = state), size = 2) +
+    scale_colour_manual(values = zebra_condition_colors, guide = "none") +
+    annotate("text", x = Inf, y = Inf, label = label, hjust = 1, vjust = 1,
+             size = 2.2, family = "Arial", lineheight = 1.1) +
+    scale_y_continuous(breaks = 6:1, labels = rows, limits = c(0.5, 8.3)) +
+    labs(x = xlab, y = NULL) +
+    zebra_theme() +
+    theme(axis.line.y = element_blank(), axis.ticks.y = element_blank())
+}

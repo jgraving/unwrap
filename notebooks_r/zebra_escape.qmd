@@ -401,12 +401,40 @@ steps. Rising lines mean zebras followed the group direction more closely
 when the group was aligned; a purple line above the orange means they
 followed more closely after the approach at the same alignment. These are
 associations within four observed approaches, not causal effects.
+### What drives the approach response
+
+The approach changes the group's state as well as the zebras' own: they
+move faster, bunch up and line up. The last figure of this section splits
+the approach's total effect on the predictive density at the group
+direction (averaged over ±15°, for a new zebra) into a direct effect and
+an indirect effect through the mediators (speed, neighbor distance and
+neighbor alignment), and attributes the indirect effect to each mediator.
+The split follows causal Shapley values (Heskes et al. 2020, NeurIPS) under
+the ordering approach, then the three mediators as one block, then heading
+concentration. The mediators move together, read from the same observed
+post-approach steps, so their joint distribution is kept. Within the
+block, each mediator's share is its Shapley value, with the mediators not
+yet moved taken from pre-approach steps that match the moved ones. The
+parts add up to the total. The per-mediator split is an attribution, not
+a path-specific effect, because we do not know how the mediators affect
+each other (twin of the Python notebook's decomposition, with the same
+function in `zebra_posthoc.R`).
+
 
 ```{r}
 #| cell-id: "13d7017d"
 response <- zebra_alignment_response(fits[["\u00d7 alignment"]], df_steps)
 bins <- zebra_observed_alignment_bins(df_steps)
 save_figure(zebra_alignment_plot(response, bins), "zebra_group_alignment", 3.0, 2.4)
+# What drives the approach response: direct and indirect effects on the
+# predictive density at the group direction, with the indirect effect
+# attributed to the mediators (causal Shapley values, Heskes et al. 2020).
+decomposition <- zebra_approach_decomposition(fits[["× alignment"]], df_steps,
+                                              seed = SEED)
+print(decomposition$contrib, digits = 3)
+save_figure(zebra_decomposition_plot(decomposition), "zebra_approach_decomposition",
+            3.6, 2.4)
+
 ```
 
 ## Summarize the group and individual responses
