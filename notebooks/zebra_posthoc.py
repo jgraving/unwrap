@@ -650,9 +650,10 @@ _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
-def _kappa_rhs(terms):
+def _kappa_rhs(terms, curved_speed=True):
     t = " + ".join(terms)
-    fixed = " + ".join((["SpeedSq"] if "SpeedZ" in terms else []) + list(terms))
+    fixed = " + ".join((["SpeedSq"] if curved_speed and "SpeedZ" in terms else [])
+                       + list(terms))
     return f"Approach * ({fixed}) + (1 + Approach + {t} | Track)"
 
 
@@ -702,6 +703,18 @@ def _kappa_of(eta):
 
 #: Short codes for the fit-cache file names (``zebra_curved5m_M0`` ...).
 CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
+
+#: The same models with own speed as a straight line (no ``SpeedSq``): the
+#: comparison that justifies the quadratic. Not fitted by default; pass
+#: their names to :func:`fit_models` and :func:`loio_comparison`.
+MODEL_VARIANTS = {
+    f"{name} (linear speed)": (resp, mu, _kappa_rhs(terms, curved_speed=False),
+                               question)
+    for (name, (resp, mu, _, question)), terms in zip(
+        MODELS.items(), (_SELF, _OTHERS, _ALL))}
+CACHE_CODES.update({f"{name} (linear speed)": f"L{i}"
+                    for i, name in enumerate(MODELS)})
+ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 
 #: Sampling settings shared by every model fit (those of the original
 #: zebra fit, tune 2,000 and target_accept 0.8) with 2,000 draws per chain.
@@ -782,7 +795,7 @@ def build_model(name, df):
     import bambi as bmb
     from unwrap.link.bambi import LINKS
 
-    response, mu_rhs, kappa_rhs, _ = MODELS[name]
+    response, mu_rhs, kappa_rhs, _ = ALL_MODELS[name]
     formula = bmb.Formula(f"{response} ~ {mu_rhs}", f"kappa ~ {kappa_rhs}")
     return bmb.Model(
         formula, df, family="vonmises",
@@ -813,7 +826,7 @@ def fit_models(df, names=None, *, seed=42, cache_prefix="zebra_masked5m",
     out = {}
     for name in names:
         model = build_model(name, df)
-        response, mu_rhs, kappa_rhs, _ = MODELS[name]
+        response, mu_rhs, kappa_rhs, _ = ALL_MODELS[name]
 
         def _fit(model=model):
             return model.fit(random_seed=seed, progressbar=False,
@@ -862,7 +875,7 @@ def loo_comparison(fits, df):
     for name, (_, idata) in fits.items():
         elpd_i, k, loo = loo_pointwise(idata)
         pointwise[name] = elpd_i
-        response, mu_rhs, kappa_rhs, question = MODELS[name]
+        response, mu_rhs, kappa_rhs, question = ALL_MODELS[name]
         rows.append({
             "model": name, "response": response,
             "mu": mu_rhs, "kappa": kappa_rhs, "question": question,
@@ -987,7 +1000,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
         ", ".join(str(g) for g in results[m].groups[results[m].pareto_k > 0.7])
         for m in table["model"]]
     for col, i in (("mu", 1), ("kappa", 2), ("question", 3)):
-        table[col] = [MODELS[m][i] for m in table["model"]]
+        table[col] = [ALL_MODELS[m][i] for m in table["model"]]
     # Column names shared with loo_comparison, so the plots take either
     # table: here every difference is already across zebras.
     table["elpd"] = table["elpd_loio"]
