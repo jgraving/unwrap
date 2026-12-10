@@ -85,3 +85,16 @@
   background: #276dc3;
   color: #ffffff;
 }
+
+/* Header wordmark: Material swaps the site name for the page title once the
+   page's first heading scrolls out of view. Keep "unwrap" in place instead;
+   the page title is already in the tab title and the navigation. */
+.md-header__title .md-header__topic:first-child {
+  z-index: 0;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+.md-header__title .md-header__topic + .md-header__topic {
+  display: none;
+}
