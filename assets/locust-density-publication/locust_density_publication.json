@@ -5,15 +5,16 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "401f879cffe076d764596c89d98c303146bf139e",
+  "code_revision": "afff10f94ea1a0ab6c204a4b570503ba339811da",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "cc213c53483bb33e6b768d7e91da55f382e76f96e9c87623d38b00dde3544f78",
+    "notebooks/locust_density_figure.py": "8f0b672a45a779c48f56d517f49a30b416c22115fae47ad211df74bd795bfb0d",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
     "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
-    "notebooks/assets/locust_density_order/README.md": "3edc8762724c10a8de71f12e4d1980446bcddbcf686df826aa48fb0bb3074e8c",
+    "notebooks/assets/locust_density_order/README.md": "e33ca37877d3180fcd93864cc9718241a1eac41018b020e4cf45a6f730f6d520",
     "notebooks/assets/locust_density_order/images.json": "ef6e294e9c97076f1b69e897bf707219b606f500a62f61c4502bf9541a2bdba2",
+    "notebooks/assets/locust_density_order/individual_sd.json": "abc4d9868cd29d9149b4020e484c44b896e0675441648a8a61adce9cdf81088c",
     "notebooks/assets/locust_density_order/original_panels.svg": "684b95dc0027d4ddd7d253e2988d1bf0f072bc9095fb5ef8f7658212febfc192",
     "notebooks/assets/locust_density_order/psis_loio_selection.json": "13dd3ab9ae0a97f9fa7a98c60782d12fe650699a0aee78ebac94b7f1b2bfd0b6",
     "notebooks/assets/locust_density_order/real_locust.jpeg": "0146fc66a7b8cc3d7c2ae7d92ab8408752811c5c7e06e386f615af7695260020",
@@ -115,6 +116,132 @@
     ],
     "source_revision": "08ca9bc48b21f6c320eb5b738219046446a6fbaf"
   },
+  "individual_sd_source": {
+    "data_repository": "jgraving/unwrap-data",
+    "data_revision": "6c45f7304e309f2084704c490545de8a156c11d9",
+    "variable": "kappa_1|animal_id_sigma",
+    "basis": "Standard deviation of the individual concentration random intercepts (pre-softplus scale) in each of the five gated Bambi fits of the step-level hierarchical model that panel f scores (444 individuals, 23,740 headings; one treatment per individual). mean is the posterior mean; low and high bound the 90% highest-density interval. variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only].",
+    "hdi_probability": 0.9,
+    "reference": "Intercept-only",
+    "recompute": "locust_density_posthoc.fit_candidates (seed 123)",
+    "models": [
+      {
+        "name": "Density \u00d7 Order",
+        "has_order": true,
+        "mean": 1.9224626212797207,
+        "low": 1.7834289541321076,
+        "high": 2.0616378096001493,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_densityxt_order.nc",
+        "fit_sha256": "2bec58c6c8f5ba91272b51947199e671dfbf487ea9bd73eb1caaf795f98e5657",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density * t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4263075951340949
+      },
+      {
+        "name": "Order",
+        "has_order": true,
+        "mean": 1.9613535429118392,
+        "low": 1.8207350807020704,
+        "high": 2.092999275198444,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_order.nc",
+        "fit_sha256": "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4029270192890473
+      },
+      {
+        "name": "Density + Order",
+        "has_order": true,
+        "mean": 1.937494484654284,
+        "low": 1.7952525986808237,
+        "high": 2.076445718032558,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_densitypt_order.nc",
+        "fit_sha256": "23bf764e55ba1e0a68179e6580f0b8d569fe9c7dcc1bf2cef043e6c533e5d29a",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density + t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4172799009384872
+      },
+      {
+        "name": "Intercept-only",
+        "has_order": false,
+        "mean": 2.538641526415484,
+        "low": 2.3835177826671554,
+        "high": 2.7129669813579422,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_intercept.nc",
+        "fit_sha256": "e4bed92b70b7a8cfd72151f80821935ad45ab17f4eb3942238bfcfeb58fe4f36",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (1)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.0
+      },
+      {
+        "name": "Density",
+        "has_order": false,
+        "mean": 2.495654374311258,
+        "low": 2.3318501522327244,
+        "high": 2.671778473589192,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_density.nc",
+        "fit_sha256": "0fbd3a7a782fa76fca8038b5740e807e5f5b512e9f484b6d954775206277466a",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.033497122038282146
+      }
+    ]
+  },
   "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
   "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
   "coefficient_hdi_probability": 0.9,
@@ -130,7 +257,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; blue models include order, orange models exclude it. (g) Posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line): top, at each order level with every density overlaid; bottom, at each density with every order level overlaid; colours as in (h). From the saved hierarchical fit to 23,740 headings from 444 individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0 pointing right), linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; blue models include order, orange models exclude it. (g) Variation between individuals that each model in (f) leaves unexplained: the standard deviation of the individual concentration intercepts (pre-softplus scale) in the same five fits. Points show posterior means, bars 90% highest-density intervals; rows, symbols and colours as in (f). Each individual experienced one combination of density and order, so the stimulus effects are estimated between individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line) from the saved hierarchical fit to 23,740 headings from 444 individuals, linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "coefficients": [
       [
@@ -182,366 +309,36 @@
         ]
       ]
     ],
-    "g_density_at_zero": [
+    "g_between_individual_sd": [
       {
-        "order": 0.0,
-        "density": 1.0,
-        "geometric_mean": 0.1838494262836908
+        "model": "Density \u00d7 Order",
+        "mean": 1.9224626212797207,
+        "low": 1.7834289541321076,
+        "high": 2.0616378096001493
       },
       {
-        "order": 0.0,
-        "density": 4.0,
-        "geometric_mean": 0.18232932887697295
+        "model": "Order",
+        "mean": 1.9613535429118392,
+        "low": 1.8207350807020704,
+        "high": 2.092999275198444
       },
       {
-        "order": 0.0,
-        "density": 8.0,
-        "geometric_mean": 0.18108009932597055
+        "model": "Density + Order",
+        "mean": 1.937494484654284,
+        "low": 1.7952525986808237,
+        "high": 2.076445718032558
       },
       {
-        "order": 0.0,
-        "density": 16.0,
-        "geometric_mean": 0.17961405110094472
+        "model": "Intercept-only",
+        "mean": 2.538641526415484,
+        "low": 2.3835177826671554,
+        "high": 2.7129669813579422
       },
       {
-        "order": 0.0,
-        "density": 32.0,
-        "geometric_mean": 0.1779885381102291
-      },
-      {
-        "order": 0.0,
-        "density": 64.0,
-        "geometric_mean": 0.17624516845556837
-      },
-      {
-        "order": 0.2,
-        "density": 1.0,
-        "geometric_mean": 0.20656286231709628
-      },
-      {
-        "order": 0.2,
-        "density": 4.0,
-        "geometric_mean": 0.2109789454732016
-      },
-      {
-        "order": 0.2,
-        "density": 8.0,
-        "geometric_mean": 0.21246914279470272
-      },
-      {
-        "order": 0.2,
-        "density": 16.0,
-        "geometric_mean": 0.21341223339190024
-      },
-      {
-        "order": 0.2,
-        "density": 32.0,
-        "geometric_mean": 0.21375008533943213
-      },
-      {
-        "order": 0.2,
-        "density": 64.0,
-        "geometric_mean": 0.21342061989593764
-      },
-      {
-        "order": 0.4,
-        "density": 1.0,
-        "geometric_mean": 0.2469447216390921
-      },
-      {
-        "order": 0.4,
-        "density": 4.0,
-        "geometric_mean": 0.26789438259258297
-      },
-      {
-        "order": 0.4,
-        "density": 8.0,
-        "geometric_mean": 0.27863578609145706
-      },
-      {
-        "order": 0.4,
-        "density": 16.0,
-        "geometric_mean": 0.28911470178804705
-      },
-      {
-        "order": 0.4,
-        "density": 32.0,
-        "geometric_mean": 0.2988853102847026
-      },
-      {
-        "order": 0.4,
-        "density": 64.0,
-        "geometric_mean": 0.30741810814262444
-      },
-      {
-        "order": 0.6,
-        "density": 1.0,
-        "geometric_mean": 0.31088455444195057
-      },
-      {
-        "order": 0.6,
-        "density": 4.0,
-        "geometric_mean": 0.3607301931287018
-      },
-      {
-        "order": 0.6,
-        "density": 8.0,
-        "geometric_mean": 0.38729112507874386
-      },
-      {
-        "order": 0.6,
-        "density": 16.0,
-        "geometric_mean": 0.41384224042894696
-      },
-      {
-        "order": 0.6,
-        "density": 32.0,
-        "geometric_mean": 0.43940014871162575
-      },
-      {
-        "order": 0.6,
-        "density": 64.0,
-        "geometric_mean": 0.462929006397629
-      },
-      {
-        "order": 0.8,
-        "density": 1.0,
-        "geometric_mean": 0.3950440342065742
-      },
-      {
-        "order": 0.8,
-        "density": 4.0,
-        "geometric_mean": 0.47586006190888225
-      },
-      {
-        "order": 0.8,
-        "density": 8.0,
-        "geometric_mean": 0.5162345760058735
-      },
-      {
-        "order": 0.8,
-        "density": 16.0,
-        "geometric_mean": 0.5553860828003206
-      },
-      {
-        "order": 0.8,
-        "density": 32.0,
-        "geometric_mean": 0.5928080190781012
-      },
-      {
-        "order": 0.8,
-        "density": 64.0,
-        "geometric_mean": 0.6282270534483688
-      },
-      {
-        "order": 1.0,
-        "density": 1.0,
-        "geometric_mean": 0.4828333105490568
-      },
-      {
-        "order": 1.0,
-        "density": 4.0,
-        "geometric_mean": 0.5886209480480432
-      },
-      {
-        "order": 1.0,
-        "density": 8.0,
-        "geometric_mean": 0.6379563471102991
-      },
-      {
-        "order": 1.0,
-        "density": 16.0,
-        "geometric_mean": 0.6841278078063238
-      },
-      {
-        "order": 1.0,
-        "density": 32.0,
-        "geometric_mean": 0.7268474367201273
-      },
-      {
-        "order": 1.0,
-        "density": 64.0,
-        "geometric_mean": 0.7658331994816457
-      },
-      {
-        "order": 0.0,
-        "density": 1.0,
-        "geometric_mean": 0.1838494262836908
-      },
-      {
-        "order": 0.2,
-        "density": 1.0,
-        "geometric_mean": 0.20656286231709628
-      },
-      {
-        "order": 0.4,
-        "density": 1.0,
-        "geometric_mean": 0.2469447216390921
-      },
-      {
-        "order": 0.6,
-        "density": 1.0,
-        "geometric_mean": 0.31088455444195057
-      },
-      {
-        "order": 0.8,
-        "density": 1.0,
-        "geometric_mean": 0.3950440342065742
-      },
-      {
-        "order": 1.0,
-        "density": 1.0,
-        "geometric_mean": 0.4828333105490568
-      },
-      {
-        "order": 0.0,
-        "density": 4.0,
-        "geometric_mean": 0.18232932887697295
-      },
-      {
-        "order": 0.2,
-        "density": 4.0,
-        "geometric_mean": 0.2109789454732016
-      },
-      {
-        "order": 0.4,
-        "density": 4.0,
-        "geometric_mean": 0.26789438259258297
-      },
-      {
-        "order": 0.6,
-        "density": 4.0,
-        "geometric_mean": 0.3607301931287018
-      },
-      {
-        "order": 0.8,
-        "density": 4.0,
-        "geometric_mean": 0.47586006190888225
-      },
-      {
-        "order": 1.0,
-        "density": 4.0,
-        "geometric_mean": 0.5886209480480432
-      },
-      {
-        "order": 0.0,
-        "density": 8.0,
-        "geometric_mean": 0.18108009932597055
-      },
-      {
-        "order": 0.2,
-        "density": 8.0,
-        "geometric_mean": 0.21246914279470272
-      },
-      {
-        "order": 0.4,
-        "density": 8.0,
-        "geometric_mean": 0.27863578609145706
-      },
-      {
-        "order": 0.6,
-        "density": 8.0,
-        "geometric_mean": 0.38729112507874386
-      },
-      {
-        "order": 0.8,
-        "density": 8.0,
-        "geometric_mean": 0.5162345760058735
-      },
-      {
-        "order": 1.0,
-        "density": 8.0,
-        "geometric_mean": 0.6379563471102991
-      },
-      {
-        "order": 0.0,
-        "density": 16.0,
-        "geometric_mean": 0.17961405110094472
-      },
-      {
-        "order": 0.2,
-        "density": 16.0,
-        "geometric_mean": 0.21341223339190024
-      },
-      {
-        "order": 0.4,
-        "density": 16.0,
-        "geometric_mean": 0.28911470178804705
-      },
-      {
-        "order": 0.6,
-        "density": 16.0,
-        "geometric_mean": 0.41384224042894696
-      },
-      {
-        "order": 0.8,
-        "density": 16.0,
-        "geometric_mean": 0.5553860828003206
-      },
-      {
-        "order": 1.0,
-        "density": 16.0,
-        "geometric_mean": 0.6841278078063238
-      },
-      {
-        "order": 0.0,
-        "density": 32.0,
-        "geometric_mean": 0.1779885381102291
-      },
-      {
-        "order": 0.2,
-        "density": 32.0,
-        "geometric_mean": 0.21375008533943213
-      },
-      {
-        "order": 0.4,
-        "density": 32.0,
-        "geometric_mean": 0.2988853102847026
-      },
-      {
-        "order": 0.6,
-        "density": 32.0,
-        "geometric_mean": 0.43940014871162575
-      },
-      {
-        "order": 0.8,
-        "density": 32.0,
-        "geometric_mean": 0.5928080190781012
-      },
-      {
-        "order": 1.0,
-        "density": 32.0,
-        "geometric_mean": 0.7268474367201273
-      },
-      {
-        "order": 0.0,
-        "density": 64.0,
-        "geometric_mean": 0.17624516845556837
-      },
-      {
-        "order": 0.2,
-        "density": 64.0,
-        "geometric_mean": 0.21342061989593764
-      },
-      {
-        "order": 0.4,
-        "density": 64.0,
-        "geometric_mean": 0.30741810814262444
-      },
-      {
-        "order": 0.6,
-        "density": 64.0,
-        "geometric_mean": 0.462929006397629
-      },
-      {
-        "order": 0.8,
-        "density": 64.0,
-        "geometric_mean": 0.6282270534483688
-      },
-      {
-        "order": 1.0,
-        "density": 64.0,
-        "geometric_mean": 0.7658331994816457
+        "model": "Density",
+        "mean": 2.495654374311258,
+        "low": 2.3318501522327244,
+        "high": 2.671778473589192
       }
     ],
     "density_at_zero_order_endpoints": [
@@ -638,9 +435,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "4834fea3d9d848bdaeb28c97c9770615ea06512eabc2a005eb595d831c2452fa",
-    ".pdf": "dd42240fb4f8a22a4698acfa9164ca78bf36357b158547b66f36ca43ec0edd96",
-    ".png": "9e2ec25918f02f58813de0002c7ca05623d3aac7d047022f36a5df7f5a31cd0f",
-    ".html": "75172a07e423be9198b1185ae70b95e1e1cc331512742bc91112eeea0da9abc7"
+    ".svg": "3d8fe04ebf13b2fde58fc56d87b63a49fa8234b80ddb53be3c7a92d1bd003bfc",
+    ".pdf": "443487ef7d7794057943c725ae8247081dc62a4696d594dc9a9d941f16b379d6",
+    ".png": "130afd4e85aed2f5bca7439a505803ea5848bbf4d056f69c086885cf6db39868",
+    ".html": "194584769077653aa6eda8556c564407deaac30206fef1be455eb37f51ddcb7f"
   }
 }
