@@ -14,10 +14,6 @@ from unwrap.link.numpy import circular_modulo, softplus
 PANEL_C_HDI_PROB = 0.90
 PANEL_C_CLOSE_HALF_WIDTH_DEG = 30
 PANEL_C_GOAL_HALF_WIDTH_DEG = 90
-#: Example bats in panel c are drawn from bats whose posterior mean direction
-#: lies within this many degrees of the goal, so each example density reads
-#: against the goal axis.
-PANEL_C_EXAMPLE_MAX_OFFSET_DEG = 20
 
 
 def _read_context(data_root):
@@ -95,31 +91,14 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
         lo, hi = posthoc.hdi_1d(draws, prob=PANEL_C_HDI_PROB)
         rows.append({"tag": str(tag), "treatment": int(level), "mean": float(draws.mean()),
                      "lo": float(lo), "hi": float(hi)})
-    offsets = np.degrees(np.abs(np.angle(np.exp(1j * mu).mean(axis=0))))
-    for row, offset in zip(rows, offsets, strict=True):
-        row["mean_direction_offset_deg"] = float(offset)
-    # Use the dot plot's ordering. Target the lowest, middle (lower of the two
-    # middle ranks for an even count) and highest ranks, and take the bat
-    # nearest each target rank whose mean direction is within
-    # PANEL_C_EXAMPLE_MAX_OFFSET_DEG of the goal (ties go to the rank nearer
-    # the middle; the lowest and highest are chosen first and the middle is a
-    # different bat), so every curve belongs to one actual fitted bat.
+    # Use the dot plot's ordering. With an even count, use the lower of the
+    # two middle ranks so every curve belongs to one actual fitted bat.
     profiles = {}
     for level in np.unique(treatments):
         group = sorted((i for i, row in enumerate(rows) if row["treatment"] == level),
                        key=lambda i: (rows[i]["mean"], rows[i]["tag"]))
-        eligible = [r for r, i in enumerate(group) if offsets[i] <= PANEL_C_EXAMPLE_MAX_OFFSET_DEG]
-        eligible = eligible or list(range(len(group)))
-        middle = (len(group) - 1) / 2
-        chosen = {}
-        for target in (0, len(group) - 1, (len(group) - 1) // 2):
-            free = ([r for r in eligible if r not in chosen.values()]
-                    or [r for r in range(len(group)) if r not in chosen.values()]
-                    or eligible)
-            chosen[target] = min(free, key=lambda r: (abs(r - target), abs(r - middle)))
-        picks = [group[chosen[target]] for target in sorted(chosen)]
         profiles[int(level)] = {}
-        for i in dict.fromkeys(picks):
+        for i in dict.fromkeys((group[0], group[(len(group) - 1) // 2], group[-1])):
             density = _mixture_density_draws(bearings, mu[:, i], kappa[:, i], weight[:, i], posthoc)
             profiles[int(level)][rows[i]["tag"]] = _density_profile(density, posthoc)
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
