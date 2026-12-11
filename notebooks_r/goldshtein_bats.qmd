@@ -284,9 +284,9 @@ head(raw_track_df)
 
 ## Preparing the trajectories
 
-Successive tracking positions can be very close together and describe nearly the same movement. Treating every recorded position as a separate directional observation would give densely sampled parts of a track disproportionate influence. We therefore represent each trajectory by positions **60 m apart in a straight line** (geodesic distance on the WGS84 ellipsoid), and calculate a movement bearing between successive positions. Walking along the recorded path, each new position is the first point at least 60 m from the previous one (the "first crossing" rule used for the zebra steps; the locust steps are also a fixed straight-line distance apart).
+Successive tracking positions can be very close together and describe nearly the same movement. Treating every recorded position as a separate directional observation would give densely sampled parts of a track disproportionate influence. We therefore represent each trajectory by positions **20 m apart in a straight line** (geodesic distance on the WGS84 ellipsoid), and calculate a movement bearing between successive positions. Walking along the recorded path, each new position is the first point at least 20 m from the previous one (the "first crossing" rule used for the zebra steps; the locust steps are also a fixed straight-line distance apart).
 
-This gives the observations a common spatial basis. A longer stretch of travel contributes more bearings, regardless of how quickly the bat traversed it, and every bearing is the direction of the same 60 m displacement. The mixture weight will consequently describe a proportion of spatially sampled bearings, rather than a fraction of flight time.
+This gives the observations a common spatial basis. A longer stretch of travel contributes more bearings, regardless of how quickly the bat traversed it, and every bearing is the direction of the same 20 m displacement. The mixture weight will consequently describe a proportion of spatially sampled bearings, rather than a fraction of flight time.
 
 The initial resampling separates large tracking gaps into segments. Subsequent bearing calculations do not guarantee exclusion of every gap crossing, and spatial spacing alone does not eliminate all dependence between successive bearings. These are limitations of the current preprocessing. The statistical models below assume conditional independence given a bat's fitted parameters.
 
@@ -308,8 +308,8 @@ resample_segment <- function(g, segment_id) {
   total <- tail(cumulative, 1)
   if (total <= 0) return(singleton())
   # resample every 0.25 m along the track, then keep the first point at least
-  # 60 m (geodesic) from the previous kept one ("first crossing", as for the
-  # zebra steps), so successive positions are 60 m apart in a straight line
+  # 20 m (geodesic) from the previous kept one ("first crossing", as for the
+  # zebra steps), so successive positions are 20 m apart in a straight line
   targets <- seq(0, floor((total + 1e-9) / 0.25) * 0.25, by = 0.25)
   # findInterval reproduces searchsorted(..., side="right") - 1.
   index <- pmin(length(lengths), pmax(1L, findInterval(targets, cumulative)))
@@ -330,7 +330,7 @@ resample_segment <- function(g, segment_id) {
     while (j0 <= n) {
       j1 <- min(n, j0 + 3999L)
       d <- geosphere::distGeo(c(out$lon[i], out$lat[i]), cbind(out$lon[j0:j1], out$lat[j0:j1]))
-      hit <- which(d >= 60)
+      hit <- which(d >= 20)
       if (length(hit)) { found <- j0 + hit[1] - 1L; break }
       j0 <- j1 + 1L
     }
@@ -348,7 +348,7 @@ resample_tag <- function(g) {
   if (nrow(g) < 2L) return(resample_segment(g, 0L))
   d <- geosphere::distGeo(as.matrix(g[-nrow(g), c("lon", "lat")]),
                           as.matrix(g[-1L, c("lon", "lat")]))
-  segment <- cumsum(c(0L, as.integer(d > 600 | diff(g$time) > 120 / 86400)))
+  segment <- cumsum(c(0L, as.integer(d > 200 | diff(g$time) > 120 / 86400)))
   do.call(rbind, lapply(unique(segment), function(s) resample_segment(g[segment == s, ], s)))
 }
 raw_track_df$afterLocalization[is.na(raw_track_df$afterLocalization)] <- 0L
@@ -357,8 +357,8 @@ rediscretized <- rediscretized[order(rediscretized$tag, rediscretized$time), ]
 rownames(rediscretized) <- NULL
 cat("Resampled rows:", nrow(rediscretized), "tags:", length(unique(rediscretized$tag)),
     "gap markers:", sum(rediscretized$gap_before), "\n")
-stopifnot(nrow(rediscretized) == 4219L, length(unique(rediscretized$tag)) == 67L,
-          sum(rediscretized$gap_before) == 24L)
+stopifnot(nrow(rediscretized) == 13646L, length(unique(rediscretized$tag)) == 67L,
+          sum(rediscretized$gap_before) == 34L)
 
 ```
 
@@ -559,14 +559,14 @@ track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) *
 
 ## The analyzed sample
 
-The preprocessing produces 4,219 resampled trajectory rows. Rows that do not provide the quantities needed for a usable bearing are excluded from the model table, leaving **4,098 bearings from 67 bats**. Both the single von Mises model and the mixture use this same table.
+The preprocessing produces 13,646 resampled trajectory rows. Rows that do not provide the quantities needed for a usable bearing are excluded from the model table, leaving **13,405 bearings from 67 bats**. Both the single von Mises model and the mixture use this same table.
 
 | Treatment | Bats | Modeled bearings |
 |---|---:|---:|
-| Control | 29 | 1,511 |
-| Eye cover | 14 | 1,199 |
-| Eye cover + magnet | 15 | 1,162 |
-| Eye cover + magnet + anosmia | 9 | 1,070 |
+| Control | 29 | 4,224 |
+| Eye cover | 14 | 3,264 |
+| Eye cover + magnet | 15 | 3,027 |
+| Eye cover + magnet + anosmia | 9 | 2,890 |
 
 The repeated bearings help estimate each bat's directional behavior, while the number of bats determines how many individual responses inform each treatment. The hierarchical models keep that distinction: bats in the same treatment can differ, and animals with less informative tracks share information with the others through partial pooling.
 
@@ -583,7 +583,7 @@ log_sd <- sqrt(mean((df_track$log_dist - mean(df_track$log_dist))^2))
 df_track$z_log_dist <- (df_track$log_dist - mean(df_track$log_dist)) / ifelse(log_sd > 0, log_sd, 1)
 rownames(df_track) <- NULL
 cat("Full-trajectory rows:", nrow(df_track), "tags:", nlevels(df_track$tag), "\n")
-stopifnot(nrow(df_track) == 4098L, nlevels(df_track$tag) == 67L,
+stopifnot(nrow(df_track) == 13405L, nlevels(df_track$tag) == 67L,
           identical(levels(df_track$treatment), c("1", "2", "3", "4")))
 treatment_labels <- setNames(vapply(levels(df_track$treatment), function(t) {
   as.character(df_track$treatmentName[which(df_track$treatment == t)[1]])
@@ -1307,7 +1307,7 @@ $$
 \Delta\mathrm{ELPD}=\mathrm{ELPD}_{\mathrm{vMU}}-\mathrm{ELPD}_{\mathrm{vM}},
 $$
 
-so positive values favor the mixture. The R fit gives a total difference of **119.12**, with a conventional pointwise standard error of **17.21**. The mixture's additional flexibility substantially improves prediction overall, subject to the sampling-diagnostic qualification above.
+so positive values favor the mixture. The R fit gives a total difference of **216.13**, with a conventional pointwise standard error of **23.61**. The mixture's additional flexibility substantially improves prediction overall, subject to the sampling-diagnostic qualification above.
 
 The treatment breakdown shows that the gain is uneven. It is positive for control, eye cover, and eye cover plus magnet, while the eye cover plus magnet plus anosmia group shows little overall improvement. A predictive gain shows that the likelihood describes those bearings better. It does not by itself establish a treatment effect on goal-directedness or precision. The individual scores locate where predictions improve, and the fitted treatment parameters address differences in goal-directedness and precision.
 
@@ -1358,7 +1358,7 @@ save_figure(p_mixture_polar, "vmum_mixture_full_polar_pdfs_population_only", 10,
 
 ### Reading goal-directedness, precision, and alignment together
 
-The weight $\omega$ answers how much of the sampled movement is described by the directed component. Its estimates are high in all four groups, approximately 0.88–0.94, with overlapping intervals. The dashed line at 0.5 marks equal weights for directed and undirected bearings. It does not represent a uniform heading distribution, because half of that mixture is still directed.
+The weight $\omega$ answers how much of the sampled movement is described by the directed component. Its estimates are high in all four groups, approximately 0.94–0.98, with overlapping intervals. The dashed line at 0.5 marks equal weights for directed and undirected bearings. It does not represent a uniform heading distribution, because half of that mixture is still directed.
 
 Concentration $\kappa$ describes how precisely the directed bearings follow their mean. The corresponding mean resultant length,
 
@@ -1763,7 +1763,7 @@ The curves summarize the per-draw posterior-directedness scores (see above) with
 
 One horizontal axis describes distance to the destination: point distance for the roost, and distance along the local approach-field ray for the lake. This quantity differs from the length of the remaining recorded route.
 
-The other axis, labeled cumulative path distance from the end, counts retained-heading intervals backward from the last retained heading and multiplies by 60 m. It provides an approximate progress coordinate. Missing or excluded rows and tracking gaps mean it should not be treated as exact cumulative distance, elapsed time, or distance to an identified decision event.
+The other axis, labeled cumulative path distance from the end, counts retained-heading intervals backward from the last retained heading and multiplies by 20 m. It provides an approximate progress coordinate. Missing or excluded rows and tracking gaps mean it should not be treated as exact cumulative distance, elapsed time, or distance to an identified decision event.
 
 The smoothed per-step scores are then placed on a shared position grid by equal-width bins. A grid position takes the plain average of the already-smoothed steps that fall in the bin, so repeated or nonmonotone destination distances are aggregated without any second smoother, and nothing is interpolated or bridged across tracking gaps or unsupported ranges. Each animal's curve is limited to the region supported by its observations. Population curves average the contributing animal curves equally at each position and are shown only where at least two animals contribute, so the set of contributing bats can change along the horizontal axis. Posterior means and pointwise 90% intervals are computed across the smoothed joint draws, so they carry the posterior uncertainty through the smoothing. They do not include uncertainty from sampling new bats.
 
