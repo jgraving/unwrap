@@ -1422,12 +1422,12 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
         arrow(a, b)
     arrow("align", "kappa", color=target_color)
     arrow("spacing", "kappa", rad=-0.25)      # around the right of alignment
-    # The two speeds: a dashed arc, with solid heads drawn separately (a
+    # The two speeds: a straight dashed line, with solid heads drawn separately (a
     # dashed arrow patch dashes its heads too).
     arc = FancyArrowPatch(nodes["speed"][:2], nodes["nspeed"][:2], arrowstyle="-",
                           lw=0.9, ls=(0, (2.5, 1.5)), capstyle="butt",
                           patchA=boxes["speed"], patchB=boxes["nspeed"],
-                          shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=-0.4", zorder=4)
+                          shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=0.0", zorder=4)
     ax.add_patch(arc)
     p0, p1, p2 = arc.get_path().vertices[:3]
     for tip, ctrl in ((p0, p1), (p2, p1)):
@@ -2031,14 +2031,9 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     top, bottom = y["Pre-approach"], y["Total effect"]
     # Headroom above the top row so the summary text clears the HDI bars.
     ax.set_ylim(bottom - 0.6, top + (2.3 if summary == "short" else 0.6))
-    # The rule above the total, from the left end of the longest label to
-    # the right end of the axis. The labels are measured as outlines: on
-    # screen they are a few percent narrower than in the vector exports.
-    ticks = ax.yaxis.get_major_ticks()
-    width = max(TextPath((0, 0), t.label1.get_text(), prop=t.label1.get_fontproperties())
-                .get_extents().x1 for t in ticks) + ticks[0].get_pad()
-    ax_width = ax.get_position().width * ax.figure.get_figwidth() * 72.0
-    ax.plot([-width / ax_width, 1.0], [y["Total effect"] + 0.5] * 2,
+    # The rule above the total, like the total line of an invoice: across
+    # the bars only, not the labels.
+    ax.plot([0.0, 1.0], [y["Total effect"] + 0.5] * 2,
             transform=ax.get_yaxis_transform(), color="0.25", lw=0.7,
             clip_on=False, zorder=1)
     if summary:
