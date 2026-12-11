@@ -419,8 +419,10 @@ G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its height
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
-G_MINI_ROWS = (728.0, 778.0)   # centres (pt) of the zigzag rows of polars
-G_MINI_EDGE = 27.0
+#: The period whose curve is higher (at the top of the range both periods
+#: cover, :func:`_upper_period`) takes the upper row.
+G_MINI_ROWS = (716.0, 744.0)   # centres (pt) of the upper and lower rows of polars
+G_MINI_EDGE = 26.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -430,9 +432,23 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
-G_CURVES = ((434.0, 810.0, 572.0, 964.0), (588.0, 810.0, 726.0, 964.0),
-            (742.0, 810.0, 880.0, 964.0))
+G_CURVES = ((434.0, 774.0, 572.0, 964.0), (588.0, 774.0, 726.0, 964.0),
+            (742.0, 774.0, 880.0, 964.0))
 G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
+#: j-l: predictive density over pairs of predictors, a full-width row under
+#: the map: (x, y) of each pair; per pair the pre- and post-approach maps
+#: side by side, each with its steps' densities below (x) and to the right
+#: (y). The group page is taller by this row.
+G_PAGE_H = 1318.0
+G_JOINT_PAIRS = (("speed", "distance"), ("speed", "alignment"),
+                 ("distance", "alignment"))
+G_JOINT_X0 = (70.0, 410.0, 750.0)    # left edge of each pair's pre-approach map
+G_JOINT_Y = (1136.0, 1236.0)         # top and bottom of the maps
+G_JOINT_W = 100.0                    # map width
+G_JOINT_GAP = 26.0                   # from the pre map's side strip to the post map
+G_JOINT_STRIP = 20.0                 # marginal strips (below and beside)
+G_JOINT_LETTERS_Y = 1100.0
+G_JOINT_CBAR = (842.0, 1093.0, 958.0, 1099.0)   # colour bars: pre, then post below
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
@@ -470,6 +486,10 @@ G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
 G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
 G_LETTERS = [(c, x if c in "ab" else 652.0 if c == "c" else _widen_x(x), y, col)
              for c, x, y, col in G_LETTERS]
+G_LETTERS += [(c, x0 - 54.0, G_JOINT_LETTERS_Y, "black")
+              for c, x0 in zip("jkl", G_JOINT_X0)]
+G_HEADINGS += [("Predictive density over pairs of predictors",
+                G_JOINT_X0[0] - 54.0 + 25.5, G_JOINT_LETTERS_Y)]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -479,7 +499,7 @@ GROUP_CAPTION = (
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
     ' 12, 11 and 18 respectively); panels a and d show one approach '
-    '(observation088, 18 tracked individuals), and panels e-i all four '
+    '(observation088, 18 tracked individuals), and panels e-l all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
     'the grazing site: the focal individual in black, its neighbors (the rest'
     " of the group) in white, with the focal individual's body orientation every 8 m of "
@@ -517,7 +537,7 @@ GROUP_CAPTION = (
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
-    '(e-i) Each track was resampled '
+    '(e-l) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction and neighbor alignment are taken over that step's frames. "
     'The mean direction is the neighbor direction '
@@ -573,8 +593,10 @@ GROUP_CAPTION = (
     'against speed (g; the individual\'s and its neighbors\' speed set '
     'together), neighbor distance (h) and neighbor alignment (i), log axes for '
     'g and h; each period over the range of the predictor seen in it (2nd to '
-    '98th percentile; speeds from 0.03 m/s), with the other predictors as '
-    'observed in that period; posterior mean and 90% HDI band; dashed line, '
+    '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
+    'density over the other predictors at their values observed in that period, '
+    'so it is an average over them, not a slice at fixed values of them; '
+    'posterior mean and 90% HDI band; dashed line, '
     'uniform density 1/(2π). Going from where the orange curve sits over the '
     'pre-approach steps to where the purple curve sits over the post-approach '
     'steps combines the move along each curve (that predictor\'s contribution) '
@@ -586,11 +608,23 @@ GROUP_CAPTION = (
     'Above the curves, predicted relative headings (0° at the top, clockwise, '
     'density drawn outward from a grey ring) at both ends and the midpoint '
     '(geometric for g and h) of each period\'s curve, each tied to its point on '
-    'the curve. Each individual\'s curves are in the supplement, and the '
+    'the curve, the period whose curve is higher in the upper row. '
+    '(j-l) The model is a surface over all the predictors, not a set of '
+    'curves: the same predictive density (posterior mean) over pairs of '
+    'predictors, speed and neighbor distance (j), speed and neighbor alignment '
+    '(k), and neighbor distance and neighbor alignment (l), before (orange) and '
+    'after (purple) the approach, showing how the prediction varies jointly '
+    'over each pair. The third predictor is averaged over its values observed '
+    'in that period, not held fixed. Each map covers the region holding 98% of '
+    'the period\'s steps (two-dimensional Gaussian kernel density, on log speed '
+    'and distance and logit alignment; grey outline), so it does not '
+    'extrapolate; white contours mark densities in steps of 0.25. Below and '
+    'beside each map, the period\'s steps over each predictor, as under g-i. '
+    'Each individual\'s curves are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
     'predictor (identity link); directions are wrapped to (-180°, 180°] for'
-    ' display only. Panels f-i come from the full model (4 chains x '
+    ' display only. Panels f-l come from the full model (4 chains x '
     '2,000 draws, zero divergent transitions).'
 )
 
@@ -783,6 +817,10 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
     speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
     distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
     effects = cache(posthoc.approach_effects, best, df)
+    # j-l: the same density over pairs of predictors (GPU when JAX has one).
+    # (The cache keys on keyword arguments, so the pair goes by keyword.)
+    joint = {(x, y): cache(posthoc.joint_density_grid, best, df, x=x, y=y)
+             for x, y in G_JOINT_PAIRS}
     bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root))
@@ -798,6 +836,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
             "speed_curves": speed_curves, "distance_curves": distance_curves,
+            "joint": joint,
             "distance_rel": distance_rel, "individuals": individuals,
             "bins": bins, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
@@ -1562,11 +1601,12 @@ def _draw_group_panels(fig, g, sizes):
         # between the polars of the lower one).
         items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
         n = len(items)
+        upper = _upper_period(curves, logx)
         edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
         to_axes = ax.transAxes.inverted()
         for i, (val, k, r) in enumerate(items):
             cx = x0 + (i + 0.5) / n * (x1 - x0)
-            cy = G_MINI_ROWS[i % 2]
+            cy = G_MINI_ROWS[0 if k == upper else 1]
             gx, m = curves[k][0], curves[k][1]
             yv = float(np.interp(np.log(val) if logx else val,
                                  np.log(gx) if logx else gx, m))
@@ -1593,6 +1633,173 @@ def _draw_group_panels(fig, g, sizes):
             axp.plot(th, G_POLAR_RING + np.append(r, r[0]) / mtop, color=colors[k], lw=0.9)
 
 
+#: Axis label, column of the step table, log axis and ticks of each swept predictor.
+_JOINT_AXES = {
+    "speed": ("Speed (m/s)", "Speed", True, (0.1, 0.3, 1.0, 3.0)),
+    "distance": ("Neighbor distance (m)", "GroupDistance", True, (3.0, 10.0, 30.0)),
+    "alignment": ("Neighbor alignment", "GroupAlignment", False, (0.0, 0.5, 1.0)),
+}
+
+
+def _joint_tick(t, name):
+    """Tick label as in g-i ("1.0" for full alignment)."""
+    return "1.0" if name == "alignment" and t == 1.0 else f"{t:g}"
+
+
+def _period_cmap(color):
+    """White to the period colour to a darker shade of it."""
+    from matplotlib.colors import LinearSegmentedColormap, to_rgb
+
+    c = np.array(to_rgb(color))
+    return LinearSegmentedColormap.from_list("period", [(1, 1, 1), c, c * 0.45])
+
+
+def _step_kde(values, grid, name):
+    """Gaussian kernel density of the steps over ``grid``, as the g-i strips."""
+    from scipy.stats import gaussian_kde
+
+    v = np.asarray(values, float)
+    if name == "alignment":
+        eps = 1e-4
+        vc = np.clip(v, eps, 1 - eps)
+        g = np.clip(grid, eps, 1 - eps)
+        return gaussian_kde(np.log(vc / (1 - vc)))(np.log(g / (1 - g))) / (g * (1 - g))
+    return gaussian_kde(np.log(np.maximum(v, 1e-3)))(np.log(grid))
+
+
+def _draw_joint_row(fig, g, sizes):
+    """Panels j-l: predictive density at the neighbor direction over predictor pairs."""
+    import zebra_plots as plots
+
+    colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
+    cmaps = {k: _period_cmap(c) for k, c in colors.items()}
+    joint = g["joint"]
+    vmax = max(float(np.max(np.where(v["inside"], v["density"], 0.0)))
+               for grids in joint.values() for v in grids.values())
+    vmin = 0.0
+    y0, y1 = G_JOINT_Y
+    s = G_JOINT_STRIP
+    df = g["df"]
+    for (xn, yn), left in zip(G_JOINT_PAIRS, G_JOINT_X0):
+        grids = joint[(xn, yn)]
+        xlab, xcol, xlog, xticks = _JOINT_AXES[xn]
+        ylab, ycol, ylog, yticks = _JOINT_AXES[yn]
+        xlo = min(v["x"][0] for v in grids.values())
+        xhi = max(v["x"][-1] for v in grids.values())
+        ylo = min(v["y"][0] for v in grids.values())
+        yhi = max(v["y"][-1] for v in grids.values())
+
+        def lims(ax_set, lo, hi, log):
+            if log:
+                ax_set(lo / 1.08, hi * 1.08)
+            else:
+                ax_set(0.0, 1.0)
+
+        for j, k in enumerate(("pre", "post")):
+            v = grids[k]
+            x0 = left + j * (G_JOINT_W + 2.0 + s + G_JOINT_GAP)
+            ax = fig.add_axes(_figure_rect((x0, y0, x0 + G_JOINT_W, y1)), zorder=5)
+            _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+            dens = np.ma.masked_where(~v["inside"], v["density"])
+            # Vector filled contours on fine levels (the exports keep only
+            # the JPEG photographs as images).
+            ax.contourf(v["x"], v["y"], dens, levels=np.linspace(vmin, vmax, 41),
+                        cmap=cmaps[k], vmin=vmin, vmax=vmax, antialiased=True)
+            ax.contour(v["x"], v["y"], v["inside"].astype(float), levels=[0.5],
+                       colors="0.6", linewidths=0.6)
+            levels = [lv for lv in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5)
+                      if dens.min() < lv < dens.max()]
+            if levels:
+                cs = ax.contour(v["x"], v["y"], dens, levels=levels, colors="white",
+                                linewidths=0.6, alpha=0.9)
+                ax.clabel(cs, fmt=lambda t: f"{t:g}", fontsize=sizes["tick"] * 0.55,
+                          inline=True, inline_spacing=1)
+            if xlog:
+                ax.set_xscale("log")
+            if ylog:
+                ax.set_yscale("log")
+            lims(ax.set_xlim, xlo, xhi, xlog)
+            lims(ax.set_ylim, ylo, yhi, ylog)
+            ax.set_xticks(xticks, [_joint_tick(t, xn) for t in xticks])
+            ax.set_yticks(yticks, [_joint_tick(t, yn) for t in yticks])
+            ax.xaxis.set_minor_locator(plt.NullLocator())
+            ax.yaxis.set_minor_locator(plt.NullLocator())
+            ax.tick_params(axis="x", labelbottom=False)
+            ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.8, labelleft=(j == 0))
+            if j == 0:
+                ax.set_ylabel(ylab, fontsize=sizes["axis"] * 0.85, labelpad=3)
+            ax.set_title("Pre-approach" if k == "pre" else "Post-approach",
+                         color=colors[k], fontsize=sizes["tick"] * 0.8, weight="bold",
+                         pad=3)
+            steps = df[df["Approach"].to_numpy() == (k == "post")]
+            # Below: the period's steps over x; beside: over y.
+            ax_b = fig.add_axes(_figure_rect((x0, y1 + 2.0, x0 + G_JOINT_W, y1 + 2.0 + s)),
+                                sharex=ax, zorder=5)
+            gx = np.geomspace(xlo, xhi, 300) if xlog else np.linspace(0.005, 0.995, 300)
+            dx = _step_kde(steps[xcol], gx, xn)
+            ax_b.fill_between(gx, dx, color=colors[k], alpha=0.25, linewidth=0)
+            ax_b.plot(gx, dx, color=colors[k], lw=0.9)
+            ax_b.set_ylim(0.0, dx.max() * 1.05)
+            ax_s = fig.add_axes(_figure_rect((x0 + G_JOINT_W + 2.0, y0,
+                                              x0 + G_JOINT_W + 2.0 + s, y1)),
+                                sharey=ax, zorder=5)
+            gy = np.geomspace(ylo, yhi, 300) if ylog else np.linspace(0.005, 0.995, 300)
+            dy = _step_kde(steps[ycol], gy, yn)
+            ax_s.fill_betweenx(gy, dy, color=colors[k], alpha=0.25, linewidth=0)
+            ax_s.plot(dy, gy, color=colors[k], lw=0.9)
+            ax_s.set_xlim(0.0, dy.max() * 1.05)
+            for a, keep in ((ax_b, "bottom"), (ax_s, "left")):
+                _style_bar(a, tick_color="0.22", tick_lw=1.0)
+                for side, spine in a.spines.items():
+                    spine.set_visible(side == keep)
+            ax_b.tick_params(axis="y", left=False, labelleft=False)
+            ax_b.tick_params(axis="x", which="both", labelsize=sizes["tick"] * 0.8)
+            ax_s.tick_params(axis="x", bottom=False, labelbottom=False)
+            ax_s.tick_params(axis="y", which="both", labelleft=False)
+            ax_s.spines["left"].set_visible(False)
+            ax_s.tick_params(axis="y", which="both", left=False)
+        # One x label under the pair.
+        mid = left + G_JOINT_W + 1.0 + (2.0 + s + G_JOINT_GAP) / 2.0
+        fig.text(*_figure_point((mid, y1 + s + 34.0)), xlab, ha="center", va="center",
+                 fontsize=sizes["axis"] * 0.85)
+    # Colour bars: one per period, on the shared density scale.
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+
+    cx0, cy0, cx1, cy1 = G_JOINT_CBAR
+    h = cy1 - cy0
+    for i, k in enumerate(("pre", "post")):
+        top = cy0 + i * (h + 3.0)
+        cax = fig.add_axes(_figure_rect((cx0, top, cx1, top + h)), zorder=5)
+        cb = fig.colorbar(ScalarMappable(Normalize(vmin, vmax), cmaps[k]), cax=cax,
+                          orientation="horizontal")
+        cb.outline.set_linewidth(0.6)
+        cb.solids.set_rasterized(False)   # vector, like the maps
+        cb.ax.tick_params(length=2, width=0.6, labelsize=sizes["tick"] * 0.7,
+                          labelbottom=(i == 1), labeltop=False, bottom=(i == 1))
+        cb.set_ticks([0.0, 0.5, 1.0, 1.5] if vmax > 1.5 else [0.0, 0.5, 1.0])
+        fig.text(*_figure_point((cx0 - 4.0, top + h / 2.0)),
+                 "Pre" if k == "pre" else "Post", color=colors[k], ha="right",
+                 va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
+    fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)), "Predictive density\n(rad$^{-1}$)",
+             ha="left", va="center", fontsize=sizes["tick"] * 0.7, linespacing=1.0)
+
+
+def _upper_period(curves, logx):
+    """The period whose curve is higher where the two periods' ranges end together.
+
+    The polars of that period go in the upper row of g-i, so the rows stack
+    like the curves they are tied to. The curves are compared at the top of
+    the range both periods cover (where they cross in g, the end the polars'
+    leaders reach last).
+    """
+    hi = min(curves[k][0][-1] for k in ("pre", "post"))
+    at = {k: float(np.interp(np.log(hi) if logx else hi,
+                             np.log(curves[k][0]) if logx else curves[k][0],
+                             curves[k][1])) for k in ("pre", "post")}
+    return max(at, key=at.get)
+
+
 def draw_figure(ctx, *, family="Arial", style="published"):
     """Render the composite to an SVG string (fonts outlined, no text)."""
     import zebra_plots as plots
@@ -1601,8 +1808,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         raise ValueError(f"Unknown zebra figure style: {style!r}")
     group = style == "group"
     companion = style in ("companion", "group")
-    global PAGE_W
+    global PAGE_W, PAGE_H
     PAGE_W = G_PAGE_W if group else 900.0
+    PAGE_H = G_PAGE_H if group else 1080.0
     sizes = COMPANION_FS if companion else FS
     polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
                   else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
@@ -1685,6 +1893,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
 
         if group:
             _draw_group_panels(fig, ctx["group"], sizes)
+            _draw_joint_row(fig, ctx["group"], sizes)
         else:
             # -- panel c: group-level mean direction (polar) -------------------
             ax_c = fig.add_axes(_figure_rect(
