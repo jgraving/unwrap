@@ -1,7 +1,7 @@
 """Preprocessing for notebooks/goldshtein_bats.ipynb.
 
 Raw GPS tracks (lat/lon) from the echolocating-bat homing study are
-rediscretized to steps of 60 m geodesic (WGS84) distance between
+rediscretized to steps of 20 m geodesic (WGS84) distance between
 successive points ("first crossing" along the track, as for the zebra
 steps), with per-tag metadata (treatment and
 destination) attached and goal-relative bearings (distance along the

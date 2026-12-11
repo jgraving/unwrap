@@ -3117,7 +3117,7 @@ def population_curve_kernel_per_tag(
     x_kind="distance",                 # "distance" or "steps_from_end"
     last_n_steps=150,
     steps_x_units="m",                 # "m" or "steps"
-    step_length_m=60.0,
+    step_length_m=20.0,
 
     dist_col="dist_to_dest_m",
     dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers
@@ -3176,7 +3176,7 @@ def tag_curves_kernel_by_treatment(
     x_kind="distance",                 # "distance" or "steps_from_end"
     last_n_steps=150,
     steps_x_units="m",                 # "m" or "steps"
-    step_length_m=60.0,
+    step_length_m=20.0,
 
     dist_col="dist_to_dest_m",
     dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers

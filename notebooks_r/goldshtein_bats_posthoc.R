@@ -247,12 +247,12 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = 10L, bin_width = 
   in_window <- rep(TRUE, nrow(df_track))
   if (kind == "steps_from_end") {
     x <- ave(seq_len(nrow(df_track)), df_track$tag,
-      FUN = function(ii) (seq_along(ii) - length(ii)) * 60)
-    in_window <- x >= -110 * 60 & x <= 0
+      FUN = function(ii) (seq_along(ii) - length(ii)) * 20)
+    in_window <- x >= -110 * 20 & x <= 0
   } else if (kind != "distance") {
     stop("kind must be 'distance' or 'steps_from_end'")
   }
-  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") 60 else 250
+  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") 20 else 250
   if (!(bin_width > 0)) stop("bin_width must be positive")
   gap <- !is.na(df_track$gap_before) & as.logical(df_track$gap_before)
   eligible <- in_window & is.finite(x)
