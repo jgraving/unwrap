@@ -417,8 +417,8 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
-G_CURVES = ((452.0, 810.0, 590.0, 964.0), (600.0, 810.0, 738.0, 964.0),
-            (748.0, 810.0, 880.0, 964.0))
+G_CURVES = ((434.0, 810.0, 572.0, 964.0), (587.0, 810.0, 725.0, 964.0),
+            (742.0, 810.0, 880.0, 964.0))
 G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
@@ -427,8 +427,8 @@ G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
-             ("g", 390.6, 694.0, "black"), ("h", 592.0, 694.0, "black"),
-             ("i", 740.0, 694.0, "black")]
+             ("g", 390.6, 694.0, "black"), ("h", 579.0, 694.0, "black"),
+             ("i", 734.0, 694.0, "black")]
 
 #: The group style is wider than the published page: the right-hand column
 #: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
