@@ -361,6 +361,14 @@ G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
 #: e: a 2 x 2 of polars, columns pre/post, rows neighbor alignment / speed.
 G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
 G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
+#: e: the leave-one-individual-out model comparison.
+G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
+#: Small polars along the curves of g and h: their height in the panel
+#: (axes fraction of the centre), largest half-width (pt) and the y-axis top
+#: that leaves room for them.
+G_MINI_Y = 0.9
+G_MINI_EDGE = 11.0
+G_MINI_YTOP = 2.1
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -368,23 +376,20 @@ G_POLAR_EDGE_PT = 36.0
 G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
-G_POP_DENS = (455.0, 732.0, 600.0, 805.0)    # g: population density
-G_POP_KDE = (455.0, 696.0, 600.0, 728.0)     # g: neighbor alignment of the steps, per period
-G_POP_DIFF = (735.0, 732.0, 880.0, 805.0)    # h: population density against speed
-G_POP_SPEED_KDE = (735.0, 696.0, 880.0, 728.0)  # h: speed of the steps, per period
-G_IND_DENS = (455.0, 902.0, 600.0, 995.0)    # i: individual densities
-G_IND_DIFF = (735.0, 902.0, 880.0, 995.0)    # j: individual densities against speed
+#: g, h, i: predictive density against neighbor alignment, speed and
+#: neighbor distance (curve axes), with a step-density strip above each.
+G_CURVES = ((452.0, 755.0, 590.0, 968.0), (600.0, 755.0, 738.0, 968.0),
+            (748.0, 755.0, 880.0, 968.0))
+G_STRIP_Y = (712.0, 750.0)
 #: Row titles, left-aligned beside the row's first letter.
-G_HEADINGS = [("Heading relative to neighbors", 416.0, 482.0),
-              ("Approach effect contribution", 674.5, 482.0),
-              ("Population", 416.0, 682.0),
-              ("Individuals", 416.0, 872.0)]
+G_HEADINGS = [("Model comparison", 416.0, 482.0),
+              ("Approach effect contribution", 674.5, 482.0)]
 G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
-             ("g", 390.6, 682.0, "black"), ("h", 649.1, 682.0, "black"),
-             ("i", 390.6, 872.0, "black"), ("j", 649.1, 872.0, "black")]
+             ("g", 390.6, 694.0, "black"), ("h", 592.0, 694.0, "black"),
+             ("i", 740.0, 694.0, "black")]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -433,17 +438,12 @@ GROUP_CAPTION = (
     'Mises kappa whose mean resultant length is the neighbor alignment), each '
     'with its approach interaction, with a per-individual intercept and '
     'per-individual slopes on the approach and each predictor except the '
-    'squared speed. (e) Predicted relative headings'
-    ' (0° at the top, clockwise) for a new '
-    'individual (individual effects at zero), pre-approach (left) and '
-    'post-approach (right), each across its own range of '
-    'neighbor alignment (top) and of speed (bottom; the individual\'s and its '
-    'neighbors\' speed together) as in g and h (2nd and 98th percentiles and their '
-    'midpoint, geometric for speed; light to dark, values below), with the other '
-    'predictors at the observed steps of the period, over 100 posterior draws; '
-    'density drawn outward from the '
-    'grey ring; the grey tick marks the group '
-    'direction.'
+    'squared speed. (e) Model comparison by PSIS leave-one-individual-out '
+    'cross-validation: the difference in expected log predictive density '
+    '(ELPD) from the best model, +/- 1 SE of the paired difference across '
+    'individuals, for models with the individual\'s own speed (with its '
+    'square) only, with the neighbors\' speed and distance added, and with '
+    'neighbor alignment added.'
     ' (f) What drives the approach response: the predictive density at the '
     'neighbor direction (averaged over ±15° of it) for a new individual before '
     'and after the approach (points, 90% HDI), and the contributions of the '
@@ -474,34 +474,30 @@ GROUP_CAPTION = (
     '(supplement). Limitations: the '
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
-    '(g-j) Predictive density at the '
-    'neighbor direction (averaged over ±15° of it, rad^-1) against the '
-    'neighbor alignment (g, i) and against speed (h, j; the individual\'s and its '
-    'neighbors\' speed set together, log axis); dashed lines, uniform density 1/(2π). '
-    '(g, h) Population: averaged over the other predictors as observed in '
-    'each period, over the alignments or speeds seen in that period '
-    '(2nd to 98th percentile; speeds from 0.03 m/s); posterior mean and 90% HDI band; '
-    'the curves above g show how neighbor alignment is distributed over the '
-    'steps of each period (Gaussian kernel density of logit alignment, mapped '
-    'back to the 0-1 scale; medians {medians}). Going from where the orange curve sits over the '
-    'pre-approach steps to where the purple curve sits over the post-approach steps combines the '
-    'move along the curve (the neighbor alignment contribution) and the gap '
-    'between the curves at the same neighbor alignment (the direct, speed '
-    'and neighbor distance contributions). The curves above h show the '
-    'distribution of step speeds in each period (Gaussian kernel density of '
-    'log speed, per unit log speed). Both are drawn over the range of the '
-    'period\'s curve below. (i, '
-    "j) Individuals: each individual's posterior mean, with its "
-    'direction offset and concentration intercept and slopes, averaged over its own '
-    'steps, over the alignment or speed range it experienced (5th to 95th '
-    'percentile). Observed densities are '
-    'compared with the model in the supplementary posterior predictive '
+    '(g-i) Predictive density at the '
+    'neighbor direction (averaged over ±15° of it, rad^-1) for a new individual '
+    'against neighbor alignment (g), speed (h; the individual\'s and its '
+    'neighbors\' speed set together) and neighbor distance (i), log axes for '
+    'h and i; each period over the range of the predictor seen in it (2nd to '
+    '98th percentile; speeds from 0.03 m/s), with the other predictors as '
+    'observed in that period; posterior mean and 90% HDI band; dashed line, '
+    'uniform density 1/(2π). Going from where the orange curve sits over the '
+    'pre-approach steps to where the purple curve sits over the post-approach '
+    'steps combines the move along each curve (that predictor\'s contribution) '
+    'and the gap between the curves (the other contributions and the direct '
+    'effect). Above each panel, the distribution of the steps over the '
+    'predictor in each period (Gaussian kernel density of logit alignment, '
+    'mapped back to the 0-1 scale, median alignment {medians}; of log speed and log '
+    'distance, per unit log value), over the range of the period\'s curve. '
+    'Along the top, predicted relative headings (0° at the top, clockwise, '
+    'density drawn outward from a grey ring) at both ends and the midpoint '
+    '(geometric for h and i) of each period\'s curve, each tied to its point on '
+    'the curve. Each individual\'s curves are in the supplement, and the '
+    'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
     'predictor (identity link); directions are wrapped to (-180°, 180°] for'
-    ' display only. Panels e-j come from the full model (4 chains x '
-    '2,000 draws, zero divergent transitions); its comparison with the '
-    'models without neighbor alignment, and without the neighbors\' speed and '
-    'distance, by PSIS leave-one-individual-out is in the supplement.'
+    ' display only. Panels f-i come from the full model (4 chains x '
+    '2,000 draws, zero divergent transitions).'
 )
 
 
@@ -701,6 +697,13 @@ def load_group_context(root, group_fit_dir=None):
     individuals = posthoc.individual_density_curves(best, df)
     # h, j: predictive density at the neighbor direction against speed.
     speed_curves = posthoc.speed_density_curves(best, df, min_speed=G_MIN_SPEED)
+    distance_curves = posthoc.predictor_density_curves(best, df, "distance")
+    distance_rel = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupDistance"], G_ALIGN_RANGE_Q)
+        distance_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, distance=float(v), individuals=False)[f"pop_{k}"])
+            for v in np.geomspace(lo, hi, 3)]
     effects = posthoc.approach_effects(best, df)
     bins = posthoc.observed_alignment_bins_boot(df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
@@ -713,7 +716,8 @@ def load_group_context(root, group_fit_dir=None):
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
-            "speed_curves": speed_curves, "individuals": individuals,
+            "speed_curves": speed_curves, "distance_curves": distance_curves,
+            "distance_rel": distance_rel, "individuals": individuals,
             "bins": bins, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
@@ -1113,9 +1117,8 @@ def _draw_group_panels(fig, g, sizes):
     marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
              ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
 
-    def polar_axes(center):
+    def polar_axes(center, e=G_POLAR_EDGE_PT):
         cx, cy = center
-        e = G_POLAR_EDGE_PT
         ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
                           projection="polar", zorder=5)
         # Relative headings: zero (the other zebras' direction) at the top,
@@ -1198,180 +1201,142 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
-    # e: predicted headings relative to the neighbor direction for a new
-    # individual, pooled flights, one polar per period (columns) at three
-    # neighbor alignments (top row) and three speeds (bottom row) across that
-    # period's range (light to dark), the other predictors at their observed
-    # values.
+    # e: leave-one-individual-out comparison of the three models (ELPD
+    # difference from the best, +/- 1 SE of the paired difference across
+    # individuals).
+    ax_e = fig.add_axes(_figure_rect(G_LOO_RECT), zorder=5)
+    _style_bar(ax_e, tick_color="0.22", tick_lw=1.0)
+    loo_t = g["loo"].sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    ye = np.arange(len(loo_t))
+    ax_e.errorbar(loo_t["delta_elpd"], ye, xerr=loo_t["se_delta"].fillna(0.0),
+                  fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
+                  elinewidth=1.0, markersize=4.5)
+    ax_e.axvline(0.0, ls=(0, (3, 2)), lw=0.8, color="0.45", zorder=0)
+    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)) for m in loo_t["model"]],
+                    fontsize=sizes["tick"] * 0.85)
+    ax_e.set_ylim(len(loo_t) - 0.5, -0.5)
+    ax_e.tick_params(axis="y", length=0)
+    ax_e.spines["left"].set_visible(False)
+    ax_e.set_xlabel("ELPD difference\n(leave one individual out)", fontsize=sizes["axis"],
+                    labelpad=4)
+
+    # g, h, i: predictive density at the neighbor direction (averaged over
+    # the +/-15 degree window, per radian) for a new individual against
+    # neighbor alignment, speed (the individual's and its neighbors') and
+    # neighbor distance (log axes), each period over its own range, the other
+    # predictors at their observed values; posterior mean and 90% HDI band.
+    # Above each, how the steps are distributed over the predictor in each
+    # period; along the top of each, small polars of the predicted relative
+    # headings at both ends and the midpoint of each period's curve, tied to
+    # their points on the curve, as in the locust density-order summary.
+    from scipy.stats import gaussian_kde
+
+    uniform = 1.0 / (2.0 * np.pi)
+    colors = {k: c for k, c, *_ in marks}
+    light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    panels = (
+        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False),
+        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
+        ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
+         "GroupDistance", True))
     theta = rel["theta"]
     th = np.append(theta, theta[0])
-    top = max(r.max() for key in ("align_rel", "speed_rel")
-              for k in ("pre", "post") for _, r in g[key][k])
-    rows_e = ((G_POLARS_E, "align_rel", "Neighbor alignment", lambda v: f"{v:.2f}"),
-              (G_POLARS_E_SPEED, "speed_rel", "Speed (m/s)", lambda v: f"{v:.2g}"))
-    for i_row, (centers, key, row_label, fmt) in enumerate(rows_e):
-        for (cx, cy), (k, color, marker, ms_group, ms_emp) in zip(centers, marks):
-            # Drawn like the bat densities: no polar grid, a grey zero-density
-            # ring, density outward from it and a grey tick at the group
-            # direction.
-            ax_d = polar_axes((cx, cy))
-            ax_d.grid(False)
-            ax_d.spines["polar"].set_visible(False)
-            ax_d.set_xticks([])
-            ax_d.set_yticks([])
-            ring = G_POLAR_RING
-            ax_d.set_ylim(0.0, ring + 1.02)
-            ax_d.set_facecolor("none")
-            loops = g[key][k]
-            shades = plots._shades(color, len(loops), lo=0.45)
-            ax_d.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.6)
-            peak = max(r[np.argmin(np.abs(theta))] for _, r in loops) / top
-            ax_d.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.7)
-            for (v, r), c in zip(loops, shades):
-                ax_d.plot(th, ring + np.append(r, r[0]) / top, color=c, lw=1.2)
-            # The period above the top row, and below each polar a key: a
-            # short line in each curve's shade above the value it is drawn at.
-            if i_row == 0:
-                fig.text(*_figure_point((cx, cy - G_POLAR_EDGE_PT - 4.0)),
-                         "Pre-approach" if k == "pre" else "Post-approach", color=color,
-                         ha="center", va="bottom", fontsize=sizes["tick"] * 0.85,
-                         weight="bold")
-            below = cy + G_POLAR_EDGE_PT * G_POLAR_RING / (G_POLAR_RING + 1.02)
-            y = below + 9.0
-            txt = [fmt(v) for v, _ in loops]
-            seg, space = 10.0, 24.0
-            x = cx - space * (len(txt) - 1) / 2.0
-            for t, c in zip(txt, shades):
-                (x0, y0), (x1, _) = (_figure_point((x - seg / 2.0, y - 3.5)),
-                                     _figure_point((x + seg / 2.0, y - 3.5)))
-                fig.add_artist(Line2D([x0, x1], [y0, y0], color=c, lw=1.4,
-                                      transform=fig.transFigure))
-                fig.text(*_figure_point((x, y + 3.5)), t, color=c, ha="center",
-                         va="center", fontsize=sizes["tick"] * 0.62, weight="bold")
-                x += space
-        fig.text(*_figure_point((0.5 * (centers[0][0] + centers[1][0]), below + 24.0)),
-                 row_label, color="black", ha="center", va="center",
-                 fontsize=sizes["axis"] * 0.8)
-
-    # g-j: predictive density at the neighbor direction (averaged over the
-    # +/-15 degree window, per radian) against the neighbor alignment,
-    # and the paired post - pre difference: population (g, h) and each
-    # individual's posterior mean (i, j).
-    uniform = 1.0 / (2.0 * np.pi)
-    inds = g["individuals"]
-    dens_label = "Predictive density\n(rad$^{-1}$)"
-
-    def density_axes(rect):
-        ax = line_axes(rect)
+    mtop = max(r.max() for _, _, _, key, _, _ in panels
+               for k in ("pre", "post") for _, r in g[key][k])
+    top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
+    ytop = max(top * 1.05, G_MINI_YTOP)
+    for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
+            zip(panels, G_CURVES)):
+        x0, y0, x1, y1 = rect
+        ax = fig.add_axes(_figure_rect(rect), zorder=5)
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         ax.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
-        ax.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
-                fontsize=sizes["tick"] * 0.75)
-        ax.set_xlim(0.0, 1.0)
-        ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-        ax.set_ylabel(dens_label, fontsize=sizes["axis"], labelpad=6)
-        return ax
-
-
-    ax_pd = density_axes(G_POP_DENS)
-    for k, color, *_ in marks:
-        gx, m, lo, hi = eff["density"][k]
-        ax_pd.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
-        ax_pd.plot(gx, m, color=color, lw=2.2)
-    # Above g: how the steps' neighbor alignment is distributed in each
-    # period (kernel density of logit alignment, see below),
-    # on panel g's x axis.
-    from scipy.stats import gaussian_kde
-    ax_kde = fig.add_axes(_figure_rect(G_POP_KDE), sharex=ax_pd, zorder=5)
-    grid = np.linspace(0.0, 1.0, 401)
-    for k, color, *_ in marks:
-        a = g["df"].loc[g["df"]["Approach"] == (k == "post"), "GroupAlignment"].to_numpy(float)
-        # Alignment is bounded in (0, 1): a Gaussian kernel density of
-        # logit(alignment), mapped back with the Jacobian 1 / (x (1 - x)),
-        # so it stays a density on [0, 1] without reflection. Bandwidth
-        # Scott's rule on the logit scale. Drawn over the alignment range of
-        # the period's curve below (its end points).
-        eps = 1e-4
-        la = np.log(np.clip(a, eps, 1 - eps) / (1 - np.clip(a, eps, 1 - eps)))
-        kde = gaussian_kde(la)
-        x0, x1 = eff["density"][k][0][0], eff["density"][k][0][-1]
-        ga = np.linspace(x0, x1, 400)
-        dens = kde(np.log(ga / (1 - ga))) / (ga * (1 - ga))
-        ax_kde.fill_between(ga, dens, color=color, alpha=0.25, linewidth=0)
-        ax_kde.plot(ga, dens, color=color, lw=1.2)
-    ax_kde.set_ylim(0.0, None)
-    _style_bar(ax_kde, tick_color="0.22", tick_lw=1.0)
-    for side in ("top", "right"):
-        ax_kde.spines[side].set_visible(False)
-    ax_kde.spines["bottom"].set_visible(False)
-    ax_kde.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
-    ax_kde.yaxis.set_major_locator(plt.MaxNLocator(2, integer=True))
-    ax_kde.tick_params(axis="y", labelsize=sizes["tick"] * 0.75)
-    ax_kde.text(0.03, 1.0, "Density of steps", transform=ax_kde.transAxes, ha="left",
-                va="top", fontsize=sizes["tick"] * 0.75, color="0.22")
-    ax_id = density_axes(G_IND_DENS)
-    for k, color, *_ in marks:
-        for r in inds:
-            if k in r:
-                ax_id.plot(*r[k], color=color, lw=0.7, alpha=0.45)
-    top = max(max(eff["density"][k][3].max() for k in ("pre", "post")),
-              max(r[k][1].max() for r in inds for k in ("pre", "post") if k in r))
-    # h, j: the same density against speed (the zebra's and its neighbors'
-    # together; log axis), population with 90% HDI band and each
-    # individual's posterior mean, over each period's own speed range.
-    sc = g["speed_curves"]
-    s_lo = min(c[0][0] for c in sc["pop"].values())
-    s_hi = max(c[0][-1] for c in sc["pop"].values())
-
-    def speed_axes(rect):
-        ax = density_axes(rect)
-        ax.set_xscale("log")
-        ax.set_xlim(s_lo / 1.1, s_hi * 1.1)
-        ticks = [t for t in (0.1, 0.3, 1.0, 3.0) if s_lo / 1.1 <= t <= s_hi * 1.1]
-        ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
-        ax.xaxis.set_minor_locator(plt.NullLocator())
-        ax.set_xlabel("Speed (m/s)", fontsize=sizes["axis"], labelpad=4)
-        ax.set_ylabel("")
-        # The uniform line keeps its label in g and i only.
-        for t in list(ax.texts):
-            t.remove()
-        return ax
-
-    ax_ps = speed_axes(G_POP_DIFF)
-    for k, color, *_ in marks:
-        gx, m, lo, hi = sc["pop"][k]
-        ax_ps.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
-        ax_ps.plot(gx, m, color=color, lw=2.2)
-    ax_is = speed_axes(G_IND_DIFF)
-    colors = {k: c for k, c, *_ in marks}
-    for t, k, gx, m in sc["ind"]:
-        ax_is.plot(gx, m, color=colors[k], lw=0.7, alpha=0.45)
-    # Above h: how the steps' speed is distributed in each period (kernel
-    # density of log speed).
-    ax_skde = fig.add_axes(_figure_rect(G_POP_SPEED_KDE), sharex=ax_ps, zorder=5)
-    for k, color, *_ in marks:
-        v = g["df"].loc[g["df"]["Approach"] == (k == "post"), "Speed"].to_numpy(float)
-        # Gaussian kernel density of log speed (Scott's rule), drawn as the
-        # density per unit log speed, which matches the log axis; over the
-        # speed range of the period's curve below (its end points).
-        kde = gaussian_kde(np.log(np.maximum(v, 1e-3)))
-        x0, x1 = sc["pop"][k][0][0], sc["pop"][k][0][-1]
-        gs = np.geomspace(x0, x1, 400)
-        dens = kde(np.log(gs))
-        ax_skde.fill_between(gs, dens, color=color, alpha=0.25, linewidth=0)
-        ax_skde.plot(gs, dens, color=color, lw=1.2)
-    ax_skde.set_ylim(0.0, None)
-    _style_bar(ax_skde, tick_color="0.22", tick_lw=1.0)
-    for side in ("top", "right", "bottom"):
-        ax_skde.spines[side].set_visible(False)
-    ax_skde.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
-    ax_skde.yaxis.set_major_locator(plt.MaxNLocator(2))
-    ax_skde.tick_params(axis="y", labelsize=sizes["tick"] * 0.75)
-    ax_skde.text(0.03, 1.0, "Density of steps", transform=ax_skde.transAxes,
-                 ha="left", va="top", fontsize=sizes["tick"] * 0.75, color="0.22")
-    top = max(top, max(c[3].max() for c in sc["pop"].values()),
-              max(m.max() for *_, m in sc["ind"]))
-    for ax in (ax_pd, ax_id, ax_ps, ax_is):
-        ax.set_ylim(0.0, top * 1.05)
+        for k, color, *_ in marks:
+            gx, m, lo, hi = curves[k]
+            ax.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
+            ax.plot(gx, m, color=color, lw=2.0)
+        lo_x = min(c[0][0] for c in curves.values())
+        hi_x = max(c[0][-1] for c in curves.values())
+        if logx:
+            ax.set_xscale("log")
+            ax.set_xlim(lo_x / 1.1, hi_x * 1.1)
+            ticks = [t for t in (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
+                     if lo_x / 1.1 <= t <= hi_x * 1.1]
+            ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+            ax.xaxis.set_minor_locator(plt.NullLocator())
+        else:
+            ax.set_xlim(0.0, 1.0)
+            ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+        ax.set_ylim(0.0, ytop)
+        ax.set_xlabel(xlabel, fontsize=sizes["axis"], labelpad=4)
+        if i_p > 0:
+            # Shared y scale: tick labels on g only.
+            ax.tick_params(axis="y", labelleft=False)
+        if i_p == 0:
+            ax.set_ylabel("Predictive density at neighbor\ndirection (rad$^{-1}$)",
+                          fontsize=sizes["axis"], labelpad=6)
+            ax.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
+                    fontsize=sizes["tick"] * 0.75, transform=ax.get_yaxis_transform())
+        # The step-density strip: a Gaussian kernel density of logit
+        # alignment mapped back with the Jacobian 1 / (x (1 - x)) (alignment
+        # is bounded in (0, 1)), or of log speed / log distance drawn per
+        # unit log value (matching the log axis); Scott's rule; over the
+        # range of the period's curve.
+        ax_k = fig.add_axes(_figure_rect((x0, G_STRIP_Y[0], x1, G_STRIP_Y[1])),
+                            sharex=ax, zorder=5)
+        for k, color, *_ in marks:
+            v = g["df"].loc[g["df"]["Approach"] == (k == "post"), column].to_numpy(float)
+            gx = curves[k][0]
+            if logx:
+                kde = gaussian_kde(np.log(np.maximum(v, 1e-3)))
+                xs = np.geomspace(gx[0], gx[-1], 400)
+                dens = kde(np.log(xs))
+            else:
+                eps = 1e-4
+                vc = np.clip(v, eps, 1 - eps)
+                kde = gaussian_kde(np.log(vc / (1 - vc)))
+                xs = np.linspace(gx[0], gx[-1], 400)
+                dens = kde(np.log(xs / (1 - xs))) / (xs * (1 - xs))
+            ax_k.fill_between(xs, dens, color=color, alpha=0.25, linewidth=0)
+            ax_k.plot(xs, dens, color=color, lw=1.1)
+        ax_k.set_ylim(0.0, None)
+        _style_bar(ax_k, tick_color="0.22", tick_lw=1.0)
+        for side in ("top", "right", "bottom"):
+            ax_k.spines[side].set_visible(False)
+        ax_k.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+        ax_k.yaxis.set_major_locator(plt.MaxNLocator(2))
+        ax_k.tick_params(axis="y", labelsize=sizes["tick"] * 0.7, labelleft=i_p == 0)
+        if i_p == 0:
+            ax_k.set_ylabel("Steps", fontsize=sizes["axis"] * 0.8, labelpad=6)
+        # Small polars along the top, ordered by the predictor.
+        items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
+        n = len(items)
+        edge = min((x1 - x0) / (2.0 * n) - 0.8, G_MINI_EDGE)
+        to_axes = ax.transAxes.inverted()
+        for i, (val, k, r) in enumerate(items):
+            cx = x0 + (i + 0.5) / n * (x1 - x0)
+            cy = y0 + (1.0 - G_MINI_Y) * (y1 - y0)
+            gx, m = curves[k][0], curves[k][1]
+            yv = float(np.interp(np.log(val) if logx else val,
+                                 np.log(gx) if logx else gx, m))
+            fx, fy = to_axes.transform(ax.transData.transform((val, yv)))
+            px, py = x0 + fx * (x1 - x0), y0 + (1.0 - fy) * (y1 - y0)
+            bottom = cy + edge * G_POLAR_RING / (G_POLAR_RING + 1.02)
+            (ax0, ay0), (ax1, ay1) = _figure_point((cx, bottom)), _figure_point((px, py))
+            fig.add_artist(Line2D([ax0, ax1], [ay0, ay1], color=light[k], lw=0.8,
+                                  transform=fig.transFigure, zorder=5.5))
+            ax.plot([val], [yv], "o", color=colors[k], ms=3.0, mec="white", mew=0.5,
+                    zorder=8)
+            axp = polar_axes((cx, cy), e=edge)
+            axp.set_zorder(6)
+            axp.grid(False)
+            axp.spines["polar"].set_visible(False)
+            axp.set_xticks([])
+            axp.set_yticks([])
+            axp.set_ylim(0.0, G_POLAR_RING + 1.02)
+            axp.set_facecolor("none")
+            axp.plot(th, np.full_like(th, G_POLAR_RING), color="#aaaaaa", lw=0.5)
+            axp.plot(th, G_POLAR_RING + np.append(r, r[0]) / mtop, color=colors[k], lw=0.9)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):
