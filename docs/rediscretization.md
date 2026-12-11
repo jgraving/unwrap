@@ -85,20 +85,19 @@ length is called $L$.
 
 ### Straight-line separation or distance along the path
 
-A step of length $L$ can be measured in two ways, and the examples use
-both.
+A step of length $L$ can be measured in two ways.
 
 ![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc.svg#only-light)
 ![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc-dark.svg#only-dark)
 
 - **Straight-line separation** (a) is what `rediscretize_trajectory` does
-  and what the two locust studies use. Every step has the same length, so
+  and what the two locust studies use. The bat study does the same on the
+  sphere, with 20 m of geodesic distance between points
+  (`notebooks/goldshtein_bats_preprocess.py`). Every step has the same length, so
   every heading has the same precision. On a bend more path lies between
   the kept points, so a tight turn can be cut short.
 - **Distance along the path** (b) places a point after every $L$ of
-  travel, measured along the recorded track. The bat study uses this,
-  with 60 m of travel along the great circle between GPS fixes
-  (`notebooks/goldshtein_bats_preprocess.py`). Every heading stands for
+  travel, measured along the recorded track. Every heading stands for
   the same distance travelled. On a bend the straight displacement
   between points is shorter than $L$.
 
@@ -140,7 +139,7 @@ assumed noise and turning. For real data, a practical recipe is:
    forces a long step, which loses detail and leaves fewer headings
    (Bovet & Benhamou 1988).
 2. Start from the animal's scale. The locust studies use six body lengths
-   (0.24 m) and the bat study 60 m of flight.
+   (0.24 m) and the bat study 20 m of flight.
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
    the straight lines drawn between distant fixes and produce runs of
    identical headings, which Bovet & Benhamou (1988) call artefactual

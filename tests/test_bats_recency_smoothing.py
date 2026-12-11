@@ -74,7 +74,7 @@ def test_w1_is_exact_identity():
 
 def test_constants_remain_constant():
     rng = np.random.default_rng(1)
-    for window in (1, 2, 5, 10, 20):
+    for window in (1, 2, 5, 10, 20, 30):
         q = np.full((25, 4), 0.37)
         out = ph.smooth_directedness(q, np.ones(25, dtype=bool),
                                      np.zeros(25, dtype=bool), window)
@@ -102,7 +102,7 @@ def test_outputs_stay_in_unit_interval():
     assert np.nanmin(out) >= 0.0 and np.nanmax(out) <= 1.0
 
 
-@pytest.mark.parametrize("window", [True, False, 0, 21, 2.5, -1, "10", None,
+@pytest.mark.parametrize("window", [True, False, 0, 31, 2.5, -1, "10", None,
                                     np.bool_(True), np.float64(10.0)])
 def test_window_validation(window):
     q = np.full((4, 2), 0.5)
@@ -135,7 +135,7 @@ def test_shape_and_value_validation():
 # Exact algorithm: normalized weights, partial windows, truncation
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("window", [2, 3, 5, 10, 20])
+@pytest.mark.parametrize("window", [2, 3, 5, 10, 20, 30])
 def test_analytic_weights_short_sequence(window):
     """scores=[1,0,0,0,0]: out[i] equals the analytic normalized weights."""
     q = np.zeros((5, 1))
@@ -293,7 +293,7 @@ def _boxcar_trailing(scores, window):
     return out
 
 
-@pytest.mark.parametrize("window", [2, 5, 10, 20])
+@pytest.mark.parametrize("window", [2, 5, 10, 20, 30])
 def test_step_change_jumps_distortion_and_lag(window):
     n = 120
     edge = 60

@@ -55,7 +55,7 @@ never overwrites or re-downloads them.
 ## Pinned data and fits
 
 Everything else the figure needs is pinned to
-`jgraving/unwrap-data` revision `86c41b5f43eb61191405b9bc85baf730a492a06f`
+`jgraving/unwrap-data` revision `f25029a3efbe8756e6faa30efdd1d002e96026a2`
 with SHA-256 checksums in the core module's `INPUT_HASHES` (the two
 tracking workbooks, the Agamon–Hula lake outline, and the two cached
 fits `bats_vm_v1` / `bats_vmu_v1` with their metadata), and fetched on

@@ -41,14 +41,14 @@ PAGE_H = 626.0          # points
 
 #: jgraving/unwrap-data revision carrying the bats data and the two
 #: cached fits (the same revision the zebra figure pins).
-DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
+DATA_REVISION = "86194d8b0cb7618ca672f4c33740fad8596960b9"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
-    'fit_cache/bats_vm_v1.meta.json': 'ceff73f3751593763d76f2dfcf27f12a231e3e758d8875583aa4df4f83b8ca5f',
-    'fit_cache/bats_vm_v1.nc': '430996b9aa3bc744dda1a7234d6be32515c349f9eec1e75a655b928bdd9cd30a',
-    'fit_cache/bats_vmu_v1.meta.json': '38ca16ba9f3e98c11ddda4c0d03cd193e29e393b462e9d2577086c3a8f81d48f',
-    'fit_cache/bats_vmu_v1.nc': '4b09c61855bb42f005e415813ebecc225c2a1526f6427823670fa54661e5d1e4',
+    'fit_cache/bats_vm_v1.meta.json': '45cbabfb392177ced6c7c2a13d433e5e9c2af49252362008acc7c0f15e38cbcd',
+    'fit_cache/bats_vm_v1.nc': '69683d1df7ed251546e424e07abc20fda4b14cd6721c82f8523d6df133a3ae9e',
+    'fit_cache/bats_vmu_v1.meta.json': '93bbdd882268e859fc949343701ede69b9779cd45be4703cd71564afe8a540c9',
+    'fit_cache/bats_vmu_v1.nc': 'cd6e8a6200d4ed1f3b40de1690015a119a47d855a19a84d871e7f3d38eb79e20',
     'goldshtein_bats/agamon_hula_lake_outline.geojson': 'dfbb1ebe1bb862250275b9784db0250e48b29068ea3cbfb3810826644ec7bbc2',
     'goldshtein_bats/all_bats_info.xls': '9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad',
     'goldshtein_bats/dataAll_trackDest.xls': '1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036',
@@ -199,9 +199,10 @@ SCALE_H = 1.2558923959732056 / 1.5   # = 0.8372615973154704
 SEED = 123
 ROOST_LAT, ROOST_LON = 33.112373, 35.584135
 METRIC_EPSG = 32636
-STEP_LENGTH_M = 60.0
-LAST_N_STEPS = 110
-RECENT_WINDOW = 10
+STEP_LENGTH_M = 20.0
+LAST_N_STEPS = round(6600 / STEP_LENGTH_M)  # last 6.6 km of path (330 steps)
+RECENT_WINDOW = round(600 / STEP_LENGTH_M)  # trailing window W: 600 m (30 steps)
+BOUT_STEPS = round(300 / STEP_LENGTH_M)  # sustained goalward bout: 300 m (15 steps)
 
 #: The vM/vMU snapshot metadata exactly as the notebook cells recorded
 #: it (validated against the pinned ``.meta.json`` files on load).
@@ -548,7 +549,7 @@ def build_context(data_root):
         max_draws=2000, ci_prob=0.90)
 
     # g (cells 100/104): population directedness vs cumulative path
-    # distance from the end (recency-weighted smoothing, W = 10)
+    # distance from the end (recency-weighted smoothing over 600 m)
     df_track_with_evi, evi_draws = posthoc.append_evidence_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, ci_prob=0.90)
