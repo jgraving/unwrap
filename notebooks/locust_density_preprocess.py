@@ -1,13 +1,15 @@
 """Preprocessing for notebooks/locust_density_order.ipynb.
 
 The raw per-animal tracking parts (``unwrap.data/density_order``) are
-resampled to equal arc length before any modelling: every trajectory is
-densely interpolated, then walked at successive points spaced by one
-**step length** of 6 body lengths (chosen so consecutive steps are
-approximately independent). Each consecutive pair of resampled positions
-defines a step heading ``atan2(dY, dX)``.
+resampled into steps of equal straight-line length before any modelling:
+every trajectory is densely interpolated, then walked so that each kept
+point is one **step length** of 6 body lengths from the previous one,
+measured as straight-line (Euclidean) distance, not distance along the path
+(chosen so consecutive steps are approximately independent). Each
+consecutive pair of resampled positions defines a step heading
+``atan2(dY, dX)``.
 
-The arc-length primitives (``rediscretize_trajectory`` and friends) live
+The rediscretization primitives (``rediscretize_trajectory`` and friends) live
 in :mod:`unwrap.preprocess` (shared with the locust directional data
 set); this module keeps the density-order-specific per-animal pipeline:
 the ``order``/``density`` stimulus columns are carried through from the
