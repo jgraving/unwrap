@@ -55,6 +55,7 @@ import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import (ArrowStyle, Circle, ConnectionPatch, FancyArrowPatch,
                                 FancyBboxPatch, Rectangle)
@@ -68,8 +69,15 @@ ASSETS = Path(__file__).parent / "assets" / "zebra_publication"
 #: to those of revision 31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc (the
 #: beetle/locust figures' data pin).
 DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
+#: The group style's panel a callout frames (``zebra_panel_a/``: two single
+#: drone video frames, cropped, and their map extents) were added later, in
+#: this unwrap-data commit (jgraving/unwrap-data#27).
+PANEL_A_REVISION = "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
 
 INPUT_HASHES = {
+    'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
+    'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
+    'zebra_panel_a/extents.json': '75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41',
     'fit_cache/zebra_escape_fit.meta.json': '324d49f261c5deebdcbe0c6dfb3607a4bc34a68183dbf8856929b8390652e23a',
     'fit_cache/zebra_escape_fit.nc': '0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
@@ -211,9 +219,42 @@ INSET_POST = dict(center=(115.04, 743.02), r=67.16, side=214.9035, rotation=-45,
 RING_LW = 5.0
 CONE_LW = 3.0
 ANCHOR_WINDOW_FRAMES = 15       # +/- 0.5 s at 30 fps
+#: Group style: the callouts show real drone frames of the focal zebra
+#: (``FOCAL_TRACK``) with every tracked zebra's posture drawn on top. The
+#: two crops are north-up, 16 m square, georeferenced in the posture
+#: coordinates (``zebra_panel_a/extents.json`` in unwrap-data); frame 13100
+#: is a fast walk 33 min before the approach, frame 76470 the group walking,
+#: packed (6 within 3.5 m), 2.1 min after it. (The published callout frame
+#: 17623 has the zebra under a tree.)
+G_INSET_FRAMES = {"pre": 13100, "post": 76470}
+G_INSET_DIR = "zebra_panel_a"
+#: Diameter of the ground shown in each circle (m), centred on the focal
+#: zebra (the middle of its keypoints' bounding box, snout to tail tip).
+G_INSET_VIEW_M = {"pre": 5.0, "post": 6.0}
+#: Group-style callout circles: larger than the published ones so the
+#: postures read (page pt; the post circle is nudged up off the track).
+G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
+            "post": dict(center=(115.04, 735.0), r=92.0)}
+#: Earlier poses drawn fading behind each callout zebra, only where they lie
+#: behind its current tail base: twelve poses, every 4 frames (30 fps),
+#: before 13100 (a fast walk) and 76470 (the group walking, packed, after
+#: the approach). Before the approach the neighbours barely move, so only
+#: the focal trail is drawn.
+G_GHOST_STEP = {"pre": 4, "post": 4}
+G_GHOST_N = 12
+G_GHOST_NEIGHBORS = {"pre": False, "post": True}
+#: Zebra skeleton (DeepPoseKit-Data datasets/zebra/skeleton.csv), as
+#: pairs of posture keypoints: kp1 snout, kp2 head, kp3 neck, kp4/kp5
+#: shoulders, kp6/kp7 hips, kp8 tail base, kp9 tail tip (kp0 is the centroid).
+G_SKELETON = ((1, 2), (2, 3), (3, 4), (3, 5), (8, 6), (8, 7), (8, 9))
+#: Earlier poses are drawn only for zebras whose centroid moved at least
+#: this far over the trail (m), so standing animals stay uncluttered.
+G_GHOST_MIN_MOVE = 1.0
 
 # Map legend centre x=103.35 pt in the 349.9-pt map panel.
 MAP_LEGEND_ANCHOR = (0.25, 0.5)
+#: Group style: on the open ground left of the track, between the callouts.
+G_MAP_LEGEND_ANCHOR = (0.22, 0.51)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
@@ -430,8 +471,16 @@ GROUP_CAPTION = (
     'the grazing site: the focal individual in black, the rest of the group'
     " in white, with the focal individual's body orientation every 8 m of "
     'straight-line travel as arrows (orange before the approach, purple '
-    'after). The circular insets magnify the moments indicated by each '
-    "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
+    'after). The circular insets show the drone video frame at the moment '
+    'indicated by each callout (upper: a fast walk 33 min before the approach; '
+    'lower: walking in a dense group 2.1 min after it, with six individuals '
+    'within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the '
+    "focal individual, north up, with every tracked individual's posture (nine "
+    'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
+    'drawn on it, the focal individual in colour. Fading skeletons behind '
+    'the focal individual (and, after the approach, its neighbours) show '
+    'its earlier poses over the preceding 1.6 s. '
+    "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     'neighbor distance and neighbor alignment (mediators). Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
@@ -502,9 +551,9 @@ GROUP_CAPTION = (
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-i) Predictive density at the '
     'neighbor direction (averaged over ±15° of it, rad^-1) for a new individual '
-    'against neighbor alignment (g), speed (h; the individual\'s and its '
-    'neighbors\' speed set together) and neighbor distance (i), log axes for '
-    'h and i; each period over the range of the predictor seen in it (2nd to '
+    'against speed (g; the individual\'s and its neighbors\' speed set '
+    'together), neighbor distance (h) and neighbor alignment (i), log axes for '
+    'g and h; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s), with the other predictors as '
     'observed in that period; posterior mean and 90% HDI band; dashed line, '
     'uniform density 1/(2π). Going from where the orange curve sits over the '
@@ -517,7 +566,7 @@ GROUP_CAPTION = (
     'distance, per unit log value), over the range of the period\'s curve. '
     'Above the curves, predicted relative headings (0° at the top, clockwise, '
     'density drawn outward from a grey ring) at both ends and the midpoint '
-    '(geometric for h and i) of each period\'s curve, each tied to its point on '
+    '(geometric for g and h) of each period\'s curve, each tied to its point on '
     'the curve. Each individual\'s curves are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
@@ -566,8 +615,10 @@ def prepare_inputs(root, *, download=False):
             if not download:
                 raise FileNotFoundError(
                     f"Missing {path}; supply --download or --data-root")
+            revision = (PANEL_A_REVISION if relative.startswith(f"{G_INSET_DIR}/")
+                        else DATA_REVISION)
             url = (f"https://raw.githubusercontent.com/jgraving/"
-                   f"unwrap-data/{DATA_REVISION}/{relative}")
+                   f"unwrap-data/{revision}/{relative}")
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read()
             if hashlib.sha256(data).hexdigest() != expected:
@@ -895,7 +946,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                      .sort_values("frame").set_index("frame")
     anchors = {}
     for key, spec in (("pre", INSET_PRE), ("post", INSET_POST)):
-        f0 = int(spec["anchor_frame"])
+        f0 = int(G_INSET_FRAMES[key] if group else spec["anchor_frame"])
         if f0 not in set(pos["frame"]):
             raise ValueError(f"Anchor frame {f0} missing from the focal track")
         row = pos.loc[pos["frame"] == f0]
@@ -924,7 +975,48 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                                            ("post", INSET_POST))},
         "fit_meta": fit_meta, "divergences": divergences,
         "group": load_group_context(root, group_fit_dir) if group else None,
+        "frame_insets": load_frame_insets(root) if group else None,
     }
+
+
+def load_frame_insets(root):
+    """The real callout frames of the group style and the postures on them.
+
+    Reads the two north-up crops and their extents from
+    ``<root>/zebra_panel_a`` and, for each callout frame, every tracked
+    zebra's ten posture keypoints (``zebra_bearings/postures``) in the same
+    coordinates.
+    """
+    import pandas as pd
+    from PIL import Image
+
+    root = Path(root)
+    folder = root / G_INSET_DIR
+    extents = json.loads((folder / "extents.json").read_text())
+    postures = pd.concat(
+        [pd.read_parquet(path) for path in
+         sorted((root / "zebra_bearings" / "postures").glob(f"{OBS}-*.parquet"))],
+        ignore_index=True)
+    out = {}
+    for key, frame in G_INSET_FRAMES.items():
+        file, entry = next((f, e) for f, e in extents.items()
+                           if int(e["frame"]) == frame)
+        jpeg = (folder / file).read_bytes()
+        with Image.open(io.BytesIO(jpeg)) as im:
+            size = im.size
+        def at(f):
+            return {str(row.track_number): np.array(
+                        [[getattr(row, f"kp{k}_x"), getattr(row, f"kp{k}_y")]
+                         for k in range(10)], float)
+                    for row in postures.loc[postures["frame"] == f].itertuples()}
+        kps = at(frame)
+        ghosts = [at(frame - i * G_GHOST_STEP[key])
+                  for i in range(1, G_GHOST_N + 1)]
+        out[key] = {"key": key, "frame": frame, "size": size,
+                    "extent": [float(v) for v in entry["extent"]],
+                    "keypoints": kps, "ghosts": ghosts, "file": file,
+                    "jpeg": jpeg}
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1025,6 +1117,102 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
         facecolor=color, edgecolor="none", zorder=3))
 
 
+def _frame_view(inset):
+    """Lower-left map corner and side of a callout's view square
+    (:data:`G_INSET_VIEW_M`), centred on the focal zebra's body."""
+    body = inset["keypoints"][FOCAL_TRACK][1:]
+    centre = (np.nanmin(body, axis=0) + np.nanmax(body, axis=0)) / 2.0
+    side = G_INSET_VIEW_M[inset["key"]]
+    return centre[0] - side / 2.0, centre[1] - side / 2.0, side
+
+
+def _frame_image_geometry(spec, inset):
+    """Page-space ``<image>`` geometry of a callout frame (y down)."""
+    cx, cy = spec["center"]
+    r = spec["r"]
+    vx, vy, side = _frame_view(inset)
+    scale = 2.0 * r / side
+    x0, x1, y0, y1 = inset["extent"]
+    return {"x": f"{cx - r + (x0 - vx) * scale:.4f}",
+            "y": f"{cy - r + (vy + side - y1) * scale:.4f}",
+            "width": f"{(x1 - x0) * scale:.4f}",
+            "height": f"{(y1 - y0) * scale:.4f}"}
+
+
+def _draw_frame_inset(fig, key, spec, inset, color):
+    """A real drone frame in a callout circle, with every tracked zebra's
+    posture: the skeleton (:data:`G_SKELETON`) in white, the focal zebra's
+    in the period colour, each on a thin dark outline so it reads on the
+    ground."""
+    import matplotlib.patheffects as pe
+
+    cx, cy = spec["center"]
+    r = spec["r"]
+    ax = fig.add_axes(_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
+    ax.set_gid(f"frame-{key}")
+    # The frame itself is placed as its source JPEG by _embed_artwork.
+    vx, vy, side = _frame_view(inset)
+    ax.set_xlim(vx, vx + side)
+    ax.set_ylim(vy, vy + side)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    clip = Circle((0.5, 0.5), 0.5, transform=ax.transAxes)
+    pt_per_m = 2.0 * r / side
+
+    def behind(kp):
+        """Tail base and unit vector towards the neck of a current pose."""
+        u = kp[3] - kp[8]
+        return kp[8], u / np.hypot(*u)
+
+    def segments(kp, edges, cut):
+        out = []
+        for a, b in edges:
+            seg = kp[[a, b]].copy()
+            if cut is not None:
+                origin, u = cut
+                d = (seg - origin) @ u
+                if d.min() >= 0:
+                    continue
+                if d.max() > 0:      # trim the part ahead of the tail base
+                    i = int(d.argmax())
+                    seg[i] = seg[1 - i] + (seg[i] - seg[1 - i]) * (-d[1 - i]) / (d[i] - d[1 - i])
+            out.append(seg)
+        return out
+
+    def skeleton(kp, c, lw, alpha, zorder, *, outline=0.0, edges=G_SKELETON, cut=None):
+        if not np.isfinite(kp[1:]).all():
+            return
+        segs = segments(kp, edges, cut)
+        if not segs:
+            return
+        effects = ([pe.Stroke(linewidth=lw + outline, foreground="black", alpha=0.6 * alpha),
+                    pe.Normal()] if outline else None)
+        lines = LineCollection(segs, colors=[c], linewidths=lw, alpha=alpha,
+                               capstyle="round", joinstyle="round",
+                               zorder=zorder, path_effects=effects)
+        lines.set_clip_path(clip)
+        ax.add_collection(lines)
+
+    # Line widths scale with the zoom so a skeleton keeps its weight.
+    base = pt_per_m / 34.0
+    now = inset["keypoints"]
+    n = len(inset["ghosts"])
+    for age, ghost in reversed(list(enumerate(inset["ghosts"], start=1))):
+        # Oldest pose nearly clear, the newest nearly solid.
+        alpha = 0.9 * (1.0 - age / (n + 1)) ** 1.3
+        for track, kp in ghost.items():
+            focal = track == FOCAL_TRACK
+            if track not in now or not (focal or G_GHOST_NEIGHBORS[inset["key"]]):
+                continue
+            skeleton(kp, color if focal else "white", (1.5 if focal else 0.9) * base,
+                     alpha * (1.0 if focal else 0.7), 3 if focal else 2,
+                     edges=G_SKELETON + ((3, 8),), cut=behind(now[track]))
+    for track, kp in now.items():
+        if track != FOCAL_TRACK:
+            skeleton(kp, "white", 1.5 * base, 1.0, 6, outline=1.0 * base)
+    skeleton(now[FOCAL_TRACK], color, 2.4 * base, 1.0, 8, outline=1.4 * base)
+
+
 def _style_polar(ax, *, grid_color, grid_lw, compass):
     # The model uses mathematical angles (east = 0, increasing CCW).
     # Plot in those coordinates to display geographic directions.
@@ -1059,7 +1247,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT):
+def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=True):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -1108,7 +1296,7 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT):
     jpeg(root.find(".//*[@id='page-background']"), ctx["photo"],
          x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
-    for key, spec in (("pre", INSET_PRE), ("post", INSET_POST)):
+    for key, spec in ((("pre", INSET_PRE), ("post", INSET_POST)) if inset_photos else ()):
         cx, cy = spec["center"]
         side = spec["side"]
         clip_id = f"crop-{key}"
@@ -1119,6 +1307,18 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT):
         jpeg(group, ctx["inset_assets"][key], x=str(-side / 2), y=str(-side / 2),
              width=str(side), height=str(side),
              transform=f"translate({cx} {cy}) rotate({spec['rotation']})")
+    for key, inset in (ctx.get("frame_insets") or {}).items():
+        spec = G_INSETS[key]
+        cx, cy = spec["center"]
+        clip_id = f"frame-crop-{key}"
+        clip = ET.SubElement(defs, ns + "clipPath", id=clip_id)
+        ET.SubElement(clip, ns + "circle", cx=str(cx), cy=str(cy), r=str(spec["r"]))
+        group = ET.Element(ns + "g", {"clip-path": f"url(#{clip_id})"})
+        root.find(f".//*[@id='frame-{key}']").insert(0, group)
+        el = ET.SubElement(group, ns + "image", _frame_image_geometry(spec, inset))
+        el.set("preserveAspectRatio", "none")
+        el.set(XLINK, "data:image/jpeg;base64," +
+               base64.b64encode(inset["jpeg"]).decode("ascii"))
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
@@ -1172,7 +1372,8 @@ def _draw_group_panels(fig, g, sizes):
 
     # c: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
-    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
+    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
+                   response_color=plots.ESTIMATE_COLOR)
 
     # d: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
@@ -1186,7 +1387,7 @@ def _draw_group_panels(fig, g, sizes):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
-    for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndist. (m)"),
+    for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
                       (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconcentration")):
         ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0,
                       rotation=0, ha="right", va="center", multialignment="right")
@@ -1260,11 +1461,12 @@ def _draw_group_panels(fig, g, sizes):
     uniform = 1.0 / (2.0 * np.pi)
     colors = {k: c for k, c, *_ in marks}
     light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    # In the order of panels d and f: speed, neighbor distance, alignment.
     panels = (
-        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False),
         ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
         ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
-         "GroupDistance", True))
+         "GroupDistance", True),
+        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False))
     theta = rel["theta"]
     th = np.append(theta, theta[0])
     mtop = max(r.max() for _, _, _, key, _, _ in panels
@@ -1365,7 +1567,7 @@ def _draw_group_panels(fig, g, sizes):
             axp.set_facecolor("none")
             axp.plot(th, np.full_like(th, G_POLAR_RING), color="#aaaaaa", lw=0.5)
             # Thin line at 0 (the neighbor direction).
-            axp.plot([0.0, 0.0], [0.0, G_POLAR_RING + 1.02], color="0.35", lw=0.4,
+            axp.plot([0.0, 0.0], [0.0, G_POLAR_RING + 1.02], color=light[k], lw=0.6,
                      zorder=0)
             axp.plot(th, G_POLAR_RING + np.append(r, r[0]) / mtop, color=colors[k], lw=0.9)
 
@@ -1453,7 +1655,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
             "black", G_MAP["focal_lw"] if group else FOCAL_LW, "white", pre, post,
             tight_layout=False, legend_loc="center",
-            legend_anchor=MAP_LEGEND_ANCHOR, fancybox=True,
+            legend_anchor=G_MAP_LEGEND_ANCHOR if group else MAP_LEGEND_ANCHOR, fancybox=True,
             legend_arrow_size=9 if companion else 8 * MAP_ARROW_SCALE,
             legend_arrow_edge_width=MAP_ARROW_SCALE,
             framealpha=0.85, scale_bar=False, compass=False,
@@ -1558,6 +1760,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         fig.canvas.draw()
         for key in ("pre", "post"):
             spec = INSET_PRE if key == "pre" else INSET_POST
+            if group:
+                spec = dict(spec, **G_INSETS[key])
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
@@ -1567,6 +1771,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                         ring_lw=(G_MAP["ring_lw"] if group else
                                  3.0 if companion else RING_LW),
                         halo_lw=G_MAP["halo_lw"] if group else 0.0)
+            if group:
+                _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key],
+                                  pre if key == "pre" else post)
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
@@ -1674,7 +1881,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         plt.close(fig)
     caption = (group_caption(ctx["group"]) if group else
                COMPANION_CAPTION if companion else CAPTION)
-    return _embed_artwork(buffer.getvalue(), ctx, caption=caption,
+    return _embed_artwork(buffer.getvalue(), ctx, caption=caption, inset_photos=not group,
                           photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
 
 
@@ -1871,6 +2078,7 @@ def main(argv=None):
                    "from the reference PDF (see ZEBRA_FIGURE.md)"),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": DATA_REVISION,
+        "panel_a_revision": PANEL_A_REVISION,
         "inputs_sha256": INPUT_HASHES,
         "code_revision": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
