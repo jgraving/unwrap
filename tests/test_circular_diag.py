@@ -263,3 +263,54 @@ def test_circ_diag_matches_r_twin(tmp_path):
     assert got.loc["mu", "ess_bulk"] == pytest.approx(r_ess, rel=0.25)
     from unwrap.circular import circular_mcse
     assert circular_mcse(arr) == pytest.approx(r_mcse, rel=0.05)
+
+
+def _labelled_idata():
+    """A categorical-coded variable whose coordinates are level names."""
+    import arviz as az
+    rng = np.random.default_rng(1)
+    t = np.stack([rng.vonmises(m, 50, (4, 500)) for m in (0.1, 1.0, 2.0)], -1)
+    return t, az.from_dict(
+        {"posterior": {"treatment": t, "Intercept": rng.vonmises(3.0, 50, (4, 500))}},
+        coords={"treatment_dim": ["2", "3", "4"]},
+        dims={"treatment": ["treatment_dim"]})
+
+
+def test_circular_rows_follow_coordinate_labels():
+    """treatment[4] is the level named 4, not the third position."""
+    from unwrap.circular import circ_hdi, circular_ess
+
+    t, idata = _labelled_idata()
+    s = circular_summary(idata, circ_var_names=["treatment", "Intercept"])
+    for k, level in enumerate(("2", "3", "4")):
+        lo, hi = circ_hdi(t[..., k].ravel(), 0.94)
+        row = s.loc[f"treatment[{level}]"]
+        assert row["hdi_3%"] == pytest.approx(lo, abs=1e-3)
+        assert row["hdi_97%"] == pytest.approx(hi, abs=1e-3)
+        assert row["ess_tail"] == pytest.approx(circular_ess(t[..., k], "tail"))
+
+
+def test_circular_summary_prints_the_circular_values():
+    """The displayed table is the stored one (no cached linear copy)."""
+    _, idata = _labelled_idata()
+    s = circular_summary(idata, circ_var_names=["Intercept"])
+    assert type(s) is __import__("pandas").DataFrame
+    shown = s.to_string()
+    assert f"{s.loc['Intercept', 'mean']:.3f}" in shown
+
+
+def test_circular_rhat_is_not_rounded_below_the_gate():
+    from unwrap.circular import circular_rhat
+
+    _, idata = _labelled_idata()
+    s = circular_summary(idata, circ_var_names=["Intercept"])
+    assert s.loc["Intercept", "r_hat"] == circular_rhat(
+        idata.posterior["Intercept"].values)
+
+
+def test_missing_circular_row_raises():
+    _, idata = _labelled_idata()
+    import arviz as az
+    idata2 = az.from_dict({"posterior": {"mu": np.zeros((2, 50))}})
+    with pytest.raises(KeyError):
+        circular_summary(idata2, circ_var_names=["nope"])

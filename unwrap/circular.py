@@ -417,14 +417,15 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     coefficients are not angles and keep the ordinary diagnostics.
     """
     import arviz as az
-    from arviz_base.labels import IdxLabeller
+    import pandas as pd
+    from arviz_base.labels import BaseLabeller
 
     if circ_diag not in ("linear", "circular"):
         raise ValueError("circ_diag must be 'linear' or 'circular'")
     base = az.summary(idata, var_names=var_names, ci_prob=hdi_prob,
                       ci_kind="hdi", kind="all", skipna=skipna, group=group)
     if not circ_var_names:
-        return base
+        return pd.DataFrame(base)
 
     pct_lo = f"{100 * (1 - hdi_prob) / 2:g}"
     pct_hi = f"{100 * (1 + hdi_prob) / 2:g}"
@@ -434,7 +435,13 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     out = out[["mean", "sd", f"hdi_{pct_lo}%", f"hdi_{pct_hi}%",
                "mcse_mean", "mcse_sd", "ess_bulk", "ess_tail", "r_hat"]]
 
-    labeller = IdxLabeller()
+    # Plain DataFrame: arviz's SummaryDataFrame caches a formatted copy for
+    # display, so after the circular values are written its repr would
+    # still print the linear ones.
+    out = pd.DataFrame(out).copy()
+    # Label rows the way az.summary does, by coordinate value, not position
+    # (treatment[4] is the level named 4, not the third level).
+    labeller = BaseLabeller()
     nan_policy = "omit" if skipna else "propagate"
     ds = getattr(idata, group)
     for var in circ_var_names:
@@ -442,6 +449,9 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
                                                           skip_dims=("chain", "draw")):
             label = labeller.make_label_flat(name, sel, isel)
             if label not in out.index:
+                if var_names is None or var in var_names:
+                    raise KeyError(f"circular row {label!r} not found in the "
+                                   "summary index")
                 continue
             a = np.asarray(values, float).ravel()
             h_lo, h_hi = circ_hdi(a, hdi_prob)
@@ -457,9 +467,12 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
                 # The stored draws keep the chain dimension even for
                 # scalar variables, so ``values`` is [chain, draw].
                 out.loc[label, "mcse_mean"] = round(circular_mcse(values), 3)
-                out.loc[label, "r_hat"] = round(circular_rhat(values), 3)
-                out.loc[label, "ess_bulk"] = round(circular_ess(values, "bulk"), 3)
-                out.loc[label, "ess_tail"] = round(circular_ess(values, "tail"), 3)
+                # Unrounded, like the linear rows: rounding R-hat to 3
+                # decimals would turn 1.0101 into 1.01 and hide it from a
+                # > 1.01 gate.
+                out.loc[label, "r_hat"] = circular_rhat(values)
+                out.loc[label, "ess_bulk"] = circular_ess(values, "bulk")
+                out.loc[label, "ess_tail"] = circular_ess(values, "tail")
     return out
 
 
