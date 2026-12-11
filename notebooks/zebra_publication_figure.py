@@ -482,14 +482,15 @@ GROUP_CAPTION = (
     'each period, over the alignments or speeds seen in that period '
     '(2nd to 98th percentile; speeds from 0.03 m/s); posterior mean and 90% HDI band; '
     'the curves above g show how neighbor alignment is distributed over the '
-    'steps of each period (kernel density, bandwidth 0.03, over the observed range; '
-    'medians {medians}). Going from where the orange curve sits over the '
+    'steps of each period (Gaussian kernel density of logit alignment, mapped '
+    'back to the 0-1 scale; medians {medians}). Going from where the orange curve sits over the '
     'pre-approach steps to where the purple curve sits over the post-approach steps combines the '
     'move along the curve (the neighbor alignment contribution) and the gap '
     'between the curves at the same neighbor alignment (the direct, speed '
     'and neighbor distance contributions). The curves above h show the '
-    'distribution of step speeds in each period (kernel density of log speed, '
-    'over the observed range). (i, '
+    'distribution of step speeds in each period (Gaussian kernel density of '
+    'log speed, per unit log speed). Both are drawn over the range of the '
+    'period\'s curve below. (i, '
     "j) Individuals: each individual's posterior mean, with its "
     'direction offset and concentration intercept and slopes, averaged over its own '
     'steps, over the alignment or speed range it experienced (5th to 95th '
@@ -1277,20 +1278,24 @@ def _draw_group_panels(fig, g, sizes):
         ax_pd.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
         ax_pd.plot(gx, m, color=color, lw=2.2)
     # Above g: how the steps' neighbor alignment is distributed in each
-    # period (kernel density, reflected at 0 and 1 so it stays on [0, 1]),
+    # period (kernel density of logit alignment, see below),
     # on panel g's x axis.
     from scipy.stats import gaussian_kde
     ax_kde = fig.add_axes(_figure_rect(G_POP_KDE), sharex=ax_pd, zorder=5)
     grid = np.linspace(0.0, 1.0, 401)
     for k, color, *_ in marks:
         a = g["df"].loc[g["df"]["Approach"] == (k == "post"), "GroupAlignment"].to_numpy(float)
-        # Bandwidth 0.03 in alignment (Scott's rule gives about 0.1 here,
-        # which hides the pile-up just below 1).
-        refl = np.concatenate([a, -a, 2.0 - a])
-        kde = gaussian_kde(refl, bw_method=0.03 / refl.std(ddof=1))
-        # Drawn over the period's observed range only.
-        ga = grid[(grid >= a.min()) & (grid <= a.max())]
-        dens = 3.0 * kde(ga)
+        # Alignment is bounded in (0, 1): a Gaussian kernel density of
+        # logit(alignment), mapped back with the Jacobian 1 / (x (1 - x)),
+        # so it stays a density on [0, 1] without reflection. Bandwidth
+        # Scott's rule on the logit scale. Drawn over the alignment range of
+        # the period's curve below (its end points).
+        eps = 1e-4
+        la = np.log(np.clip(a, eps, 1 - eps) / (1 - np.clip(a, eps, 1 - eps)))
+        kde = gaussian_kde(la)
+        x0, x1 = eff["density"][k][0][0], eff["density"][k][0][-1]
+        ga = np.linspace(x0, x1, 400)
+        dens = kde(np.log(ga / (1 - ga))) / (ga * (1 - ga))
         ax_kde.fill_between(ga, dens, color=color, alpha=0.25, linewidth=0)
         ax_kde.plot(ga, dens, color=color, lw=1.2)
     ax_kde.set_ylim(0.0, None)
@@ -1343,15 +1348,17 @@ def _draw_group_panels(fig, g, sizes):
     # Above h: how the steps' speed is distributed in each period (kernel
     # density of log speed).
     ax_skde = fig.add_axes(_figure_rect(G_POP_SPEED_KDE), sharex=ax_ps, zorder=5)
-    lg = np.linspace(np.log(s_lo / 1.1), np.log(s_hi * 1.1), 401)
     for k, color, *_ in marks:
         v = g["df"].loc[g["df"]["Approach"] == (k == "post"), "Speed"].to_numpy(float)
-        lv = np.log(np.maximum(v, G_MIN_SPEED))
-        kde = gaussian_kde(lv, bw_method=0.1 / lv.std(ddof=1))
-        # Drawn over the period's observed range only.
-        gl = lg[(lg >= lv.min()) & (lg <= lv.max())]
-        ax_skde.fill_between(np.exp(gl), kde(gl), color=color, alpha=0.25, linewidth=0)
-        ax_skde.plot(np.exp(gl), kde(gl), color=color, lw=1.2)
+        # Gaussian kernel density of log speed (Scott's rule), drawn as the
+        # density per unit log speed, which matches the log axis; over the
+        # speed range of the period's curve below (its end points).
+        kde = gaussian_kde(np.log(np.maximum(v, 1e-3)))
+        x0, x1 = sc["pop"][k][0][0], sc["pop"][k][0][-1]
+        gs = np.geomspace(x0, x1, 400)
+        dens = kde(np.log(gs))
+        ax_skde.fill_between(gs, dens, color=color, alpha=0.25, linewidth=0)
+        ax_skde.plot(gs, dens, color=color, lw=1.2)
     ax_skde.set_ylim(0.0, None)
     _style_bar(ax_skde, tick_color="0.22", tick_lw=1.0)
     for side in ("top", "right", "bottom"):
