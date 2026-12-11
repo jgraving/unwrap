@@ -475,8 +475,8 @@ def test_input_pins_cover_the_documented_inputs():
         + [f"zebra_bearings/raw/observation088-{i}.parquet"
            for i in range(18)]
         + [f"zebra_panel_a/{name}" for name in
-           ("088-5_f13100.jpg", "088-5_f73030.jpg", "extents.json")])
-    assert figure.PANEL_A_REVISION == "3aebffef9ab87d95eb791781318f85c3d48b0612"
+           ("088-5_f13100.jpg", "088-5_f76470.jpg", "extents.json")])
+    assert figure.PANEL_A_REVISION == "ab20004c0fad98e2641506c380c94938507dd598"
     assert set(figure.INPUT_HASHES) == set(expected)
     assert all(len(h) == 64 for h in figure.INPUT_HASHES.values())
 

@@ -72,12 +72,12 @@ DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
 #: The group style's panel a callout frames (``zebra_panel_a/``: two single
 #: drone video frames, cropped, and their map extents) were added later, in
 #: this unwrap-data commit (jgraving/unwrap-data#27).
-PANEL_A_REVISION = "3aebffef9ab87d95eb791781318f85c3d48b0612"
+PANEL_A_REVISION = "ab20004c0fad98e2641506c380c94938507dd598"
 
 INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
-    'zebra_panel_a/088-5_f73030.jpg': '52a7afc34e9ffb67ae314134a10b71ad44ba76ebe5fc5a58b6271dfc090c5e2d',
-    'zebra_panel_a/extents.json': '2ac7d6df752f37a28078d9e683021a6d5c63227a02c5324e292307318cbb485a',
+    'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
+    'zebra_panel_a/extents.json': '78f7b2ad72feffc1c8e32c72cdf946cd30d1a74c9de057ac812e367948e48078',
     'fit_cache/zebra_escape_fit.meta.json': '324d49f261c5deebdcbe0c6dfb3607a4bc34a68183dbf8856929b8390652e23a',
     'fit_cache/zebra_escape_fit.nc': '0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
@@ -223,22 +223,24 @@ ANCHOR_WINDOW_FRAMES = 15       # +/- 0.5 s at 30 fps
 #: (``FOCAL_TRACK``) with every tracked zebra's posture drawn on top. The
 #: two crops are north-up, 16 m square, georeferenced in the posture
 #: coordinates (``zebra_panel_a/extents.json`` in unwrap-data); frame 13100
-#: is a fast walk 33 min before the approach, frame 73030 running 12 s after
-#: it. (The published callout frame 17623 has the zebra under a tree.)
-G_INSET_FRAMES = {"pre": 13100, "post": 73030}
+#: is a fast walk 33 min before the approach, frame 76470 the group walking,
+#: packed (6 within 3.5 m), 2.1 min after it. (The published callout frame
+#: 17623 has the zebra under a tree.)
+G_INSET_FRAMES = {"pre": 13100, "post": 76470}
 G_INSET_DIR = "zebra_panel_a"
 #: Diameter of the ground shown in each circle (m), centred on the focal
 #: zebra (the middle of its keypoints' bounding box, snout to tail tip).
-G_INSET_VIEW_M = {"pre": 5.0, "post": 5.0}
+G_INSET_VIEW_M = {"pre": 5.0, "post": 6.0}
 #: Group-style callout circles: larger than the published ones so the
 #: postures read (page pt; the post circle is nudged up off the track).
 G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
             "post": dict(center=(115.04, 735.0), r=92.0)}
 #: Earlier poses drawn fading behind each callout zebra, only where they lie
-#: behind its current tail base: twelve poses, every 4 frames before 13100,
-#: a fast walk, and every 2 frames before 73030, a run (30 fps). Before the
-#: approach the neighbours barely move, so only the focal trail is drawn.
-G_GHOST_STEP = {"pre": 4, "post": 2}
+#: behind its current tail base: twelve poses, every 4 frames (30 fps),
+#: before 13100 (a fast walk) and 76470 (the group walking, packed, after
+#: the approach). Before the approach the neighbours barely move, so only
+#: the focal trail is drawn.
+G_GHOST_STEP = {"pre": 4, "post": 4}
 G_GHOST_N = 12
 G_GHOST_NEIGHBORS = {"pre": False, "post": True}
 #: Zebra skeleton (DeepPoseKit-Data datasets/zebra/skeleton.csv), as
@@ -251,8 +253,8 @@ G_GHOST_MIN_MOVE = 1.0
 
 # Map legend centre x=103.35 pt in the 349.9-pt map panel.
 MAP_LEGEND_ANCHOR = (0.25, 0.5)
-#: Group style: lower right, clear of the callout leader lines.
-G_MAP_LEGEND_ANCHOR = (0.6, 0.065)
+#: Group style: on the open ground left of the track, between the callouts.
+G_MAP_LEGEND_ANCHOR = (0.22, 0.51)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
@@ -471,12 +473,13 @@ GROUP_CAPTION = (
     'straight-line travel as arrows (orange before the approach, purple '
     'after). The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '
-    'lower: running 12 s after it), 5 m across and centred on the focal '
-    "individual, north up, with every tracked individual's posture (nine "
+    'lower: walking in a dense group 2.1 min after it, with six individuals '
+    'within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the '
+    "focal individual, north up, with every tracked individual's posture (nine "
     'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
     'drawn on it, the focal individual in colour. Fading skeletons behind '
     'the focal individual (and, after the approach, its neighbours) show '
-    'its earlier poses over the preceding 1.6 s (upper) and 0.8 s (lower). '
+    'its earlier poses over the preceding 1.6 s. '
     "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     'neighbor distance and neighbor alignment (mediators). Terms used throughout: '
