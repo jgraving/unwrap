@@ -83,6 +83,9 @@ def test_observation_terms_absent_for_single_flight_tables():
 
 def test_alignment_to_z_survives_subsetting():
     """The alignment predictor is read back from the columns, so a subset keeps the scale."""
+    # unwrap.preprocess needs the "notebook" extra (joblib, numba).
+    pytest.importorskip("joblib")
+    pytest.importorskip("numba")
     from unwrap.circular import vonmises_kappa_from_R
 
     rng = np.random.default_rng(1)
