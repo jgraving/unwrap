@@ -54,7 +54,7 @@
     "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
     "zebra_bearings/zebra_bearings_blocks.parquet": "51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d"
   },
-  "code_revision": "cb09e7d64362fa44723f10164c96569eb6319a8b",
+  "code_revision": "c8a5d9be6ab1aa6b4337657f86202bf001318907",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
@@ -2557,9 +2557,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "5923d1d952e4dec119105ee336ffa08fd906d47ea6732fd7a662f5ef2a8d6033",
-    ".pdf": "4c0ed08d803d8311b463bfcbed654aa2df51868372470fae25982f2876d77cca",
-    ".png": "510f22aae0ea240c61a783889f3f2c080fd41617b72ffd461c1c44dcc0ce51fa",
-    ".html": "5d7b017e9bad24957d6c5f1ae0cc7cd203831352a4a1a0e40139da304ba3c309"
+    ".svg": "5a9a13da167bd2dd8152ad2395d488c502419312626cbd4985c1518a695507fa",
+    ".pdf": "4bb732f983427a29fc4e6b3927b4a8830504e967e9fbe032f0290d7adf1e6011",
+    ".png": "fd214abb0c0503883c56897ab1db2b31966fe1c620390fbb93572ec8ee43a669",
+    ".html": "396fb549826479b191a6d5aef29a110f341f874417e7df215e8e7276b8caca6d"
   }
 }

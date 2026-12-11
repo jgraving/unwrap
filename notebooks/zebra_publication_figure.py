@@ -1331,10 +1331,9 @@ def _draw_group_panels(fig, g, sizes):
             ax_k.spines[side].set_visible(False)
         ax_k.tick_params(axis="x", which="both", labelbottom=True)
         ax_k.set_xlabel(xlabel, fontsize=sizes["axis"], labelpad=4)
-        ax_k.yaxis.set_major_locator(plt.MaxNLocator(2))
-        ax_k.tick_params(axis="y", labelsize=sizes["tick"] * 0.7, labelleft=i_p == 0)
-        if i_p == 0:
-            ax_k.set_ylabel("Steps", fontsize=sizes["axis"] * 0.8, labelpad=6)
+        # No y axis: the strip only shows where the steps are.
+        ax_k.spines["left"].set_visible(False)
+        ax_k.tick_params(axis="y", which="both", left=False, labelleft=False)
         # Polars between the strip and the curves, ordered by the
         # predictor, in two staggered rows (leaders from the upper row pass
         # between the polars of the lower one).
