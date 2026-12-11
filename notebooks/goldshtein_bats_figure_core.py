@@ -41,14 +41,14 @@ PAGE_H = 626.0          # points
 
 #: jgraving/unwrap-data revision carrying the bats data and the two
 #: cached fits (the same revision the zebra figure pins).
-DATA_REVISION = "f25029a3efbe8756e6faa30efdd1d002e96026a2"
+DATA_REVISION = "86194d8b0cb7618ca672f4c33740fad8596960b9"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
-    'fit_cache/bats_vm_v1.meta.json': 'e15a37a8dbaeb279095c20a69ff5c183099bb3adde3b924803aeced2bdf2ff39',
-    'fit_cache/bats_vm_v1.nc': '5aa9c5d416109a2231e3b6920165d4ff14fe2a126fcb11e8e1c041c95bc62c4a',
-    'fit_cache/bats_vmu_v1.meta.json': '6ffe308b3c8768d48aed39bdab42229775988e4edb9a8423f2241f75c4e9db00',
-    'fit_cache/bats_vmu_v1.nc': '77e9a09c71547a0dcbbb1e4355149364dd4f9dd8d2885c7cea1a0066dcd6c32e',
+    'fit_cache/bats_vm_v1.meta.json': '45cbabfb392177ced6c7c2a13d433e5e9c2af49252362008acc7c0f15e38cbcd',
+    'fit_cache/bats_vm_v1.nc': '69683d1df7ed251546e424e07abc20fda4b14cd6721c82f8523d6df133a3ae9e',
+    'fit_cache/bats_vmu_v1.meta.json': '93bbdd882268e859fc949343701ede69b9779cd45be4703cd71564afe8a540c9',
+    'fit_cache/bats_vmu_v1.nc': 'cd6e8a6200d4ed1f3b40de1690015a119a47d855a19a84d871e7f3d38eb79e20',
     'goldshtein_bats/agamon_hula_lake_outline.geojson': 'dfbb1ebe1bb862250275b9784db0250e48b29068ea3cbfb3810826644ec7bbc2',
     'goldshtein_bats/all_bats_info.xls': '9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad',
     'goldshtein_bats/dataAll_trackDest.xls': '1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036',
@@ -199,7 +199,7 @@ SCALE_H = 1.2558923959732056 / 1.5   # = 0.8372615973154704
 SEED = 123
 ROOST_LAT, ROOST_LON = 33.112373, 35.584135
 METRIC_EPSG = 32636
-STEP_LENGTH_M = 60.0
+STEP_LENGTH_M = 20.0
 LAST_N_STEPS = 110
 RECENT_WINDOW = 10
 
