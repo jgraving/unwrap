@@ -108,7 +108,10 @@ an approach interaction and a per-zebra slope):
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
-  group, so the models adjust for both. All arrows are black. In the group
+  group, so the models adjust for both. Own speed and neighbor speed share a
+  shaded box, which takes their common arrows, and are joined by a dashed
+  double-headed edge (shared causes, not one driving the other): the data
+  cannot separate them, so f moves them as one mediator. All arrows are black. In the group
   style each node carries a small vector icon (`zebra_plots._dag_icon`), and
   the response, heading concentration, is blue as in d.
 - d: four rows over flight 088, in minutes from the approach
@@ -134,7 +137,10 @@ an approach interaction and a per-zebra slope):
   post-approach steps, and within the block the unmoved mediators come from
   matched pre-approach steps; an attribution, not path-specific effects;
   `zebra_posthoc.approach_decomposition`, drawn by
-  `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
+  `zebra_plots.draw_decomposition`). Blue bars raise the density and red
+  ones lower it (seaborn's colorblind palette, as the orange and pink), each
+  label has the colour of its bar, and the total effect sits under a rule,
+  like the total of an invoice. The standardized log-κ coefficients
   moved to the supplement (`zebra_plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
 - g, h, i: population predictive density at the neighbor direction, averaged
