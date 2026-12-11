@@ -27,7 +27,6 @@ import seaborn as sns
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, FancyArrowPatch
-from matplotlib.textpath import TextPath
 from matplotlib.transforms import offset_copy
 
 from unwrap import plots as _plots
@@ -1977,7 +1976,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     their 90% HDI at the bar's end, and are blue when they raise the
     density and red when they lower it; each row's label has the colour of
     its bar or point. Thin grey connectors join the steps; direct plus
-    mediators is the total, set off by a rule across the labels and the
+    mediators is the total, set off by a rule across the
     bars, like the total of an invoice. ``summary`` writes the
     total, direct and joint indirect effects in the panel's top right:
     ``"full"`` with 90% HDIs, ``"short"`` means only, ``False`` none.
