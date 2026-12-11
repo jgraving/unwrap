@@ -1043,7 +1043,7 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
-MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ neighbors' motion",
+MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ neighbor speed & distance",
                 "+ neighbor alignment": "+ neighbor alignment"}
 
 
@@ -1972,5 +1972,119 @@ def plot_kappa_effects(effects, *, save=True,
     _despine(ax)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_density_curves_supplement(effects, individuals, speed_curves, distance_curves, *,
+                                   save=True,
+                                   save_path="figures/zebra/zebra_density_curves.pdf"):
+    """Predictive density at the neighbor direction against each predictor.
+
+    The supplement to panels g-i of the main figure. Top row: a new zebra
+    (population; posterior mean and 90% HDI band), before (orange) and after
+    (purple) the approach, against neighbor alignment
+    (:func:`zebra_posthoc.approach_effects`), speed (the zebra's and its
+    neighbors' together) and neighbor distance
+    (:func:`zebra_posthoc.predictor_density_curves`); speed and distance on log
+    axes. Bottom row: each zebra's posterior-mean curve over its own range
+    (:func:`zebra_posthoc.individual_density_curves` and the ``ind`` curves),
+    with the population mean on top. The dashed line is the uniform density.
+    """
+    colors = {"pre": PRE_COLOR, "post": POST_COLOR}
+    pops = [effects["density"], speed_curves["pop"], distance_curves["pop"]]
+    inds = [[(k, *r[k]) for r in individuals for k in ("pre", "post") if k in r],
+            [(k, gx, m) for _, k, gx, m in speed_curves["ind"]],
+            [(k, gx, m) for _, k, gx, m in distance_curves["ind"]]]
+    xlabels = ["Neighbor alignment", "Speed (m/s)", "Neighbor distance (m)"]
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True)
+    top = 0.0
+    for j, (pop, ind) in enumerate(zip(pops, inds)):
+        ax_p, ax_i = axes[0, j], axes[1, j]
+        for k, (gx, m, lo, hi) in pop.items():
+            ax_p.fill_between(gx, lo, hi, color=colors[k], alpha=0.25, linewidth=0)
+            ax_p.plot(gx, m, color=colors[k], lw=1.8)
+            ax_i.plot(gx, m, color=colors[k], lw=1.8, zorder=3)
+            top = max(top, hi.max())
+        for k, gx, m in ind:
+            ax_i.plot(gx, m, color=colors[k], lw=0.6, alpha=0.4)
+            top = max(top, m.max())
+        for ax in (ax_p, ax_i):
+            ax.axhline(1 / (2 * np.pi), color="0.4", lw=0.6, ls=(0, (3, 2)), zorder=0)
+            if j:
+                ax.set_xscale("log")
+                ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+            _despine(ax)
+        ax_p.tick_params(labelbottom=False)
+        ax_i.set_xlabel(xlabels[j])
+    for ax, title in zip(axes[:, 0], ("Population", "Individuals")):
+        ax.set_ylabel(f"{title}\npredictive density at\nneighbor direction (rad$^{{-1}}$)")
+    axes[0, 0].set_ylim(0.0, top * 1.05)
+    axes[0, 0].set_xlim(0.0, 1.0)
+    axes[1, 0].set_xlim(0.0, 1.0)
+    for j in range(3):
+        axes[0, j].text(-0.12 if j else -0.3, 1.04, "abc"[j] + ".", transform=axes[0, j].transAxes,
+                        fontsize=10, fontweight="bold", ha="left", va="bottom")
+        axes[1, j].text(-0.12 if j else -0.3, 1.04, "def"[j] + ".", transform=axes[1, j].transAxes,
+                        fontsize=10, fontweight="bold", ha="left", va="bottom")
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
+
+
+#: The predictors of :func:`plot_joint_density_curves`: axis label, level
+#: format and whether the axis is logarithmic.
+JOINT_PREDICTORS = {"alignment": ("Neighbor alignment", "{:.2f}", False),
+                    "speed": ("Speed (m/s)", "{:.2g} m/s", True),
+                    "distance": ("Neighbor distance (m)", "{:.2g} m", True)}
+
+
+def plot_joint_density_curves(joint, *, save=True,
+                              save_path="figures/zebra/zebra_joint_density.pdf"):
+    """Two predictors together, in the layout of the locust density x order
+    summary.
+
+    ``joint`` maps ``(x, by)`` to :func:`zebra_posthoc.joint_density_curves`.
+    Columns are the pairs; rows are before (orange) and after (purple) the
+    approach. Each panel is the predictive density at the neighbor direction
+    of a new zebra against ``x``, one curve per level of ``by`` (darker is
+    higher), with 90% HDI bands; the dashed line is the uniform density.
+    """
+    pairs = list(joint)
+    fig, axes = plt.subplots(2, len(pairs), figsize=(3.0 * len(pairs), 4.8),
+                             sharey=True, squeeze=False,
+                             gridspec_kw={"hspace": 0.75, "wspace": 0.95})
+    top = max(c[4].max() for v in joint.values() for rows in v.values() for c in rows)
+    for j, (x, by) in enumerate(pairs):
+        xlabel, _, logx = JOINT_PREDICTORS[x]
+        blabel, fmt, _ = JOINT_PREDICTORS[by]
+        for row, (k, color) in enumerate((("pre", PRE_COLOR), ("post", POST_COLOR))):
+            ax = axes[row, j]
+            rows = joint[(x, by)][k]
+            for (lev, grid, mean, low, high), c in zip(rows, _shades(color, len(rows))):
+                ax.fill_between(grid, low, high, color=c, alpha=0.2, lw=0)
+                ax.plot(grid, mean, color=c, lw=1.5, label=fmt.format(lev))
+            ax.axhline(1 / (2 * np.pi), color="0.45", lw=0.6, ls=(0, (3, 2)), zorder=0)
+            if logx:
+                ax.set_xscale("log")
+                ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+                ax.xaxis.set_minor_formatter(plt.NullFormatter())
+            else:
+                ax.set_xlim(0, 1)
+            ax.set_ylim(0, top * 1.05)
+            ax.set_xlabel(xlabel)
+            h, l = ax.get_legend_handles_labels()
+            ax.legend(h[::-1], l[::-1], title=blabel.split(" (")[0], loc="upper left",
+                      bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.2, borderaxespad=0.1,
+                      labelspacing=0.2, fontsize=plt.rcParams["font.size"] * 0.8,
+                      title_fontsize=plt.rcParams["font.size"] * 0.8)
+            _despine(ax)
+            _restore_ticks(ax)
+        for row, label in enumerate(("Pre-approach", "Post-approach")):
+            if j == 0:
+                axes[row, 0].set_ylabel("Predictive density at\nneighbor direction (rad$^{-1}$)")
+                axes[row, 0].text(-0.3, 1.1, label, transform=axes[row, 0].transAxes,
+                                  fontweight="bold", ha="left", va="bottom",
+                                  color=(PRE_COLOR, POST_COLOR)[row])
     _save(fig, save, save_path)
     return fig

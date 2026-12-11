@@ -363,12 +363,10 @@ G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
 G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 #: e: the leave-one-individual-out model comparison.
 G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
-#: Small polars along the curves of g and h: their height in the panel
-#: (axes fraction of the centre), largest half-width (pt) and the y-axis top
-#: that leaves room for them.
-G_MINI_Y = 0.9
-G_MINI_EDGE = 11.0
-G_MINI_YTOP = 2.1
+#: Polars between the step-density strip and the curves of g-i, in two
+#: staggered rows: row centres and largest half-width (pt).
+G_MINI_ROWS = (751.0, 789.0)   # centres (pt) of the zigzag rows of polars
+G_MINI_EDGE = 17.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -378,9 +376,9 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip above each.
-G_CURVES = ((452.0, 755.0, 590.0, 968.0), (600.0, 755.0, 738.0, 968.0),
-            (748.0, 755.0, 880.0, 968.0))
-G_STRIP_Y = (712.0, 750.0)
+G_CURVES = ((452.0, 812.0, 590.0, 968.0), (600.0, 812.0, 738.0, 968.0),
+            (748.0, 812.0, 880.0, 968.0))
+G_STRIP_Y = (704.0, 730.0)
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
@@ -1212,12 +1210,12 @@ def _draw_group_panels(fig, g, sizes):
                   fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
                   elinewidth=1.0, markersize=4.5)
     ax_e.axvline(0.0, ls=(0, (3, 2)), lw=0.8, color="0.45", zorder=0)
-    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)) for m in loo_t["model"]],
+    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)).replace(" & ", "\n& ") for m in loo_t["model"]],
                     fontsize=sizes["tick"] * 0.85)
     ax_e.set_ylim(len(loo_t) - 0.5, -0.5)
     ax_e.tick_params(axis="y", length=0)
     ax_e.spines["left"].set_visible(False)
-    ax_e.set_xlabel("ELPD difference\n(leave one individual out)", fontsize=sizes["axis"],
+    ax_e.set_xlabel("ELPD difference", fontsize=sizes["axis"],
                     labelpad=4)
 
     # g, h, i: predictive density at the neighbor direction (averaged over
@@ -1244,7 +1242,7 @@ def _draw_group_panels(fig, g, sizes):
     mtop = max(r.max() for _, _, _, key, _, _ in panels
                for k in ("pre", "post") for _, r in g[key][k])
     top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
-    ytop = max(top * 1.05, G_MINI_YTOP)
+    ytop = top * 1.05
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
             zip(panels, G_CURVES)):
         x0, y0, x1, y1 = rect
@@ -1308,14 +1306,16 @@ def _draw_group_panels(fig, g, sizes):
         ax_k.tick_params(axis="y", labelsize=sizes["tick"] * 0.7, labelleft=i_p == 0)
         if i_p == 0:
             ax_k.set_ylabel("Steps", fontsize=sizes["axis"] * 0.8, labelpad=6)
-        # Small polars along the top, ordered by the predictor.
+        # Polars between the strip and the curves, ordered by the
+        # predictor, in two staggered rows (leaders from the upper row pass
+        # between the polars of the lower one).
         items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
         n = len(items)
-        edge = min((x1 - x0) / (2.0 * n) - 0.8, G_MINI_EDGE)
+        edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
         to_axes = ax.transAxes.inverted()
         for i, (val, k, r) in enumerate(items):
             cx = x0 + (i + 0.5) / n * (x1 - x0)
-            cy = y0 + (1.0 - G_MINI_Y) * (y1 - y0)
+            cy = G_MINI_ROWS[i % 2]
             gx, m = curves[k][0], curves[k][1]
             yv = float(np.interp(np.log(val) if logx else val,
                                  np.log(gx) if logx else gx, m))
