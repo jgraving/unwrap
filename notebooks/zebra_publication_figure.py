@@ -468,8 +468,8 @@ GROUP_CAPTION = (
     ' 12, 11 and 18 respectively); panels a and d show one approach '
     '(observation088, 18 tracked individuals), and panels e-i all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
-    'the grazing site: the focal individual in black, the rest of the group'
-    " in white, with the focal individual's body orientation every 8 m of "
+    'the grazing site: the focal individual in black, its neighbors (the rest'
+    " of the group) in white, with the focal individual's body orientation every 8 m of "
     'straight-line travel as arrows (orange before the approach, purple '
     'after). The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '

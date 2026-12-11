@@ -1001,7 +1001,7 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
     handles = [
         Line2D([], [], color=focal_line_color, lw=focal_lw, label="Focal"),
         Line2D([], [], color=str(other_color), lw=2.4, alpha=1.0,
-               label="Non-focal"),
+               label="Neighbors"),
         Line2D([], [], color=arrow_pre_color, marker=">", lw=0,
                ms=legend_arrow_size, mew=legend_arrow_edge_width,
                label=period_labels[0]),
