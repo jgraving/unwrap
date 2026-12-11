@@ -514,3 +514,42 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
           legend.position = "bottom")
   p_replicates
 }
+
+# Leave-one-beetle-out comparison (twin of beetles_plots.py,
+# plot_loio_comparison): (a) each model's ELPD difference from the best,
+# +/- 1 SE paired across beetles; (b) each beetle's ELPD difference, light
+# minus baseline. `table` is compare_group_loo() output and `results` the
+# named loio list (light model first).
+loio_comparison_plot <- function(table, results) {
+  on <- "#f4a300"; off <- "#9e9e9e"
+  light <- names(results)[1]
+  tab <- table
+  tab$model_label <- factor(sub(" (", "\n(", tab$model, fixed = TRUE),
+    levels = rev(sub(" (", "\n(", tab$model[order(-tab$delta_elpd)], fixed = TRUE)))
+  tab$is_light <- tab$model == light
+  p_a <- ggplot(tab, aes(delta_elpd, model_label, colour = is_light, shape = is_light)) +
+    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
+    geom_errorbarh(aes(xmin = delta_elpd - se_delta, xmax = delta_elpd + se_delta),
+      height = 0.15, linewidth = 0.4) +
+    geom_point(size = 2) +
+    scale_colour_manual(values = c(`TRUE` = on, `FALSE` = off), guide = "none") +
+    scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 15), guide = "none") +
+    labs(x = "ELPD difference from best model\n(+/- 1 SE, paired across beetles)",
+         y = NULL, title = "a  Leave-one-beetle-out")
+  d <- data.frame(beetle = as.numeric(results[[1]]$groups),
+    diff = results[[1]]$elpd_i - results[[2]]$elpd_i)
+  d$favours <- ifelse(d$diff > 0, "light", "baseline")
+  p_b <- ggplot(d, aes(beetle, diff, colour = favours)) +
+    geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
+    geom_segment(aes(xend = beetle, y = 0, yend = diff), linewidth = 0.5) +
+    geom_point(size = 2) +
+    scale_colour_manual(values = c(light = on, baseline = off), guide = "none") +
+    scale_x_continuous(breaks = sort(d$beetle)) +
+    labs(x = "Beetle", y = "ELPD difference\n(light - baseline)",
+         title = "b  Per-beetle difference")
+  theme_loio <- theme_classic(base_size = 9) +
+    theme(plot.title = element_text(face = "bold", size = 9),
+          axis.line = element_line(linewidth = 0.3),
+          axis.ticks = element_line(linewidth = 0.3))
+  patchwork::wrap_plots(p_a + theme_loio, p_b + theme_loio, widths = c(1, 1.5))
+}

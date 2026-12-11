@@ -51,11 +51,13 @@ stan_unwrap_fun = brms::stanvar(scode = "
 #' Concentration coefficients are on the pre-softplus scale. Wrap reported
 #' mean directions to `[-pi, pi)` with [mod_circular()] or [wrap()].
 #' [log_lik_unwrap_von_mises()] gives brms the pointwise log-likelihood, so
-#' `loo()` works on a fit.
+#' `loo()` works on a fit, and [posterior_predict_unwrap_von_mises()] and
+#' [posterior_epred_unwrap_von_mises()] give it predictions, so
+#' `posterior_predict()`, `pp_check()` and `posterior_epred()` work.
 #'
 #' @format A `customfamily` object.
 #' @seealso [stan_unwrap_fun], [log_lik_unwrap_von_mises()],
-#'   [diagnose_fit()]
+#'   [posterior_predict_unwrap_von_mises()], [diagnose_fit()]
 #' @examples
 #' form <- brms::bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
 #' @export

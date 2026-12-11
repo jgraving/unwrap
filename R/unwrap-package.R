@@ -9,7 +9,7 @@
 #' leave-one-group-out cross-validation ([loo_group_marginal()]).
 #'
 #' Angles are in radians unless a name says degrees. Documentation and
-#' worked examples: <https://circularstats.org/>.
+#' worked examples: <https://circularstats.org/unwrap/>.
 #'
 #' @keywords internal
 #' @import brms

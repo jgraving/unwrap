@@ -1,8 +1,9 @@
 """Preprocessing for notebooks/goldshtein_bats.ipynb.
 
 Raw GPS tracks (lat/lon) from the echolocating-bat homing study are
-rediscretized to constant 60 m step length along the great-circle arc
-(SLERP on unit vectors), with per-tag metadata (treatment and
+rediscretized to steps of 20 m geodesic (WGS84) distance between
+successive points ("first crossing" along the track, as for the zebra
+steps), with per-tag metadata (treatment and
 destination) attached and goal-relative bearings (distance along the
 heading and angle error to the destination) computed: for the point
 goal (roost) and the polygon goal (Agamon Hula Lake, via a
@@ -253,6 +254,37 @@ def _rediscretize_contiguous_latlon_arrays(
 # -------------------------
 # Resample ONE tag trajectory (now with gap detection)
 # -------------------------
+
+def _chord_walk_latlon(dense, spacing_m, geod, *, window=4000):
+    """Walk a densely resampled path and keep, after each accepted point, the
+    first dense point whose geodesic (WGS84) distance from it is at least
+    ``spacing_m`` ("first crossing", as for the zebra steps). Returns the
+    positional indices of the accepted rows of ``dense``."""
+    lat = dense["lat_"].to_numpy(float); lon = dense["lon_"].to_numpy(float)
+    n = len(lat); keep = [0]; i = 0
+    while True:
+        j0 = i + 1
+        if j0 >= n:
+            break
+        found = None
+        while j0 < n:
+            j1 = min(n, j0 + window)
+            _, _, d = geod.inv(np.full(j1 - j0, lon[i]), np.full(j1 - j0, lat[i]), lon[j0:j1], lat[j0:j1])
+            hit = np.flatnonzero(d >= spacing_m)
+            if hit.size:
+                found = j0 + int(hit[0]); break
+            j0 = j1
+        if found is None:
+            break
+        keep.append(found); i = found
+    return np.asarray(keep, dtype=int)
+
+class _HaversineGeod:
+    """Minimal stand-in for pyproj.Geod.inv when pyproj is unavailable."""
+    def inv(self, lon1, lat1, lon2, lat2):
+        d = _haversine_m(np.asarray(lat1), np.asarray(lon1), np.asarray(lat2), np.asarray(lon2))
+        return None, None, d
+
 def rediscretize_one_tag_latlon(
     g: pd.DataFrame,
     *,
@@ -271,9 +303,19 @@ def rediscretize_one_tag_latlon(
     gap_time: float | None = None,        # in SAME units as time_col
     gap_time_s: float | None = None,      # convenience: seconds, converted via time_unit
     time_unit: str = "days",              # {"days","seconds"} only used if gap_time_s is given
+    method: str = "chord",                # {"chord","arc"}
+    dense_m: float = 0.25,
 ) -> pd.DataFrame:
     """
-    Spatially resample a single trajectory to constant step length spacing_m along-track.
+    Spatially resample a single trajectory to a constant step length spacing_m.
+
+    method="chord" (default): successive output points are ``spacing_m`` apart
+    as the geodesic (WGS84) distance between them: the track is first resampled
+    every ``dense_m`` metres along its length, and each next point is the first
+    dense point at least ``spacing_m`` from the previous one ("first crossing",
+    the rule used for the zebra steps). method="arc": output points are every
+    ``spacing_m`` metres of distance travelled along the track, so the straight
+    distance between them is at most ``spacing_m``.
 
     NEW: Detect "gaps" in the raw trajectory and split into contiguous segments.
          When a gap is detected between raw points i and i+1, we restart rediscretization at i+1
@@ -292,6 +334,8 @@ def rediscretize_one_tag_latlon(
     """
     if spacing_m <= 0:
         raise ValueError("spacing_m must be > 0")
+    if method not in {"chord", "arc"}:
+        raise ValueError("method must be 'chord' or 'arc'")
     if after_mode not in {"nearest", "forward", "backward"}:
         raise ValueError("after_mode must be one of: 'nearest', 'forward', 'backward'")
     if time_unit not in {"days", "seconds"}:
@@ -390,7 +434,7 @@ def rediscretize_one_tag_latlon(
             lon=lon_seg,
             t=t_seg,
             after=after_seg,
-            spacing_m=float(spacing_m),
+            spacing_m=float(spacing_m) if method == "arc" else float(dense_m),
             tag_col=tag_col,
             time_col=time_col,
             lat_col=lat_col,
@@ -402,6 +446,12 @@ def rediscretize_one_tag_latlon(
             segment_id=seg_id,
             gap_before_segment=gap_before_segment,
         )
+        if method == "chord" and len(piece) > 1:
+            dense = piece.rename(columns={lat_col: "lat_", lon_col: "lon_"})
+            idx = _chord_walk_latlon(dense, float(spacing_m), geod if use_pyproj else _HaversineGeod())
+            piece = piece.iloc[idx].reset_index(drop=True)
+            if gap_before_segment:
+                piece.loc[0, "gap_before"] = 1
         pieces.append(piece)
 
     out = pd.concat(pieces, ignore_index=True)
@@ -439,6 +489,8 @@ def rediscretize_latlon_parallel(
     gap_time: float | None = None,
     gap_time_s: float | None = None,
     time_unit: str = "days",
+    method: str = "chord",
+    dense_m: float = 0.25,
 ) -> pd.DataFrame:
     groups = [(tag, g) for tag, g in raw_track_df.groupby(tag_col, sort=False)]
     results = []
@@ -462,6 +514,8 @@ def rediscretize_latlon_parallel(
                 gap_time=gap_time,
                 gap_time_s=gap_time_s,
                 time_unit=time_unit,
+                method=method,
+                dense_m=dense_m,
             ): tag
             for tag, g in groups
         }

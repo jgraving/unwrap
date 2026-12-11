@@ -55,7 +55,7 @@ CAPTION = (
     "motion order; these are stimulus schematics, not recorded trajectories. "
     "(f) Model selection by PSIS leave-one-individual-out: one gated fit of the "
     "step-level hierarchical model per specification, each held-out individual "
-    "scored with its concentration random intercept integrated out; 1–11 of 444 "
+    "scored with its concentration random intercept integrated out; 1–6 of 444 "
     "individuals per specification have Pareto k > 0.7. "
     "Points show ELPD differences from the best model, bars ±1 standard error; "
     "blue models include order, orange models exclude it. "

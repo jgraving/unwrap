@@ -726,3 +726,142 @@ p_replicates <- replicated_r_plot(rep_stats, condition_colors)
 save_figure(p_replicates, "ppc_replicated", 10, 4)
 
 ```
+
+## Compare with a baseline model without the light
+
+Does the light model predict exits better than a model in which the
+floodlight has no effect? The baseline model keeps each beetle's own
+preferred bearing and its own consistency, with the same priors, but drops
+every light term:
+
+$$
+\begin{aligned}
+\mu_i &= \beta_0+b_{0,i},\\
+\kappa_i &= \operatorname{softplus}\bigl(\alpha_0+a_{0,i}\bigr).
+\end{aligned}
+$$
+
+A beetle's light-on exits are then drawn from the same von Mises
+distribution as its light-off exits.
+
+```{r}
+#| cell-id: "1695a8f9"
+form_base <- bf(HeadingRadians ~ mu,
+  nlf(mu ~ beta0 + bias0),
+  beta0 ~ 1,
+  bias0 ~ 0 + Individual,
+  kappa ~ 0 + Intercept + (1 | Individual),
+  family = unwrap_von_mises)
+
+stan_base_direction_prior <- stanvar(scode = "
+  real<lower=0> kmu_intercept;
+", block = "parameters") + stanvar(scode = "
+  real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
+    real lp = 0;
+    for (i in 1:num_elements(y)) {
+      lp += unwrap_von_mises_lpdf(y[i] | mu, kappa);
+    }
+    return lp;
+  }
+", block = "functions")
+# The light model's priors without the light terms.
+prior_base <- (
+  set_prior("target += unwrap_von_mises_lpdf(b_beta0[1] | 0, 1e-6)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_bias0 | 0, kmu_intercept)",
+            check = FALSE) +
+  set_prior("target += lognormal_lpdf(kmu_intercept | log(30), 0.5)",
+            check = FALSE) +
+  prior("normal(log(exp(5) - 1), 1)", class = "b", dpar = "kappa",
+        coef = "Intercept") +
+  prior("normal(0, 1)", class = "sd", dpar = "kappa")
+)
+# Start every chain in the same 2*pi class, as for the light model.
+mu_all_ind <- as.numeric(tapply(data$HeadingRadians, data$Individual, circ_mean))
+mu_all_anchor <- as.numeric(circ_mean(data$HeadingRadians))
+mk_init_base <- function(anchor_seed) {
+  set.seed(anchor_seed)
+  j <- function(n) runif(n, -0.08, 0.08)
+  list(b_beta0 = as.numeric(mu_all_anchor + j(1)),
+    b_bias0 = as.numeric(mod_circular(mu_all_ind - mu_all_anchor) + j(length(mu_all_ind))),
+    kmu_intercept = 30)
+}
+fit_base <- unwrap_load_fit_cache("beetles_baseline_fit", SEED, ITER, WARMUP)
+if (is.null(fit_base)) {
+  fit_base <- brm(form_base, data = data,
+    stanvars = stan_unwrap_fun + modulo_circular_fun + stan_base_direction_prior,
+    prior = prior_base, backend = "cmdstanr",
+    chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
+    seed = SEED,
+    init = lapply(seq_len(CHAINS), function(k) mk_init_base(SEED + k)),
+    control = list(adapt_delta = ADAPT_DELTA))
+  unwrap_save_fit_cache("beetles_baseline_fit", fit_base, SEED, ITER, WARMUP)
+}
+base_summary <- diagnose_fit(fit_base, c("b_beta0_Intercept",
+  grep("^b_bias0_", posterior::variables(fit_base), value = TRUE)))
+# Every parameter must pass the gates used for the light model.
+stopifnot(all(base_summary$rhat < 1.01), all(base_summary$ess_bulk > 400))
+base_summary[base_summary$parameter %in% c("b_beta0_Intercept",
+  "b_kappa_Intercept", "kmu_intercept", "sd_Individual__kappa_Intercept"), ]
+```
+
+### Leave one beetle out
+
+The question is how well each model predicts the exits of a **new
+beetle**. Leaving out one exit at a time does not answer it, because the
+beetle's other exits stay in the fit and inform its own offsets. Instead,
+each beetle is left out as a whole and its exits are scored with its
+offsets unknown: they are integrated over their population distributions,
+
+$$
+\mathrm{elpd}_i=\log p(\mathbf y_i\mid\mathbf y_{-i})
+=\log\int p(\mathbf y_i\mid\Theta,\mathbf b,\mathbf a)\,
+p(\mathbf b,\mathbf a\mid\Theta)\,p(\Theta\mid\mathbf y_{-i})\,
+\mathrm d\mathbf b\,\mathrm d\mathbf a\,\mathrm d\Theta .
+$$
+
+Pareto smoothed importance sampling (PSIS) reweights the draws of each
+full-data fit towards the fit without beetle $i$, so no refits are
+needed. In the baseline model, `loo_group_marginal`
+integrates the direction offset in closed form and the concentration
+offset by adaptive quadrature. The light model has two more offsets. Its
+light-on direction offset $b_{1,i}$ acts only on the light-on exits, so it
+is integrated on an evenly spaced grid of 32 angles, and the library
+integrates the other three offsets at each angle
+(`light_group_log_lik` in `beetles_posthoc.R`). The ELPD is the sum over
+beetles, and the difference between the models is paired across beetles.
+A Pareto $\hat k$ above 0.7 would mark a beetle whose PSIS estimate is
+unreliable.
+
+```{r}
+#| cell-id: "067ace52"
+# Leave-one-beetle-out ELPD of both models (best first; delta_elpd and
+# se_delta are paired differences from the best model). The light model's
+# integral is the slow part: it runs on LOIO_CORES forked processes.
+LOIO_CORES <- max(1L, parallel::detectCores() - 1L)
+loio_results <- list(
+  "Light (direction and concentration)" = loio_light(fit, data, cores = LOIO_CORES),
+  "Baseline (no light terms)" = loio_baseline(fit_base, data, cores = LOIO_CORES))
+print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
+loio_by_beetle(loio_results)
+```
+
+```{r}
+#| cell-id: "672712d6"
+p_loio <- loio_comparison_plot(compare_group_loo(loio_results), loio_results)
+save_figure(p_loio, "loio_elpd", 7.4, 2.8)
+```
+
+### What the comparison shows
+
+The light model predicts the exits of a new beetle much better than the
+baseline. Its leave-one-beetle-out ELPD is higher by about 91, with a
+standard error of the paired difference of about 32. The gain is not
+spread evenly. Six beetles (1, 2, 3, 5, 9 and 10) shifted their observed
+mean bearing by 70° or more when the lamp came on, and the light model
+scores each of them 11 to 26 higher. Beetles 4, 6, 7 and 8 were already
+heading roughly south-southwest with the lamp off and changed by 50° or
+less. For them the two models score within about 4 of each other, and the
+baseline scores slightly higher for beetles 4, 6 and 7 (by 4.0, 2.7 and
+0.5). No beetle has a
+Pareto $\hat k$ above 0.7, so every PSIS estimate is usable. The Python
+notebook reaches the same totals.

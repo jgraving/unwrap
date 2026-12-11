@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page not found</title>
+<script>
+  // The unwrap docs used to live at the root of circularstats.org, so send
+  // old links such as /getting-started/ on to /unwrap/getting-started/.
+  var path = location.pathname;
+  if (path.indexOf("/unwrap/") !== 0 && path !== "/unwrap") {
+    location.replace("/unwrap" + path + location.search + location.hash);
+  }
+</script>
+</head>
+<body>
+<p>Page not found. Try the <a href="/unwrap/">unwrap documentation</a>.</p>
+</body>
+</html>

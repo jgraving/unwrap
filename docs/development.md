@@ -146,7 +146,7 @@ bottom of a notebook page.
 
 The documentation workflow builds with strict link validation and uploads the
 static site as a GitHub Actions artifact for every PR. Pushes to `main` also
-publish the site to <https://circularstats.org/> through GitHub Pages.
+publish the site to <https://circularstats.org/unwrap/> through GitHub Pages.
 Deployment only runs after a successful build, using the `github-pages`
 environment. PRs do not deploy or receive deployment permissions.
 
@@ -161,3 +161,12 @@ lives only in that setting and in `site_url` in `mkdocs.yml`. DNS is at Hover:
 four `A` and four `AAAA` records on `@` point at GitHub Pages, and `www` is a
 `CNAME` to `jgraving.github.io`, which GitHub redirects to the apex. Old
 `jgraving.github.io/unwrap/` links redirect to the new domain.
+
+The docs are served under `/unwrap/`, not at the root of the domain. The
+workflow builds MkDocs into `site/unwrap/` and copies the files in
+`site_root/` to the top of the Pages site: `index.html` sends visitors from
+`circularstats.org` to `/unwrap/`, and `404.html` forwards links from before
+the move, such as `/getting-started/`, to the same page under `/unwrap/`.
+`llms.txt` and `llms-full.txt` are also copied to the root so older agent
+links keep working. Locally, `mkdocs serve` serves the site at
+`http://127.0.0.1:8000/unwrap/` because `site_url` includes the path.

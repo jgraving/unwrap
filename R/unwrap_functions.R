@@ -1043,3 +1043,67 @@ log_lik_unwrap_von_mises <- function(i, prep) {
   )
   log_lik_weight(out, i = i, prep = prep)
 }
+
+#' Posterior predictions of the unwrap von Mises family
+#'
+#' brms calls these for [unwrap_von_mises] fits, so
+#' `posterior_predict(fit)`, `predict(fit)`, `pp_check(fit)`,
+#' `posterior_epred(fit)` and `fitted(fit)` work. You do not call them
+#' yourself.
+#'
+#' `posterior_predict_unwrap_von_mises()` draws one heading per posterior
+#' draw from a von Mises distribution with that draw's `mu` and `kappa`,
+#' wrapped to `[-pi, pi)`, as brms does for its own von Mises family and
+#' as Bambi's `predict(kind = "response")` does in Python. With truncation
+#' bounds (`y | trunc(lb, ub)`), each draw is the first of `ntrys`
+#' candidates that falls within the bounds; a draw with none in bounds is
+#' `NA`, with a warning.
+#'
+#' `posterior_epred_unwrap_von_mises()` returns the mean direction `mu`
+#' wrapped to `[-pi, pi)` with [wrap()]. Summarise these draws on the
+#' circle ([circ_mean()], `interval_row(x, angular = TRUE)`), not with a
+#' linear mean: `fitted(fit)` and `predict(fit)` average them linearly, so
+#' their `Estimate` columns are not circular means.
+#'
+#' @param i Observation index.
+#' @param prep A `brmsprep` object.
+#' @param ntrys Candidates per draw for truncated models.
+#' @param ... Unused.
+#' @return Draws for observation `i` (`posterior_predict`), or a draws by
+#'   observations matrix (`posterior_epred`), in radians.
+#' @seealso [log_lik_unwrap_von_mises()], [simulate_angles()]
+#' @export
+posterior_predict_unwrap_von_mises <- function(i, prep, ntrys = 5, ...) {
+  mu <- brms::get_dpar(prep, "mu", i = i)
+  kappa <- brms::get_dpar(prep, "kappa", i = i)
+  n <- prep$ndraws
+  lb <- prep$data[["lb"]][i]
+  ub <- prep$data[["ub"]][i]
+  if (is.null(lb) && is.null(ub)) {
+    return(wrap(brms::rvon_mises(n, mu = mu, kappa = kappa)))
+  }
+  if (is.null(lb)) lb <- -Inf
+  if (is.null(ub)) ub <- Inf
+  # brms has no von Mises quantile function, so sample by rejection, as
+  # brms does for distributions without one. Column t holds try t.
+  draws <- matrix(wrap(brms::rvon_mises(n * ntrys, mu = rep(mu, ntrys),
+                                        kappa = rep(kappa, ntrys))),
+                  nrow = n)
+  inside <- draws >= lb & draws <= ub
+  first <- max.col(inside, ties.method = "first")
+  out <- draws[cbind(seq_len(n), first)]
+  none <- !inside[cbind(seq_len(n), first)]
+  if (any(none)) {
+    warning(sum(none), " posterior predictive draw(s) for observation ", i,
+            " had no candidate within the truncation bounds and are NA. ",
+            "Increase 'ntrys'.", call. = FALSE)
+    out[none] <- NA_real_
+  }
+  out
+}
+
+#' @rdname posterior_predict_unwrap_von_mises
+#' @export
+posterior_epred_unwrap_von_mises <- function(prep) {
+  wrap(prep$dpars$mu)
+}

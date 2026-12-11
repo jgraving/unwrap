@@ -80,7 +80,7 @@ ONSET_MARKERS = {
 }
 
 
-def first_directed_bout(scores, eligible, *, run=5):
+def first_directed_bout(scores, eligible, *, run=source.BOUT_STEPS):
     """Find the first qualifying run's starting index in each joint draw."""
     starts = np.full(scores.shape[1], -1, dtype=int)
     lengths = np.zeros_like(starts)
@@ -96,6 +96,11 @@ def onset_kind(start, usable, gaps):
     if start == np.argmax(usable) and not np.any(gaps[:start]):
         return "flight_start"
     return "bout_onset"
+
+
+#: Panel d population curve: average the smoothed step scores in bins of this
+#: many metres of path, counted back from the end of each flight.
+POPULATION_BIN_M = 200.0
 
 
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
@@ -159,12 +164,27 @@ def flight_directedness(ctx, posthoc, levels):
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
-        average = np.full_like(sums, np.nan)
-        supported = counts >= 2
-        average[supported] = sums[supported] / counts[supported, None]
+        # Average the smoothed step scores over POPULATION_BIN_M bins counted
+        # back from the end of each flight (aggregation within a bin, not a
+        # second smoother), so the population curve is not dominated by
+        # step-to-step changes in which bats contribute.
+        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
+        block = (n_steps - 1 - np.arange(n_steps)) // width
+        n_blocks = int(block.max()) + 1
+        block_sums = np.zeros((n_blocks, sums.shape[1]))
+        block_counts = np.zeros(n_blocks)
+        block_tags = np.zeros(n_blocks, dtype=int)
+        np.add.at(block_sums, block, sums)
+        np.add.at(block_counts, block, counts)
+        np.maximum.at(block_tags, block, counts)
+        average = np.full_like(block_sums, np.nan)
+        supported = block_tags >= 2
+        average[supported] = block_sums[supported] / block_counts[supported, None]
         lo, hi = posthoc.hdi_along_samples(average.T, prob=.90)
-        population[level] = {"x_mid": x_mid, "mean": average.mean(axis=1), "lo": lo, "hi": hi,
-                             "n_tags_by_x": counts}
+        block_mid = -(np.arange(n_blocks) + .5) * width * source.STEP_LENGTH_M
+        order = np.argsort(block_mid)
+        population[level] = {"x_mid": block_mid[order], "mean": average.mean(axis=1)[order],
+                             "lo": lo[order], "hi": hi[order], "n_tags_by_x": block_tags[order]}
     return route_scores, heatmaps, onsets, population
 
 

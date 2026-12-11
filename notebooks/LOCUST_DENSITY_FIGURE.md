@@ -243,13 +243,13 @@ and image export; saved numerical summaries and sampling specifications are unch
 ## Model selection (panel f)
 
 `notebooks/locust_density_order.ipynb` fits the five specifications in Bambi
-(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 1000 tuning
+(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 2000 tuning
 steps, seed 123) and stops unless every free parameter of every fit has
 R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then
 runs `unwrap.inference.loo_group_marginal` on each fit: each held-out
 individual's concentration random intercept is integrated over N(0, σ²)
-with 60-node Gauss–Hermite quadrature, and PSIS reweights the full-data
-posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
+by adaptive quadrature around each draw's and individual's mode, and PSIS
+reweights the full-data posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
 Their number is reported for each specification. Treat those individuals'
 estimates with caution, and refit without such an individual if its score
 matters to a conclusion.

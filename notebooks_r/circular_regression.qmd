@@ -301,4 +301,4 @@ This example uses one generative model to learn the mean direction of the angles
 
 The beetle, zebra, and locust notebooks extend the approach to biological questions, repeated observations, treatments, and mixtures. For your study, define the directional reference, the independent observational unit, and the predictor effects that answer the question. These choices guide extensions beyond this independent-observation example.
 
-The functions this notebook uses come from the `unwrap` R package (`remotes::install_github("jgraving/unwrap")`, then `library(unwrap)`) and are documented in the [R API guide](https://circularstats.org/api-r/).
+The functions this notebook uses come from the `unwrap` R package (`remotes::install_github("jgraving/unwrap")`, then `library(unwrap)`) and are documented in the [R API guide](https://circularstats.org/unwrap/api-r/).

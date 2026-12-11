@@ -160,6 +160,11 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
+# Panel settings as distances, matching goldshtein_bats_figure_core.py.
+STEP_LENGTH_M <- 20
+LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
+RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
+
 # Recency-weighted trailing directedness smoother (issue #142).
 # R twin of smooth_directedness() in notebooks/goldshtein_bats_posthoc.py.
 #
@@ -175,11 +180,11 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
 # NOT an infinite recursive EMA. window = 1L returns the input exactly.
 # Never apply this in order of a plotted coordinate (distance to the
 # destination is not monotone in time) and never backward.
-smooth_directedness <- function(scores, valid, gap_before, window = 10L) {
-  if (is.logical(window)) stop("window must be an integer in 1..20")
+smooth_directedness <- function(scores, valid, gap_before, window = RECENT_WINDOW) {
+  if (is.logical(window)) stop("window must be an integer in 1..30")
   window <- as.integer(window)
-  if (length(window) != 1L || is.na(window) || window < 1L || window > 20L) {
-    stop("window must be an integer in 1..20")
+  if (length(window) != 1L || is.na(window) || window < 1L || window > 30L) {
+    stop("window must be an integer in 1..30")
   }
   if (!is.matrix(scores)) stop("scores must be a [steps x draws] matrix")
   if (length(valid) != nrow(scores) || length(gap_before) != nrow(scores)) {
@@ -240,19 +245,19 @@ summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_pro
 # Equal-animal averaging happens per joint draw; grid cells with fewer than
 # two contributing animals are dropped; means and intervals are computed
 # ACROSS the smoothed joint draws (never of interval endpoints). W defaults
-# to 10 (the issue's default); window = 1L plots the raw step scores.
-make_curves <- function(kind, draws, hdi_prob = 0.90, window = 10L, bin_width = NULL,
+# to RECENT_WINDOW (600 m); window = 1L plots the raw step scores.
+make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bin_width = NULL,
                         min_tags_at_x = 2L) {
   x <- df_track$dist_to_dest_grad_m
   in_window <- rep(TRUE, nrow(df_track))
   if (kind == "steps_from_end") {
     x <- ave(seq_len(nrow(df_track)), df_track$tag,
-      FUN = function(ii) (seq_along(ii) - length(ii)) * 60)
-    in_window <- x >= -110 * 60 & x <= 0
+      FUN = function(ii) (seq_along(ii) - length(ii)) * STEP_LENGTH_M)
+    in_window <- x >= -LAST_N_STEPS * STEP_LENGTH_M & x <= 0
   } else if (kind != "distance") {
     stop("kind must be 'distance' or 'steps_from_end'")
   }
-  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") 60 else 250
+  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") STEP_LENGTH_M else 250
   if (!(bin_width > 0)) stop("bin_width must be positive")
   gap <- !is.na(df_track$gap_before) & as.logical(df_track$gap_before)
   eligible <- in_window & is.finite(x)

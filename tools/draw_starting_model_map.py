@@ -8,7 +8,7 @@ from pathlib import Path
 DOCS = "../"
 # The paper copy links to the published site; both copies use the
 # "multilevel GLM" names.
-PAPER_DOCS = "https://circularstats.org/"
+PAPER_DOCS = "https://circularstats.org/unwrap/"
 LABELS = {
     "docs": {"models": "multilevel circular GLMs", "mixture": "multilevel mixture GLM",
              "model_card": "Multilevel GLM", "mixture_card": "Multilevel mixture GLM"},
