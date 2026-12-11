@@ -4,7 +4,7 @@
 main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{background:white;padding:20px;border:1px solid #e6e6e6}svg{display:block;width:100%;height:auto}figcaption{max-width:96ch;margin:24px auto}a{color:#665017}</style>
 <main><nav><a href="zebra_publication.svg">SVG</a> · <a href="zebra_publication.pdf">PDF</a></nav>
 <figure><div class="figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060pt" height="1080pt" viewBox="0 0 1060 1080" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the focal individual's speed (with its square) only, then adding, one at a time, the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</desc><title id="figure-title">Zebra escape response</title><metadata>
+ <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed (with its square), the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</desc><title id="figure-title">Zebra escape response</title><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -14248,31 +14248,29 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     <g id="xtick_29">
      <g id="line2d_223">
       <g>
-       <use xlink:href="#m471db8a4c9" x="564.170474" y="628" style="fill: #383838; stroke: #383838" />
+       <use xlink:href="#m471db8a4c9" x="569.483287" y="628" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
      <g id="text_47">
       
-      <g style="fill: #383838" transform="translate(548.404068 646.692383) scale(0.14 -0.14)">
-       <defs>
-        <path id="ArialMT-1a" d="M 303 3981  L 303 4522  L 3269 4522  L 3269 4084  Q 2831 3619 2401 2847  Q 1972 2075 1738 1259  Q 1569 684 1522 0  L 944 0  Q 953 541 1156 1306  Q 1359 2072 1739 2783  Q 2119 3494 2547 3981  L 303 3981  z " transform="scale(0.015625)" />
-       </defs>
+      <g style="fill: #383838" transform="translate(549.824225 646.692383) scale(0.14 -0.14)">
        <use xlink:href="#ArialMT-ed" />
-       <use xlink:href="#ArialMT-1a" transform="translate(58.40625 0)" />
-       <use xlink:href="#ArialMT-18" transform="translate(114.015625 0)" />
+       <use xlink:href="#ArialMT-14" transform="translate(58.40625 0)" />
+       <use xlink:href="#ArialMT-13" transform="translate(114.015625 0)" />
        <use xlink:href="#ArialMT-13" transform="translate(169.625 0)" />
+       <use xlink:href="#ArialMT-13" transform="translate(225.234375 0)" />
       </g>
      </g>
     </g>
     <g id="xtick_30">
      <g id="line2d_224">
       <g>
-       <use xlink:href="#m471db8a4c9" x="609.623235" y="628" style="fill: #383838; stroke: #383838" />
+       <use xlink:href="#m471db8a4c9" x="635.006022" y="628" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
      <g id="text_48">
       
-      <g style="fill: #383838" transform="translate(593.856829 646.692383) scale(0.14 -0.14)">
+      <g style="fill: #383838" transform="translate(619.239616 646.692383) scale(0.14 -0.14)">
        <use xlink:href="#ArialMT-ed" />
        <use xlink:href="#ArialMT-18" transform="translate(58.40625 0)" />
        <use xlink:href="#ArialMT-13" transform="translate(114.015625 0)" />
@@ -14283,33 +14281,17 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     <g id="xtick_31">
      <g id="line2d_225">
       <g>
-       <use xlink:href="#m471db8a4c9" x="655.075996" y="628" style="fill: #383838; stroke: #383838" />
-      </g>
-     </g>
-     <g id="text_49">
-      
-      <g style="fill: #383838" transform="translate(639.30959 646.692383) scale(0.14 -0.14)">
-       <use xlink:href="#ArialMT-ed" />
-       <use xlink:href="#ArialMT-15" transform="translate(58.40625 0)" />
-       <use xlink:href="#ArialMT-18" transform="translate(114.015625 0)" />
-       <use xlink:href="#ArialMT-13" transform="translate(169.625 0)" />
-      </g>
-     </g>
-    </g>
-    <g id="xtick_32">
-     <g id="line2d_226">
-      <g>
        <use xlink:href="#m471db8a4c9" x="700.528757" y="628" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
-     <g id="text_50">
+     <g id="text_49">
       
       <g style="fill: #383838" transform="translate(696.636101 646.692383) scale(0.14 -0.14)">
        <use xlink:href="#ArialMT-13" />
       </g>
      </g>
     </g>
-    <g id="text_51">
+    <g id="text_50">
      
      <g transform="translate(571.299888 663.831055) scale(0.14 -0.14)">
       <defs>
@@ -14336,10 +14318,10 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
    </g>
    <g id="matplotlib.axis_14">
     <g id="ytick_19">
-     <g id="line2d_227" />
-     <g id="text_52">
+     <g id="line2d_226" />
+     <g id="text_51">
       
-      <g style="fill: #383838" transform="translate(418.97418 520.331763) scale(0.119 -0.119)">
+      <g style="fill: #383838" transform="translate(418.97418 517.131763) scale(0.119 -0.119)">
        <defs>
         <path id="ArialMT-e" d="M 1603 741  L 1603 1997  L 356 1997  L 356 2522  L 1603 2522  L 1603 3769  L 2134 3769  L 2134 2522  L 3381 2522  L 3381 1997  L 2134 1997  L 2134 741  L 1603 741  z " transform="scale(0.015625)" />
        </defs>
@@ -14367,10 +14349,10 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      </g>
     </g>
     <g id="ytick_20">
-     <g id="line2d_228" />
-     <g id="text_53">
+     <g id="line2d_227" />
+     <g id="text_52">
       
-      <g style="fill: #383838" transform="translate(426.248055 552.331763) scale(0.119 -0.119)">
+      <g style="fill: #383838" transform="translate(426.248055 542.731763) scale(0.119 -0.119)">
        <use xlink:href="#ArialMT-e" />
        <use xlink:href="#ArialMT-3" transform="translate(58.40625 0)" />
        <use xlink:href="#ArialMT-31" transform="translate(86.1875 0)" />
@@ -14394,10 +14376,10 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      </g>
     </g>
     <g id="ytick_21">
-     <g id="line2d_229" />
-     <g id="text_54">
+     <g id="line2d_228" />
+     <g id="text_53">
       
-      <g style="fill: #383838" transform="translate(438.148055 584.331763) scale(0.119 -0.119)">
+      <g style="fill: #383838" transform="translate(438.148055 568.331763) scale(0.119 -0.119)">
        <use xlink:href="#ArialMT-e" />
        <use xlink:href="#ArialMT-3" transform="translate(58.40625 0)" />
        <use xlink:href="#ArialMT-31" transform="translate(86.1875 0)" />
@@ -14418,48 +14400,74 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      </g>
     </g>
     <g id="ytick_22">
+     <g id="line2d_229" />
+     <g id="text_54">
+      
+      <g style="fill: #383838" transform="translate(457.338664 593.931763) scale(0.119 -0.119)">
+       <use xlink:href="#ArialMT-e" />
+       <use xlink:href="#ArialMT-3" transform="translate(58.40625 0)" />
+       <use xlink:href="#ArialMT-29" transform="translate(86.1875 0)" />
+       <use xlink:href="#ArialMT-52" transform="translate(147.265625 0)" />
+       <use xlink:href="#ArialMT-46" transform="translate(202.875 0)" />
+       <use xlink:href="#ArialMT-44" transform="translate(252.875 0)" />
+       <use xlink:href="#ArialMT-4f" transform="translate(308.484375 0)" />
+       <use xlink:href="#ArialMT-3" transform="translate(330.703125 0)" />
+       <use xlink:href="#ArialMT-56" transform="translate(358.484375 0)" />
+       <use xlink:href="#ArialMT-53" transform="translate(408.484375 0)" />
+       <use xlink:href="#ArialMT-48" transform="translate(464.09375 0)" />
+       <use xlink:href="#ArialMT-48" transform="translate(519.703125 0)" />
+       <use xlink:href="#ArialMT-47" transform="translate(575.3125 0)" />
+      </g>
+     </g>
+    </g>
+    <g id="ytick_23">
      <g id="line2d_230" />
      <g id="text_55">
       
-      <g style="fill: #383838" transform="translate(467.594977 616.331763) scale(0.119 -0.119)">
-       <use xlink:href="#ArialMT-29" />
-       <use xlink:href="#ArialMT-52" transform="translate(61.078125 0)" />
-       <use xlink:href="#ArialMT-46" transform="translate(116.6875 0)" />
-       <use xlink:href="#ArialMT-44" transform="translate(166.6875 0)" />
-       <use xlink:href="#ArialMT-4f" transform="translate(222.296875 0)" />
-       <use xlink:href="#ArialMT-3" transform="translate(244.515625 0)" />
-       <use xlink:href="#ArialMT-56" transform="translate(272.296875 0)" />
-       <use xlink:href="#ArialMT-53" transform="translate(322.296875 0)" />
-       <use xlink:href="#ArialMT-48" transform="translate(377.90625 0)" />
-       <use xlink:href="#ArialMT-48" transform="translate(433.515625 0)" />
-       <use xlink:href="#ArialMT-47" transform="translate(489.125 0)" />
+      <g style="fill: #383838" transform="translate(456.345758 619.531763) scale(0.119 -0.119)">
+       <use xlink:href="#ArialMT-24" />
+       <use xlink:href="#ArialMT-53" transform="translate(66.703125 0)" />
+       <use xlink:href="#ArialMT-53" transform="translate(122.3125 0)" />
+       <use xlink:href="#ArialMT-55" transform="translate(177.921875 0)" />
+       <use xlink:href="#ArialMT-52" transform="translate(211.21875 0)" />
+       <use xlink:href="#ArialMT-44" transform="translate(266.828125 0)" />
+       <use xlink:href="#ArialMT-46" transform="translate(322.4375 0)" />
+       <use xlink:href="#ArialMT-4b" transform="translate(372.4375 0)" />
+       <use xlink:href="#ArialMT-3" transform="translate(428.046875 0)" />
+       <use xlink:href="#ArialMT-52" transform="translate(455.828125 0)" />
+       <use xlink:href="#ArialMT-51" transform="translate(511.4375 0)" />
+       <use xlink:href="#ArialMT-4f" transform="translate(567.046875 0)" />
+       <use xlink:href="#ArialMT-5c" transform="translate(589.265625 0)" />
       </g>
      </g>
     </g>
    </g>
    <g id="LineCollection_5">
-    <path d="M 700.528757 516  L 700.528757 516  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
-    <path d="M 623.052104 548  L 644.129682 548  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
-    <path d="M 594.057548 580  L 619.008157 580  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
-    <path d="M 543.756957 612  L 586.54148 612  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
+    <path d="M 700.528757 512.8  L 700.528757 512.8  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
+    <path d="M 644.685261 538.4  L 659.877523 538.4  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
+    <path d="M 623.786611 564  L 641.770471 564  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
+    <path d="M 587.531033 589.6  L 618.369192 589.6  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
+    <path d="M 543.756957 615.2  L 581.350175 615.2  " clip-path="url(#mpl-clip-14)" style="fill: none; stroke: #3a3a3a" />
    </g>
    <g id="line2d_231">
     <defs>
      <path id="meb4c6c7efa" d="M 0 2.5  L 0 -2.5  " style="stroke: #3a3a3a" />
     </defs>
     <g clip-path="url(#mpl-clip-14)">
-     <use xlink:href="#meb4c6c7efa" x="700.528757" y="516" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="623.052104" y="548" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="594.057548" y="580" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="543.756957" y="612" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="700.528757" y="512.8" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="644.685261" y="538.4" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="623.786611" y="564" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="587.531033" y="589.6" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="543.756957" y="615.2" style="fill: #3a3a3a; stroke: #3a3a3a" />
     </g>
    </g>
    <g id="line2d_232">
     <g clip-path="url(#mpl-clip-14)">
-     <use xlink:href="#meb4c6c7efa" x="700.528757" y="516" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="644.129682" y="548" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="619.008157" y="580" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#meb4c6c7efa" x="586.54148" y="612" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="700.528757" y="512.8" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="659.877523" y="538.4" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="641.770471" y="564" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="618.369192" y="589.6" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#meb4c6c7efa" x="581.350175" y="615.2" style="fill: #3a3a3a; stroke: #3a3a3a" />
     </g>
    </g>
    <g id="line2d_233">
@@ -14467,10 +14475,11 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      <path id="ma808e0e69b" d="M 0 2.25  C 0.596707 2.25 1.169055 2.012926 1.59099 1.59099  C 2.012926 1.169055 2.25 0.596707 2.25 0  C 2.25 -0.596707 2.012926 -1.169055 1.59099 -1.59099  C 1.169055 -2.012926 0.596707 -2.25 0 -2.25  C -0.596707 -2.25 -1.169055 -2.012926 -1.59099 -1.59099  C -2.012926 -1.169055 -2.25 -0.596707 -2.25 0  C -2.25 0.596707 -2.012926 1.169055 -1.59099 1.59099  C -1.169055 2.012926 -0.596707 2.25 0 2.25  z " style="stroke: #3a3a3a" />
     </defs>
     <g clip-path="url(#mpl-clip-14)">
-     <use xlink:href="#ma808e0e69b" x="700.528757" y="516" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#ma808e0e69b" x="633.590893" y="548" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#ma808e0e69b" x="606.532853" y="580" style="fill: #3a3a3a; stroke: #3a3a3a" />
-     <use xlink:href="#ma808e0e69b" x="565.149219" y="612" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#ma808e0e69b" x="700.528757" y="512.8" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#ma808e0e69b" x="652.281392" y="538.4" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#ma808e0e69b" x="632.778541" y="564" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#ma808e0e69b" x="602.950112" y="589.6" style="fill: #3a3a3a; stroke: #3a3a3a" />
+     <use xlink:href="#ma808e0e69b" x="562.553566" y="615.2" style="fill: #3a3a3a; stroke: #3a3a3a" />
     </g>
    </g>
    <g id="patch_146">
@@ -14498,28 +14507,28 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_15">
-    <g id="xtick_33">
+    <g id="xtick_32">
      <g id="line2d_234">
       <g>
        <use xlink:href="#m471db8a4c9" x="490.3656" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_34">
+    <g id="xtick_33">
      <g id="line2d_235">
       <g>
        <use xlink:href="#m471db8a4c9" x="525.877338" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_35">
+    <g id="xtick_34">
      <g id="line2d_236">
       <g>
        <use xlink:href="#m471db8a4c9" x="564.794768" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_36">
+    <g id="xtick_35">
      <g id="line2d_237">
       <g>
        <use xlink:href="#m471db8a4c9" x="600.306506" y="964" style="fill: #383838; stroke: #383838" />
@@ -14528,7 +14537,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_16">
-    <g id="ytick_23">
+    <g id="ytick_24">
      <g id="line2d_238">
       <g>
        <use xlink:href="#m040df6c155" x="448.367347" y="964" style="fill: #383838; stroke: #383838" />
@@ -14543,7 +14552,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="ytick_24">
+    <g id="ytick_25">
      <g id="line2d_239">
       <g>
        <use xlink:href="#m040df6c155" x="448.367347" y="916.241674" style="fill: #383838; stroke: #383838" />
@@ -14558,7 +14567,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="ytick_25">
+    <g id="ytick_26">
      <g id="line2d_240">
       <g>
        <use xlink:href="#m040df6c155" x="448.367347" y="868.483349" style="fill: #383838; stroke: #383838" />
@@ -14573,7 +14582,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="ytick_26">
+    <g id="ytick_27">
      <g id="line2d_241">
       <g>
        <use xlink:href="#m040df6c155" x="448.367347" y="820.725023" style="fill: #383838; stroke: #383838" />
@@ -14708,7 +14717,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_17">
-    <g id="xtick_37">
+    <g id="xtick_36">
      <g id="line2d_251">
       <g>
        <use xlink:href="#m471db8a4c9" x="490.3656" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14723,7 +14732,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_38">
+    <g id="xtick_37">
      <g id="line2d_252">
       <g>
        <use xlink:href="#m471db8a4c9" x="525.877338" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14738,7 +14747,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_39">
+    <g id="xtick_38">
      <g id="line2d_253">
       <g>
        <use xlink:href="#m471db8a4c9" x="564.794768" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14751,7 +14760,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_40">
+    <g id="xtick_39">
      <g id="line2d_254">
       <g>
        <use xlink:href="#m471db8a4c9" x="600.306506" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14813,21 +14822,21 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_19">
-    <g id="xtick_41">
+    <g id="xtick_40">
      <g id="line2d_257">
       <g>
        <use xlink:href="#m471db8a4c9" x="655.526195" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_42">
+    <g id="xtick_41">
      <g id="line2d_258">
       <g>
        <use xlink:href="#m471db8a4c9" x="729.187056" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_43">
+    <g id="xtick_42">
      <g id="line2d_259">
       <g>
        <use xlink:href="#m471db8a4c9" x="796.401803" y="964" style="fill: #383838; stroke: #383838" />
@@ -14836,28 +14845,28 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_20">
-    <g id="ytick_27">
+    <g id="ytick_28">
      <g id="line2d_260">
       <g>
        <use xlink:href="#m040df6c155" x="652.653061" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_28">
+    <g id="ytick_29">
      <g id="line2d_261">
       <g>
        <use xlink:href="#m040df6c155" x="652.653061" y="916.241674" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_29">
+    <g id="ytick_30">
      <g id="line2d_262">
       <g>
        <use xlink:href="#m040df6c155" x="652.653061" y="868.483349" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_30">
+    <g id="ytick_31">
      <g id="line2d_263">
       <g>
        <use xlink:href="#m040df6c155" x="652.653061" y="820.725023" style="fill: #383838; stroke: #383838" />
@@ -14932,7 +14941,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_21">
-    <g id="xtick_44">
+    <g id="xtick_43">
      <g id="line2d_273">
       <g>
        <use xlink:href="#m471db8a4c9" x="655.526195" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14945,7 +14954,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_45">
+    <g id="xtick_44">
      <g id="line2d_274">
       <g>
        <use xlink:href="#m471db8a4c9" x="729.187056" y="1002" style="fill: #383838; stroke: #383838" />
@@ -14959,7 +14968,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_46">
+    <g id="xtick_45">
      <g id="line2d_275">
       <g>
        <use xlink:href="#m471db8a4c9" x="796.401803" y="1002" style="fill: #383838; stroke: #383838" />
@@ -15032,21 +15041,21 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_23">
-    <g id="xtick_47">
+    <g id="xtick_46">
      <g id="line2d_278">
       <g>
        <use xlink:href="#m471db8a4c9" x="856.938776" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_48">
+    <g id="xtick_47">
      <g id="line2d_279">
       <g>
        <use xlink:href="#m471db8a4c9" x="948.469388" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="xtick_49">
+    <g id="xtick_48">
      <g id="line2d_280">
       <g>
        <use xlink:href="#m471db8a4c9" x="1040" y="964" style="fill: #383838; stroke: #383838" />
@@ -15055,28 +15064,28 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_24">
-    <g id="ytick_31">
+    <g id="ytick_32">
      <g id="line2d_281">
       <g>
        <use xlink:href="#m040df6c155" x="856.938776" y="964" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_32">
+    <g id="ytick_33">
      <g id="line2d_282">
       <g>
        <use xlink:href="#m040df6c155" x="856.938776" y="916.241674" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_33">
+    <g id="ytick_34">
      <g id="line2d_283">
       <g>
        <use xlink:href="#m040df6c155" x="856.938776" y="868.483349" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
     </g>
-    <g id="ytick_34">
+    <g id="ytick_35">
      <g id="line2d_284">
       <g>
        <use xlink:href="#m040df6c155" x="856.938776" y="820.725023" style="fill: #383838; stroke: #383838" />
@@ -15151,7 +15160,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="matplotlib.axis_25">
-    <g id="xtick_50">
+    <g id="xtick_49">
      <g id="line2d_294">
       <g>
        <use xlink:href="#m471db8a4c9" x="856.938776" y="1002" style="fill: #383838; stroke: #383838" />
@@ -15164,7 +15173,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_51">
+    <g id="xtick_50">
      <g id="line2d_295">
       <g>
        <use xlink:href="#m471db8a4c9" x="948.469388" y="1002" style="fill: #383838; stroke: #383838" />
@@ -15179,7 +15188,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
       </g>
      </g>
     </g>
-    <g id="xtick_52">
+    <g id="xtick_51">
      <g id="line2d_296">
       <g>
        <use xlink:href="#m471db8a4c9" x="1040" y="1002" style="fill: #383838; stroke: #383838" />
@@ -18039,4 +18048,4 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
   </clipPath>
  </defs>
 </svg>
-</div><figcaption>Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the focal individual's speed (with its square) only, then adding, one at a time, the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</figcaption></figure></main></html>
+</div><figcaption>Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed (with its square), the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</figcaption></figure></main></html>
