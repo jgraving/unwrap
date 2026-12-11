@@ -1043,8 +1043,8 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
-MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ neighbor speed & distance",
-                "+ neighbor alignment": "+ neighbor alignment"}
+MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ Neighbor speed & distance",
+                "+ neighbor alignment": "+ Neighbor alignment"}
 
 
 def plot_loo_comparison(table, *, save=True,
