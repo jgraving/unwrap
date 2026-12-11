@@ -1204,6 +1204,90 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
     return out
 
 
+def neighbor_speed_to_z(df, speed):
+    """The model's neighbor-speed predictor (``NeighborSpeedZ``) at speeds in m/s."""
+    ls = np.log1p(df["NeighborSpeed"].to_numpy(float))
+    z = df["NeighborSpeedZ"].to_numpy(float)
+    sd = float(np.std(ls) / np.std(z))
+    mean = float(ls.mean() - sd * z.mean())
+    return (np.log1p(np.asarray(speed, float)) - mean) / sd
+
+
+def _speed_override(df, speed):
+    """Override of the speed factor at ``speed`` m/s: the zebra's own speed
+    (and its square) and its neighbors' speed together, as the decomposition
+    moves them (they are correlated 0.91)."""
+    ov = {"SpeedZ": speed_to_z(df, speed)}
+    if "NeighborSpeedZ" in df:
+        ov["NeighborSpeedZ"] = neighbor_speed_to_z(df, speed)
+    return ov
+
+
+def speed_density_curves(idata, df, *, n_draws=400, n_steps=300, grid_size=30,
+                         n_draws_ind=100, n_steps_ind=60, ind_grid=12,
+                         range_q=(0.02, 0.98), ind_range_q=(0.05, 0.95),
+                         min_speed=0.03, hdi_prob=SUMMARY_HDI_PROB, seed=1):
+    """Predictive density at the group direction against speed.
+
+    The companion of the alignment curves of :func:`approach_effects` and
+    :func:`individual_density_curves`, with the speed factor (own speed, its
+    square and the neighbors' speed, moved together; :func:`_speed_override`)
+    swept over a log-spaced grid and every other predictor at its observed
+    values:
+
+    * ``pop``: ``{"pre"/"post": (grid, mean, low, high)}`` for a new zebra
+      (zebra terms at zero), averaged over up to ``n_steps`` observed steps
+      of the period, over the period's speed range (``range_q``);
+    * ``ind``: ``[(track, "pre"/"post", grid, mean)]``, each zebra's
+      posterior-mean curve with its own direction and concentration terms,
+      over its own steps and speed range (``ind_range_q``).
+
+    Speeds below ``min_speed`` m/s (standing) are cut from the grids.
+    """
+    rng = np.random.default_rng(seed)
+    S = _n_draws(idata)
+    draws = rng.choice(S, size=min(n_draws, S), replace=False)
+    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
+    b_i, tracks = _track_draws(idata, "1|Track")
+
+    def dens(sub, p, speed, dr, track):
+        eta = _step_kappa_eta(idata, sub, dr, track=track,
+                              override=_speed_override(df, speed))
+        mu = (b0[dr] + p * b1[dr])[:, None]
+        if track:
+            j = np.array([tracks.index(t) for t in sub["Track"].astype(str)])
+            mu = mu + b_i[dr][:, j]
+        return _window_density(mu, _kappa_of(eta)).mean(axis=1)
+
+    def sample(d, n):
+        return d if len(d) <= n else d.iloc[np.sort(rng.choice(len(d), n, replace=False))]
+
+    out = {"pop": {}, "ind": []}
+    for k, p in (("pre", 0), ("post", 1)):
+        d = df[df["Approach"].to_numpy() == p]
+        lo, hi = np.quantile(d["Speed"], range_q)
+        grid = np.geomspace(max(lo, min_speed), hi, grid_size)
+        sub = sample(d, n_steps)
+        R = np.array([dens(sub, p, v, draws, False) for v in grid])
+        h = np.array([_linear_hdi(r, hdi_prob) for r in R])
+        out["pop"][k] = (grid, R.mean(axis=1), h[:, 0], h[:, 1])
+    dr = draws[:n_draws_ind]
+    for t, g in df.groupby("Track", sort=True, observed=True):
+        for k, p in (("pre", 0), ("post", 1)):
+            d = g[g["Approach"].to_numpy() == p]
+            if len(d) < 5:
+                continue
+            lo, hi = np.quantile(d["Speed"], ind_range_q)
+            lo = max(lo, min_speed)
+            if hi <= lo:
+                continue
+            grid = np.geomspace(lo, hi, ind_grid)
+            sub = sample(d, n_steps_ind)
+            out["ind"].append((str(t), k, grid,
+                               np.array([dens(sub, p, v, dr, True).mean() for v in grid])))
+    return out
+
+
 def speed_to_z(df, speed):
     """The model's speed predictor (``SpeedZ``) at speeds in m/s.
 
@@ -1746,7 +1830,8 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
       ``emp_ind_*`` each zebra's observed circular mean.
 
     Densities are in radians\u207b\u00b9 over ``theta``. With ``speed`` (m/s)
-    every step is evaluated at that speed instead of its own, and with
+    every step is evaluated at that speed instead of its own (the zebra's
+    and its neighbors', :func:`_speed_override`), and with
     ``alignment`` (the others' mean resultant length, 0-1) at that group
     alignment instead of its own; ``individuals=False`` skips the per-zebra densities.
     """
@@ -1759,7 +1844,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     x = df["Approach"].to_numpy(float)
     override = {}
     if speed is not None:
-        override["SpeedZ"] = float(speed_to_z(df, speed))
+        override.update({c: float(v) for c, v in _speed_override(df, speed).items()})
     if alignment is not None:
         override["AlignmentZ"] = float(_alignment_to_z(df, alignment))
     tr = df["Track"].astype(str).to_numpy()
