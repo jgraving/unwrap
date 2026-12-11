@@ -108,8 +108,7 @@ an approach interaction and a per-zebra slope):
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
-  group, so the models adjust for both; the target arrow (alignment → κ)
-  is blue.
+  group, so the models adjust for both. All arrows are black.
 - d: four rows over flight 088, in minutes from the approach
   (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
   speed and neighbor distance of each individual, neighbor alignment of each
@@ -120,12 +119,11 @@ an approach interaction and a per-zebra slope):
   30 s windows, per individual (thin) and pooled (thick)
   (`zebra_preprocess.following_samples`). For illustration only: the
   models use the spatial step table.
-- e: predicted headings relative to the neighbor direction (0° at the top,
-  clockwise) for a new individual, one polar per period, each across
-  its own range of alignment of the others as drawn in g (2nd and 98th
-  percentiles and their midpoint, `G_ALIGN_RANGE_Q`, light to dark), drawn like the bat densities (no
-  polar grid, density outward from a grey ring), averaged over each period's observed steps and 100 posterior draws
-  (`zebra_posthoc.relative_heading_densities(alignment=...)`).
+- e: model comparison by PSIS leave-one-individual-out cross-validation
+  (`zebra_posthoc.loio_comparison`): ELPD difference from the best model
+  ± 1 SE of the paired difference, for "Own speed", "+ neighbor speed &
+  distance" and "+ neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
+  model keys and fit caches keep their names).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
   (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
@@ -137,19 +135,30 @@ an approach interaction and a per-zebra slope):
   `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
   moved to the supplement (`zebra_plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
-- g, h: population predictive density at the neighbor direction, averaged
-  over ±15° (`DENSITY_HALF_WIDTH`), against the alignment of the others,
-  averaged over the observed speeds and neighbor distances, and its paired post − pre
-  difference (90% HDI bands).
-- i, j: the same for each individual (posterior means,
-  `zebra_posthoc.individual_density_curves`). Observed densities are in
-  the posterior predictive check, not the main figure.
-- The compass-bearing directions and per-zebra curves, the PSIS
-  leave-one-zebra-out check of the alignment arrow, the posterior
-  predictive checks and the same summary for every flight are
-  supplementary (`zebra_plots.plot_group_summary`, `plot_loo_comparison`,
-  `plot_ppc`, `plot_group_summary_by_flight`); the LOIO table is still
-  recorded in the provenance JSON.
+- g, h, i: population predictive density at the neighbor direction, averaged
+  over ±15° (`DENSITY_HALF_WIDTH`), against neighbor alignment
+  (`zebra_posthoc.approach_effects`), speed (own and neighbors' speed set
+  together, from 0.03 m/s, log axis; `zebra_posthoc.speed_density_curves`)
+  and neighbor distance (log axis; `zebra_posthoc.predictor_density_curves`),
+  each period over its own 2nd–98th percentile range, the other predictors
+  as observed (posterior mean, 90% HDI band). Above the curves, polars of
+  the predicted relative headings (`relative_heading_densities`) at both
+  ends and the (geometric) midpoint of each period's range, in two staggered
+  rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader lines to their
+  points on the curves, as in the locust density × order summary. Under the
+  curves, the steps' distribution over the predictor in each period: a
+  Gaussian KDE of logit alignment (mapped back with the Jacobian) or of log
+  speed / log distance (per unit log value), cut at the curve's end points.
+- Supplementary: each individual's curves against the three predictors
+  (`zebra_plots.plot_density_curves_supplement`,
+  `assets/zebra-group/zebra_density_curves.png`); two predictors together,
+  one curve per level of the other (`zebra_posthoc.joint_density_curves`,
+  `zebra_plots.plot_joint_density_curves`,
+  `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
+  directions and per-zebra curves, the LOIO table, the posterior predictive
+  checks and the same summary for every flight
+  (`zebra_plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
+  `plot_group_summary_by_flight`).
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
