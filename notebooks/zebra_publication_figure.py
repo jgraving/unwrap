@@ -749,16 +749,27 @@ def load_group_context(root, group_fit_dir=None):
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
-def fit_diagnostics(idata):
+#: Mean-direction terms of the cached zebra fit. They are angles, so their
+#: R-hat and ESS use the circular versions, which ignore whole turns.
+ANGULAR_VARS = ("Intercept", "PostStimulus", "1|Track", "PostStimulus|Track")
+
+
+def fit_diagnostics(idata, angular=ANGULAR_VARS):
     """Independent ArviZ reads of the cached fit's convergence statistics.
 
     These are checks of the existing fit (recorded for provenance), not a
-    new sample. Plain split R-hat, rank-normalized R-hat, and bulk/tail
-    ESS are each reported over every posterior variable and level.
+    new sample. The angles (``angular``) get the circular R-hat and ESS
+    (``unwrap.circular.circular_rhat`` / ``circular_ess``), because their
+    chains can agree on a direction while sitting a whole turn apart, which
+    the standard R-hat misreads. Every other variable gets plain split
+    R-hat, rank-normalized R-hat and bulk/tail ESS over every level.
     """
     import arviz as az
+    from unwrap.circular import circular_ess, circular_rhat
 
     posterior = idata.posterior
+    angular = [v for v in angular if v in posterior]
+    linear = posterior.to_dataset().drop_vars(angular)
 
     def _to_dataset(obj):
         # arviz 1.x returns diagnostics as an xarray DataTree rooted at the
@@ -767,14 +778,27 @@ def fit_diagnostics(idata):
             return obj.ds
         return obj
 
+    circ_rhat, circ_bulk, circ_tail = [], [], []
+    for var in angular:
+        da = posterior[var].transpose("chain", "draw", ...)
+        flat = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
+        for k in range(flat.shape[-1]):
+            circ_rhat.append(circular_rhat(flat[..., k]))
+            circ_bulk.append(circular_ess(flat[..., k], "bulk"))
+            circ_tail.append(circular_ess(flat[..., k], "tail"))
+
     return {
-        "max_rhat_split": float(_to_dataset(az.rhat(posterior))
+        "angular_variables": list(angular),
+        "max_rhat_circular": max(circ_rhat) if circ_rhat else None,
+        "min_ess_bulk_circular": min(circ_bulk) if circ_bulk else None,
+        "min_ess_tail_circular": min(circ_tail) if circ_tail else None,
+        "max_rhat_split": float(_to_dataset(az.rhat(linear))
                                 .to_array().max()),
-        "max_rhat_rank": float(_to_dataset(az.rhat(posterior, method="rank"))
+        "max_rhat_rank": float(_to_dataset(az.rhat(linear, method="rank"))
                                .to_array().max()),
-        "min_ess_bulk": float(_to_dataset(az.ess(posterior, method="bulk"))
+        "min_ess_bulk": float(_to_dataset(az.ess(linear, method="bulk"))
                               .to_array().min()),
-        "min_ess_tail": float(_to_dataset(az.ess(posterior, method="tail"))
+        "min_ess_tail": float(_to_dataset(az.ess(linear, method="tail"))
                               .to_array().min()),
         "arviz": importlib.metadata.version("arviz"),
     }
@@ -1852,7 +1876,10 @@ def main(argv=None):
                    "kappa_1|Track_sigma", "kappa_1|Track",
                    "kappa_PostStimulus|Track_sigma",
                    "kappa_PostStimulus|Track"],
-        circ_var_names=["Intercept", "PostStimulus", "1|Track"],
+        # Every mean-direction term is an angle, the per-zebra post-stimulus
+        # offsets included: circular R-hat and ESS, which ignore whole turns.
+        circ_var_names=["Intercept", "PostStimulus", "1|Track",
+                        "PostStimulus|Track"],
     )
     flagged = len(summary_df[(summary_df["ess_bulk"] < 400)
                              | (summary_df["r_hat"] > 1.01)])
