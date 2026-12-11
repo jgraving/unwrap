@@ -1043,7 +1043,7 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
-MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ Neighbor speed & distance",
+MODEL_LABELS = {"Self": "Focal speed", "+ others' motion": "+ Neighbor speed & distance",
                 "+ neighbor alignment": "+ Neighbor alignment"}
 
 
@@ -1342,7 +1342,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
     # The mediators in a row around the direct approach -> kappa arrow, with
     # alignment below it, so no arrow crosses a node.
     nodes = {"approach": (0.5, 0.94, "Approach"),
-             "speed": (0.08, 0.6, "Speed"),
+             "speed": (0.08, 0.6, "Focal\nspeed"),
              "nspeed": (0.335, 0.6, "Neighbor\nspeed"),
              "spacing": (0.915, 0.6, "Neighbor\ndistance"),
              "align": (0.67, 0.42, "Neighbor\nalignment"),
@@ -1953,7 +1953,7 @@ def plot_speed_alignment(resp, *, save=True,
 #: Row labels of the decomposition waterfall, top to bottom. The three
 #: mediator rows sit under "Mediators" (their joint, indirect effect).
 DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
-                      "Speed (own & neighbors)", "Neighbor distance",
+                      "Speed (focal & neighbors)", "Neighbor distance",
                       "Neighbor alignment", "Post-approach", "Total effect")
 #: Bars that lower the predictive density (a negative contribution).
 NEGATIVE_COLOR = _CB[3]
@@ -1961,7 +1961,7 @@ NEGATIVE_COLOR = _CB[3]
 MEDIATOR_ALPHA = 0.6
 #: Row labels that differ from the factor names of the decomposition: speed
 #: is the zebra's own and its neighbors' speed, moved together.
-DECOMPOSITION_LABELS = {"Speed": "Speed (own & neighbors)"}
+DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)"}
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,

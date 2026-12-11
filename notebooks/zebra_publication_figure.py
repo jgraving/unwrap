@@ -362,7 +362,7 @@ SCARE_FRAME_NOTE = (
 #: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
-#: approach interaction and a per-zebra slope, and own speed also enters as
+#: approach interaction and a per-zebra slope, and focal speed also enters as
 #: a quadratic (``zebra_masked5m_M0..M2``; tracking glitches masked, see
 #: ``zebra_preprocess.mask_glitches``). They are read from
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
@@ -483,7 +483,7 @@ GROUP_CAPTION = (
     "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
-    "two variables with shared causes that the data cannot separate, the individual's own speed "
+    "two variables with shared causes that the data cannot separate, the focal individual's speed "
     "and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). "
     'Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
@@ -519,7 +519,7 @@ GROUP_CAPTION = (
     'squared speed. (e) Model comparison by PSIS leave-one-individual-out '
     'cross-validation: the difference in expected log predictive density '
     '(ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals, for models with the individual\'s own speed (with its '
+    'individuals, for models with the focal individual\'s speed (with its '
     'square) only, with the neighbors\' speed and distance added, and with '
     'neighbor alignment added.'
     ' (f) What drives the approach response: the predictive density at the '
@@ -530,7 +530,7 @@ GROUP_CAPTION = (
     '(the indirect effect), split into the changes in speed, neighbor distance '
     'and neighbor alignment (lighter bars), and the total effect from before '
     'to after the approach, under the line. Speed '
-    "combines the individual's own speed and its neighbors' speed: the two "
+    "combines the focal individual's speed and its neighbors' speed: the two "
     'rise together when the group flees (correlation 0.91 over all steps), so '
     'the data cannot separate their '
     'contributions and they are moved as one. {decomposition} The split '
@@ -548,7 +548,7 @@ GROUP_CAPTION = (
     'neighbor alignment and neighbor distance), whose combined contribution '
     'exceeds the total; the direct effect is negative: at the same speed, '
     'neighbor distance and neighbor alignment, headings were less concentrated '
-    'around the neighbor direction after the approach than before. Own speed '
+    'around the neighbor direction after the approach than before. Focal speed '
     'enters the model as a quadratic, which leave-one-individual-out cross-validation '
     'prefers modestly over a straight line; with a straight line, the total is '
     'the same and speed takes a larger share from the direct effect '
