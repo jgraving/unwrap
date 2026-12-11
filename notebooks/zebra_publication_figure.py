@@ -365,8 +365,8 @@ G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
-G_MINI_ROWS = (751.0, 789.0)   # centres (pt) of the zigzag rows of polars
-G_MINI_EDGE = 17.0
+G_MINI_ROWS = (722.0, 768.0)   # centres (pt) of the zigzag rows of polars
+G_MINI_EDGE = 22.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -375,10 +375,10 @@ G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
-#: neighbor distance (curve axes), with a step-density strip above each.
-G_CURVES = ((452.0, 812.0, 590.0, 968.0), (600.0, 812.0, 738.0, 968.0),
-            (748.0, 812.0, 880.0, 968.0))
-G_STRIP_Y = (704.0, 730.0)
+#: neighbor distance (curve axes), with a step-density strip under each.
+G_CURVES = ((452.0, 798.0, 590.0, 960.0), (600.0, 798.0, 738.0, 960.0),
+            (748.0, 798.0, 880.0, 960.0))
+G_STRIP_Y = (966.0, 998.0)    # step-density strips, under the curves
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
@@ -397,7 +397,7 @@ GROUP_CAPTION = (
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
     ' 12, 11 and 18 respectively); panels a and d show one approach '
-    '(observation088, 18 tracked individuals), and panels e-j all four '
+    '(observation088, 18 tracked individuals), and panels e-i all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
     'the grazing site: the focal individual in black, the rest of the group'
     " in white, with the focal individual's body orientation every 8 m of "
@@ -424,7 +424,7 @@ GROUP_CAPTION = (
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
-    '(e-j) Each track was resampled '
+    '(e-i) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction and neighbor alignment are taken over that step's frames. "
     'The mean direction is the neighbor direction '
@@ -483,11 +483,11 @@ GROUP_CAPTION = (
     'pre-approach steps to where the purple curve sits over the post-approach '
     'steps combines the move along each curve (that predictor\'s contribution) '
     'and the gap between the curves (the other contributions and the direct '
-    'effect). Above each panel, the distribution of the steps over the '
+    'effect). Below each panel, the distribution of the steps over the '
     'predictor in each period (Gaussian kernel density of logit alignment, '
     'mapped back to the 0-1 scale, median alignment {medians}; of log speed and log '
     'distance, per unit log value), over the range of the period\'s curve. '
-    'Along the top, predicted relative headings (0° at the top, clockwise, '
+    'Above the curves, predicted relative headings (0° at the top, clockwise, '
     'density drawn outward from a grey ring) at both ends and the midpoint '
     '(geometric for h and i) of each period\'s curve, each tied to its point on '
     'the curve. Each individual\'s curves are in the supplement, and the '
@@ -1266,7 +1266,7 @@ def _draw_group_panels(fig, g, sizes):
             ax.set_xlim(0.0, 1.0)
             ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
         ax.set_ylim(0.0, ytop)
-        ax.set_xlabel(xlabel, fontsize=sizes["axis"], labelpad=4)
+        ax.tick_params(axis="x", which="both", labelbottom=False)
         if i_p > 0:
             # Shared y scale: tick labels on g only.
             ax.tick_params(axis="y", labelleft=False)
@@ -1299,9 +1299,10 @@ def _draw_group_panels(fig, g, sizes):
             ax_k.plot(xs, dens, color=color, lw=1.1)
         ax_k.set_ylim(0.0, None)
         _style_bar(ax_k, tick_color="0.22", tick_lw=1.0)
-        for side in ("top", "right", "bottom"):
+        for side in ("top", "right"):
             ax_k.spines[side].set_visible(False)
-        ax_k.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+        ax_k.tick_params(axis="x", which="both", labelbottom=True)
+        ax_k.set_xlabel(xlabel, fontsize=sizes["axis"], labelpad=4)
         ax_k.yaxis.set_major_locator(plt.MaxNLocator(2))
         ax_k.tick_params(axis="y", labelsize=sizes["tick"] * 0.7, labelleft=i_p == 0)
         if i_p == 0:

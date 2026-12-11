@@ -1997,7 +1997,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
             [(k, gx, m) for _, k, gx, m in speed_curves["ind"]],
             [(k, gx, m) for _, k, gx, m in distance_curves["ind"]]]
     xlabels = ["Neighbor alignment", "Speed (m/s)", "Neighbor distance (m)"]
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True)
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, sharex="col")
     top = 0.0
     for j, (pop, ind) in enumerate(zip(pops, inds)):
         ax_p, ax_i = axes[0, j], axes[1, j]
@@ -2013,7 +2013,9 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
             ax.axhline(1 / (2 * np.pi), color="0.4", lw=0.6, ls=(0, (3, 2)), zorder=0)
             if j:
                 ax.set_xscale("log")
+                ax.xaxis.set_major_locator(plt.FixedLocator([0.03, 0.1, 0.3, 1, 3, 10, 30, 100]))
                 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+                ax.xaxis.set_minor_locator(plt.NullLocator())
             _despine(ax)
         ax_p.tick_params(labelbottom=False)
         ax_i.set_xlabel(xlabels[j])
