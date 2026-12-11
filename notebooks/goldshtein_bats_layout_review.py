@@ -80,7 +80,7 @@ ONSET_MARKERS = {
 }
 
 
-def first_directed_bout(scores, eligible, *, run=5):
+def first_directed_bout(scores, eligible, *, run=source.BOUT_STEPS):
     """Find the first qualifying run's starting index in each joint draw."""
     starts = np.full(scores.shape[1], -1, dtype=int)
     lengths = np.zeros_like(starts)
