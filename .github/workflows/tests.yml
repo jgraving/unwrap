@@ -78,7 +78,7 @@ jobs:
       - name: Record versions
         run: uv pip freeze | grep -i -E '^(jax|jaxlib|numpy|scipy)=='
       - name: Run the LOIO tests
-        run: uv run --no-project python -m pytest -q tests/test_loo_group_jax.py tests/test_loo_group.py
+        run: uv run --no-project python -m pytest -q tests/test_loo_group_jax.py tests/test_loo_group.py tests/test_zebra_decomposition_jax.py
 
   build:
     name: Build and install distributions
