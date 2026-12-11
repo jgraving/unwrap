@@ -420,8 +420,15 @@ G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its heigh
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
 #: The period whose curve is higher (at the top of the range both periods
-#: cover, :func:`_upper_period`) takes the upper row.
-G_MINI_ROWS = (716.0, 744.0)   # centres (pt) of the upper and lower rows of polars
+#: cover, :func:`_upper_period`) takes the upper row. The rows sit inside
+#: the curve axes, in the empty space above the curves (the y scale leaves
+#: room for them). The curve axes are as short as they can be with every
+#: polar clear of the curves and bands below it (:func:`_compact_curve_bottom`).
+G_MINI_ROWS = (718.0, 746.0)   # centres (pt) of the upper and lower rows of polars
+G_MINI_CLEAR = 4.0             # gap (pt) between a polar and the band under it
+#: Height (pt) of the highest band above 0, as in the layout with the polars
+#: in a band of their own above the axes (190 pt axes, 5% headroom).
+G_CURVE_DATA_H = 181.0
 G_MINI_EDGE = 26.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
@@ -432,9 +439,11 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
-G_CURVES = ((434.0, 774.0, 572.0, 964.0), (588.0, 774.0, 726.0, 964.0),
-            (742.0, 774.0, 880.0, 964.0))
-G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
+#: (The bottom, 964, is replaced when drawn: :func:`_compact_curve_bottom`.)
+G_CURVES = ((434.0, 702.0, 572.0, 964.0), (588.0, 702.0, 726.0, 964.0),
+            (742.0, 702.0, 880.0, 964.0))
+#: The step-density strips sit 6-38 pt under the curve axes (whose bottom
+#: is set by :func:`_compact_curve_bottom`).
 #: j-l: predictive density over pairs of predictors, a full-width row under
 #: the map: (x, y) of each pair; per pair the pre- and post-approach maps
 #: side by side, each with its steps' densities below (x) and to the right
@@ -618,7 +627,7 @@ GROUP_CAPTION = (
     'in that period, not held fixed. Each map covers the region holding 98% of '
     'the period\'s steps (two-dimensional Gaussian kernel density, on log speed '
     'and distance and logit alignment; grey outline), so it does not '
-    'extrapolate; white contours mark densities in steps of 0.25. Below and '
+    'extrapolate. Below and '
     'beside each map, the period\'s steps over each predictor, as under g-i. '
     'Each individual\'s curves are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
@@ -1532,9 +1541,18 @@ def _draw_group_panels(fig, g, sizes):
     mtop = max(r.max() for _, _, _, key, _, _ in panels
                for k in ("pre", "post") for _, r in g[key][k])
     top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
-    ytop = top * 1.05
+    yticks = [t for t in (0.0, 0.5, 1.0, 1.5, 2.0) if t <= top]
+    # The polars sit in the curve axes' empty space: the curves keep their
+    # size and the axes end as high as they can with every polar above the
+    # curves and bands under it.
+    bottom_y = _compact_curve_bottom(
+        [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
+         in zip(panels, G_CURVES)], top)
+    ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
+    strip_y = (bottom_y + 6.0, bottom_y + 38.0)
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
             zip(panels, G_CURVES)):
+        rect = (rect[0], rect[1], rect[2], bottom_y)
         x0, y0, x1, y1 = rect
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
@@ -1556,6 +1574,9 @@ def _draw_group_panels(fig, g, sizes):
             ax.set_xlim(0.0, 1.0)
             ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
         ax.set_ylim(0.0, ytop)
+        ax.set_yticks(yticks, [f"{t:.1f}" for t in yticks])
+        # The y axis stops at the last tick, below the polars.
+        ax.spines["left"].set_bounds(0.0, yticks[-1])
         ax.tick_params(axis="x", which="both", labelbottom=False)
         if i_p > 0:
             # Shared y scale: tick labels on g only.
@@ -1570,7 +1591,7 @@ def _draw_group_panels(fig, g, sizes):
         # is bounded in (0, 1)), or of log speed / log distance drawn per
         # unit log value (matching the log axis); Scott's rule; over the
         # range of the period's curve.
-        ax_k = fig.add_axes(_figure_rect((x0, G_STRIP_Y[0], x1, G_STRIP_Y[1])),
+        ax_k = fig.add_axes(_figure_rect((x0, strip_y[0], x1, strip_y[1])),
                             sharex=ax, zorder=5)
         for k, color, *_ in marks:
             v = g["df"].loc[g["df"]["Approach"] == (k == "post"), column].to_numpy(float)
@@ -1707,13 +1728,6 @@ def _draw_joint_row(fig, g, sizes):
                         cmap=cmaps[k], vmin=vmin, vmax=vmax, antialiased=True)
             ax.contour(v["x"], v["y"], v["inside"].astype(float), levels=[0.5],
                        colors="0.6", linewidths=0.6)
-            levels = [lv for lv in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5)
-                      if dens.min() < lv < dens.max()]
-            if levels:
-                cs = ax.contour(v["x"], v["y"], dens, levels=levels, colors="white",
-                                linewidths=0.6, alpha=0.9)
-                ax.clabel(cs, fmt=lambda t: f"{t:g}", fontsize=sizes["tick"] * 0.55,
-                          inline=True, inline_spacing=1)
             if xlog:
                 ax.set_xscale("log")
             if ylog:
@@ -1783,6 +1797,54 @@ def _draw_joint_row(fig, g, sizes):
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
     fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)), "Predictive density\n(rad$^{-1}$)",
              ha="left", va="center", fontsize=sizes["tick"] * 0.7, linespacing=1.0)
+
+
+def _curve_xlim(curves, logx):
+    """The x limits of a g-i panel (as set when it is drawn)."""
+    lo = min(c[0][0] for c in curves.values())
+    hi = max(c[0][-1] for c in curves.values())
+    return (lo / 1.1, hi * 1.1) if logx else (0.0, 1.0)
+
+
+def _mini_slots(rel, x0, x1):
+    """``[(cx, value, period, density)]``: the g-i polars, ordered by the predictor."""
+    items = sorted((val, k, r) for k in ("pre", "post") for val, r in rel[k])
+    n = len(items)
+    return [(x0 + (i + 0.5) / n * (x1 - x0), val, k, r)
+            for i, (val, k, r) in enumerate(items)], n
+
+
+def _compact_curve_bottom(panels, top):
+    """Page y of the g-i curve axes' bottom: as high as the polars allow.
+
+    ``panels`` is ``[(rect, curves, rel, logx)]``. Value ``v`` sits
+    ``v / top * G_CURVE_DATA_H`` above the axes' bottom ``y1`` (the curves
+    keep one size), and for each polar the highest band (and curve) under
+    its width must stay :data:`G_MINI_CLEAR` below it, so each polar sets a
+    lowest ``y1``; the largest of them is used for every panel.
+    """
+    need = []
+    for (x0, y0, x1, _), curves, rel, logx in panels:
+        lo, hi = _curve_xlim(curves, logx)
+        to_data = ((lambda f: np.exp(np.log(lo) + f * (np.log(hi) - np.log(lo))))
+                   if logx else (lambda f: lo + f * (hi - lo)))
+        slots, n = _mini_slots(rel, x0, x1)
+        upper = _upper_period(curves, logx)
+        edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
+        need.append(y0 + G_CURVE_DATA_H)
+        for cx, _, k, _ in slots:
+            cy = G_MINI_ROWS[0 if k == upper else 1]
+            xs = to_data((np.linspace(cx - edge / 2, cx + edge / 2, 25) - x0) / (x1 - x0))
+            vmax = 0.0
+            for gx, m, lo_b, hi_b in curves.values():
+                inside = (xs >= gx[0]) & (xs <= gx[-1])
+                if inside.any():
+                    q = np.log(xs[inside]) if logx else xs[inside]
+                    p = np.log(gx) if logx else gx
+                    vmax = max(vmax, float(np.interp(q, p, hi_b).max()),
+                               float(np.interp(q, p, m).max()))
+            need.append(cy + edge / 2 + G_MINI_CLEAR + vmax / top * G_CURVE_DATA_H)
+    return float(max(need))
 
 
 def _upper_period(curves, logx):
