@@ -1916,56 +1916,85 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 
-#: Row labels of the decomposition waterfall, top to bottom.
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
-                      "Neighbor alignment", "Post-approach")
-
+#: Row labels of the decomposition waterfall, top to bottom. The three
+#: mediator rows sit under "Mediators" (their joint, indirect effect).
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators", "Speed",
+                      "Neighbor distance", "Neighbor alignment", "Post-approach",
+                      "Total effect")
+#: Bars that lower the predictive density (a negative contribution).
+NEGATIVE_COLOR = "#c8553d"
+#: Group rows (direct, mediators, total) versus the single-mediator rows.
+DECOMPOSITION_GROUP_ROWS = ("Direct effect", "Mediators", "Total effect")
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
                        summary="full", summary_fontsize=None):
     """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
 
-    Top to bottom: the pre-approach level (orange point, 90% HDI), each
-    contribution (direct, then each mediator) as a bar starting where the previous one ended
-    (blue, with its 90% HDI drawn at the bar's end), and the post-approach
-    level (purple point). Thin grey connectors join the steps; the
-    contributions add up to the post - pre difference. ``summary`` writes
-    the total, direct and joint indirect (all mediators) effects in the
-    panel's top right: ``"full"`` with 90% HDIs, ``"short"`` means only,
-    ``False`` none.
+    Top to bottom: the pre-approach level (orange point, 90% HDI); the
+    direct effect; the mediators together (the indirect effect), then each
+    mediator's share of it as a lighter bar under it; the post-approach
+    level (purple point); and the total effect, a bar from the pre- to the
+    post-approach level. Bars start where the previous one ended, carry
+    their 90% HDI at the bar's end, and are blue when they raise the
+    density and red when they lower it. Thin grey connectors join the
+    steps; direct plus mediators is the total. ``summary`` writes the
+    total, direct and joint indirect effects in the panel's top right:
+    ``"full"`` with 90% HDIs, ``"short"`` means only, ``False`` none.
     """
     c = dec["contrib"].set_index("factor")
     pre, post = dec["R"]["pre"], dec["R"]["post"]
-    steps = [f for f in c.index if f not in ("Total", "Indirect")]
-    y = np.arange(len(steps) + 2)[::-1]
+    mediators = [f for f in c.index if f not in ("Total", "Indirect", "Direct")]
+    labels = (["Pre-approach", "Direct effect", "Mediators"] + mediators
+              + ["Post-approach", "Total effect"])
+    y = dict(zip(labels, np.arange(len(labels))[::-1]))
     hdi = dict(lw=lw, capsize=0)
-    ax.errorbar(pre[0], y[0], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
+
+    def bar(row, key, left, *, light=False):
+        m, lo, hi = c.loc[key, ["mean", "lo", "hi"]]
+        color = ESTIMATE_COLOR if m >= 0 else NEGATIVE_COLOR
+        ax.barh(y[row], m, left=left, height=bar_height * (0.8 if light else 1.0),
+                color=color, alpha=0.55 if light else 1.0, edgecolor="none", zorder=2)
+        ax.plot([left + lo, left + hi], [y[row], y[row]], color="k", lw=lw, zorder=3)
+        return left + m
+
+    def link(x, row_a, row_b):
+        ax.plot([x, x], [y[row_a] - (0 if row_a.endswith("approach") else bar_height / 2),
+                         y[row_b] + bar_height / 2], color="0.65", lw=0.6, zorder=1)
+
+    ax.errorbar(pre[0], y["Pre-approach"], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
                 color=PRE_COLOR, marker="o", ms=ms, mew=0, **hdi)
-    level = pre[0]
-    for yi, f in zip(y[1:-1], steps):
-        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
-        ax.plot([level, level], [yi + 1 - bar_height / 2 if yi + 1 != y[0] else yi + 1,
-                                 yi + bar_height / 2], color="0.65", lw=0.6, zorder=1)
-        ax.barh(yi, m, left=level, height=bar_height, color=ESTIMATE_COLOR,
-                edgecolor="none", zorder=2)
-        ax.plot([level + lo, level + hi], [yi, yi], color="k", lw=lw, zorder=3)
-        level += m
-    ax.plot([level, level], [y[-2] - bar_height / 2, y[-1]], color="0.65", lw=0.6, zorder=1)
-    ax.errorbar(post[0], y[-1], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
+    link(pre[0], "Pre-approach", "Direct effect")
+    level = bar("Direct effect", "Direct", pre[0])
+    link(level, "Direct effect", "Mediators")
+    bar("Mediators", "Indirect", level)
+    prev = "Mediators"
+    for f in mediators:
+        link(level, prev, f)
+        level = bar(f, f, level, light=True)
+        prev = f
+    ax.plot([level, level], [y[prev] - bar_height / 2, y["Post-approach"]],
+            color="0.65", lw=0.6, zorder=1)
+    ax.errorbar(post[0], y["Post-approach"], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
                 color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
-    ax.set_yticks(y, list(DECOMPOSITION_ROWS[:1]) + steps + list(DECOMPOSITION_ROWS[-1:]))
+    link(pre[0], "Post-approach", "Total effect")
+    bar("Total effect", "Total", pre[0])
+    ax.set_yticks(list(y.values()), list(y))
+    for lab in ax.get_yticklabels():
+        if lab.get_text() in mediators:
+            lab.set_color("0.4")
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
+    top, bottom = y["Pre-approach"], y["Total effect"]
     # Headroom above the top row so the summary text clears the HDI bars.
-    ax.set_ylim(y[-1] - 0.6, y[0] + (2.3 if summary == "short" else 0.6))
+    ax.set_ylim(bottom - 0.6, top + (2.3 if summary == "short" else 0.6))
     if summary:
         # Total, direct and the joint indirect effect (all mediators).
         def fmt(k):
             m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
             txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
             return txt.replace("-", "\u2212")
-        names = {}
+        names = {"Direct": "Direct effect", "Indirect": "Mediators", "Total": "Total effect"}
         lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
                  if k in c.index]
         x0, y0, ha, va = 1.0, 1.0, "right", "top"

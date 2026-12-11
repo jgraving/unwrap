@@ -1447,6 +1447,8 @@ def _draw_group_panels(fig, g, sizes):
     for lab in ax_x.get_yticklabels():
         if lab.get_text() in ("Pre-approach", "Post-approach"):
             lab.set_color(pre if lab.get_text() == "Pre-approach" else post)
+        elif lab.get_text() not in plots.DECOMPOSITION_GROUP_ROWS:
+            lab.set_color("0.4")   # single mediators, under "Mediators"
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
