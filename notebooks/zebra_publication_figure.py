@@ -218,9 +218,10 @@ MAP_LEGEND_ANCHOR = (0.25, 0.5)
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
 #: Map styling of the "group" style (lighter than the published artwork).
-G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.6,
-             other_alpha=0.5, other_lw=0.6, focal_lw=1.8,
-             ring_lw=2.2, cone_lw=1.1, saturation=0.75, brightness=0.9)
+G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
+             other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
+             ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
+             saturation=0.55, brightness=0.72)
 
 # scale bar and north arrow, measured
 SCALE_RECTS = ((296.5, 1014.2, 22.5, 8.7), (319.0, 1014.2, 22.6, 8.7))
@@ -316,71 +317,235 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
-#: The three cached step-level fits of zebra_escape.ipynb ("Approach",
-#: "Approach + group", "Approach x group"), validated end to end in
-#: jgraving/unwrap PR #193 and stored by jgraving/unwrap-data PR #13
-#: (branch zebra-validated-caches, commit f8f0d2a). They are read from
-#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``) and checked
-#: against these hashes; nothing is refit.
-GROUP_FIT_REVISION = "f8f0d2aaf4c4fa64bfcc2611c2e2780bd2249600"
+#: The three cached step-level fits of zebra_escape.ipynb ("Self",
+#: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
+#: four flights, on a log kappa link: every concentration predictor (own
+#: speed, neighbor speed, neighbor distance, neighbor alignment) has an
+#: approach interaction and a per-zebra slope, and own speed also enters as
+#: a quadratic (``zebra_masked5m_M0..M2``; tracking glitches masked, see
+#: ``zebra_preprocess.mask_glitches``). They are read from
+#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
+#: refit. The files are checked against these hashes. They come from the
+#: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
+#: and were merged into unwrap-data in jgraving/unwrap-data#26
+#: (:data:`GROUP_FIT_REVISION`).
+GROUP_FIT_PREFIX = "zebra_masked5m"
+GROUP_FIT_REVISION = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
 GROUP_FIT_HASHES = {
-    "zebra_group_M0.nc": "b3fa7fd1326ad269f6af0837a1d0140c989b12763b51f9283ea0deba6b8848b3",
-    "zebra_group_M0.meta.json": "152b251a793e5dc773eed283ffdcfa9c9d1099dbc9ea105937ef7fc2345558e5",
-    "zebra_group_M1.nc": "dd4d3a689cdb864497df0b4391ac1da0fb4f38452fc4a2846d37bdf818ac487e",
-    "zebra_group_M1.meta.json": "738fd8cadd3ebfb8c3f4c135f00e2cb4aa61c3463ac0f3b4c96d29c856b3227c",
-    "zebra_group_M2.nc": "6d025cfeeee24022d880f9087f38030cdf220b6896ee3a5790be150147f59687",
-    "zebra_group_M2.meta.json": "1bbfcab9afa5d4330d1b07209c72215c4e6f7d3422c9bc92455bb2c07abc1e23",
+    "zebra_masked5m_M0.meta.json":
+        "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
+    "zebra_masked5m_M0.nc":
+        "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
+    "zebra_masked5m_M1.meta.json":
+        "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
+    "zebra_masked5m_M1.nc":
+        "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
+    "zebra_masked5m_M2.meta.json":
+        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
+    "zebra_masked5m_M2.nc":
+        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
 }
+#: Flight whose compass directions panels d-g show (the mapped flight).
+GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-G_LOO_RECT = (590.0, 382.0, 860.0, 446.0)  # c: model selection axes
-G_KEY_TITLE_SEP = 9.0   # bottom key: gap (pt) under the "Approach" title
-G_LOO_SPLIT = 0.38      # c: share of the panel width on the far (approach) side
-G_LOO_GAP = 10.0         # c: gap (pt) at the axis break
-G_LOO_XLABEL_DY = 30.0   # c: x label baseline below the axes (pt)
-G_LOO_TITLE_DY = 10.0    # c: title above the axes (pt)
-G_POLAR_D = (503.6, 622.0)                 # d: group mean direction centre
-G_POLAR_F = (503.6, 902.0)                 # f: individual directions centre
-G_POLAR_EDGE_PT = 70.0
-G_LINES_E = (715.0, 552.0, 862.0, 690.0)   # e: group alignment effect
-G_LINES_G = (715.0, 832.0, 862.0, 970.0)   # g: individual alignment effects
-G_HEADINGS = [("Group level", GROUP_GRID_CX, 503.0),
-              ("Individual level", GROUP_GRID_CX, 783.0)]
-G_COLUMN_TITLES = [("Mean direction", 503.6, 521.0),
-                   ("Alignment effect", 788.5, 521.0)]
-G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 408.8, 38.0, "white"),
-             ("c", 390.6, 366.0, "black"), ("d", 390.6, 540.0, "black"),
-             ("e", 649.1, 540.0, "black"), ("f", 390.6, 820.0, "black"),
-             ("g", 649.1, 820.0, "black")]
+#: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
+G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
+G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
+G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
+G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
+G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
+G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
+#: e: one polar per period (pre, post), each spanning that period's range
+#: of group alignment as drawn in g (2nd to 98th percentile): the
+#: two ends and the midpoint (light to dark).
+#: e: a 2 x 2 of polars, columns pre/post, rows neighbor alignment / speed.
+G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
+G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
+#: e: the leave-one-individual-out model comparison.
+G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
+#: Polars between the step-density strip and the curves of g-i, in two
+#: staggered rows: row centres and largest half-width (pt).
+G_MINI_ROWS = (728.0, 778.0)   # centres (pt) of the zigzag rows of polars
+G_MINI_EDGE = 27.0
+#: Slowest speed drawn (m/s): below it a zebra is standing.
+G_MIN_SPEED = 0.03
+G_POLAR_D = G_POLARS_E[0]
+G_POLAR_EDGE_PT = 36.0
+G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
+G_ALIGN_RANGE_Q = (0.02, 0.98)
+G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
+#: g, h, i: predictive density against neighbor alignment, speed and
+#: neighbor distance (curve axes), with a step-density strip under each.
+G_CURVES = ((452.0, 810.0, 590.0, 964.0), (600.0, 810.0, 738.0, 964.0),
+            (748.0, 810.0, 880.0, 964.0))
+G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
+#: Row titles, left-aligned beside the row's first letter.
+G_HEADINGS = [("Model comparison", 416.0, 482.0),
+              ("Approach effect contribution", 674.5, 482.0)]
+G_COLUMN_TITLES = []
+G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
+             ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
+             ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
+             ("g", 390.6, 694.0, "black"), ("h", 592.0, 694.0, "black"),
+             ("i", 740.0, 694.0, "black")]
+
+#: The group style is wider than the published page: the right-hand column
+#: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
+#: room; the map (a) and the photograph (b) keep their size.
+G_PAGE_W = 1060.0
+_G_X0 = 390.0
+_G_SCALE = (G_PAGE_W - 20.0 - _G_X0) / (880.0 - _G_X0)
+
+
+def _widen_x(x):
+    return _G_X0 + (x - _G_X0) * _G_SCALE
+
+
+def _widen_rect(rect):
+    x0, y0, x1, y1 = rect
+    return (_widen_x(x0), y0, _widen_x(x1), y1)
+
+
+G_DAG_RECT = (650.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
+    _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
+                             G_LOO_RECT, G_FOREST))
+G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
+# Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
+# at 649.1 before widening).
+G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
+G_LETTERS = [(c, x if c in "ab" else 652.0 if c == "c" else _widen_x(x), y, col)
+             for c, x, y, col in G_LETTERS]
+#: Angle labels of the relative-heading polars (0 = the other zebras' mean
+#: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
+G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
+                  ("\u00b1180\u00b0", 0.0, 96.0), ("\u221290\u00b0", -96.0, 0.0)]
 GROUP_CAPTION = (
-    "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) "
-    "filmed from overhead drones at the Mpala Conservancy, Kenya. "
-    "(a) Georeferenced trajectories of the 18 tracked zebra on the aerial "
-    "orthomosaic of the grazing site: the focal animal of this panel in "
-    "black, the rest of the group in white, with the focal animal's body "
-    "orientation every 5 m of straight-line travel as arrows (orange before "
-    "the approach, purple after). The circular insets magnify the "
-    "moments indicated by each callout. (b) A Grevy's zebra. "
-    "(c-g) Each track was resampled into 2 m steps; the response is each "
-    "step's travel direction, and the group direction and alignment are the "
-    "circular mean and resultant length of the other 17 zebras' body "
-    "orientations over that step's frames. (c) Model selection: PSIS-LOO "
-    "ELPD difference from the best model, with one standard error of the "
-    "by-zebra summed differences. Adding the group (its direction as an "
-    "offset in the mean direction, its alignment in the concentration) "
-    "improves prediction by about 2,550; the approach x alignment "
-    "interaction adds about 38 (1.5 standard errors). (d, f) Mean direction "
-    "of travel as compass bearings: the group direction over each zebra's "
-    "steps plus the fitted shift and the zebra's own offset. Loops are "
-    "posterior densities (radial scale 0 to 1, relative density); in d, the "
-    "equally weighted mean of the 18 zebras with its posterior mean on the "
-    "rim; in f, one loop per zebra with its observed circular-mean travel "
-    "direction on the rim. (e, g) Alignment effect: the mean resultant length "
-    "of travel around the group direction against group alignment; in e, "
-    "the population curve (posterior mean, 90% HDI band); in g, each zebra's "
-    "posterior-mean curve over the alignment range it experienced. "
-    "Panels c-g come from the interaction model (4 chains x 1,000 draws, zero "
-    "divergent transitions) unless stated."
+    "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from "
+    'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
+    'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
+    ' 12, 11 and 18 respectively); panels a and d show one approach '
+    '(observation088, 18 tracked individuals), and panels e-i all four '
+    'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
+    'the grazing site: the focal individual in black, the rest of the group'
+    " in white, with the focal individual's body orientation every 8 m of "
+    'straight-line travel as arrows (orange before the approach, purple '
+    'after). The circular insets magnify the moments indicated by each '
+    "callout. (b) A Grevy's zebra. (c) The causal question. The approach "
+    'can change heading concentration directly, or through the state of the group: speed, '
+    'neighbor distance and neighbor alignment (mediators). Terms used throughout: '
+    'the neighbor direction and neighbor alignment are the circular mean and '
+    'resultant length of the other individuals\' body orientations; the '
+    'relative heading is an individual\'s heading minus the neighbor direction; '
+    'heading concentration is how concentrated relative headings are around 0 (the von '
+    'Mises kappa in the model, the resultant length A(kappa) in the data). '
+    'Speed and neighbor distance also affect neighbor alignment, so the models '
+    'adjust for them. (d) One approach: speed and neighbor '
+    'distance (geometric-mean distance to the other tracked individuals) of '
+    'each individual (thin lines; thick, the median), neighbor alignment '
+    '(thin, of each individual\'s neighbors leaving it out; thick, of all '
+    'tracked individuals) in 5 s bins, in '
+    'minutes from the approach (dashed line), and in blue heading concentration: the '
+    'mean cosine of relative headings (each step\'s heading minus the '
+    'neighbor direction; 1 when every step follows the neighbors, 0 when '
+    'headings are unrelated to them) of 5 m steps started every second, weighted as the '
+    'spatial steps are (by steps per second), over centred 30 s windows, per '
+    'individual (thin) and pooled (thick); for illustration, the models use '
+    'the spatial steps. '
+    '(e-i) Each track was resampled '
+    "into 5 m steps; the response is each step's heading, and the group "
+    "direction and neighbor alignment are taken over that step's frames. "
+    'The mean direction is the neighbor direction '
+    'plus a shift for the approach and the individual (flights pooled). log '
+    'kappa is linear in the approach, the standardised log(1 + speed) and its '
+    "square, the standardised log(1 + neighbors' speed), the standardised "
+    'log(1 + neighbor distance) (the geometric-mean distance to the tracked '
+    'group mates) and the standardised log group concentration (the von '
+    'Mises kappa whose mean resultant length is the neighbor alignment), each '
+    'with its approach interaction, with a per-individual intercept and '
+    'per-individual slopes on the approach and each predictor except the '
+    'squared speed. (e) Model comparison by PSIS leave-one-individual-out '
+    'cross-validation: the difference in expected log predictive density '
+    '(ELPD) from the best model, +/- 1 SE of the paired difference across '
+    'individuals, for models with the individual\'s own speed (with its '
+    'square) only, with the neighbors\' speed and distance added, and with '
+    'neighbor alignment added.'
+    ' (f) What drives the approach response: the predictive density at the '
+    'neighbor direction (averaged over ±15° of it) for a new individual before '
+    'and after the approach (points, 90% HDI), and the contributions of the '
+    'approach itself (direct) and of the changes in speed, neighbor distance '
+    'and neighbor alignment (bars, posterior mean; lines, 90% HDI). Speed '
+    "combines the individual's own speed and its neighbors' speed: the two "
+    'rise together when the group flees (correlation 0.91 over all steps), so '
+    'the data cannot separate their '
+    'contributions and they are moved as one. {decomposition} The split '
+    'follows causal Shapley values (Heskes et al. 2020) under the ordering '
+    'approach, then the mediators as one block, then heading '
+    'concentration: the approach and the mediator block share the total '
+    'effect (direct and indirect); within the block, each mediator\'s share '
+    'is its Shapley value under an interventional rule, with the unmoved '
+    'mediators kept at their pre-approach values. The parts '
+    'add up to the total. The per-mediator split is an attribution, not a '
+    'path-specific effect, because the mediators have no known order. The '
+    'direct effect is the change in heading concentration if the approach '
+    'happened and nothing else about the group changed. The approach\'s '
+    'effect on heading concentration runs through the mediators (speed, '
+    'neighbor alignment and neighbor distance), whose combined contribution '
+    'exceeds the total; the direct effect is negative: at the same speed, '
+    'neighbor distance and neighbor alignment, headings were less concentrated '
+    'around the neighbor direction after the approach than before. Own speed '
+    'enters the model as a quadratic, which leave-one-individual-out cross-validation '
+    'prefers modestly over a straight line; with a straight line, the total is '
+    'the same and speed takes a larger share from the direct effect '
+    '(supplement). Limitations: the '
+    'focal individual and its neighbors influence each other, and the '
+    'environment is not measured. The log-kappa coefficients are in the supplement. '
+    '(g-i) Predictive density at the '
+    'neighbor direction (averaged over ±15° of it, rad^-1) for a new individual '
+    'against neighbor alignment (g), speed (h; the individual\'s and its '
+    'neighbors\' speed set together) and neighbor distance (i), log axes for '
+    'h and i; each period over the range of the predictor seen in it (2nd to '
+    '98th percentile; speeds from 0.03 m/s), with the other predictors as '
+    'observed in that period; posterior mean and 90% HDI band; dashed line, '
+    'uniform density 1/(2π). Going from where the orange curve sits over the '
+    'pre-approach steps to where the purple curve sits over the post-approach '
+    'steps combines the move along each curve (that predictor\'s contribution) '
+    'and the gap between the curves (the other contributions and the direct '
+    'effect). Below each panel, the distribution of the steps over the '
+    'predictor in each period (Gaussian kernel density of logit alignment, '
+    'mapped back to the 0-1 scale, median alignment {medians}; of log speed and log '
+    'distance, per unit log value), over the range of the period\'s curve. '
+    'Above the curves, predicted relative headings (0° at the top, clockwise, '
+    'density drawn outward from a grey ring) at both ends and the midpoint '
+    '(geometric for h and i) of each period\'s curve, each tied to its point on '
+    'the curve. Each individual\'s curves are in the supplement, and the '
+    'observed densities are compared with the model in the supplementary posterior predictive '
+    'check. The models place the von Mises mean directly on the linear '
+    'predictor (identity link); directions are wrapped to (-180°, 180°] for'
+    ' display only. Panels f-i come from the full model (4 chains x '
+    '2,000 draws, zero divergent transitions).'
 )
+
+
+def group_caption(g):
+    """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
+    in from the group context ``g``: panel f's total, direct and indirect
+    effects (posterior mean and 90% HDI) and panel g's median neighbor
+    alignment of each period."""
+    c = g["decomposition"]["contrib"].set_index("factor")
+    df = g["df"]
+    med = [float(np.median(df.loc[df["Approach"] == post, "GroupAlignment"]))
+           for post in (0, 1)]
+
+    def fmt(k):
+        m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
+        return f"{m:+.2f} [{lo:.2f}, {hi:.2f}]".replace("-", "\u2212")
+
+    text = (f"Total effect {fmt('Total')}, direct {fmt('Direct')}, indirect "
+            f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
+            "mean [90% HDI]).")
+    return (GROUP_CAPTION.replace("{decomposition}", text)
+            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
 
 
 def sha256(path):
@@ -477,18 +642,18 @@ def load_fit(root):
 def load_group_context(root, group_fit_dir=None):
     """Load and check the three step-level fits and build panels c-g's data.
 
-    The fits are verified against :data:`GROUP_FIT_HASHES`, must have zero
+    The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
+    where pinned), must have zero
     divergences and pass the notebook's gate (bulk ESS >= 400 and R-hat
     <= 1.01 on every estimate). The step table is rebuilt from the pinned
     positions and bearings (the notebook's ``build_zebra_step_table``),
-    pointwise log-likelihoods are evaluated from the draws
-    (``zebra_posthoc.pointwise_log_likelihood``) for PSIS-LOO, and the
+    model selection is PSIS leave-one-zebra-out from the draws
+    (``zebra_posthoc.loio_comparison``), and the
     panel summaries come from ``zebra_posthoc.group_summary_stats``.
     """
     import sys
 
     import arviz as az
-    import xarray as xr
 
     sys.path.insert(0, str(Path(__file__).parent))
     import zebra_posthoc as posthoc
@@ -496,41 +661,92 @@ def load_group_context(root, group_fit_dir=None):
     from unwrap.circular import circular_summary
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
+    fit_hashes = {}
     for name, expected in GROUP_FIT_HASHES.items():
         path = fit_dir / name
         if not path.is_file():
             raise FileNotFoundError(
-                f"Missing {path}; pass --group-fit-dir (unwrap-data "
-                f"{GROUP_FIT_REVISION[:7]}, fit_cache/)")
-        if sha256(path) != expected:
+                f"Missing {path}; pass --group-fit-dir (the notebook's "
+                f"fit cache, {GROUP_FIT_PREFIX}_M0..M2)")
+        fit_hashes[name] = sha256(path)
+        if expected is not None and fit_hashes[name] != expected:
             raise ValueError(f"Checksum mismatch: {path}")
 
     df = preprocess.build_zebra_step_table(data_root=Path(root))
     fits, gates = {}, {}
-    for name, code in posthoc.CACHE_CODES.items():
-        idata = az.from_netcdf(fit_dir / f"zebra_group_{code}.nc")
+    for name, code in ((n, posthoc.CACHE_CODES[n]) for n in posthoc.MODELS):
+        idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
         divergences = int(idata.sample_stats.diverging.values.sum())
-        circ = [v for v in ("Intercept", "Approach", "1|Track", "Approach|Track")
+        circ = [v for v in ("Intercept", "Approach", "Observation",
+                            "Observation:Approach", "1|Observation",
+                            "1|Track", "Approach|Track")
                 if v in idata.posterior]
         summ = circular_summary(idata, circ_var_names=circ)
         flagged = int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum())
         if divergences or flagged:
             raise ValueError(f"{name}: {divergences} divergences, {flagged} "
                              f"estimates fail the notebook gate")
-        ll = posthoc.pointwise_log_likelihood(idata, df)
-        idata["log_likelihood"] = xr.Dataset(
-            {"Heading": xr.DataArray(ll, dims=("chain", "draw", "step"))})
         fits[name] = (None, idata)
         gates[name] = {"divergences": divergences,
                        "max_r_hat": float(summ["r_hat"].max()),
                        "min_ess_bulk": float(summ["ess_bulk"].min()),
-                       "meta": json.loads((fit_dir / f"zebra_group_{code}.meta.json")
+                       "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
                                           .read_text())}
-    loo = posthoc.loo_comparison(fits, df)
-    best = fits["Approach \u00d7 group"][1]
-    stats = posthoc.group_summary_stats(best, df)
-    return {"df": df, "loo": loo, "stats": stats, "gates": gates,
-            "fit_dir": str(fit_dir)}
+    # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
+    # integrated out).
+    loo = posthoc.loio_comparison(fits, df)
+    best = fits["+ neighbor alignment"][1]
+    # Compass directions only mean something within one flight: panels d-g
+    # show the mapped flight, with its fitted flight offsets.
+    # f-i: all four flights pooled, speed averaged over the observed speeds.
+    rel = posthoc.relative_heading_densities(best, df)
+    # e: each period across its own range of group alignment (the
+    # range drawn in g: both ends and the midpoint), speed averaged over
+    # the period's observed steps.
+    align_rel = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"],
+                             G_ALIGN_RANGE_Q)
+        align_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, alignment=float(v), individuals=False)[f"pop_{k}"])
+            for v in np.linspace(lo, hi, 3)]
+    # e (bottom row): the same at three speeds of the period's range (both
+    # ends and the geometric midpoint), the zebra's and its neighbors' speed
+    # moved together.
+    speed_rel = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "Speed"], G_ALIGN_RANGE_Q)
+        lo = max(lo, G_MIN_SPEED)
+        speed_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, speed=float(v), individuals=False)[f"pop_{k}"])
+            for v in np.geomspace(lo, hi, 3)]
+    individuals = posthoc.individual_density_curves(best, df)
+    # h, j: predictive density at the neighbor direction against speed.
+    speed_curves = posthoc.speed_density_curves(best, df, min_speed=G_MIN_SPEED)
+    distance_curves = posthoc.predictor_density_curves(best, df, "distance")
+    distance_rel = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupDistance"], G_ALIGN_RANGE_Q)
+        distance_rel[k] = [(float(v), posthoc.relative_heading_densities(
+            best, df, distance=float(v), individuals=False)[f"pop_{k}"])
+            for v in np.geomspace(lo, hi, 3)]
+    effects = posthoc.approach_effects(best, df)
+    bins = posthoc.observed_alignment_bins_boot(df, stat="density")
+    speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
+                                                     data_root=Path(root))
+    sel = df["Observation"] == GROUP_DIRECTION_OBS
+    scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
+    # f: the approach's total effect on the density at the group direction,
+    # split into direct and indirect effects and attributed to the mediators.
+    decomposition = posthoc.approach_decomposition(best, df)
+    return {"df": df, "loo": loo, "rel": rel, "effects": effects,
+            "decomposition": decomposition,
+            "align_rel": align_rel, "speed_rel": speed_rel,
+            "speed_curves": speed_curves, "distance_curves": distance_curves,
+            "distance_rel": distance_rel, "individuals": individuals,
+            "bins": bins, "gates": gates,
+            "speeds": speeds, "group_ts": group_ts,
+            "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
 def fit_diagnostics(idata):
@@ -659,7 +875,19 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                       if path.parent == Path("zebra_bearings/raw")]
     df_pos = load_zebra_postures(data_root=root, observation=OBS,
                                  tracks=posture_tracks)
+    # Drop tracking glitches and break the lines at jumps, as the models do
+    # (zebra_preprocess.mask_glitches).
+    import zebra_preprocess as _pre
+    df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
+    df_pos, _ = _pre.mask_glitches(df_pos)
     df_bearings = load_zebra_bearings_raw(data_root=root, tracks=bearing_tracks)
+    if group:
+        # The raw pre_scare flag flips at observation053's frame for every
+        # flight (see SCARE_FRAME_NOTE); the group style splits the map at
+        # this flight's own approach frame instead, as the models do.
+        import zebra_preprocess as preprocess
+        scare = preprocess.load_scare_frames(root)[OBS]
+        df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)
 
     pos = df_pos.loc[df_pos["track_number"] == FOCAL_TRACK] \
                 .sort_values("frame")
@@ -757,9 +985,9 @@ def _tangent_endpoints(apex, center, radius):
 
 
 def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
-                cone_lw, ring_lw):
+                cone_lw, ring_lw, halo_lw=0.0, body_arrow=True):
     """One circular callout: tangent cone on the map, inset image, ring,
-    and body-heading arrow on the overlay plane."""
+    and (``body_arrow``) body-heading arrow on the overlay plane."""
     cx, cy = spec["center"]
     r = spec["r"]
 
@@ -774,12 +1002,22 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
     center_data = np.asarray(page_to_data(cx, cy), float)
     radius_data = float(page_to_data(cx + r, cy)[0] - center_data[0])
     for end in _tangent_endpoints(apex, center_data, radius_data):
+        if halo_lw:
+            map_ax.plot([apex[0], end[0]], [apex[1], end[1]], color="white",
+                        lw=cone_lw + halo_lw, solid_capstyle="butt", zorder=5.9)
         map_ax.plot([apex[0], end[0]], [apex[1], end[1]], color=color,
                     lw=cone_lw, solid_capstyle="butt", zorder=6)
 
-    # The JPEG will be drawn beneath this ring, in page coordinates.
+    # The JPEG will be drawn beneath this ring, in page coordinates; a white
+    # halo outside the ring separates the inset from the map.
+    if halo_lw:
+        overlay.add_patch(Circle((cx, cy), r + (ring_lw + halo_lw) / 2.0,
+                                 facecolor="none", edgecolor="white",
+                                 lw=halo_lw, zorder=2))
     overlay.add_patch(Circle((cx, cy), r, facecolor="none", edgecolor=color,
                              lw=ring_lw, zorder=2, gid=f"inset-{key}"))
+    if not body_arrow:
+        return
     overlay.add_patch(FancyArrowPatch(
         *spec["arrow"], arrowstyle=ArrowStyle.Simple(
             head_length=18.0, head_width=20.0, tail_width=5.0),
@@ -821,7 +1059,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption):
+def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -866,7 +1104,7 @@ def _embed_artwork(svg, ctx, *, caption):
                base64.b64encode(buf.getvalue()).decode("ascii"))
     mosaic.attrib.pop("style", None)
 
-    x0, y0, x1, y1 = PHOTO_RECT
+    x0, y0, x1, y1 = photo_rect
     jpeg(root.find(".//*[@id='page-background']"), ctx["photo"],
          x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
@@ -895,22 +1133,22 @@ def _muted_mosaic(img):
 
 
 def _draw_group_panels(fig, g, sizes):
-    """Panels c-g of the "group" style (see :data:`GROUP_CAPTION`)."""
+    """Panels c-i of the "group" style (see :data:`GROUP_CAPTION`)."""
     import zebra_plots as plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
-    prep, loo = g["stats"], g["loo"]
-    theta = prep["theta"]
+    est = "#2f64ad"                       # posterior estimates (house blue)
+    rel, eff, bins = g["rel"], g["effects"], g["bins"]
     grid = {"grid_color": "0.81", "grid_lw": 0.85}
     marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
              ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
 
-    def polar_axes(center):
+    def polar_axes(center, e=G_POLAR_EDGE_PT):
         cx, cy = center
-        e = G_POLAR_EDGE_PT
         ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
                           projection="polar", zorder=5)
-        # Compass bearings: zero at north, clockwise; spokes every 90 deg.
+        # Relative headings: zero (the other zebras' direction) at the top,
+        # clockwise; spokes every 90 deg.
         ax.set_theta_zero_location("N")
         ax.set_theta_direction(-1)
         ax.set_rlim(0, POLAR_RMAX)
@@ -927,91 +1165,209 @@ def _draw_group_panels(fig, g, sizes):
     def line_axes(rect):
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        ax.set_xlim(0.0, 1.0)
-        ax.set_ylim(0.0, 1.0)
-        ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-        ax.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Group alignment", fontsize=sizes["axis"], labelpad=4)
-        ax.set_ylabel("Mean resultant length", fontsize=sizes["axis"],
-                      labelpad=6)
+        # The predictor is the alignment of the other zebras (the focal
+        # zebra left out), unlike panel d's whole-neighbor alignment.
+        ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
 
-    # c: model selection on a broken ELPD axis: the approach-only model
-    # sits ~2,600 below the group models, so each side gets its own scale
-    # and the ~40 difference between the two group models stays readable.
-    res = loo.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-    y = np.arange(len(res))
-    with_group = res["mu"].str.contains("GroupHeading").to_numpy()
-    se = res["se_delta_track"].fillna(0.0).to_numpy()
-    d = res["delta_elpd"].to_numpy()
+    # c: the causal diagram (speed is adjusted for as a common cause).
+    ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
+    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
 
-    def nice(v, step):
-        return step * np.ceil(v / step)
-
-    near_w = nice(-(d[with_group] - se[with_group]).min() * 1.15, 25.0)
-    far_c = 100.0 * np.round(d[~with_group].mean() / 100.0)
-    far_w = nice((se[~with_group].max() + abs(d[~with_group] - far_c).max())
-                 * 1.25, 100.0)
-    x0, y0, x1, y1 = G_LOO_RECT
-    xm = x0 + G_LOO_SPLIT * (x1 - x0)
-    ax_far = fig.add_axes(_figure_rect((x0, y0, xm - G_LOO_GAP / 2, y1)), zorder=5)
-    ax_c = fig.add_axes(_figure_rect((xm + G_LOO_GAP / 2, y0, x1, y1)), zorder=5)
-    for ax in (ax_far, ax_c):
+    # d: speed and neighbor alignment over the mapped flight, with the
+    # observed mean resultant length of headings around the neighbor direction.
+    ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
+    ax_d = fig.add_axes(_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
+    ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
+    ax_f = fig.add_axes(_figure_rect(G_TS_FOLLOW), zorder=5, sharex=ax_s)
+    plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d, ax_f=ax_f,
+                           lw_zebra=0.35, lw_median=1.6)
+    for ax in (ax_s, ax_d, ax_a, ax_f):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        for sel, color, marker in ((with_group, "#3a3a3a", "o"),
-                                   (~with_group, "#9e9e9e", "s")):
-            ax.errorbar(d[sel], y[sel], xerr=se[sel], fmt=marker, color=color,
-                        ecolor=color, capsize=3, elinewidth=1.4, markersize=7)
-        ax.set_ylim(len(res) - 0.5, -0.5)
-        ax.tick_params(axis="y", length=0)
-    ax_far.set_xlim(far_c - far_w, far_c + far_w)
-    ax_far.set_xticks([far_c], [f"\u2212{abs(far_c):,.0f}"])
-    ax_far.set_yticks(y, res["model"].tolist())
-    ax_c.set_xlim(-near_w, 0.2 * near_w)
-    near_ticks = -np.arange(0.0, near_w, 25.0)[::-1]
-    ax_c.set_xticks(near_ticks, [f"\u2212{-t:.0f}" if t else "0"
-                                 for t in near_ticks])
-    ax_c.axvline(0.0, linestyle="--", linewidth=1.0, color="black", zorder=0)
-    ax_c.set_yticks([])
-    ax_c.spines["left"].set_visible(False)
-    # Break marks on the x axis between the two scales.
-    for ax, xs in ((ax_far, 1.0), (ax_c, 0.0)):
-        ax.plot([xs], [0.0], transform=ax.transAxes, marker=[(-1, -1.6), (1, 1.6)],
-                markersize=7, markeredgewidth=1.0, color="0.22", clip_on=False,
-                linestyle="none", zorder=6)
-    fig.text(*_figure_point(((x0 + x1) / 2, y1 + G_LOO_XLABEL_DY)),
-             "ELPD difference", ha="center", va="top",
-             fontsize=sizes["axis"])
-    fig.text(*_figure_point(((x0 + x1) / 2, y0 - G_LOO_TITLE_DY)),
-             "Model selection", ha="center", va="bottom",
-             fontsize=sizes["title"], weight="bold")
+        ax.yaxis.label.set_size(sizes["axis"])
+        ax.xaxis.label.set_size(sizes["axis"])
+    for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndist. (m)"),
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconcentration")):
+        ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0,
+                      rotation=0, ha="right", va="center", multialignment="right")
+    for ax in (ax_s, ax_d, ax_a):
+        ax.tick_params(labelbottom=False)
+    ax_f.set_xlabel("Time from approach (min)", fontsize=sizes["axis"], labelpad=3)
+    for x, text, color in ((-20.0, "Pre-approach", pre), (5.0, "Post-approach", post)):
+        ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
+                  fontsize=sizes["tick"] * 0.9, weight="bold",
+                  transform=ax_s.get_xaxis_transform())
+    ax_a.set_ylim(0.0, 1.05)
+    ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    ax_f.set_ylim(-0.5, 1.05)
+    ax_f.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    for ax in (ax_s, ax_d, ax_a, ax_f):
+        ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.85)
+    fig.align_ylabels([ax_s, ax_d, ax_a, ax_f])
+    # Horizontal labels, right-aligned left of the widest tick labels (the
+    # distance axis's "50"), so "Heading concentration" fits beside its row.
+    for ax in (ax_s, ax_d, ax_a, ax_f):
+        ax.yaxis.set_label_coords(-0.07, 0.5)
 
-    # d, f: mean direction (compass bearings)
-    ax_d = polar_axes(G_POLAR_D)
-    ax_f = polar_axes(G_POLAR_F)
-    for k, color, marker, ms_group, ms_emp in marks:
-        ax_d.plot(theta, prep[f"r_group_{k}"], color=color, lw=3.0)
-        ax_d.scatter([prep[f"mu_group_{k}"][0]], [R_DOT], s=ms_group ** 2,
-                     facecolor=color, edgecolor="none", marker=marker,
-                     zorder=5, clip_on=False)
-        for r in prep[f"r_ind_{k}"]:
-            ax_f.plot(theta, r, color=color, lw=LW_IND_LOOP,
-                      alpha=IND_LOOP_ALPHA)
-        emp = prep[f"emp_ind_{k}"]
-        ax_f.scatter(emp, np.full(emp.size, R_DOT), s=ms_emp ** 2,
-                     facecolor=color, edgecolor="none", marker=marker,
-                     zorder=5, clip_on=False)
+    # f: contributions to the approach effect (the log-kappa
+    # coefficients are in the supplement, zebra_kappa_effects).
+    ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
+    _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
+    plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
+                             summary=False)
+    ax_x.set_yticks(ax_x.get_yticks(), [t.get_text()
+                                        for t in ax_x.get_yticklabels()],
+                    fontsize=sizes["tick"] * 0.85)
+    ax_x.tick_params(axis="y", length=0)
+    for lab in ax_x.get_yticklabels():
+        if lab.get_text() in ("Pre-approach", "Post-approach"):
+            lab.set_color(pre if lab.get_text() == "Pre-approach" else post)
+    ax_x.spines["left"].set_visible(False)
+    ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
+    ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
+                    labelpad=3)
 
-    # e, g: alignment effect
-    ax_e = line_axes(G_LINES_E)
-    ax_g = line_axes(G_LINES_G)
-    for k, color, *_ in marks:
-        band = prep[f"R_group_{k}"]
-        ax_e.fill_between(band["grid"], band["low"], band["high"], color=color,
-                          alpha=0.25, linewidth=0)
-        ax_e.plot(band["grid"], band["mean"], color=color, lw=2.4)
-        for gj, rj in prep[f"R_ind_{k}"]:
-            ax_g.plot(gj, rj, color=color, lw=0.9, alpha=0.7)
+    # e: leave-one-individual-out comparison of the three models (ELPD
+    # difference from the best, +/- 1 SE of the paired difference across
+    # individuals).
+    ax_e = fig.add_axes(_figure_rect(G_LOO_RECT), zorder=5)
+    _style_bar(ax_e, tick_color="0.22", tick_lw=1.0)
+    loo_t = g["loo"].sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    ye = np.arange(len(loo_t))
+    ax_e.errorbar(loo_t["delta_elpd"], ye, xerr=loo_t["se_delta"].fillna(0.0),
+                  fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
+                  elinewidth=1.0, markersize=4.5)
+    ax_e.axvline(0.0, ls=(0, (3, 2)), lw=0.8, color="0.45", zorder=0)
+    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)).replace(" & ", "\n& ") for m in loo_t["model"]],
+                    fontsize=sizes["tick"] * 0.85)
+    ax_e.set_ylim(len(loo_t) - 0.5, -0.5)
+    ax_e.tick_params(axis="y", length=0)
+    ax_e.spines["left"].set_visible(False)
+    ax_e.set_xlabel("ELPD difference", fontsize=sizes["axis"],
+                    labelpad=4)
+
+    # g, h, i: predictive density at the neighbor direction (averaged over
+    # the +/-15 degree window, per radian) for a new individual against
+    # neighbor alignment, speed (the individual's and its neighbors') and
+    # neighbor distance (log axes), each period over its own range, the other
+    # predictors at their observed values; posterior mean and 90% HDI band.
+    # Above each, how the steps are distributed over the predictor in each
+    # period; along the top of each, small polars of the predicted relative
+    # headings at both ends and the midpoint of each period's curve, tied to
+    # their points on the curve, as in the locust density-order summary.
+    from scipy.stats import gaussian_kde
+
+    uniform = 1.0 / (2.0 * np.pi)
+    colors = {k: c for k, c, *_ in marks}
+    light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    panels = (
+        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False),
+        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
+        ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
+         "GroupDistance", True))
+    theta = rel["theta"]
+    th = np.append(theta, theta[0])
+    mtop = max(r.max() for _, _, _, key, _, _ in panels
+               for k in ("pre", "post") for _, r in g[key][k])
+    top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
+    ytop = top * 1.05
+    for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
+            zip(panels, G_CURVES)):
+        x0, y0, x1, y1 = rect
+        ax = fig.add_axes(_figure_rect(rect), zorder=5)
+        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
+        for k, color, *_ in marks:
+            gx, m, lo, hi = curves[k]
+            ax.fill_between(gx, lo, hi, color=color, alpha=0.25, linewidth=0)
+            ax.plot(gx, m, color=color, lw=2.0)
+        lo_x = min(c[0][0] for c in curves.values())
+        hi_x = max(c[0][-1] for c in curves.values())
+        if logx:
+            ax.set_xscale("log")
+            ax.set_xlim(lo_x / 1.1, hi_x * 1.1)
+            ticks = [t for t in (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
+                     if lo_x / 1.1 <= t <= hi_x * 1.1]
+            ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+            ax.xaxis.set_minor_locator(plt.NullLocator())
+        else:
+            ax.set_xlim(0.0, 1.0)
+            ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+        ax.set_ylim(0.0, ytop)
+        ax.tick_params(axis="x", which="both", labelbottom=False)
+        if i_p > 0:
+            # Shared y scale: tick labels on g only.
+            ax.tick_params(axis="y", labelleft=False)
+        if i_p == 0:
+            ax.set_ylabel("Predictive density (rad$^{-1}$)",
+                          fontsize=sizes["axis"], labelpad=6)
+            ax.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
+                    fontsize=sizes["tick"] * 0.75, transform=ax.get_yaxis_transform())
+        # The step-density strip: a Gaussian kernel density of logit
+        # alignment mapped back with the Jacobian 1 / (x (1 - x)) (alignment
+        # is bounded in (0, 1)), or of log speed / log distance drawn per
+        # unit log value (matching the log axis); Scott's rule; over the
+        # range of the period's curve.
+        ax_k = fig.add_axes(_figure_rect((x0, G_STRIP_Y[0], x1, G_STRIP_Y[1])),
+                            sharex=ax, zorder=5)
+        for k, color, *_ in marks:
+            v = g["df"].loc[g["df"]["Approach"] == (k == "post"), column].to_numpy(float)
+            gx = curves[k][0]
+            if logx:
+                kde = gaussian_kde(np.log(np.maximum(v, 1e-3)))
+                xs = np.geomspace(gx[0], gx[-1], 400)
+                dens = kde(np.log(xs))
+            else:
+                eps = 1e-4
+                vc = np.clip(v, eps, 1 - eps)
+                kde = gaussian_kde(np.log(vc / (1 - vc)))
+                xs = np.linspace(gx[0], gx[-1], 400)
+                dens = kde(np.log(xs / (1 - xs))) / (xs * (1 - xs))
+            ax_k.fill_between(xs, dens, color=color, alpha=0.25, linewidth=0)
+            ax_k.plot(xs, dens, color=color, lw=1.1)
+        ax_k.set_ylim(0.0, None)
+        _style_bar(ax_k, tick_color="0.22", tick_lw=1.0)
+        for side in ("top", "right"):
+            ax_k.spines[side].set_visible(False)
+        ax_k.tick_params(axis="x", which="both", labelbottom=True)
+        ax_k.set_xlabel(xlabel, fontsize=sizes["axis"], labelpad=4)
+        # No y axis: the strip only shows where the steps are.
+        ax_k.spines["left"].set_visible(False)
+        ax_k.tick_params(axis="y", which="both", left=False, labelleft=False)
+        # Polars between the strip and the curves, ordered by the
+        # predictor, in two staggered rows (leaders from the upper row pass
+        # between the polars of the lower one).
+        items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
+        n = len(items)
+        edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
+        to_axes = ax.transAxes.inverted()
+        for i, (val, k, r) in enumerate(items):
+            cx = x0 + (i + 0.5) / n * (x1 - x0)
+            cy = G_MINI_ROWS[i % 2]
+            gx, m = curves[k][0], curves[k][1]
+            yv = float(np.interp(np.log(val) if logx else val,
+                                 np.log(gx) if logx else gx, m))
+            fx, fy = to_axes.transform(ax.transData.transform((val, yv)))
+            px, py = x0 + fx * (x1 - x0), y0 + (1.0 - fy) * (y1 - y0)
+            bottom = cy + edge * G_POLAR_RING / (G_POLAR_RING + 1.02)
+            (ax0, ay0), (ax1, ay1) = _figure_point((cx, bottom)), _figure_point((px, py))
+            fig.add_artist(Line2D([ax0, ax1], [ay0, ay1], color=light[k], lw=0.8,
+                                  transform=fig.transFigure, zorder=5.5))
+            ax.plot([val], [yv], "o", color=colors[k], ms=3.0, mec="white", mew=0.5,
+                    zorder=8)
+            axp = polar_axes((cx, cy), e=edge)
+            axp.set_zorder(6)
+            axp.grid(False)
+            axp.spines["polar"].set_visible(False)
+            axp.set_xticks([])
+            axp.set_yticks([])
+            axp.set_ylim(0.0, G_POLAR_RING + 1.02)
+            axp.set_facecolor("none")
+            axp.plot(th, np.full_like(th, G_POLAR_RING), color="#aaaaaa", lw=0.5)
+            # Thin line at 0 (the neighbor direction).
+            axp.plot([0.0, 0.0], [0.0, G_POLAR_RING + 1.02], color="0.35", lw=0.4,
+                     zorder=0)
+            axp.plot(th, G_POLAR_RING + np.append(r, r[0]) / mtop, color=colors[k], lw=0.9)
 
 
 def draw_figure(ctx, *, family="Arial", style="published"):
@@ -1022,6 +1378,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         raise ValueError(f"Unknown zebra figure style: {style!r}")
     group = style == "group"
     companion = style in ("companion", "group")
+    global PAGE_W
+    PAGE_W = G_PAGE_W if group else 900.0
     sizes = COMPANION_FS if companion else FS
     polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
                   else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
@@ -1038,6 +1396,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
           "font.size": sizes["tick"],
           "legend.fontsize": sizes["map_legend"],
           "svg.fonttype": "path",
+          "mathtext.fontset": "custom", "mathtext.rm": family,
+          "mathtext.it": family, "mathtext.default": "regular",
           "svg.hashsalt": "unwrap-zebra-publication-v1"}
     with mpl.rc_context(rc):
         fig = plt.figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=72)
@@ -1201,10 +1561,12 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
+                        body_arrow=not group,
                         cone_lw=(G_MAP["cone_lw"] if group else
                                  1.75 if companion else CONE_LW),
                         ring_lw=(G_MAP["ring_lw"] if group else
-                                 3.0 if companion else RING_LW))
+                                 3.0 if companion else RING_LW),
+                        halo_lw=G_MAP["halo_lw"] if group else 0.0)
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
@@ -1224,24 +1586,23 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             facecolor="black", edgecolor="black", linewidth=MAP_ARROW_SCALE,
             joinstyle="miter", zorder=8))
 
-        if companion:
+        if group:
+            pass  # periods are labelled in panel d
+        elif companion:
             handles = [
                 Line2D([], [], color=col, lw=2.7, marker=marker,
                        markersize=7, markeredgewidth=0, label=label)
                 for col, marker, label in (
-                    (pre, plots.PRE_MARK, "Pre"), (post, plots.POST_MARK, "Post"))
+                    (pre, plots.PRE_MARK, "Pre-approach" if group else "Pre"),
+                    (post, plots.POST_MARK, "Post-approach" if group else "Post"))
             ]
             key = overlay.legend(handles=handles, loc="center",
                                  bbox_to_anchor=(0.71, 0.026 if group else 0.022),
                                  ncols=2, frameon=False,
                                  fontsize=sizes["bottom_legend"],
-                                 title="Approach" if group else None,
+                                 title=None,
                                  title_fontsize=sizes["bottom_legend"],
                                  borderpad=0.1, labelspacing=0.2)
-            if group:
-                key.get_title().set_fontweight("bold")
-                # Space between the "Approach" title and the Pre/Post entries.
-                key._legend_box.sep = G_KEY_TITLE_SEP
         else:
             bx0, by0, bx1, by1 = LEGEND_BOX
             overlay.add_patch(FancyBboxPatch(
@@ -1266,12 +1627,13 @@ def draw_figure(ctx, *, family="Arial", style="published"):
 
         if group:
             for text, tx, ty in G_HEADINGS:
-                overlay.text(tx, ty, text, ha="center", va="center",
+                overlay.text(tx, ty, text, ha="left", va="center",
                              fontsize=sizes["title"], weight="bold",
                              color="black", zorder=9)
             for text, tx, ty in G_COLUMN_TITLES:
                 overlay.text(tx, ty, text, ha="center", va="center",
-                             fontsize=sizes["degree"], color="black", zorder=9)
+                             fontsize=sizes["title"], weight="bold",
+                             linespacing=1.1, color="black", zorder=9)
         for index, (text, tx, ty) in enumerate([] if group else TITLES):
             if companion:
                 ty = (371.0, 727.0)[index // 2]
@@ -1289,10 +1651,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                          fontsize=sizes["letter"], weight="bold", color=color,
                          zorder=9)
         if group:
-            off = G_POLAR_EDGE_PT + 12.0
-            angle_labels = [(text, cx + dx * off / 96.0, cy + dy * off / 96.0)
-                            for cx, cy in (G_POLAR_D, G_POLAR_F)
-                            for text, dx, dy in COMPASS_LABELS]
+            angle_labels = []
         elif companion:
             angle_labels = [(text, cx + dx, cy + dy)
                             for cx, cy in (POLAR_C, POLAR_E)
@@ -1313,9 +1672,10 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    caption = (GROUP_CAPTION if group else
+    caption = (group_caption(ctx["group"]) if group else
                COMPANION_CAPTION if companion else CAPTION)
-    return _embed_artwork(buffer.getvalue(), ctx, caption=caption)
+    return _embed_artwork(buffer.getvalue(), ctx, caption=caption,
+                          photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
 
 
 # ---------------------------------------------------------------------------
@@ -1466,9 +1826,9 @@ def main(argv=None):
     parser.add_argument("--style", choices=("published", "companion", "group"),
                         default="published",
                         help="published reference, companion styling, or the "
-                             "step-level group models (panels c-g)")
+                             "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_group_M0..M2 fit caches "
+                        help="directory with the zebra_masked5m_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
@@ -1549,32 +1909,47 @@ def main(argv=None):
         "summary_numbers": {k: v for k, v in numbers.items()
                             if k != "stats"},
         "caption": {"companion": COMPANION_CAPTION,
-                    "group": GROUP_CAPTION}.get(args.style, CAPTION),
+                    "group": (group_caption(ctx["group"])
+                              if args.style == "group" else None)}.get(args.style, CAPTION),
     }
     if args.style == "group":
         g = ctx["group"]
-        st = g["stats"]
         metadata["group_models"] = {
             "fit_revision": GROUP_FIT_REVISION,
-            "fit_sha256": GROUP_FIT_HASHES,
+            "fit_sha256": ctx["group"]["fit_sha256"],
             "gates": g["gates"],
             "n_steps": int(len(g["df"])),
-            "loo": g["loo"][["model", "elpd", "se", "p_loo", "delta_elpd",
-                             "se_delta", "se_delta_track", "pareto_k_max"]]
-                   .to_dict(orient="records"),
-            "group_mean_direction_compass_deg": {
-                k: float(np.rad2deg(st[f"mu_group_{k}"][0]) % 360.0)
+            "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
+                              "se_delta", "pareto_k_max", "n_k_over_0.7"]]
+                    .to_dict(orient="records"),
+            "relative_mean_direction_deg": {
+                k: [float(np.rad2deg(v)) for v in g["rel"][f"mu_pop_{k}"]]
                 for k in ("pre", "post")},
-            "group_mean_direction_hdi_compass_deg": {
-                k: [float(np.rad2deg(v) % 360.0) for v in st[f"mu_group_{k}"][1:]]
-                for k in ("pre", "post")},
-            "observed_mean_direction_compass_deg": {
-                k: [float(np.rad2deg(v) % 360.0) for v in st[f"emp_ind_{k}"]]
-                for k in ("pre", "post")},
+            "observed_relative_mean_direction_deg": {
+                k: float(np.rad2deg(g["rel"][f"emp_pop_{k}"])) for k in ("pre", "post")},
+            "approach_decomposition": {
+                "stat": g["decomposition"]["stat"],
+                "levels": {k: dict(zip(("mean", "hdi_low", "hdi_high"), map(float, v)))
+                           for k, v in g["decomposition"]["R"].items()},
+                "contributions": g["decomposition"]["contrib"].to_dict("records")},
+            "log_kappa_effects": [
+                {"term": t, "mean": m, "hdi_low": lo, "hdi_high": hi}
+                for t, m, lo, hi in g["effects"]["effects"]],
             "population_alignment_curve": {
-                k: {key: [float(v) for v in st[f"R_group_{k}"][key]]
-                    for key in ("grid", "mean", "low", "high")}
+                k: dict(zip(("grid", "mean", "low", "high"),
+                            ([float(v) for v in a] for a in g["effects"]["curves"][k])))
                 for k in ("pre", "post")},
+            "kappa_ratio_post_pre": dict(zip(
+                ("grid", "mean", "low", "high"),
+                ([float(v) for v in a] for a in g["effects"]["ratio"]))),
+            "predictive_density_at_group_direction": {
+                k: dict(zip(("grid", "mean", "low", "high"),
+                            ([float(v) for v in a] for a in g["effects"]["density"][k])))
+                for k in ("pre", "post")},
+            "predictive_density_difference_post_minus_pre": dict(zip(
+                ("grid", "mean", "low", "high"),
+                ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
+            "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
         }
     if args.style == "companion":
         group = numbers["group_mean_direction_deg"]

@@ -127,7 +127,7 @@ nav:
       - Circular regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
-      - Grevy's zebra body orientation during an escape response:
+      - "Grevy's zebra: moving with the group during an escape response":
           - Python: notebooks/zebra_escape.ipynb
           - R: notebooks_r/zebra_escape.ipynb
       - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:

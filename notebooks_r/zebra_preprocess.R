@@ -1,20 +1,27 @@
 # Zebra step table (R twin of notebooks/zebra_preprocess.py).
 #
-# Each zebra's path is resampled in space into 2 m steps (the first point
-# where the path leaves a 2 m circle around the previous point, so steps
-# stay in time order), and every step keeps the first and last video frame
-# it spans. Over exactly that frame window the other 17 zebras give the
-# group direction (circular mean of their mean body orientations) and the
-# group alignment (resultant length of those orientations). The functions
-# mirror the Python twin line for line so both notebooks fit the same
-# table; the constants are documented there.
+# Four flights over Grevy's zebra groups are pooled. Each zebra's path is
+# resampled in space into 2 m steps (the first point where the path leaves
+# a 2 m circle around the previous point, so steps stay in time order), and
+# every step keeps the first and last video frame it spans. Over exactly
+# that frame window the other Grevy's zebras of the same flight give the
+# group direction (circular mean of their mean body orientations), the
+# group alignment (resultant length of those orientations) and the
+# neighbor distance (geometric-mean distance to them). The functions mirror the
+# Python twin so both notebooks fit the same table; the constants are
+# documented there.
 
 ZEBRA_OBSERVATION <- "observation088"
-ZEBRA_FRAME_MAX <- 90698L
+ZEBRA_OBSERVATIONS <- c("observation066", "observation074", "observation083",
+                        "observation088")
+ZEBRA_FRAME_MAX <- 90698L   # observation088 only
 ZEBRA_FPS <- 30
 ZEBRA_STEP_LENGTH_M <- 2
 ZEBRA_SMOOTH_FRAMES <- 15L
 ZEBRA_TOLERANCE_M <- 0.01
+ZEBRA_MIN_NEIGHBORS <- 3L
+ZEBRA_ALIGN_CLIP <- c(1e-3, 0.99)
+ZEBRA_DISTANCE_CLIP_M <- 0.1
 
 zebra_read_parquet <- function(path, columns) {
   as.data.frame(arrow::read_parquet(path, col_select = columns))
@@ -169,57 +176,110 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
   df
 }
 
+# Geometric-mean distance (m) from each step's zebra to its tracked group
+# mates (zebra_preprocess.step_group_distance): per frame of the step, the
+# mean log distance to every other tracked zebra (clipped at
+# ZEBRA_DISTANCE_CLIP_M), averaged over the step's frames with a frame,
+# then exponentiated. NA when no other zebra is tracked during the step.
+step_group_distance <- function(tracks, pos_x, pos_y, steps) {
+  ti <- match(as.character(steps$Track), tracks)
+  out <- rep(NA_real_, nrow(steps))
+  for (r in seq_len(nrow(steps))) {
+    fr <- (steps$FrameStart[r]:steps$FrameEnd[r]) + 1L
+    t <- ti[r]
+    dx <- pos_x[-t, fr, drop = FALSE] - matrix(pos_x[t, fr], nrow(pos_x) - 1L,
+                                               length(fr), byrow = TRUE)
+    dy <- pos_y[-t, fr, drop = FALSE] - matrix(pos_y[t, fr], nrow(pos_y) - 1L,
+                                               length(fr), byrow = TRUE)
+    d <- sqrt(dx^2 + dy^2)
+    ok <- is.finite(d)
+    good <- colSums(ok) > 0
+    if (!any(good)) next
+    logd <- ifelse(ok, log(pmax(d, ZEBRA_DISTANCE_CLIP_M)), 0)[, good, drop = FALSE]
+    out[r] <- exp(mean(colSums(logd) / colSums(ok[, good, drop = FALSE])))
+  }
+  out
+}
+
+# {observation: approach frame} from scare_frames.csv (the frame when the
+# first animal became aware of the observers; the raw pre_scare flag is not
+# used, as in the Python twin).
+zebra_scare_frames <- function(data_dir) {
+  sf <- read.csv(file.path(data_dir, "scare_frames.csv"), fileEncoding = "UTF-8-BOM")
+  setNames(as.integer(sf$scare_frame), as.character(sf$observation))
+}
+
+# Grevy's zebra (gz) track names of one observation, in track-number order.
+zebra_grevys_tracks <- function(data_dir, observation) {
+  sp <- read.csv(file.path(data_dir, "spp_ids.csv"), fileEncoding = "UTF-8-BOM")
+  tr <- as.character(sp$track[sp$observation == observation & sp$species == "gz"])
+  tr[order(as.integer(sub(".*-", "", tr)))]
+}
+
+zscore <- function(v) (v - mean(v)) / sd(v)
+
 build_zebra_step_table <- function(data_dir,
                                    step_length = ZEBRA_STEP_LENGTH_M,
-                                   observation = ZEBRA_OBSERVATION,
+                                   observations = ZEBRA_OBSERVATIONS,
                                    frame_max = ZEBRA_FRAME_MAX,
                                    tolerance = ZEBRA_TOLERANCE_M,
-                                   smooth_frames = ZEBRA_SMOOTH_FRAMES) {
+                                   smooth_frames = ZEBRA_SMOOTH_FRAMES,
+                                   min_neighbors = ZEBRA_MIN_NEIGHBORS) {
   # data_dir is the zebra_bearings folder of unwrap-data
   # (ensure_data("zebra_bearings")): animal centres from postures/, the
-  # per-frame body bearings and the approach flag from raw/.
-  files <- sort(Sys.glob(file.path(data_dir, "postures",
-                                   paste0(observation, "-*.parquet"))))
-  stopifnot(length(files) > 0L)
-  tracks <- sub("\\.parquet$", "", basename(files))
-  tracks <- tracks[order(as.integer(sub(".*-", "", tracks)))]
-  n_frames <- frame_max + 1L
-  pos_x <- pos_y <- bearings <- matrix(NA_real_, length(tracks), n_frames)
-  flag <- rep(NA, n_frames)
-  for (t in seq_along(tracks)) {
-    p <- zebra_read_parquet(file.path(data_dir, "postures",
-                                      paste0(tracks[t], ".parquet")),
-                            c("frame", "kp0_x", "kp0_y"))
-    p <- p[p$frame <= frame_max, ]
-    p <- p[order(p$frame), ]
-    if (smooth_frames > 1L) {
-      p$kp0_x <- rolling_median(p$kp0_x, smooth_frames)
-      p$kp0_y <- rolling_median(p$kp0_y, smooth_frames)
+  # per-frame body bearings from raw/, the approach frames from
+  # scare_frames.csv and the species of each track from spp_ids.csv.
+  scare <- zebra_scare_frames(data_dir)
+  parts <- list()
+  for (obs in observations) {
+    tracks <- zebra_grevys_tracks(data_dir, obs)
+    stopifnot(length(tracks) > 0L)
+    pos <- lapply(tracks, function(tr) {
+      p <- zebra_read_parquet(file.path(data_dir, "postures", paste0(tr, ".parquet")),
+                              c("frame", "kp0_x", "kp0_y"))
+      p[is.finite(p$kp0_x) & is.finite(p$kp0_y), ]
+    })
+    last <- max(vapply(pos, function(p) max(p$frame), numeric(1)))
+    if (obs == ZEBRA_OBSERVATION) last <- min(last, frame_max)
+    n_frames <- as.integer(last) + 1L
+    pos_x <- pos_y <- bearings <- matrix(NA_real_, length(tracks), n_frames)
+    for (t in seq_along(tracks)) {
+      p <- pos[[t]]
+      p <- p[p$frame <= last, ]
+      p <- p[order(p$frame), ]
+      if (smooth_frames > 1L) {
+        p$kp0_x <- rolling_median(p$kp0_x, smooth_frames)
+        p$kp0_y <- rolling_median(p$kp0_y, smooth_frames)
+      }
+      p <- p[p$frame >= 0, ]
+      pos_x[t, p$frame + 1L] <- p$kp0_x
+      pos_y[t, p$frame + 1L] <- p$kp0_y
+      b <- zebra_read_parquet(file.path(data_dir, "raw", paste0(tracks[t], ".parquet")),
+                              c("frame", "compass_bearing"))
+      b <- b[b$frame >= 0 & b$frame < n_frames, ]
+      bearings[t, b$frame + 1L] <- b$compass_bearing * pi / 180
     }
-    p <- p[p$frame >= 0 & p$frame < n_frames, ]
-    pos_x[t, p$frame + 1L] <- p$kp0_x
-    pos_y[t, p$frame + 1L] <- p$kp0_y
-
-    b <- zebra_read_parquet(file.path(data_dir, "raw",
-                                      paste0(tracks[t], ".parquet")),
-                            c("frame", "compass_bearing", "pre_scare"))
-    b <- b[b$frame >= 0 & b$frame < n_frames, ]
-    bearings[t, b$frame + 1L] <- b$compass_bearing * pi / 180
-    b$pre_scare <- as.logical(b$pre_scare)
-    seen <- flag[b$frame + 1L]
-    if (any(!is.na(seen) & seen != b$pre_scare))
-      stop("pre_scare differs between tracks within a frame")
-    flag[b$frame + 1L] <- b$pre_scare
+    approach <- (seq_len(n_frames) - 1L) >= scare[[obs]]
+    part <- build_step_table_from_arrays(tracks, pos_x, pos_y, bearings, approach,
+                                         step_length = step_length,
+                                         tolerance = tolerance, observation = obs)
+    part <- part[part$NNeighbors >= min_neighbors, ]
+    part$GroupDistance <- step_group_distance(tracks, pos_x, pos_y, part)
+    parts[[obs]] <- part
   }
-  # Frames without any bearing inherit the previous frame's flag (and the
-  # flight starts pre-approach).
-  if (is.na(flag[1])) flag[1] <- TRUE
-  known <- which(!is.na(flag))
-  pre <- flag[known[findInterval(seq_len(n_frames), known)]]
-  if (!pre[1] || pre[n_frames])
-    stop("expected the flight to start pre-approach and end post-approach")
-  build_step_table_from_arrays(tracks, pos_x, pos_y, bearings, !pre,
-                               step_length = step_length,
-                               tolerance = tolerance,
-                               observation = observation)
+  df <- do.call(rbind, parts)
+  rownames(df) <- NULL
+  df$Observation <- factor(df$Observation, levels = observations)
+  # Alignment enters the concentration model as the log of the group's own
+  # concentration, log A^-1(alignment), clipped to [0.001, 0.99];
+  # AlignmentZ standardizes it.
+  a <- pmin(pmax(df$GroupAlignment, ZEBRA_ALIGN_CLIP[1]), ZEBRA_ALIGN_CLIP[2])
+  df$LogGroupKappa <- log(vapply(a, inverse_A1, numeric(1)))
+  df$AlignmentZ <- zscore(df$LogGroupKappa)
+  # Step speed (m/s), at least one frame per step; SpeedZ standardizes
+  # log1p(speed). DistanceZ standardizes log1p(group distance).
+  df$Speed <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)
+  df$SpeedZ <- zscore(log1p(df$Speed))
+  df$DistanceZ <- zscore(log1p(df$GroupDistance))
+  df
 }

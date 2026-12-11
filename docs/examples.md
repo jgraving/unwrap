@@ -48,11 +48,15 @@ group grazing at the Mpala Conservancy in Laikipia, Kenya, while a human
 observer approached it. Each zebra's track is resampled into 2 m steps, as in
 the locust and bat examples, and every step keeps the video frames it spans
 so the other group members can be summarized over exactly the same time.
-Three models, compared with leave-one-out cross-validation, build up the
-answer: the approach (before or after) alone, then the group, with the
-other zebras' average direction in the mean-direction submodel and their
-alignment in the concentration submodel, then the approach × alignment
-interaction. The Python notebook
+The example combines a treatment with a continuous predictor. Four
+flights are pooled. Every model measures each step's direction from the
+others' average direction (an offset in the mean-direction submodel) and
+adjusts its concentration for the approach (before or after), speed and
+neighbor distance (the geometric-mean distance to the other zebras), with each zebra's own concentration intercept and slopes on
+alignment and the approach. Three models, compared with leave-one-individual-out
+cross-validation, then ask how concentration depends on the alignment of
+the others: not at all, as a continuous predictor, or with an approach ×
+alignment interaction. The Python notebook
 also maps the tracks and the focal animal's body orientation over an aerial
 image of the site. These maps show the recorded data, not model output.
 The R notebook builds the same step table and fits the same three models.

@@ -501,9 +501,14 @@ def test_prepare_inputs_verifies_and_tamper_proofs(tmp_path, monkeypatch):
 
 
 def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
+    # unwrap.preprocess needs the "notebook" extra (joblib, numba).
+    pytest.importorskip("joblib")
+    pytest.importorskip("numba")
     from unwrap import datasets
 
-    frames = np.r_[np.arange(5, 16), np.arange(25, 36)]
+    # Pieces of at least zebra_preprocess.MIN_SEGMENT_FRAMES frames, so the
+    # glitch mask keeps them (a stationary track has no jumps).
+    frames = np.r_[np.arange(0, 40), np.arange(45, 85)]
     pos = pd.DataFrame({"track_number": figure.FOCAL_TRACK, "frame": frames,
                         "kp0_x": 1.0, "kp0_y": 2.0})
     bearings = pd.DataFrame({"track_number": figure.FOCAL_TRACK,
@@ -522,7 +527,7 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
 
     monkeypatch.setattr(figure, "INPUT_HASHES", pins)
     monkeypatch.setitem(figure.INSET_PRE, "anchor_frame", 10)
-    monkeypatch.setitem(figure.INSET_POST, "anchor_frame", 30)
+    monkeypatch.setitem(figure.INSET_POST, "anchor_frame", 60)
     monkeypatch.setattr(figure, "ANCHOR_WINDOW_FRAMES", 5)
     monkeypatch.setattr(figure, "load_fit", lambda root: (None, {}, 0))
     monkeypatch.setattr(figure, "summary_numbers", lambda idata, blocks: {})
@@ -532,7 +537,7 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
                         lambda **kwargs: (np.zeros((2, 2, 4)), (0, 1, 0, 1)))
 
     ctx = figure.build_context(figure.prepare_inputs(tmp_path))
-    pd.testing.assert_frame_equal(ctx["df_pos"], pos)
+    pd.testing.assert_frame_equal(ctx["df_pos"], pos.assign(segment=0))
     pd.testing.assert_frame_equal(ctx["df_bearings"], bearings)
 
 

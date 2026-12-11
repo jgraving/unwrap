@@ -52,6 +52,9 @@ AX_LW = 0.6
 FONT_SZ = 7
 
 _EXTRA_RC = {
+    # Math text (e.g. rad$^{-1}$) in the figure font, not DejaVu.
+    "mathtext.fontset": "custom", "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic", "mathtext.default": "regular",
     "font.size": FONT_SZ,
     "axes.labelsize": FONT_SZ,
     "axes.titlesize": FONT_SZ,
@@ -790,7 +793,9 @@ def draw_escape_map(
     if arrow_post_color is None:
         arrow_post_color = POST_COLOR
 
-    def _line_segments(x, y):
+    def _line_segments(x, y, piece=None):
+        # ``piece`` (the ``segment`` column of zebra_preprocess.mask_glitches)
+        # keeps lines from bridging a tracking jump.
         x = np.asarray(x)
         y = np.asarray(y)
         keep = np.isfinite(x) & np.isfinite(y)
@@ -798,7 +803,13 @@ def draw_escape_map(
         if x.size < 2:
             return np.zeros((0, 2, 2))
         pts = np.column_stack([x, y])
-        return np.stack([pts[:-1], pts[1:]], axis=1)
+        out = np.stack([pts[:-1], pts[1:]], axis=1)
+        if piece is not None:
+            piece = np.asarray(piece)[keep]
+            out = out[piece[:-1] == piece[1:]]
+        return out
+
+    has_piece = "segment" in pos.columns
 
     left, right, bottom, top = extent
 
@@ -807,9 +818,11 @@ def draw_escape_map(
     focal_x = focal["kp0_x"].to_numpy(float)
     focal_y = focal["kp0_y"].to_numpy(float)
     focal_frame = focal["frame"].to_numpy(int)
+    focal_piece = focal["segment"].to_numpy(int) if has_piece else np.zeros(len(focal), int)
     if frame_max is not None:
         clip = focal_frame <= int(frame_max)
         focal_x, focal_y, focal_frame = focal_x[clip], focal_y[clip], focal_frame[clip]
+        focal_piece = focal_piece[clip]
 
     ax.imshow(img, extent=(left, right, bottom, top), origin="upper")
 
@@ -824,13 +837,13 @@ def draw_escape_map(
             g = g[g["frame"] <= int(frame_max)]
         gx = g["kp0_x"].to_numpy(float)
         gy = g["kp0_y"].to_numpy(float)
+        gp = g["segment"].to_numpy(int) if has_piece else np.zeros(len(g), int)
         if decimate_m is None:
-            gx = gx[::other_stride]
-            gy = gy[::other_stride]
+            gx, gy, gp = gx[::other_stride], gy[::other_stride], gp[::other_stride]
         else:
             sel = _decimate_points(gx, gy, decimate_m)
-            gx, gy = gx[sel], gy[sel]
-        s = _line_segments(gx, gy)
+            gx, gy, gp = gx[sel], gy[sel], gp[sel]
+        s = _line_segments(gx, gy, gp)
         if s.size:
             segs.append(s)
     if segs:
@@ -842,10 +855,11 @@ def draw_escape_map(
     focal_stride = max(int(focal_stride), 1)
     fx = focal_x[::focal_stride]
     fy = focal_y[::focal_stride]
+    fp = focal_piece[::focal_stride]
     if decimate_m is not None:
         sel = _decimate_points(focal_x, focal_y, decimate_m)
-        fx, fy = focal_x[sel], focal_y[sel]
-    seg_focal = _line_segments(fx, fy)
+        fx, fy, fp = focal_x[sel], focal_y[sel], focal_piece[sel]
+    seg_focal = _line_segments(fx, fy, fp)
     if seg_focal.size:
         ax.add_collection(LineCollection(
             seg_focal, colors=focal_line_color, linewidths=focal_lw, zorder=3))
@@ -1027,22 +1041,31 @@ ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 
+#: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
+#: name the fit caches, stay as they are).
+MODEL_LABELS = {"Self": "Own speed", "+ others' motion": "+ neighbor speed & distance",
+                "+ neighbor alignment": "+ neighbor alignment"}
+
+
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
     """Delta-ELPD forest of the models, in the layout of the locust
     density-order model-selection figure (``locust_density_plots.
     plot_model_selection``) with the zebra palette.
 
-    Models with the group direction in the mean are purple circles and
-    the approach-only model an orange square; error bars are +/- 1 per-zebra
+    Models with the neighbor direction in the mean are purple circles and
+    the approach-only model an orange square (dark grey circles and no key
+    when every model has the neighbor direction); error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
-    ``table`` is ``zebra_posthoc.loo_comparison``'s output (best first).
+    ``table`` is ``zebra_posthoc.loio_comparison``'s or ``loo_comparison``'s
+    output (best first).
     """
     import textwrap
 
     res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
-    labels = [textwrap.fill(str(n), width=40) for n in res["model"]]
+    labels = [textwrap.fill(MODEL_LABELS.get(str(n), str(n)), width=40)
+              for n in res["model"]]
     rel = res["mu"].str.contains("GroupHeading")
     g_rel, g_abs = res[rel].copy(), res[~rel].copy()
     g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
@@ -1050,8 +1073,13 @@ def plot_loo_comparison(table, *, save=True,
     fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
                      dpi=_plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
-    for g, marker, color, label in ((g_rel, "o", POST_COLOR, "With group"),
-                                    (g_abs, "s", PRE_COLOR, "Approach only")):
+    if len(g_abs):
+        groups = ((g_rel, "o", POST_COLOR, "With group"),
+                  (g_abs, "s", PRE_COLOR, "Approach only"))
+    else:
+        # Every model has the neighbor direction in the mean: one colour, no key.
+        groups = ((g_rel, "o", OBS_COLOR, None),)
+    for g, marker, color, label in groups:
         ax.errorbar(g["delta_elpd"], g["y"], xerr=g["se_delta_track"].fillna(0),
                     fmt=marker, color=color, ecolor=color, capsize=3,
                     elinewidth=1, markersize=5, label=label)
@@ -1059,8 +1087,9 @@ def plot_loo_comparison(table, *, save=True,
     ax.set_yticks(y, labels)
     ax.invert_yaxis()
     ax.set_xlabel("ELPD difference")
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
-              borderaxespad=0.0, handletextpad=0.4)
+    if len(g_abs):
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
+                  borderaxespad=0.0, handletextpad=0.4)
     _despine(ax)
     _save(fig, save, save_path)
     return fig
@@ -1068,7 +1097,7 @@ def plot_loo_comparison(table, *, save=True,
 
 def plot_alignment_response(idata, df, *, save=True,
                             save_path="figures/zebra/zebra_group_alignment.pdf"):
-    """How closely zebras move with the group, against group alignment.
+    """How closely zebras move with the group, against neighbor alignment.
 
     Lines and 90% HDI bands: the population-level mean resultant length of
     the heading relative to the group, ``A(kappa)``, before (orange) and after
@@ -1089,8 +1118,8 @@ def plot_alignment_response(idata, df, *, save=True,
         o = obs[obs["Condition"] == label]
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
-    ax.set_xlabel("Group alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Mean resultant length A(κ)")
+    ax.set_xlabel("Neighbor alignment (resultant length of neighbors' headings)")
+    ax.set_ylabel("Heading concentration, A(κ)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
@@ -1111,14 +1140,14 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     * **Group level** (top row): the population mean direction (posterior
       density ring, radius 1 + density / peak, with its posterior mean on
       the rim) as compass bearings, and the population mean resultant
-      length against group alignment (posterior mean, 90% HDI band).
+      length against neighbor alignment (posterior mean, 90% HDI band).
     * **Individual level** (bottom row): one density ring per zebra with
       its observed circular mean of travel direction on the rim, and one
       posterior-mean alignment curve per zebra over the alignment range it
       experienced.
 
     Orange is before the approach and purple after. Directions are compass
-    bearings (0° = north, clockwise), the group direction over each zebra's
+    bearings (0° = north, clockwise), the neighbor direction over each zebra's
     steps plus the fitted shift and the zebra's own offset, so they can be
     read against the map.
     """
@@ -1179,8 +1208,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
         ax.set_ylim(0, 1)
         ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Group alignment")
-        ax.set_ylabel("Mean resultant length")
+        ax.set_xlabel("Neighbor alignment")
+        ax.set_ylabel("Heading concentration\n(resultant length)")
         _despine(ax)
         _restore_ticks(ax)
 
@@ -1235,12 +1264,295 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     return fig
 
 
+def draw_dag(ax, *, fontsize=7.5, target_color="k"):
+    """Causal diagram of the alignment question on ``ax``.
+
+    The approach can change speed (the zebra's own and its neighbors', one
+    node), neighbor distance, neighbor alignment and how closely a zebra follows the group (its
+    concentration ``kappa`` around the neighbor direction). The zebra's own
+    speed and its neighbors' speed are common causes of alignment and
+    ``kappa`` (moving animals travel straighter, and moving groups are
+    aligned), and so is neighbor distance (the geometric-mean distance to the
+    group mates: tighter groups align, and crowding constrains a heading),
+    so the model adjusts for all three. All arrows are drawn alike. If
+    alignment instead drives speed or neighbor distance (an aligned group gets moving, or
+    tightens up), they are partly mediators, and adjusting for them
+    understates the total effect of alignment.
+    """
+    from matplotlib.patches import FancyArrowPatch
+
+    # Mediators in a row with a gap in the middle for the direct
+    # approach -> kappa arrow; alignment sits lower right, so the arrows
+    # into it from the other mediators pass below the row and no arrow
+    # crosses a node.
+    nodes = {"approach": (0.5, 0.92, "Approach"),
+             "speed": (0.2, 0.58, "Speed"),
+             "spacing": (0.64, 0.58, "Neighbor\ndistance"),
+             "align": (0.9, 0.3, "Neighbor\nalignment"),
+             "kappa": (0.5, 0.07, "Heading\nconcentration (κ)")}
+    boxes = {}
+    for key, (x, y, text) in nodes.items():
+        t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
+                    bbox=dict(boxstyle="round,pad=0.35", fc="white",
+                              ec="0.3",
+                              lw=0.8), zorder=3)
+        boxes[key] = t.get_bbox_patch()
+
+    def arrow(a, b, *, color="k", lw=0.9, ls="-", rad=0.0):
+        # Clip each arrow at the two node boxes so heads land on the edges
+        # (drawn above the boxes, after their outlines are laid out).
+        (x0, y0, _), (x1, y1, _) = nodes[a], nodes[b]
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=fontsize * 1.3, color=color,
+                                     lw=lw, ls=ls, patchA=boxes[a], patchB=boxes[b],
+                                     shrinkA=2, shrinkB=2,
+                                     connectionstyle=f"arc3,rad={rad}", zorder=4))
+
+    for a, b in (("approach", "speed"), ("approach", "spacing"), ("approach", "kappa"),
+                 ("speed", "kappa"), ("spacing", "kappa"), ("spacing", "align")):
+        arrow(a, b)
+    # Around the right of neighbor distance, and below it.
+    arrow("approach", "align", rad=-0.3)
+    arrow("speed", "align", rad=0.2)
+    arrow("align", "kappa", color=target_color)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+
+def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebra=0.4,
+                     lw_median=1.6, xlabel=True, approach_label=False, following=True):
+    """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
+    neighbor alignment (``ax_a``) time series.
+
+    With ``ax_f`` the heading concentration (following) gets its own axes,
+    and ``ax_a`` also shows each zebra's neighbor alignment (thin lines);
+    without it, following is drawn on ``ax_a``.
+    """
+    med = speeds.groupby("time_s")["speed"].median()
+    axes = [ax for ax in (ax_s, ax_d, ax_a, ax_f) if ax is not None]
+    for ax in axes:
+        ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
+    if ax_d is not None:
+        med_d = speeds.groupby("time_s")["distance"].median()
+    for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
+                          ("post", lambda t: t >= 0, POST_COLOR)):
+        for _, g in speeds.groupby("Track"):
+            g = g[sel(g["time_s"].to_numpy())]
+            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_zebra, alpha=0.35)
+        m = med[sel(med.index.to_numpy())]
+        ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
+        if ax_d is not None:
+            for _, g in speeds.groupby("Track"):
+                g = g[sel(g["time_s"].to_numpy())]
+                ax_d.plot(g["time_s"] / 60, g["distance"], color=color,
+                          lw=lw_zebra, alpha=0.35)
+            m = med_d[sel(med_d.index.to_numpy())]
+            ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
+        if ax_f is not None and "alignment" in speeds:
+            for _, g in speeds.groupby("Track"):
+                g = g[sel(g["time_s"].to_numpy())]
+                ax_a.plot(g["time_s"] / 60, g["alignment"], color=color,
+                          lw=lw_zebra, alpha=0.35)
+        a = group[sel(group["time_s"].to_numpy())]
+        ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
+                  zorder=4)
+    if following and "following" in group:
+        # Following: mean cosine of relative headings (spatial steps taken
+        # at regular times), each zebra (thin) and pooled (thick).
+        ax_fol = ax_a if ax_f is None else ax_f
+        for _, g in speeds.groupby("Track"):
+            ax_fol.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
+                        lw=lw_zebra * 0.8, alpha=0.15 if ax_f is None else 0.35, zorder=1)
+        ax_fol.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
+                    lw=lw_median * 0.8, zorder=5)
+    # Show the whole median curve; single zebras may run off the top.
+    top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
+    ax_s.set_ylim(0, top)
+    ax_s.set_ylabel("Speed (m/s)")
+    if ax_d is not None:
+        ax_d.set_ylim(0, max(float(np.nanquantile(speeds["distance"], 0.995)),
+                             1.08 * float(med_d.max())))
+        ax_d.set_ylabel("Neighbor\ndistance (m)")
+        ax_d.tick_params(labelbottom=False)
+    ax_a.set_ylim(0, 1)
+    ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    ax_a.set_ylabel("Resultant length" if following and "following" in group
+                    and ax_f is None else "Neighbor alignment")
+    if ax_f is not None:
+        ax_f.set_ylim(-0.5, 1)
+        ax_f.axhline(0.0, color="0.6", lw=0.6, ls=(0, (3, 2)), zorder=0)
+        ax_f.set_yticks([-0.5, 0, 0.5, 1], ["\u22120.5", "0", "0.5", "1.0"])
+        ax_f.set_ylabel("Heading\nconcentration")
+    if xlabel:
+        (ax_a if ax_f is None else ax_f).set_xlabel("Time from approach (min)")
+    if approach_label:
+        ax_s.text(0.0, 1.0, " approach", transform=ax_s.get_xaxis_transform(),
+                  ha="left", va="top", fontsize=plt.rcParams["font.size"] * 0.9)
+    for ax in axes:
+        _despine(ax)
+        _restore_ticks(ax)
+    for ax in axes[:-1]:
+        ax.tick_params(labelbottom=False)
+
+
+def plot_time_series(speeds, group, *, observation="observation088", save=True,
+                     save_path="figures/zebra/zebra_time_series.pdf"):
+    """Speed, neighbor distance and neighbor alignment over one flight, before and after the approach.
+
+    ``speeds`` and ``group`` come from
+    :func:`zebra_preprocess.flight_time_series`. Top: each zebra's speed
+    (thin lines) and the median over zebras (thick). Middle: each zebra's
+    neighbor distance (geometric-mean distance to the other tracked zebras)
+    and the median. Bottom: the group
+    alignment, the resultant length of every tracked zebra's body
+    orientation. Time is in minutes from the approach (dashed line); orange
+    before and purple after.
+    """
+    fig, (ax_s, ax_d, ax_a) = plt.subplots(3, 1, figsize=(7.2, 4.8), sharex=True,
+                                           gridspec_kw={"hspace": 0.2})
+    draw_time_series(ax_s, ax_a, speeds, group, ax_d=ax_d)
+    ax_s.set_title(f"Flight {observation.removeprefix('observation')}",
+                   fontweight="bold", pad=4)
+    handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
+               Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
+               Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
+               Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
+    if "following" in group:
+        handles.append(Line2D([0], [0], color=ESTIMATE_COLOR, lw=1.3,
+                              label="Heading concentration (pooled)"))
+    fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
+               bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)
+    fig.align_ylabels([ax_s, ax_d, ax_a])
+    for ax, letter in ((ax_s, "a."), (ax_d, "b."), (ax_a, "c.")):
+        p = ax.get_position()
+        fig.text(0.015, p.y1 + 0.005, letter, fontsize=10, fontweight="bold",
+                 ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_group_summary_by_flight(idata, df, *, save=True,
+                                 save_path="figures/zebra/zebra_group_summary_by_flight.pdf"):
+    """Supplement to :func:`plot_group_summary`: one row per flight.
+
+    Columns: the flight's mean direction (posterior density ring of the
+    equally weighted zebra mean, posterior mean on the rim), one ring per
+    zebra with its observed circular-mean travel direction on the rim, the
+    flight's mean resultant length against neighbor alignment (the population
+    curve plus the flight's ``kappa_1|Observation`` offset; posterior mean
+    and 90% HDI band), and one posterior-mean curve per zebra. Directions
+    are compass bearings (0° = north, clockwise) of that flight, so they
+    are comparable within a row only. Orange is before the approach and
+    purple after.
+    """
+    flights = [str(o) for o in df["Observation"].astype("category").cat.categories
+               if (df["Observation"].astype(str) == str(o)).any()]
+    n = len(flights)
+    fig = plt.figure(figsize=(7.2, 1.75 * n + 0.6))
+    gs = fig.add_gridspec(n, 4, wspace=0.55, hspace=0.75, left=0.11,
+                          right=0.98, top=1 - 0.35 / (1.75 * n + 0.6),
+                          bottom=0.8 / (1.75 * n + 0.6))
+    r_dot, rmax = 2.25, 2.5
+    marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
+
+    def style_polar(ax):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, rmax)
+        ax.set_rticks([1.0, 2.0])
+        ax.set_yticklabels(["0", "1.0"], color="black")
+        ax.set_rlabel_position(22.5)
+        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
+        ax.spines["polar"].set_visible(False)
+        ax.tick_params(axis="x", which="major", labelsize=6, pad=-1, colors="black")
+        ax.tick_params(axis="y", which="major", labelsize=5, pad=0, colors="black")
+
+    for i, obs in enumerate(flights):
+        sub = df[df["Observation"].astype(str) == obs]
+        prep = group_summary_stats(idata, sub, flight=obs)
+        theta = prep["theta"]
+        ax_g = fig.add_subplot(gs[i, 0], projection="polar")
+        ax_i = fig.add_subplot(gs[i, 1], projection="polar")
+        ax_rg = fig.add_subplot(gs[i, 2])
+        ax_ri = fig.add_subplot(gs[i, 3])
+        style_polar(ax_g)
+        style_polar(ax_i)
+        for k, color, mark in marks:
+            if f"r_group_{k}" not in prep or not np.isfinite(prep[f"r_group_{k}"]).all():
+                continue
+            ax_g.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.2)
+            ax_g.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
+                         color=color, marker=mark, zorder=5, clip_on=False)
+            for r in prep[f"r_ind_{k}"]:
+                ax_i.plot(theta, r, color=color, lw=0.5, alpha=0.5)
+            ax_i.scatter(prep[f"emp_ind_{k}"], np.full(prep[f"emp_ind_{k}"].size, r_dot),
+                         s=S_EMP_POLAR, color=color, marker=mark, zorder=5,
+                         clip_on=False)
+            g = prep[f"R_group_{k}"]
+            ax_rg.fill_between(g["grid"], g["low"], g["high"], color=color,
+                               alpha=0.25, linewidth=0)
+            ax_rg.plot(g["grid"], g["mean"], color=color, lw=1.2)
+            for gj, rj in prep[f"R_ind_{k}"]:
+                ax_ri.plot(gj, rj, color=color, lw=0.5, alpha=0.6)
+        for ax in (ax_rg, ax_ri):
+            ax.set_xlim(0, 1)
+            ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylim(0, 1)
+            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylabel("Heading concentration\n(resultant length)")
+            if i == n - 1:
+                ax.set_xlabel("Neighbor alignment")
+            _despine(ax)
+            _restore_ticks(ax)
+        n_zebras = int(sub["Track"].nunique())
+        p = ax_g.get_position()
+        fig.text(0.012, (p.y0 + p.y1) / 2,
+                 f"{chr(ord('a') + i)}. Flight {obs.removeprefix('observation')}\n"
+                 f"({n_zebras} zebras)",
+                 fontsize=FONT_SZ + 1, fontweight="bold", ha="left", va="center",
+                 rotation=90, linespacing=1.3)
+        if i == 0:
+            for ax, title in ((ax_g, "Flight mean direction"),
+                              (ax_i, "Individual directions"),
+                              (ax_rg, "Flight alignment effect"),
+                              (ax_ri, "Individual alignment effects")):
+                ax.set_title(title, pad=16 if ax in (ax_g, ax_i) else 6)
+
+    handles = [
+        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
+               markersize=LEGEND_MS, label="Pre-approach"),
+        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
+               markersize=LEGEND_MS, label="Post-approach"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
+    _save(fig, save, save_path)
+    return fig
+
+
+def _track_flight(track):
+    """Flight number of a track label: ``"observation088-1"`` -> ``"088"``."""
+    return str(track).removeprefix("observation").rsplit("-", 1)[0]
+
+
+def _track_sort_key(track):
+    f, _, i = str(track).removeprefix("observation").rpartition("-")
+    return (f, int(i) if i.isdigit() else i)
+
+
+def zebra_label(track):
+    """Short zebra label, flight and track id: ``"observation088-1"`` -> ``"088-1"``."""
+    return str(track).removeprefix("observation")
+
+
 def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
              dir_ind=None, dir_pop_group=None, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
     """Posterior predictive check of the "Approach × group" model.
 
-    Summaries of the heading measured from the group direction, orange
+    Summaries of the heading measured from the neighbor direction, orange
     before and purple after the approach. Data are open markers (bootstrap
     mean and 90% interval), the posterior predictive filled markers (mean
     and 90% HDI of 400 replicated data sets).
@@ -1249,17 +1561,17 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       group-alignment bins (hierarchical bootstrap: zebras, then steps),
       with the population curve (posterior mean, 90% HDI band) when
       ``stats`` is given.
-    * **b. Mean direction by group direction** (with ``dir_pop_group``
+    * **b. Mean direction by neighbor direction** (with ``dir_pop_group``
       from :func:`zebra_posthoc.ppc_direction_stats` ``by="group_direction"``):
-      the circular mean heading relative to the group direction in bins of
+      the circular mean heading relative to the neighbor direction in bins of
       the group's compass heading, the predictor of the mean.
     * **c. Mean direction by alignment** (with ``dir_pop``, the default
       ``by="alignment"``): the same summary in the alignment bins of a.
       Alignment is not in the mean model, so the model predicts a flat
       offset here; this checks for an effect it leaves out.
     * **d, e. Individuals:** each zebra's mean resultant length and mean
-      direction before and after (bootstrap of its steps), zebras numbered
-      by their observed concentration before the approach.
+      direction before and after (bootstrap of its steps), labelled by
+      flight and track id (``088-1``) and grouped by flight.
     * **f. Each zebra's alignment effect** (with ``ind_align`` from
       :func:`zebra_posthoc.ppc_individual_alignment` and ``stats``): one
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
@@ -1271,26 +1583,32 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
              ("post-approach", "post", POST_COLOR, POST_MARK))
     full = all(v is not None for v in (ind_align, stats, dir_pop, dir_ind,
                                        dir_pop_group))
-    order = (indiv[indiv["Condition"] == "pre-approach"]
-             .sort_values("observed")["Track"].tolist())
-    order += [t for t in indiv["Track"].unique() if t not in order]
-    number = {t: i + 1 for i, t in enumerate(order)}
+    # Zebras are labelled by flight and track id ("088-1"), grouped by
+    # flight with a gap between flights.
+    order = sorted(indiv["Track"].unique(), key=_track_sort_key)
+    label = {t: zebra_label(t) for t in order}
+    xpos, x, prev = {}, 0, None
+    for t in order:
+        f = _track_flight(t)
+        if prev is not None and f != prev:
+            x += 1
+        xpos[t], prev, x = x, f, x + 1
 
     if full:
-        n_col = 6
+        n_col = 8
         n_row = int(np.ceil(len(order) / n_col))
-        fig = plt.figure(figsize=(7.2, 2.0 + 2.2 + 1.25 * n_row + 1.2))
-        outer = fig.add_gridspec(3, 1, height_ratios=[2.0, 2.2, 1.25 * n_row],
-                                 hspace=0.52, left=0.08, right=0.985,
-                                 top=0.965, bottom=0.075)
+        h_top, h_ind = 2.0, 1.9
+        fig = plt.figure(figsize=(7.2, h_top + 2 * h_ind + 1.05 * n_row + 1.6))
+        outer = fig.add_gridspec(4, 1, height_ratios=[h_top, h_ind, h_ind, 1.05 * n_row],
+                                 hspace=0.42, left=0.08, right=0.985,
+                                 top=0.975, bottom=0.055)
         row1 = outer[0].subgridspec(1, 3, wspace=0.42)
-        row2 = outer[1].subgridspec(1, 2, wspace=0.28)
         ax_pop = fig.add_subplot(row1[0])
         ax_gdir = fig.add_subplot(row1[1])
         ax_dpop = fig.add_subplot(row1[2])
-        ax_ind = fig.add_subplot(row2[0])
-        ax_dind = fig.add_subplot(row2[1])
-        grid = outer[2].subgridspec(n_row, n_col, hspace=0.55, wspace=0.28)
+        ax_ind = fig.add_subplot(outer[1])
+        ax_dind = fig.add_subplot(outer[2])
+        grid = outer[3].subgridspec(n_row, n_col, hspace=0.6, wspace=0.3)
     else:
         fig = plt.figure(figsize=(3.6, 3.9))
         gs = fig.add_gridspec(2, 1, height_ratios=[1, 1], hspace=0.75, left=0.17,
@@ -1321,8 +1639,9 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         ext = max(float(np.nanmax(np.abs(t[c]))) for t in tables
                   for c in ("boot_low", "boot_high", "ppc_low", "ppc_high"))
         lim = 15.0 * np.ceil(ext * 1.05 / 15.0)
-        step = 15.0 if lim <= 45 else 30.0
-        ticks = np.arange(-lim, lim + 1e-9, step)
+        step = 15.0 if lim <= 45 else (30.0 if lim <= 90 else 60.0)
+        half = np.arange(step, lim + 1e-9, step)
+        ticks = np.concatenate([-half[::-1], [0.0], half])
         ax.set_ylim(-lim, lim)
         ax.set_yticks(ticks, [f"{t:+.0f}°".replace("+0°", "0°").replace("-", "−")
                               for t in ticks])
@@ -1336,11 +1655,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
     def by_zebra(ax, table, ylabel):
         for (cond, _, color, mark), off in zip(conds, (-0.2, 0.2)):
             for _, row in table[table["Condition"] == cond].iterrows():
-                pair(ax, number[row["Track"]] - 1 + off, row, color, mark, 0.09)
-        ax.set_xlim(-0.7, len(order) - 0.3)
-        ax.set_xticks(range(len(order)), [str(i + 1) for i in range(len(order))])
-        ax.tick_params(axis="x", labelsize=6.5 if full else 5.5)
-        ax.set_xlabel("Zebra" if full else "Zebra (ordered by pre-approach alignment)")
+                pair(ax, xpos[row["Track"]] + off, row, color, mark, 0.09)
+        ax.set_xlim(-0.8, max(xpos.values()) + 0.8)
+        ax.set_xticks([xpos[t] for t in order], [label[t] for t in order],
+                      rotation=90)
+        ax.tick_params(axis="x", labelsize=5.5, pad=1.5, length=2)
+        ax.set_xlabel("Zebra (flight-track)")
         if ylabel:
             ax.set_ylabel(ylabel)
 
@@ -1355,12 +1675,12 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             pair(ax_pop, row["alignment"], row, color, mark, 0.008)
     unit_x(ax_pop)
     unit_y(ax_pop)
-    ax_pop.set_xlabel("Group alignment")
-    ax_pop.set_ylabel("Mean resultant length")
+    ax_pop.set_xlabel("Neighbor alignment")
+    ax_pop.set_ylabel("Heading concentration\n(resultant length)")
     finish(ax_pop)
 
     # c. individuals' concentration
-    by_zebra(ax_ind, indiv, "Mean resultant length")
+    by_zebra(ax_ind, indiv, "Heading concentration\n(resultant length)")
     unit_y(ax_ind)
     finish(ax_ind)
 
@@ -1376,13 +1696,13 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
                 pair(ax_gdir, row["group_direction"], row, color, mark, 2.5)
         ax_gdir.set_xlim(0, 360)
         ax_gdir.set_xticks([0, 90, 180, 270, 360], ["N", "E", "S", "W", "N"])
-        ax_gdir.set_xlabel("Group direction")
+        ax_gdir.set_xlabel("Neighbor direction")
         # c. population mean direction by alignment
         for cond, _, color, mark in conds:
             for _, row in dir_pop[dir_pop["Condition"] == cond].iterrows():
                 pair(ax_dpop, row["alignment"], row, color, mark, 0.008)
         unit_x(ax_dpop)
-        ax_dpop.set_xlabel("Group alignment")
+        ax_dpop.set_xlabel("Neighbor alignment")
         for ax in (ax_gdir, ax_dpop):
             direction_y(ax, [dir_pop, dir_pop_group])
             finish(ax)
@@ -1418,14 +1738,14 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
             unit_x(ax, labels=r == n_row - 1, short=True)
             unit_y(ax, labels=c == 0)
             finish(ax)
-            ax.set_title(f"Zebra {number[t]}", fontsize=7, pad=2)
+            ax.set_title(label[t], fontsize=7, pad=2)
         x_mid = 0.5 * (axes[0].get_position().x0 + axes[n_col - 1].get_position().x1)
-        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Group alignment",
+        fig.text(x_mid, axes[-1].get_position().y0 - 0.03, "Neighbor alignment",
                  ha="center", va="top")
         fig.text(0.015, 0.5 * (axes[0].get_position().y1 + axes[-1].get_position().y0),
-                 "Mean resultant length", rotation=90, ha="left", va="center")
+                 "Heading concentration\n(resultant length)", rotation=90, ha="left", va="center")
         fig.text(x_mid, axes[0].get_position().y1 + 0.022,
-                 "Each zebra: concentration against group alignment",
+                 "Each zebra: concentration against neighbor alignment",
                  ha="center", va="bottom", fontweight="bold")
         letters = [(ax_pop, "a."), (ax_gdir, "b."), (ax_dpop, "c."),
                    (ax_ind, "d."), (ax_dind, "e."), (axes[0], "f.")]
@@ -1449,5 +1769,324 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         handles.append(Line2D([0], [0], color="0.3", lw=1.4, label="Model (90% HDI band)"))
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
                bbox_to_anchor=(0.5, 0.0), columnspacing=0.9, handletextpad=0.3)
+    _save(fig, save, save_path)
+    return fig
+
+
+def _shades(color, n, lo=0.45, hi=1.0):
+    """``n`` shades of ``color`` from light (mixed with white) to full."""
+    from matplotlib.colors import to_rgb
+    c = np.array(to_rgb(color))
+    return [tuple(1 - t * (1 - c)) for t in np.linspace(lo, hi, n)]
+
+
+def plot_speed_alignment(resp, *, save=True,
+                         save_path="figures/zebra/zebra_speed_alignment.pdf"):
+    """Alignment and speed together, in the layout of the locust density x
+    order summary (``locust_density_plots``).
+
+    ``resp`` is :func:`zebra_posthoc.speed_alignment_response`. Rows are
+    before and after the approach. Left: mean resultant length against
+    neighbor alignment, one curve per speed. Right: against speed (log axis),
+    one curve per alignment. Darker shades are faster or more aligned;
+    bands are 90% HDIs. Each period's curves span its own observed range.
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(6.4, 4.6), sharey=True,
+                             gridspec_kw={"hspace": 0.6, "wspace": 0.55})
+    for row, (label, color) in enumerate((("pre-approach", PRE_COLOR),
+                                          ("post-approach", POST_COLOR))):
+        r = resp[label]
+        for col, (key, fmt, title) in enumerate((
+                ("by_speed", lambda v: f"{v:g} m/s", "Speed"),
+                ("by_alignment", lambda v: f"{v:g}", "Alignment"))):
+            ax = axes[row, col]
+            curves = r[key]
+            for (lev, grid, mean, low, high), c in zip(curves, _shades(color, len(curves))):
+                ax.fill_between(grid, low, high, color=c, alpha=0.25, lw=0)
+                ax.plot(grid, mean, color=c, lw=1.6, label=fmt(lev))
+            if col == 1:
+                ax.set_xscale("log")
+                ax.set_xlim(0.02, 10)
+                ax.set_xticks([0.03, 0.1, 0.3, 1, 3, 10], ["0.03", "0.1", "0.3", "1", "3", "10"])
+                ax.minorticks_off()
+            else:
+                ax.set_xlim(0, 1)
+                ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            ax.set_ylim(0, 1)
+            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+            # Darkest level first in the key, as in the locust figure.
+            h, l = ax.get_legend_handles_labels()
+            ax.legend(h[::-1], l[::-1], title=title, loc="upper left",
+                      bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.4,
+                      borderaxespad=0.2, labelspacing=0.25)
+            _despine(ax)
+            _restore_ticks(ax)
+        axes[row, 0].set_ylabel("Heading concentration\n(resultant length)")
+        axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
+                          fontweight="bold", ha="left", va="bottom", color=color)
+    for row in range(2):
+        axes[row, 0].set_xlabel("Neighbor alignment")
+        axes[row, 1].set_xlabel("Speed (m/s)")
+    _save(fig, save, save_path)
+    return fig
+
+
+
+#: Row labels of the decomposition waterfall, top to bottom.
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
+                      "Neighbor alignment", "Post-approach")
+
+
+
+def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
+                       summary="full", summary_fontsize=None):
+    """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
+
+    Top to bottom: the pre-approach level (orange point, 90% HDI), each
+    contribution (direct, then each mediator) as a bar starting where the previous one ended
+    (blue, with its 90% HDI drawn at the bar's end), and the post-approach
+    level (purple point). Thin grey connectors join the steps; the
+    contributions add up to the post - pre difference. ``summary`` writes
+    the total, direct and joint indirect (all mediators) effects in the
+    panel's top right: ``"full"`` with 90% HDIs, ``"short"`` means only,
+    ``False`` none.
+    """
+    c = dec["contrib"].set_index("factor")
+    pre, post = dec["R"]["pre"], dec["R"]["post"]
+    steps = [f for f in c.index if f not in ("Total", "Indirect")]
+    y = np.arange(len(steps) + 2)[::-1]
+    hdi = dict(lw=lw, capsize=0)
+    ax.errorbar(pre[0], y[0], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
+                color=PRE_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    level = pre[0]
+    for yi, f in zip(y[1:-1], steps):
+        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
+        ax.plot([level, level], [yi + 1 - bar_height / 2 if yi + 1 != y[0] else yi + 1,
+                                 yi + bar_height / 2], color="0.65", lw=0.6, zorder=1)
+        ax.barh(yi, m, left=level, height=bar_height, color=ESTIMATE_COLOR,
+                edgecolor="none", zorder=2)
+        ax.plot([level + lo, level + hi], [yi, yi], color="k", lw=lw, zorder=3)
+        level += m
+    ax.plot([level, level], [y[-2] - bar_height / 2, y[-1]], color="0.65", lw=0.6, zorder=1)
+    ax.errorbar(post[0], y[-1], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
+                color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    ax.set_yticks(y, list(DECOMPOSITION_ROWS[:1]) + steps + list(DECOMPOSITION_ROWS[-1:]))
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    # Headroom above the top row so the summary text clears the HDI bars.
+    ax.set_ylim(y[-1] - 0.6, y[0] + (2.3 if summary == "short" else 0.6))
+    if summary:
+        # Total, direct and the joint indirect effect (all mediators).
+        def fmt(k):
+            m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
+            txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
+            return txt.replace("-", "\u2212")
+        names = {}
+        lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
+                 if k in c.index]
+        x0, y0, ha, va = 1.0, 1.0, "right", "top"
+        ax.text(x0, y0, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
+                fontsize=summary_fontsize or plt.rcParams["font.size"], linespacing=1.3)
+    if xlabel:
+        ax.set_xlabel("Predictive density at\nneighbor direction (rad$^{-1}$)"
+                      if dec.get("stat", "density") == "density"
+                      else "Heading concentration\n(resultant length)")
+
+
+def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
+    """Densities over the group-relative heading as a ring plot.
+
+    ``curves`` is a list of ``(density, color, linestyle, label)``. Zero at
+    the top (the other zebras' direction), clockwise, density outward from
+    a grey ring, a grey tick at 0 and no degree labels.
+    """
+    top = max(float(d.max()) for d, *_ in curves)
+    th = np.append(theta, theta[0])
+    ax.set_theta_zero_location("N")
+    ax.set_theta_direction(-1)
+    ax.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.8)
+    peak = max(float(d[np.argmin(np.abs(theta))]) for d, *_ in curves) / top
+    ax.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
+    for d, color, ls, label in curves:
+        ax.plot(th, ring + np.append(d, d[0]) / top, color=color, lw=lw, ls=ls, label=label)
+    ax.set_ylim(0.0, ring + 1.1)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.spines["polar"].set_visible(False)
+
+
+def plot_approach_decomposition(dec, *, save=True,
+                                save_path="figures/zebra/zebra_approach_decomposition.pdf"):
+    """What drives the approach response: :func:`zebra_posthoc.approach_decomposition`.
+
+    a. Predicted group-relative headings of a new zebra (0 = the other
+    zebras' direction, clockwise; density outward from the grey ring):
+    before the approach (orange), with the approach switched on but speed,
+    neighbor distance and alignment kept at their pre-approach values (the
+    direct effect; purple, dashed), and after the approach (purple).
+    b. The predictive density at the neighbor direction from before to after
+    the approach (points, 90% HDI), with the change split into the direct
+    effect and the three mediators (causal Shapley contributions, Heskes et al.
+    2020; posterior mean and 90% HDI; they add up to the total).
+    """
+    fig = plt.figure(figsize=(7.2, 2.7))
+    ax_p = fig.add_axes([0.0, 0.22, 0.3, 0.68], projection="polar")
+    ax_w = fig.add_axes([0.52, 0.25, 0.44, 0.65])
+    dens = dec["density"]
+    draw_relative_density_ring(ax_p, dec["theta"], [
+        (dens["pre"], PRE_COLOR, "-", "Pre-approach"),
+        (dens["direct"], POST_COLOR, (0, (3, 2)), "Approach only (direct)"),
+        (dens["post"], POST_COLOR, "-", "Post-approach")])
+    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), frameon=False,
+                fontsize=plt.rcParams["font.size"] * 0.85, handlelength=1.8)
+    draw_decomposition(ax_w, dec)
+    _despine(ax_w)
+    ax_w.spines["left"].set_visible(False)
+    ax_w.tick_params(axis="y", length=0)
+    for ax, x0 in ((ax_p, 0.02), (ax_w, 0.33)):
+        fig.text(x0, 0.93, "a." if ax is ax_p else "b.", fontsize=10,
+                 fontweight="bold", ha="left", va="bottom")
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_kappa_effects(effects, *, save=True,
+                       save_path="figures/zebra/zebra_kappa_effects.pdf"):
+    """Standardized log-kappa coefficients (``approach_effects()["effects"]``).
+
+    Posterior mean (point) and 90% HDI (line) per SD of each predictor;
+    the dashed line is zero.
+    """
+    fig, ax = plt.subplots(figsize=(3.4, 2.2))
+    short = {}
+    rows = [(short.get(r[0], r[0]), *r[1:]) for r in effects]
+    ys = np.arange(len(rows))[::-1]
+    for y, (label, m, lo, hi) in zip(ys, rows):
+        ax.plot([lo, hi], [y, y], color=ESTIMATE_COLOR, lw=2.0, solid_capstyle="butt")
+        ax.plot([m], [y], "o", color=ESTIMATE_COLOR, ms=5.5, mew=0)
+    ax.axvline(0.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
+    ax.set_yticks(ys, [r[0] for r in rows])
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xlabel("Effect on log \u03ba (per SD)")
+    _despine(ax)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    _save(fig, save, save_path)
+    return fig
+
+
+def plot_density_curves_supplement(effects, individuals, speed_curves, distance_curves, *,
+                                   save=True,
+                                   save_path="figures/zebra/zebra_density_curves.pdf"):
+    """Predictive density at the neighbor direction against each predictor.
+
+    The supplement to panels g-i of the main figure. Top row: a new zebra
+    (population; posterior mean and 90% HDI band), before (orange) and after
+    (purple) the approach, against neighbor alignment
+    (:func:`zebra_posthoc.approach_effects`), speed (the zebra's and its
+    neighbors' together) and neighbor distance
+    (:func:`zebra_posthoc.predictor_density_curves`); speed and distance on log
+    axes. Bottom row: each zebra's posterior-mean curve over its own range
+    (:func:`zebra_posthoc.individual_density_curves` and the ``ind`` curves),
+    with the population mean on top. The dashed line is the uniform density.
+    """
+    colors = {"pre": PRE_COLOR, "post": POST_COLOR}
+    pops = [effects["density"], speed_curves["pop"], distance_curves["pop"]]
+    inds = [[(k, *r[k]) for r in individuals for k in ("pre", "post") if k in r],
+            [(k, gx, m) for _, k, gx, m in speed_curves["ind"]],
+            [(k, gx, m) for _, k, gx, m in distance_curves["ind"]]]
+    xlabels = ["Neighbor alignment", "Speed (m/s)", "Neighbor distance (m)"]
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, sharex="col")
+    top = 0.0
+    for j, (pop, ind) in enumerate(zip(pops, inds)):
+        ax_p, ax_i = axes[0, j], axes[1, j]
+        for k, (gx, m, lo, hi) in pop.items():
+            ax_p.fill_between(gx, lo, hi, color=colors[k], alpha=0.25, linewidth=0)
+            ax_p.plot(gx, m, color=colors[k], lw=1.8)
+            ax_i.plot(gx, m, color=colors[k], lw=1.8, zorder=3)
+            top = max(top, hi.max())
+        for k, gx, m in ind:
+            ax_i.plot(gx, m, color=colors[k], lw=0.6, alpha=0.4)
+            top = max(top, m.max())
+        for ax in (ax_p, ax_i):
+            ax.axhline(1 / (2 * np.pi), color="0.4", lw=0.6, ls=(0, (3, 2)), zorder=0)
+            if j:
+                ax.set_xscale("log")
+                ax.xaxis.set_major_locator(plt.FixedLocator([0.03, 0.1, 0.3, 1, 3, 10, 30, 100]))
+                ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+                ax.xaxis.set_minor_locator(plt.NullLocator())
+            _despine(ax)
+        ax_p.tick_params(labelbottom=False)
+        ax_i.set_xlabel(xlabels[j])
+    for ax, title in zip(axes[:, 0], ("Population", "Individuals")):
+        ax.set_ylabel(f"{title}\npredictive density at\nneighbor direction (rad$^{{-1}}$)")
+    axes[0, 0].set_ylim(0.0, top * 1.05)
+    axes[0, 0].set_xlim(0.0, 1.0)
+    axes[1, 0].set_xlim(0.0, 1.0)
+    for j in range(3):
+        axes[0, j].text(-0.12 if j else -0.3, 1.04, "abc"[j] + ".", transform=axes[0, j].transAxes,
+                        fontsize=10, fontweight="bold", ha="left", va="bottom")
+        axes[1, j].text(-0.12 if j else -0.3, 1.04, "def"[j] + ".", transform=axes[1, j].transAxes,
+                        fontsize=10, fontweight="bold", ha="left", va="bottom")
+    _tight_layout(fig)
+    _save(fig, save, save_path)
+    return fig
+
+
+#: The predictors of :func:`plot_joint_density_curves`: axis label, level
+#: format and whether the axis is logarithmic.
+JOINT_PREDICTORS = {"alignment": ("Neighbor alignment", "{:.2f}", False),
+                    "speed": ("Speed (m/s)", "{:.2g} m/s", True),
+                    "distance": ("Neighbor distance (m)", "{:.2g} m", True)}
+
+
+def plot_joint_density_curves(joint, *, save=True,
+                              save_path="figures/zebra/zebra_joint_density.pdf"):
+    """Two predictors together, in the layout of the locust density x order
+    summary.
+
+    ``joint`` maps ``(x, by)`` to :func:`zebra_posthoc.joint_density_curves`.
+    Columns are the pairs; rows are before (orange) and after (purple) the
+    approach. Each panel is the predictive density at the neighbor direction
+    of a new zebra against ``x``, one curve per level of ``by`` (darker is
+    higher), with 90% HDI bands; the dashed line is the uniform density.
+    """
+    pairs = list(joint)
+    fig, axes = plt.subplots(2, len(pairs), figsize=(3.0 * len(pairs), 4.8),
+                             sharey=True, squeeze=False,
+                             gridspec_kw={"hspace": 0.75, "wspace": 0.95})
+    top = max(c[4].max() for v in joint.values() for rows in v.values() for c in rows)
+    for j, (x, by) in enumerate(pairs):
+        xlabel, _, logx = JOINT_PREDICTORS[x]
+        blabel, fmt, _ = JOINT_PREDICTORS[by]
+        for row, (k, color) in enumerate((("pre", PRE_COLOR), ("post", POST_COLOR))):
+            ax = axes[row, j]
+            rows = joint[(x, by)][k]
+            for (lev, grid, mean, low, high), c in zip(rows, _shades(color, len(rows))):
+                ax.fill_between(grid, low, high, color=c, alpha=0.2, lw=0)
+                ax.plot(grid, mean, color=c, lw=1.5, label=fmt.format(lev))
+            ax.axhline(1 / (2 * np.pi), color="0.45", lw=0.6, ls=(0, (3, 2)), zorder=0)
+            if logx:
+                ax.set_xscale("log")
+                ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+                ax.xaxis.set_minor_formatter(plt.NullFormatter())
+            else:
+                ax.set_xlim(0, 1)
+            ax.set_ylim(0, top * 1.05)
+            ax.set_xlabel(xlabel)
+            h, l = ax.get_legend_handles_labels()
+            ax.legend(h[::-1], l[::-1], title=blabel.split(" (")[0], loc="upper left",
+                      bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.2, borderaxespad=0.1,
+                      labelspacing=0.2, fontsize=plt.rcParams["font.size"] * 0.8,
+                      title_fontsize=plt.rcParams["font.size"] * 0.8)
+            _despine(ax)
+            _restore_ticks(ax)
+        for row, label in enumerate(("Pre-approach", "Post-approach")):
+            if j == 0:
+                axes[row, 0].set_ylabel("Predictive density at\nneighbor direction (rad$^{-1}$)")
+                axes[row, 0].text(-0.3, 1.1, label, transform=axes[row, 0].transAxes,
+                                  fontweight="bold", ha="left", va="bottom",
+                                  color=(PRE_COLOR, POST_COLOR)[row])
     _save(fig, save, save_path)
     return fig
