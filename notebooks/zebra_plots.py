@@ -1264,7 +1264,7 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     return fig
 
 
-def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
+def draw_dag(ax, *, fontsize=7.5, target_color="k"):
     """Causal diagram of the alignment question on ``ax``.
 
     The approach can change speed (the zebra's own and its neighbors', one
@@ -1274,8 +1274,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     ``kappa`` (moving animals travel straighter, and moving groups are
     aligned), and so is neighbor distance (the geometric-mean distance to the
     group mates: tighter groups align, and crowding constrains a heading),
-    so the model adjusts for all three. The target is the bold alignment ->
-    kappa arrow. If
+    so the model adjusts for all three. All arrows are drawn alike. If
     alignment instead drives speed or neighbor distance (an aligned group gets moving, or
     tightens up), they are partly mediators, and adjusting for them
     understates the total effect of alignment.
@@ -1299,7 +1298,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
                               lw=0.8), zorder=3)
         boxes[key] = t.get_bbox_patch()
 
-    def arrow(a, b, *, color="0.3", lw=0.9, ls="-", rad=0.0):
+    def arrow(a, b, *, color="k", lw=0.9, ls="-", rad=0.0):
         # Clip each arrow at the two node boxes so heads land on the edges
         # (drawn above the boxes, after their outlines are laid out).
         (x0, y0, _), (x1, y1, _) = nodes[a], nodes[b]
@@ -1315,7 +1314,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="#2f64ad"):
     # Around the right of neighbor distance, and below it.
     arrow("approach", "align", rad=-0.3)
     arrow("speed", "align", rad=0.2)
-    arrow("align", "kappa", color=target_color, lw=1.8)
+    arrow("align", "kappa", color=target_color)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")

@@ -99,19 +99,23 @@ for reproducing the reference composite.
 
 `--style group` keeps panel a (map, insets, scale bar, north arrow),
 shrinks the photo (b) and replaces the old panels c–f with the step-level
-group models of `zebra_escape.ipynb`, pooled over the four flights (2 m
-spatial steps, time-aligned group features, adjusted for speed and
-neighbor distance, with per-zebra concentration intercepts and slopes):
+group models of `zebra_escape.ipynb`, pooled over the four flights (5 m
+spatial steps with tracking glitches masked by `zebra_preprocess.mask_glitches`,
+time-aligned group features; every concentration predictor, own speed (with
+its square), neighbors' speed, neighbor distance and neighbor alignment, has
+an approach interaction and a per-zebra slope):
 
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
   group, so the models adjust for both; the target arrow (alignment → κ)
   is blue.
-- d: speed and neighbor distance of each individual and neighbor alignment over flight 088, in
-  minutes from the approach (`zebra_preprocess.flight_time_series`,
-  `zebra_plots.draw_time_series`), with heading concentration in blue: the resultant
-  length of relative headings of 2 m steps started every second, weighted
+- d: four rows over flight 088, in minutes from the approach
+  (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
+  speed and neighbor distance of each individual, neighbor alignment of each
+  individual's neighbors (leaving it out; thick, all tracked individuals),
+  and heading concentration in blue: the mean cosine of relative headings
+  (heading minus the neighbor direction) of 5 m steps started every second, weighted
   by steps per second (as the spatial steps weight them), over centred
   30 s windows, per individual (thin) and pooled (thick)
   (`zebra_preprocess.following_samples`). For illustration only: the
@@ -154,9 +158,9 @@ The map key and the key at the bottom both read Pre-approach /
 Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_pooled_slopes_M0..M2` caches (SHA-256 pinned in
-`GROUP_FIT_HASHES`). They are not yet in `jgraving/unwrap-data`, so
-`GROUP_FIT_REVISION` is unset; pass their directory with `--group-fit-dir`.
+The fits are the `zebra_masked5m_M0..M2` caches (SHA-256 pinned in
+`GROUP_FIT_HASHES`), in `jgraving/unwrap-data` at `GROUP_FIT_REVISION`
+(a83c354, jgraving/unwrap-data#26). Pass a local copy with `--group-fit-dir`.
 Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
 ESS ≥ 400 with circular diagnostics on angular parameters) before the
 figure is drawn.

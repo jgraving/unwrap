@@ -351,10 +351,10 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
 G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
-G_TS_SPEED = (440.0, 220.0, 880.0, 258.0)   # d: speed time series axes
-G_TS_DIST = (440.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
-G_TS_ALIGN = (440.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
-G_TS_FOLLOW = (440.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
+G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
+G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
+G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
+G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -404,7 +404,7 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them; the neighbor alignment -> heading concentration arrow is blue. (d) One approach: speed and neighbor '
+    'adjust for them. (d) One approach: speed and neighbor '
     'distance (geometric-mean distance to the other tracked individuals) of '
     'each individual (thin lines; thick, the median), neighbor alignment '
     '(thin, of each individual\'s neighbors leaving it out; thick, of all '
