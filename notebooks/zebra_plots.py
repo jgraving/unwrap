@@ -1264,7 +1264,52 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     return fig
 
 
-def draw_dag(ax, *, fontsize=7.5, target_color="k"):
+def _dag_icon(ax, key, color):
+    """A small vector glyph for one DAG node, drawn in ``[-1, 1]^2`` on ``ax``."""
+    from matplotlib.patches import Circle, FancyArrowPatch, Polygon
+
+    lw = 0.9
+
+    def arrow(p, q, *, both=False, scale=5.0):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="<|-|>" if both else "-|>",
+                                     mutation_scale=scale, color=color, lw=lw,
+                                     shrinkA=0, shrinkB=0))
+
+    if key == "approach":        # something closing in on a group
+        arrow((-0.95, 0.0), (0.05, 0.0), scale=6.0)
+        for x, y in ((0.55, 0.45), (0.8, -0.05), (0.45, -0.45)):
+            ax.add_patch(Circle((x, y), 0.17, color=color, lw=0))
+    elif key == "speed":         # an arrowhead with motion lines behind it
+        ax.add_patch(Polygon([(0.95, 0.0), (0.15, 0.55), (0.15, -0.55)],
+                             closed=True, color=color, lw=0))
+        for y, x0 in ((0.4, -0.55), (0.0, -0.95), (-0.4, -0.55)):
+            ax.plot([x0, 0.0], [y, y], color=color, lw=lw, solid_capstyle="round")
+    elif key == "spacing":       # two animals and the gap between them
+        for x in (-0.78, 0.78):
+            ax.add_patch(Circle((x, 0.0), 0.2, color=color, lw=0))
+        ax.plot([-0.42, 0.42], [0.0, 0.0], color=color, lw=lw)
+        for sgn in (-1, 1):      # arrowheads at both ends of the gap
+            ax.add_patch(Polygon([(sgn * 0.52, 0.0), (sgn * 0.26, 0.2), (sgn * 0.26, -0.2)],
+                                 closed=True, color=color, lw=0))
+    elif key == "align":         # three headings pointing the same way
+        for dx, dy in ((-0.55, 0.15), (0.0, -0.15), (0.55, 0.15)):
+            arrow((dx - 0.22, dy - 0.7), (dx + 0.22, dy + 0.7), scale=7.0)
+    elif key == "kappa":         # a peaked von Mises density on a ring
+        th = np.linspace(0.0, 2 * np.pi, 361)
+        c, r0 = -0.25, 0.42
+        r = r0 + 0.62 * np.exp(6.0 * (np.cos(th) - 1.0))
+        # zero (the neighbour direction) at the top, density outward
+        ax.fill(r * np.sin(th), r * np.cos(th) + c, color=color, alpha=0.2, lw=0)
+        ax.add_patch(Circle((0.0, c), r0, fill=False, ec="0.55", lw=0.6))
+        ax.plot(r * np.sin(th), r * np.cos(th) + c, color=color, lw=lw)
+    ax.set_xlim(-1, 1)
+    ax.set_ylim(-1, 1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+
+def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
+             response_color=None):
     """Causal diagram of the alignment question on ``ax``.
 
     The approach can change speed (the zebra's own and its neighbors', one
@@ -1278,6 +1323,10 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k"):
     alignment instead drives speed or neighbor distance (an aligned group gets moving, or
     tightens up), they are partly mediators, and adjusting for them
     understates the total effect of alignment.
+
+    With ``icons`` each node gets a small vector glyph (``icon_pt`` points
+    square) to the left of its label, inside its box. ``response_color``
+    colours the heading-concentration node (box, label and glyph).
     """
     from matplotlib.patches import FancyArrowPatch
 
@@ -1291,12 +1340,47 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k"):
              "align": (0.9, 0.3, "Neighbor\nalignment"),
              "kappa": (0.5, 0.07, "Heading\nconcentration (κ)")}
     boxes = {}
+    if icons:
+        from matplotlib.patches import FancyBboxPatch
+
+        fig = ax.figure
+        renderer = fig.canvas.get_renderer()
+        bb = ax.get_window_extent(renderer)
+        pt = fig.dpi / 72.0
+        gap = 3.0                                 # icon-to-label gap (pt)
+        pad = 0.35 * fontsize                     # box padding (pt), as round,pad=0.35
+        to_ax = ax.transAxes.inverted()
     for key, (x, y, text) in nodes.items():
-        t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
-                    bbox=dict(boxstyle="round,pad=0.35", fc="white",
-                              ec="0.3",
-                              lw=0.8), zorder=3)
-        boxes[key] = t.get_bbox_patch()
+        color = response_color if (key == "kappa" and response_color) else "k"
+        edge = response_color if (key == "kappa" and response_color) else "0.3"
+        if not icons:
+            t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
+                        color=color,
+                        bbox=dict(boxstyle="round,pad=0.35", fc="white",
+                                  ec=edge, lw=0.8), zorder=3)
+            boxes[key] = t.get_bbox_patch()
+            continue
+        # Label shifted right by half the icon, icon to its left, one box
+        # around both (sizes in points, converted to axes fractions).
+        w_icon = (icon_pt + gap) / (bb.width / pt)
+        t = ax.text(x + w_icon / 2, y, text, ha="center", va="center",
+                    fontsize=fontsize, color=color, zorder=3)
+        tb = t.get_window_extent(renderer)
+        (x0, y0), (x1, y1) = to_ax.transform([(tb.x0, tb.y0), (tb.x1, tb.y1)])
+        px, py = pad / (bb.width / pt), pad / (bb.height / pt)
+        ih, iw = icon_pt / (bb.height / pt), icon_pt / (bb.width / pt)
+        left = x0 - w_icon
+        box = FancyBboxPatch((left - px, min(y0, y - ih / 2) - py),
+                             (x1 - left) + 2 * px, max(y1 - y0, ih) + 2 * py,
+                             boxstyle="round,pad=0,rounding_size=%g" % (pad / (bb.width / pt)),
+                             transform=ax.transAxes, fc="white", ec=edge, lw=0.8,
+                             zorder=2.5, mutation_aspect=bb.width / bb.height,
+                             clip_on=False)
+        ax.add_patch(box)
+        boxes[key] = box
+        _dag_icon(ax.inset_axes([left, y - ih / 2, iw, ih], zorder=3.5, clip_on=False),
+                  key, ESTIMATE_COLOR if key == "kappa" and not response_color
+                  else (response_color if key == "kappa" else OBS_COLOR))
 
     def arrow(a, b, *, color="k", lw=0.9, ls="-", rad=0.0):
         # Clip each arrow at the two node boxes so heads land on the edges

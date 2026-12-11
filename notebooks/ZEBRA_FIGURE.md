@@ -108,7 +108,9 @@ an approach interaction and a per-zebra slope):
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
-  group, so the models adjust for both. All arrows are black.
+  group, so the models adjust for both. All arrows are black. In the group
+  style each node carries a small vector icon (`zebra_plots._dag_icon`), and
+  the response, heading concentration, is blue as in d.
 - d: four rows over flight 088, in minutes from the approach
   (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
   speed and neighbor distance of each individual, neighbor alignment of each
@@ -136,10 +138,11 @@ an approach interaction and a per-zebra slope):
   moved to the supplement (`zebra_plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
 - g, h, i: population predictive density at the neighbor direction, averaged
-  over ±15° (`DENSITY_HALF_WIDTH`), against neighbor alignment
-  (`zebra_posthoc.approach_effects`), speed (own and neighbors' speed set
-  together, from 0.03 m/s, log axis; `zebra_posthoc.speed_density_curves`)
-  and neighbor distance (log axis; `zebra_posthoc.predictor_density_curves`),
+  over ±15° (`DENSITY_HALF_WIDTH`), in the order of d and f: against speed
+  (own and neighbors' speed set together, from 0.03 m/s, log axis;
+  `zebra_posthoc.speed_density_curves`), neighbor distance (log axis;
+  `zebra_posthoc.predictor_density_curves`) and neighbor alignment
+  (`zebra_posthoc.approach_effects`),
   each period over its own 2nd–98th percentile range, the other predictors
   as observed (posterior mean, 90% HDI band). Above the curves, polars of
   the predicted relative headings (`relative_heading_densities`) at both

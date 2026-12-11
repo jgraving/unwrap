@@ -72,12 +72,12 @@ DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
 #: The group style's panel a callout frames (``zebra_panel_a/``: two single
 #: drone video frames, cropped, and their map extents) were added later, in
 #: this unwrap-data commit (jgraving/unwrap-data#27).
-PANEL_A_REVISION = "ab20004c0fad98e2641506c380c94938507dd598"
+PANEL_A_REVISION = "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
 
 INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
     'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
-    'zebra_panel_a/extents.json': '78f7b2ad72feffc1c8e32c72cdf946cd30d1a74c9de057ac812e367948e48078',
+    'zebra_panel_a/extents.json': '75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41',
     'fit_cache/zebra_escape_fit.meta.json': '324d49f261c5deebdcbe0c6dfb3607a4bc34a68183dbf8856929b8390652e23a',
     'fit_cache/zebra_escape_fit.nc': '0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
@@ -551,9 +551,9 @@ GROUP_CAPTION = (
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-i) Predictive density at the '
     'neighbor direction (averaged over ±15° of it, rad^-1) for a new individual '
-    'against neighbor alignment (g), speed (h; the individual\'s and its '
-    'neighbors\' speed set together) and neighbor distance (i), log axes for '
-    'h and i; each period over the range of the predictor seen in it (2nd to '
+    'against speed (g; the individual\'s and its neighbors\' speed set '
+    'together), neighbor distance (h) and neighbor alignment (i), log axes for '
+    'g and h; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s), with the other predictors as '
     'observed in that period; posterior mean and 90% HDI band; dashed line, '
     'uniform density 1/(2π). Going from where the orange curve sits over the '
@@ -566,7 +566,7 @@ GROUP_CAPTION = (
     'distance, per unit log value), over the range of the period\'s curve. '
     'Above the curves, predicted relative headings (0° at the top, clockwise, '
     'density drawn outward from a grey ring) at both ends and the midpoint '
-    '(geometric for h and i) of each period\'s curve, each tied to its point on '
+    '(geometric for g and h) of each period\'s curve, each tied to its point on '
     'the curve. Each individual\'s curves are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
@@ -1372,7 +1372,8 @@ def _draw_group_panels(fig, g, sizes):
 
     # c: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
-    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
+    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
+                   response_color=plots.ESTIMATE_COLOR)
 
     # d: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
@@ -1460,11 +1461,12 @@ def _draw_group_panels(fig, g, sizes):
     uniform = 1.0 / (2.0 * np.pi)
     colors = {k: c for k, c, *_ in marks}
     light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    # In the order of panels d and f: speed, neighbor distance, alignment.
     panels = (
-        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False),
         ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
         ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
-         "GroupDistance", True))
+         "GroupDistance", True),
+        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False))
     theta = rel["theta"]
     th = np.append(theta, theta[0])
     mtop = max(r.max() for _, _, _, key, _, _ in panels
