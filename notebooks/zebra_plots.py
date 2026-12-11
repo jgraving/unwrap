@@ -1037,7 +1037,7 @@ def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
 # ---------------------------------------------------------------------------
 # Group-response models: model comparison and the alignment effect
 # ---------------------------------------------------------------------------
-ESTIMATE_COLOR = "#2f64ad"   # posterior estimates (house blue)
+ESTIMATE_COLOR = _CB[0]       # posterior estimates (blue of the same palette)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 
@@ -1279,11 +1279,16 @@ def _dag_icon(ax, key, color):
         arrow((-0.95, 0.0), (0.05, 0.0), scale=6.0)
         for x, y in ((0.55, 0.45), (0.8, -0.05), (0.45, -0.45)):
             ax.add_patch(Circle((x, y), 0.17, color=color, lw=0))
-    elif key == "speed":         # an arrowhead with motion lines behind it
-        ax.add_patch(Polygon([(0.95, 0.0), (0.15, 0.55), (0.15, -0.55)],
-                             closed=True, color=color, lw=0))
-        for y, x0 in ((0.4, -0.55), (0.0, -0.95), (-0.4, -0.55)):
-            ax.plot([x0, 0.0], [y, y], color=color, lw=lw, solid_capstyle="round")
+    elif key in ("speed", "nspeed"):   # an arrowhead with motion lines behind it
+        # (neighbor speed: three small ones, the group on the move)
+        for cx, cy, k in (((0.0, 0.0, 1.0),) if key == "speed" else
+                          ((-0.42, 0.5, 0.56), (0.42, 0.0, 0.56), (-0.42, -0.5, 0.56))):
+            ax.add_patch(Polygon([(cx + k * x, cy + k * y) for x, y in
+                                  ((0.95, 0.0), (0.15, 0.55), (0.15, -0.55))],
+                                 closed=True, color=color, lw=0))
+            for y, x0 in ((0.4, -0.55), (0.0, -0.95), (-0.4, -0.55)):
+                ax.plot([cx + k * x0, cx], [cy + k * y] * 2, color=color,
+                        lw=lw * (1.0 if k == 1.0 else 0.7), solid_capstyle="round")
     elif key == "spacing":       # two animals and the gap between them
         for x in (-0.78, 0.78):
             ax.add_patch(Circle((x, 0.0), 0.2, color=color, lw=0))
@@ -1312,9 +1317,13 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
              response_color=None):
     """Causal diagram of the alignment question on ``ax``.
 
-    The approach can change speed (the zebra's own and its neighbors', one
-    node), neighbor distance, neighbor alignment and how closely a zebra follows the group (its
-    concentration ``kappa`` around the neighbor direction). The zebra's own
+    The approach can change speed (the zebra's own and its neighbors'),
+    neighbor distance, neighbor alignment and how closely a zebra follows the group (its
+    concentration ``kappa`` around the neighbor direction). The two speeds
+    are joined by a dashed, double-headed edge (shared causes, no claim that
+    either drives the other) inside a shaded box, which takes their common
+    arrows: the data cannot separate them, so the analysis moves them as one
+    mediator. The zebra's own
     speed and its neighbors' speed are common causes of alignment and
     ``kappa`` (moving animals travel straighter, and moving groups are
     aligned), and so is neighbor distance (the geometric-mean distance to the
@@ -1328,21 +1337,18 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
     square) to the left of its label, inside its box. ``response_color``
     colours the heading-concentration node (box, label and glyph).
     """
-    from matplotlib.patches import FancyArrowPatch
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-    # Mediators in a row with a gap in the middle for the direct
-    # approach -> kappa arrow; alignment sits lower right, so the arrows
-    # into it from the other mediators pass below the row and no arrow
-    # crosses a node.
-    nodes = {"approach": (0.5, 0.92, "Approach"),
-             "speed": (0.2, 0.58, "Speed"),
-             "spacing": (0.64, 0.58, "Neighbor\ndistance"),
-             "align": (0.9, 0.3, "Neighbor\nalignment"),
-             "kappa": (0.5, 0.07, "Heading\nconcentration (κ)")}
+    # The mediators in a row around the direct approach -> kappa arrow, with
+    # alignment below it, so no arrow crosses a node.
+    nodes = {"approach": (0.5, 0.94, "Approach"),
+             "speed": (0.08, 0.6, "Speed"),
+             "nspeed": (0.335, 0.6, "Neighbor\nspeed"),
+             "spacing": (0.915, 0.6, "Neighbor\ndistance"),
+             "align": (0.67, 0.42, "Neighbor\nalignment"),
+             "kappa": (0.5, 0.05, "Heading\nconcentration (κ)")}
     boxes = {}
     if icons:
-        from matplotlib.patches import FancyBboxPatch
-
         fig = ax.figure
         renderer = fig.canvas.get_renderer()
         bb = ax.get_window_extent(renderer)
@@ -1382,6 +1388,23 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
                   key, ESTIMATE_COLOR if key == "kappa" and not response_color
                   else (response_color if key == "kappa" else OBS_COLOR))
 
+    # The shaded box around the two speeds, a node of its own for the arrows.
+    ax_pt = ax.get_position().size * ax.figure.get_size_inches() * 72.0
+    renderer = ax.figure.canvas.get_renderer()
+    if not icons:
+        ax.figure.canvas.draw()       # lays out the text boxes
+    corners = np.array([ax.transAxes.inverted().transform(
+        boxes[k].get_window_extent(renderer).get_points()) for k in ("speed", "nspeed")])
+    (x0, y0), (x1, y1) = corners.min(axis=(0, 1)), corners.max(axis=(0, 1))
+    px, py = 0.5 * fontsize / ax_pt
+    nodes["speeds"] = ((x0 + x1) / 2, (y0 + y1) / 2, "")
+    boxes["speeds"] = FancyBboxPatch(
+        (x0 - px, y0 - py), x1 - x0 + 2 * px, y1 - y0 + 2 * py,
+        boxstyle=f"round,pad=0,rounding_size={px * 1.2:g}", transform=ax.transAxes,
+        fc="0.93", ec="0.7", lw=0.6, zorder=2, mutation_aspect=ax_pt[0] / ax_pt[1],
+        clip_on=False)
+    ax.add_patch(boxes["speeds"])
+
     def arrow(a, b, *, color="k", lw=0.9, ls="-", rad=0.0):
         # Clip each arrow at the two node boxes so heads land on the edges
         # (drawn above the boxes, after their outlines are laid out).
@@ -1392,13 +1415,24 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
                                      shrinkA=2, shrinkB=2,
                                      connectionstyle=f"arc3,rad={rad}", zorder=4))
 
-    for a, b in (("approach", "speed"), ("approach", "spacing"), ("approach", "kappa"),
-                 ("speed", "kappa"), ("spacing", "kappa"), ("spacing", "align")):
+    for a, b in (("approach", "speeds"), ("approach", "spacing"), ("approach", "align"),
+                 ("approach", "kappa"), ("speeds", "kappa"), ("speeds", "align"),
+                 ("spacing", "align")):
         arrow(a, b)
-    # Around the right of neighbor distance, and below it.
-    arrow("approach", "align", rad=-0.3)
-    arrow("speed", "align", rad=0.2)
     arrow("align", "kappa", color=target_color)
+    arrow("spacing", "kappa", rad=-0.25)      # around the right of alignment
+    # The two speeds: a straight dashed line, with solid heads drawn separately (a
+    # dashed arrow patch dashes its heads too).
+    arc = FancyArrowPatch(nodes["speed"][:2], nodes["nspeed"][:2], arrowstyle="-",
+                          lw=0.9, ls=(0, (2.5, 1.5)), capstyle="butt",
+                          patchA=boxes["speed"], patchB=boxes["nspeed"],
+                          shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=0.0", zorder=4)
+    ax.add_patch(arc)
+    p0, p1, p2 = arc.get_path().vertices[:3]
+    for tip, ctrl in ((p0, p1), (p2, p1)):
+        ax.add_patch(FancyArrowPatch(tip + 0.3 * (ctrl - tip), tip, arrowstyle="-|>",
+                                     mutation_scale=fontsize * 0.9, color="k", lw=0.0,
+                                     shrinkA=0, shrinkB=0, zorder=4))
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
@@ -1916,56 +1950,98 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 
-#: Row labels of the decomposition waterfall, top to bottom.
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct", "Speed", "Neighbor distance",
-                      "Neighbor alignment", "Post-approach")
-
+#: Row labels of the decomposition waterfall, top to bottom. The three
+#: mediator rows sit under "Mediators" (their joint, indirect effect).
+DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
+                      "Speed (own & neighbors)", "Neighbor distance",
+                      "Neighbor alignment", "Post-approach", "Total effect")
+#: Bars that lower the predictive density (a negative contribution).
+NEGATIVE_COLOR = _CB[3]
+#: Opacity of the single-mediator bars, which sit under "Mediators".
+MEDIATOR_ALPHA = 0.6
+#: Row labels that differ from the factor names of the decomposition: speed
+#: is the zebra's own and its neighbors' speed, moved together.
+DECOMPOSITION_LABELS = {"Speed": "Speed (own & neighbors)"}
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
-                       summary="full", summary_fontsize=None):
+                       summary="full", summary_fontsize=None, label_fontsize=None):
     """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
 
-    Top to bottom: the pre-approach level (orange point, 90% HDI), each
-    contribution (direct, then each mediator) as a bar starting where the previous one ended
-    (blue, with its 90% HDI drawn at the bar's end), and the post-approach
-    level (purple point). Thin grey connectors join the steps; the
-    contributions add up to the post - pre difference. ``summary`` writes
-    the total, direct and joint indirect (all mediators) effects in the
-    panel's top right: ``"full"`` with 90% HDIs, ``"short"`` means only,
-    ``False`` none.
+    Top to bottom: the pre-approach level (orange point, 90% HDI); the
+    direct effect; the mediators together (the indirect effect), then each
+    mediator's share of it as a lighter bar under it; the post-approach
+    level (purple point); and the total effect, a bar from the pre- to the
+    post-approach level. Bars start where the previous one ended, carry
+    their 90% HDI at the bar's end, and are blue when they raise the
+    density and red when they lower it; each row's label has the colour of
+    its bar or point. Thin grey connectors join the steps; direct plus
+    mediators is the total, set off by a rule across the
+    bars, like the total of an invoice. ``summary`` writes the
+    total, direct and joint indirect effects in the panel's top right:
+    ``"full"`` with 90% HDIs, ``"short"`` means only, ``False`` none.
     """
     c = dec["contrib"].set_index("factor")
     pre, post = dec["R"]["pre"], dec["R"]["post"]
-    steps = [f for f in c.index if f not in ("Total", "Indirect")]
-    y = np.arange(len(steps) + 2)[::-1]
+    factors = [f for f in c.index if f not in ("Total", "Indirect", "Direct")]
+    mediators = [DECOMPOSITION_LABELS.get(f, f) for f in factors]
+    labels = (["Pre-approach", "Direct effect", "Mediators"] + mediators
+              + ["Post-approach", "Total effect"])
+    y = dict(zip(labels, np.arange(len(labels))[::-1]))
     hdi = dict(lw=lw, capsize=0)
-    ax.errorbar(pre[0], y[0], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
+    label_colors = {"Pre-approach": PRE_COLOR, "Post-approach": POST_COLOR}
+
+    def bar(row, key, left, *, light=False):
+        m, lo, hi = c.loc[key, ["mean", "lo", "hi"]]
+        color = np.array(ESTIMATE_COLOR if m >= 0 else NEGATIVE_COLOR)
+        if light:       # the colour over white, so that bar and label match
+            color = 1.0 - MEDIATOR_ALPHA * (1.0 - color)
+        label_colors[row] = tuple(color)
+        ax.barh(y[row], m, left=left, height=bar_height * (0.8 if light else 1.0),
+                color=label_colors[row], edgecolor="none", zorder=2)
+        ax.plot([left + lo, left + hi], [y[row], y[row]], color="k", lw=lw, zorder=3)
+        return left + m
+
+    def link(x, row_a, row_b):
+        ax.plot([x, x], [y[row_a] - (0 if row_a.endswith("approach") else bar_height / 2),
+                         y[row_b] + bar_height / 2], color="0.65", lw=0.6, zorder=1)
+
+    ax.errorbar(pre[0], y["Pre-approach"], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
                 color=PRE_COLOR, marker="o", ms=ms, mew=0, **hdi)
-    level = pre[0]
-    for yi, f in zip(y[1:-1], steps):
-        m, lo, hi = c.loc[f, ["mean", "lo", "hi"]]
-        ax.plot([level, level], [yi + 1 - bar_height / 2 if yi + 1 != y[0] else yi + 1,
-                                 yi + bar_height / 2], color="0.65", lw=0.6, zorder=1)
-        ax.barh(yi, m, left=level, height=bar_height, color=ESTIMATE_COLOR,
-                edgecolor="none", zorder=2)
-        ax.plot([level + lo, level + hi], [yi, yi], color="k", lw=lw, zorder=3)
-        level += m
-    ax.plot([level, level], [y[-2] - bar_height / 2, y[-1]], color="0.65", lw=0.6, zorder=1)
-    ax.errorbar(post[0], y[-1], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
+    link(pre[0], "Pre-approach", "Direct effect")
+    level = bar("Direct effect", "Direct", pre[0])
+    link(level, "Direct effect", "Mediators")
+    bar("Mediators", "Indirect", level)
+    prev = "Mediators"
+    for f, row in zip(factors, mediators):
+        link(level, prev, row)
+        level = bar(row, f, level, light=True)
+        prev = row
+    ax.plot([level, level], [y[prev] - bar_height / 2, y["Post-approach"]],
+            color="0.65", lw=0.6, zorder=1)
+    ax.errorbar(post[0], y["Post-approach"], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
                 color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
-    ax.set_yticks(y, list(DECOMPOSITION_ROWS[:1]) + steps + list(DECOMPOSITION_ROWS[-1:]))
+    bar("Total effect", "Total", pre[0])
+    ax.set_yticks(list(y.values()), list(y), fontsize=label_fontsize)
+    for lab in ax.get_yticklabels():
+        lab.set_color(label_colors[lab.get_text()])
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
+    top, bottom = y["Pre-approach"], y["Total effect"]
     # Headroom above the top row so the summary text clears the HDI bars.
-    ax.set_ylim(y[-1] - 0.6, y[0] + (2.3 if summary == "short" else 0.6))
+    ax.set_ylim(bottom - 0.6, top + (2.3 if summary == "short" else 0.6))
+    # The rule above the total, like the total line of an invoice: across
+    # the bars only, not the labels.
+    ax.plot([0.0, 1.0], [y["Total effect"] + 0.5] * 2,
+            transform=ax.get_yaxis_transform(), color="0.25", lw=0.7,
+            clip_on=False, zorder=1)
     if summary:
         # Total, direct and the joint indirect effect (all mediators).
         def fmt(k):
             m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
             txt = f"{m:+.2f}" + ("" if summary == "short" else f" [{lo:.2f}, {hi:.2f}]")
             return txt.replace("-", "\u2212")
-        names = {}
+        names = {"Direct": "Direct effect", "Indirect": "Mediators", "Total": "Total effect"}
         lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
                  if k in c.index]
         x0, y0, ha, va = 1.0, 1.0, "right", "top"

@@ -482,7 +482,10 @@ GROUP_CAPTION = (
     'its earlier poses over the preceding 1.6 s. '
     "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
-    'neighbor distance and neighbor alignment (mediators). Terms used throughout: '
+    "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
+    "two variables with shared causes that the data cannot separate, the individual's own speed "
+    "and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). "
+    'Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
     'resultant length of the other individuals\' body orientations; the '
     'relative heading is an individual\'s heading minus the neighbor direction; '
@@ -521,9 +524,12 @@ GROUP_CAPTION = (
     'neighbor alignment added.'
     ' (f) What drives the approach response: the predictive density at the '
     'neighbor direction (averaged over ±15° of it) for a new individual before '
-    'and after the approach (points, 90% HDI), and the contributions of the '
-    'approach itself (direct) and of the changes in speed, neighbor distance '
-    'and neighbor alignment (bars, posterior mean; lines, 90% HDI). Speed '
+    'and after the approach (points, 90% HDI), and the parts of the change '
+    '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
+    'it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together '
+    '(the indirect effect), split into the changes in speed, neighbor distance '
+    'and neighbor alignment (lighter bars), and the total effect from before '
+    'to after the approach, under the line. Speed '
     "combines the individual's own speed and its neighbors' speed: the two "
     'rise together when the group flees (correlation 0.91 over all steps), so '
     'the data cannot separate their '
@@ -1361,7 +1367,6 @@ def _draw_group_panels(fig, g, sizes):
     import zebra_plots as plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
-    est = "#2f64ad"                       # posterior estimates (house blue)
     rel, eff, bins = g["rel"], g["effects"], g["bins"]
     grid = {"grid_color": "0.81", "grid_lw": 0.85}
     marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
@@ -1439,14 +1444,7 @@ def _draw_group_panels(fig, g, sizes):
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
     plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
-                             summary=False)
-    ax_x.set_yticks(ax_x.get_yticks(), [t.get_text()
-                                        for t in ax_x.get_yticklabels()],
-                    fontsize=sizes["tick"] * 0.85)
-    ax_x.tick_params(axis="y", length=0)
-    for lab in ax_x.get_yticklabels():
-        if lab.get_text() in ("Pre-approach", "Post-approach"):
-            lab.set_color(pre if lab.get_text() == "Pre-approach" else post)
+                             summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
     ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
