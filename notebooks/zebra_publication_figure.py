@@ -1433,7 +1433,7 @@ def _draw_group_panels(fig, g, sizes):
                              summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
-    ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
+    ax_x.set_xlabel("Predictive density (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
     # e: leave-one-individual-out comparison of the three models (ELPD
