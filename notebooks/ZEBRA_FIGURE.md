@@ -101,14 +101,14 @@ for reproducing the reference composite.
 shrinks the photo (b) and replaces the old panels c–f with the step-level
 group models of `zebra_escape.ipynb`, pooled over the four flights (5 m
 spatial steps with tracking glitches masked by `zebra_preprocess.mask_glitches`,
-time-aligned group features; every concentration predictor, own speed (with
+time-aligned group features; every concentration predictor, focal speed (with
 its square), neighbors' speed, neighbor distance and neighbor alignment, has
 an approach interaction and a per-zebra slope):
 
 - c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the tracked group mates) are
   common causes of neighbor alignment and of how closely a zebra follows the
-  group, so the models adjust for both. Own speed and neighbor speed share a
+  group, so the models adjust for both. Focal speed and neighbor speed share a
   shaded box, which takes their common arrows, and are joined by a dashed
   double-headed edge (shared causes, not one driving the other): the data
   cannot separate them, so f moves them as one mediator. All arrows are black. In the group
@@ -126,8 +126,8 @@ an approach interaction and a per-zebra slope):
   models use the spatial step table.
 - e: model comparison by PSIS leave-one-individual-out cross-validation
   (`zebra_posthoc.loio_comparison`): ELPD difference from the best model
-  ± 1 SE of the paired difference, for "Own speed", "+ neighbor speed &
-  distance" and "+ neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
+  ± 1 SE of the paired difference, for "Focal speed", "+ Neighbor speed &
+  distance" and "+ Neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
   model keys and fit caches keep their names).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
