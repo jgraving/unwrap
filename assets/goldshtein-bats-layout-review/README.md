@@ -30,7 +30,10 @@ control in the probability mass of the indicated sector (open for ±30° and
 filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
-[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md). Both probabilities integrate the full-mixture heading density.
+[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md).
+Panel c shows the directed von Mises component only: the uniform component and the
+mixture weight are dropped, so each density and probability is conditional on the
+directed state.
 The contrasts pair draws with individual offsets set to zero. The individual
 dot plot and small polar curves use ±90°, equivalent to a positive projection
 toward the goal. Each bat’s probability includes its own offsets under its
@@ -38,7 +41,7 @@ observed treatment. The small polars show each group’s lowest, middle, and
 highest bats by posterior mean goalward probability (7th of 14 for eye cover).
 Curves and points show posterior means.
 Bands and bars show 90% highest-density intervals, pointwise for the curves.
-Uniform headings have goalward probability 0.5 (dashed line in the individual panel).
+Uniformly distributed headings would have goalward probability 0.5 (dashed line in the individual panel).
 Individual intervals lay entirely above 0.5 for 29/29 controls,
 14/14 bats with eye cover, 15/15 with the added magnet,
 and 9/9 with added anosmia.

@@ -1,8 +1,8 @@
 """Goalward probability across sector half-widths for the bat vMU fit.
 
 Supplement to the bat homing composite (panel c). For each half-width from
-0° to 90°, integrate the full-mixture population heading density over the
-goal sector (individual offsets set to zero) and take treatment-minus-control
+0° to 90°, integrate the population directed-component (von Mises) heading
+density over the goal sector (individual offsets set to zero) and take treatment-minus-control
 differences within paired posterior draws. Uses the same pinned fit and the
 same sector integral as ``goldshtein_bats_layout_data``.
 
@@ -19,7 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from matplotlib import font_manager
-from scipy.special import expit
 
 import goldshtein_bats_figure_core as core
 from goldshtein_bats_layout_data import (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG,
@@ -48,13 +47,12 @@ def population_parameters(path):
         return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
 
     return (circular_modulo(draws("mu0", "mu_treat")),
-            softplus(draws("eta_kappa0", "kappa_treat")),
-            expit(draws("logit_p0", "beta_treat")))
+            softplus(draws("eta_kappa0", "kappa_treat")))
 
 
-def sweep(mu, kappa, weight):
+def sweep(mu, kappa):
     out = {"half_width_degrees": HALF_WIDTHS.tolist(), "groups": {}, "contrasts": {}}
-    mass = np.stack([_goal_window_probability(mu, kappa, weight, d) for d in HALF_WIDTHS])
+    mass = np.stack([_goal_window_probability(mu, kappa, d) for d in HALF_WIDTHS])
     summary = lambda a: [[float(v.mean()), *hdi(v)] for v in a]
     for i, label in enumerate(LABELS):
         out["groups"][label] = summary(mass[:, :, i])

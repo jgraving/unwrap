@@ -3,7 +3,6 @@ from functools import partial
 from unittest.mock import patch
 
 import numpy as np
-from scipy.special import expit
 from scipy.stats import vonmises
 
 import goldshtein_bats_figure_core as core
@@ -35,7 +34,7 @@ def _read_context(data_root):
 
 
 def _population_parameters(posterior, levels, posthoc):
-    """Return the pinned vMU draws with individual offsets set to zero."""
+    """Return the pinned vMU directed-component draws with individual offsets set to zero."""
     if levels != [1, 2, 3, 4]:
         raise ValueError(f"Unexpected treatment order for the bat fit: {levels}")
 
@@ -48,22 +47,23 @@ def _population_parameters(posterior, levels, posthoc):
 
     mu = circular_modulo(population_draws("mu0", "mu_treat"))
     kappa = softplus(population_draws("eta_kappa0", "kappa_treat"))
-    weight = expit(population_draws("logit_p0", "beta_treat"))
-    return mu, kappa, weight
+    return mu, kappa
 
 
-def _goal_window_probability(mu, kappa, weight, half_width_degrees):
-    """Integrate both fitted mixture components over the goal sector in each draw."""
+# Panel c shows the directed von Mises component only. The uniform component
+# and the mixture weight are left out, so each density integrates to one over
+# the circle and each sector probability is conditional on the directed state.
+def _goal_window_probability(mu, kappa, half_width_degrees):
+    """Integrate the directed component over the goal sector in each draw."""
     tolerance = np.deg2rad(half_width_degrees)
     directed_mass = (vonmises.cdf(tolerance, kappa, loc=mu)
                      - vonmises.cdf(-tolerance, kappa, loc=mu))
-    return np.clip(weight * directed_mass + (1 - weight) * tolerance / np.pi, 0, 1)
+    return np.clip(directed_mass, 0, 1)
 
 
-def _mixture_density_draws(bearings, mu, kappa, weight, posthoc):
-    """Evaluate the full circular PDF for each joint posterior draw."""
-    directed = posthoc.vonmises_pdf_scalar(bearings, mu[:, None], kappa[:, None])
-    return weight[:, None] * directed + (1 - weight[:, None]) * (1 / (2 * np.pi))
+def _directed_density_draws(bearings, mu, kappa, posthoc):
+    """Evaluate the directed von Mises PDF for each joint posterior draw."""
+    return posthoc.vonmises_pdf_scalar(bearings, mu[:, None], kappa[:, None])
 
 
 def _density_profile(density, posthoc):
@@ -82,8 +82,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
     # so only one column per bat is read, including for lazily restored observations.
     mu = posthoc._stack_samples_first(posterior["mu"].isel(mu_dim_0=first))
     kappa = posthoc._stack_samples_first(posterior["kappa"].isel(kappa_dim_0=first))
-    weight = posthoc._stack_samples_first(posterior["p_goal"].isel(p_goal_dim_0=first, p_goal_dim_1=0))
-    probabilities = _goal_window_probability(mu, kappa, weight, PANEL_C_GOAL_HALF_WIDTH_DEG)
+    probabilities = _goal_window_probability(mu, kappa, PANEL_C_GOAL_HALF_WIDTH_DEG)
     if not np.isfinite(probabilities).all():
         raise ValueError("Non-finite posterior goal-sector probability for a fitted bat")
     rows = []
@@ -99,31 +98,31 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
                        key=lambda i: (rows[i]["mean"], rows[i]["tag"]))
         profiles[int(level)] = {}
         for i in dict.fromkeys((group[0], group[(len(group) - 1) // 2], group[-1])):
-            density = _mixture_density_draws(bearings, mu[:, i], kappa[:, i], weight[:, i], posthoc)
+            density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
             profiles[int(level)][rows[i]["tag"]] = _density_profile(density, posthoc)
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
 
 
 def _mixture_predictions(posterior, levels, counts, posthoc):
-    """Summarize the pinned population-level vMU predictive densities."""
-    mu, kappa, weight = _population_parameters(posterior, levels, posthoc)
+    """Summarize the pinned population-level directed-component densities."""
+    mu, kappa = _population_parameters(posterior, levels, posthoc)
 
     def summary(draws):
         return (float(np.mean(draws)), *map(float, posthoc.hdi_1d(draws, prob=PANEL_C_HDI_PROB)))
 
     bearings = np.deg2rad(np.arange(-180, 181))
     goal_index = bearings.size // 2
-    density_at_goal = np.empty_like(weight)
+    density_at_goal = np.empty(kappa.shape)
     density_profiles = {}
     for i, level in enumerate(levels):
-        density = _mixture_density_draws(bearings, mu[:, i], kappa[:, i], weight[:, i], posthoc)
+        density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
         density_at_goal[:, i] = density[:, goal_index]
         density_profiles[level] = _density_profile(density, posthoc)
 
     window_summaries = {}
     treatment_counts = [counts[level] for level in levels[1:]]
     for half_width in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
-        mass = _goal_window_probability(mu, kappa, weight, half_width)
+        mass = _goal_window_probability(mu, kappa, half_width)
         by_treatment = mass - mass[:, :1]
         pooled = np.average(by_treatment[:, 1:], axis=1, weights=treatment_counts)
         window_summaries[half_width] = {
