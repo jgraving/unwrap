@@ -22,8 +22,9 @@ from __future__ import annotations
 
 import numpy as np
 from scipy import stats as scs
+from scipy.special import i0e, i1e
 
-from unwrap.bessel import bessel_ratio, log_i0
+from unwrap.bessel import log_i0
 
 __all__ = [
     "wrap_pi",
@@ -154,11 +155,17 @@ def von_mises_kde(data: np.ndarray, points: np.ndarray, kappa: float) -> np.ndar
 def A_of_kappa(kappa):
     """Mean resultant length ``A(kappa) = I1(kappa)/I0(kappa)`` (vectorised).
 
-    Wraps :func:`unwrap.bessel.bessel_ratio`, which uses the scaled
-    ``i0e``/``i1e`` so large ``kappa`` stays finite (the naive
-    ``scipy.special.i1/i0`` ratios saturate or overflow past ~700).
+    The array version of :func:`unwrap.bessel.bessel_ratio`, with the same
+    values and checks: it uses the scaled ``i0e``/``i1e`` so large ``kappa``
+    stays finite (the naive ``scipy.special.i1/i0`` ratios saturate or
+    overflow past ~700).
     """
-    return np.vectorize(bessel_ratio, otypes=[float])(np.asarray(kappa, float))
+    kappa = np.asarray(kappa, float)
+    if not np.all(kappa >= 0):          # NaN fails the comparison too
+        raise ValueError("kappa must be nonnegative and not NaN.")
+    infinite = np.isposinf(kappa)
+    finite = np.where(infinite, 0.0, kappa)
+    return np.where(infinite, 1.0, i1e(finite) / i0e(finite))
 
 
 def vonmises_kappa_from_R(R):

@@ -690,7 +690,7 @@ def load_fit(root):
     return idata, metadata, divergences
 
 
-def load_group_context(root, group_fit_dir=None):
+def load_group_context(root, group_fit_dir=None, cache_dir=None):
     """Load and check the three step-level fits and build panels c-g's data.
 
     The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
@@ -701,6 +701,11 @@ def load_group_context(root, group_fit_dir=None):
     model selection is PSIS leave-one-zebra-out from the draws
     (``zebra_posthoc.loio_comparison``), and the
     panel summaries come from ``zebra_posthoc.group_summary_stats``.
+
+    With ``cache_dir`` the summaries are read from disk when the fits, the
+    step table and the code that computes them are unchanged
+    (``zebra_summary_cache``), so a change of style redraws without
+    recomputing them. The fit hashes are always checked.
     """
     import sys
 
@@ -709,7 +714,7 @@ def load_group_context(root, group_fit_dir=None):
     sys.path.insert(0, str(Path(__file__).parent))
     import zebra_posthoc as posthoc
     import zebra_preprocess as preprocess
-    from unwrap.circular import circular_summary
+    from zebra_summary_cache import SummaryCache, table_hash
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
     fit_hashes = {}
@@ -724,72 +729,52 @@ def load_group_context(root, group_fit_dir=None):
             raise ValueError(f"Checksum mismatch: {path}")
 
     df = preprocess.build_zebra_step_table(data_root=Path(root))
+    cache = SummaryCache(cache_dir, {"fits": fit_hashes, "steps": table_hash(df)})
     fits, gates = {}, {}
     for name, code in ((n, posthoc.CACHE_CODES[n]) for n in posthoc.MODELS):
         idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
-        divergences = int(idata.sample_stats.diverging.values.sum())
-        circ = [v for v in ("Intercept", "Approach", "Observation",
-                            "Observation:Approach", "1|Observation",
-                            "1|Track", "Approach|Track")
-                if v in idata.posterior]
-        summ = circular_summary(idata, circ_var_names=circ)
-        flagged = int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum())
-        if divergences or flagged:
-            raise ValueError(f"{name}: {divergences} divergences, {flagged} "
-                             f"estimates fail the notebook gate")
+        gate = cache(posthoc.fit_gate, idata, model=name)
+        if gate["divergences"] or gate["flagged"]:
+            raise ValueError(f"{name}: {gate['divergences']} divergences, "
+                             f"{gate['flagged']} estimates fail the notebook gate")
         fits[name] = (None, idata)
-        gates[name] = {"divergences": divergences,
-                       "max_r_hat": float(summ["r_hat"].max()),
-                       "min_ess_bulk": float(summ["ess_bulk"].min()),
+        gates[name] = {"divergences": gate["divergences"],
+                       "max_r_hat": gate["max_r_hat"],
+                       "min_ess_bulk": gate["min_ess_bulk"],
                        "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
                                           .read_text())}
     # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
     # integrated out).
-    loo = posthoc.loio_comparison(fits, df)
+    loo = cache(posthoc.loio_comparison, fits, df)
     best = fits["+ neighbor alignment"][1]
     # Compass directions only mean something within one flight: panels d-g
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
-    rel = posthoc.relative_heading_densities(best, df)
-    # e: each period across its own range of group alignment (the
-    # range drawn in g: both ends and the midpoint), speed averaged over
-    # the period's observed steps.
-    align_rel = {}
-    for k, p in (("pre", 0), ("post", 1)):
-        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupAlignment"],
-                             G_ALIGN_RANGE_Q)
-        align_rel[k] = [(float(v), posthoc.relative_heading_densities(
-            best, df, alignment=float(v), individuals=False)[f"pop_{k}"])
-            for v in np.linspace(lo, hi, 3)]
-    # e (bottom row): the same at three speeds of the period's range (both
-    # ends and the geometric midpoint), the zebra's and its neighbors' speed
-    # moved together.
-    speed_rel = {}
-    for k, p in (("pre", 0), ("post", 1)):
-        lo, hi = np.quantile(df.loc[df["Approach"] == p, "Speed"], G_ALIGN_RANGE_Q)
-        lo = max(lo, G_MIN_SPEED)
-        speed_rel[k] = [(float(v), posthoc.relative_heading_densities(
-            best, df, speed=float(v), individuals=False)[f"pop_{k}"])
-            for v in np.geomspace(lo, hi, 3)]
-    individuals = posthoc.individual_density_curves(best, df)
+    rel = cache(posthoc.relative_heading_densities, best, df)
+    # e: each period across its own range of group alignment (the range
+    # drawn in g), speed (the zebra's and its neighbors' moved together) and
+    # neighbor distance: both ends and the midpoint.
+    over_range = posthoc.relative_densities_over_range
+    align_rel = cache(over_range, best, df, predictor="alignment", range_q=G_ALIGN_RANGE_Q)
+    speed_rel = cache(over_range, best, df, predictor="speed", range_q=G_ALIGN_RANGE_Q,
+                      min_value=G_MIN_SPEED)
+    distance_rel = cache(over_range, best, df, predictor="distance", range_q=G_ALIGN_RANGE_Q)
+    individuals = cache(posthoc.individual_density_curves, best, df)
     # h, j: predictive density at the neighbor direction against speed.
-    speed_curves = posthoc.speed_density_curves(best, df, min_speed=G_MIN_SPEED)
-    distance_curves = posthoc.predictor_density_curves(best, df, "distance")
-    distance_rel = {}
-    for k, p in (("pre", 0), ("post", 1)):
-        lo, hi = np.quantile(df.loc[df["Approach"] == p, "GroupDistance"], G_ALIGN_RANGE_Q)
-        distance_rel[k] = [(float(v), posthoc.relative_heading_densities(
-            best, df, distance=float(v), individuals=False)[f"pop_{k}"])
-            for v in np.geomspace(lo, hi, 3)]
-    effects = posthoc.approach_effects(best, df)
-    bins = posthoc.observed_alignment_bins_boot(df, stat="density")
+    speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
+    distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
+    effects = cache(posthoc.approach_effects, best, df)
+    bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root))
     sel = df["Observation"] == GROUP_DIRECTION_OBS
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
     # f: the approach's total effect on the density at the group direction,
     # split into direct and indirect effects and attributed to the mediators.
-    decomposition = posthoc.approach_decomposition(best, df)
+    decomposition = cache(posthoc.approach_decomposition, best, df)
+    if cache_dir is not None:
+        print(f"Summaries: {len(cache.hits)} read from {cache_dir}, "
+              f"{len(cache.misses)} computed")
     return {"df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -920,7 +905,7 @@ def summary_numbers(idata, df_blocks):
 
 
 def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
-                  group=False, group_fit_dir=None):
+                  group=False, group_fit_dir=None, cache_dir=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
@@ -998,7 +983,8 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                          for key, spec in (("pre", INSET_PRE),
                                            ("post", INSET_POST))},
         "fit_meta": fit_meta, "divergences": divergences,
-        "group": load_group_context(root, group_fit_dir) if group else None,
+        "group": (load_group_context(root, group_fit_dir, cache_dir)
+                  if group else None),
         "frame_insets": load_frame_insets(root) if group else None,
     }
 
@@ -2061,6 +2047,13 @@ def main(argv=None):
     parser.add_argument("--group-fit-dir", type=Path,
                         help="directory with the zebra_masked5m_M0..M2 fit caches "
                              "(default: <data-root>/fit_cache)")
+    parser.add_argument("--cache-dir", type=Path,
+                        default=ROOT / ".cache/zebra-figure/summaries",
+                        help="where the group style keeps the summaries it "
+                             "computes from the fits; they are recomputed when "
+                             "the fits, the data or the code change")
+    parser.add_argument("--no-cache", action="store_true",
+                        help="compute every summary again and store nothing")
     parser.add_argument("--font-dir", type=Path,
                         help="directory of licensed font files")
     parser.add_argument("--font-family", default="Arial")
@@ -2070,7 +2063,8 @@ def main(argv=None):
     root = prepare_inputs(args.data_root, download=args.download)
     artwork = check_assets()
     ctx = build_context(root, group=args.style == "group",
-                        group_fit_dir=args.group_fit_dir)
+                        group_fit_dir=args.group_fit_dir,
+                        cache_dir=None if args.no_cache else args.cache_dir)
 
     # the notebook's convergence gate on the cached fit (same read as
     # zebra_escape.ipynb): no estimate may be flagged on bulk ESS or R-hat

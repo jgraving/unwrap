@@ -103,6 +103,18 @@ def test_von_mises_kde_positive_and_bimodal_support():
     assert d.argmin() != d.argmax()  # has a bump and a valley
 
 
+def test_A_of_kappa_equals_the_scalar_ratio():
+    from unwrap.bessel import bessel_ratio
+
+    k = np.concatenate([[0.0, np.inf], np.geomspace(1e-8, 1e12, 200)]).reshape(2, -1)
+    expected = np.array([[bessel_ratio(v) for v in row] for row in k])
+    np.testing.assert_array_equal(A_of_kappa(k), expected)
+    assert float(A_of_kappa(2.0)) == bessel_ratio(2.0)
+    for bad in (-1.0, np.nan):
+        with pytest.raises(ValueError):
+            A_of_kappa(np.array([1.0, bad]))
+
+
 def test_A_of_kappa_limits_and_stability():
     assert A_of_kappa(np.array([0.0]))[0] == pytest.approx(0.0)
     assert A_of_kappa(np.array([1.0]))[0] == pytest.approx(0.44638996, rel=1e-6)

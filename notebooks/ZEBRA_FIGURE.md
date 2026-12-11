@@ -182,6 +182,17 @@ python notebooks/zebra_publication_figure.py --style group \
     --group-fit-dir /path/to/fit_cache --font-dir /path/to/arial-fonts
 ```
 
+The summaries computed from the fits (the LOIO table, the density curves,
+the approach summaries, the decomposition) are kept in
+`.cache/zebra-figure/summaries` (`--cache-dir`; `notebooks/zebra_summary_cache.py`).
+Each is stored under the hashes of the fits, the step table and the source of
+the modules that compute it, with its arguments and the library versions, so
+it is computed again when any of those change and read back when only the
+drawing code does (about 1.5 minutes instead of 6). `--no-cache` computes
+everything. With JAX installed (`pip install "unwrap[jax]"`, or `jax[cuda12]`
+for a GPU) the LOIO table and the decomposition run in JAX; the NumPy
+versions give the same numbers to rounding error, more slowly.
+
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
 the PSIS-LOIO table, the relative mean directions, the log-κ effects,
 the MRL and predictive-density curves, the density difference, the κ
@@ -286,6 +297,10 @@ Sans, the `prepare_inputs` tamper/refusal behavior, the committed-asset
 manifest, a pixel-mismatch rejection test, and an end-to-end comparison
 of the final photo and inset JPEG streams, signed placement matrices and
 rendered image patches against the author's reference.
+
+`tests/test_zebra_summary_cache.py` covers the summary cache (what makes it
+compute again), and `tests/test_zebra_decomposition_jax.py` compares the JAX
+and NumPy decompositions.
 
 `tests/test_zebra_map.py` covers the `draw_escape_map` extraction itself
 (the refactor keeps `plot_escape_map` a thin wrapper and

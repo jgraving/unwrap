@@ -902,6 +902,28 @@ def loo_comparison(fits, df):
     return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
 
 
+#: Directions of the step-level fits, which need the circular diagnostics.
+_STEP_ANGLES = ("Intercept", "Approach", "Observation", "Observation:Approach",
+                "1|Observation", "1|Track", "Approach|Track")
+
+
+def fit_gate(idata, model=None):
+    """The notebook's convergence gate on a step-level fit, as numbers.
+
+    Counts the divergences and the estimates with bulk ESS < 400 or R-hat >
+    1.01 (``flagged``), with the circular versions for directions. ``model``
+    only labels the fit (in the figure's summary cache).
+    """
+    from unwrap.circular import circular_summary
+
+    summ = circular_summary(
+        idata, circ_var_names=[v for v in _STEP_ANGLES if v in idata.posterior])
+    return {"divergences": int(idata.sample_stats.diverging.values.sum()),
+            "flagged": int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum()),
+            "max_r_hat": float(summ["r_hat"].max()),
+            "min_ess_bulk": float(summ["ess_bulk"].min())}
+
+
 def _has_group_offset(post):
     """Whether a fit measures direction from the group (``offset(GroupHeading)``).
 
@@ -1561,6 +1583,11 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
 
 
+def _window_offsets(half_width=DENSITY_HALF_WIDTH, n=11):
+    """The ``n`` midpoints of ``[-half_width, half_width]``."""
+    return (np.arange(n) + 0.5) / n * 2 * half_width - half_width
+
+
 def _window_density(mu, kappa, half_width=DENSITY_HALF_WIDTH, n=11):
     """Von Mises density averaged over ``[-half_width, half_width]`` (per radian).
 
@@ -1569,7 +1596,7 @@ def _window_density(mu, kappa, half_width=DENSITY_HALF_WIDTH, n=11):
     """
     from scipy.special import i0e
 
-    x = (np.arange(n) + 0.5) / n * 2 * half_width - half_width
+    x = _window_offsets(half_width, n)
     acc = 0.0
     for xi in x:
         acc = acc + np.exp(kappa * (np.cos(xi - mu) - 1.0))
@@ -1972,6 +1999,35 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     return out
 
 
+#: Predictors :func:`relative_densities_over_range` sweeps: the raw column,
+#: the argument of :func:`relative_heading_densities` and the spacing.
+_RANGE_PREDICTORS = {"alignment": ("GroupAlignment", np.linspace),
+                     "speed": ("Speed", np.geomspace),
+                     "distance": ("GroupDistance", np.geomspace)}
+
+
+def relative_densities_over_range(idata, df, predictor, *, range_q=(0.02, 0.98),
+                                  min_value=None, n=3):
+    """Population heading densities at ``n`` values across each period's range.
+
+    ``{"pre"/"post": [(value, density), ...]}`` from
+    :func:`relative_heading_densities`, with ``predictor`` (``"alignment"``,
+    ``"speed"`` or ``"distance"``) at values between the period's ``range_q``
+    quantiles (log-spaced for speed and distance; not below ``min_value``)
+    and every other predictor at its observed values.
+    """
+    column, spacing = _RANGE_PREDICTORS[predictor]
+    out = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        lo, hi = np.quantile(df.loc[df["Approach"] == p, column], range_q)
+        if min_value is not None:
+            lo = max(lo, min_value)
+        out[k] = [(float(v), relative_heading_densities(
+            idata, df, individuals=False, **{predictor: float(v)})[f"pop_{k}"])
+            for v in spacing(lo, hi, n)]
+    return out
+
+
 def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
                               n_speed=10, range_q=(0.05, 0.95), seed=11):
     """Each zebra's predictive density at the group direction against alignment.
@@ -2368,7 +2424,7 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
                            n_zebras=8, n_match=10, within="interventional",
                            hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
-                           seed=0):
+                           seed=0, backend=None):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
@@ -2418,11 +2474,25 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     Returns ``{"R": {state: (mean, lo, hi)}, "contrib": DataFrame,
     "theta": grid, "density": {state: density}}`` where ``state`` is
     ``"pre"``, ``"direct"`` (approach on, mediators pre) and ``"post"``.
+
+    ``backend`` evaluates the model with ``"numpy"`` or ``"jax"`` (double
+    precision, on a GPU when JAX has one); None uses ``"jax"`` when JAX is
+    installed. Both use the same random draws and agree to rounding error.
     """
     from itertools import combinations
     from math import factorial
 
     from scipy.special import i0e
+
+    if backend is None:
+        import importlib.util
+        backend = "jax" if importlib.util.find_spec("jax") else "numpy"
+    if backend not in ("numpy", "jax"):
+        raise ValueError(f"backend must be 'numpy' or 'jax', got {backend!r}")
+    if backend == "jax":
+        if KAPPA_LINK != "log":
+            raise ValueError("the JAX backend assumes the log concentration link")
+        from unwrap import _decomposition_jax
 
     post = idata.posterior
     rng = np.random.default_rng(seed)
@@ -2480,18 +2550,33 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
             # pre-approach values (step i), independent of the moved ones.
             match[frozenset(c)] = i if within == "interventional" else pick
 
-    def eta_mu(shifted):
-        a = 1.0 if "Direct" in shifted else 0.0
+    def step_values(shifted):
+        """The approach indicator and each mediator column in a step state."""
         S = frozenset(shifted) - {"Direct"}
-        x = {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
-             for t in c if t in cols}
+        return (1.0 if "Direct" in shifted else 0.0,
+                {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
+                 for t in c if t in cols})
+
+    def eta_mu(shifted):
+        a, x = step_values(shifted)
         eta = (k0 + ka * a)[:, None, None] + u0[..., None] + ua[..., None] * a
         for c in terms:
             xc = x[c][None, None, :]
             eta = eta + (kb[c] + kx[c] * a)[:, None, None] * xc + us[c][..., None] * xc
         return eta, (b_mu + b_mu_a * a)[:, None, None] + v_dir[..., None]
 
+    def jax_state(shifted):
+        """``eta_mu``'s terms before they are expanded over the step pairs."""
+        a, x = step_values(shifted)
+        base = (k0 + ka * a)[:, None] + u0 + ua * a
+        slope = np.array([(kb[c] + kx[c] * a)[:, None] + us[c] for c in terms])
+        return (base, slope.reshape(len(terms), *u0.shape),
+                np.array([x[c] for c in terms]).reshape(len(terms), n_pairs),
+                (b_mu + b_mu_a * a)[:, None] + v_dir)
+
     def R_of(shifted):
+        if backend == "jax":
+            return _decomposition_jax.level(*jax_state(shifted), _window_offsets(), stat)
         eta, mu = eta_mu(shifted)
         kap = _kappa_of(eta)
         if stat == "density":
@@ -2538,6 +2623,9 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     for k, c in states.items():
         v = R[c]
         out_R[k] = (float(v.mean()), *_linear_hdi(v, hdi_prob))
+        if backend == "jax":
+            dens[k] = _decomposition_jax.density(*jax_state(c), theta)
+            continue
         eta, mu = eta_mu(c)
         kap = _kappa_of(eta)                                            # (D, Z, P)
         acc = np.zeros(n_theta)
