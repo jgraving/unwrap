@@ -632,8 +632,10 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: The symmetric model set: every predictor of the concentration enters
 #: with an approach interaction and a per-zebra slope, so no predictor gets
 #: more flexibility than another. "Self" has the zebra's own speed;
-#: "+ others' motion" adds the group mates' speed and the neighbor distance;
-#: "+ neighbor alignment" adds the alignment of the others.
+#: "+ neighbor speed" adds the group mates' speed; "+ others' motion" adds
+#: the neighbor distance too; "+ neighbor alignment" adds the alignment of
+#: the others. Each step adds one predictor, so leave-one-zebra-out judges
+#: each on its own.
 #: Own speed enters as a quadratic in SpeedZ (``SpeedSq``, population-level
 #: with its approach interaction, no per-zebra slope), so its effect can
 #: level off at flight speeds, which the pre-approach steps hardly cover.
@@ -646,6 +648,7 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: quadratic gives a direct effect of -0.157 [-0.236, -0.067] and speed
 #: +0.187, the straight line -0.252 [-0.314, -0.188] and speed +0.293.
 _SELF = ["SpeedZ"]
+_NSPEED = ["SpeedZ", "NeighborSpeedZ"]
 _OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
 _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 #: Every standardized concentration predictor a model can have.
@@ -672,9 +675,12 @@ MODELS = {
     "Self": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_SELF),
         "Does a zebra's own speed set how closely it follows the neighbor direction?"),
+    "+ neighbor speed": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_NSPEED),
+        "Does the neighbors' speed add to the zebra's own speed?"),
     "+ others' motion": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_OTHERS),
-        "Do the neighbors' speed and distance add to the zebra's own speed?"),
+        "Does the neighbor distance add to the zebra's and its neighbors' speed?"),
     "+ neighbor alignment": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_ALL),
         "Does the alignment of the neighbors add to their motion and distance?"),
@@ -703,19 +709,23 @@ def _kappa_of(eta):
     return np.exp(np.minimum(eta, 50.0))
 
 
-#: Short codes for the fit-cache file names (``zebra_curved5m_M0`` ...).
-CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
+#: Short codes for the fit-cache file names (``zebra_masked5m_M0`` ...).
+#: "+ neighbor speed" was added after the other three, so it is M3.
+CACHE_CODES = {"Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
+               "+ neighbor alignment": "M2"}
+#: The concentration predictors of each model (with own speed's square).
+MODEL_TERMS = {"Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
+               "+ neighbor alignment": _ALL}
 
 #: The same models with own speed as a straight line (no ``SpeedSq``): the
 #: comparison that justifies the quadratic. Not fitted by default; pass
 #: their names to :func:`fit_models` and :func:`loio_comparison`.
 MODEL_VARIANTS = {
-    f"{name} (linear speed)": (resp, mu, _kappa_rhs(terms, curved_speed=False),
+    f"{name} (linear speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=False),
                                question)
-    for (name, (resp, mu, _, question)), terms in zip(
-        MODELS.items(), (_SELF, _OTHERS, _ALL))}
-CACHE_CODES.update({f"{name} (linear speed)": f"L{i}"
-                    for i, name in enumerate(MODELS)})
+    for name, (resp, mu, _, question) in MODELS.items()}
+CACHE_CODES.update({f"{name} (linear speed)": "L" + code[1:]
+                    for name, code in CACHE_CODES.items()})
 ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 
 #: Sampling settings shared by every model fit (those of the original

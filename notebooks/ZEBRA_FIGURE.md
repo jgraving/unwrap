@@ -126,9 +126,10 @@ an approach interaction and a per-zebra slope):
   models use the spatial step table.
 - e: model comparison by PSIS leave-one-individual-out cross-validation
   (`zebra_posthoc.loio_comparison`): ELPD difference from the best model
-  ± 1 SE of the paired difference, for "Focal speed", "+ Neighbor speed &
-  distance" and "+ Neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
-  model keys and fit caches keep their names).
+  ± 1 SE of the paired difference, for "Focal speed", "+ Neighbor speed",
+  "+ Neighbor distance" and "+ Neighbor alignment", each adding one
+  predictor (`zebra_plots.MODEL_LABELS`; the model keys and fit caches keep
+  their names).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
   (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
@@ -176,9 +177,10 @@ The map key and the key at the bottom both read Pre-approach /
 Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_masked5m_M0..M2` caches (SHA-256 pinned in
-`GROUP_FIT_HASHES`), in `jgraving/unwrap-data` at `GROUP_FIT_REVISION`
-(a83c354, jgraving/unwrap-data#26). Pass a local copy with `--group-fit-dir`.
+The fits are the `zebra_masked5m_M0..M3` caches (SHA-256 pinned in
+`GROUP_FIT_HASHES`), in `jgraving/unwrap-data`: M0–M2 at `GROUP_FIT_REVISION`
+(a83c354, jgraving/unwrap-data#26), and M3 ("+ neighbor speed", fitted later
+with the same spec and seed) at `GROUP_FIT_M3_REVISION`. Pass a local copy with `--group-fit-dir`.
 Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
 ESS ≥ 400 with circular diagnostics on angular parameters) before the
 figure is drawn.

@@ -358,20 +358,24 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # "group" style: panels c-g from the step-level group models
 # ---------------------------------------------------------------------------
-#: The three cached step-level fits of zebra_escape.ipynb ("Self",
-#: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
+#: The four cached step-level fits of zebra_escape.ipynb ("Self",
+#: "+ neighbor speed", "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
 #: approach interaction and a per-zebra slope, and focal speed also enters as
-#: a quadratic (``zebra_masked5m_M0..M2``; tracking glitches masked, see
+#: a quadratic (``zebra_masked5m_M0..M3``; tracking glitches masked, see
 #: ``zebra_preprocess.mask_glitches``). They are read from
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
 #: refit. The files are checked against these hashes. They come from the
 #: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
 #: and were merged into unwrap-data in jgraving/unwrap-data#26
-#: (:data:`GROUP_FIT_REVISION`).
+#: (:data:`GROUP_FIT_REVISION`). M3 ("+ neighbor speed", the same spec and
+#: seed) was fitted later on kn-cgpu01 and added on the unwrap-data branch
+#: :data:`GROUP_FIT_M3_BRANCH` (:data:`GROUP_FIT_M3_REVISION`).
 GROUP_FIT_PREFIX = "zebra_masked5m"
 GROUP_FIT_REVISION = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
+GROUP_FIT_M3_BRANCH = "zebra-masked5m-m3"
+GROUP_FIT_M3_REVISION = "38348c3fcde7c7ccd84054d5c39e5573afb7d686"
 GROUP_FIT_HASHES = {
     "zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
@@ -385,6 +389,10 @@ GROUP_FIT_HASHES = {
         "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
     "zebra_masked5m_M2.nc":
         "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
+    "zebra_masked5m_M3.meta.json":
+        "f5ff73664f4d6fdb0baed9b6c4e07636657cc8c255de0127d6f0f762763b794f",
+    "zebra_masked5m_M3.nc":
+        "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0",
 }
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
@@ -520,8 +528,8 @@ GROUP_CAPTION = (
     'cross-validation: the difference in expected log predictive density '
     '(ELPD) from the best model, +/- 1 SE of the paired difference across '
     'individuals, for models with the focal individual\'s speed (with its '
-    'square) only, with the neighbors\' speed and distance added, and with '
-    'neighbor alignment added.'
+    'square) only, then adding, one at a time, the neighbors\' speed, the '
+    'neighbor distance and the neighbor alignment.'
     ' (f) What drives the approach response: the predictive density at the '
     'neighbor direction (averaged over ±15° of it) for a new individual before '
     'and after the approach (points, 90% HDI), and the parts of the change '
@@ -729,7 +737,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
         if not path.is_file():
             raise FileNotFoundError(
                 f"Missing {path}; pass --group-fit-dir (the notebook's "
-                f"fit cache, {GROUP_FIT_PREFIX}_M0..M2)")
+                f"fit cache, {GROUP_FIT_PREFIX}_M0..M3)")
         fit_hashes[name] = sha256(path)
         if expected is not None and fit_hashes[name] != expected:
             raise ValueError(f"Checksum mismatch: {path}")
@@ -2043,7 +2051,7 @@ def main(argv=None):
                         help="published reference, companion styling, or the "
                              "step-level group models (panels c-i)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_masked5m_M0..M2 fit caches "
+                        help="directory with the zebra_masked5m_M0..M3 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--cache-dir", type=Path,
                         default=ROOT / ".cache/zebra-figure/summaries",
@@ -2143,6 +2151,8 @@ def main(argv=None):
         g = ctx["group"]
         metadata["group_models"] = {
             "fit_revision": GROUP_FIT_REVISION,
+            "fit_revision_m3": {"branch": GROUP_FIT_M3_BRANCH,
+                                "commit": GROUP_FIT_M3_REVISION},
             "fit_sha256": ctx["group"]["fit_sha256"],
             "gates": g["gates"],
             "n_steps": int(len(g["df"])),
