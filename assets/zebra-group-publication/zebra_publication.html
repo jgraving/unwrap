@@ -4,7 +4,7 @@
 main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{background:white;padding:20px;border:1px solid #e6e6e6}svg{display:block;width:100%;height:auto}figcaption{max-width:96ch;margin:24px auto}a{color:#665017}</style>
 <main><nav><a href="zebra_publication.svg">SVG</a> · <a href="zebra_publication.pdf">PDF</a></nav>
 <figure><div class="figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060pt" height="1080pt" viewBox="0 0 1060 1080" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, the rest of the group in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the individual's own speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the individual's own speed (with its square) only, with the neighbors' speed and distance added, and with neighbor alignment added. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the individual's own speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Own speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</desc><title id="figure-title">Zebra escape response</title><metadata>
+ <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the focal individual's speed (with its square) only, with the neighbors' speed and distance added, and with neighbor alignment added. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</desc><title id="figure-title">Zebra escape response</title><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -12352,14 +12352,14 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
    </g>
    <g id="legend_1">
     <g id="patch_88">
-     <path d="M 29.832167 571.393391  L 155.976854 571.393391  Q 158.576854 571.393391 158.576854 568.793391  L 158.576854 495.292609  Q 158.576854 492.692609 155.976854 492.692609  L 29.832167 492.692609  Q 27.232167 492.692609 27.232167 495.292609  L 27.232167 568.793391  Q 27.232167 571.393391 29.832167 571.393391  z " style="fill: #d3d3d3; opacity: 0.85; stroke: #cccccc; stroke-linejoin: miter" />
+     <path d="M 29.832167 571.393518  L 155.976854 571.393518  Q 158.576854 571.393518 158.576854 568.793518  L 158.576854 495.292482  Q 158.576854 492.692482 155.976854 492.692482  L 29.832167 492.692482  Q 27.232167 492.692482 27.232167 495.292482  L 27.232167 568.793518  Q 27.232167 571.393518 29.832167 571.393518  z " style="fill: #d3d3d3; opacity: 0.85; stroke: #cccccc; stroke-linejoin: miter" />
     </g>
     <g id="line2d_1">
-     <path d="M 32.432167 502.806965  L 45.432167 502.806965  L 58.432167 502.806965  " style="fill: none; stroke: #000000; stroke-width: 1.8; stroke-linecap: square" />
+     <path d="M 32.432167 502.806838  L 45.432167 502.806838  L 58.432167 502.806838  " style="fill: none; stroke: #000000; stroke-width: 1.8; stroke-linecap: square" />
     </g>
     <g id="text_1">
      
-     <g transform="translate(68.832167 507.356965) scale(0.13 -0.13)">
+     <g transform="translate(68.832167 507.356838) scale(0.13 -0.13)">
       <defs>
        <path id="ArialMT-29" d="M 525 0  L 525 4581  L 3616 4581  L 3616 4041  L 1131 4041  L 1131 2622  L 3281 2622  L 3281 2081  L 1131 2081  L 1131 0  L 525 0  z " transform="scale(0.015625)" />
        <path id="ArialMT-52" d="M 213 1659  Q 213 2581 725 3025  Q 1153 3394 1769 3394  Q 2453 3394 2887 2945  Q 3322 2497 3322 1706  Q 3322 1066 3130 698  Q 2938 331 2570 128  Q 2203 -75 1769 -75  Q 1072 -75 642 372  Q 213 819 213 1659  z M 791 1659  Q 791 1022 1069 705  Q 1347 388 1769 388  Q 2188 388 2466 706  Q 2744 1025 2744 1678  Q 2744 2294 2464 2611  Q 2184 2928 1769 2928  Q 1347 2928 1069 2612  Q 791 2297 791 1659  z " transform="scale(0.015625)" />
@@ -12375,46 +12375,48 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      </g>
     </g>
     <g id="line2d_2">
-     <path d="M 32.432167 521.50716  L 45.432167 521.50716  L 58.432167 521.50716  " style="fill: none; stroke: #ffffff; stroke-width: 2.4; stroke-linecap: square" />
+     <path d="M 32.432167 521.507033  L 45.432167 521.507033  L 58.432167 521.507033  " style="fill: none; stroke: #ffffff; stroke-width: 2.4; stroke-linecap: square" />
     </g>
     <g id="text_2">
      
-     <g transform="translate(68.832167 526.05716) scale(0.13 -0.13)">
+     <g transform="translate(68.832167 526.057033) scale(0.13 -0.13)">
       <defs>
        <path id="ArialMT-31" d="M 488 0  L 488 4581  L 1109 4581  L 3516 984  L 3516 4581  L 4097 4581  L 4097 0  L 3475 0  L 1069 3600  L 1069 0  L 488 0  z " transform="scale(0.015625)" />
-       <path id="ArialMT-51" d="M 422 0  L 422 3319  L 928 3319  L 928 2847  Q 1294 3394 1984 3394  Q 2284 3394 2536 3286  Q 2788 3178 2913 3003  Q 3038 2828 3088 2588  Q 3119 2431 3119 2041  L 3119 0  L 2556 0  L 2556 2019  Q 2556 2363 2490 2533  Q 2425 2703 2258 2804  Q 2091 2906 1866 2906  Q 1506 2906 1245 2678  Q 984 2450 984 1813  L 984 0  L 422 0  z " transform="scale(0.015625)" />
-       <path id="ArialMT-10" d="M 203 1375  L 203 1941  L 1931 1941  L 1931 1375  L 203 1375  z " transform="scale(0.015625)" />
-       <path id="ArialMT-49" d="M 556 0  L 556 2881  L 59 2881  L 59 3319  L 556 3319  L 556 3672  Q 556 4006 616 4169  Q 697 4388 901 4523  Q 1106 4659 1475 4659  Q 1713 4659 2000 4603  L 1916 4113  Q 1741 4144 1584 4144  Q 1328 4144 1222 4034  Q 1116 3925 1116 3625  L 1116 3319  L 1763 3319  L 1763 2881  L 1116 2881  L 1116 0  L 556 0  z " transform="scale(0.015625)" />
+       <path id="ArialMT-48" d="M 2694 1069  L 3275 997  Q 3138 488 2766 206  Q 2394 -75 1816 -75  Q 1088 -75 661 373  Q 234 822 234 1631  Q 234 2469 665 2931  Q 1097 3394 1784 3394  Q 2450 3394 2872 2941  Q 3294 2488 3294 1666  Q 3294 1616 3291 1516  L 816 1516  Q 847 969 1125 678  Q 1403 388 1819 388  Q 2128 388 2347 550  Q 2566 713 2694 1069  z M 847 1978  L 2700 1978  Q 2663 2397 2488 2606  Q 2219 2931 1791 2931  Q 1403 2931 1139 2672  Q 875 2413 847 1978  z " transform="scale(0.015625)" />
+       <path id="ArialMT-4c" d="M 425 3934  L 425 4581  L 988 4581  L 988 3934  L 425 3934  z M 425 0  L 425 3319  L 988 3319  L 988 0  L 425 0  z " transform="scale(0.015625)" />
+       <path id="ArialMT-4a" d="M 319 -275  L 866 -356  Q 900 -609 1056 -725  Q 1266 -881 1628 -881  Q 2019 -881 2231 -725  Q 2444 -569 2519 -288  Q 2563 -116 2559 434  Q 2191 0 1641 0  Q 956 0 581 494  Q 206 988 206 1678  Q 206 2153 378 2554  Q 550 2956 876 3175  Q 1203 3394 1644 3394  Q 2231 3394 2613 2919  L 2613 3319  L 3131 3319  L 3131 450  Q 3131 -325 2973 -648  Q 2816 -972 2473 -1159  Q 2131 -1347 1631 -1347  Q 1038 -1347 672 -1080  Q 306 -813 319 -275  z M 784 1719  Q 784 1066 1043 766  Q 1303 466 1694 466  Q 2081 466 2343 764  Q 2606 1063 2606 1700  Q 2606 2309 2336 2618  Q 2066 2928 1684 2928  Q 1309 2928 1046 2623  Q 784 2319 784 1719  z " transform="scale(0.015625)" />
+       <path id="ArialMT-4b" d="M 422 0  L 422 4581  L 984 4581  L 984 2938  Q 1378 3394 1978 3394  Q 2347 3394 2619 3248  Q 2891 3103 3008 2847  Q 3125 2591 3125 2103  L 3125 0  L 2563 0  L 2563 2103  Q 2563 2525 2380 2717  Q 2197 2909 1863 2909  Q 1613 2909 1392 2779  Q 1172 2650 1078 2428  Q 984 2206 984 1816  L 984 0  L 422 0  z " transform="scale(0.015625)" />
+       <path id="ArialMT-45" d="M 941 0  L 419 0  L 419 4581  L 981 4581  L 981 2947  Q 1338 3394 1891 3394  Q 2197 3394 2470 3270  Q 2744 3147 2920 2923  Q 3097 2700 3197 2384  Q 3297 2069 3297 1709  Q 3297 856 2875 390  Q 2453 -75 1863 -75  Q 1275 -75 941 416  L 941 0  z M 934 1684  Q 934 1088 1097 822  Q 1363 388 1816 388  Q 2184 388 2453 708  Q 2722 1028 2722 1663  Q 2722 2313 2464 2622  Q 2206 2931 1841 2931  Q 1472 2931 1203 2611  Q 934 2291 934 1684  z " transform="scale(0.015625)" />
+       <path id="ArialMT-55" d="M 416 0  L 416 3319  L 922 3319  L 922 2816  Q 1116 3169 1280 3281  Q 1444 3394 1641 3394  Q 1925 3394 2219 3213  L 2025 2691  Q 1819 2813 1613 2813  Q 1428 2813 1281 2702  Q 1134 2591 1072 2394  Q 978 2094 978 1738  L 978 0  L 416 0  z " transform="scale(0.015625)" />
+       <path id="ArialMT-56" d="M 197 991  L 753 1078  Q 800 744 1014 566  Q 1228 388 1613 388  Q 2000 388 2187 545  Q 2375 703 2375 916  Q 2375 1106 2209 1216  Q 2094 1291 1634 1406  Q 1016 1563 777 1677  Q 538 1791 414 1992  Q 291 2194 291 2438  Q 291 2659 392 2848  Q 494 3038 669 3163  Q 800 3259 1026 3326  Q 1253 3394 1513 3394  Q 1903 3394 2198 3281  Q 2494 3169 2634 2976  Q 2775 2784 2828 2463  L 2278 2388  Q 2241 2644 2061 2787  Q 1881 2931 1553 2931  Q 1166 2931 1000 2803  Q 834 2675 834 2503  Q 834 2394 903 2306  Q 972 2216 1119 2156  Q 1203 2125 1616 2013  Q 2213 1853 2448 1751  Q 2684 1650 2818 1456  Q 2953 1263 2953 975  Q 2953 694 2789 445  Q 2625 197 2315 61  Q 2006 -75 1616 -75  Q 969 -75 630 194  Q 291 463 197 991  z " transform="scale(0.015625)" />
       </defs>
       <use xlink:href="#ArialMT-31" />
-      <use xlink:href="#ArialMT-52" transform="translate(72.21875 0)" />
-      <use xlink:href="#ArialMT-51" transform="translate(127.828125 0)" />
-      <use xlink:href="#ArialMT-10" transform="translate(183.4375 0)" />
-      <use xlink:href="#ArialMT-49" transform="translate(216.734375 0)" />
-      <use xlink:href="#ArialMT-52" transform="translate(244.515625 0)" />
-      <use xlink:href="#ArialMT-46" transform="translate(300.125 0)" />
-      <use xlink:href="#ArialMT-44" transform="translate(350.125 0)" />
-      <use xlink:href="#ArialMT-4f" transform="translate(405.734375 0)" />
+      <use xlink:href="#ArialMT-48" transform="translate(72.21875 0)" />
+      <use xlink:href="#ArialMT-4c" transform="translate(127.828125 0)" />
+      <use xlink:href="#ArialMT-4a" transform="translate(150.046875 0)" />
+      <use xlink:href="#ArialMT-4b" transform="translate(205.65625 0)" />
+      <use xlink:href="#ArialMT-45" transform="translate(261.265625 0)" />
+      <use xlink:href="#ArialMT-52" transform="translate(316.875 0)" />
+      <use xlink:href="#ArialMT-55" transform="translate(372.484375 0)" />
+      <use xlink:href="#ArialMT-56" transform="translate(405.78125 0)" />
      </g>
     </g>
     <g id="line2d_3">
-     <path d="M 32.432167 540.207355  L 45.432167 540.207355  L 58.432167 540.207355  " style="fill: none" />
+     <path d="M 32.432167 540.207482  L 45.432167 540.207482  L 58.432167 540.207482  " style="fill: none" />
      <defs>
       <path id="m66bfb1088a" d="M 4.5 0  L -4.5 -4.5  L -4.5 4.5  z " style="stroke: #de8f05; stroke-width: 1.5188; stroke-linejoin: miter" />
      </defs>
      <g>
-      <use xlink:href="#m66bfb1088a" x="45.432167" y="540.207355" style="fill: #de8f05; stroke: #de8f05; stroke-width: 1.5188; stroke-linejoin: miter" />
+      <use xlink:href="#m66bfb1088a" x="45.432167" y="540.207482" style="fill: #de8f05; stroke: #de8f05; stroke-width: 1.5188; stroke-linejoin: miter" />
      </g>
     </g>
     <g id="text_3">
      
-     <g transform="translate(68.832167 544.757355) scale(0.13 -0.13)">
+     <g transform="translate(68.832167 544.757482) scale(0.13 -0.13)">
       <defs>
        <path id="ArialMT-33" d="M 494 0  L 494 4581  L 2222 4581  Q 2678 4581 2919 4538  Q 3256 4481 3484 4323  Q 3713 4166 3852 3881  Q 3991 3597 3991 3256  Q 3991 2672 3619 2267  Q 3247 1863 2275 1863  L 1100 1863  L 1100 0  L 494 0  z M 1100 2403  L 2284 2403  Q 2872 2403 3119 2622  Q 3366 2841 3366 3238  Q 3366 3525 3220 3729  Q 3075 3934 2838 4000  Q 2684 4041 2272 4041  L 1100 4041  L 1100 2403  z " transform="scale(0.015625)" />
-       <path id="ArialMT-55" d="M 416 0  L 416 3319  L 922 3319  L 922 2816  Q 1116 3169 1280 3281  Q 1444 3394 1641 3394  Q 1925 3394 2219 3213  L 2025 2691  Q 1819 2813 1613 2813  Q 1428 2813 1281 2702  Q 1134 2591 1072 2394  Q 978 2094 978 1738  L 978 0  L 416 0  z " transform="scale(0.015625)" />
-       <path id="ArialMT-48" d="M 2694 1069  L 3275 997  Q 3138 488 2766 206  Q 2394 -75 1816 -75  Q 1088 -75 661 373  Q 234 822 234 1631  Q 234 2469 665 2931  Q 1097 3394 1784 3394  Q 2450 3394 2872 2941  Q 3294 2488 3294 1666  Q 3294 1616 3291 1516  L 816 1516  Q 847 969 1125 678  Q 1403 388 1819 388  Q 2128 388 2347 550  Q 2566 713 2694 1069  z M 847 1978  L 2700 1978  Q 2663 2397 2488 2606  Q 2219 2931 1791 2931  Q 1403 2931 1139 2672  Q 875 2413 847 1978  z " transform="scale(0.015625)" />
+       <path id="ArialMT-10" d="M 203 1375  L 203 1941  L 1931 1941  L 1931 1375  L 203 1375  z " transform="scale(0.015625)" />
        <path id="ArialMT-53" d="M 422 -1272  L 422 3319  L 934 3319  L 934 2888  Q 1116 3141 1344 3267  Q 1572 3394 1897 3394  Q 2322 3394 2647 3175  Q 2972 2956 3137 2557  Q 3303 2159 3303 1684  Q 3303 1175 3120 767  Q 2938 359 2589 142  Q 2241 -75 1856 -75  Q 1575 -75 1351 44  Q 1128 163 984 344  L 984 -1272  L 422 -1272  z M 931 1641  Q 931 1000 1190 694  Q 1450 388 1819 388  Q 2194 388 2461 705  Q 2728 1022 2728 1688  Q 2728 2322 2467 2637  Q 2206 2953 1844 2953  Q 1484 2953 1207 2617  Q 931 2281 931 1641  z " transform="scale(0.015625)" />
-       <path id="ArialMT-4b" d="M 422 0  L 422 4581  L 984 4581  L 984 2938  Q 1378 3394 1978 3394  Q 2347 3394 2619 3248  Q 2891 3103 3008 2847  Q 3125 2591 3125 2103  L 3125 0  L 2563 0  L 2563 2103  Q 2563 2525 2380 2717  Q 2197 2909 1863 2909  Q 1613 2909 1392 2779  Q 1172 2650 1078 2428  Q 984 2206 984 1816  L 984 0  L 422 0  z " transform="scale(0.015625)" />
       </defs>
       <use xlink:href="#ArialMT-33" />
       <use xlink:href="#ArialMT-55" transform="translate(66.703125 0)" />
@@ -12431,19 +12433,18 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      </g>
     </g>
     <g id="line2d_4">
-     <path d="M 32.432167 558.907551  L 45.432167 558.907551  L 58.432167 558.907551  " style="fill: none" />
+     <path d="M 32.432167 558.907678  L 45.432167 558.907678  L 58.432167 558.907678  " style="fill: none" />
      <defs>
       <path id="m4d2e57483a" d="M 4.5 0  L -4.5 -4.5  L -4.5 4.5  z " style="stroke: #cc78bc; stroke-width: 1.5188; stroke-linejoin: miter" />
      </defs>
      <g>
-      <use xlink:href="#m4d2e57483a" x="45.432167" y="558.907551" style="fill: #cc78bc; stroke: #cc78bc; stroke-width: 1.5188; stroke-linejoin: miter" />
+      <use xlink:href="#m4d2e57483a" x="45.432167" y="558.907678" style="fill: #cc78bc; stroke: #cc78bc; stroke-width: 1.5188; stroke-linejoin: miter" />
      </g>
     </g>
     <g id="text_4">
      
-     <g transform="translate(68.832167 563.457551) scale(0.13 -0.13)">
+     <g transform="translate(68.832167 563.457678) scale(0.13 -0.13)">
       <defs>
-       <path id="ArialMT-56" d="M 197 991  L 753 1078  Q 800 744 1014 566  Q 1228 388 1613 388  Q 2000 388 2187 545  Q 2375 703 2375 916  Q 2375 1106 2209 1216  Q 2094 1291 1634 1406  Q 1016 1563 777 1677  Q 538 1791 414 1992  Q 291 2194 291 2438  Q 291 2659 392 2848  Q 494 3038 669 3163  Q 800 3259 1026 3326  Q 1253 3394 1513 3394  Q 1903 3394 2198 3281  Q 2494 3169 2634 2976  Q 2775 2784 2828 2463  L 2278 2388  Q 2241 2644 2061 2787  Q 1881 2931 1553 2931  Q 1166 2931 1000 2803  Q 834 2675 834 2503  Q 834 2394 903 2306  Q 972 2216 1119 2156  Q 1203 2125 1616 2013  Q 2213 1853 2448 1751  Q 2684 1650 2818 1456  Q 2953 1263 2953 975  Q 2953 694 2789 445  Q 2625 197 2315 61  Q 2006 -75 1616 -75  Q 969 -75 630 194  Q 291 463 197 991  z " transform="scale(0.015625)" />
        <path id="ArialMT-57" d="M 1650 503  L 1731 6  Q 1494 -44 1306 -44  Q 1000 -44 831 53  Q 663 150 594 308  Q 525 466 525 972  L 525 2881  L 113 2881  L 113 3319  L 525 3319  L 525 4141  L 1084 4478  L 1084 3319  L 1650 3319  L 1650 2881  L 1084 2881  L 1084 941  Q 1084 700 1114 631  Q 1144 563 1211 522  Q 1278 481 1403 481  Q 1497 481 1650 503  z " transform="scale(0.015625)" />
       </defs>
       <use xlink:href="#ArialMT-33" />
@@ -12477,13 +12478,13 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
   </g>
   <g id="axes_2">
    <g id="patch_89">
-    <path d="M 652.4375 105.019087  L 815.9125 105.019087  Q 822.5425 105.019087 822.5425 98.389087  L 822.5425 68.810913  Q 822.5425 62.180913 815.9125 62.180913  L 652.4375 62.180913  Q 645.8075 62.180913 645.8075 68.810913  L 645.8075 98.389087  Q 645.8075 105.019087 652.4375 105.019087  z " style="fill: #ededed; stroke: #b2b2b2; stroke-width: 0.6; stroke-linejoin: miter" />
+    <path d="M 652.9375 105.019087  L 815.9125 105.019087  Q 822.5425 105.019087 822.5425 98.389087  L 822.5425 68.810913  Q 822.5425 62.180913 815.9125 62.180913  L 652.9375 62.180913  Q 646.3075 62.180913 646.3075 68.810913  L 646.3075 98.389087  Q 646.3075 105.019087 652.9375 105.019087  z " style="fill: #ededed; stroke: #b2b2b2; stroke-width: 0.6; stroke-linejoin: miter" />
    </g>
    <g id="patch_90">
     <path d="M 811.000001 44.1075  L 878.999999 44.1075  Q 882.8675 44.1075 882.8675 40.239999  L 882.8675 22.240001  Q 882.8675 18.3725 878.999999 18.3725  L 811.000001 18.3725  Q 807.1325 18.3725 807.1325 22.240001  L 807.1325 40.239999  Q 807.1325 44.1075 811.000001 44.1075  z " style="fill: #ffffff; stroke: #4c4c4c; stroke-width: 0.8; stroke-linejoin: miter" />
    </g>
    <g id="patch_91">
-    <path d="M 655.200001 96.4675  L 707.199999 96.4675  Q 711.0675 96.4675 711.0675 92.599999  L 711.0675 74.600001  Q 711.0675 70.7325 707.199999 70.7325  L 655.200001 70.7325  Q 651.3325 70.7325 651.3325 74.600001  L 651.3325 92.599999  Q 651.3325 96.4675 655.200001 96.4675  z " style="fill: #ffffff; stroke: #4c4c4c; stroke-width: 0.8; stroke-linejoin: miter" />
+    <path d="M 655.700001 99.494087  L 706.699999 99.494087  Q 710.5675 99.494087 710.5675 95.626586  L 710.5675 71.573414  Q 710.5675 67.705913 706.699999 67.705913  L 655.700001 67.705913  Q 651.8325 67.705913 651.8325 71.573414  L 651.8325 95.626586  Q 651.8325 99.494087 655.700001 99.494087  z " style="fill: #ffffff; stroke: #4c4c4c; stroke-width: 0.8; stroke-linejoin: miter" />
    </g>
    <g id="patch_92">
     <path d="M 748.150001 99.494087  L 813.149999 99.494087  Q 817.0175 99.494087 817.0175 95.626586  L 817.0175 71.573414  Q 817.0175 67.705913 813.149999 67.705913  L 748.150001 67.705913  Q 744.2825 67.705913 744.2825 71.573414  L 744.2825 95.626586  Q 744.2825 99.494087 748.150001 99.494087  z " style="fill: #ffffff; stroke: #4c4c4c; stroke-width: 0.8; stroke-linejoin: miter" />
@@ -12515,26 +12516,28 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
    </g>
    <g id="text_6">
     
-    <g transform="translate(675.72498 86.459619) scale(0.1105 -0.1105)">
+    <g transform="translate(678.190512 80.446326) scale(0.1105 -0.1105)">
+     <use xlink:href="#ArialMT-29" />
+     <use xlink:href="#ArialMT-52" transform="translate(61.078125 0)" />
+     <use xlink:href="#ArialMT-46" transform="translate(116.6875 0)" />
+     <use xlink:href="#ArialMT-44" transform="translate(166.6875 0)" />
+     <use xlink:href="#ArialMT-4f" transform="translate(222.296875 0)" />
+    </g>
+    
+    <g transform="translate(676.647828 92.472913) scale(0.1105 -0.1105)">
      <defs>
-      <path id="ArialMT-36" d="M 288 1472  L 859 1522  Q 900 1178 1048 958  Q 1197 738 1509 602  Q 1822 466 2213 466  Q 2559 466 2825 569  Q 3091 672 3220 851  Q 3350 1031 3350 1244  Q 3350 1459 3225 1620  Q 3100 1781 2813 1891  Q 2628 1963 1997 2114  Q 1366 2266 1113 2400  Q 784 2572 623 2826  Q 463 3081 463 3397  Q 463 3744 659 4045  Q 856 4347 1234 4503  Q 1613 4659 2075 4659  Q 2584 4659 2973 4495  Q 3363 4331 3572 4012  Q 3781 3694 3797 3291  L 3216 3247  Q 3169 3681 2898 3903  Q 2628 4125 2100 4125  Q 1550 4125 1298 3923  Q 1047 3722 1047 3438  Q 1047 3191 1225 3031  Q 1400 2872 2139 2705  Q 2878 2538 3153 2413  Q 3553 2228 3743 1945  Q 3934 1663 3934 1294  Q 3934 928 3725 604  Q 3516 281 3123 101  Q 2731 -78 2241 -78  Q 1619 -78 1198 103  Q 778 284 539 648  Q 300 1013 288 1472  z " transform="scale(0.015625)" />
       <path id="ArialMT-47" d="M 2575 0  L 2575 419  Q 2259 -75 1647 -75  Q 1250 -75 917 144  Q 584 363 401 755  Q 219 1147 219 1656  Q 219 2153 384 2558  Q 550 2963 881 3178  Q 1213 3394 1622 3394  Q 1922 3394 2156 3267  Q 2391 3141 2538 2938  L 2538 4581  L 3097 4581  L 3097 0  L 2575 0  z M 797 1656  Q 797 1019 1065 703  Q 1334 388 1700 388  Q 2069 388 2326 689  Q 2584 991 2584 1609  Q 2584 2291 2321 2609  Q 2059 2928 1675 2928  Q 1300 2928 1048 2622  Q 797 2316 797 1656  z " transform="scale(0.015625)" />
      </defs>
-     <use xlink:href="#ArialMT-36" />
-     <use xlink:href="#ArialMT-53" transform="translate(66.703125 0)" />
-     <use xlink:href="#ArialMT-48" transform="translate(122.3125 0)" />
-     <use xlink:href="#ArialMT-48" transform="translate(177.921875 0)" />
-     <use xlink:href="#ArialMT-47" transform="translate(233.53125 0)" />
+     <use xlink:href="#ArialMT-56" />
+     <use xlink:href="#ArialMT-53" transform="translate(50 0)" />
+     <use xlink:href="#ArialMT-48" transform="translate(105.609375 0)" />
+     <use xlink:href="#ArialMT-48" transform="translate(161.21875 0)" />
+     <use xlink:href="#ArialMT-47" transform="translate(216.828125 0)" />
     </g>
    </g>
    <g id="text_7">
     
     <g transform="translate(768.730586 80.446218) scale(0.1105 -0.1105)">
-     <defs>
-      <path id="ArialMT-4c" d="M 425 3934  L 425 4581  L 988 4581  L 988 3934  L 425 3934  z M 425 0  L 425 3319  L 988 3319  L 988 0  L 425 0  z " transform="scale(0.015625)" />
-      <path id="ArialMT-4a" d="M 319 -275  L 866 -356  Q 900 -609 1056 -725  Q 1266 -881 1628 -881  Q 2019 -881 2231 -725  Q 2444 -569 2519 -288  Q 2563 -116 2559 434  Q 2191 0 1641 0  Q 956 0 581 494  Q 206 988 206 1678  Q 206 2153 378 2554  Q 550 2956 876 3175  Q 1203 3394 1644 3394  Q 2231 3394 2613 2919  L 2613 3319  L 3131 3319  L 3131 450  Q 3131 -325 2973 -648  Q 2816 -972 2473 -1159  Q 2131 -1347 1631 -1347  Q 1038 -1347 672 -1080  Q 306 -813 319 -275  z M 784 1719  Q 784 1066 1043 766  Q 1303 466 1694 466  Q 2081 466 2343 764  Q 2606 1063 2606 1700  Q 2606 2309 2336 2618  Q 2066 2928 1684 2928  Q 1309 2928 1046 2623  Q 784 2319 784 1719  z " transform="scale(0.015625)" />
-      <path id="ArialMT-45" d="M 941 0  L 419 0  L 419 4581  L 981 4581  L 981 2947  Q 1338 3394 1891 3394  Q 2197 3394 2470 3270  Q 2744 3147 2920 2923  Q 3097 2700 3197 2384  Q 3297 2069 3297 1709  Q 3297 856 2875 390  Q 2453 -75 1863 -75  Q 1275 -75 941 416  L 941 0  z M 934 1684  Q 934 1088 1097 822  Q 1363 388 1816 388  Q 2184 388 2453 708  Q 2722 1028 2722 1663  Q 2722 2313 2464 2622  Q 2206 2931 1841 2931  Q 1472 2931 1203 2611  Q 934 2291 934 1684  z " transform="scale(0.015625)" />
-     </defs>
      <use xlink:href="#ArialMT-31" />
      <use xlink:href="#ArialMT-48" transform="translate(72.21875 0)" />
      <use xlink:href="#ArialMT-4c" transform="translate(127.828125 0)" />
@@ -12567,6 +12570,9 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
     
     <g transform="translate(996.772828 92.473021) scale(0.1105 -0.1105)">
+     <defs>
+      <path id="ArialMT-51" d="M 422 0  L 422 3319  L 928 3319  L 928 2847  Q 1294 3394 1984 3394  Q 2284 3394 2536 3286  Q 2788 3178 2913 3003  Q 3038 2828 3088 2588  Q 3119 2431 3119 2041  L 3119 0  L 2556 0  L 2556 2019  Q 2556 2363 2490 2533  Q 2425 2703 2258 2804  Q 2091 2906 1866 2906  Q 1506 2906 1245 2678  Q 984 2450 984 1813  L 984 0  L 422 0  z " transform="scale(0.015625)" />
+     </defs>
      <use xlink:href="#ArialMT-47" />
      <use xlink:href="#ArialMT-4c" transform="translate(55.609375 0)" />
      <use xlink:href="#ArialMT-56" transform="translate(77.828125 0)" />
@@ -12663,16 +12669,16 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
    </g>
    <g id="axes_4">
     <g id="patch_100">
-     <path d="M 672.75 83.6  L 665.55 78.65  L 665.55 88.55  z " clip-path="url(#mpl-clip-3)" style="fill: #3a3a3a" />
+     <path d="M 673.25 83.6  L 666.05 78.65  L 666.05 88.55  z " clip-path="url(#mpl-clip-3)" style="fill: #3a3a3a" />
     </g>
     <g id="line2d_9">
-     <path d="M 659.25 80  L 664.2 80  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
+     <path d="M 659.75 80  L 664.7 80  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
     </g>
     <g id="line2d_10">
-     <path d="M 655.65 83.6  L 664.2 83.6  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
+     <path d="M 656.15 83.6  L 664.7 83.6  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
     </g>
     <g id="line2d_11">
-     <path d="M 659.25 87.2  L 664.2 87.2  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
+     <path d="M 659.75 87.2  L 664.7 87.2  " clip-path="url(#mpl-clip-3)" style="fill: none; stroke: #3a3a3a; stroke-width: 0.9; stroke-linecap: round" />
     </g>
    </g>
    <g id="axes_5">
@@ -12756,8 +12762,8 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     </g>
    </g>
    <g id="patch_113">
-    <path d="M 815.109292 45.362062  Q 798.529813 53.195145 782.860134 60.598388  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
-    <path d="M 789.282764 60.741486  L 782.860134 60.598388  L 786.82819 55.546143  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 815.17672 45.362062  Q 798.638899 53.193129 783.010504 60.593561  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 789.433255 60.731052  L 783.010504 60.593561  L 786.974148 55.537854  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
    </g>
    <g id="patch_114">
     <path d="M 884.111221 43.892848  Q 926.144337 57.490958 967.220076 70.779346  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
@@ -12772,12 +12778,12 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     <path d="M 847.873 143.253929  L 845 148.999929  L 842.127 143.253929  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
    </g>
    <g id="patch_117">
-    <path d="M 764.186929 106.537156  Q 793.141027 128.665847 821.295649 150.183524  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
-    <path d="M 818.474878 144.411704  L 821.295649 150.183524  L 814.985731 148.977049  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 764.369228 106.537156  Q 793.254388 128.663072 821.340738 150.177102  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 818.52626 144.402212  L 821.340738 150.177102  L 815.032139 148.963751  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
    </g>
    <g id="patch_118">
-    <path d="M 824.819829 97.785884  Q 848.187028 101.442842 870.560096 104.944219  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
-    <path d="M 865.327412 101.217336  L 870.560096 104.944219  L 864.438979 106.894237  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 824.820516 97.766862  Q 848.187528 101.42896 870.560445 104.935262  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
+    <path d="M 865.328565 101.207249  L 870.560445 104.935262  L 864.438907 106.883958  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
    </g>
    <g id="patch_119">
     <path d="M 968.161421 94.823939  Q 959.577714 97.314158 951.960392 99.524018  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
@@ -12792,15 +12798,15 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     <path d="M 910.47626 160.498592  L 904.15009 159.38046  L 908.840297 154.990403  z " clip-path="url(#mpl-clip-8)" style="stroke: #000000; stroke-width: 0.9; stroke-linecap: round" />
    </g>
    <g id="patch_122">
-    <path d="M 713.466118 83.6  Q 727.674505 83.6 741.882891 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke-dasharray: 2.25,1.35; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.9" />
+    <path d="M 712.966873 83.6  Q 727.426939 83.6 741.887006 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none; stroke-dasharray: 2.25,1.35; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.9" />
    </g>
    <g id="patch_123">
-    <path d="M 717.728634 83.6  Q 715.597376 83.6 713.466118 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none" />
-    <path d="M 717.444118 85.589  L 713.466118 83.6  L 717.444118 81.611  z " clip-path="url(#mpl-clip-8)" />
+    <path d="M 717.304893 83.6  Q 715.135883 83.6 712.966873 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none" />
+    <path d="M 716.944873 85.589  L 712.966873 83.6  L 716.944873 81.611  z " clip-path="url(#mpl-clip-8)" />
    </g>
    <g id="patch_124">
-    <path d="M 737.620375 83.6  Q 739.751633 83.6 741.882891 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none" />
-    <path d="M 737.904891 81.611  L 741.882891 83.6  L 737.904891 85.589  z " clip-path="url(#mpl-clip-8)" />
+    <path d="M 737.548986 83.6  Q 739.717996 83.6 741.887006 83.6  " clip-path="url(#mpl-clip-8)" style="fill: none" />
+    <path d="M 737.909006 81.611  L 741.887006 83.6  L 737.909006 85.589  z " clip-path="url(#mpl-clip-8)" />
    </g>
   </g>
   <g id="axes_9">
@@ -12896,6 +12902,9 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
     <g id="text_13">
      
      <g transform="translate(435.39279 236.994637) scale(0.098 -0.098)">
+      <defs>
+       <path id="ArialMT-36" d="M 288 1472  L 859 1522  Q 900 1178 1048 958  Q 1197 738 1509 602  Q 1822 466 2213 466  Q 2559 466 2825 569  Q 3091 672 3220 851  Q 3350 1031 3350 1244  Q 3350 1459 3225 1620  Q 3100 1781 2813 1891  Q 2628 1963 1997 2114  Q 1366 2266 1113 2400  Q 784 2572 623 2826  Q 463 3081 463 3397  Q 463 3744 659 4045  Q 856 4347 1234 4503  Q 1613 4659 2075 4659  Q 2584 4659 2973 4495  Q 3363 4331 3572 4012  Q 3781 3694 3797 3291  L 3216 3247  Q 3169 3681 2898 3903  Q 2628 4125 2100 4125  Q 1550 4125 1298 3923  Q 1047 3722 1047 3438  Q 1047 3191 1225 3031  Q 1400 2872 2139 2705  Q 2878 2538 3153 2413  Q 3553 2228 3743 1945  Q 3934 1663 3934 1294  Q 3934 928 3725 604  Q 3516 281 3123 101  Q 2731 -78 2241 -78  Q 1619 -78 1198 103  Q 778 284 539 648  Q 300 1013 288 1472  z " transform="scale(0.015625)" />
+      </defs>
       <use xlink:href="#ArialMT-36" />
       <use xlink:href="#ArialMT-53" transform="translate(66.703125 0)" />
       <use xlink:href="#ArialMT-48" transform="translate(122.3125 0)" />
@@ -13730,6 +13739,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      <g transform="translate(690.459286 438.831055) scale(0.14 -0.14)">
       <defs>
        <path id="ArialMT-37" d="M 1659 0  L 1659 4041  L 150 4041  L 150 4581  L 3781 4581  L 3781 4041  L 2266 4041  L 2266 0  L 1659 0  z " transform="scale(0.015625)" />
+       <path id="ArialMT-49" d="M 556 0  L 556 2881  L 59 2881  L 59 3319  L 556 3319  L 556 3672  Q 556 4006 616 4169  Q 697 4388 901 4523  Q 1106 4659 1475 4659  Q 1713 4659 2000 4603  L 1916 4113  Q 1741 4144 1584 4144  Q 1328 4144 1222 4034  Q 1116 3925 1116 3625  L 1116 3319  L 1763 3319  L 1763 2881  L 1116 2881  L 1116 0  L 556 0  z " transform="scale(0.015625)" />
       </defs>
       <use xlink:href="#ArialMT-37" />
       <use xlink:href="#ArialMT-4c" transform="translate(57.375 0)" />
@@ -14048,9 +14058,8 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      <g id="line2d_209" />
      <g id="text_42">
       
-      <g style="fill: #67abd1" transform="translate(727.119475 558.282982) scale(0.119 -0.119)">
+      <g style="fill: #67abd1" transform="translate(723.813506 558.282982) scale(0.119 -0.119)">
        <defs>
-        <path id="ArialMT-5a" d="M 1034 0  L 19 3319  L 600 3319  L 1128 1403  L 1325 691  Q 1338 744 1497 1375  L 2025 3319  L 2603 3319  L 3100 1394  L 3266 759  L 3456 1400  L 4025 3319  L 4572 3319  L 3534 0  L 2950 0  L 2422 1988  L 2294 2553  L 1622 0  L 1034 0  z " transform="scale(0.015625)" />
         <path id="ArialMT-9" d="M 3041 541  Q 2763 231 2434 76  Q 2106 -78 1725 -78  Q 1022 -78 609 397  Q 275 784 275 1263  Q 275 1688 548 2030  Q 822 2372 1366 2631  Q 1056 2988 953 3209  Q 850 3431 850 3638  Q 850 4050 1173 4354  Q 1497 4659 1988 4659  Q 2456 4659 2754 4371  Q 3053 4084 3053 3681  Q 3053 3028 2188 2566  L 3009 1519  Q 3150 1794 3228 2156  L 3813 2031  Q 3663 1431 3406 1044  Q 3722 625 4122 341  L 3744 -106  Q 3403 113 3041 541  z M 1897 2928  Q 2263 3144 2370 3306  Q 2478 3469 2478 3666  Q 2478 3900 2329 4048  Q 2181 4197 1959 4197  Q 1731 4197 1579 4050  Q 1428 3903 1428 3691  Q 1428 3584 1483 3467  Q 1538 3350 1647 3219  L 1897 2928  z M 2688 984  L 1656 2263  Q 1200 1991 1040 1758  Q 881 1525 881 1297  Q 881 1019 1103 719  Q 1325 419 1731 419  Q 1984 419 2254 576  Q 2525 734 2688 984  z " transform="scale(0.015625)" />
        </defs>
        <use xlink:href="#ArialMT-36" />
@@ -14060,22 +14069,24 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
        <use xlink:href="#ArialMT-47" transform="translate(233.53125 0)" />
        <use xlink:href="#ArialMT-3" transform="translate(289.140625 0)" />
        <use xlink:href="#ArialMT-b" transform="translate(316.921875 0)" />
-       <use xlink:href="#ArialMT-52" transform="translate(350.21875 0)" />
-       <use xlink:href="#ArialMT-5a" transform="translate(405.828125 0)" />
-       <use xlink:href="#ArialMT-51" transform="translate(478.046875 0)" />
-       <use xlink:href="#ArialMT-3" transform="translate(533.65625 0)" />
-       <use xlink:href="#ArialMT-9" transform="translate(561.4375 0)" />
-       <use xlink:href="#ArialMT-3" transform="translate(628.140625 0)" />
-       <use xlink:href="#ArialMT-51" transform="translate(655.921875 0)" />
-       <use xlink:href="#ArialMT-48" transform="translate(711.53125 0)" />
-       <use xlink:href="#ArialMT-4c" transform="translate(767.140625 0)" />
-       <use xlink:href="#ArialMT-4a" transform="translate(789.359375 0)" />
-       <use xlink:href="#ArialMT-4b" transform="translate(844.96875 0)" />
-       <use xlink:href="#ArialMT-45" transform="translate(900.578125 0)" />
-       <use xlink:href="#ArialMT-52" transform="translate(956.1875 0)" />
-       <use xlink:href="#ArialMT-55" transform="translate(1011.796875 0)" />
-       <use xlink:href="#ArialMT-56" transform="translate(1045.09375 0)" />
-       <use xlink:href="#ArialMT-c" transform="translate(1095.09375 0)" />
+       <use xlink:href="#ArialMT-49" transform="translate(350.21875 0)" />
+       <use xlink:href="#ArialMT-52" transform="translate(378 0)" />
+       <use xlink:href="#ArialMT-46" transform="translate(433.609375 0)" />
+       <use xlink:href="#ArialMT-44" transform="translate(483.609375 0)" />
+       <use xlink:href="#ArialMT-4f" transform="translate(539.21875 0)" />
+       <use xlink:href="#ArialMT-3" transform="translate(561.4375 0)" />
+       <use xlink:href="#ArialMT-9" transform="translate(589.21875 0)" />
+       <use xlink:href="#ArialMT-3" transform="translate(655.921875 0)" />
+       <use xlink:href="#ArialMT-51" transform="translate(683.703125 0)" />
+       <use xlink:href="#ArialMT-48" transform="translate(739.3125 0)" />
+       <use xlink:href="#ArialMT-4c" transform="translate(794.921875 0)" />
+       <use xlink:href="#ArialMT-4a" transform="translate(817.140625 0)" />
+       <use xlink:href="#ArialMT-4b" transform="translate(872.75 0)" />
+       <use xlink:href="#ArialMT-45" transform="translate(928.359375 0)" />
+       <use xlink:href="#ArialMT-52" transform="translate(983.96875 0)" />
+       <use xlink:href="#ArialMT-55" transform="translate(1039.578125 0)" />
+       <use xlink:href="#ArialMT-56" transform="translate(1072.875 0)" />
+       <use xlink:href="#ArialMT-c" transform="translate(1122.875 0)" />
       </g>
      </g>
     </g>
@@ -14406,19 +14417,18 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
      <g id="line2d_229" />
      <g id="text_54">
       
-      <g style="fill: #383838" transform="translate(472.22482 591.001799) scale(0.119 -0.119)">
-       <defs>
-        <path id="ArialMT-32" d="M 309 2231  Q 309 3372 921 4017  Q 1534 4663 2503 4663  Q 3138 4663 3647 4359  Q 4156 4056 4423 3514  Q 4691 2972 4691 2284  Q 4691 1588 4409 1038  Q 4128 488 3612 205  Q 3097 -78 2500 -78  Q 1853 -78 1343 234  Q 834 547 571 1087  Q 309 1628 309 2231  z M 934 2222  Q 934 1394 1379 917  Q 1825 441 2497 441  Q 3181 441 3623 922  Q 4066 1403 4066 2288  Q 4066 2847 3877 3264  Q 3688 3681 3323 3911  Q 2959 4141 2506 4141  Q 1863 4141 1398 3698  Q 934 3256 934 2222  z " transform="scale(0.015625)" />
-       </defs>
-       <use xlink:href="#ArialMT-32" />
-       <use xlink:href="#ArialMT-5a" transform="translate(77.78125 0)" />
-       <use xlink:href="#ArialMT-51" transform="translate(150 0)" />
-       <use xlink:href="#ArialMT-3" transform="translate(205.609375 0)" />
-       <use xlink:href="#ArialMT-56" transform="translate(233.390625 0)" />
-       <use xlink:href="#ArialMT-53" transform="translate(283.390625 0)" />
-       <use xlink:href="#ArialMT-48" transform="translate(339 0)" />
-       <use xlink:href="#ArialMT-48" transform="translate(394.609375 0)" />
-       <use xlink:href="#ArialMT-47" transform="translate(450.21875 0)" />
+      <g style="fill: #383838" transform="translate(467.594977 590.998429) scale(0.119 -0.119)">
+       <use xlink:href="#ArialMT-29" />
+       <use xlink:href="#ArialMT-52" transform="translate(61.078125 0)" />
+       <use xlink:href="#ArialMT-46" transform="translate(116.6875 0)" />
+       <use xlink:href="#ArialMT-44" transform="translate(166.6875 0)" />
+       <use xlink:href="#ArialMT-4f" transform="translate(222.296875 0)" />
+       <use xlink:href="#ArialMT-3" transform="translate(244.515625 0)" />
+       <use xlink:href="#ArialMT-56" transform="translate(272.296875 0)" />
+       <use xlink:href="#ArialMT-53" transform="translate(322.296875 0)" />
+       <use xlink:href="#ArialMT-48" transform="translate(377.90625 0)" />
+       <use xlink:href="#ArialMT-48" transform="translate(433.515625 0)" />
+       <use xlink:href="#ArialMT-47" transform="translate(489.125 0)" />
       </g>
      </g>
     </g>
@@ -17909,7 +17919,7 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
    <rect x="811" y="22.24" width="18" height="18" />
   </clipPath>
   <clipPath id="mpl-clip-3">
-   <rect x="655.2" y="74.6" width="18" height="18" />
+   <rect x="655.7" y="74.6" width="18" height="18" />
   </clipPath>
   <clipPath id="mpl-clip-4">
    <rect x="748.15" y="74.6" width="18" height="18" />
@@ -18024,4 +18034,4 @@ main{max-width:1180px;margin:40px auto;padding:0 24px}figure{margin:0}.figure{ba
   </clipPath>
  </defs>
 </svg>
-</div><figcaption>Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, the rest of the group in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the individual's own speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the individual's own speed (with its square) only, with the neighbors' speed and distance added, and with neighbor alignment added. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the individual's own speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Own speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</figcaption></figure></main></html>
+</div><figcaption>Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the focal individual's speed (with its square) only, with the neighbors' speed and distance added, and with neighbor alignment added. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over ±15° of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct −0.16 [−0.23, −0.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over ±15° of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180°, 180°] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).</figcaption></figure></main></html>
