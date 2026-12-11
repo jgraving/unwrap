@@ -215,6 +215,6 @@ has no inverse below its floor.
 
 The [Python API guide](api.md#links-unwraplink) lists the functions,
 registry names and aliases that implement these links, and the
-[R guide](api-r.md) the Stan and R versions.
+[R API guide](api-r.md) the Stan and R versions.
 
 **Back to:** [the von Mises distribution](math/von-mises.md), the start of the mathematical guide.

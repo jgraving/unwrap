@@ -80,7 +80,7 @@ ONSET_MARKERS = {
 }
 
 
-def first_directed_bout(scores, eligible, *, run=5):
+def first_directed_bout(scores, eligible, *, run=source.BOUT_STEPS):
     """Find the first qualifying run's starting index in each joint draw."""
     starts = np.full(scores.shape[1], -1, dtype=int)
     lengths = np.zeros_like(starts)
@@ -98,9 +98,14 @@ def onset_kind(start, usable, gaps):
     return "bout_onset"
 
 
+#: Panel d population curve: average the smoothed step scores in bins of this
+#: many metres of path, counted back from the end of each flight.
+POPULATION_BIN_M = 200.0
+
+
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     """Average baseline-adjusted evidence over the control population draws."""
-    mu, kappa, _ = _population_parameters(posterior, levels, posthoc)
+    mu, kappa = _population_parameters(posterior, levels, posthoc)
     centers = ((bearing_edges[:-1] + bearing_edges[1:]) / 2)[:, None]
     return expit(posthoc.evidence_log_ratio(centers, mu[:, 0], kappa[:, 0])).mean(axis=1)
 
@@ -159,12 +164,27 @@ def flight_directedness(ctx, posthoc, levels):
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
-        average = np.full_like(sums, np.nan)
-        supported = counts >= 2
-        average[supported] = sums[supported] / counts[supported, None]
+        # Average the smoothed step scores over POPULATION_BIN_M bins counted
+        # back from the end of each flight (aggregation within a bin, not a
+        # second smoother), so the population curve is not dominated by
+        # step-to-step changes in which bats contribute.
+        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
+        block = (n_steps - 1 - np.arange(n_steps)) // width
+        n_blocks = int(block.max()) + 1
+        block_sums = np.zeros((n_blocks, sums.shape[1]))
+        block_counts = np.zeros(n_blocks)
+        block_tags = np.zeros(n_blocks, dtype=int)
+        np.add.at(block_sums, block, sums)
+        np.add.at(block_counts, block, counts)
+        np.maximum.at(block_tags, block, counts)
+        average = np.full_like(block_sums, np.nan)
+        supported = block_tags >= 2
+        average[supported] = block_sums[supported] / block_counts[supported, None]
         lo, hi = posthoc.hdi_along_samples(average.T, prob=.90)
-        population[level] = {"x_mid": x_mid, "mean": average.mean(axis=1), "lo": lo, "hi": hi,
-                             "n_tags_by_x": counts}
+        block_mid = -(np.arange(n_blocks) + .5) * width * source.STEP_LENGTH_M
+        order = np.argsort(block_mid)
+        population[level] = {"x_mid": block_mid[order], "mean": average.mean(axis=1)[order],
+                             "lo": lo[order], "hi": hi[order], "n_tags_by_x": block_tags[order]}
     return route_scores, heatmaps, onsets, population
 
 
@@ -223,7 +243,7 @@ def _draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
 
 def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg, *,
                        close_half_width_deg=None, zero_radius=1.0, line_scale=1.0):
-    """Draw the full mixture around a common zero-density reference ring."""
+    """Draw the directed component around a common zero-density reference ring."""
     ax.set_theta_zero_location('N')
     ax.set_theta_direction(-1)
     ax.set(ylim=(0, radius_max), xticks=[], yticks=[])
@@ -279,7 +299,7 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
             errors = [[mean - lower], [upper - mean]] if i else None
             contrast.errorbar(i + offset, mean, yerr=errors, fmt="o", color=color,
                               markerfacecolor=color if filled else "white", markeredgewidth=.75,
-                              ms=3.8, elinewidth=.78, capsize=1.8, capthick=.70)
+                              ms=3.8, elinewidth=.78, capsize=1.8, capthick=.70, clip_on=False)
         markers.append(Line2D([], [], linestyle="none", marker="o", ms=3.8, markeredgecolor=INK,
                               markerfacecolor=INK if filled else "white", markeredgewidth=.75,
                               label=f"±{cutoff:g}°"))
@@ -288,7 +308,7 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
                            handlelength=.8, handletextpad=.4, columnspacing=1.1, borderaxespad=0)
     lo = min(-.2, *(interval[1] for interval in contrast_intervals))
     hi = max(0, *(interval[2] for interval in contrast_intervals))
-    contrast.set(xlim=(-.5, len(levels) - .5), ylim=(lo - .006, hi + .008), xticks=[])
+    contrast.set(xlim=(-.5, len(levels) - .5), ylim=(lo - .006, hi + .012), xticks=[])
     contrast.spines[["top", "right", "bottom"]].set_visible(False)
     contrast.yaxis.set_major_locator(MultipleLocator(.1))
     contrast.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))

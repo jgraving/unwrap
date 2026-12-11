@@ -4,13 +4,15 @@
 
 Supplement to panel c of the [bat homing composite](../goldshtein-bats-layout-review/README.md).
 For each sector half-width from 0° to 90°, the goalward probability integrates the
-full-mixture population heading density (individual offsets set to zero) over the
+population density of the directed von Mises component (individual offsets set to
+zero; uniform component and mixture weight dropped) over the
 sector around the goal, with the same pinned vMU fit and sector integral as the
 composite. Treatment-minus-control differences are computed within paired posterior
 draws. Curves are posterior means and bands are pointwise 90% highest-density intervals.
 
-The difference is largest at 32–34° for all three treatments and its 90% interval lies
-below zero for every half-width up to 53° (eye cover), 66° (+ magnet) and 46° (+ anosmia).
+The difference is largest at 34° (eye cover), 32° (+ magnet) and 36° (+ anosmia).
+Its 90% interval lies below zero for every half-width up to 63° (eye cover) and
+75° (+ magnet), and at every half-width up to 90° for + anosmia.
 The composite reports ±30° and ±90° (open and filled markers here).
 
 ## Rendering

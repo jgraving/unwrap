@@ -66,17 +66,10 @@ simulate_angles <- function(mu, kappa) {
 }
 
 diagnose_fit <- function(fit, circular_parameters = character()) {
-  # NUTS divergences. Not every brms/cmdstanr combination keeps the
-  # per-iteration divergence flag in the fit object, so probe for it and
-  # report what the fit object actually carries (the R-hat and ESS values
-  # below are the primary convergence checks either way).
-  divergences <- tryCatch({
-    div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
-    if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-    else sum(unlist(div_flags))
-  }, error = function(e) NA_real_)
+  # NUTS divergences from the sampler parameters (count_divergences).
+  divergences <- count_divergences(fit)
   if (is.na(divergences)) {
-      cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
+      cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
       cat("Divergences:", divergences, "\n")
   }
@@ -197,4 +190,96 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
       as.list(interval_row(apply(yrep, 1, resultant), prob = 0.90)),
       observed = resultant(ys[[j]]))
   }))
+}
+
+# --- Leave-one-beetle-out: light model vs baseline ---------------------------
+# R twin of the Python notebook's posthoc.loio_* functions. Each beetle is
+# scored as a new beetle, with all of its own offsets integrated over their
+# population distributions, and PSIS reweights the full-data posterior
+# towards the fit without it (group_marginal_log_lik / loo_group_marginal in
+# R/unwrap_helpers.R).
+
+beetle_draw <- function(fit, name) {
+  as.numeric(posterior::extract_variable(posterior::as_draws_array(fit), name))
+}
+
+beetle_chain_id <- function(fit) {
+  d <- posterior::as_draws_array(fit)
+  rep(seq_len(posterior::nchains(d)), each = posterior::niterations(d))
+}
+
+# Baseline model: direction offset (von Mises, kmu_intercept) in closed form,
+# concentration offset (Normal) by adaptive quadrature.
+loio_baseline <- function(fit_base, data, cores = 1L) {
+  # S x n predictor matrices: every observation shares the population
+  # intercepts, so each draw's value is repeated across the n columns.
+  ones <- rep(1, nrow(data))
+  loo_group_marginal(
+    data$HeadingRadians, as.character(data$Individual),
+    mu = outer(beetle_draw(fit_base, "b_beta0_Intercept"), ones),
+    eta = outer(beetle_draw(fit_base, "b_kappa_Intercept"), ones),
+    chain_id = beetle_chain_id(fit_base),
+    direction_kappa = beetle_draw(fit_base, "kmu_intercept"),
+    concentration_sigma = beetle_draw(fit_base, "sd_Individual__kappa_Intercept"),
+    cores = cores)
+}
+
+# Light model: S x G log-likelihood with all four of a beetle's offsets
+# integrated out. The light-on direction offset b1 ~ VonMises(0, kmu_slope)
+# acts on the light-on exits only, which group_marginal_log_lik does not
+# cover: it is integrated by the trapezoid rule on n_grid equally spaced
+# angles. At each angle group_marginal_log_lik integrates the rest: the
+# direction intercept offset in closed form and the concentration intercept
+# and light offsets by adaptive Gauss-Hermite with n_nodes per dimension.
+light_group_log_lik <- function(fit, data, n_grid = 32L, n_nodes = 8L,
+                                cores = 1L) {
+  x <- data$Light
+  b0 <- beetle_draw(fit, "b_beta0_Intercept")
+  b1 <- beetle_draw(fit, "b_beta0_Light")
+  e0 <- beetle_draw(fit, "b_kappa_Intercept")
+  e1 <- beetle_draw(fit, "b_kappa_Light")
+  mu <- outer(b0, rep(1, length(x))) + outer(b1, x)
+  eta <- outer(e0, rep(1, length(x))) + outer(e1, x)
+  k1 <- beetle_draw(fit, "kmu_slope")
+  log_norm_k1 <- log(2 * pi) + log_i0(k1)
+  grid <- seq(-pi, pi, length.out = n_grid + 1L)[seq_len(n_grid)]
+  parts <- lapply(grid, function(b) {
+    ll <- group_marginal_log_lik(
+      data$HeadingRadians, as.character(data$Individual),
+      mu + outer(rep(b, length(b0)), x), eta,
+      direction_kappa = beetle_draw(fit, "kmu_intercept"),
+      concentration_sigma = beetle_draw(fit, "sd_Individual__kappa_Intercept"),
+      concentration_slopes = list(list(
+        sigma = beetle_draw(fit, "sd_Individual__kappa_Light"), x = x)),
+      n_nodes = n_nodes, cores = cores)
+    ll + (k1 * cos(b) - log_norm_k1)
+  })
+  arr <- simplify2array(parts)                      # S x G x n_grid
+  mx <- apply(arr, c(1, 2), max)
+  out <- mx + log(apply(exp(arr - as.vector(mx)), c(1, 2), sum)) +
+    log(2 * pi / n_grid)
+  dimnames(out) <- dimnames(parts[[1]])
+  out
+}
+
+loio_light <- function(fit, data, n_grid = 32L, n_nodes = 8L, cores = 1L,
+                       threshold = 0.7) {
+  ll <- light_group_log_lik(fit, data, n_grid, n_nodes, cores)
+  r_eff <- loo::relative_eff(exp(ll), chain_id = beetle_chain_id(fit))
+  res <- loo::loo(ll, r_eff = r_eff)
+  group_loo_totals(list(elpd_i = res$pointwise[, "elpd_loo"],
+                        pareto_k = res$diagnostics$pareto_k,
+                        groups = colnames(ll), threshold = threshold,
+                        log_lik = ll, loo = res))
+}
+
+loio_by_beetle <- function(results) {
+  nm <- names(results)
+  out <- data.frame(beetle = results[[1]]$groups)
+  for (m in nm) {
+    out[[paste("elpd", m)]] <- round(results[[m]]$elpd_i, 2)
+    out[[paste("k", m)]] <- round(results[[m]]$pareto_k, 2)
+  }
+  out[["elpd difference"]] <- round(results[[1]]$elpd_i - results[[2]]$elpd_i, 2)
+  out[order(as.numeric(out$beetle)), , drop = FALSE]
 }

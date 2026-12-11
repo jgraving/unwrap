@@ -1,0 +1,126 @@
+{
+  "data_repository": "jgraving/unwrap-data",
+  "data_revision": "6c45f7304e309f2084704c490545de8a156c11d9",
+  "variable": "kappa_1|animal_id_sigma",
+  "basis": "Standard deviation of the individual concentration random intercepts (pre-softplus scale) in each of the five gated Bambi fits of the step-level hierarchical model that panel f scores (444 individuals, 23,740 headings; one treatment per individual). mean is the posterior mean; low and high bound the 90% highest-density interval. variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only].",
+  "hdi_probability": 0.9,
+  "reference": "Intercept-only",
+  "recompute": "locust_density_posthoc.fit_candidates (seed 123)",
+  "models": [
+    {
+      "name": "Density × Order",
+      "has_order": true,
+      "mean": 1.9224626212797207,
+      "low": 1.7834289541321076,
+      "high": 2.0616378096001493,
+      "chains": 4,
+      "draws_per_chain": 1000,
+      "divergences": 0,
+      "fit": "fit_cache/locust_density_hier_t_densityxt_order.nc",
+      "fit_sha256": "2bec58c6c8f5ba91272b51947199e671dfbf487ea9bd73eb1caaf795f98e5657",
+      "fit_settings": {
+        "adaptation": "low_rank",
+        "chains": 4,
+        "draws": 1000,
+        "model": "locust_density_hier (t_density * t_order)",
+        "sampler": "nutpie",
+        "seed": 123,
+        "target_accept": 0.9,
+        "tune": 2000
+      },
+      "variance_explained": 0.4263075951340949
+    },
+    {
+      "name": "Order",
+      "has_order": true,
+      "mean": 1.9613535429118392,
+      "low": 1.8207350807020704,
+      "high": 2.092999275198444,
+      "chains": 4,
+      "draws_per_chain": 1000,
+      "divergences": 0,
+      "fit": "fit_cache/locust_density_hier_t_order.nc",
+      "fit_sha256": "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
+      "fit_settings": {
+        "adaptation": "low_rank",
+        "chains": 4,
+        "draws": 1000,
+        "model": "locust_density_hier (t_order)",
+        "sampler": "nutpie",
+        "seed": 123,
+        "target_accept": 0.9,
+        "tune": 2000
+      },
+      "variance_explained": 0.4029270192890473
+    },
+    {
+      "name": "Density + Order",
+      "has_order": true,
+      "mean": 1.937494484654284,
+      "low": 1.7952525986808237,
+      "high": 2.076445718032558,
+      "chains": 4,
+      "draws_per_chain": 1000,
+      "divergences": 0,
+      "fit": "fit_cache/locust_density_hier_t_densitypt_order.nc",
+      "fit_sha256": "23bf764e55ba1e0a68179e6580f0b8d569fe9c7dcc1bf2cef043e6c533e5d29a",
+      "fit_settings": {
+        "adaptation": "low_rank",
+        "chains": 4,
+        "draws": 1000,
+        "model": "locust_density_hier (t_density + t_order)",
+        "sampler": "nutpie",
+        "seed": 123,
+        "target_accept": 0.9,
+        "tune": 2000
+      },
+      "variance_explained": 0.4172799009384872
+    },
+    {
+      "name": "Intercept-only",
+      "has_order": false,
+      "mean": 2.538641526415484,
+      "low": 2.3835177826671554,
+      "high": 2.7129669813579422,
+      "chains": 4,
+      "draws_per_chain": 1000,
+      "divergences": 0,
+      "fit": "fit_cache/locust_density_hier_intercept.nc",
+      "fit_sha256": "e4bed92b70b7a8cfd72151f80821935ad45ab17f4eb3942238bfcfeb58fe4f36",
+      "fit_settings": {
+        "adaptation": "low_rank",
+        "chains": 4,
+        "draws": 1000,
+        "model": "locust_density_hier (1)",
+        "sampler": "nutpie",
+        "seed": 123,
+        "target_accept": 0.9,
+        "tune": 2000
+      },
+      "variance_explained": 0.0
+    },
+    {
+      "name": "Density",
+      "has_order": false,
+      "mean": 2.495654374311258,
+      "low": 2.3318501522327244,
+      "high": 2.671778473589192,
+      "chains": 4,
+      "draws_per_chain": 1000,
+      "divergences": 0,
+      "fit": "fit_cache/locust_density_hier_t_density.nc",
+      "fit_sha256": "0fbd3a7a782fa76fca8038b5740e807e5f5b512e9f484b6d954775206277466a",
+      "fit_settings": {
+        "adaptation": "low_rank",
+        "chains": 4,
+        "draws": 1000,
+        "model": "locust_density_hier (t_density)",
+        "sampler": "nutpie",
+        "seed": 123,
+        "target_accept": 0.9,
+        "tune": 2000
+      },
+      "variance_explained": 0.033497122038282146
+    }
+  ]
+}

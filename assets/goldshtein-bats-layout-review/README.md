@@ -7,7 +7,7 @@
 **Hierarchical von Mises–uniform mixture modeling of bat homing after sensory
 manipulation.** Free-flying Kuhl’s pipistrelles (*Pipistrellus kuhlii*) were
 translocated within their home range and tracked during homing. Headings of
-60 m steps were measured relative to the instantaneous bearing to the goal,
+20 m steps were measured relative to the instantaneous bearing to the goal,
 with 0° toward the goal and ±180° directly away.
 
 **(a)** Homing trajectories after translocation. Control bats carried a tracking
@@ -30,7 +30,10 @@ control in the probability mass of the indicated sector (open for ±30° and
 filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
-[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md). Both probabilities integrate the full-mixture heading density.
+[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md).
+Panel c shows the directed von Mises component only: the uniform component and the
+mixture weight are dropped, so each density and probability is conditional on the
+directed state.
 The contrasts pair draws with individual offsets set to zero. The individual
 dot plot and small polar curves use ±90°, equivalent to a positive projection
 toward the goal. Each bat’s probability includes its own offsets under its
@@ -38,20 +41,20 @@ observed treatment. The small polars show each group’s lowest, middle, and
 highest bats by posterior mean goalward probability (7th of 14 for eye cover).
 Curves and points show posterior means.
 Bands and bars show 90% highest-density intervals, pointwise for the curves.
-Uniform headings have goalward probability 0.5 (dashed line in the individual panel).
+Uniformly distributed headings would have goalward probability 0.5 (dashed line in the individual panel).
 Individual intervals lay entirely above 0.5 for 29/29 controls,
 14/14 bats with eye cover, 15/15 with the added magnet,
 and 9/9 with added anosmia.
 
 **(d)** Directedness compares the directed and undirected heading likelihoods
 under equal prior odds, with 0.5 indicating equal evidence. Step scores were
-smoothed over up to ten consecutive usable steps, with greater weight on recent
+smoothed over up to 600 m (30 consecutive usable steps), with greater weight on recent
 steps. Maps and heatmaps show posterior mean scores. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
 Treatment curves average bats within each posterior draw and show pointwise 90%
 highest-density intervals where at least two bats contribute. The polar ring
 shows how the score varies with heading under the control population fit. A
-sustained goalward bout begins at the first of five consecutive usable steps
+sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
 with bearing error less than 90° and smoothed directedness above 0.5. Solid dots
 and bars mark its median onset and 90% highest-density interval among draws with a
 qualifying bout. Open circles mark bouts beginning at the first usable step.

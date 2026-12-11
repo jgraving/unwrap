@@ -1360,7 +1360,7 @@ curve_plot_full <- function(curves, reverse = FALSE) {
   if (reverse) {
     p <- p + scale_x_reverse(labels = function(v) format(v, trim = TRUE, scientific = FALSE))
   } else {
-    p <- p + scale_x_continuous(limits = c(-110 * 60, 0),
+    p <- p + scale_x_continuous(limits = c(-LAST_N_STEPS * STEP_LENGTH_M, 0),
       labels = function(v) format(abs(v), big.mark = ","))
   }
   p
@@ -1388,7 +1388,7 @@ curve_plot_compact <- function(curves, reverse = FALSE) {
   if (reverse) {
     p <- p + scale_x_reverse(labels = function(v) format(v, trim = TRUE, scientific = FALSE))
   } else {
-    p <- p + scale_x_continuous(limits = c(-110 * 60, 0),
+    p <- p + scale_x_continuous(limits = c(-LAST_N_STEPS * STEP_LENGTH_M, 0),
       labels = function(v) format(abs(v), big.mark = ","))
   }
   p
@@ -1421,7 +1421,7 @@ tag_curve_plot <- function(curves, reverse = FALSE) {
     if (reverse) {
       p <- p + scale_x_reverse(labels = function(v) format(v, trim = TRUE, scientific = FALSE))
     } else {
-      p <- p + scale_x_continuous(limits = c(-110 * 60, 0), labels = xlabs)
+      p <- p + scale_x_continuous(limits = c(-LAST_N_STEPS * STEP_LENGTH_M, 0), labels = xlabs)
     }
     p
   })

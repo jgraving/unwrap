@@ -745,3 +745,47 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     _save(fig, save, save_path)
     plt.rcParams.update(_rc_saved)
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Leave-one-beetle-out comparison of the light model with the baseline.
+# ---------------------------------------------------------------------------
+def plot_loio_comparison(table, results, *, save=True,
+                         save_path="figures/beetles/loio_elpd.pdf"):
+    """(a) ELPD difference of each model from the best, +/- 1 SE paired
+    across beetles; (b) each beetle's ELPD difference, light minus
+    baseline. ``table`` and ``results`` are
+    ``beetles_posthoc.loio_comparison``'s outputs (light model first in
+    ``results``)."""
+    _ensure_style()
+    names = list(results)
+    light, base = results[names[0]], results[names[1]]
+    res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 2.8),
+                               gridspec_kw={"width_ratios": [1, 1.5], "wspace": 0.55})
+    for i, row in res.iterrows():
+        is_light = row["model"] == names[0]
+        color, marker = (ON, "o") if is_light else (OFF, "s")
+        a.errorbar(row["delta_elpd"], i, xerr=row["se_delta"], fmt=marker, color=color,
+                   ecolor=color, capsize=3, elinewidth=1, markersize=5)
+    a.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
+    a.set_yticks(range(len(res)), [m.replace(" (", "\n(").replace(" and ", " and\n") for m in res["model"]])
+    a.set_ylim(len(res) - 0.4, -0.6)
+    a.set_xlabel("ELPD difference from best model\n(± 1 SE, paired across beetles)")
+    a.set_title("a  Leave-one-beetle-out", loc="left", fontweight="bold")
+
+    beetle = np.array([int(g) for g in light.groups])
+    order = np.argsort(beetle)
+    beetle, diff = beetle[order], (light.elpd_i - base.elpd_i)[order]
+    colors = [ON if d > 0 else OFF for d in diff]
+    b.vlines(beetle, 0, diff, color=colors, linewidth=1.2)
+    b.scatter(beetle, diff, color=colors, s=22, zorder=3, edgecolor="none")
+    b.axhline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
+    b.set_xticks(beetle)
+    b.set_xlabel("Beetle")
+    b.set_ylabel("ELPD difference\n(light − baseline)")
+    b.set_title("b  Per-beetle difference", loc="left", fontweight="bold")
+    for ax in (a, b):
+        ax.spines[["top", "right"]].set_visible(False)
+    _save(fig, save, save_path)
+    return fig

@@ -97,34 +97,79 @@ for reproducing the reference composite.
 
 ### Group-model panels (`--style group`)
 
-`--style group` keeps panels a (map, insets, scale bar, north arrow) and
-b (photo) and replaces the old panels c–f with the step-level group
-models of `zebra_escape.ipynb` (2 m spatial steps, time-aligned group
-features):
+`--style group` keeps panel a (map, insets, scale bar, north arrow),
+shrinks the photo (b) and replaces the old panels c–f with the step-level
+group models of `zebra_escape.ipynb`, pooled over the four flights (5 m
+spatial steps with tracking glitches masked by `zebra_preprocess.mask_glitches`,
+time-aligned group features; every concentration predictor, own speed (with
+its square), neighbors' speed, neighbor distance and neighbor alignment, has
+an approach interaction and a per-zebra slope):
 
-- c: model selection, PSIS-LOO ELPD difference to the best model with
-  by-zebra standard errors (Approach, Approach + group, Approach × group),
-  on a broken axis so the ~40 difference between the two group models is
-  readable next to the ~2,600 gap to the approach-only model.
-- d, e: group level. The posterior mean direction before and after the
-  approach in compass bearings (zero at north, clockwise) and the
-  population mean resultant length against group alignment, with 90% HDIs.
-- f, g: individual level. Each zebra's direction (its posterior offset
-  added to the population direction, with its observed circular mean on
-  the rim) and its alignment curve over the zebra's own 5–95% alignment
-  range.
-- The posterior predictive checks are in the notebook's supplementary
-  PPC figure (`zebra_plots.plot_ppc`), not on this figure.
+- c: the causal diagram (`zebra_plots.draw_dag`). Speed and neighbor
+  distance (the geometric-mean distance to the tracked group mates) are
+  common causes of neighbor alignment and of how closely a zebra follows the
+  group, so the models adjust for both. All arrows are black.
+- d: four rows over flight 088, in minutes from the approach
+  (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
+  speed and neighbor distance of each individual, neighbor alignment of each
+  individual's neighbors (leaving it out; thick, all tracked individuals),
+  and heading concentration in blue: the mean cosine of relative headings
+  (heading minus the neighbor direction) of 5 m steps started every second, weighted
+  by steps per second (as the spatial steps weight them), over centred
+  30 s windows, per individual (thin) and pooled (thick)
+  (`zebra_preprocess.following_samples`). For illustration only: the
+  models use the spatial step table.
+- e: model comparison by PSIS leave-one-individual-out cross-validation
+  (`zebra_posthoc.loio_comparison`): ELPD difference from the best model
+  ± 1 SE of the paired difference, for "Own speed", "+ neighbor speed &
+  distance" and "+ neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
+  model keys and fit caches keep their names).
+- f: contributions to the approach's effect on the predictive density at
+  the neighbor direction for a new individual: total, direct and indirect
+  (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
+  speed, neighbor distance and neighbor alignment (causal Shapley values,
+  Heskes et al. 2020: the mediators move as one block from the same observed
+  post-approach steps, and within the block the unmoved mediators come from
+  matched pre-approach steps; an attribution, not path-specific effects;
+  `zebra_posthoc.approach_decomposition`, drawn by
+  `zebra_plots.draw_decomposition`). The standardized log-κ coefficients
+  moved to the supplement (`zebra_plots.plot_kappa_effects`,
+  `assets/zebra-group/zebra_kappa_effects.png`).
+- g, h, i: population predictive density at the neighbor direction, averaged
+  over ±15° (`DENSITY_HALF_WIDTH`), against neighbor alignment
+  (`zebra_posthoc.approach_effects`), speed (own and neighbors' speed set
+  together, from 0.03 m/s, log axis; `zebra_posthoc.speed_density_curves`)
+  and neighbor distance (log axis; `zebra_posthoc.predictor_density_curves`),
+  each period over its own 2nd–98th percentile range, the other predictors
+  as observed (posterior mean, 90% HDI band). Above the curves, polars of
+  the predicted relative headings (`relative_heading_densities`) at both
+  ends and the (geometric) midpoint of each period's range, in two staggered
+  rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader lines to their
+  points on the curves, as in the locust density × order summary. Under the
+  curves, the steps' distribution over the predictor in each period: a
+  Gaussian KDE of logit alignment (mapped back with the Jacobian) or of log
+  speed / log distance (per unit log value), cut at the curve's end points.
+- Supplementary: each individual's curves against the three predictors
+  (`zebra_plots.plot_density_curves_supplement`,
+  `assets/zebra-group/zebra_density_curves.png`); two predictors together,
+  one curve per level of the other (`zebra_posthoc.joint_density_curves`,
+  `zebra_plots.plot_joint_density_curves`,
+  `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
+  directions and per-zebra curves, the LOIO table, the posterior predictive
+  checks and the same summary for every flight
+  (`zebra_plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
+  `plot_group_summary_by_flight`).
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal
 tracks are fainter, and the focal arrows are finer and every 8 m.
-The map key reads Pre-approach / Post-approach, and the Pre/Post key at
-the bottom has an "Approach" title. The data hold only the approach frame,
+The map key and the key at the bottom both read Pre-approach /
+Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_group_M0..M2` caches from `jgraving/unwrap-data`
-(revision and SHA-256 pinned in `GROUP_FIT_REVISION` / `GROUP_FIT_HASHES`).
+The fits are the `zebra_masked5m_M0..M2` caches (SHA-256 pinned in
+`GROUP_FIT_HASHES`), in `jgraving/unwrap-data` at `GROUP_FIT_REVISION`
+(a83c354, jgraving/unwrap-data#26). Pass a local copy with `--group-fit-dir`.
 Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
 ESS ≥ 400 with circular diagnostics on angular parameters) before the
 figure is drawn.
@@ -135,8 +180,9 @@ python notebooks/zebra_publication_figure.py --style group \
 ```
 
 Outputs go to `assets/zebra-group-publication/`. The JSON adds the gates,
-the LOO table, the group mean directions and HDIs, the observed
-per-zebra directions and the population alignment curve.
+the PSIS-LOIO table, the relative mean directions, the log-κ effects,
+the MRL and predictive-density curves, the density difference, the κ
+ratio and the observed density bins.
 
 ## Fit and data
 
@@ -216,7 +262,7 @@ true compass bearings from the per-frame data.
 
 - Group mean direction (on-axis): **104.5° pre → 232.0° post**
   (posterior mean of the equally weighted per-track means).
-- Group alignment (resultant length): **0.934 [0.909, 0.955] pre**,
+- Neighbor alignment (resultant length): **0.934 [0.909, 0.955] pre**,
   **0.912 [0.876, 0.944] post**.
 - Observed headings in the fitted table: **3,222 pre / 2,195 post** of
   5,417.

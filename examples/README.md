@@ -42,38 +42,47 @@ posteriors — and the figures drawn from them — are reproducible. Everything
 else in the specification is unchanged from the original figure code:
 bambi's default draw budget (`tune=1000`, `draws=1000`), 4 chains × 4
 cores, pymc's default target acceptance rate, the formula
-`{response_col} ~ distance`, the family-default log link on concentration,
+`{response_col} ~ log_distance` (log1p of distance), the family-default log link on concentration,
 and a circular-uniform intercept prior on the identity-link von Mises model only
 (all other priors are bambi defaults).
 
-The seed is not arbitrary: the rotated-frame 2·arctan fit sits on a
-convergence knife-edge (the rotated mean directions sit near the bound of
-the bounded link), so most seeds fail the diagnostics below. Of the seeds
-tested (0, 1, 2, 42, 123, 1000), only 42 passes all six fits, which is why
-it is pinned.
+The seed is fixed for reproducibility only. It is not chosen to make any fit
+pass.
 
-The fit cell prints a convergence gate for every fit (worst R-hat with the
-parameter name, minimum bulk ESS, divergence count), gated on the free
-parameters only. Values recorded from the bake that shipped this notebook:
+**The rotated-frame 2·arctan fit is expected not to converge.** Rotating the
+headings by π/2 puts the mean directions next to the ±π bound of the
+2·arctan link, and the sampler can only reach them by sending the intercept
+towards ±∞. Earlier bakes pinned seed 42 because it was the only tested seed
+(0, 1, 2, 42, 123, 1000) at which this fit passed. On the current PyMC/Bambi
+stack, seed 42 fails as well, and it fails again on the log1p(distance)
+predictor (rhat_max 1.17 on `log_distance`, bulk ESS 16), so that pass was
+luck. It was never a property of the model. A bounded link
+that can't be fitted at all once the angular origin moves is the strongest
+form of what this example shows. The notebook now reports it that way:
+
+- The fit cell's gate expects this one fit to fail
+  (`EXPECTED_NOT_CONVERGED`), prints `did not converge (expected)` for it,
+  and asserts that the other five pass (R-hat ≤ 1.01, bulk ESS ≥ 400, zero
+  divergences). The identity-link intercept is an angle, so it is gated with
+  the circular R-hat and ESS.
+- The multi-panel figure labels the rotated 2·arctan panel in (b) "did not
+  converge" with its R-hat and ESS. Panels (c) and (d) fade that fit and mark
+  it "not converged", so its band, residuals and ELPD are not read as a
+  posterior.
+
+The gate lines from the current bake are printed by the fit cell. They are
+recorded here once the notebook has been rerun on the identity link:
 
 ```
-[gate] original vm_shifted_mod_link  rhat_max=1.0009 @distance  ess_bulk_min=4207 divergences=0
-[gate] original vm_tan2              rhat_max=1.0021 @Intercept ess_bulk_min=1620 divergences=0
-[gate] original gaussian             rhat_max=1.0005 @sigma     ess_bulk_min=4593 divergences=0
-[gate] rotated  vm_shifted_mod_link  rhat_max=1.0006 @Intercept ess_bulk_min=3516 divergences=0
-[gate] rotated  vm_tan2              rhat_max=1.0052 @Intercept ess_bulk_min=579  divergences=0
-[gate] rotated  gaussian             rhat_max=1.0013 @Intercept ess_bulk_min=4435 divergences=0
+[gate] original vm_identity  rhat_max=1.0030 @kappa ess_bulk_min=3827 divergences=0  pass
+[gate] original vm_tan2      rhat_max=1.0031 @log_distance ess_bulk_min=1747 divergences=0  pass
+[gate] original gaussian     rhat_max=1.0007 @sigma ess_bulk_min=3981 divergences=0  pass
+[gate] rotated  vm_identity  rhat_max=1.0003 @kappa ess_bulk_min=3616 divergences=0  pass
+[gate] rotated  vm_tan2      rhat_max=1.1686 @log_distance ess_bulk_min=16 divergences=0  did not converge (expected)
+[gate] rotated  gaussian     rhat_max=1.0017 @Intercept ess_bulk_min=4198 divergences=0  pass
 ```
 
-All six passes (R-hat ≤ 1.006, bulk ESS ≥ 579, zero divergences). The
-rotated 2·arctan arm is still the deliberately ill-conditioned contrast of
-the figure — same data and specification, only the arbitrary angular
-origin rotated — and its sampled posterior is seed- and library-stack
-sensitive: the archived paper PDF (an unseeded run on older bambi/PyMC
-versions) shows that rotated 2·arctan band tighter than a regeneration on
-the current stack, where the bounded link's wide posterior shows up more
-dramatically. That variability *is* the instability the paper is
-illustrating; the authoritative PDFs live in the paper repository, and
+The authoritative PDFs live in the paper repository, and
 `examples/figures/` is scratch output.
 
 The arviz PSIS-LOO `k̂ > 0.70` `UserWarning` (emitted by the pointwise ELPD

@@ -31,13 +31,16 @@ those questions: the approach (before or after), then the group (the
 average direction of the other zebras and how closely they agree), then
 the interaction of the two, compared with leave-one-out cross-validation.
 This is the R twin of the Python notebook: the same step table and the
-same three models, written in brms with the `unwrap_von_mises` family. The
+same three models, written in brms as a custom von Mises family. The
 map of the grazing site is drawn only in the Python notebook.
 
-We follow 18 Grevy's zebras (*Equus grevyi*) in a focal group at Mpala
-Conservancy in Laikipia, Kenya. Overhead drone footage spans about 50
-minutes, and during it a human observer approached the group. This is one
-approach to one focal group, so the results describe this escape episode.
+We follow Grevy's zebras (*Equus grevyi*) at Mpala Conservancy in
+Laikipia, Kenya, in four drone flights (observations 066, 074, 083 and
+088; 11 to 18 Grevy's zebras each). In each flight a human observer
+approached the group. The approach starts when the first animal became
+aware of the observers, a frame scored separately for each flight. The
+models pool the four flights. Impala are present in two flights but are
+left out of the analysis.
 
 Positions and body orientations come from automated tracking of the
 drone video. Each zebra's body orientation is its bearing from the base
@@ -117,11 +120,11 @@ dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
 
 SEED <- 42
 set.seed(SEED)
-# Sampling settings of the Python twin: 4 chains of 1,000 draws after
-# 2,000 warmup iterations, target acceptance 0.8.
+# Sampling settings of the Python twin (zebra_posthoc.MODEL_SAMPLING): 4
+# chains of 2,000 draws after 2,000 warmup iterations, target acceptance 0.8.
 CHAINS <- 4L
 WARMUP <- 2000L
-ITER <- 3000L
+ITER <- 4000L
 ADAPT_DELTA <- 0.8
 
 c(R = as.character(getRversion()),
@@ -155,40 +158,51 @@ compass bearing (0 = north, clockwise).
 Spatial steps take different amounts of time, so the zebras' steps do not
 line up with each other. To keep the group question aligned in time, every
 step remembers the first and last video frame it spans. Over exactly those
-frames we summarize the **other 17 zebras** (the focal zebra is left out):
+frames we summarize the **other Grevy's zebras of the same flight** (the
+focal zebra is left out):
 
 - the **group direction**, the circular mean of the neighbors' body
   orientations;
 - the **group alignment**, the resultant length of those orientations,
-  from 0 (facing every way) to 1 (all facing the same way).
+  from 0 (facing every way) to 1 (all facing the same way);
+- the **neighbor distance**, the geometric-mean distance from the zebra
+  to its tracked group mates, averaged over the step's frames.
+
+Each step also has a **speed**, the step length over its duration.
 
 The tracked positions contain a few one- to three-frame glitches, so they
 are smoothed with a 0.5 s rolling median before resampling. Steps that
-span the start of the approach are dropped.
+span the start of the approach are dropped, and so are steps with fewer
+than three tracked neighbors (zebras enter and leave the frame in flights
+066 and 083), whose group summaries would be too noisy.
 
 ```{r}
 #| cell-id: "7bc5bc70"
 # Build the step table end to end from the raw positions and bearings in
-# unwrap-data (the same files and constants as the Python twin; see
-# zebra_preprocess.R). An existing checkout can be supplied through
-# UNWRAP_DATA_ROOT.
+# unwrap-data, pooling the four flights (the same files and constants as
+# the Python twin; see zebra_preprocess.R). Each flight's approach starts
+# at its own frame (scare_frames.csv). An existing checkout can be
+# supplied through UNWRAP_DATA_ROOT.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
 data_dir <- ensure_data("zebra_bearings")
 df_steps <- build_zebra_step_table(data_dir)
 df_steps$Track <- factor(df_steps$Track, levels = unique(df_steps$Track))
-stopifnot(nrow(df_steps) == 6072L, nlevels(df_steps$Track) == 18L)
+stopifnot(nrow(df_steps) == 15629L, nlevels(df_steps$Track) == 59L)
 head(df_steps)
 ```
 
-Count the steps before and after the approach, and look at the group alignment.
+Count the steps in each flight before and after the approach, and look at the speed, neighbor distance and group alignment.
 
 ```{r}
 #| cell-id: "b5c65f2c"
-do.call(rbind, lapply(split(df_steps, df_steps$Condition), function(g) {
-  data.frame(Condition = g$Condition[1], steps = nrow(g),
-             zebras = length(unique(g$Track)),
+do.call(rbind, lapply(split(df_steps, list(df_steps$Observation, df_steps$Condition),
+                             drop = TRUE), function(g) {
+  data.frame(Observation = g$Observation[1], Condition = g$Condition[1],
+             steps = nrow(g), zebras = length(unique(g$Track)),
              median_step_s = median(g$StepSeconds),
+             median_speed = median(g$Speed),
+             median_neighbor_distance_m = median(g$GroupDistance),
              mean_alignment = mean(g$GroupAlignment))
 }))
 ```
@@ -209,18 +223,26 @@ The group enters both submodels.
   scaling an angle depends on where 0° is. It enters as an offset, with its
   coefficient fixed at 1,
   $$
-  \mu = \operatorname{wrap}\bigl(\bar g + \beta_0 + \beta_1\,\mathrm{approach} + b_i\bigr),
+  \mu = \bar g + \beta_0 + \beta_1\,\mathrm{approach} + b_i,
   $$
   so a zebra's mean direction is the group direction plus a fitted shift.
-  A shift near 0 means zebras move the way the group faces.
+  A shift near 0 means zebras move the way the group faces. The link is
+  the identity: the von Mises likelihood depends on $\mu$ only through
+  $\cos(\theta - \mu)$, so the sum needs no wrapping. Directions are
+  wrapped only when they are reported, and the convergence checks use
+  circular $\hat R$ for the angular parameters.
 - **Group alignment, in the concentration submodel.** Alignment $R$ is an
   ordinary number between 0 and 1, so it takes a slope,
   $$
-  \kappa = \operatorname{softplus}\bigl(\alpha_0 + \alpha_1\,\mathrm{approach} + \alpha_2 R_z + a_i\bigr),
+  \log\kappa = \alpha_0 + \alpha_1\,\mathrm{approach} + \alpha_2 R_z
+      + \alpha_3 v_z + \alpha_4 d_z + a_{0i} + a_{1i} R_z + a_{2i}\,\mathrm{approach},
   $$
-  where $R_z$ is alignment standardized to a z-score. A positive slope
-  means steps cluster more tightly around the group direction when the
-  group agrees.
+  where $R_z$ is the standardized log of the group's own concentration
+  (from its alignment), $v_z$ the standardized log1p speed and $d_z$ the
+  standardized log1p neighbor distance. A positive slope means steps cluster
+  more tightly around the group direction when the group agrees. Each
+  zebra has its own intercept $a_{0i}$ and its own alignment and approach
+  slopes $a_{1i}$, $a_{2i}$.
 
 We report concentration as the mean resultant length
 $A(\kappa)=I_1(\kappa)/I_0(\kappa)$: 1 means every step goes exactly the
@@ -230,31 +252,40 @@ predicted way, 0 means the prediction says nothing about the step.
 
 | Model | Mean direction $\mu$ | Concentration $\kappa$ | Question |
 | --- | --- | --- | --- |
-| Approach | approach, per-zebra shift | approach | Do zebras head somewhere else after the approach? (as in the beetle example) |
-| Approach + group | group direction (offset) + approach | approach + alignment | Do steps follow the group direction, more closely when the group is aligned? |
-| Approach × group | group direction (offset) + approach | approach × alignment | Does the effect of alignment change after the approach? |
+| Group direction | group direction (offset) + approach | approach + speed + neighbor distance | Do steps follow the group direction, more closely after the approach? |
+| + alignment | group direction (offset) + approach | approach + speed + neighbor distance + alignment | Do steps follow the group direction more closely when the group is aligned? |
+| × alignment | group direction (offset) + approach | approach × alignment + speed + neighbor distance | Does the effect of alignment change after the approach? |
 
-Every model also has a per-zebra offset on both submodels. The
+Every model also has a per-zebra direction offset, and per-zebra
+concentration effects: an intercept and slopes on alignment and on the
+approach. They are independent (`||` in brms), as in the Python twin,
+whose Bambi models have no correlated group-level terms. The four flights
+are pooled with no flight term: every model measures direction from the
+group, so the flights share one frame of reference, and each zebra
+belongs to one flight, so its own effects absorb flight differences. The
 interaction lives in the concentration submodel: the group direction's
 coefficient is fixed at 1, so it cannot differ before and after.
 
 In brms the mean direction is a nonlinear formula: `beta0` holds the
-intercept and the approach shift, `bias0` (and in the first model
-`bias1`, the per-zebra change after the approach) holds one von Mises
-offset per zebra, and `GroupHeading` is added as data, so its coefficient
-is fixed at 1.
+intercept and the approach shift, `bias0` holds one von Mises offset per
+zebra, and `GroupHeading` is added as data, so its coefficient is fixed
+at 1. The concentration uses a log link, as in the Python twin. The
+family (`zebra_von_mises` in `zebra_posthoc.R`) is the `unwrap_von_mises`
+density with that link and a normalizing constant that stays finite at
+large $\kappa$.
 
 The priors follow the original zebra model: a circular-uniform mean
 direction intercept, a mild VonMises(0, 2) shift for the approach,
-per-zebra direction offsets with concentration near 30, a concentration
-intercept centered near $\kappa=2$, Normal(0, 2) for the approach on
-concentration, Normal(0, 1) for the alignment slope and the interaction,
-and non-centered per-zebra concentration offsets.
+per-zebra direction offsets with concentration near 30, a log-concentration
+intercept centered at $\log 2$, Normal(0, 2) for the approach on
+concentration, Normal(0, 1) for the speed, neighbor-distance and alignment slopes
+and the interaction, and non-centered per-zebra concentration effects
+(intercepts with a HalfNormal(2) scale, slopes with HalfNormal(1)).
 
 ```{r}
 #| cell-id: "b8417d9c"
 # The three models as brms formulas. The per-zebra direction offsets
-# (bias0, bias1) get von Mises priors with a LogNormal(log 30, 0.5)
+# (bias0) get von Mises priors with a LogNormal(log 30, 0.5)
 # concentration through explicit target terms (zebra_priors).
 for (name in names(ZEBRA_MODELS)) {
   cat("\n", name, "\n", sep = "")
@@ -265,7 +296,7 @@ for (name in names(ZEBRA_MODELS)) {
 ### Fit the models
 
 Every model uses the sampling settings of the Python twin (4 chains of
-1,000 draws after 2,000 warmup iterations, target acceptance 0.8) and the
+2,000 draws after 2,000 warmup iterations, target acceptance 0.8) and the
 same seed. The direction coefficients repeat every full turn, so all
 chains start near zero, in the same turn; this changes only the
 sampler's path, never the posterior.
@@ -298,34 +329,45 @@ gate <- do.call(rbind, lapply(names(fits), function(name) {
 gate
 ```
 
-## Compare the models
+## Check the alignment arrow by prediction
 
-PSIS-LOO estimates how well each model predicts a held-out step (expected
-log predictive density, ELPD). The table ranks the models against the
-best one. Steps of the same zebra are not independent, so besides the
-usual pointwise standard error of each difference (`se_delta`) we also
-sum the differences within each zebra and take the standard error across
-the 18 zebras (`se_delta_track`). Read differences against that second,
-more conservative error: a gain of less than about twice it is not
-convincing. Pareto $k$ above 0.7 flags steps whose leave-one-out estimate
-is unreliable.
+The three models share the adjustment set (approach, speed, neighbor distance
+and zebra) and write the alignment → κ arrow three ways: absent ("Group
+direction"), constant ("+ alignment"), or changing with the approach
+("× alignment"). This section checks which form carries over to new data,
+by how well each model predicts a **new zebra**: PSIS
+leave-one-individual-out cross-validation (PSIS-LOIO). Each zebra's whole
+track is held out in turn and scored with its own direction and
+concentration effects (intercept and slopes) integrated over their
+population distributions, rather than taken from the fit. The direction
+offset is integrated exactly (a von Mises offset against a von Mises
+likelihood has a closed form) and the concentration intercept and slopes
+jointly by adaptive quadrature: for each draw and zebra the nodes sit
+around the mode of the integrand, on the scale of its curvature there
+(adaptive Gauss-Hermite, 7 nodes per dimension, on every fourth draw).
+A grid spread over the prior instead misses zebras with many steps, whose
+likelihood is much narrower than the prior. Pareto-smoothed importance sampling then reweights the
+full-data posterior towards the fit without that zebra, so no refitting
+is needed.
 
-Read the table in two steps. "Approach + group" vs "Approach" asks whether
-the group predicts steps better than the approach and each zebra's own
-preferred direction. "Approach × group" vs "Approach + group" asks whether
-the interaction helps. These are held-out-step comparisons within this
-recorded group, not predictions for a new herd.
+The unit is the zebra. The standard error of each difference is taken
+across the 59 zebras (`se_delta`); a gain of less than about twice it is
+not convincing. Pareto $k$ above 0.7 flags zebras whose PSIS estimate is
+unreliable and that would need an exact refit without them.
 
-In this run, ELPD was −8495.18 for Approach, −5945.16 for Approach +
-group, and −5907.47 for Approach × group.
-
+Read the table in two steps. "+ alignment" vs "Group direction" asks
+whether group alignment predicts how closely steps follow the group
+direction. "× alignment" vs "+ alignment" asks whether that effect changes
+after the approach. These comparisons are within these four recorded
+flights, not predictions for a new herd.
 
 ```{r}
 #| cell-id: "2ae19bd3"
-loos <- lapply(fits, zebra_loo, data = df_steps)
-loo_table <- zebra_loo_comparison(loos, df_steps)
-loo_table[, c("model", "elpd", "se", "p_loo", "delta_elpd", "se_delta",
-              "se_delta_track", "pareto_k_max", "n_k_over_0.7")]
+# Model selection: PSIS leave-one-zebra-out (each zebra's own effects
+# integrated out).
+loo_table <- zebra_loio_comparison(fits, df_steps)
+loo_table[, c("model", "elpd", "se", "delta_elpd", "se_delta",
+              "pareto_k_max", "n_k_over_0.7", "zebras_k_over_0.7")]
 ```
 
 ```{r}
@@ -336,47 +378,74 @@ save_figure(p_loo, "zebra_group_loo", 3.0, 1.5)
 
 ## Read the effects as mean resultant length
 
-The concentration coefficients are on the pre-softplus scale, so they are
-hard to read directly. Instead, compute the mean resultant length
-$A(\kappa)$ that the interaction model predicts at two typical group
-alignments, 0.6 (about the pre-approach average) and 0.8 (about the
-post-approach average), before and after the approach. Zebra-specific
-offsets are set to zero, so these are population-level predictions.
-
-At alignment 0.6, the predicted mean resultant length was 0.709 before
-and 0.781 after the approach. At alignment 0.8, it was 0.801 before and
-0.882 after.
-
+The concentration coefficients are on the log scale of a transformed
+alignment, so they are hard to read directly. Instead, compute the mean
+resultant length $A(\kappa)$ that the interaction model predicts at two
+typical group alignments, 0.6 and 0.8, before and after the approach.
+Zebra-specific effects are set to zero, so these are predictions for an
+average zebra, averaged over the speeds and neighbor distances of the steps in each
+period.
 
 ```{r}
 #| cell-id: "f53fefa2"
-zebra_resultant_length_table(fits[["Approach \u00d7 group"]], df_steps)
+zebra_resultant_length_table(fits[["\u00d7 alignment"]], df_steps)
 ```
 
 Lines and bands show the posterior mean and 90% HDI of the mean resultant
 length before (orange) and after (purple) the approach, across the
-observed range of group alignment. Open markers show the observed mean
+observed range of group alignment, averaged over the speeds and neighbor distances
+of each period. Open markers show the observed mean
 resultant length of steps measured from the group direction, in eight
 alignment bins before and after the approach, sized by the number of
 steps. Rising lines mean zebras followed the group direction more closely
 when the group was aligned; a purple line above the orange means they
 followed more closely after the approach at the same alignment. These are
-associations within one observed approach, not causal effects.
+associations within four observed approaches, not causal effects.
+### What drives the approach response
+
+The approach changes the group's state as well as the zebras' own: they
+move faster, bunch up and line up. The last figure of this section splits
+the approach's total effect on the predictive density at the group
+direction (averaged over ±15°, for a new zebra) into a direct effect and
+an indirect effect through the mediators (speed, neighbor distance and
+neighbor alignment), and attributes the indirect effect to each mediator.
+The split follows causal Shapley values (Heskes et al. 2020, NeurIPS) under
+the ordering approach, then the three mediators as one block, then heading
+concentration. The mediators move together, read from the same observed
+post-approach steps, so their joint distribution is kept. Within the
+block, each mediator's share is its Shapley value, with the mediators not
+yet moved taken from pre-approach steps that match the moved ones. The
+parts add up to the total. The per-mediator split is an attribution, not
+a path-specific effect, because we do not know how the mediators affect
+each other (twin of the Python notebook's decomposition, with the same
+function in `zebra_posthoc.R`).
+
 
 ```{r}
 #| cell-id: "13d7017d"
-response <- zebra_alignment_response(fits[["Approach \u00d7 group"]], df_steps)
+response <- zebra_alignment_response(fits[["\u00d7 alignment"]], df_steps)
 bins <- zebra_observed_alignment_bins(df_steps)
 save_figure(zebra_alignment_plot(response, bins), "zebra_group_alignment", 3.0, 2.4)
+# What drives the approach response: direct and indirect effects on the
+# predictive density at the group direction, with the indirect effect
+# attributed to the mediators (causal Shapley values, Heskes et al. 2020).
+decomposition <- zebra_approach_decomposition(fits[["× alignment"]], df_steps,
+                                              seed = SEED)
+print(decomposition$contrib, digits = 3)
+save_figure(zebra_decomposition_plot(decomposition), "zebra_approach_decomposition",
+            3.6, 2.4)
+
 ```
 
 ## Summarize the group and individual responses
 
 The main figure brings the comparison and the interaction model together,
-in the style of the published zebra figure.
+in the style of the published zebra figure, for flight 088 (the flight on
+the map; compass directions differ between flights).
 
-- **a. Model selection:** the ELPD difference from the best model, with
-  error bars of one by-zebra standard error (from the comparison above).
+- **a. Model selection:** the leave-one-zebra-out ELPD difference from the
+  best model, with error bars of one standard error across zebras (from
+  the comparison above).
 - **Mean direction (b, d):** compass bearings, read against the map (0° is
   north, clockwise). A step's predicted direction is the group direction
   over that step plus the fitted shift and the zebra's own offset, averaged
@@ -385,16 +454,21 @@ in the style of the published zebra figure.
   the rim. The individual rings (d) are one per zebra, with each zebra's
   observed mean travel direction on the rim.
 - **Alignment effect (c, e):** mean resultant length against group
-  alignment. Panel c shows the population curves with 90% HDI bands. Panel e
-  shows one posterior-mean curve per zebra, which adds its own concentration
-  offset, over the alignment range that zebra experienced.
+  alignment, over each period's alignment range. Panel c shows the
+  population curves with 90% HDI bands, averaged over the period's speeds
+  and neighbor distances. Panel e shows one posterior-mean curve per zebra, which
+  adds its own concentration intercept and slopes, over the alignment
+  range that zebra experienced and averaged over its own steps.
 
 Orange is before the approach and purple after.
 
 
 ```{r}
 #| cell-id: "779b2b1d"
-summary_m2 <- zebra_group_summary(fits[["Approach × group"]], df_steps)
+# Directions are compass bearings, so the summary shows one flight
+# (observation088, the flight on the map of the Python notebook).
+df_088 <- df_steps[df_steps$Observation == "observation088", ]
+summary_m2 <- zebra_group_summary(fits[["\u00d7 alignment"]], df_088)
 save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summary",
             3.6, 5.7)
 
@@ -405,8 +479,9 @@ save_figure(zebra_group_summary_plot(summary_m2, loo_table), "zebra_group_summar
 A posterior predictive check asks whether the fitted model can produce
 data that look like the observations. For each of 400 posterior draws we
 simulate a new travel direction for every observed step. Each simulated
-step uses that step's own group direction and alignment, the approach, and
-the zebra's own direction and concentration offsets. We then summarize the
+step uses that step's own group direction, alignment, speed and neighbor distance,
+the approach, and the zebra's own direction offset and concentration
+intercept and slopes. We then summarize the
 simulated and the observed steps the same way, as the mean resultant
 length of the heading measured from the group direction.
 
@@ -422,6 +497,6 @@ show the posterior predictive (mean and 90% HDI).
 ```{r}
 #| cell-id: "e74d9110"
 set.seed(SEED + 10L)
-ppc <- zebra_ppc_stats(fits[["Approach \u00d7 group"]], df_steps)
+ppc <- zebra_ppc_stats(fits[["\u00d7 alignment"]], df_steps)
 save_figure(zebra_ppc_plot(ppc), "zebra_group_ppc", 3.6, 3.9)
 ```

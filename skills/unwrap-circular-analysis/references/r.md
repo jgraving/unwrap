@@ -1,25 +1,35 @@
 # R: brms, CmdStan and the unwrap family
 
-There is no R package to install. The R workflow uses brms with the
-custom family and Stan functions in the unwrap repository's `R/` folder.
-Check patterns against `notebooks_r/*.qmd` before use.
+The R workflow uses brms with the custom family, Stan functions and
+circular functions of the unwrap R package. Check patterns against `notebooks_r/*.qmd` before use.
 
 ## Setup
 
-- Clone the repository, which pins the R environment in `renv.lock`:
-  `git clone https://github.com/jgraving/unwrap`. Follow
-  https://circularstats.org/getting-started-r/ for the system
-  libraries, `renv` restore, and CmdStan (R 4.5.3 is the recorded
-  version). Do not install unpinned packages into that environment.
-- In the analysis script, source the family and helpers from the clone:
+- Install the package from GitHub (not CRAN) and CmdStan once:
 
 ```r
-library(brms)
-repo_root <- "path/to/unwrap"
-source(file.path(repo_root, "R", "unwrap_family.R"))     # unwrap_von_mises, stan_unwrap_fun, modulo_circular_fun
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))    # circ_mean, mod_circular, diagnose_fit, ...
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
 ```
+
+- In the analysis script:
+
+```r
+library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circ_mean, mod_circular, diagnose_fit, ...; attaches brms
+```
+
+- To reproduce the example notebooks exactly, clone the repository
+  instead (`git clone https://github.com/jgraving/unwrap`), which pins
+  the R environment in `renv.lock`, and follow
+  https://circularstats.org/unwrap/getting-started-r/ for the system libraries,
+  `renv` restore, and CmdStan (R 4.5.3 is the recorded version). Do not
+  install unpinned packages into that environment. The notebooks
+  `source()` `R/unwrap_family.R`, `R/unwrap_functions.R` and
+  `R/unwrap_helpers.R` from the clone after `library(brms)` and
+  `library(circular)`.
 
 ## Angles
 
@@ -98,8 +108,13 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
   yourself, then check a few values against the Stan fit. brms
   handles the centring of design columns here. Do not rebuild
   predictions from the coefficients by hand.
-- `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicate
-  headings for predictive checks of `circ_mean` and `resultant`.
+- `posterior_predict(fit)` draws replicate headings (draws by
+  observations, wrapped to `[-pi, pi)`) for predictive checks of
+  `circ_mean` and `resultant`, and `pp_check(fit)` works.
+  `posterior_epred(fit)` is the wrapped mean direction. Summarise both
+  on the circle: `predict(fit)` and `fitted(fit)` average linearly.
+  `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicates
+  from `mu` and `kappa` matrices you built yourself.
 - `loo(fit)` for PSIS-LOO. The custom family's `log_lik` is defined in
   `unwrap_functions.R`.
 

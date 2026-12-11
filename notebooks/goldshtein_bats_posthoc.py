@@ -2819,7 +2819,7 @@ def smooth_directedness(scores, valid, gap_before, window=10):
     gap_before : (steps,) bool. True = this heading crosses a tracking
         gap: the row keeps its raw score (for inspection) but never enters
         the history, and history restarts at the following step.
-    window : int in 1..20 (W).
+    window : int in 1..30 (W).
 
     Never call this in order of a plotted coordinate (distance to
     destination is not monotone in time) and never backward. Away-facing
@@ -2829,8 +2829,8 @@ def smooth_directedness(scores, valid, gap_before, window=10):
     """
     if isinstance(window, (bool, np.bool_)) or not isinstance(
         window, (int, np.integer)
-    ) or not 1 <= window <= 20:
-        raise ValueError("window must be an integer in 1..20")
+    ) or not 1 <= window <= 30:
+        raise ValueError("window must be an integer in 1..30")
 
     q = np.asarray(scores, dtype=float)
     valid = np.asarray(valid, dtype=bool)
@@ -2935,8 +2935,8 @@ def _directedness_curves_impl(
     resp = np.asarray(resp_draws, float)
     if resp.ndim != 2 or resp.shape[1] != n_obs:
         raise ValueError(f"resp_draws must be (S, n_obs) matching df rows. Got {resp.shape} vs n_obs={n_obs}")
-    if isinstance(window, (bool, np.bool_)) or not isinstance(window, (int, np.integer)) or not 1 <= window <= 20:
-        raise ValueError("window must be an integer in 1..20")
+    if isinstance(window, (bool, np.bool_)) or not isinstance(window, (int, np.integer)) or not 1 <= window <= 30:
+        raise ValueError("window must be an integer in 1..30")
 
     d["_rowpos"] = np.arange(n_obs, dtype=int)
 
@@ -3117,13 +3117,13 @@ def population_curve_kernel_per_tag(
     x_kind="distance",                 # "distance" or "steps_from_end"
     last_n_steps=150,
     steps_x_units="m",                 # "m" or "steps"
-    step_length_m=60.0,
+    step_length_m=20.0,
 
     dist_col="dist_to_dest_m",
     dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers
 
     # recency smoothing (issue #142)
-    window=10,                         # trailing exponential window W (1..20); 1 = raw scores
+    window=10,                         # trailing exponential window W (1..30); 1 = raw scores
     gap_col="gap_before",              # per-row gap-crossing flag (resets history); None disables
     bin_width_m=None,                  # grid/bin width; None: 250 m (distance axis), 1 step (steps axis)
 
@@ -3176,13 +3176,13 @@ def tag_curves_kernel_by_treatment(
     x_kind="distance",                 # "distance" or "steps_from_end"
     last_n_steps=150,
     steps_x_units="m",                 # "m" or "steps"
-    step_length_m=60.0,
+    step_length_m=20.0,
 
     dist_col="dist_to_dest_m",
     dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers
 
     # recency smoothing (issue #142)
-    window=10,                         # trailing exponential window W (1..20); 1 = raw scores
+    window=10,                         # trailing exponential window W (1..30); 1 = raw scores
     gap_col="gap_before",              # per-row gap-crossing flag (resets history); None disables
     bin_width_m=None,                  # grid/bin width; None: 250 m (distance axis), 1 step (steps axis)
 

@@ -14,6 +14,8 @@ group <- rd("group.csv")[, 1]
 mu <- rd("mu.csv")
 eta <- rd("eta.csv")
 sc <- read.csv(file.path(dir, "scales.csv"))
+xs <- rd("x.csv")
+slopes <- list(list(sigma = sc$sd_c1, x = xs[, 1]), list(sigma = sc$sd_c2, x = xs[, 2]))
 chain <- sc$chain
 cases <- list(none = list(), conc = list(concentration_sigma = sc$sd_a),
               vm = list(direction_kappa = sc$kb),
@@ -24,10 +26,20 @@ cases <- list(none = list(), conc = list(concentration_sigma = sc$sd_a),
               vm_conc_gh = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
                                 method = "gauss_hermite"),
               vm_conc_exp = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
-                                 kappa_link = exp))
+                                 kappa_link = exp),
+              slope = list(concentration_sigma = sc$sd_a, concentration_slopes = slopes[1],
+                           n_nodes = 6),
+              vm_slopes_exp = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
+                                   concentration_slopes = slopes, kappa_link = exp,
+                                   n_nodes = 5),
+              vm_slopes_gh = list(direction_kappa = sc$kb, concentration_sigma = sc$sd_a,
+                                  concentration_slopes = slopes, method = "gauss_hermite",
+                                  n_nodes = 8),
+              slope_only = list(direction_kappa = sc$kb, concentration_slopes = slopes[2]))
 for (nm in names(cases)) {
   ll <- do.call(group_marginal_log_lik,
-                c(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30), cases[[nm]]))
+                modifyList(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30),
+                           cases[[nm]]))
   write.table(ll, file.path(dir, paste0("ll_", nm, ".csv")), sep = ",",
               row.names = FALSE, col.names = FALSE)
 }

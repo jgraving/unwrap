@@ -1,14 +1,25 @@
 
-#  Load packages ----------------------------------------------------------
-#package for circular data
-require(circular)
-#package for Bayesian modelling in Stan
-require(cmdstanr)
-#package for building Stan models
-require(brms)
+# Circular plotting, simulation and R-hat helpers.
+#
+# Part of the unwrap R package (library(unwrap)). The file can also be
+# source()d after library(circular) and library(brms), as the example
+# notebooks do. mod_circular, unwrap_circular, unwrap_circular_median,
+# softplus and Rhat_unwrap live in R/unwrap_helpers.R.
 
 # Set up functions --------------------------------------------------------
 #function for estimating sd from kappa
+#' Circular standard deviation of a von Mises distribution
+#'
+#' Mardia's circular SD, `sqrt(-2 * log(A1(k)))`, in radians.
+#'
+#' @param k Concentration (kappa).
+#' @param method `"analytical"` (default) or `"simulation"`, which
+#'   estimates it from `n` von Mises draws.
+#' @param n Number of draws for `method = "simulation"`.
+#' @return The circular SD in radians.
+#' @examples
+#' MardiaSD(2)
+#' @export
 MardiaSD = function(k,
                     method = 'analytical',
                     n = 1e4)
@@ -27,6 +38,15 @@ MardiaSD = function(k,
 }
 
 #estimate normal SD from kappa
+#' Linear standard deviation of simulated von Mises angles
+#'
+#' Simulates `n` von Mises angles centred on `pi` (the middle of
+#' `[0, 2*pi)`) and returns their ordinary SD in radians.
+#'
+#' @param k Concentration (kappa).
+#' @param n Number of simulated angles.
+#' @return The SD in radians.
+#' @export
 NormalSD = function(k,
                     n = 1e4)
 {
@@ -41,6 +61,13 @@ NormalSD = function(k,
 }
 
 #convert angles to signed angles in (-180, 180)
+#' Wrap angles in degrees to (-180, 180]
+#'
+#' @param x Angles in degrees.
+#' @return Signed angles in degrees.
+#' @examples
+#' Mod360.180(c(190, -270, 360))
+#' @export
 Mod360.180 = function(x)
 {#use atan2 to convert any angle to the range (-180,180)
   deg(
@@ -50,32 +77,14 @@ Mod360.180 = function(x)
   )
 }
 
-#the radian equivalent
-mod_circular = function(x)
-{
-  atan2(y = sin(x),
-        x = cos(x))
-}
-
-#the unwrapped (no discontinuities)
-unwrap_circular = function(x)
-{
-  mux = mean.circular(x = circular(x = x, template = 'none'))
-  centx = atan2(y = sin(x - mux),
-                x = cos(x  - mux))
-  unwrx = centx + mux
-}
-
-#the unwrapped (no discontinuities)
-unwrap_circular_median = function(x)
-{
-  mux = median.circular(x = circular(x = x, template = 'none'))[[1]]
-  centx = atan2(y = sin(x - mux),
-                x = cos(x  - mux))
-  unwrx = centx + mux
-}
-
 #degree version
+#' Unwrap angles around their circular mean, in degrees
+#'
+#' Like [unwrap_circular()], but returns the result in degrees.
+#'
+#' @param x Angles in radians.
+#' @return Angles in degrees within 180 of their circular mean.
+#' @export
 unwrap_circular_deg = function(x)
 {
   mux = mean.circular(x = circular(x = x, template = 'none'))
@@ -88,6 +97,17 @@ unwrap_circular_deg = function(x)
 
 
 #generic mean angle simulator
+#' Circular mean of a simulated von Mises sample
+#'
+#' @param n Sample size.
+#' @param mu Mean direction, in units `au`.
+#' @param kappa Concentration.
+#' @param au Angle units passed to [circular::circular()], `"degrees"` by
+#'   default.
+#' @param ar Rotation, `"clock"` by default.
+#' @return The circular mean of `n` von Mises draws, as a `circular`
+#'   object.
+#' @export
 MeanRvm = function(n, #representative sample size
                    mu = circular(0), #mean (defaults to 0rad)
                    kappa, #kappa required
@@ -103,6 +123,28 @@ MeanRvm = function(n, #representative sample size
 
 #Simulate confidence intervals for a unimodal or bimodal distribution
 #fitted to a vector of "angles"
+#' Simulated interval for the mean of a von Mises sample
+#'
+#' Simulates the sampling distribution of the circular mean for a unimodal
+#' or bimodal von Mises sample the size of `angles` and returns its
+#' quantiles.
+#'
+#' @param angles Vector of observed angles (only its length is used).
+#' @param m1,k1 Primary mean (in `au`) and concentration.
+#' @param m2,k2 Secondary mean and concentration (ignored when `m2` is
+#'   `NA`).
+#' @param w1 Proportion of the sample at the primary mean.
+#' @param force_mu If `TRUE`, centre the quantiles on the true mean.
+#' @param n Number of simulations.
+#' @param au,ar Angle units and rotation, as in [MeanRvm()].
+#' @param calc_q If `FALSE`, return the simulated means instead of
+#'   quantiles.
+#' @param alternative `"one.sided"` (default) or `"two.sided"`.
+#' @param interval Interval width.
+#' @param speedup_parallel Simulate on a local PSOCK cluster.
+#' @return Lower, median and upper quantiles (a list with `m1` and `m2`
+#'   for a bimodal sample).
+#' @export
 CI_vM = function(angles, #vector of angles fitted (used for sample size)
                  m1, #primary mean
                  k1, #primary concentration
@@ -126,7 +168,7 @@ CI_vM = function(angles, #vector of angles fitted (used for sample size)
                             varlist = c('mean.circular',
                                         'circular',
                                         'rvonmises'),
-                            envir = .GlobalEnv
+                            envir = asNamespace('circular')
     )
     parallel::clusterExport(cl = cl, 
                             varlist = c('MeanRvm',
@@ -294,7 +336,7 @@ CI_vM = function(angles, #vector of angles fitted (used for sample size)
           m1_est = 
             sapply(X = m1_est, FUN = Mod360.180),     
           m2_est = 
-            sapply(X = m2_est, FUN = Mod360.180),
+            sapply(X = m2_est, FUN = Mod360.180)
         )
       }
     }
@@ -302,6 +344,15 @@ CI_vM = function(angles, #vector of angles fitted (used for sample size)
 }
 
 
+#' Draw an interval as an arc on a circular plot
+#'
+#' @param ci_vec Lower, median and upper angles in degrees, as returned by
+#'   [CI_vM()] (six values for a bimodal interval).
+#' @param col,lwd Line colour and width.
+#' @param radius Radius of the arc.
+#' @param ... Passed to [graphics::lines()].
+#' @return Called for its side effect on the current plot.
+#' @export
 PlotCI_vM = function(ci_vec,
                      col = 'salmon',
                      lwd = 2,
@@ -353,9 +404,9 @@ PlotCI_vM = function(ci_vec,
           col = col,
           lwd = lwd,
           lend = 'butt',
-          ....)
-    lines(x = radius*sin( rad(angle_seq2.1) ),
-          y = radius*cos( rad(angle_seq2.1) ),
+          ...)
+    lines(x = radius*sin( rad(angle_seq2.2) ),
+          y = radius*cos( rad(angle_seq2.2) ),
           col = col,
           lwd = lwd,
           lend = 'butt',
@@ -364,6 +415,28 @@ PlotCI_vM = function(ci_vec,
 }
 
 
+#' Simulate and plot a von Mises sample with its summaries
+#'
+#' Draws a sample on a circular plot with its density, mean vector,
+#' circular SD and (optionally) a simulated interval for the mean. Used by
+#' the `Circular Dataset Structures` R Markdown document.
+#'
+#' @param k Concentration.
+#' @param m Mean direction in degrees.
+#' @param ndata Sample size.
+#' @param lw Line width.
+#' @param calc_ci Add a simulated interval for the mean ([CI_vM()]).
+#' @param pcol,mvcol,sdcol,cicol,denscol Colours of the points, mean
+#'   vector, SD, interval and density. The defaults read `col_obs`,
+#'   `col_rho`, `col_sd` and `col_pdf` from the calling session.
+#' @param bins,stack,sep,shrink Passed to [circular::plot.circular()].
+#' @param refline Optional reference direction in degrees.
+#' @param save_sample Return the simulated sample.
+#' @param seed Random seed.
+#' @param titleline Margin line of the title.
+#' @param ... Passed to [circular::points.circular()].
+#' @return The simulated sample if `save_sample = TRUE`.
+#' @export
 DescriptCplot = function(k,
                          m = 0,#in degrees
                          ndata = 20,
@@ -499,13 +572,26 @@ DescriptCplot = function(k,
             radius = 1+5*sep*shrink)
   }
   #add a title
-  mtext(text = paste0('κ = ', k),
+  mtext(text = paste0('\u03ba = ', k),
         side = 1,
         line = titleline)
   if(save_sample)
   {return(cd)}
 }
 
+#' Circular plot of angles with their mean vector
+#'
+#' Angles in degrees, clockwise, zero at the top.
+#'
+#' @param angles Angles in degrees.
+#' @param col Colour.
+#' @param shrink Passed to [circular::plot.circular()].
+#' @param title Title text.
+#' @param plot_rho Draw the mean vector.
+#' @param side Margin side of the title.
+#' @param ... Passed to [circular::plot.circular()].
+#' @return Called for its side effect.
+#' @export
 PCfun = function(angles,
                  col = 'darkblue',
                  shrink = 1.5,
@@ -549,6 +635,15 @@ PCfun = function(angles,
 
 #histograms on a vertical axis
 #any data, but plotted as a histogram on a vertical rather than horizontal axis
+#' Histogram on a vertical axis
+#'
+#' @param data Numeric vector.
+#' @param breaks Passed to [graphics::hist()].
+#' @param ylab,xlab,ylim,main,axes Passed to [graphics::plot()].
+#' @param col,border Bar fill and border.
+#' @param ... Passed to [graphics::rect()].
+#' @return Called for its side effect.
+#' @export
 VertHist = function(data, # numerical data vector
                     breaks = 1e2,
                     ylab = 'data',
@@ -590,6 +685,18 @@ VertHist = function(data, # numerical data vector
 
 
 #add contours
+#' Filled 2-D density contours of posterior mean vectors
+#'
+#' @param draws A data frame of posterior draws.
+#' @param palette,alpha Passed to [grDevices::hcl.colors()].
+#' @param nlevels Number of contour levels.
+#' @param x_string,y_string R expressions, evaluated in `draws`, for the
+#'   x and y coordinates.
+#' @param ngrid Grid size for [MASS::kde2d()].
+#' @param cropc Crop the density outside the unit circle.
+#' @param denstype `"relative"` (default) or `"normalised"` levels.
+#' @return Called for its side effect.
+#' @export
 Draws2Cont = function(draws,
                       palette = 'Heat 2',
                       nlevels = 20,
@@ -637,15 +744,19 @@ Draws2Cont = function(draws,
 }
 
 
-#invert the softplus link
-#https://en.wikipedia.org/wiki/Softplus
-#we are using this as our _inverse_ link function for kappa,
-#maps almost 1:1 but keeps values >0 for low estimates
-softplus = function(x)
-{
-  log(exp(x)+1) 
-}
 #this would return our kappa estimates back to the original scale
+#' Inverse of the softplus link
+#'
+#' `log(exp(x) - 1)`, which maps a positive value (such as a prior
+#' `kappa`) to the predictor scale. The same as
+#' `unwrap.link.inverse_softplus` in Python.
+#'
+#' @param x Positive values.
+#' @return Values on the pre-softplus scale.
+#' @seealso [softplus()]
+#' @examples
+#' softplus(inv_softplus(2))
+#' @export
 inv_softplus = function(x)
 {
   log(exp(x)-1) 
@@ -653,6 +764,23 @@ inv_softplus = function(x)
 
 #TODO replace and archive
 #function for credible interval of the intercept
+#' Fit the family and return circular quantiles of its coefficients
+#'
+#' An older interface, kept for the `Circular Dataset Structures` R
+#' Markdown document. New code should call [brms::brm()] with
+#' [unwrap_von_mises] directly.
+#'
+#' @param data Data frame with the response `y` (and predictor `x`).
+#' @param formula A [brms::bf()] formula.
+#' @param est_kappa Return quantiles of `kappa`.
+#' @param predictors Whether the model has a predictor `x`.
+#' @param return_model Return the fitted model as well.
+#' @param interval Interval width.
+#' @param prior Priors; defaults are used when `NULL`.
+#' @param ... Passed to [brms::brm()].
+#' @return A list of quantiles (and the model if requested).
+#' @keywords internal
+#' @export
 CI_unwrap = function(data,
                      formula = bf(y~1),
                      est_kappa = TRUE,
@@ -784,36 +912,23 @@ CI_unwrap = function(data,
   return(rlst)
 }
 
-# R-hat for an angular parameter, measured on the circle. x holds the draws
-# shaped [iteration, chain]. The default "mean" centres the draws on the
-# circular mean of all chains pooled, wraps them to (-pi, pi] and computes
-# posterior::rhat on those deviations, the same as
-# unwrap.circular.circular_rhat in Python and
-# arviz_stats.rhat(..., circular = TRUE). One centre for every chain:
-# centring each chain on its own mean would hide disagreement between
-# chains. The von Mises likelihood is periodic in mu, so chains can agree
-# on a direction while their values differ by a multiple of 2*pi, and a
-# posterior near +-pi is split at the seam; linear R-hat on the raw draws
-# reads both as non-convergence, the circular R-hat does not. Use it for
-# intercepts, contrasts on the mean direction (e.g. angular differences
-# between treatment groups), group-level direction offsets (e.g. an
-# animal's angular deviation from the population mean direction) and
-# mixture means; continuous slopes and kappa coefficients keep
-# posterior::rhat. "median" centres on the circular median instead.
-Rhat_unwrap = function(x,
-                       method = 'mean')
-{
-  m <- atan2(mean(sin(x)), mean(cos(x)))  # circular mean, all chains pooled
-  switch(EXPR = method,
-         mean = rhat(atan2(sin(x - m), cos(x - m))),
-         median = rhat(unwrap_circular_median(x)),
-         stop("method must be 'mean' or 'median'") )
-         
-}
-
 # Rhat_unwrap for every variable matching `variable`. The draws keep their
 # chains (a draws_df column is one long chain, which hides exactly the
 # between-chain disagreement R-hat is meant to catch).
+#' Circular R-hat for every matching variable of a fit
+#'
+#' Applies [Rhat_unwrap()] to each variable matching `variable`, keeping
+#' the chains.
+#'
+#' @param uwmod A brms fit or anything [posterior::as_draws_array()]
+#'   accepts.
+#' @param method `"mean"` or `"median"`, as in [Rhat_unwrap()].
+#' @param variable,regex Variable selection passed to
+#'   [posterior::subset_draws()].
+#' @param digits Rounding.
+#' @param ... Passed to [posterior::as_draws_array()].
+#' @return A named numeric vector of R-hat values.
+#' @export
 UnwrapRhats = function(uwmod,
                        method = 'mean', # or median
                        variable = '^b_betai',
@@ -832,6 +947,16 @@ UnwrapRhats = function(uwmod,
 }
 
 #copy of log_lik_von_mises, with helper functions included & removal of circular formatting
+#' Pointwise log-likelihood of the unwrap von Mises family
+#'
+#' brms calls this for [unwrap_von_mises] fits, so `loo(fit)` and
+#' `log_lik(fit)` work. Censoring, truncation and weights are handled as
+#' for brms's own von Mises family. You do not call it yourself.
+#'
+#' @param i Observation index.
+#' @param prep A `brmsprep` object.
+#' @return Log-likelihood draws for observation `i`.
+#' @export
 log_lik_unwrap_von_mises <- function(i, prep) {
   #remove circular formatting?
   prep$data$Y = as.numeric(prep$data$Y)
@@ -889,6 +1014,10 @@ log_lik_unwrap_von_mises <- function(i, prep) {
     } else {
       log_cdf_ub <- rep(0, length(x))
     }
+    # log(exp(x) - exp(y)), as brms's internal log_diff_exp
+    log_diff_exp <- function(x, y) {
+      ifelse(x > y, x + log(-expm1(y - x)), NaN)
+    }
     x - log_diff_exp(log_cdf_ub, log_cdf_lb)
   }
   
@@ -913,4 +1042,68 @@ log_lik_unwrap_von_mises <- function(i, prep) {
     out, cdf = pvon_mises, args = args, i = i, prep = prep
   )
   log_lik_weight(out, i = i, prep = prep)
+}
+
+#' Posterior predictions of the unwrap von Mises family
+#'
+#' brms calls these for [unwrap_von_mises] fits, so
+#' `posterior_predict(fit)`, `predict(fit)`, `pp_check(fit)`,
+#' `posterior_epred(fit)` and `fitted(fit)` work. You do not call them
+#' yourself.
+#'
+#' `posterior_predict_unwrap_von_mises()` draws one heading per posterior
+#' draw from a von Mises distribution with that draw's `mu` and `kappa`,
+#' wrapped to `[-pi, pi)`, as brms does for its own von Mises family and
+#' as Bambi's `predict(kind = "response")` does in Python. With truncation
+#' bounds (`y | trunc(lb, ub)`), each draw is the first of `ntrys`
+#' candidates that falls within the bounds; a draw with none in bounds is
+#' `NA`, with a warning.
+#'
+#' `posterior_epred_unwrap_von_mises()` returns the mean direction `mu`
+#' wrapped to `[-pi, pi)` with [wrap()]. Summarise these draws on the
+#' circle ([circ_mean()], `interval_row(x, angular = TRUE)`), not with a
+#' linear mean: `fitted(fit)` and `predict(fit)` average them linearly, so
+#' their `Estimate` columns are not circular means.
+#'
+#' @param i Observation index.
+#' @param prep A `brmsprep` object.
+#' @param ntrys Candidates per draw for truncated models.
+#' @param ... Unused.
+#' @return Draws for observation `i` (`posterior_predict`), or a draws by
+#'   observations matrix (`posterior_epred`), in radians.
+#' @seealso [log_lik_unwrap_von_mises()], [simulate_angles()]
+#' @export
+posterior_predict_unwrap_von_mises <- function(i, prep, ntrys = 5, ...) {
+  mu <- brms::get_dpar(prep, "mu", i = i)
+  kappa <- brms::get_dpar(prep, "kappa", i = i)
+  n <- prep$ndraws
+  lb <- prep$data[["lb"]][i]
+  ub <- prep$data[["ub"]][i]
+  if (is.null(lb) && is.null(ub)) {
+    return(wrap(brms::rvon_mises(n, mu = mu, kappa = kappa)))
+  }
+  if (is.null(lb)) lb <- -Inf
+  if (is.null(ub)) ub <- Inf
+  # brms has no von Mises quantile function, so sample by rejection, as
+  # brms does for distributions without one. Column t holds try t.
+  draws <- matrix(wrap(brms::rvon_mises(n * ntrys, mu = rep(mu, ntrys),
+                                        kappa = rep(kappa, ntrys))),
+                  nrow = n)
+  inside <- draws >= lb & draws <= ub
+  first <- max.col(inside, ties.method = "first")
+  out <- draws[cbind(seq_len(n), first)]
+  none <- !inside[cbind(seq_len(n), first)]
+  if (any(none)) {
+    warning(sum(none), " posterior predictive draw(s) for observation ", i,
+            " had no candidate within the truncation bounds and are NA. ",
+            "Increase 'ntrys'.", call. = FALSE)
+    out[none] <- NA_real_
+  }
+  out
+}
+
+#' @rdname posterior_predict_unwrap_von_mises
+#' @export
+posterior_epred_unwrap_von_mises <- function(prep) {
+  wrap(prep$dpars$mu)
 }

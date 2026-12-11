@@ -1,8 +1,8 @@
 """Goalward probability across sector half-widths for the bat vMU fit.
 
 Supplement to the bat homing composite (panel c). For each half-width from
-0° to 90°, integrate the full-mixture population heading density over the
-goal sector (individual offsets set to zero) and take treatment-minus-control
+0° to 90°, integrate the population directed-component (von Mises) heading
+density over the goal sector (individual offsets set to zero) and take treatment-minus-control
 differences within paired posterior draws. Uses the same pinned fit and the
 same sector integral as ``goldshtein_bats_layout_data``.
 
@@ -19,7 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from matplotlib import font_manager
-from scipy.special import expit
 
 import goldshtein_bats_figure_core as core
 from goldshtein_bats_layout_data import (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG,
@@ -48,13 +47,12 @@ def population_parameters(path):
         return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
 
     return (circular_modulo(draws("mu0", "mu_treat")),
-            softplus(draws("eta_kappa0", "kappa_treat")),
-            expit(draws("logit_p0", "beta_treat")))
+            softplus(draws("eta_kappa0", "kappa_treat")))
 
 
-def sweep(mu, kappa, weight):
+def sweep(mu, kappa):
     out = {"half_width_degrees": HALF_WIDTHS.tolist(), "groups": {}, "contrasts": {}}
-    mass = np.stack([_goal_window_probability(mu, kappa, weight, d) for d in HALF_WIDTHS])
+    mass = np.stack([_goal_window_probability(mu, kappa, d) for d in HALF_WIDTHS])
     summary = lambda a: [[float(v.mean()), *hdi(v)] for v in a]
     for i, label in enumerate(LABELS):
         out["groups"][label] = summary(mass[:, :, i])
@@ -77,7 +75,7 @@ def plot(result, output_dir):
         ax.axvline(x, color="0.8", lw=.6, zorder=0)
     ax.set(xlim=(0, 90), ylim=(0, 1), xticks=range(0, 91, 15),
            xlabel="Sector half-width (±°)", ylabel="Goalward probability")
-    ax.legend(frameon=False, loc="upper left", handlelength=1.6, fontsize=6.5)
+    ax.legend(frameon=False, loc="lower right", handlelength=1.4, fontsize=6, labelspacing=.25, borderaxespad=0)
     ax.text(-.2, 1.1, "a", transform=ax.transAxes, fontweight="bold", fontsize=9, va="top")
     grid = fig.add_gridspec(1, 3, wspace=.12, left=.43, right=.99, bottom=.17, top=.86)
     for i, (label, color) in enumerate(zip(LABELS[1:], PALETTE[1:])):
@@ -91,7 +89,7 @@ def plot(result, output_dir):
         for x in marks:
             a.plot(x, c[x, 0], "o", ms=3.5, mec=color, mfc="white" if x == marks[0] else color,
                    mew=.9, zorder=3)
-        a.set(xlim=(0, 90), ylim=(-.22, .07), xticks=range(0, 91, 15))
+        a.set(xlim=(0, 90), ylim=(-.25, .07), xticks=range(0, 91, 15))
         a.set_title(f"{label} − Control", fontsize=7)
         if i:
             a.tick_params(labelleft=False)
@@ -131,7 +129,10 @@ def main():
         k: int(d[np.argmin(c[:, 0])]) for k, c in contrasts.items()
         for d in [np.asarray(result["half_width_degrees"])]}
     result["interval_below_zero_up_to_degrees"] = {
-        k: int(max(np.flatnonzero(c[1:, 2] < 0) + 1)) for k, c in contrasts.items()}
+        # End of the unbroken run from 1°: every half-width up to this one has its
+        # interval below zero. None when the 1° interval does not.
+        k: int(np.argmax(np.append(c[1:, 2], 0) >= 0)) or None
+        for k, c in contrasts.items()}
     plot(result, args.output_dir)
     (args.output_dir / "bat_goalward_sweep.json").write_text(json.dumps(result, indent=1))
     print(json.dumps({k: result[k] for k in ("largest_difference_half_width_degrees",

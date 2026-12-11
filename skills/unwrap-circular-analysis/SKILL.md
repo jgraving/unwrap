@@ -24,8 +24,8 @@ model that has not.
 
 Read these before writing model code. Do not rely on memory of the API.
 
-- Docs index for agents: https://circularstats.org/llms.txt
-  (one-file full text: https://circularstats.org/llms-full.txt).
+- Docs index for agents: https://circularstats.org/unwrap/llms.txt
+  (one-file full text: https://circularstats.org/unwrap/llms-full.txt).
 - Source and examples: https://github.com/jgraving/unwrap. If you can,
   clone it next to the user's project (`git clone --depth 1
   https://github.com/jgraving/unwrap`) so you can read the notebooks and
@@ -73,12 +73,14 @@ type, and anything odd in the plots.
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
   `beetles` (treatment within individuals, multilevel), `zebra_escape`
-  (before and after a stimulus, multilevel by track), `locust_density_order`
+  (a before/after treatment with a continuous predictor, the others'
+  alignment, and their interaction; group direction as an offset;
+  multilevel by individual), `locust_density_order`
   (continuous predictors, multilevel, model comparison with LOO),
   `goldshtein_bats` (von Mises plus uniform mixture),
   `locust_direction_mixture_model` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).
-  Python notebooks are in `notebooks/`, R twins in `notebooks_r/`.
+  Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`.
 - Decide what each predictor should affect: `mu` (does the preferred
   direction change?), `kappa` (does consistency change?), or both.
   These are separate biological claims. Model both when the question is

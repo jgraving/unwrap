@@ -34,6 +34,10 @@ from it and deterministically re-applies the high-resolution payloads.
 five-model PSIS leave-one-individual-out table by
 `tools/extract_locust_loio_selection.py`; it is not inferred from plotted
 coordinates.
+`individual_sd.json` holds panel g's between-individual standard deviations
+(posterior mean and 90% HDI of `kappa_1|animal_id_sigma` in each of the five
+cached candidate fits), written by `tools/extract_locust_individual_sd.py`
+with the data revision and each fit's checksum.
 
 Photo credit: Centre for the Advanced Study of Collective Behaviour. The
 manuscript caption states used with permission; no additional redistribution

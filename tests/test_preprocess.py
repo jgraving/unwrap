@@ -1,4 +1,4 @@
-"""Equal-arc-length rediscretization (``unwrap.preprocess``)."""
+"""Equal straight-line step rediscretization (``unwrap.preprocess``)."""
 import warnings
 
 import numpy as np

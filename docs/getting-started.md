@@ -1,9 +1,22 @@
 # Python setup
 
-Use Python 3.12 or newer and install from GitHub in a virtual environment.
-This keeps the notebook's dependencies together. If your machine's
-`python` is older, the [uv option below](#optional-use-uv) installs the
-right version for you.
+## Install the package
+
+To use `unwrap` in your own analysis, install the Python package from
+GitHub into a virtual environment with Python 3.12 or
+newer:
+
+```bash
+python -m pip install git+https://github.com/jgraving/unwrap.git
+```
+
+```python
+import unwrap
+```
+
+If your machine's `python` is older, the [uv option below](#optional-use-uv)
+installs the right version for you. The [Python API guide](api.md)
+documents every function.
 
 ## Install and open the tutorial
 
@@ -45,12 +58,6 @@ The [Python API guide](api.md#model-formulas-with-bambi) shows the Bambi formula
 for GLMs and their extension to multilevel GLMs for repeated observations of
 animals or groups.
 
-For an existing analysis environment, install just the package with:
-
-```bash
-python -m pip install git+https://github.com/jgraving/unwrap.git
-```
-
 ## Optional: use uv
 
 If you already use [uv](https://docs.astral.sh/uv/), you can install and run the
@@ -80,11 +87,10 @@ Summarize angles on the circle: the average of 179° and −179° is near 180°,
 ## Run a biological example
 
 The [example guide](examples.md) lists each example and what its validated
-run covers. The animal-behavior notebooks load their observations through
-the `unwrap.datasets` accessors, which fetch the raw data from the
-`jgraving/unwrap-data` repository on first use (cloned to
-`~/.cache/unwrap-data`) and then resolve to the cache without network
-access. The animal-behavior notebooks additionally need `seaborn`
+run covers. The animal-behavior notebooks download their observations from
+the `jgraving/unwrap-data` repository the first time they run (through
+`unwrap.datasets`) into `~/.cache/unwrap-data`, and reuse that copy after
+that without network access. They also need `seaborn`
 (zebra and bat figures) and `pyarrow` (the parquet data files), installed
 in the same environment:
 

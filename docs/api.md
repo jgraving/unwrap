@@ -5,7 +5,7 @@ and leaves the model itself to **Bambi** (formulas) or **PyMC** (explicit
 models). Write and fit the model with those libraries, and import the
 `unwrap` helpers you need from their defining modules. The
 [formula section](#model-formulas-with-bambi) shows how the pieces fit together, and the
-[R guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the other two
+[R API guide](api-r.md) and [MATLAB guide](api-matlab.md) cover the other two
 languages.
 
 | Model component | What it does | Python interface |
@@ -285,7 +285,7 @@ angles](math/diagnostics.md) explains why.
   their values differ by a multiple of 2π, or sit on either side of ±π,
   are not reported as unconverged, and chains that settle on different
   directions still are. Apply both gates and check trace plots
-  ([details](math/diagnostics.md)). The R helpers (`diagnose_fit`,
+  ([details](math/diagnostics.md)). The R package (`diagnose_fit`,
   `circular_rhat`, `Rhat_unwrap`) use the same convention.
 - `"linear"` computes R-hat and ESS on the raw angles and the batched
   circular MCSE, as ArviZ 0.23 did. Linear
@@ -305,7 +305,7 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 | --- | --- |
 | `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circ_mean(x))`, for draws shaped `[chain, draw]` |
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
-| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: the MCSE of the mean of `sin` of the same deviations, divided by their mean resultant length |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean: circular SD of the same deviations over the square root of `circular_ess(x, "mean")`, as `arviz_stats.mcse(..., circular=True)` |
 
 ### Directions on a linear axis
 
@@ -404,8 +404,8 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, method="adaptive")` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
-| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, method="adaptive")` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, chunk=256, method="adaptive", backend="numpy", float32=False)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 | `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -418,6 +418,18 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 - `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
 - `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
 - `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
+
+`backend="jax"` runs the adaptive rule in JAX, on a GPU when JAX has one.
+Install JAX with `pip install "unwrap[jax]"`, or install JAX's CUDA build for
+a GPU (for example `pip install "jax[cuda12]"`). It is the same algorithm as
+the NumPy code and agrees with it to rounding. `float32=True` computes in
+single precision, which is several times faster on consumer GPUs at an
+ELPD error of about 1e-3. The draws run on the device in batches of one
+size, started from the device's free memory and the problem size. A batch
+that runs out of memory is retried at half the size, and the size that fits
+is kept for the rest of the session. Each batch size compiles once (10 to
+45 s on a GPU), so the first call is the slow one. Without JAX, or with a callable
+`kappa_link`, the computation warns and runs in NumPy.
 
 ```python
 from unwrap.inference import loo_group_marginal

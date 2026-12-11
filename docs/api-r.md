@@ -1,34 +1,42 @@
-# R guide
+# R API guide
 
-The R side of unwrap fits the same circular GLMs and multilevel GLMs as
+The `unwrap` R package fits the same circular GLMs and multilevel GLMs as
 the Python package, with [brms](https://paulbuerkner.com/brms/) on
-CmdStan through **cmdstanr**. It is not an R package: a custom brms family
-and a set of helper functions live in three files under
-[`R/`](https://github.com/jgraving/unwrap/tree/main/R), which you
-`source()` into a session. Every study in the [examples](examples.md) has
-an R notebook under `notebooks_r/` that uses them.
+CmdStan through **cmdstanr**. It provides a von Mises family for brms
+and the circular functions you need around it: summaries, convergence
+checks, priors and model comparison. Every study in the
+[examples](examples.md) has an R notebook under `notebooks_r/` that uses
+it.
 
-Install the pinned R environment and CmdStan first, as described on the
-[R setup page](getting-started-r.md).
+## Installing
 
-## Loading the helpers
-
-Source the three files in this order. Later files can redefine a name from
-an earlier one, and the examples rely on that order.
+Install the package from GitHub (it is not on CRAN), and CmdStan once:
 
 ```r
-repo_root <- "path/to/unwrap"
-source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # circular plots and R-hat helpers
-source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
+install.packages("remotes")
+remotes::install_github("jgraving/unwrap")
+
+install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
+                                       getOption("repos")))
+cmdstanr::install_cmdstan()
 ```
 
-`unwrap_family.R` loads **brms**, and `unwrap_functions.R` also loads
-**circular** and **cmdstanr**. Some helpers call **posterior**, **ragg**
-and **ggplot2**, which the pinned environment includes. All angles are in
-radians unless a name says degrees.
+Then load it:
 
-## The von Mises family: `R/unwrap_family.R`
+```r
+library(unwrap)  # also attaches brms
+```
+
+The package imports **brms**, **circular**, **posterior** and **loo**.
+`show_figure` and `save_figure` also need **ragg** and **ggplot2**, and
+`Draws2Cont` needs **MASS**. Each function has a help page
+(`?diagnose_fit`, `help(package = "unwrap")`). All angles are in radians
+unless a name says degrees.
+
+To run the example notebooks, set up the pinned R environment described
+on the [R setup page](getting-started-r.md).
+
+## The von Mises family
 
 | Object | What it is |
 | --- | --- |
@@ -67,8 +75,9 @@ double-precision machine epsilon, the same nearly uniform prior that
 `CircularUniformPrior()` gives in Python. [Choosing priors](priors.md)
 covers the other values. A one-predictor version of this model, with
 example data, is
-[`R/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/R/brms_example.R).
-Run it with `R/` as the working directory.
+[`inst/examples/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/inst/examples/brms_example.R).
+Run it with
+`source(system.file("examples", "brms_example.R", package = "unwrap"))`.
 
 ### Predictions
 
@@ -83,22 +92,43 @@ kappa_draws <- posterior_linpred(fit, newdata = grid, dpar = "kappa", transform 
 mu_wrapped <- mod_circular(mu_draws)
 ```
 
+### Posterior predictions
+
+`posterior_predict(fit)` draws replicate headings, one von Mises draw per
+posterior draw and observation, wrapped to `[-pi, pi)` as Bambi's
+`predict(kind="response")` does in Python. Use them for posterior
+predictive checks, with `pp_check(fit)` or with circular statistics of
+each replicate:
+
+```r
+yrep <- posterior_predict(fit)            # draws by observations
+rep_R <- apply(yrep, 1, resultant)        # one mean resultant length per draw
+mean(rep_R >= resultant(data$y))          # predictive p-value
+```
+
+`posterior_epred(fit)` returns the mean direction `mu` wrapped to
+`[-pi, pi)`. `posterior_predict_unwrap_von_mises()` and
+`posterior_epred_unwrap_von_mises()` supply both to brms, which calls them
+for you. `predict(fit)` and `fitted(fit)` summarise the same draws with a
+linear mean, which is wrong for angles, so summarise the draws yourself
+with `circ_mean` or `interval_row(x, angular = TRUE)`.
+
 ### LOO
 
-`log_lik_unwrap_von_mises(i, prep)` in `unwrap_functions.R` gives brms the
-pointwise log-likelihood of the custom family (with censoring, truncation
-and weights handled as for brms's own von Mises family), so `loo(fit)`
-works once that file is sourced.
+`log_lik_unwrap_von_mises(i, prep)` gives brms the pointwise
+log-likelihood of the custom family (with censoring, truncation and
+weights handled as for brms's own von Mises family), so `loo(fit)` works
+once the package is loaded.
 
 ### Leave-one-individual-out
 
-`R/unwrap_helpers.R` has the twins of Python's leave-one-individual-out
-helpers, which give the same numbers (see
-[Python API](api.md#leave-one-individual-out)):
+These functions match the Python package's leave-one-individual-out
+functions and give the same numbers (see the
+[Python API guide](api.md#leave-one-individual-out)):
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, n_nodes = 40, threshold = 0.7)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
+| `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, concentration_slopes = NULL, kappa_link = softplus, n_nodes = 40, threshold = 0.7, method = "adaptive", step = 0.25, reach = 10, chunk = 256)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
 | `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
 | `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
 
@@ -115,7 +145,21 @@ res <- loo_group_marginal(data$y, data$animal_id, mu, eta = eta,
 res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 ```
 
-## Circular statistics: `R/unwrap_helpers.R`
+Group slopes on the concentration (`(1 + x || g)` in the `kappa` formula)
+go in `concentration_slopes`, one `list(sigma = <draws>, x = <covariate per
+observation>)` per slope, with `sigma` from `sd_g__kappa_x`, and are
+integrated jointly with the intercept offset. `eta` then leaves out the
+slopes' group terms too (`re_formula = NA`). The concentration effects are
+integrated by adaptive quadrature around each draw's and group's mode
+(`method = "adaptive"`, the default): with slopes, adaptive Gauss–Hermite
+with `n_nodes` per dimension, where 5 to 7 suffice, so set `n_nodes = 7`
+rather than the default 40 (the grid has `n_nodes^d` nodes). Draws are
+processed `chunk` at a time to bound memory. `method = "gauss_hermite"` is
+the earlier rule, nodes spread over the prior, which needs many more nodes
+for groups with many observations. Correlated group effects (`(1 + x | g)`)
+are not covered: the integral assumes independent Normal effects.
+
+## Circular statistics
 
 | Function | Result |
 | --- | --- |
@@ -134,7 +178,7 @@ res$needs_refit   # k > 0.7: treat with caution, refit without it if it matters
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
 | `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
 | `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median |
-| `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: `posterior::mcse_mean` of `sin` of the deviations from the pooled circular mean, divided by their mean resultant length. Same as Python's `circular_mcse` |
+| `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: circular SD of the deviations from the pooled circular mean over the square root of their `posterior::ess_mean`. Same as Python's `circular_mcse` |
 
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
 and `interval_row()`.
@@ -142,7 +186,7 @@ and `interval_row()`.
 ## Convergence checks
 
 `diagnose_fit(fit, circular_parameters = character())` prints the number
-of divergent transitions (when the fit object keeps them) and returns a
+of post-warmup divergent transitions and returns a
 data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
@@ -154,20 +198,22 @@ every angle: mean-direction intercepts, contrasts on the mean direction
 offsets (e.g. an animal's angular deviation from the population mean
 direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Convergence checks for angles](math/diagnostics.md) explains
-why.
+why. The divergence count is also kept in the result's `"divergences"`
+attribute, and `count_divergences(fit)` returns it on its own (`NA` when
+the fit carries no sampler parameters).
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept"))
 ```
 
 `UnwrapRhats(uwmod, method = "mean", variable = "^b_betai", regex = TRUE,
-digits = 5, ...)` in `unwrap_functions.R` applies `Rhat_unwrap` to every
+digits = 5, ...)` applies `Rhat_unwrap` to every
 matching variable of a fit, keeping the chains apart.
 
 ## Priors added to the Stan target
 
 Some models need a circular prior on a coefficient that brms's `prior()`
-cannot express directly. These helpers return `set_prior(...,
+cannot express directly. These functions return `set_prior(...,
 check = FALSE)` terms that add the log density to the Stan `target`:
 
 | Function | Prior |
@@ -183,7 +229,7 @@ periodic. A bounded uniform prior would pin chains against ±pi.
 
 ## Directions against a continuous predictor
 
-The R helpers have no wrapped-band function, but the approach of
+The R package has no wrapped-band function yet, but the approach of
 `unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`
 carries over: unwrap the centre line along the grid, take the interval
 of the deviations around it, and draw copies shifted by whole turns so
@@ -239,7 +285,7 @@ Only do either when you know the fit used the current data. `ensure_data`,
 `FIG_DIR`, which the notebooks define in their setup cell. Set
 `UNWRAP_DATA_ROOT` to reuse an existing data checkout.
 
-## Plotting helpers: `R/unwrap_functions.R`
+## Base-R circular plots
 
 These functions draw base-R
 circular plots with the **circular** package and are used by
@@ -260,24 +306,41 @@ Several take angles in **degrees**.
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
 | `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
-| `softplus(x)`, `inv_softplus(x)` | `log(exp(x) + 1)` and its mathematical inverse `log(exp(x) - 1)` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`). `unwrap_helpers.R` replaces `softplus` with a stable version when sourced after this file |
+| `inv_softplus(x)` | `log(exp(x) - 1)`, the mathematical inverse of `softplus` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`) |
 
-[`R/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/R/Export%20Circular%20Datasets.R)
+[`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
 writes the simulated datasets of the `.Rmd` to the CSV files the
-[MATLAB examples](api-matlab.md) read. The `.Rmd` itself still needs a
+[MATLAB examples](api-matlab.md) read. Run it from `docs/` with the package
+installed. The `.Rmd` itself still needs a
 reproducibility pass for its dependencies and paths, so treat it as a
 reference rather than a ready-to-run script.
 
 ## Running the R notebooks
 
-Each R notebook mirrors its Python twin with the same data and model.
-Open the `.qmd` in RStudio or the `.ipynb` in Jupyter with the **R
-(`ir`) kernel**, and run the cells in order. The first code cell checks
-the environment and stops with a pointer to the
+Each R notebook fits the same model to the same data as the Python
+notebook of the same name. Open the `.qmd` in RStudio or the `.ipynb` in
+Jupyter with the **R (`ir`) kernel**, and run the cells in order. The
+first code cell checks the environment and stops with a pointer to the
 [R setup page](getting-started-r.md) if anything is missing. The study
 fits are long, so the committed outputs come from a complete run of each
 notebook (see the
 [notebook test](development.md#notebook-execution-local-only)).
+
+The notebooks load the package code with `source()` from the clone
+instead of `library(unwrap)`, so edits to `R/` take effect without
+reinstalling:
+
+```r
+repo_root <- "path/to/unwrap"
+library(brms)
+library(circular)
+source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
+source(file.path(repo_root, "R", "unwrap_functions.R"))  # base-R circular plots and R-hat helpers
+source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
+```
+
+Load **brms** and **circular** first, as above, and source the files in
+this order.
 
 ## Checking that two implementations agree
 

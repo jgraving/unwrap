@@ -23,7 +23,6 @@ TOOLS = Path(__file__).resolve().parent
 SCRIPTS = (
     "angle_basics",
     "bayes_basics",
-    "circular_mcse",
     "math_guide",
     "prior_choices",
     "rediscretization",

@@ -161,13 +161,15 @@ the best model with its paired SE, the maximum Pareto k and the number of
 individuals with k > 0.7. Bars are ±1 SE. See "Model selection (panel f)"
 below.
 
-**g — Fixed effects.** The saved hierarchical fit models **23,740 retained
-headings grouped into 444 individuals**. Points and bars show population
-fixed-effect posterior means and 90% highest-density intervals. The mean
-for the direction intercept is circular. Coefficients describe direction
-in radians before wrapping, or concentration before softplus. Predictor
-coordinates are `o = 2*order - 1`, `d = log2(density)/3 - 1`, and `d*o`.
-The graph check described below confirms the stored coefficient coordinates.
+**g — Individual variation.** For each of the five fits that panel f scores,
+points and bars show the posterior mean and 90% highest-density interval of
+the standard deviation of the individual concentration intercepts
+(`kappa_1|animal_id_sigma`, on the pre-softplus scale). Rows, symbols and
+colours follow panel f, so g has no row labels. The input is
+`assets/locust_density_order/individual_sd.json`. Each individual experienced
+one combination of density and order, so the stimulus effects are estimated
+between individuals: a model without order has to treat the effect of order
+as variation between individuals. See "Individual variation (panel g)" below.
 
 **h — Density in the march direction.** Reference predictions set the
 individual concentration offset to zero. They do not average fitted offsets
@@ -241,13 +243,13 @@ and image export; saved numerical summaries and sampling specifications are unch
 ## Model selection (panel f)
 
 `notebooks/locust_density_order.ipynb` fits the five specifications in Bambi
-(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 1000 tuning
+(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 2000 tuning
 steps, seed 123) and stops unless every free parameter of every fit has
 R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then
 runs `unwrap.inference.loo_group_marginal` on each fit: each held-out
 individual's concentration random intercept is integrated over N(0, σ²)
-with 60-node Gauss–Hermite quadrature, and PSIS reweights the full-data
-posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
+by adaptive quadrature around each draw's and individual's mode, and PSIS
+reweights the full-data posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
 Their number is reported for each specification. Treat those individuals'
 estimates with caution, and refit without such an individual if its score
 matters to a conclusion.
@@ -256,3 +258,24 @@ matters to a conclusion.
 python tools/extract_locust_loio_selection.py
 ```
 
+## Individual variation (panel g)
+
+`tools/extract_locust_individual_sd.py` reads the five cached candidate fits
+of the notebook (`fit_cache/locust_density_hier_*.nc` in
+`jgraving/unwrap-data`, the fits that panel f scores), checks each file
+against the SHA-256 in its metadata, rejects a fit with divergences, and
+writes the posterior mean and 90% HDI of `kappa_1|animal_id_sigma` for each
+specification. The asset records the data revision, each fit's checksum and
+sampler settings, and `variance_explained`, the share of the Intercept-only
+model's between-individual variance that a specification's predictors
+account for (`1 - E[sigma^2] / E[sigma^2 of Intercept-only]`; the fits are
+separate, so that ratio has no joint interval). Nothing is sampled, and the
+figure script itself reads only the small JSON asset.
+
+```bash
+python tools/extract_locust_individual_sd.py --data-root /path/to/unwrap-data
+```
+
+The standard deviation is on the scale of the concentration predictor, before
+softplus. Compare the specifications with one another on that scale. The
+values are not differences in `kappa`.

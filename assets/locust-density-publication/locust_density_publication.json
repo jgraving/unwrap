@@ -5,17 +5,18 @@
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
   },
-  "code_revision": "2bf5299a50d899067ed48034ce2980126f2daffc",
+  "code_revision": "7b49a02a19c2521bc834a2fcf84b73bd804aa4ac",
   "source_sha256": {
-    "notebooks/locust_density_figure.py": "abfd95c271332895a6c98b565793cca6ef4a087b77be9c16c756c1e59074ce60",
+    "notebooks/locust_density_figure.py": "b4c33a0175a4fa40459af8f0e388a5e389638970b8482a354f4d10bef4fc8207",
     "tools/prepare_locust_figure_assets.py": "36e067b12dcf1eca3a2a00c5cf3f002f4e0dffdf506f65f668c5c573d4804871",
     "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
-    "unwrap/circular.py": "d9ad695a1684bde0fac73f2648b496a31b9dc4fcd0715d9ed629a74ba649fdce",
+    "unwrap/circular.py": "579692f98b170a39c03cee0f0de234b3276cbf5bff451677da96638919eabd59",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
-    "notebooks/assets/locust_density_order/README.md": "3edc8762724c10a8de71f12e4d1980446bcddbcf686df826aa48fb0bb3074e8c",
+    "notebooks/assets/locust_density_order/README.md": "e33ca37877d3180fcd93864cc9718241a1eac41018b020e4cf45a6f730f6d520",
     "notebooks/assets/locust_density_order/images.json": "ef6e294e9c97076f1b69e897bf707219b606f500a62f61c4502bf9541a2bdba2",
+    "notebooks/assets/locust_density_order/individual_sd.json": "abc4d9868cd29d9149b4020e484c44b896e0675441648a8a61adce9cdf81088c",
     "notebooks/assets/locust_density_order/original_panels.svg": "684b95dc0027d4ddd7d253e2988d1bf0f072bc9095fb5ef8f7658212febfc192",
-    "notebooks/assets/locust_density_order/psis_loio_selection.json": "87d874fef70b51ac80cfad51d12eae64c8be485f8d27e9cd0dcaf5cdcd84823e",
+    "notebooks/assets/locust_density_order/psis_loio_selection.json": "fa68bd21e7b538f127b2b0deb53dec009a092c143f9ea049e9910f721220b6ff",
     "notebooks/assets/locust_density_order/real_locust.jpeg": "0146fc66a7b8cc3d7c2ae7d92ab8408752811c5c7e06e386f615af7695260020",
     "notebooks/assets/locust_density_order/real_swarm.jpeg": "0258a39d00fe09d150ce00e1598df3c1f3e56eef9dba404545c6781c662e2ba9",
     "notebooks/assets/locust_density_order/reference.pdf": "48609fdc9185e20227ae0b1c20dd377301d5aa962c7d57078ef1bf5873d0bf21",
@@ -29,11 +30,11 @@
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "Arial.TTF",
+      "file": "arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arialbd.TTF",
+      "file": "arialbd.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -52,68 +53,194 @@
   "selection_source": {
     "source_repository": "jgraving/unwrap",
     "source_path": "notebooks/locust_density_order.ipynb",
-    "source_sha256": "b5462e847e02482f431fda4423f1e78d2722f2c30e5b9fbc813fe34f857eaaa7",
+    "source_sha256": "f664e4544d2a2122e212742881625f0da0ac03e76689bc9bb28508a70e8ee561",
     "cell_index": 26,
-    "basis": "PSIS leave-one-individual-out (unwrap.inference.loo_group_marginal) from one gated Bambi fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) with 60-node Gauss-Hermite quadrature. se is the SE of the ELPD difference, paired across individuals. n_k_over_0_7 counts individuals whose PSIS score is unreliable (Pareto k > 0.7).",
+    "basis": "PSIS leave-one-individual-out (unwrap.inference.loo_group_marginal) from one gated Bambi fit per specification of the step-level hierarchical model (444 individuals, 23,740 headings). Each held-out individual's concentration random intercept is integrated over N(0, sigma^2) by adaptive quadrature around each draw's and individual's mode. se is the SE of the ELPD difference, paired across individuals. n_k_over_0_7 counts individuals whose PSIS score is unreliable (Pareto k > 0.7).",
     "recompute": "locust_density_posthoc.fit_candidates + loio_comparison (seed 123)",
     "models": [
       {
         "name": "Density \u00d7 Order",
-        "elpd": -33106.6851,
-        "elpd_se": 1315.4638,
+        "elpd": -33079.5661,
+        "elpd_se": 1314.6119,
         "delta": 0.0,
         "se": 0.0,
-        "pareto_k_max": 1.695,
-        "n_k_over_0_7": 11,
+        "pareto_k_max": 1.6545,
+        "n_k_over_0_7": 6,
         "best": "Density \u00d7 Order",
         "has_order": true
       },
       {
         "name": "Order",
-        "elpd": -33130.1495,
-        "elpd_se": 1325.2772,
-        "delta": -23.4643,
-        "se": 63.5222,
-        "pareto_k_max": 1.3349,
+        "elpd": -33114.1,
+        "elpd_se": 1323.9053,
+        "delta": -34.5339,
+        "se": 63.6513,
+        "pareto_k_max": 1.8117,
         "n_k_over_0_7": 5,
         "best": "Density \u00d7 Order",
         "has_order": true
       },
       {
         "name": "Density + Order",
-        "elpd": -33136.5169,
-        "elpd_se": 1321.4212,
-        "delta": -29.8317,
-        "se": 55.7787,
-        "pareto_k_max": 1.7087,
+        "elpd": -33115.2048,
+        "elpd_se": 1320.4985,
+        "delta": -35.6387,
+        "se": 56.6431,
+        "pareto_k_max": 2.0506,
         "n_k_over_0_7": 5,
         "best": "Density \u00d7 Order",
         "has_order": true
       },
       {
         "name": "Intercept-only",
-        "elpd": -33209.4098,
-        "elpd_se": 1322.686,
-        "delta": -102.7247,
-        "se": 62.1059,
-        "pareto_k_max": 0.7013,
+        "elpd": -33197.5195,
+        "elpd_se": 1321.2532,
+        "delta": -117.9534,
+        "se": 60.3571,
+        "pareto_k_max": 0.8118,
         "n_k_over_0_7": 1,
         "best": "Density \u00d7 Order",
         "has_order": false
       },
       {
         "name": "Density",
-        "elpd": -33215.0027,
-        "elpd_se": 1318.1686,
-        "delta": -108.3176,
-        "se": 56.0549,
-        "pareto_k_max": 1.7948,
-        "n_k_over_0_7": 4,
+        "elpd": -33199.3248,
+        "elpd_se": 1317.6406,
+        "delta": -119.7587,
+        "se": 54.9294,
+        "pareto_k_max": 1.3858,
+        "n_k_over_0_7": 2,
         "best": "Density \u00d7 Order",
         "has_order": false
       }
     ],
-    "source_revision": "2bf5299a50d899067ed48034ce2980126f2daffc"
+    "source_revision": "c011437fdc0ad438d4e0ce472b4e3012ecfe4470"
+  },
+  "individual_sd_source": {
+    "data_repository": "jgraving/unwrap-data",
+    "data_revision": "6c45f7304e309f2084704c490545de8a156c11d9",
+    "variable": "kappa_1|animal_id_sigma",
+    "basis": "Standard deviation of the individual concentration random intercepts (pre-softplus scale) in each of the five gated Bambi fits of the step-level hierarchical model that panel f scores (444 individuals, 23,740 headings; one treatment per individual). mean is the posterior mean; low and high bound the 90% highest-density interval. variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only].",
+    "hdi_probability": 0.9,
+    "reference": "Intercept-only",
+    "recompute": "locust_density_posthoc.fit_candidates (seed 123)",
+    "models": [
+      {
+        "name": "Density \u00d7 Order",
+        "has_order": true,
+        "mean": 1.9224626212797207,
+        "low": 1.7834289541321076,
+        "high": 2.0616378096001493,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_densityxt_order.nc",
+        "fit_sha256": "2bec58c6c8f5ba91272b51947199e671dfbf487ea9bd73eb1caaf795f98e5657",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density * t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4263075951340949
+      },
+      {
+        "name": "Order",
+        "has_order": true,
+        "mean": 1.9613535429118392,
+        "low": 1.8207350807020704,
+        "high": 2.092999275198444,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_order.nc",
+        "fit_sha256": "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4029270192890473
+      },
+      {
+        "name": "Density + Order",
+        "has_order": true,
+        "mean": 1.937494484654284,
+        "low": 1.7952525986808237,
+        "high": 2.076445718032558,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_densitypt_order.nc",
+        "fit_sha256": "23bf764e55ba1e0a68179e6580f0b8d569fe9c7dcc1bf2cef043e6c533e5d29a",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density + t_order)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.4172799009384872
+      },
+      {
+        "name": "Intercept-only",
+        "has_order": false,
+        "mean": 2.538641526415484,
+        "low": 2.3835177826671554,
+        "high": 2.7129669813579422,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_intercept.nc",
+        "fit_sha256": "e4bed92b70b7a8cfd72151f80821935ad45ab17f4eb3942238bfcfeb58fe4f36",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (1)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.0
+      },
+      {
+        "name": "Density",
+        "has_order": false,
+        "mean": 2.495654374311258,
+        "low": 2.3318501522327244,
+        "high": 2.671778473589192,
+        "chains": 4,
+        "draws_per_chain": 1000,
+        "divergences": 0,
+        "fit": "fit_cache/locust_density_hier_t_density.nc",
+        "fit_sha256": "0fbd3a7a782fa76fca8038b5740e807e5f5b512e9f484b6d954775206277466a",
+        "fit_settings": {
+          "adaptation": "low_rank",
+          "chains": 4,
+          "draws": 1000,
+          "model": "locust_density_hier (t_density)",
+          "sampler": "nutpie",
+          "seed": 123,
+          "target_accept": 0.9,
+          "tune": 2000
+        },
+        "variance_explained": 0.033497122038282146
+      }
+    ]
   },
   "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
   "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
@@ -130,7 +257,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u201311 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error. (g) Population fixed-effect coefficients from the saved hierarchical fit to 23,740 headings from 444 individuals. Points show posterior means (circular for the direction intercept), bars 90% highest-density intervals. Density is log\u2082-scaled from 1\u201364 m\u207b\u00b2 to [\u22121, 1]; order is scaled from 0\u20131 to [\u22121, 1]. Coefficients are on the pre-link scale. (h) Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real and virtual swarms; arrow indicates the virtual march direction. (e) Seeded illustrations of density and motion order; these are stimulus schematics, not recorded trajectories. (f) Model selection by PSIS leave-one-individual-out: one gated fit of the step-level hierarchical model per specification, each held-out individual scored with its concentration random intercept integrated out; 1\u20136 of 444 individuals per specification have Pareto k > 0.7. Points show ELPD differences from the best model, bars \u00b11 standard error; blue models include order, orange models exclude it. (g) Variation between individuals that each model in (f) leaves unexplained: the standard deviation of the individual concentration intercepts (pre-softplus scale) in the same five fits. Points show posterior means, bars 90% highest-density intervals; rows, symbols and colours as in (f). Each individual experienced one combination of density and order, so the stimulus effects are estimated between individuals. (h) Rings: posterior predictive von Mises densities (0\u00b0, the march direction, pointing right and marked by a line) from the saved hierarchical fit to 23,740 headings from 444 individuals, linked to their f(0) on the curve. Reference density at the march direction, f(0), with the individual concentration offset set to zero. Curves are exp(mean(log f(0))), with exponentiated 90% highest-density intervals of log f(0). These are geometric posterior summaries of density per radian, not probabilities or ELPD scores. Dashed lines mark uniform density 1/(2\u03c0). Curves use the original scaled coordinates of the stored Bambi coefficients, correcting the notebook helper's extra centering. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "coefficients": [
       [
@@ -181,6 +308,38 @@
           0.9952934481664063
         ]
       ]
+    ],
+    "g_between_individual_sd": [
+      {
+        "model": "Density \u00d7 Order",
+        "mean": 1.9224626212797207,
+        "low": 1.7834289541321076,
+        "high": 2.0616378096001493
+      },
+      {
+        "model": "Order",
+        "mean": 1.9613535429118392,
+        "low": 1.8207350807020704,
+        "high": 2.092999275198444
+      },
+      {
+        "model": "Density + Order",
+        "mean": 1.937494484654284,
+        "low": 1.7952525986808237,
+        "high": 2.076445718032558
+      },
+      {
+        "model": "Intercept-only",
+        "mean": 2.538641526415484,
+        "low": 2.3835177826671554,
+        "high": 2.7129669813579422
+      },
+      {
+        "model": "Density",
+        "mean": 2.495654374311258,
+        "low": 2.3318501522327244,
+        "high": 2.671778473589192
+      }
     ],
     "density_at_zero_order_endpoints": [
       {
@@ -276,9 +435,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "a2c02be8aec39e1149820474a6255104e54c2ce6767f4a55e28c19d865214431",
-    ".pdf": "8d86cd15c24124742b74224ea36877b188a3f57f8f297ad5f73ffc437eaab057",
-    ".png": "c6088c09e81e394e55814f5b31e6aaa698aa96bc798c416801972c9f42e183f5",
-    ".html": "2f0080555caf328d8d907458540c96d8296fe891ea7a77a5561d163c418ab56f"
+    ".svg": "f1358710e05c9cc816ffd069e037febe114b6157684cbf94c9490e71aff5aae9",
+    ".pdf": "1b0d8f2c51d89ed1218223d1c1be1bde6be4a62614d511f55f615a87cd5ecb14",
+    ".png": "df2305b57b10168f54a88f0df1a21fda9bdd8f05bce140c88574cf3d21d40127",
+    ".html": "311d063a61b3ca5ed36d245f98e795b836c5c57112c7ece6cad9e9af15c14ff8"
   }
 }

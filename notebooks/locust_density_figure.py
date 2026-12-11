@@ -27,7 +27,7 @@ from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath, TextToPath
 from matplotlib.transforms import Affine2D
 import numpy as np
-from scipy.special import i0e
+from scipy.special import i0e, i1e
 import xarray as xr
 
 from unwrap.circular import circular_mean
@@ -55,15 +55,20 @@ CAPTION = (
     "motion order; these are stimulus schematics, not recorded trajectories. "
     "(f) Model selection by PSIS leave-one-individual-out: one gated fit of the "
     "step-level hierarchical model per specification, each held-out individual "
-    "scored with its concentration random intercept integrated out; 1–11 of 444 "
+    "scored with its concentration random intercept integrated out; 1–6 of 444 "
     "individuals per specification have Pareto k > 0.7. "
-    "Points show ELPD differences from the best model, bars ±1 standard error. "
-    "(g) Population fixed-effect coefficients "
-    "from the saved hierarchical fit to 23,740 headings from 444 individuals. "
-    "Points show posterior means (circular for the direction intercept), bars "
-    "90% highest-density intervals. Density is log₂-scaled from 1–64 m⁻² to "
-    "[−1, 1]; order is scaled from 0–1 to [−1, 1]. Coefficients are on the "
-    "pre-link scale. (h) Reference density at the march direction, f(0), with "
+    "Points show ELPD differences from the best model, bars ±1 standard error; "
+    "blue models include order, orange models exclude it. "
+    "(g) Variation between individuals that each model in (f) leaves "
+    "unexplained: the standard deviation of the individual concentration "
+    "intercepts (pre-softplus scale) in the same five fits. Points show "
+    "posterior means, bars 90% highest-density intervals; rows, symbols and "
+    "colours as in (f). Each individual experienced one combination of density "
+    "and order, so the stimulus effects are estimated between individuals. "
+    "(h) Rings: posterior predictive von Mises densities (0°, the march "
+    "direction, pointing right and marked by a line) from the saved "
+    "hierarchical fit to 23,740 headings from 444 individuals, linked to "
+    "their f(0) on the curve. Reference density at the march direction, f(0), with "
     "the individual concentration offset set to zero. Curves are exp(mean(log "
     "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
     "These are geometric posterior summaries of density per radian, not "
@@ -153,6 +158,28 @@ def reference_summary(post, order, density):
     return {"mean": np.exp(logp.mean(axis=0)), "low": np.exp(low), "high": np.exp(high)}
 
 
+#: Panel h rings: von Mises posterior predictive PDFs at three conditions
+#: along the top curve of each panel, (order, density).
+RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
+         "over_density": ((1., 1.), (1., 8.), (1., 64.))}
+RING_THETA = np.linspace(-np.pi, np.pi, 361)
+#: Panel f: blue for models that include order, orange for those that do
+#: not (kept apart from the stimulus reds and purples of e, g and h).
+ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = "#1f77b4", "#ff7f0e"
+
+
+def ring_pdf(post, order, density):
+    """exp(mean log f(theta)) over draws with the concentration offset at
+    zero: the same geometric summary as panel h, so f(0) on the ring is the
+    plotted curve value."""
+    mu, kappa = reference_parameters(post, order, density)
+    mu, kappa = mu.ravel()[:, None], kappa.ravel()[:, None]
+    logp = kappa * (np.cos(RING_THETA[None] - mu) - 1) - np.log(2*np.pi) - np.log(i0e(kappa))
+    low, high = hdi(logp, .90)
+    return {"order": order, "density": density, "mean": np.exp(logp.mean(axis=0)),
+            "low": np.exp(low), "high": np.exp(high)}
+
+
 def statistics(post):
     order_grid = np.linspace(0, 1, 101)
     density_grid = np.geomspace(1, 64, 101)
@@ -173,7 +200,8 @@ def statistics(post):
     return {"order_grid": order_grid, "density_grid": density_grid,
             "over_order": [reference_summary(post, order_grid, d) for d in DENSITY_LEVELS],
             "over_density": [reference_summary(post, o, density_grid) for o in ORDER_LEVELS],
-            "coefficients": np.asarray(coefficients)}
+            "coefficients": np.asarray(coefficients),
+            "rings": {k: [ring_pdf(post, o, d) for o, d in v] for k, v in RINGS.items()}}
 
 
 # Native superscript metrics measured in the original circstats PDF:
@@ -269,6 +297,21 @@ def style_axis(ax):
     ax.grid(False)
 
 
+def individual_sd_rows(selection, individual_sd=None):
+    """Panel g rows in panel f's order: one per model of ``selection``."""
+    if individual_sd is None:
+        individual_sd = json.loads((ASSETS / "individual_sd.json").read_text())
+    rows = {row["name"]: row for row in individual_sd["models"]}
+    names = [model["name"] for model in selection["models"]]
+    if sorted(names) != sorted(rows):
+        raise ValueError("Panel g and panel f list different models")
+    for name in names:
+        row = rows[name]
+        if not (0 < row["low"] <= row["mean"] <= row["high"]):
+            raise ValueError(f"Invalid between-individual SD summary: {name}")
+    return [rows[name] for name in names]
+
+
 def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3):
     """Round tick positions inside ``[lo, hi]``: the smallest step whose
     multiples there number two to ``max_ticks``, or every other one of an
@@ -282,13 +325,15 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
     return [lo, hi]
 
 
-def draw_figure(stats, selection, *, family="Arial"):
+def draw_figure(stats, selection, *, individual_sd=None, family="Arial"):
     """Polish the manuscript's 750 × 525-point multipanel layout.
 
     Source photo transforms and the calibrated scale bar are retained.
     The presentation pass lightens frames, updates typography, and redraws
     f–h from the same numerical inputs. Units remain single math expressions.
+    ``individual_sd`` is the panel g table (default: the checked-in asset).
     """
+    spread = individual_sd_rows(selection, individual_sd)
     width, height = 750, 525
     def axes_at(fig, x, y, w, h):
         return fig.add_axes([x/width, (height-y-h)/height, w/width, h/height])
@@ -302,22 +347,27 @@ def draw_figure(stats, selection, *, family="Arial"):
         fig = plt.figure(figsize=(width/72, height/72))
         fig.patch.set_visible(False)
         # Retain the original title wording and positions with a common weight.
-        for text, x, y in (("Model selection", 471.45, 198.81),
-                           ("Population-level\ncoefficients", 663.04, 193.39),
-                           ("Population-level summary", 547.97, 377.55)):
+        for text, x, y in (("Model selection", 482.0, 198.81),
+                           ("Individual variation", 658.0, 198.81),
+                           ("Population-level summary", 558.0, 377.55)):
             fig.text(x/width, 1-y/height, text, ha="center", va="top",
                      fontsize=11, weight="bold", linespacing=1)
-        ax = axes_at(fig, 420.534, 220.492, 107.159, 116.196)
+        # Wider than the original 107.2 pt so f meets g without a gap.
+        ax = axes_at(fig, 420.534, 220.492, 123.0, 116.196)
         style_axis(ax)
         rows = selection["models"]
         for y, row in enumerate(rows[::-1]):
-            color = "#1f77b4" if row["has_order"] else "#ff7f0e"
+            color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
             ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
                         fmt="o" if row["has_order"] else "s", ms=5.7,
                         capsize=3, elinewidth=1.1, capthick=1)
         ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        ax.set_ylim(-.3, 5.3)  # headroom above Density × Order for the legend
+        # No legend: the row labels carry the colour of their group
+        # (blue includes order, orange excludes it).
+        for label, row in zip(ax.get_yticklabels(), rows[::-1]):
+            label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
+        ax.set_ylim(-.5, 4.5)
         # Fit the ELPD axis to the plotted whiskers (5% of their span past
         # each end, never short of 0) so a refit cannot clip a model's bar.
         lo = min(r["delta"] - r["se"] for r in rows)
@@ -326,34 +376,35 @@ def draw_figure(stats, selection, *, family="Arial"):
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_xticks(round_ticks(lo - pad, hi + pad))
         ax.set_xlabel("ELPD difference", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=5.5)
-                           for c, m, t in (("#1f77b4", "o", "Order included"),
-                                           ("#ff7f0e", "s", "Order excluded"))],
-                  loc="upper left", frameon=False, fontsize=9, borderpad=.25,
-                  handlelength=.8, handletextpad=.35, labelspacing=.15)
-        ax = axes_at(fig, 607.833, 220.492, 107.159, 116.196)
+        # Panel g: the between-individual standard deviation of the
+        # concentration intercepts under each model, on panel f's rows with
+        # f's symbols and colours (so g needs no row labels). Each individual
+        # saw one treatment: a model without order has to treat the effect of
+        # order as variation between individuals.
+        ax = axes_at(fig, 566.0, 220.492, 178.0, 116.196)
         style_axis(ax)
-        for term, row in enumerate(stats["coefficients"]):
-            for j, (color, marker) in enumerate(((MU_COLOR, "D"), (KAPPA_COLOR, "^"))):
-                y = 3-term + (.075 if j == 0 else -.075)
-                mean, low, high = row[j]
-                midpoint = (low+high)/2
-                ax.errorbar(midpoint, y, xerr=(high-low)/2, color=color,
-                            fmt="none", capsize=3, elinewidth=1.1, capthick=1)
-                ax.plot(mean, y, marker, ms=6, color=color)
-        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-        ax.set_yticks(range(4), ["Density × Order", "Order", "Density", "Intercept"])
-        ax.set_ylim(-.25, 3.25); ax.set_xlim(-.35, 3.02); ax.set_xticks([0, 2])
-        ax.set_xlabel("Coefficient value", labelpad=6)
-        ax.legend(handles=[Line2D([], [], color=c, marker=m, label=t, ms=6)
-                           for c, m, t in ((MU_COLOR, "D", "μ"), (KAPPA_COLOR, "^", "κ"))],
-                  loc="upper right", frameon=False, fontsize=9, borderpad=.25,
-                  handlelength=.8, handletextpad=.35, labelspacing=.15)
+        ax.spines["left"].set_visible(False)
+        for y, row in enumerate(spread[::-1]):
+            color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
+            ax.errorbar(row["mean"], y, xerr=[[row["mean"] - row["low"]], [row["high"] - row["mean"]]],
+                        color=color, fmt="o" if row["has_order"] else "s", ms=5.7,
+                        capsize=3, elinewidth=1.1, capthick=1)
+        ax.set_ylim(-.5, 4.5); ax.set_yticks([])
+        lo, hi = min(r["low"] for r in spread), max(r["high"] for r in spread)
+        pad = .08 * (hi - lo)
+        ax.set_xlim(lo - pad, hi + pad)
+        ticks = round_ticks(lo - pad, hi + pad, steps=(.05, .1, .2, .25, .5, 1, 2))
+        ax.set_xticks(ticks, [f"{round(t, 2):g}" for t in ticks])
+        ax.set_xlabel("Between-individual SD", labelpad=6)
+        H_WIDTH = 96.0
         for key, grid, x, levels, cmap, xlabel in (
             ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-            ("over_density", "density_grid", 587.715, ORDER_LEVELS, plt.cm.Purples, "Density"),
+            ("over_density", "density_grid", 583.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
         ):
-            ax = axes_at(fig, x, 401.301, 110.682, 89.75)
+            # Axes start lower to leave a row for the ring PDFs above them.
+            # Narrower than the original 110.7 pt so each legend has its own
+            # column between the subpanels and before the page edge.
+            ax = axes_at(fig, x, 432.301, H_WIDTH, 58.75)
             style_axis(ax)
             handles = []
             for i in range(len(levels)-1, -1, -1):
@@ -368,18 +419,47 @@ def draw_figure(stats, selection, *, family="Arial"):
             if key == "over_order":
                 ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
                 ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-                add_compact_unit_label(fig, 380.576, height - (401.301 + 89.75/2),
+                add_compact_unit_label(fig, 380.576, height - (432.301 + 58.75/2),
                                        "Predictive density", "rad", -1,
                                        fontsize=9, family=family, rotation=90)
             else:
                 ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
                 ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
+            # Ring PDFs (0° = marching direction, pointing right): density
+            # drawn outward from a unit ring, joined by a thin line to the
+            # curve point it summarises.
+            top_i = len(levels) - 1
+            ring_color = cmap(.45 + .10*top_i)
+            for r_i, ring in enumerate(stats["rings"][key]):
+                xval = ring["order"] if key == "over_order" else ring["density"]
+                f0 = float(np.interp(0.0, RING_THETA, ring["mean"]))
+                # place ring centre in page points above the axes
+                xa = ax.transData.transform((xval, f0))
+                xfig = fig.transFigure.inverted().transform(xa)
+                size = 28.0
+                cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
+                rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
+                                    size/width, size/height])
+                rax.set_aspect("equal"); rax.axis("off")
+                r_m = 1 + ring["mean"]
+                rax.fill(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
+                         color=ring_color, alpha=.35, lw=0)
+                rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
+                rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
+                rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
+                rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
+                rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
+                from matplotlib.patches import ConnectionPatch
+                ax.add_artist(ConnectionPatch(
+                    xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
+                    color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
             ax.legend(handles=handles, labels=labels,
                       title="Density" if key=="over_order" else "Order",
-                      loc="center left", bbox_to_anchor=(1.08, .5), ncol=1,
-                      frameon=False, fontsize=9, title_fontsize=9,
-                      handlelength=1.2, handletextpad=.4, labelspacing=.15, borderpad=.3)
+                      loc="upper left", bbox_to_anchor=(1 + 12/H_WIDTH, 1.16), ncol=1,
+                      alignment="left", frameon=False, fontsize=9, title_fontsize=9,
+                      handlelength=1.4, handletextpad=.5, labelspacing=.28,
+                      borderpad=0, borderaxespad=0)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
         plt.close(fig)
@@ -448,11 +528,11 @@ def embed_original_panels(svg):
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
 
 
-def write_outputs(output, stats, selection, metadata, *, family="Arial"):
+def write_outputs(output, stats, selection, metadata, *, individual_sd=None, family="Arial"):
     import cairosvg
     output = Path(output); output.mkdir(parents=True, exist_ok=True)
     stem = output / "locust_density_publication"
-    svg = draw_figure(stats, selection, family=family)
+    svg = draw_figure(stats, selection, individual_sd=individual_sd, family=family)
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
@@ -466,6 +546,8 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 <main><nav><a href="locust_density_publication.svg">SVG</a> · <a href="locust_density_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>''')
     metadata["summaries"] = {"coefficients": stats["coefficients"].tolist(),
+        "g_between_individual_sd": [dict(model=r["name"], mean=r["mean"], low=r["low"], high=r["high"])
+            for r in individual_sd_rows(selection, individual_sd)],
         "density_at_zero_order_endpoints": [dict(density=float(d), geometric_mean=curve["mean"][[0,-1]].tolist(),
             low=curve["low"][[0,-1]].tolist(), high=curve["high"][[0,-1]].tolist())
             for d,curve in zip(DENSITY_LEVELS,stats["over_order"])]}
@@ -492,6 +574,7 @@ def main(argv=None):
     if divergences:
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
     selection = json.loads((ASSETS / "psis_loio_selection.json").read_text())
+    individual_sd = json.loads((ASSETS / "individual_sd.json").read_text())
     sources = [Path(__file__), ROOT / "tools/prepare_locust_figure_assets.py",
                ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
                ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
@@ -502,6 +585,7 @@ def main(argv=None):
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
         "posterior_chains": post.sizes["chain"], "posterior_draws_per_chain": post.sizes["draw"],
         "divergences": divergences, "selection_source": selection,
+        "individual_sd_source": individual_sd,
         "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
         "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
         "coefficient_hdi_probability": .90, "layout": "Polished original 750 × 525-point manuscript layout",
@@ -510,7 +594,8 @@ def main(argv=None):
                          "statistical_label_points": 9, "prediction_line_points": 1.5,
                          "prediction_band_alpha": .16, "legend_columns": 1, "legend_frames": False},
         "caption": CAPTION}
-    stem = write_outputs(args.output_dir, statistics(post), selection, metadata, family=args.font_family)
+    stem = write_outputs(args.output_dir, statistics(post), selection, metadata,
+                         individual_sd=individual_sd, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 

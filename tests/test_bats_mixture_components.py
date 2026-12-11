@@ -1,4 +1,8 @@
-"""Regression tests for full-mixture heading densities and goal-sector probabilities."""
+"""Regression tests for directed-component heading densities and goal-sector probabilities.
+
+Panel c drops the uniform component and the mixture weight. The fixtures keep a
+fitted directed weight so the tests confirm it has no effect on the outputs.
+"""
 import sys
 from pathlib import Path
 
@@ -30,21 +34,18 @@ def predictions(monkeypatch):
     mu = np.deg2rad(np.array([[178, -179, -3, 178], [-178, -173, 3, -178]])[state])
     kappa = np.array([[1, 3, 9, 1], [9, 11, 1, 9]])[state]
     omega = np.array([[0.2, 0.3, 0.8, 0.2], [0.8, 0.9, 0.2, 0.8]])[state]
-    monkeypatch.setattr(layout, "_population_parameters", lambda *_: (mu, kappa, omega))
+    monkeypatch.setattr(layout, "_population_parameters", lambda *_: (mu, kappa))
     levels = [1, 2, 3, 4]
     data = layout._mixture_predictions(None, levels, dict.fromkeys(levels, 1), posthoc)
-    return data, mu[[0, -1]], kappa[[0, -1]], omega[[0, -1]]
+    return data, mu[[0, -1]], kappa[[0, -1]]
 
 
 def test_draw_weighted_component_densities_and_intervals(predictions):
-    data, mu, kappa, omega = predictions
+    data, mu, kappa = predictions
     angle = data["density_bearings"]
-    uniform = 1 / (2 * np.pi)
     goal_draws = []
     for i, level in enumerate([1, 2, 3, 4]):
-        directed = vonmises.pdf(angle, kappa[:, i, None], loc=mu[:, i, None])
-        weight = omega[:, i, None]
-        mixture = weight * directed + (1 - weight) * uniform
+        mixture = vonmises.pdf(angle, kappa[:, i, None], loc=mu[:, i, None])
         curve = data["density_profiles"][level]
         np.testing.assert_allclose(curve["mean"], np.average(mixture, axis=0, weights=STATE_COUNTS))
         np.testing.assert_allclose(curve["lo"], mixture[0])
@@ -59,16 +60,15 @@ def test_draw_weighted_component_densities_and_intervals(predictions):
         np.testing.assert_allclose(data["full_contrasts"][level], expected_summary(difference), atol=1e-14)
 
 
-def sector_integral(mu, kappa, weight, half_width=90):
-    """Independent quadrature of both components over a goal sector."""
+def sector_integral(mu, kappa, half_width=90):
+    """Independent quadrature of the directed component over a goal sector."""
     bound = half_width * np.pi / 180
-    return quad(lambda x: weight * vonmises.pdf(x, kappa, loc=mu) + (1 - weight) / (2 * np.pi),
-                -bound, bound)[0]
+    return quad(lambda x: vonmises.pdf(x, kappa, loc=mu), -bound, bound)[0]
 
 
 @pytest.mark.parametrize("half_width", [30, 90])
 def test_population_sector_contrasts_are_paired_in_each_draw(predictions, half_width):
-    data, mu, kappa, omega = predictions
+    data, mu, kappa = predictions
     assert layout.PANEL_C_HDI_PROB == 0.90
     assert data["goal_window_half_width_degrees"] == 90
     windows = data["goal_window_summaries_by_half_width_degrees"]
@@ -77,8 +77,8 @@ def test_population_sector_contrasts_are_paired_in_each_draw(predictions, half_w
     sector = windows[half_width]
     group_draws = []
     for i, level in enumerate([1, 2, 3, 4]):
-        draws = np.array([sector_integral(m, k, w, half_width)
-                          for m, k, w in zip(mu[:, i], kappa[:, i], omega[:, i], strict=True)])
+        draws = np.array([sector_integral(m, k, half_width)
+                          for m, k in zip(mu[:, i], kappa[:, i], strict=True)])
         group_draws.append(draws)
         np.testing.assert_allclose(sector["goal_window_groups"][level], expected_summary(draws), atol=1e-14)
     for level, draws in enumerate(group_draws[1:], start=2):
@@ -119,10 +119,12 @@ def test_each_fitted_bat_is_counted_once_in_its_observed_treatment():
     assert [row["tag"] for row in rows] == list(tags)
     assert [row["treatment"] for row in rows] == groups
     for i, row in enumerate(rows):
-        draws = np.array([sector_integral(m, k, w)
-                          for m, k, w in zip(mu[:, i], kappa[:, i], weight[:, i], strict=True)])
+        draws = np.array([sector_integral(m, k)
+                          for m, k in zip(mu[:, i], kappa[:, i], strict=True)])
         np.testing.assert_allclose([row["mean"], row["lo"], row["hi"]], expected_summary(draws))
-    assert rows[2]["mean"] == pytest.approx(0.5)
+    # Bat c has no directed weight, but panel c reads only its directed
+    # component, which points away from the goal.
+    assert rows[2]["mean"] < 0.01
     observed.loc[7, "treatment"] = 4
     with pytest.raises(ValueError, match="more than one treatment"):
         layout._individual_predictions(posterior, observed, posthoc, bearings)
@@ -131,7 +133,7 @@ def test_each_fitted_bat_is_counted_once_in_its_observed_treatment():
 def test_exemplars_use_each_treatments_ranks_and_individual_joint_posteriors():
     # Six ranked controls include ties at the low and lower-middle ranks.
     # The other groups have odd and even sizes and different sets of bats.
-    labels = np.array(["uniform-b", "uniform-a", "mid-b", "mid-a", "high", "upper-mid"])
+    labels = np.array(["broad-b", "broad-a", "mid-b", "mid-a", "high", "upper-mid"])
     group_members = [[0, 1, 2, 3, 4, 5], [0, 1, 2, 4, 5], [0, 2, 4, 5], [0, 3, 5]]
     index = np.concatenate(group_members)
     groups = np.repeat([1, 2, 3, 4], [len(members) for members in group_members])
@@ -150,17 +152,15 @@ def test_exemplars_use_each_treatments_ranks_and_individual_joint_posteriors():
     predictions = layout._individual_predictions(posterior, observed, posthoc, angle)
     grouped = predictions["individual_density_profiles"]
     assert {level: list(profiles) for level, profiles in grouped.items()} == {
-        1: ["1-uniform-a", "1-mid-a", "1-high"],
-        2: ["2-uniform-a", "2-mid-b", "2-high"],
-        3: ["3-uniform-b", "3-mid-b", "3-high"],
-        4: ["4-uniform-b", "4-mid-a", "4-upper-mid"],
+        1: ["1-mid-a", "1-broad-a", "1-upper-mid"],
+        2: ["2-mid-b", "2-broad-b", "2-upper-mid"],
+        3: ["3-mid-b", "3-broad-b", "3-upper-mid"],
+        4: ["4-mid-a", "4-broad-b", "4-upper-mid"],
     }
     for curves in grouped.values():
         for tag, profile in curves.items():
             i = np.flatnonzero(tags == tag)[0]
-            directed = vonmises.pdf(angle, kappa[:, i, None], loc=mu[:, i, None])
-            prob = weight[:, i, None]
-            mixture = prob * directed + (1 - prob) / (2 * np.pi)
+            mixture = vonmises.pdf(angle, kappa[:, i, None], loc=mu[:, i, None])
             np.testing.assert_allclose(profile["mean"], np.average(mixture, axis=0, weights=STATE_COUNTS))
             np.testing.assert_allclose(profile["lo"], mixture[0])
             np.testing.assert_allclose(profile["hi"], mixture[0])
