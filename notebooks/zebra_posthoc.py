@@ -647,6 +647,7 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: The total approach effect is the same under both forms (+0.325); the
 #: quadratic gives a direct effect of -0.157 [-0.236, -0.067] and speed
 #: +0.187, the straight line -0.252 [-0.314, -0.188] and speed +0.293.
+_BASE = []
 _SELF = ["SpeedZ"]
 _NSPEED = ["SpeedZ", "NeighborSpeedZ"]
 _OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
@@ -656,6 +657,8 @@ KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
 def _kappa_rhs(terms, curved_speed=True):
+    if not terms:
+        return "Approach + (1 + Approach | Track)"
     t = " + ".join(terms)
     fixed = " + ".join((["SpeedSq"] if curved_speed and "SpeedZ" in terms else [])
                        + list(terms))
@@ -672,6 +675,9 @@ def speed_sq_of(df, z):
 
 
 MODELS = {
+    "Approach only": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_BASE),
+        "How closely does a zebra follow the neighbor direction, before and after the approach?"),
     "Self": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_SELF),
         "Does a zebra's own speed set how closely it follows the neighbor direction?"),
@@ -710,11 +716,12 @@ def _kappa_of(eta):
 
 
 #: Short codes for the fit-cache file names (``zebra_masked5m_M0`` ...).
-#: "+ neighbor speed" was added after the other three, so it is M3.
-CACHE_CODES = {"Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
+#: "+ neighbor speed" was added after the other three, so it is M3, and
+#: the "Approach only" baseline after that, M4.
+CACHE_CODES = {"Approach only": "M4", "Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
                "+ neighbor alignment": "M2"}
 #: The concentration predictors of each model (with own speed's square).
-MODEL_TERMS = {"Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
+MODEL_TERMS = {"Approach only": _BASE, "Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
                "+ neighbor alignment": _ALL}
 
 #: The same models with own speed as a straight line (no ``SpeedSq``): the
@@ -723,9 +730,9 @@ MODEL_TERMS = {"Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _
 MODEL_VARIANTS = {
     f"{name} (linear speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=False),
                                question)
-    for name, (resp, mu, _, question) in MODELS.items()}
+    for name, (resp, mu, _, question) in MODELS.items() if "SpeedZ" in MODEL_TERMS[name]}
 CACHE_CODES.update({f"{name} (linear speed)": "L" + code[1:]
-                    for name, code in CACHE_CODES.items()})
+                    for name, code in CACHE_CODES.items() if "SpeedZ" in MODEL_TERMS[name]})
 ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 
 #: Sampling settings shared by every model fit (those of the original

@@ -1043,7 +1043,8 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
-MODEL_LABELS = {"Self": "Focal speed", "+ neighbor speed": "+ Neighbor speed",
+MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
+                "+ neighbor speed": "+ Neighbor speed",
                 "+ others' motion": "+ Neighbor distance",
                 "+ neighbor alignment": "+ Neighbor alignment"}
 
