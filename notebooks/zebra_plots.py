@@ -1977,7 +1977,6 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
             color="0.65", lw=0.6, zorder=1)
     ax.errorbar(post[0], y["Post-approach"], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
                 color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
-    link(pre[0], "Post-approach", "Total effect")
     bar("Total effect", "Total", pre[0])
     ax.set_yticks(list(y.values()), list(y))
     for lab in ax.get_yticklabels():
