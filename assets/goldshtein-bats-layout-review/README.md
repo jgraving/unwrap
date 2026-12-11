@@ -7,7 +7,7 @@
 **Hierarchical von Mises–uniform mixture modeling of bat homing after sensory
 manipulation.** Free-flying Kuhl’s pipistrelles (*Pipistrellus kuhlii*) were
 translocated within their home range and tracked during homing. Headings of
-60 m steps were measured relative to the instantaneous bearing to the goal,
+20 m steps were measured relative to the instantaneous bearing to the goal,
 with 0° toward the goal and ±180° directly away.
 
 **(a)** Homing trajectories after translocation. Control bats carried a tracking
@@ -45,13 +45,13 @@ and 9/9 with added anosmia.
 
 **(d)** Directedness compares the directed and undirected heading likelihoods
 under equal prior odds, with 0.5 indicating equal evidence. Step scores were
-smoothed over up to ten consecutive usable steps, with greater weight on recent
+smoothed over up to 600 m (30 consecutive usable steps), with greater weight on recent
 steps. Maps and heatmaps show posterior mean scores. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
 Treatment curves average bats within each posterior draw and show pointwise 90%
 highest-density intervals where at least two bats contribute. The polar ring
 shows how the score varies with heading under the control population fit. A
-sustained goalward bout begins at the first of five consecutive usable steps
+sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
 with bearing error less than 90° and smoothed directedness above 0.5. Solid dots
 and bars mark its median onset and 90% highest-density interval among draws with a
 qualifying bout. Open circles mark bouts beginning at the first usable step.
