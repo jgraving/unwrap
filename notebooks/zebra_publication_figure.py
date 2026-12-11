@@ -424,7 +424,9 @@ G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its heigh
 #: the curve axes, in the empty space above the curves (the y scale leaves
 #: room for them). The curve axes are as short as they can be with every
 #: polar clear of the curves and bands below it (:func:`_compact_curve_bottom`).
-G_MINI_ROWS = (718.0, 746.0)   # centres (pt) of the upper and lower rows of polars
+#: The upper row's top is 18 pt under the g-i letters (y 694), the gap e and
+#: f leave under theirs.
+G_MINI_ROWS = (725.0, 753.0)   # centres (pt) of the upper and lower rows of polars
 G_MINI_CLEAR = 4.0             # gap (pt) between a polar and the band under it
 #: Height (pt) of the highest band above 0, as in the layout with the polars
 #: in a band of their own above the axes (190 pt axes, 5% headroom).
@@ -440,14 +442,16 @@ G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
 #: (The bottom, 964, is replaced when drawn: :func:`_compact_curve_bottom`.)
-G_CURVES = ((434.0, 702.0, 572.0, 964.0), (588.0, 702.0, 726.0, 964.0),
-            (742.0, 702.0, 880.0, 964.0))
+G_CURVES = ((434.0, 712.0, 572.0, 964.0), (588.0, 712.0, 726.0, 964.0),
+            (742.0, 712.0, 880.0, 964.0))
 #: The step-density strips sit 6-38 pt under the curve axes (whose bottom
 #: is set by :func:`_compact_curve_bottom`).
 #: j-l: predictive density over pairs of predictors, a full-width row under
 #: the map: (x, y) of each pair; per pair the pre- and post-approach maps
 #: side by side, each with its steps' densities below (x) and to the right
-#: (y). The group page is taller by this row.
+#: (y). The group page is taller by this row. The values below are for the
+#: map at full size; the row, its letters and the page's bottom move up by
+#: as much as the map is shortened (:func:`_group_layout`).
 G_PAGE_H = 1318.0
 G_JOINT_PAIRS = (("speed", "distance"), ("speed", "alignment"),
                  ("distance", "alignment"))
@@ -1324,7 +1328,8 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=True):
+def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=True,
+                   map_scale=1.0):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -1386,6 +1391,9 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=Tru
              transform=f"translate({cx} {cy}) rotate({spec['rotation']})")
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
+        # Scaled with the map (as drawn in draw_figure).
+        spec = dict(spec, center=_map_point(spec["center"], map_scale),
+                    r=spec["r"] * map_scale)
         cx, cy = spec["center"]
         clip_id = f"frame-crop-{key}"
         clip = ET.SubElement(defs, ns + "clipPath", id=clip_id)
@@ -1531,23 +1539,17 @@ def _draw_group_panels(fig, g, sizes):
     colors = {k: c for k, c, *_ in marks}
     light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
     # In the order of panels d and f: speed, neighbor distance, alignment.
-    panels = (
-        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
-        ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
-         "GroupDistance", True),
-        ("align", "Neighbor alignment", eff["density"], "align_rel", "GroupAlignment", False))
+    panels = _gi_panels(g)
     theta = rel["theta"]
     th = np.append(theta, theta[0])
     mtop = max(r.max() for _, _, _, key, _, _ in panels
                for k in ("pre", "post") for _, r in g[key][k])
-    top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
-    yticks = [t for t in (0.0, 0.5, 1.0, 1.5, 2.0) if t <= top]
     # The polars sit in the curve axes' empty space: the curves keep their
     # size and the axes end as high as they can with every polar above the
     # curves and bands under it.
-    bottom_y = _compact_curve_bottom(
-        [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
-         in zip(panels, G_CURVES)], top)
+    lay = _group_layout(g)
+    top, bottom_y = lay["top"], lay["gi_bottom"]
+    yticks = [t for t in (0.0, 0.5, 1.0, 1.5, 2.0) if t <= top]
     ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
     strip_y = (bottom_y + 6.0, bottom_y + 38.0)
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
@@ -1688,7 +1690,7 @@ def _step_kde(values, grid, name):
     return gaussian_kde(np.log(np.maximum(v, 1e-3)))(np.log(grid))
 
 
-def _draw_joint_row(fig, g, sizes):
+def _draw_joint_row(fig, g, sizes, shift=0.0):
     """Panels j-l: predictive density at the neighbor direction over predictor pairs."""
     import zebra_plots as plots
 
@@ -1698,7 +1700,7 @@ def _draw_joint_row(fig, g, sizes):
     vmax = max(float(np.max(np.where(v["inside"], v["density"], 0.0)))
                for grids in joint.values() for v in grids.values())
     vmin = 0.0
-    y0, y1 = G_JOINT_Y
+    y0, y1 = (y - shift for y in G_JOINT_Y)
     s = G_JOINT_STRIP
     df = g["df"]
     for (xn, yn), left in zip(G_JOINT_PAIRS, G_JOINT_X0):
@@ -1781,6 +1783,7 @@ def _draw_joint_row(fig, g, sizes):
     from matplotlib.colors import Normalize
 
     cx0, cy0, cx1, cy1 = G_JOINT_CBAR
+    cy0, cy1 = cy0 - shift, cy1 - shift
     h = cy1 - cy0
     for i, k in enumerate(("pre", "post")):
         top = cy0 + i * (h + 3.0)
@@ -1797,6 +1800,52 @@ def _draw_joint_row(fig, g, sizes):
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
     fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)), "Predictive density\n(rad$^{-1}$)",
              ha="left", va="center", fontsize=sizes["tick"] * 0.7, linespacing=1.0)
+
+
+#: The g-i panels: x label, curves, polar summaries, step column, log axis.
+def _gi_panels(g):
+    return (
+        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
+        ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
+         "GroupDistance", True),
+        ("align", "Neighbor alignment", g["effects"]["density"], "align_rel",
+         "GroupAlignment", False))
+
+
+#: Page y of the g-i x labels' bottom below the curve axes' bottom (strip
+#: 6-38 pt below, tick labels and the label under it).
+G_GI_LABEL_BELOW = 78.0
+#: Map's top-left corner, the fixed point when the map is scaled.
+G_MAP_ORIGIN = (MAP_RECT[0], MAP_RECT[1])
+
+
+def _group_layout(g):
+    """Where g-i end, and the map scale that ends the map level with them.
+
+    Returns ``{"gi_bottom", "map_scale", "shift"}``: the curve axes'
+    bottom (:func:`_compact_curve_bottom`), the factor the map (and what
+    is drawn on it in page units: callouts, scale bar, north arrow) is
+    scaled by about its top-left corner so that it ends at the g-i x
+    labels, and how far up the j-l row and the page's bottom move.
+    """
+    panels = _gi_panels(g)
+    top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
+    bottom = _compact_curve_bottom(
+        [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
+         in zip(panels, G_CURVES)], top)
+    map_bottom = bottom + G_GI_LABEL_BELOW
+    scale = (map_bottom - MAP_RECT[1]) / (MAP_RECT[3] - MAP_RECT[1])
+    return {"gi_bottom": bottom, "top": top, "map_scale": scale,
+            "shift": MAP_RECT[3] - map_bottom}
+
+
+def _map_point(p, scale):
+    ox, oy = G_MAP_ORIGIN
+    return (ox + scale * (p[0] - ox), oy + scale * (p[1] - oy))
+
+
+def _map_rect(rect, scale):
+    return (*_map_point(rect[:2], scale), *_map_point(rect[2:], scale))
 
 
 def _curve_xlim(curves, logx):
@@ -1872,7 +1921,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
     companion = style in ("companion", "group")
     global PAGE_W, PAGE_H
     PAGE_W = G_PAGE_W if group else 900.0
-    PAGE_H = G_PAGE_H if group else 1080.0
+    lay = _group_layout(ctx["group"]) if group else {"map_scale": 1.0, "shift": 0.0}
+    ms, shift = lay["map_scale"], lay["shift"]
+    PAGE_H = G_PAGE_H - shift if group else 1080.0
     sizes = COMPANION_FS if companion else FS
     polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
                   else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
@@ -1910,14 +1961,14 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         base.add_patch(Rectangle((0, 0), PAGE_W, PAGE_H,
                                  facecolor="white", edgecolor="none",
                                  zorder=1))
-        for rect in (MAP_FRAME_RECT, GRID_BACKING_RECT):
+        for rect in (_map_rect(MAP_FRAME_RECT, ms), GRID_BACKING_RECT):
             x0, y0, x1, y1 = rect
             base.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0,
                                      facecolor="white", edgecolor="none",
                                      zorder=2))
 
         # -- panel a: the escape map ----------------------------------------
-        map_ax = fig.add_axes(_figure_rect(MAP_RECT), aspect="equal",
+        map_ax = fig.add_axes(_figure_rect(_map_rect(MAP_RECT, ms)), aspect="equal",
                               zorder=4)
         # The group style lightens the map: a muted mosaic so the tracks
         # read first, fainter non-focal tracks, and fewer, finer arrows.
@@ -1955,7 +2006,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
 
         if group:
             _draw_group_panels(fig, ctx["group"], sizes)
-            _draw_joint_row(fig, ctx["group"], sizes)
+            _draw_joint_row(fig, ctx["group"], sizes, shift=shift)
         else:
             # -- panel c: group-level mean direction (polar) -------------------
             ax_c = fig.add_axes(_figure_rect(
@@ -2054,6 +2105,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             spec = INSET_PRE if key == "pre" else INSET_POST
             if group:
                 spec = dict(spec, **G_INSETS[key])
+                spec = dict(spec, center=_map_point(spec["center"], ms), r=spec["r"] * ms,
+                            side=spec["side"] * ms,
+                            arrow=tuple(_map_point(p, ms) for p in spec["arrow"]))
             _draw_inset(map_ax, overlay, fig, key, spec,
                         ctx["anchors"][key],
                         pre if key == "pre" else post,
@@ -2068,19 +2122,21 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                                   pre if key == "pre" else post)
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
+            # Scaled with the map, so the bar still spans 20 m.
+            (x, y), w, h = _map_point((x, y), ms), w * ms, h * ms
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
                                         edgecolor="black", linewidth=1.2,
                                         zorder=8))
-        overlay.text(SCALE_LABEL[0], SCALE_LABEL[1], "20 m",
+        overlay.text(*_map_point(SCALE_LABEL, ms), "20 m",
                      ha="center", va="center", fontsize=sizes["scale"],
                      color="black", zorder=8)
-        overlay.text(NORTH_X, NORTH_Y, "N", ha="center", va="center",
+        overlay.text(*_map_point((NORTH_X, NORTH_Y), ms), "N", ha="center", va="center",
                      fontsize=sizes["north"], color="black", zorder=8)
         overlay.add_patch(FancyArrowPatch(
-            (NORTH_X, NORTH_BASE_Y), (NORTH_X, NORTH_TIP_Y),
-            arrowstyle=ArrowStyle.Simple(head_length=NORTH_HEAD_LEN,
-                                         head_width=NORTH_HEAD_WIDTH,
-                                         tail_width=NORTH_TAIL_WIDTH),
+            _map_point((NORTH_X, NORTH_BASE_Y), ms), _map_point((NORTH_X, NORTH_TIP_Y), ms),
+            arrowstyle=ArrowStyle.Simple(head_length=NORTH_HEAD_LEN * ms,
+                                         head_width=NORTH_HEAD_WIDTH * ms,
+                                         tail_width=NORTH_TAIL_WIDTH * ms),
             mutation_scale=1.0, shrinkA=0, shrinkB=0,
             facecolor="black", edgecolor="black", linewidth=MAP_ARROW_SCALE,
             joinstyle="miter", zorder=8))
@@ -2125,7 +2181,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                              zorder=9)
 
         if group:
-            for text, tx, ty in G_HEADINGS:
+            for text, tx, ty in [(t, x, y - shift if y > 1000 else y)
+                                 for t, x, y in G_HEADINGS]:
                 overlay.text(tx, ty, text, ha="left", va="center",
                              fontsize=sizes["title"], weight="bold",
                              color="black", zorder=9)
@@ -2141,7 +2198,9 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                          fontsize=sizes["title"], color="black",
                          weight="bold" if companion else "normal",
                          linespacing=1.05, zorder=9)
-        for character, lx, ly, color in (G_LETTERS if group else LETTERS):
+        letters = ([(c, x, y - shift if c in "jkl" else y, col)
+                    for c, x, y, col in G_LETTERS] if group else LETTERS)
+        for character, lx, ly, color in letters:
             if companion and not group and character in "cdef":
                 ly = 380.0 if character in "cd" else 736.0
                 if character in "df":
@@ -2174,6 +2233,7 @@ def draw_figure(ctx, *, family="Arial", style="published"):
     caption = (group_caption(ctx["group"]) if group else
                COMPANION_CAPTION if companion else CAPTION)
     return _embed_artwork(buffer.getvalue(), ctx, caption=caption, inset_photos=not group,
+                          map_scale=ms,
                           photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
 
 
