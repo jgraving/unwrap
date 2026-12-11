@@ -411,7 +411,7 @@ G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
 G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
 G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 #: e: the leave-one-individual-out model comparison.
-G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
+G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its height
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
 G_MINI_ROWS = (728.0, 778.0)   # centres (pt) of the zigzag rows of polars
