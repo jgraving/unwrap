@@ -365,8 +365,8 @@ G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 G_LOO_RECT = (500.0, 520.0, 630.0, 600.0)
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
-G_MINI_ROWS = (722.0, 768.0)   # centres (pt) of the zigzag rows of polars
-G_MINI_EDGE = 22.0
+G_MINI_ROWS = (728.0, 778.0)   # centres (pt) of the zigzag rows of polars
+G_MINI_EDGE = 27.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -376,9 +376,9 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
-G_CURVES = ((452.0, 798.0, 590.0, 960.0), (600.0, 798.0, 738.0, 960.0),
-            (748.0, 798.0, 880.0, 960.0))
-G_STRIP_Y = (966.0, 998.0)    # step-density strips, under the curves
+G_CURVES = ((452.0, 810.0, 590.0, 964.0), (600.0, 810.0, 738.0, 964.0),
+            (748.0, 810.0, 880.0, 964.0))
+G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
@@ -388,6 +388,34 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 694.0, "black"), ("h", 592.0, 694.0, "black"),
              ("i", 740.0, 694.0, "black")]
+
+#: The group style is wider than the published page: the right-hand column
+#: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
+#: room; the map (a) and the photograph (b) keep their size.
+G_PAGE_W = 1060.0
+_G_X0 = 390.0
+_G_SCALE = (G_PAGE_W - 20.0 - _G_X0) / (880.0 - _G_X0)
+
+
+def _widen_x(x):
+    return _G_X0 + (x - _G_X0) * _G_SCALE
+
+
+def _widen_rect(rect):
+    x0, y0, x1, y1 = rect
+    return (_widen_x(x0), y0, _widen_x(x1), y1)
+
+
+G_DAG_RECT = (650.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
+    _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
+                             G_LOO_RECT, G_FOREST))
+G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
+# Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
+# at 649.1 before widening).
+G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
+G_LETTERS = [(c, x if c in "ab" else 652.0 if c == "c" else _widen_x(x), y, col)
+             for c, x, y, col in G_LETTERS]
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -1271,7 +1299,7 @@ def _draw_group_panels(fig, g, sizes):
             # Shared y scale: tick labels on g only.
             ax.tick_params(axis="y", labelleft=False)
         if i_p == 0:
-            ax.set_ylabel("Predictive density at neighbor\ndirection (rad$^{-1}$)",
+            ax.set_ylabel("Predictive density (rad$^{-1}$)",
                           fontsize=sizes["axis"], labelpad=6)
             ax.text(0.98, uniform, "Uniform", color="0.45", ha="right", va="bottom",
                     fontsize=sizes["tick"] * 0.75, transform=ax.get_yaxis_transform())
@@ -1337,6 +1365,9 @@ def _draw_group_panels(fig, g, sizes):
             axp.set_ylim(0.0, G_POLAR_RING + 1.02)
             axp.set_facecolor("none")
             axp.plot(th, np.full_like(th, G_POLAR_RING), color="#aaaaaa", lw=0.5)
+            # Thin line at 0 (the neighbor direction).
+            axp.plot([0.0, 0.0], [0.0, G_POLAR_RING + 1.02], color="0.35", lw=0.4,
+                     zorder=0)
             axp.plot(th, G_POLAR_RING + np.append(r, r[0]) / mtop, color=colors[k], lw=0.9)
 
 
@@ -1348,6 +1379,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         raise ValueError(f"Unknown zebra figure style: {style!r}")
     group = style == "group"
     companion = style in ("companion", "group")
+    global PAGE_W
+    PAGE_W = G_PAGE_W if group else 900.0
     sizes = COMPANION_FS if companion else FS
     polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
                   else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
