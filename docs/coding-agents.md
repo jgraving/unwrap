@@ -91,7 +91,7 @@ Do not rely on memory of unwrap's API. Read:
   https://github.com/jgraving/unwrap) and read AGENTS.md for the map.
   Examples: circular_regression (one continuous predictor), beetle_light_pollution
   (treatment within animals, multilevel), locust_density_order
-  (continuous predictors, multilevel, LOO comparison), zebra_escape
+  (continuous predictors, multilevel, LOO comparison), zebra_group_escape
   (a treatment, a circular group direction as an offset, a continuous
   group alignment, an interaction, LOO comparison of three models), goldshtein_bats and
   locust_decision_making (mixtures, in notebooks/locust_decision_making/

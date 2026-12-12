@@ -1,4 +1,4 @@
-"""JAX backend of ``zebra_posthoc.approach_decomposition``.
+"""JAX backend of ``zebra_group_escape.posthoc.approach_decomposition``.
 
 The model evaluations of the approach decomposition (every coalition of
 factors, for every posterior draw, simulated zebra and step pair) as compiled
@@ -19,7 +19,7 @@ _TWO_PI = 2.0 * np.pi
 
 
 def _kappa(base, slope, x):
-    """``(D, Z, P)`` concentration: log link, capped as ``zebra_posthoc._kappa_of``."""
+    """``(D, Z, P)`` concentration: log link, capped as ``zebra_group_escape.models._kappa_of``."""
     eta = base[..., None] + jnp.einsum("cdz,cp->dzp", slope, x)
     return jnp.exp(jnp.minimum(eta, 50.0))
 

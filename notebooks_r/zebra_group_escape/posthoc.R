@@ -1,7 +1,7 @@
 # Zebra escape: models and post-fit analysis.
 #
-# Sourced by notebooks_r/zebra_escape.ipynb (no standalone output). R twin
-# of the model section of notebooks/zebra_posthoc.py: the five brms models
+# Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb (no standalone output). R twin
+# of the model section of notebooks/zebra_group_escape/posthoc.py: the five brms models
 # of the ladder (approach only; + focal speed; + neighbor speed; + neighbor
 # distance; + neighbor alignment), their priors, the leave-one-zebra-out
 # comparison with its paired steps, and the draw-level summaries the
@@ -64,7 +64,7 @@ zebra_vm_prior <- function(coef, center, kappa, vector = FALSE) {
 }
 
 # Every standardized concentration predictor a model can have
-# (zebra_posthoc.KAPPA_TERMS).
+# (zebra_group_escape/models.py, KAPPA_TERMS).
 ZEBRA_KAPPA_TERMS <- c("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 # The concentration formula of a model with predictors `terms` (each with its
@@ -77,8 +77,8 @@ zebra_kappa_rhs <- function(terms, curved_speed = TRUE) {
          ") + (1 + Approach + ", paste(terms, collapse = " + "), " || Track)")
 }
 
-# The ladder, in order (names and cache codes of zebra_posthoc.MODELS and
-# CACHE_CODES; labels of zebra_plots.MODEL_LABELS).
+# The ladder, in order (names and cache codes of MODELS and CACHE_CODES in
+# zebra_group_escape/models.py; labels of plots.MODEL_LABELS).
 ZEBRA_MODELS <- list(
   "Approach only" = list(code = "M4", label = "Approach only", terms = character(0),
     question = "How closely does a zebra follow the neighbor direction, before and after the approach?"),
@@ -113,7 +113,7 @@ zebra_stanvars <- function(name) {
     stanvar(scode = "  real<lower=0> kmu_intercept;\n", block = "parameters")
 }
 
-# Priors of the Python twin (zebra_posthoc.model_priors). Direction
+# Priors of the Python twin (zebra_group_escape/models.py, model_priors). Direction
 # coefficients are unconstrained reals with von Mises target priors (the
 # 1e-6 intercept term is effectively flat over any 2*pi window).
 # Concentration (log scale): Normal(log 2, 1) intercept, Normal(0, 2) for
@@ -317,7 +317,7 @@ zebra_loio_steps <- function(table, models = names(ZEBRA_MODELS), exclude = char
 }
 
 # The model's AlignmentZ at raw group alignments: AlignmentZ standardizes
-# LogGroupKappa = log A^-1(alignment) (zebra_preprocess.R); the
+# LogGroupKappa = log A^-1(alignment) (data.R); the
 # standardization is read back from the two columns, so a subset of the
 # fitted table keeps the fit's scale.
 zebra_alignment_to_z <- function(data, alignment) {

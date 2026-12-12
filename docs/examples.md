@@ -38,8 +38,8 @@ shows how repeated headings share information.
 ### Grevy's zebra: moving with the group during an escape response
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/zebra_escape.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/zebra_escape.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/zebra_group_escape.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/zebra_group_escape.ipynb">R</a>
 </p>
 
 Do Grevy's zebras (*Equus grevyi*) move the way the rest of their group
@@ -188,7 +188,7 @@ constant-step random walk with no net progress, while rising concentration
 progressively aligns the trajectories with the goal. It shows the
 behavior that the fitted mean direction and concentration describe in the
 [beetle](../notebooks/beetle_light_pollution.ipynb) and
-[zebra](../notebooks/zebra_escape.ipynb) analyses.
+[zebra](../notebooks/zebra_group_escape.ipynb) analyses.
 
 ## Before running one of these notebooks
 

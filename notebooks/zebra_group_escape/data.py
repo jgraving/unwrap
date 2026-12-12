@@ -1,17 +1,18 @@
-"""Data loading for notebooks/zebra_escape.ipynb.
+"""Data loading for the zebra group-escape notebook
+(notebooks/zebra_group_escape/zebra_group_escape.ipynb).
 
 The notebook models spatial steps with time-aligned group predictors,
 built from the raw positions and bearings by :func:`build_zebra_step_table`
 (see that function for the method). The block-averaged table below,
-:func:`load_zebra_model_table`, is kept for the published escape-response
-figure (``zebra_publication_figure.py``), which reads the original fit.
+:func:`load_zebra_model_table`, is the original escape-response table; the
+notebook and the paper figures no longer read it.
 
 The study fits a hierarchical von Mises GLM to block-averaged body
 orientations of a focal group of Grevy's zebra recorded by an overhead drone
 at the Mpala Conservancy. The preprocessed table (one row per 10 s window,
 per track and condition) is published in the ``jgraving/unwrap-data``
 repository; :func:`load_zebra_model_table` pulls it end to end through
-:func:`unwrap.datasets.load_zebra_bearings` (the data repository is
+:func:`unwrap.datasets.load_zebra_group_escape` (the data repository is
 shallow-cloned to ``~/.cache/unwrap-data`` on first use; afterwards the load
 resolves to local files with no network access).
 
@@ -24,7 +25,7 @@ track and condition over non-overlapping 300-frame windows (10 s at 30 Hz),
 giving approximately independent observations; each window is labelled
 pre-approach (baseline) or post-approach (escape response); and tracks
 appearing in only one condition are dropped. The raw source is still
-available frame by frame through ``unwrap.datasets.load_zebra_bearings_raw``
+available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
 (4 zebras, 59 tracks, 3,897,536 frames) if the averaging ever needs to be
 reproduced.
 """
@@ -34,9 +35,9 @@ import pandas as pd
 
 from unwrap.circular import vonmises_kappa_from_R, wrap_pi
 from unwrap.datasets import (
-    load_zebra_bearings,
-    load_zebra_bearings_raw,
-    load_zebra_postures,
+    load_zebra_group_escape,
+    load_zebra_group_escape_raw,
+    load_zebra_group_escape_postures,
 )
 from unwrap.preprocess import rediscretize_trajectory
 
@@ -83,7 +84,7 @@ def load_zebra_model_table():
         models expect), ``HeadingRadians`` (in $(-\\pi, \\pi]$) and
         ``PostStimulus`` (0/1 flag).
     """
-    df = load_zebra_bearings().copy()
+    df = load_zebra_group_escape().copy()
     df.reset_index(drop=True, inplace=True)
     return df
 
@@ -402,7 +403,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     for obs in observations:
         tracks = grevys_tracks(obs, data_root)
         idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-        pos = load_zebra_postures(data_root, observation=obs, tracks=idx)
+        pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
         pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
         pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
         last = int(pos["frame"].max())
@@ -414,7 +415,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         positions = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
         segments = np.nan_to_num(_frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
                                  nan=-1).astype(int)
-        raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+        raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
         # The bearings come from the same keypoints: mask the glitch frames.
         bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
         raw = raw[~pd.MultiIndex.from_arrays(
@@ -502,7 +503,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     scare = load_scare_frames(data_root)[observation]
     tracks = grevys_tracks(observation, data_root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-    pos = load_zebra_postures(data_root, observation=observation, tracks=idx)
+    pos = load_zebra_group_escape_postures(data_root, observation=observation, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
     pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
     last = int(pos["frame"].max())
@@ -528,7 +529,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
             logd = np.where(ok, np.log(np.maximum(d, DISTANCE_CLIP_M)), 0.0)
             dist[k] = np.exp(logd.sum(0) / ok.sum(0))
         dist[k, ~ok.any(axis=0) | ~np.isfinite(xy[k, :, 0])] = np.nan
-    raw = load_zebra_bearings_raw(data_root, sort=False, tracks=tracks)
+    raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
     bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
     raw = raw[~pd.MultiIndex.from_arrays(
         [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]

@@ -139,13 +139,13 @@ def locust_decision_making_checkout(cache: Path, offline: bool) -> Path:
 
 
 def zebra_group_fits(cache: Path, offline: bool) -> Path:
-    """The five step-level zebra fits the group-style figure reads.
+    """The five step-level zebra fits the zebra figure reads.
 
-    Their hashes and revisions are the ones ``zebra_publication_figure.py``
+    Their hashes and revisions are the ones ``zebra_group_escape/figures.py``
     pins (``GROUP_FIT_HASHES``; M0-M2 at ``GROUP_FIT_REVISION``, M3 and M4
     at ``GROUP_FIT_M3_REVISION``), so the figure script checks them again.
     """
-    const = module_constants(NB / "zebra_publication_figure.py", "GROUP_FIT_HASHES",
+    const = module_constants(NB / "zebra_group_escape" / "figures.py", "GROUP_FIT_HASHES",
                              "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION")
     revisions = (const["GROUP_FIT_REVISION"], const["GROUP_FIT_M3_REVISION"])
     root = cache / "zebra-group-fits"
@@ -210,7 +210,7 @@ NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
     "examples/periwinkles_rotation_example.ipynb: its six Bambi fits are not "
     "stored anywhere, and the periwinkles data are fetched unpinned")
 
-TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra", "locust-density-order",
+TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-density-order",
                 "locust-decision-making", "bats", "bats-goalward-sweep", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-density-order-supplements",
@@ -262,11 +262,10 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                 "beetles_density_supplement.pdf": "beetle_floodlight_density.pdf"},
                numbers=("beetles_publication.json",), extra_args=download,
                subcommand="composite"),
-        Target("zebra", "zebra_publication_figure.py",
+        Target("zebra-group-escape", "zebra_group_escape/figures.py",
                {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
-               numbers=("zebra_publication.json",),
-               extra_args=["--style", "group"]),
+               numbers=("zebra_publication.json",), subcommand="composite"),
         Target("locust-density-order", "locust_density_order/figures.py",
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
@@ -296,9 +295,10 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {"beetle_ppc_OFF_ON.pdf": "beetle_ppc_OFF_ON.pdf"},
                numbers=("beetle_light_pollution_supplements.json",),
                subcommand="supplements"),
-        Target("zebra-group-escape-supplements", "paper_beetle_zebra_supplements.py",
+        Target("zebra-group-escape-supplements", "zebra_group_escape/figures.py",
                {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png")},
-               numbers=("paper_beetle_zebra_supplements.json",)),
+               numbers=("zebra_group_escape_supplements.json",),
+               subcommand="supplements"),
         Target("locust-density-order-supplements", "locust_density_order/figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
                numbers=("locust_density_supplement_figures.json",),
@@ -318,8 +318,8 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
     out = [t for t in out if want(t.name)]
     # inputs the driver pins itself; prepared only for the targets that run
     for t in out:
-        if t.name == "zebra":
-            # the group style builds its step table from every zebra
+        if t.name == "zebra-group-escape":
+            # the figure builds its step table from every zebra
             # observation, more than the script's --download pins, so it
             # reads the same pinned unwrap-data checkout as the locust
             # figure (its INPUT_HASHES all match there and are checked)

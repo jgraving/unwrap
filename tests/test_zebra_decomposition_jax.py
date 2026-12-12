@@ -1,4 +1,4 @@
-"""The JAX backend of ``zebra_posthoc.approach_decomposition`` against NumPy.
+"""The JAX backend of ``zebra_group_escape.posthoc.approach_decomposition`` against NumPy.
 
 A small synthetic posterior and step table: no ``unwrap-data`` checkout and no
 sampling.
@@ -14,7 +14,7 @@ import xarray as xr
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-zp = pytest.importorskip("zebra_posthoc")
+zp = pytest.importorskip("zebra_group_escape.posthoc")
 
 TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 

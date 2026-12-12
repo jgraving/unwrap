@@ -13,5 +13,6 @@ Only the panel-b photo and aerial mosaic image streams were replaced.
 | `images.json` | SHA-256 hashes for the author files and the committed working files. The generator verifies the working files before drawing. |
 
 The exported map uses the georeferenced tiles, trajectories and bearings
-from `jgraving/unwrap-data`. The statistics use the saved fit at the same
-pinned revision. See [the reproduction notes](../../ZEBRA_FIGURE.md).
+from `jgraving/unwrap-data`. The statistics come from the five group fits
+pinned in the same repository. See [the reproduction
+notes](../../zebra_group_escape/FIGURE.md).

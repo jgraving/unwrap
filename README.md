@@ -77,7 +77,7 @@ The same links are here:
 | Use a coding agent | [Agent Skill](docs/coding-agents.md#install-the-skill) · [Prompt](docs/coding-agents.md#copyable-prompt) |
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
-| Treatment + continuous predictors | Zebra escape ([Python](notebooks/zebra_escape.ipynb) · [R](notebooks_r/zebra_escape.ipynb)) |
+| Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |
 | Continuous predictors | Locust alignment ([Python](notebooks/locust_density_order/locust_density_order.ipynb) · [R](notebooks_r/locust_density_order/locust_density_order.ipynb)) |
 | Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision-making ([Python](notebooks/locust_decision_making/locust_decision_making.ipynb) · [R](notebooks_r/locust_decision_making/locust_decision_making.ipynb)) |
 

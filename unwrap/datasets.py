@@ -7,10 +7,11 @@ returns the same DataFrames the notebooks always saw. It serves five
 experiments: the two locust studies (:func:`load_locust_decision_making`,
 :func:`load_locust_density_order`), the beetle security-light trials
 (:func:`load_beetle_light_pollution`), the zebra escape bearings
-(:func:`load_zebra_bearings`, plus :func:`load_zebra_bearings_raw` for the
-full per-frame raw source and :func:`load_zebra_postures` /
-:func:`load_zebra_mosaic` for the escape-map figure's posture positions
-and aerial-imagery backdrop), and the bat homing-tracking tracks
+(:func:`load_zebra_group_escape`, plus :func:`load_zebra_group_escape_raw`
+for the full per-frame raw source and
+:func:`load_zebra_group_escape_postures` /
+:func:`load_zebra_group_escape_mosaic` for the escape-map figure's posture
+positions and aerial-imagery backdrop), and the bat homing-tracking tracks
 (:func:`load_bats_tracks`, :func:`load_bats_info`,
 :func:`load_bats_lake_outline`).
 
@@ -300,7 +301,7 @@ def load_beetle_light_pollution(
     return pd.read_csv(f, sep=sep)
 
 
-def load_zebra_bearings(
+def load_zebra_group_escape(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -309,7 +310,7 @@ def load_zebra_bearings(
 
     Returns columns ``Track, Observation, Condition, HeadingRadians,
     PostStimulus``. ``Condition`` is the ordered categorical
-    {pre-approach, post-approach} exactly as the ``zebra_escape.ipynb``
+    {pre-approach, post-approach} exactly as the ``zebra_group_escape.ipynb``
     notebook expects.
     """
     f = _resolve_file("zebra_bearings", "zebra_bearings_blocks.parquet", data_root)
@@ -323,7 +324,7 @@ def load_zebra_bearings(
     return df
 
 
-def load_zebra_bearings_raw(
+def load_zebra_group_escape_raw(
     data_root: Path | None = None,
     *,
     sort: bool = True,
@@ -340,9 +341,9 @@ def load_zebra_bearings_raw(
 
     Returns ``observation``, ``track_number``, ``frame``,
     ``compass_bearing``, ``pre_scare``, ``row_index`` -- 4 zebras, 59 tracks,
-    3,897,536 frames. This is the *raw* source; :func:`load_zebra_bearings`
-    (the preprocessed 300-frame block view the notebook fits) is a few
-    hundred times smaller and is what ``zebra_escape.ipynb`` actually uses.
+    3,897,536 frames. This is the *raw* source;
+    :func:`load_zebra_group_escape` (the preprocessed 300-frame block view)
+    is a few hundred times smaller.
     Load this only when you need to reproduce that preprocessing.
     """
     base = _resolve_dir("zebra_bearings", data_root)
@@ -358,7 +359,7 @@ def load_zebra_bearings_raw(
     return df
 
 
-def load_zebra_postures(
+def load_zebra_group_escape_postures(
     data_root: Path | None = None,
     *,
     observation: str = "observation088",
@@ -378,7 +379,7 @@ def load_zebra_postures(
     float64, NaN where the keypoint was not detected). Keypoint 0 is the
     animal's centre (its trajectory), and the per-frame body bearings from
     keypoints 8 (rump) and 3 (shoulder) are already computed in
-    :func:`load_zebra_bearings_raw`.
+    :func:`load_zebra_group_escape_raw`.
 
     ``tracks`` selects track numbers (the part after the dash in
     ``track_number``); default loads every track of the observation.
@@ -396,7 +397,7 @@ def load_zebra_postures(
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 
 
-def load_zebra_mosaic(
+def load_zebra_group_escape_mosaic(
     data_root: Path | None = None,
     *,
     xlim: tuple[float, float] | None = None,
@@ -571,3 +572,9 @@ load_directional = _deprecated_alias(load_locust_decision_making, "load_directio
 load_density_order = _deprecated_alias(load_locust_density_order, "load_density_order")
 load_beetle_security_light = _deprecated_alias(load_beetle_light_pollution,
                                                "load_beetle_security_light")
+load_zebra_bearings = _deprecated_alias(load_zebra_group_escape, "load_zebra_bearings")
+load_zebra_bearings_raw = _deprecated_alias(load_zebra_group_escape_raw,
+                                            "load_zebra_bearings_raw")
+load_zebra_postures = _deprecated_alias(load_zebra_group_escape_postures,
+                                        "load_zebra_postures")
+load_zebra_mosaic = _deprecated_alias(load_zebra_group_escape_mosaic, "load_zebra_mosaic")

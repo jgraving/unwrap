@@ -1,4 +1,4 @@
-"""The JAX kernel of ``zebra_posthoc.joint_density_grid`` against NumPy.
+"""The JAX kernel of ``zebra_group_escape.posthoc.joint_density_grid`` against NumPy.
 
 Random predictors only: no ``unwrap-data`` checkout and no sampling.
 """
@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
 pytest.importorskip("jax")
-zp = pytest.importorskip("zebra_posthoc")
+zp = pytest.importorskip("zebra_group_escape.posthoc")
 from unwrap import _decomposition_jax  # noqa: E402
 
 

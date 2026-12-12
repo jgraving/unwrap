@@ -1,39 +1,35 @@
-"""Reproduce the zebra escape publication figure from the saved fit.
+"""Paper figures of the zebra group-escape study, one CLI::
 
-This rebuilds the circstats paper's zebra composite figure (900 x 1080
-points, committed as ``assets/reference.pdf``) from stored data only: the
-aerial mosaic, the posture trajectories, the per-frame bearings and the
-cached hierarchical von Mises fit, all pinned to a ``jgraving/unwrap-data``
-revision with SHA-256 checksums. Nothing is sampled, refit, or downloaded
-outside that revision.
+    python notebooks/zebra_group_escape/figures.py [composite] --data-root DIR --group-fit-dir DIR ...
+    python notebooks/zebra_group_escape/figures.py supplements --output-dir DIR ...
 
-Layout: the published composite's own page-point geometry (measured from
-the reference PDF; see ``ZEBRA_FIGURE.md`` for the measurement notes, the
-inset anchor frames, the asset provenance, and the fitted-number
-baseline):
+``composite`` (the default) rebuilds the circstats paper's zebra figure from
+stored data only: the aerial mosaic, the posture trajectories, the per-frame
+bearings, two drone frames, and the five step-level group fits of the
+notebook, all pinned to ``jgraving/unwrap-data`` revisions with SHA-256
+checksums. Nothing is sampled, refit, or downloaded outside those revisions.
 
 * a  the escape map (mosaic, trajectories, distance-placed orientation
-     arrows) with the two circular callout insets and their body-heading
-     arrows, drawn by the ``draw_escape_map`` stack from ``zebra_plots``
-     (zebra map PR #154);
+     arrows) with two circular callouts of real drone frames and the
+     postures on them, drawn by the ``draw_escape_map`` stack of ``plots``;
 * b  the species photograph (provided raster asset);
-* c  the equally weighted mean direction of the focal group (polar KDE);
-* d  group-level alignment (resultant length of the 18 fitted individual
-     mean directions);
-* e  the 18 individual mean directions (per-track polar KDEs plus the
-     observed circular-mean headings);
-* f  individual-level concentration (paired means with 90% HDIs).
+* c-l  the step-level group models (see :data:`GROUP_CAPTION`), from
+     summaries of the fits computed by ``posthoc`` (cached on disk, see
+     ``summary_cache``; JAX is used when it is installed, on a GPU if there
+     is one).
 
-c-f are evaluated by :mod:`zebra_posthoc.summary_stats` from the cached
-posterior; the pre/post markers and labels follow the house convention
-(orange square = before the approach, purple circle = after).
-
-Exports: SVG (fonts outlined), PDF (the original JPEG sources restored to
+Every fit must pass the notebook's convergence gate (zero divergences,
+bulk ESS >= 400 and R-hat <= 1.01 on every estimate) before anything is
+drawn. Exports: SVG (fonts outlined), PDF (the JPEG sources restored to
 their image objects), a PNG preview rendered from the PDF, self-contained
 HTML with the caption, and a provenance JSON recording fonts, package
 versions, input hashes and the numerical summaries.
 
-Run from the repository root; see ``ZEBRA_FIGURE.md`` for provenance.
+``supplements`` draws two supplementary figures from the "+ neighbor
+alignment" fit (see the section of that name below).
+
+Run from the repository root; see ``FIGURE.md`` in this folder for
+provenance.
 """
 from __future__ import annotations
 
@@ -46,7 +42,11 @@ import json
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
+import sys
+import tempfile
+import time
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
@@ -55,27 +55,30 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
-from matplotlib.patches import (ArrowStyle, Circle, ConnectionPatch, FancyArrowPatch,
-                                FancyBboxPatch, Rectangle)
+from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Rectangle
 import numpy as np
 from unwrap import pinned
 from unwrap.pinned import sha256
 from unwrap.plots import resolve_fonts
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = Path(__file__).parent / "assets" / "zebra_publication"
+HERE = Path(__file__).resolve().parent
+NB = HERE.parent
+ROOT = NB.parent
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))  # the study package
+ASSETS = NB / "assets" / "zebra_publication"
 
 #: jgraving/unwrap-data revision carrying the map data (PR #11) and the
 #: zebra fit cache. The zebra fit blobs in this revision are byte-identical
 #: to those of revision 31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc (the
 #: beetle/locust figures' data pin).
 DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
-#: The group style's panel a callout frames (``zebra_panel_a/``: two single
+#: The panel a callout frames (``zebra_panel_a/``: two single
 #: drone video frames, cropped, and their map extents) were added later, in
 #: this unwrap-data commit (jgraving/unwrap-data#27).
 PANEL_A_REVISION = "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
 #: ``zebra_bearings/scare_frames.csv`` and ``spp_ids.csv`` (read by
-#: ``zebra_preprocess.load_scare_frames``) are not in :data:`DATA_REVISION`
+#: ``data.load_scare_frames``) are not in :data:`DATA_REVISION`
 #: either; they are fetched from :data:`PANEL_A_REVISION`, where they are
 #: identical to unwrap-data ``main``.
 LATER_REVISION_FILES = ("zebra_bearings/scare_frames.csv",
@@ -85,8 +88,6 @@ INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
     'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
     'zebra_panel_a/extents.json': '75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41',
-    'fit_cache/zebra_escape_fit.meta.json': '324d49f261c5deebdcbe0c6dfb3607a4bc34a68183dbf8856929b8390652e23a',
-    'fit_cache/zebra_escape_fit.nc': '0c01dd8463651a817f90776e1089928e84b05a594bf1f86ad7e08bbdfe7ec71b',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
     'zebra_bearings/mosaic/tile_000.png': 'bebd6a8ce262377a130c90dc4f853e0109275ee6e07fea4ffdadc3ce3ef09bb8',
     'zebra_bearings/mosaic/tile_001.png': 'd49774d1977608374b97ee123573705155c8963e4a1dc338937d1046ba55705e',
@@ -132,13 +133,12 @@ INPUT_HASHES = {
     'zebra_bearings/raw/observation088-7.parquet': 'f22b91eb524142b6b2d54c8d84b2b713f4edb19ce46db282957429444198eefa',
     'zebra_bearings/raw/observation088-8.parquet': '6a0175fd6e7151830c888eeb38cbf9414df728be4368dcb6c09f36771136fbd2',
     'zebra_bearings/raw/observation088-9.parquet': '9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006',
-    'zebra_bearings/zebra_bearings_blocks.parquet': '51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d',
     'zebra_bearings/scare_frames.csv': 'b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a',
     'zebra_bearings/spp_ids.csv': '71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df',
 }
 
 # ---------------------------------------------------------------------------
-# Published map window (map section of notebooks/zebra_escape.ipynb)
+# Map window (map section of zebra_group_escape.ipynb)
 # ---------------------------------------------------------------------------
 OBS = "observation088"
 FOCAL_TRACK = f"{OBS}-5"
@@ -151,7 +151,6 @@ MOSAIC_MAX_SIDE_PX = 2600       # downsampled mosaic side (house value)
 #: The published composite embeds the mosaic as a 640 x 1940 px raster.
 # Limit the input raster before clipping it to the displayed map window.
 MOSAIC_EMBED_SIDE = 1940         # long side of the embedded mosaic, px
-FOCAL_LW = 2.5                 # focal trajectory width (measured on the paper)
 #: Trajectory vertex spacing (meters) for the composite's map panel:
 # one meter is 2.26 points at the panel's 0.443 m/pt, so the
 # distance-decimated polylines stay subpixel-faithful at panel
@@ -163,59 +162,15 @@ FOCAL_LW = 2.5                 # focal trajectory width (measured on the paper)
 MAP_VERTEX_SPACING_M = 1.0
 
 # ---------------------------------------------------------------------------
-# Layout of the published composite, in page points, origin top-left
-# (measured from the reference PDF; see ZEBRA_FIGURE.md).
+# Layout, in page points, origin top-left (the published composite's,
+# measured from the reference PDF and widened; see FIGURE.md).
 # ---------------------------------------------------------------------------
 PAGE_W, PAGE_H = 900.0, 1080.0
 MAP_RECT = (15.9, 12.3, 365.8, 1073.0)
 MAP_FRAME_RECT = (13.7, 10.1, 367.9, 1075.2)
-PHOTO_RECT = (393.4, 12.3, 877.9, 335.3)
 GRID_BACKING_RECT = (376.0, 370.7, 872.2, 1074.4)
-
-POLAR_C = (503.6, 544.45)     # panel c polar axis centre
-POLAR_E = (503.6, 902.3)      # panel e polar axis centre
-POLAR_R_EDGE_PT = 82.7        # axis edge (r = 2.5 in KDE units)
 POLAR_RMAX = 2.5
 POLAR_RTICKS = (1.0, 2.0)     # grid circles at KDE density 0 and 1
-POLAR_GRID_COLOR = "0.51"
-POLAR_GRID_LW = 1.375
-R_DOT = 2.25                  # radius carrying the mean-direction dots
-
-BAR_D = (702.0, 439.2, 867.4, 649.7)
-BAR_F = (702.0, 797.1, 867.4, 1007.6)
-
-# degree labels: (text, centre x, centre y) measured from the PDF
-DEGREE_LABELS_C = [
-    ("0°", 503.6, 436.8), ("45°", 579.8, 466.8),
-    ("90°", 611.3, 542.9), ("135°", 579.8, 619.1),
-    ("180°", 503.6, 650.6), ("225°", 427.5, 619.1),
-    ("270°", 395.9, 542.9), ("315°", 427.5, 466.8)]
-DEGREE_LABELS_E = [(t, x, y + (POLAR_E[1] - POLAR_C[1]))
-                   for t, x, y in DEGREE_LABELS_C]
-COMPASS_LABELS = [("N", 0, -96), ("E", 96, 0),
-                  ("S", 0, 96), ("W", -96, 0)]
-RADIAL_LABEL_C = [("0", 520.5, 505.8), ("1.0", 539.4, 475.2)]
-RADIAL_LABEL_E = [(t, x, y + (POLAR_E[1] - POLAR_C[1]))
-                  for t, x, y in RADIAL_LABEL_C]
-
-# titles: (text, centre x, centre y), 17.5 pt regular, centred
-TITLES = [
-    ("Group-level\nmean direction", 503.6, 388.4),
-    ("Group-level alignment", 784.7, 383.1),
-    ("Individual-level\nmean direction", 503.5, 746.3),
-    ("Individual-level\nconcentration", 784.7, 744.3)]
-
-# panel letters: (char, left x, centre y, color), 32 pt bold
-LETTERS = [
-    ("a", 31.8, 38.0, "white"),
-    ("b", 408.8, 38.0, "white"),
-    ("c", 390.6, 380.2, "black"),
-    ("d", 649.1, 380.2, "black"),
-    ("e", 390.6, 743.2, "black"),
-    ("f", 653.6, 743.2, "black")]
-
-GRID_COLOR = "black"
-TICK_LW = 1.5
 
 # Page coordinates (pt, y down). The full photographs extend beyond
 # their circular masks. Rotations and arrow endpoints are from the artwork.
@@ -225,10 +180,8 @@ INSET_PRE = dict(center=(115.04, 331.45), r=65.25, side=208.7775, rotation=-90,
 INSET_POST = dict(center=(115.04, 743.02), r=67.16, side=214.9035, rotation=-45,
                   arrow=((149.63, 713.68), (108.58, 750.25)), anchor_frame=80780,
                   asset="drone_inset_post.jpg")
-RING_LW = 5.0
-CONE_LW = 3.0
 ANCHOR_WINDOW_FRAMES = 15       # +/- 0.5 s at 30 fps
-#: Group style: the callouts show real drone frames of the focal zebra
+#: The callouts show real drone frames of the focal zebra
 #: (``FOCAL_TRACK``) with every tracked zebra's posture drawn on top. The
 #: two crops are north-up, 16 m square, georeferenced in the posture
 #: coordinates (``zebra_panel_a/extents.json`` in unwrap-data); frame 13100
@@ -245,7 +198,7 @@ G_INSET_DIR = "zebra_panel_a"
 #: 1.041 m in frame 76470, so the views are 5.44 m and 5.55 m across (5.33,
 #: the average of the earlier fixed 5 m and 6 m views in trunk lengths).
 G_INSET_VIEW_BODIES = 5.33
-#: Group-style callout circles: larger than the published ones so the
+#: Callout circles: larger than the published figure's so the
 #: postures read (page pt; the post circle is nudged up off the track).
 G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
             "post": dict(center=(115.04, 735.0), r=92.0)}
@@ -270,14 +223,12 @@ G_SKELETON = ((1, 2), (2, 3), (3, 4), (3, 5), (8, 6), (8, 7), (8, 9))
 #: drawn.
 G_GHOST_MIN_MOVE = 1.0
 
-# Map legend centre x=103.35 pt in the 349.9-pt map panel.
-MAP_LEGEND_ANCHOR = (0.25, 0.5)
-#: Group style: on the open ground left of the track, between the callouts.
+#: Map legend: on the open ground left of the track, between the callouts.
 G_MAP_LEGEND_ANCHOR = (0.22, 0.51)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
-#: Map styling of the "group" style (lighter than the published artwork).
+#: Map styling (lighter than the published artwork).
 G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
              other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
              ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
@@ -295,75 +246,18 @@ NORTH_HEAD_LEN = 21.27
 NORTH_HEAD_WIDTH = 18.23
 NORTH_TAIL_WIDTH = 3.80
 
-# bottom Pre/Post legend (box, lines, markers, texts), measured
-LEGEND_BOX = (542.8, 1042.6, 731.1, 1072.6)
-LEGEND_EDGE = (0.8, 0.8, 0.8)
-LEGEND_PRE_LINE = (549.8, 1056.0, 584.8, 1056.0)
-LEGEND_POST_LINE = (643.6, 1056.0, 678.6, 1056.0)
-LEGEND_PRE_MARK = (562.9, 1051.6, 8.8, 8.8)      # square (x, y, w, h)
-LEGEND_POST_MARK = (656.7, 1051.6, 8.7, 8.7)     # circle (x, y, d, d)
-LEGEND_TEXTS = [("Pre", 608.95, 1056.1), ("Post", 706.6, 1056.1)]
+# typography (the sizes of the former "companion" style)
+FS = dict(letter=22.0, title=15.0, degree=13.0,
+          tick=14.0, axis=14.0, bottom_legend=14.0, scale=13.0,
+          north=15.0, map_legend=13.0)
 
-# typography, measured from the PDF
-FS = dict(letter=32.0, title=17.5, degree=17.5, radial=15.0,
-          tick=17.5, axis=17.5, bottom_legend=17.5, scale=15.2,
-          north=18.2, map_legend=15.2)
-COMPANION_FS = dict(letter=22.0, title=15.0, degree=13.0,
-                    tick=14.0, axis=14.0, bottom_legend=14.0, scale=13.0,
-                    north=15.0, map_legend=13.0)
-
-# marker sizes (points) and line widths, measured
+# marker sizes (points), measured
 MS_GROUP_PRE = 9.9          # c/d pre square side, pt
 MS_GROUP_POST = 8.8         # c/d post circle: s = pi/4 d^2, d = 9.9 pt
 MS_EMP_PRE = 7.6            # e pre square side, pt
 MS_EMP_POST = 6.6           # e post circle, d = 7.4 pt
-MS_CONC_PRE = 9.1           # f pre square side, pt
-MS_CONC_POST = 8.1          # f post circle, d = 9.1 pt
-LW_GROUP_LOOP = 4.0
-LW_IND_LOOP = 0.8
-IND_LOOP_ALPHA = 0.5        # house value; the paper's baseline ring is
-#                            # the salmon blend of 36 overlapped loops
-LW_HDI = 2.0
-LW_PAIRED = 1.4
 
-JITTER_SEED = 123               # per-track paired-offset seed (house value)
-PREVIEW_SCALE = 2               # 1800 x 2160 px at the published page size
-JITTER_SD = 0.15
-
-#: The figure caption (fresh wording; the older manuscript caption called
-#: panel c a "population mean", which the finite focal-group estimand is
-#: not).
-MODEL_ANGLE_NOTE = ("Panels c and e show model angles clockwise from 0° "
-                    "at the top. Panel a uses geographic compass bearings.")
-COMPASS_ANGLE_NOTE = "Panels a, c and e use geographic compass bearings."
-CAPTION = (
-    "Escape response of a focal group of 18 Grevy's zebra (*Equus grevyi*) "
-    "filmed from overhead drones at the Mpala Conservancy, Kenya. "
-    "(a) Georeferenced trajectories of the 18 tracked zebra on the aerial "
-    "orthomosaic of the grazing site: the focal animal of this panel in "
-    "black, the rest of the group in white, with the focal animal's body "
-    "orientation every 5 m of straight-line travel as arrows (orange before "
-    "the approach stimulus, purple after). The circular insets (orange / "
-    "purple) magnify the moments indicated by each callout and show the "
-    "body-heading arrow drawn at that moment. (b) A Grevy's zebra. "
-    "(c) Posterior distribution of the equally weighted mean direction of "
-    "the 18 focal zebras before and after the approach: the loop traces the "
-    "relative density of the group-mean-direction posterior draws (radial "
-    "scale 0 to 1) and the marker the posterior mean direction. "
-    "(d) Group-level alignment: the resultant length of the 18 fitted "
-    "individual mean directions, with the posterior mean before and after "
-    "the approach. (e) Individual-level mean directions: the posterior "
-    "density of each fitted individual mean direction (loops) and each "
-    "animal's observed circular-mean heading (markers). " + MODEL_ANGLE_NOTE + " "
-    "(f) Individual-level "
-    "concentration: each animal's posterior mean resultant length with 90% "
-    "HDI, before and after the approach, paired within animal across "
-    "conditions. Panels c-f are evaluated from a saved hierarchical von "
-    "Mises fit of the block-averaged body orientations (4 chains x 1,000 "
-    "draws, zero divergent transitions); the 'group' in c-d is the finite "
-    "focal group, not a population parameter."
-)
-COMPANION_CAPTION = CAPTION.replace(MODEL_ANGLE_NOTE, COMPASS_ANGLE_NOTE)
+PREVIEW_SCALE = 2               # PNG preview: 2 pixels per page point
 
 SCARE_FRAME_NOTE = (
     "The per-frame pre_scare flag (used for the map's pre/post arrow "
@@ -375,15 +269,15 @@ SCARE_FRAME_NOTE = (
 
 
 # ---------------------------------------------------------------------------
-# "group" style: panels c-g from the step-level group models
+# Panels c-l: the step-level group models
 # ---------------------------------------------------------------------------
-#: The five cached step-level fits of zebra_escape.ipynb ("Approach only", "Self",
+#: The five cached step-level fits of zebra_group_escape.ipynb ("Approach only", "Self",
 #: "+ neighbor speed", "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
 #: approach interaction and a per-zebra slope, and focal speed also enters as
 #: a quadratic (``zebra_masked5m_M0..M4``; tracking glitches masked, see
-#: ``zebra_preprocess.mask_glitches``). They are read from
+#: ``data.mask_glitches``). They are read from
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
 #: refit. The files are checked against these hashes. They come from the
 #: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
@@ -497,7 +391,7 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("g", 390.6, 694.0, "black"), ("h", 580.0, 694.0, "black"),
              ("i", 734.0, 694.0, "black")]
 
-#: The group style is wider than the published page: the right-hand column
+#: The figure is wider than the published page: the right-hand column
 #: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
 #: room; the map (a) and the photograph (b) keep their size.
 G_PAGE_W = 1060.0
@@ -721,26 +615,8 @@ def check_assets():
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
-def load_fit(root):
-    """Load the cached fit, reject divergent caches, read the fit metadata."""
-    import arviz as az
-
-    fit_path = root / "fit_cache" / "zebra_escape_fit.nc"
-    idata = az.from_netcdf(fit_path)
-    if "diverging" in idata.sample_stats:
-        divergences = int(idata.sample_stats.diverging.values.sum())
-    else:
-        divergences = 0
-    if divergences:
-        raise ValueError(
-            f"Cached fit has {divergences} divergences; review before plotting")
-    metadata = json.loads((root / "fit_cache"
-                           / "zebra_escape_fit.meta.json").read_text())
-    return idata, metadata, divergences
-
-
 def load_group_context(root, group_fit_dir=None, cache_dir=None):
-    """Load and check the three step-level fits and build panels c-g's data.
+    """Load and check the five step-level fits and build the model panels' data.
 
     The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
     where pinned), must have zero
@@ -748,22 +624,19 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
     <= 1.01 on every estimate). The step table is rebuilt from the pinned
     positions and bearings (the notebook's ``build_zebra_step_table``),
     model selection is PSIS leave-one-zebra-out from the draws
-    (``zebra_posthoc.loio_comparison``), and the
-    panel summaries come from ``zebra_posthoc.group_summary_stats``.
+    (``posthoc.loio_comparison``), and the
+    panel summaries come from ``posthoc.group_summary_stats``.
 
     With ``cache_dir`` the summaries are read from disk when the fits, the
     step table and the code that computes them are unchanged
-    (``zebra_summary_cache``), so a change of style redraws without
+    (``summary_cache``), so a change of layout redraws without
     recomputing them. The fit hashes are always checked.
     """
-    import sys
-
     import arviz as az
 
-    sys.path.insert(0, str(Path(__file__).parent))
-    import zebra_posthoc as posthoc
-    import zebra_preprocess as preprocess
-    from zebra_summary_cache import SummaryCache, table_hash
+    from zebra_group_escape import data as preprocess
+    from zebra_group_escape import posthoc
+    from zebra_group_escape.summary_cache import SummaryCache, table_hash
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
     fit_hashes = {}
@@ -840,146 +713,21 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
 
-#: Mean-direction terms of the cached zebra fit. They are angles, so their
-#: R-hat and ESS use the circular versions, which ignore whole turns.
-ANGULAR_VARS = ("Intercept", "PostStimulus", "1|Track", "PostStimulus|Track")
-
-
-def fit_diagnostics(idata, angular=ANGULAR_VARS):
-    """Independent ArviZ reads of the cached fit's convergence statistics.
-
-    These are checks of the existing fit (recorded for provenance), not a
-    new sample. The angles (``angular``) get the circular R-hat and ESS
-    (``unwrap.circular.circular_rhat`` / ``circular_ess``), because their
-    chains can agree on a direction while sitting a whole turn apart, which
-    the standard R-hat misreads. Every other variable gets plain split
-    R-hat, rank-normalized R-hat and bulk/tail ESS over every level.
-    """
-    import arviz as az
-    from unwrap.circular import circular_ess, circular_rhat
-
-    posterior = idata.posterior
-    angular = [v for v in angular if v in posterior]
-    linear = posterior.to_dataset().drop_vars(angular)
-
-    def _to_dataset(obj):
-        # arviz 1.x returns diagnostics as an xarray DataTree rooted at the
-        # posterior (one level per variable and random-effect level)
-        if hasattr(obj, "ds"):
-            return obj.ds
-        return obj
-
-    circ_rhat, circ_bulk, circ_tail = [], [], []
-    for var in angular:
-        da = posterior[var].transpose("chain", "draw", ...)
-        flat = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
-        for k in range(flat.shape[-1]):
-            circ_rhat.append(circular_rhat(flat[..., k]))
-            circ_bulk.append(circular_ess(flat[..., k], "bulk"))
-            circ_tail.append(circular_ess(flat[..., k], "tail"))
-
-    return {
-        "angular_variables": list(angular),
-        "max_rhat_circular": max(circ_rhat) if circ_rhat else None,
-        "min_ess_bulk_circular": min(circ_bulk) if circ_bulk else None,
-        "min_ess_tail_circular": min(circ_tail) if circ_tail else None,
-        "max_rhat_split": float(_to_dataset(az.rhat(linear))
-                                .to_array().max()),
-        "max_rhat_rank": float(_to_dataset(az.rhat(linear, method="rank"))
-                               .to_array().max()),
-        "min_ess_bulk": float(_to_dataset(az.ess(linear, method="bulk"))
-                              .to_array().min()),
-        "min_ess_tail": float(_to_dataset(az.ess(linear, method="tail"))
-                              .to_array().min()),
-        "arviz": importlib.metadata.version("arviz"),
-    }
-
-
-def summary_numbers(idata, df_blocks):
-    """The numerical baseline behind panels c-f, for the provenance.
-
-    Uses :func:`zebra_posthoc.summary_stats` (the same path the notebook
-    figure uses), plus the observed-heading counts and the paired
-    per-animal turn (circular mean of the per-track post-minus-pre
-    observed-mean directions). Directions are reported in degrees
-    on the figure's polar axis (zero at north, clockwise) -- the
-    scale the loops and markers are drawn on -- so the JSON and
-    the picture agree.
-    """
-    import zebra_posthoc as posthog
-    from unwrap.circular import circ_mean as _circ_mean
-
-    prep = posthog.summary_stats(idata, df_blocks)
-
-    def axis_deg(angle_rad):
-        # degrees on the figure's polar axis (zero at north,
-        # clockwise -- the data angle as plotted on that scale)
-        return float(np.rad2deg(angle_rad) % 360.0)
-
-    diffs = []
-    for m_pre, m_post in zip(prep["emp_mu_pre"], prep["emp_mu_post"]):
-        if np.isnan(m_pre) or np.isnan(m_post):
-            continue
-        # wrap the per-track turn onto the circle before averaging
-        diffs.append(float(np.angle(np.exp(1j * (m_post - m_pre)))))
-    paired_turn = (axis_deg(_circ_mean(np.asarray(diffs)))
-                   if diffs else None)
-
-    return {
-        "stats": prep,
-        "group_mean_direction_deg": {
-            "pre": axis_deg(prep["mu_group_pre_mean"]),
-            "post": axis_deg(prep["mu_group_post_mean"]),
-        },
-        "group_alignment": {
-            key: float(prep[key]) for key in
-            ("R_group_pre_mean", "R_group_pre_lo", "R_group_pre_hi",
-             "R_group_post_mean", "R_group_post_lo", "R_group_post_hi")},
-        "individual_concentration": {
-            "R_mean_pre": [float(v) for v in prep["R_ind_pre_mean"]],
-            "R_mean_post": [float(v) for v in prep["R_ind_post_mean"]],
-            "R_hdi_pre": [[float(a), float(b)]
-                          for a, b in np.asarray(prep["R_ind_pre_hdi"])],
-            "R_hdi_post": [[float(a), float(b)]
-                           for a, b in np.asarray(prep["R_ind_post_hdi"])],
-        },
-        "empirical_mean_direction_deg": {
-            "pre": [None if np.isnan(v) else axis_deg(v)
-                    for v in np.asarray(prep["emp_mu_pre"], dtype=float)],
-            "post": [None if np.isnan(v) else axis_deg(v)
-                     for v in np.asarray(prep["emp_mu_post"], dtype=float)],
-        },
-        "observed_headings_n": {
-            "pre": int((df_blocks["PostStimulus"] == 0).sum()),
-            "post": int((df_blocks["PostStimulus"] == 1).sum()),
-        },
-        "paired_permanent_turn_deg": paired_turn,
-        "tracks": [str(t) for t in np.sort(df_blocks["Track"].unique())],
-        "nT": int(prep["nT"]),
-    }
-
-
 def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
-                  group=False, group_fit_dir=None, cache_dir=None):
+                  group_fit_dir=None, cache_dir=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
-    tables, the summary numbers (including the posterior-draw arrays
-    needed to draw c-f), the inset anchor positions and arrow bearings,
-    and the raster asset paths.
+    tables, the inset anchor positions and arrow bearings, the callout
+    frames, and the group models' summaries (:func:`load_group_context`).
     """
-    import sys
-
-    sys.path.insert(0, str(Path(__file__).parent))
-    from unwrap.datasets import (load_zebra_bearings, load_zebra_bearings_raw,
-                                 load_zebra_mosaic, load_zebra_postures)
+    from unwrap.datasets import (load_zebra_group_escape_mosaic,
+                                 load_zebra_group_escape_postures,
+                                 load_zebra_group_escape_raw)
+    from zebra_group_escape import data as preprocess
 
     root = Path(data_root)
-    idata, fit_meta, divergences = load_fit(root)
-    df_blocks = load_zebra_bearings(data_root=root).copy().reset_index(drop=True)
-    numbers = summary_numbers(idata, df_blocks)
-
-    img, extent = load_zebra_mosaic(
+    img, extent = load_zebra_group_escape_mosaic(
         data_root=root, xlim=PANEL_XLIM, ylim=MOSAIC_YLIM,
         max_side_px=mosaic_max_side_px)
     img = _downsample_side(img, MOSAIC_EMBED_SIDE)
@@ -988,29 +736,26 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                       if path.parent == Path("zebra_bearings/postures")]
     bearing_tracks = [path.stem for path in inputs
                       if path.parent == Path("zebra_bearings/raw")]
-    df_pos = load_zebra_postures(data_root=root, observation=OBS,
-                                 tracks=posture_tracks)
+    df_pos = load_zebra_group_escape_postures(data_root=root, observation=OBS,
+                                              tracks=posture_tracks)
     # Drop tracking glitches and break the lines at jumps, as the models do
-    # (zebra_preprocess.mask_glitches).
-    import zebra_preprocess as _pre
+    # (data.mask_glitches).
     df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
-    df_pos, _ = _pre.mask_glitches(df_pos)
-    df_bearings = load_zebra_bearings_raw(data_root=root, tracks=bearing_tracks)
-    if group:
-        # The raw pre_scare flag flips at observation053's frame for every
-        # flight (see SCARE_FRAME_NOTE); the group style splits the map at
-        # this flight's own approach frame instead, as the models do.
-        import zebra_preprocess as preprocess
-        scare = preprocess.load_scare_frames(root)[OBS]
-        df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)
+    df_pos, _ = preprocess.mask_glitches(df_pos)
+    df_bearings = load_zebra_group_escape_raw(data_root=root, tracks=bearing_tracks)
+    # The raw pre_scare flag flips at observation053's frame for every
+    # flight (see SCARE_FRAME_NOTE); the map is split at this flight's own
+    # approach frame instead, as the models do.
+    scare = preprocess.load_scare_frames(root)[OBS]
+    df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)
 
     pos = df_pos.loc[df_pos["track_number"] == FOCAL_TRACK] \
                 .sort_values("frame")
     bear = df_bearings.loc[df_bearings["track_number"] == FOCAL_TRACK] \
                      .sort_values("frame").set_index("frame")
     anchors = {}
-    for key, spec in (("pre", INSET_PRE), ("post", INSET_POST)):
-        f0 = int(G_INSET_FRAMES[key] if group else spec["anchor_frame"])
+    for key in ("pre", "post"):
+        f0 = int(G_INSET_FRAMES[key])
         if f0 not in set(pos["frame"]):
             raise ValueError(f"Anchor frame {f0} missing from the focal track")
         row = pos.loc[pos["frame"] == f0]
@@ -1030,22 +775,17 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                         "n_window": int(window.size)}
 
     return {
-        "idata": idata, "img": img, "extent": tuple(float(v) for v in extent),
+        "img": img, "extent": tuple(float(v) for v in extent),
         "df_pos": df_pos, "df_bearings": df_bearings,
-        "numbers": numbers, "anchors": anchors,
+        "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
-        "inset_assets": {key: ASSETS / spec["asset"]
-                         for key, spec in (("pre", INSET_PRE),
-                                           ("post", INSET_POST))},
-        "fit_meta": fit_meta, "divergences": divergences,
-        "group": (load_group_context(root, group_fit_dir, cache_dir)
-                  if group else None),
-        "frame_insets": load_frame_insets(root) if group else None,
+        "group": load_group_context(root, group_fit_dir, cache_dir),
+        "frame_insets": load_frame_insets(root),
     }
 
 
 def load_frame_insets(root):
-    """The real callout frames of the group style and the postures on them.
+    """The real callout frames and the postures on them.
 
     Reads the two north-up crops and their extents from
     ``<root>/zebra_panel_a`` and, for each callout frame, every tracked
@@ -1314,26 +1054,6 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     skeleton(now[FOCAL_TRACK], color, 2.4 * base, 1.0, 8, outline=1.4 * base)
 
 
-def _style_polar(ax, *, grid_color, grid_lw, compass):
-    # The model uses mathematical angles (east = 0, increasing CCW).
-    # Plot in those coordinates to display geographic directions.
-    ax.set_theta_zero_location("E" if compass else "N")
-    ax.set_theta_direction(1 if compass else -1)
-    ax.set_rlim(0, POLAR_RMAX)
-    ax.set_rticks(POLAR_RTICKS)
-    angles = np.deg2rad(np.arange(0.0, 360.0, 90.0 if compass else 45.0))
-    ax.set_xticks(angles)
-    ax.set_xticklabels([""] * len(angles))  # spokes only; labels are manual
-    ax.set_yticklabels([])                # radial labels are manual
-    ax.grid(True, color=grid_color, linewidth=grid_lw)
-    ax.spines["polar"].set_visible(compass)
-    if compass:
-        ax.spines["polar"].set_edgecolor(grid_color)
-        ax.spines["polar"].set_linewidth(grid_lw)
-    ax.tick_params(axis="x", which="major", length=0, pad=0)
-    ax.tick_params(axis="y", which="major", length=0, pad=0)
-
-
 def _style_bar(ax, *, tick_color, tick_lw):
     ax.set_facecolor("white")
     for side, spine in ax.spines.items():
@@ -1348,8 +1068,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=True,
-                   map_scale=1.0):
+def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -1398,17 +1117,6 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect=PHOTO_RECT, inset_photos=Tru
     jpeg(root.find(".//*[@id='page-background']"), ctx["photo"],
          x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
-    for key, spec in ((("pre", INSET_PRE), ("post", INSET_POST)) if inset_photos else ()):
-        cx, cy = spec["center"]
-        side = spec["side"]
-        clip_id = f"crop-{key}"
-        clip = ET.SubElement(defs, ns + "clipPath", id=clip_id)
-        ET.SubElement(clip, ns + "circle", cx=str(cx), cy=str(cy), r=str(spec["r"]))
-        group = ET.Element(ns + "g", {"clip-path": f"url(#{clip_id})"})
-        root.find(f".//*[@id='inset-{key}']").insert(0, group)
-        jpeg(group, ctx["inset_assets"][key], x=str(-side / 2), y=str(-side / 2),
-             width=str(side), height=str(side),
-             transform=f"translate({cx} {cy}) rotate({spec['rotation']})")
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
         # Scaled with the map (as drawn in draw_figure).
@@ -1438,8 +1146,8 @@ def _muted_mosaic(img):
 
 
 def _draw_group_panels(fig, g, sizes):
-    """Panels c-i of the "group" style (see :data:`GROUP_CAPTION`)."""
-    import zebra_plots as plots
+    """Panels c-i (see :data:`GROUP_CAPTION`)."""
+    from zebra_group_escape import plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
     rel, eff, bins = g["rel"], g["effects"], g["bins"]
@@ -1712,7 +1420,7 @@ def _step_kde(values, grid, name):
 
 def _draw_joint_row(fig, g, sizes, shift=0.0):
     """Panels j-l: predictive density at the neighbor direction over predictor pairs."""
-    import zebra_plots as plots
+    from zebra_group_escape import plots
 
     colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
     cmaps = {k: _period_cmap(c) for k, c in colors.items()}
@@ -1947,29 +1655,16 @@ def _upper_period(curves, logx):
     return max(at, key=at.get)
 
 
-def draw_figure(ctx, *, family="Arial", style="published"):
+def draw_figure(ctx, *, family="Arial"):
     """Render the composite to an SVG string (fonts outlined, no text)."""
-    import zebra_plots as plots
+    from zebra_group_escape import plots
 
-    if style not in ("published", "companion", "group"):
-        raise ValueError(f"Unknown zebra figure style: {style!r}")
-    group = style == "group"
-    companion = style in ("companion", "group")
     global PAGE_W, PAGE_H
-    PAGE_W = G_PAGE_W if group else 900.0
-    lay = _group_layout(ctx["group"]) if group else {"map_scale": 1.0, "shift": 0.0}
+    PAGE_W = G_PAGE_W
+    lay = _group_layout(ctx["group"])
     ms, shift = lay["map_scale"], lay["shift"]
-    PAGE_H = G_PAGE_H - shift if group else 1080.0
-    sizes = COMPANION_FS if companion else FS
-    polar_grid = ({"grid_color": "0.81", "grid_lw": 0.85} if companion
-                  else {"grid_color": POLAR_GRID_COLOR, "grid_lw": POLAR_GRID_LW})
-    bar_axes = ({"tick_color": "0.22", "tick_lw": 1.0} if companion
-                else {"tick_color": GRID_COLOR, "tick_lw": TICK_LW})
-    interval_lw = 1.6 if companion else LW_HDI
-    numbers = ctx["numbers"]
-    prep = numbers["stats"]
-    nT = int(prep["nT"])
-    theta = prep["theta"]
+    PAGE_H = G_PAGE_H - shift
+    sizes = FS
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
 
     rc = {"font.family": family,
@@ -2006,156 +1701,56 @@ def draw_figure(ctx, *, family="Arial", style="published"):
         # -- panel a: the escape map ----------------------------------------
         map_ax = fig.add_axes(_figure_rect(_map_rect(MAP_RECT, ms)), aspect="equal",
                               zorder=4)
-        # The group style lightens the map: a muted mosaic so the tracks
-        # read first, fainter non-focal tracks, and fewer, finer arrows.
-        a_scale = G_MAP["arrow_scale"] if group else MAP_ARROW_SCALE
+        # A muted mosaic so the tracks read first, fainter non-focal tracks,
+        # and few, fine arrows.
+        a_scale = G_MAP["arrow_scale"]
         plots.draw_escape_map(
-            map_ax, _muted_mosaic(ctx["img"]) if group else ctx["img"],
+            map_ax, _muted_mosaic(ctx["img"]),
             ctx["extent"], ctx["df_pos"],
             ctx["df_bearings"], FOCAL_TRACK,
             arrow_mode="distance",
-            arrows_every_m=G_MAP["arrows_every_m"] if group else 5.0,
+            arrows_every_m=G_MAP["arrows_every_m"],
             arrow_length=12.0,
             tail_width_pt=1.2 * a_scale,
             head_width_pt=6.0 * a_scale,
             head_length_pt=7.5 * a_scale,
             arrow_shrink_pt=2.0 * a_scale,
-            arrow_edge_width=(G_MAP["arrow_edge"] if group
-                              else 0.7 * MAP_ARROW_SCALE),
-            arrow_alpha=1.0 if group else 0.87,
-            other_alpha=G_MAP["other_alpha"] if group else 0.7,
-            other_lw=G_MAP["other_lw"] if group else 0.8,
-            focal_lw=G_MAP["focal_lw"] if group else 2.2,
+            arrow_edge_width=G_MAP["arrow_edge"],
+            arrow_alpha=1.0,
+            other_alpha=G_MAP["other_alpha"],
+            other_lw=G_MAP["other_lw"],
+            focal_lw=G_MAP["focal_lw"],
             other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
             decimate_m=MAP_VERTEX_SPACING_M)
         map_ax.images[0].set_interpolation("none")
         plots._finish_escape_map(
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
-            "black", G_MAP["focal_lw"] if group else FOCAL_LW, "white", pre, post,
+            "black", G_MAP["focal_lw"], "white", pre, post,
             tight_layout=False, legend_loc="center",
-            legend_anchor=G_MAP_LEGEND_ANCHOR if group else MAP_LEGEND_ANCHOR, fancybox=True,
-            legend_arrow_size=9 if companion else 8 * MAP_ARROW_SCALE,
+            legend_anchor=G_MAP_LEGEND_ANCHOR, fancybox=True,
+            legend_arrow_size=9,
             legend_arrow_edge_width=MAP_ARROW_SCALE,
             framealpha=0.85, scale_bar=False, compass=False,
-            period_labels=(("Pre-approach", "Post-approach") if group
-                           else ("Pre-stimulus", "Post-stimulus")))
+            period_labels=("Pre-approach", "Post-approach"))
 
-        if group:
-            _draw_group_panels(fig, ctx["group"], sizes)
-            _draw_joint_row(fig, ctx["group"], sizes, shift=shift)
-        else:
-            # -- panel c: group-level mean direction (polar) -------------------
-            ax_c = fig.add_axes(_figure_rect(
-                (POLAR_C[0] - POLAR_R_EDGE_PT, POLAR_C[1] - POLAR_R_EDGE_PT,
-                 POLAR_C[0] + POLAR_R_EDGE_PT, POLAR_C[1] + POLAR_R_EDGE_PT)),
-                projection="polar", zorder=5)
-            _style_polar(ax_c, **polar_grid, compass=companion)
-            group_lw = 3.0 if companion else LW_GROUP_LOOP
-            ax_c.plot(theta, prep["r_group_pre"], color=pre, lw=group_lw)
-            ax_c.plot(theta, prep["r_group_post"], color=post, lw=group_lw)
-            ax_c.scatter([prep["mu_group_pre_mean"]], [R_DOT],
-                         s=MS_GROUP_PRE ** 2, facecolor=pre, edgecolor="none",
-                         marker=plots.PRE_MARK, zorder=5)
-            ax_c.scatter([prep["mu_group_post_mean"]], [R_DOT],
-                         s=MS_GROUP_POST ** 2, facecolor=post, edgecolor="none",
-                         marker=plots.POST_MARK, zorder=5)
+        # -- panels c-l: the group models -----------------------------------
+        _draw_group_panels(fig, ctx["group"], sizes)
+        _draw_joint_row(fig, ctx["group"], sizes, shift=shift)
 
-            # -- panel d: group-level alignment ---------------------------------
-            ax_d = fig.add_axes(_figure_rect(BAR_D), zorder=5)
-            _style_bar(ax_d, **bar_axes)
-            ax_d.set_xlim(-0.5, 1.5)
-            ax_d.set_ylim(0.0, 1.0)
-            ax_d.set_xticks([0.0, 1.0])
-            ax_d.set_xticklabels(["Pre", "Post"])
-            ax_d.set_yticks([0.0, 0.5, 1.0])
-            ax_d.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
-            ax_d.vlines(0.0, prep["R_group_pre_lo"], prep["R_group_pre_hi"],
-                        color=pre, lw=interval_lw, alpha=0.95, zorder=2)
-            ax_d.vlines(1.0, prep["R_group_post_lo"], prep["R_group_post_hi"],
-                        color=post, lw=interval_lw, alpha=0.95, zorder=2)
-            ax_d.scatter([0.0], [prep["R_group_pre_mean"]], s=MS_GROUP_PRE ** 2,
-                         facecolor=pre, edgecolor="none", marker=plots.PRE_MARK,
-                         zorder=3)
-            ax_d.scatter([1.0], [prep["R_group_post_mean"]], s=MS_GROUP_POST ** 2,
-                         facecolor=post, edgecolor="none",
-                         marker=plots.POST_MARK, zorder=3)
-
-            # -- panel e: individual-level mean directions (polar) --------------
-            ax_e = fig.add_axes(_figure_rect(
-                (POLAR_E[0] - POLAR_R_EDGE_PT, POLAR_E[1] - POLAR_R_EDGE_PT,
-                 POLAR_E[0] + POLAR_R_EDGE_PT, POLAR_E[1] + POLAR_R_EDGE_PT)),
-                projection="polar", zorder=5)
-            _style_polar(ax_e, **polar_grid, compass=companion)
-            for j in range(nT):
-                ax_e.plot(theta, prep["r_ind_pre"][j], color=pre, lw=LW_IND_LOOP,
-                          alpha=IND_LOOP_ALPHA)
-                ax_e.plot(theta, prep["r_ind_post"][j], color=post,
-                          lw=LW_IND_LOOP, alpha=IND_LOOP_ALPHA)
-            for m_pre, m_post in zip(prep["emp_mu_pre"], prep["emp_mu_post"]):
-                if not np.isnan(m_pre):
-                    ax_e.scatter([m_pre], [R_DOT], s=MS_EMP_PRE ** 2,
-                                 facecolor=pre, edgecolor="none",
-                                 marker=plots.PRE_MARK, zorder=5)
-                if not np.isnan(m_post):
-                    ax_e.scatter([m_post], [R_DOT], s=MS_EMP_POST ** 2,
-                                 facecolor=post, edgecolor="none",
-                                 marker=plots.POST_MARK, zorder=5)
-
-            # -- panel f: individual-level concentration -------------------------
-            ax_f = fig.add_axes(_figure_rect(BAR_F), zorder=5)
-            _style_bar(ax_f, **bar_axes)
-            ax_f.set_xlim(-0.5, 1.5)
-            ax_f.set_ylim(0.0, 1.0)
-            ax_f.set_xticks([0.0, 1.0])
-            ax_f.set_xticklabels(["Pre", "Post"])
-            ax_f.set_yticks([0.0, 0.5, 1.0])
-            ax_f.set_ylabel("Mean resultant length", labelpad=10, fontsize=sizes["axis"])
-            rng = np.random.default_rng(JITTER_SEED)
-            delta = rng.normal(0.0, JITTER_SD, size=nT)
-            for j in range(nT):
-                ax_f.plot([delta[j], 1.0 + delta[j]],
-                          [prep["R_ind_pre_mean"][j],
-                           prep["R_ind_post_mean"][j]],
-                          color="0.60" if companion else "black",
-                          lw=0.8 if companion else LW_PAIRED, zorder=0)
-            for j in range(nT):
-                lo, hi = prep["R_ind_pre_hdi"][j]
-                ax_f.vlines(delta[j], lo, hi, color=pre, lw=interval_lw, zorder=1)
-                ax_f.scatter([delta[j]], [prep["R_ind_pre_mean"][j]],
-                             s=MS_CONC_PRE ** 2, facecolor=pre, edgecolor="none",
-                             marker=plots.PRE_MARK, zorder=2)
-            for j in range(nT):
-                lo, hi = prep["R_ind_post_hdi"][j]
-                ax_f.vlines(1.0 + delta[j], lo, hi, color=post, lw=interval_lw,
-                            zorder=1)
-                ax_f.scatter([1.0 + delta[j]], [prep["R_ind_post_mean"][j]],
-                             s=MS_CONC_POST ** 2, facecolor=post, edgecolor="none",
-                             marker=plots.POST_MARK, zorder=2)
-
-
-        # -- overlay: insets, scale bar, north arrow, legend, text ----------
+        # -- overlay: callouts, scale bar, north arrow, text ----------------
         overlay = page_axes(10)
         # resolve the aspect-adjusted map box before mapping page points
         fig.canvas.draw()
         for key in ("pre", "post"):
-            spec = INSET_PRE if key == "pre" else INSET_POST
-            if group:
-                spec = dict(spec, **G_INSETS[key])
-                spec = dict(spec, center=_map_point(spec["center"], ms), r=spec["r"] * ms,
-                            side=spec["side"] * ms,
-                            arrow=tuple(_map_point(p, ms) for p in spec["arrow"]))
-            _draw_inset(map_ax, overlay, fig, key, spec,
-                        ctx["anchors"][key],
-                        pre if key == "pre" else post,
-                        body_arrow=not group,
-                        cone_lw=(G_MAP["cone_lw"] if group else
-                                 1.75 if companion else CONE_LW),
-                        ring_lw=(G_MAP["ring_lw"] if group else
-                                 3.0 if companion else RING_LW),
-                        halo_lw=G_MAP["halo_lw"] if group else 0.0)
-            if group:
-                _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key],
-                                  pre if key == "pre" else post)
+            spec = dict(INSET_PRE if key == "pre" else INSET_POST, **G_INSETS[key])
+            spec = dict(spec, center=_map_point(spec["center"], ms), r=spec["r"] * ms,
+                        side=spec["side"] * ms,
+                        arrow=tuple(_map_point(p, ms) for p in spec["arrow"]))
+            color = pre if key == "pre" else post
+            _draw_inset(map_ax, overlay, fig, key, spec, ctx["anchors"][key], color,
+                        body_arrow=False, cone_lw=G_MAP["cone_lw"],
+                        ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
+            _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key], color)
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             # Scaled with the map, so the bar still spans 20 m.
@@ -2177,88 +1772,22 @@ def draw_figure(ctx, *, family="Arial", style="published"):
             facecolor="black", edgecolor="black", linewidth=MAP_ARROW_SCALE,
             joinstyle="miter", zorder=8))
 
-        if group:
-            pass  # periods are labelled in panel d
-        elif companion:
-            handles = [
-                Line2D([], [], color=col, lw=2.7, marker=marker,
-                       markersize=7, markeredgewidth=0, label=label)
-                for col, marker, label in (
-                    (pre, plots.PRE_MARK, "Pre-approach" if group else "Pre"),
-                    (post, plots.POST_MARK, "Post-approach" if group else "Post"))
-            ]
-            key = overlay.legend(handles=handles, loc="center",
-                                 bbox_to_anchor=(0.71, 0.026 if group else 0.022),
-                                 ncols=2, frameon=False,
-                                 fontsize=sizes["bottom_legend"],
-                                 title=None,
-                                 title_fontsize=sizes["bottom_legend"],
-                                 borderpad=0.1, labelspacing=0.2)
-        else:
-            bx0, by0, bx1, by1 = LEGEND_BOX
-            overlay.add_patch(FancyBboxPatch(
-                (bx0, by0), bx1 - bx0, by1 - by0,
-                boxstyle="round,pad=0,rounding_size=6.0", mutation_aspect=1.0,
-                facecolor="white", edgecolor=LEGEND_EDGE, linewidth=2.5,
-                zorder=8))
-            for (x0, ya, x1, yb), col in zip((LEGEND_PRE_LINE,
-                                              LEGEND_POST_LINE), (pre, post)):
-                overlay.plot([x0, x1], [ya, yb], color=col, lw=4.0,
-                             solid_capstyle="butt", zorder=9)
-            x, y, w, h = LEGEND_PRE_MARK
-            overlay.add_patch(Rectangle((x, y), w, h, facecolor=pre,
-                                        edgecolor="none", zorder=9))
-            x, y, d, _ = LEGEND_POST_MARK
-            overlay.add_patch(Circle((x + d / 2, y + d / 2), d / 2,
-                                     facecolor=post, edgecolor="none", zorder=9))
-            for text, tx, ty in LEGEND_TEXTS:
-                overlay.text(tx, ty, text, ha="center", va="center",
-                             fontsize=sizes["bottom_legend"], color="black",
-                             zorder=9)
-
-        if group:
-            for text, tx, ty in [(t, x, y - shift if y > 1000 else y)
-                                 for t, x, y in G_HEADINGS]:
-                overlay.text(tx, ty, text, ha="left", va="center",
-                             fontsize=sizes["title"], weight="bold",
-                             color="black", zorder=9)
-            for text, tx, ty in G_COLUMN_TITLES:
-                overlay.text(tx, ty, text, ha="center", va="center",
-                             fontsize=sizes["title"], weight="bold",
-                             linespacing=1.1, color="black", zorder=9)
-        for index, (text, tx, ty) in enumerate([] if group else TITLES):
-            if companion:
-                ty = (371.0, 727.0)[index // 2]
-            overlay.text(tx, ty, text, ha="center",
-                         va="top" if companion else "center",
-                         fontsize=sizes["title"], color="black",
-                         weight="bold" if companion else "normal",
-                         linespacing=1.05, zorder=9)
-        letters = ([(c, x, y - shift if c in "jkl" else y, col)
-                    for c, x, y, col in G_LETTERS] if group else LETTERS)
-        for character, lx, ly, color in letters:
-            if companion and not group and character in "cdef":
-                ly = 380.0 if character in "cd" else 736.0
-                if character in "df":
-                    lx = 649.1
+        # (the periods are labelled in panel d)
+        for text, tx, ty in [(t, x, y - shift if y > 1000 else y)
+                             for t, x, y in G_HEADINGS]:
+            overlay.text(tx, ty, text, ha="left", va="center",
+                         fontsize=sizes["title"], weight="bold",
+                         color="black", zorder=9)
+        for text, tx, ty in G_COLUMN_TITLES:
+            overlay.text(tx, ty, text, ha="center", va="center",
+                         fontsize=sizes["title"], weight="bold",
+                         linespacing=1.1, color="black", zorder=9)
+        for character, lx, ly, color in G_LETTERS:
+            if character in "jkl":
+                ly -= shift
             overlay.text(lx, ly, character + ".", ha="left", va="center",
                          fontsize=sizes["letter"], weight="bold", color=color,
                          zorder=9)
-        if group:
-            angle_labels = []
-        elif companion:
-            angle_labels = [(text, cx + dx, cy + dy)
-                            for cx, cy in (POLAR_C, POLAR_E)
-                            for text, dx, dy in COMPASS_LABELS]
-        else:
-            angle_labels = DEGREE_LABELS_C + DEGREE_LABELS_E
-        for text, tx, ty in angle_labels:
-            overlay.text(tx, ty, text, ha="center", va="center",
-                         fontsize=sizes["degree"], color="black", zorder=9)
-        if not companion:
-            for text, tx, ty in RADIAL_LABEL_C + RADIAL_LABEL_E:
-                overlay.text(tx, ty, text, ha="center", va="center",
-                             fontsize=sizes["radial"], color="black", zorder=9)
 
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg",
@@ -2266,11 +1795,8 @@ def draw_figure(ctx, *, family="Arial", style="published"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    caption = (group_caption(ctx["group"]) if group else
-               COMPANION_CAPTION if companion else CAPTION)
-    return _embed_artwork(buffer.getvalue(), ctx, caption=caption, inset_photos=not group,
-                          map_scale=ms,
-                          photo_rect=G_PHOTO_RECT if group else PHOTO_RECT)
+    return _embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
+                          map_scale=ms, photo_rect=G_PHOTO_RECT)
 
 
 # ---------------------------------------------------------------------------
@@ -2395,8 +1921,7 @@ def write_outputs(output_dir, ctx, svg, metadata, *, family):
     with fitz.open(stem.with_suffix(".pdf")) as document:
         document[0].get_pixmap(matrix=fitz.Matrix(PREVIEW_SCALE, PREVIEW_SCALE)).save(
             str(stem.with_suffix(".png")))
-    caption = metadata.get("caption", CAPTION)
-    stem.with_suffix(".html").write_text(_html_page(svg, caption=caption))
+    stem.with_suffix(".html").write_text(_html_page(svg, caption=metadata["caption"]))
     metadata["outputs_sha256"] = {s: sha256(stem.with_suffix(s))
                                   for s in (".svg", ".pdf", ".png",
                                             ".html")}
@@ -2405,31 +1930,27 @@ def write_outputs(output_dir, ctx, svg, metadata, *, family):
 
 
 # ---------------------------------------------------------------------------
-# Entry point
+# Entry point: the composite
 # ---------------------------------------------------------------------------
-def main(argv=None):
+def main_composite(argv=None):
     parser = argparse.ArgumentParser(
-        description="Rebuild the zebra escape publication figure from the "
-                    "saved fit and pinned data (no sampling).")
+        description="Rebuild the zebra group-escape publication figure from the "
+                    "pinned data and the five group fits (no sampling).")
     parser.add_argument("--data-root", type=Path,
                         default=ROOT / ".cache/zebra-figure" / DATA_REVISION)
     parser.add_argument("--download", action="store_true",
                         help="fetch any missing pinned unwrap-data files")
     parser.add_argument("--output-dir", type=Path,
-                        help="export directory (default: assets/zebra-publication "
-                             "or assets/zebra-companion, depending on style)")
-    parser.add_argument("--style", choices=("published", "companion", "group"),
-                        default="published",
-                        help="published reference, companion styling, or the "
-                             "step-level group models (panels c-i)")
+                        default=ROOT / "assets" / "zebra-group-publication",
+                        help="export directory (default: assets/zebra-group-publication)")
     parser.add_argument("--group-fit-dir", type=Path,
                         help="directory with the zebra_masked5m_M0..M4 fit caches "
                              "(default: <data-root>/fit_cache)")
     parser.add_argument("--cache-dir", type=Path,
                         default=ROOT / ".cache/zebra-figure/summaries",
-                        help="where the group style keeps the summaries it "
-                             "computes from the fits; they are recomputed when "
-                             "the fits, the data or the code change")
+                        help="where the summaries computed from the fits are "
+                             "kept; they are recomputed when the fits, the "
+                             "data or the code change")
     parser.add_argument("--no-cache", action="store_true",
                         help="compute every summary again and store nothing")
     parser.add_argument("--font-dir", type=Path,
@@ -2440,41 +1961,15 @@ def main(argv=None):
     fonts = resolve_fonts(args.font_dir, args.font_family)
     root = prepare_inputs(args.data_root, download=args.download)
     artwork = check_assets()
-    ctx = build_context(root, group=args.style == "group",
-                        group_fit_dir=args.group_fit_dir,
+    # The convergence gate is the notebook's, on each of the five group
+    # fits (load_group_context): zero divergences, and no estimate with bulk
+    # ESS < 400 or R-hat > 1.01.
+    ctx = build_context(root, group_fit_dir=args.group_fit_dir,
                         cache_dir=None if args.no_cache else args.cache_dir)
 
-    # the notebook's convergence gate on the cached fit (same read as
-    # zebra_escape.ipynb): no estimate may be flagged on bulk ESS or R-hat
-    from unwrap.circular import circular_summary
-    summary_df = circular_summary(
-        ctx["idata"],
-        var_names=["Intercept", "PostStimulus", "1|Track_kappa", "1|Track",
-                   "PostStimulus|Track_kappa", "PostStimulus|Track",
-                   "kappa_Intercept", "kappa_PostStimulus",
-                   "kappa_1|Track_sigma", "kappa_1|Track",
-                   "kappa_PostStimulus|Track_sigma",
-                   "kappa_PostStimulus|Track"],
-        # Every mean-direction term is an angle, the per-zebra post-stimulus
-        # offsets included: circular R-hat and ESS, which ignore whole turns.
-        circ_var_names=["Intercept", "PostStimulus", "1|Track",
-                        "PostStimulus|Track"],
-    )
-    flagged = len(summary_df[(summary_df["ess_bulk"] < 400)
-                             | (summary_df["r_hat"] > 1.01)])
-    if flagged:
-        raise ValueError(
-            f"{flagged} cached-fit estimates fail the notebook convergence "
-            f"gate (bulk ESS < 400 or R-hat > 1.01)")
-
-    svg = draw_figure(ctx, family=args.font_family, style=args.style)
-    post = ctx["idata"].posterior
-    numbers = ctx["numbers"]
+    svg = draw_figure(ctx, family=args.font_family)
     metadata = {
         "figure": "zebra_circ_stats_figure",
-        "style": args.style,
-        "layout": ("Published 900 x 1080-point composite geometry, measured "
-                   "from the reference PDF (see ZEBRA_FIGURE.md)"),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": DATA_REVISION,
         "panel_a_revision": PANEL_A_REVISION,
@@ -2487,12 +1982,6 @@ def main(argv=None):
         "packages": {name: importlib.metadata.version(name) for name in
                      ("numpy", "scipy", "pandas", "matplotlib", "xarray",
                       "h5netcdf", "h5py", "arviz", "cairosvg", "pymupdf")},
-        "posterior_chains": int(post.sizes["chain"]),
-        "posterior_draws_per_chain": int(post.sizes["draw"]),
-        "fit_meta": ctx["fit_meta"],
-        "divergences": ctx["divergences"],
-        "convergence": fit_diagnostics(ctx["idata"]),
-        "notebook_gate_flagged_rows": 0,
         "map_window": {"observation": OBS, "focal_track": FOCAL_TRACK,
                        "frame_max": FRAME_MAX,
                        "xlim": list(PANEL_XLIM), "ylim": list(PANEL_YLIM),
@@ -2501,84 +1990,604 @@ def main(argv=None):
                        "mosaic_embed_side_px": MOSAIC_EMBED_SIDE,
                        "trajectory_vertex_spacing_m": MAP_VERTEX_SPACING_M},
         "artwork": artwork,
-        "inset_layout": {"pre": INSET_PRE, "post": INSET_POST},
         "inset_anchors": ctx["anchors"],
-        "inset_anchor_note": (
-            "Anchor frames back-solved from the published callout cone "
-            "apexes: frame 17623 sits ~7.8 m from the apex fitted to the "
-            "paper's pre-cone, frame 80780 ~5 m from the post-cone apex "
-            "at the path bend. The paper's hand-drawn cone lines deviate "
-            "2.5-4 degrees from the exact tangents from the anchor "
-            "positions. Measured compass bearings are recorded in inset_anchors. "
-            "The two inset arrows follow the animals in the rotated photographs "
-            "as drawn in the reference."),
         "scare_frame_note": SCARE_FRAME_NOTE,
-        "summary_numbers": {k: v for k, v in numbers.items()
-                            if k != "stats"},
-        "caption": {"companion": COMPANION_CAPTION,
-                    "group": (group_caption(ctx["group"])
-                              if args.style == "group" else None)}.get(args.style, CAPTION),
+        "caption": group_caption(ctx["group"]),
     }
-    if args.style == "group":
-        g = ctx["group"]
-        metadata["group_models"] = {
-            "fit_revision": GROUP_FIT_REVISION,
-            "fit_revision_m3": {"branch": GROUP_FIT_M3_BRANCH,
-                                "commit": GROUP_FIT_M3_REVISION},
-            "fit_sha256": ctx["group"]["fit_sha256"],
-            "gates": g["gates"],
-            "n_steps": int(len(g["df"])),
-            "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
-                              "se_delta", "pareto_k_max", "n_k_over_0.7"]]
-                    .to_dict(orient="records"),
-            "relative_mean_direction_deg": {
-                k: [float(np.rad2deg(v)) for v in g["rel"][f"mu_pop_{k}"]]
-                for k in ("pre", "post")},
-            "observed_relative_mean_direction_deg": {
-                k: float(np.rad2deg(g["rel"][f"emp_pop_{k}"])) for k in ("pre", "post")},
-            "approach_decomposition": {
-                "stat": g["decomposition"]["stat"],
-                "levels": {k: dict(zip(("mean", "hdi_low", "hdi_high"), map(float, v)))
-                           for k, v in g["decomposition"]["R"].items()},
-                "contributions": g["decomposition"]["contrib"].to_dict("records")},
-            "log_kappa_effects": [
-                {"term": t, "mean": m, "hdi_low": lo, "hdi_high": hi}
-                for t, m, lo, hi in g["effects"]["effects"]],
-            "population_alignment_curve": {
-                k: dict(zip(("grid", "mean", "low", "high"),
-                            ([float(v) for v in a] for a in g["effects"]["curves"][k])))
-                for k in ("pre", "post")},
-            "kappa_ratio_post_pre": dict(zip(
-                ("grid", "mean", "low", "high"),
-                ([float(v) for v in a] for a in g["effects"]["ratio"]))),
-            "predictive_density_at_group_direction": {
-                k: dict(zip(("grid", "mean", "low", "high"),
-                            ([float(v) for v in a] for a in g["effects"]["density"][k])))
-                for k in ("pre", "post")},
-            "predictive_density_difference_post_minus_pre": dict(zip(
-                ("grid", "mean", "low", "high"),
-                ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
-            "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
-        }
-    if args.style == "companion":
-        group = numbers["group_mean_direction_deg"]
-        individual = numbers["empirical_mean_direction_deg"]
-        metadata["plotted_compass_bearings_deg"] = {
-            "group_mean": {phase: (90.0 - angle) % 360.0
-                           for phase, angle in group.items()},
-            "individual_observed_mean": {
-                phase: [None if angle is None else (90.0 - angle) % 360.0
-                        for angle in angles]
-                for phase, angles in individual.items()},
-        }
-    output_dir = args.output_dir
-    if output_dir is None:
-        output_dir = ROOT / "assets" / {
-            "companion": "zebra-companion",
-            "group": "zebra-group-publication"}.get(args.style, "zebra-publication")
-    stem = write_outputs(output_dir, ctx, svg, metadata, family=args.font_family)
+    g = ctx["group"]
+    metadata["group_models"] = {
+        "fit_revision": GROUP_FIT_REVISION,
+        "fit_revision_m3": {"branch": GROUP_FIT_M3_BRANCH,
+                            "commit": GROUP_FIT_M3_REVISION},
+        "fit_sha256": ctx["group"]["fit_sha256"],
+        "gates": g["gates"],
+        "n_steps": int(len(g["df"])),
+        "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
+                          "se_delta", "pareto_k_max", "n_k_over_0.7"]]
+                .to_dict(orient="records"),
+        "relative_mean_direction_deg": {
+            k: [float(np.rad2deg(v)) for v in g["rel"][f"mu_pop_{k}"]]
+            for k in ("pre", "post")},
+        "observed_relative_mean_direction_deg": {
+            k: float(np.rad2deg(g["rel"][f"emp_pop_{k}"])) for k in ("pre", "post")},
+        "approach_decomposition": {
+            "stat": g["decomposition"]["stat"],
+            "levels": {k: dict(zip(("mean", "hdi_low", "hdi_high"), map(float, v)))
+                       for k, v in g["decomposition"]["R"].items()},
+            "contributions": g["decomposition"]["contrib"].to_dict("records")},
+        "log_kappa_effects": [
+            {"term": t, "mean": m, "hdi_low": lo, "hdi_high": hi}
+            for t, m, lo, hi in g["effects"]["effects"]],
+        "population_alignment_curve": {
+            k: dict(zip(("grid", "mean", "low", "high"),
+                        ([float(v) for v in a] for a in g["effects"]["curves"][k])))
+            for k in ("pre", "post")},
+        "kappa_ratio_post_pre": dict(zip(
+            ("grid", "mean", "low", "high"),
+            ([float(v) for v in a] for a in g["effects"]["ratio"]))),
+        "predictive_density_at_group_direction": {
+            k: dict(zip(("grid", "mean", "low", "high"),
+                        ([float(v) for v in a] for a in g["effects"]["density"][k])))
+            for k in ("pre", "post")},
+        "predictive_density_difference_post_minus_pre": dict(zip(
+            ("grid", "mean", "low", "high"),
+            ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
+        "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
+    }
+    stem = write_outputs(args.output_dir, ctx, svg, metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 
+# ---------------------------------------------------------------------------
+# Supplements
+# ---------------------------------------------------------------------------
+SUPPLEMENTS_DOC = """Render the two zebra supplementary figures from a pinned, stored fit.
+
+Nothing is refitted: the "+ neighbor alignment" fit (``zebra_masked5m_M2``)
+is read from a stored posterior whose SHA-256 is pinned below, and every
+other input file (observations, fonts) is pinned the same way. The command
+stops before any work if a pinned file is missing or differs.
+
+Figures (file names as in the circstats paper repository, ``figures/``):
+
+* ``zebra_ppc.png``: ``plots.plot_ppc``, called as in
+  ``zebra_group_escape.ipynb``;
+* ``zebra_density_curves.png``: ``plots.plot_density_curves_supplement``,
+  with the inputs :func:`load_group_context` computes.
+
+The study code saves PDFs; as for ``assets/zebra-group/*.png``, the PDF is
+rasterized at 150 dpi with poppler's ``pdftoppm``. The figure functions
+write through ``plots._save``; this command replaces that hook (for the
+duration of the call) with one that writes with fixed PDF metadata, so two
+runs give identical bytes. A provenance file
+``zebra_group_escape_supplements.json`` records the input hashes, seeds,
+code revision and output hashes.
+"""
+
+#: jgraving/unwrap-data revision every data and fit file below comes from.
+SUPP_DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+SUPP_STEM = "zebra_group_escape_supplements"
+SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png")
+#: The zebra figures' draws and bootstraps use the posthoc functions'
+#: default seeds (recorded in the provenance file).
+ZEBRA_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
+               "ppc_individual_alignment": 123, "individual_density_curves": 11,
+               "predictor_density_curves": 1}
+#: "+ neighbor alignment", the model whose PPC and curves the paper shows.
+ZEBRA_BEST = "+ neighbor alignment"
+ZEBRA_MIN_SPEED = G_MIN_SPEED
+PNG_DPI = 150
+
+#: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
+#: only the best model is read).
+ZEBRA_FIT_INPUTS = {
+    "zebra_masked5m_M2.nc":
+        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
+    "zebra_masked5m_M2.meta.json":
+        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
+}
+#: Files under --font-dir.
+FONT_INPUTS = {
+    "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
+    "arialbd.ttf": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+    "arialbi.ttf": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
+    "ariali.ttf": "70ade233175a6a6675e4501461af9326e6f78b1ffdf787ca0da5ab0fc8c9cfd6",
+}
+#: Files under --data-root read by data.build_zebra_step_table:
+#: the approach frames, the species list, and the postures and bearings of
+#: every Grevy's zebra track of the four flights.
+ZEBRA_DATA_INPUTS = {
+    "zebra_bearings/postures/observation066-0.parquet":
+        "27e6cf09741a64388842711186e809506f60f4376d1689e3cb893638e3a33bfb",
+    "zebra_bearings/postures/observation066-1.parquet":
+        "80f0ec24c45f2f5fec8468e98b9240d3c957e8df9b4eef1a46e440139a9d8504",
+    "zebra_bearings/postures/observation066-10.parquet":
+        "3dd80a53eea6e16af51efae1cc81617d8b44517f84a5db783a00be847c7600e0",
+    "zebra_bearings/postures/observation066-11.parquet":
+        "5129063c1aed7dec4f0bf8f65d932051175a5fde607e299c83ff5ceefe20b707",
+    "zebra_bearings/postures/observation066-12.parquet":
+        "a1b75bbbd76b136cf8c3b495d876fc9240756e89454eac8414c628b4228b350f",
+    "zebra_bearings/postures/observation066-13.parquet":
+        "804a46d1709cbb966374555cda6dbd9f54e4ca9642e52fabeea7a2d54c3b4274",
+    "zebra_bearings/postures/observation066-14.parquet":
+        "058f90e820262965f1eb2e9600bd94021748ba4f3effdf99fa95f608572ad8ae",
+    "zebra_bearings/postures/observation066-15.parquet":
+        "101f876838c17732ff340a4cea444fa803071ce3d5811d19f14bc6d9344cb321",
+    "zebra_bearings/postures/observation066-16.parquet":
+        "a7b526b175d9c7cf8f7d96208e48c711de22f0ade6b02c92eba74fd7990716bf",
+    "zebra_bearings/postures/observation066-17.parquet":
+        "2978d8c22e35d225c8b5197e554fac136b28b2964639fa5494efd52e559b67ab",
+    "zebra_bearings/postures/observation066-2.parquet":
+        "792ddf121235967d2e6f7d9196ed5a2199cb6411d7f4f8041fee9b24afac883a",
+    "zebra_bearings/postures/observation066-3.parquet":
+        "757c1dd792f9740a34711b6e509291059077e7b5a56ac15f655bfff8c3ec489a",
+    "zebra_bearings/postures/observation066-4.parquet":
+        "c2660bf4f938b9f789fa07d5690a57b48e81d78b4778358ef58d4d532eca1540",
+    "zebra_bearings/postures/observation066-5.parquet":
+        "a99787d1e87e40c29d9549b522915353fd21a99d162f9f1cfeb3527887418778",
+    "zebra_bearings/postures/observation066-6.parquet":
+        "5bfebfe859e66be41cb3fd520eea61d74b0d011c72a3bc226e63ce51aadfcd12",
+    "zebra_bearings/postures/observation066-7.parquet":
+        "4630d64ff071f87ef271405811ae82e65462296286bcf78a9fc3b928c955136e",
+    "zebra_bearings/postures/observation066-8.parquet":
+        "27359eac0773615b59b9988fd91fe3a35d03bff9fb564cd0225c72e996946dc0",
+    "zebra_bearings/postures/observation066-9.parquet":
+        "e672401d17b81182a46d37b97cfd769c79d159aafa5765a6e37d1d2c96cd6fce",
+    "zebra_bearings/postures/observation074-0.parquet":
+        "8dd84606241ee6979f0aba33f9feb2fbda668c525406a1c03d893ff72691f017",
+    "zebra_bearings/postures/observation074-1.parquet":
+        "f4a95bee3870eac97f51d5990dbfeafaf894684485f991e145038a093a59d662",
+    "zebra_bearings/postures/observation074-10.parquet":
+        "d4e37c3725cc6be91a0b11fc5d5797a6bd7f61fc7a053c665dead9af6c7fdc93",
+    "zebra_bearings/postures/observation074-11.parquet":
+        "d1745068a65e7c9bb7bfb0843c46754b8bc4e1c915b4d0c59c90897e82d8b7d7",
+    "zebra_bearings/postures/observation074-2.parquet":
+        "43a2a51cba6309dff92ee614866e33f2b25a60d8cba849b3ab99d8885e0e0ced",
+    "zebra_bearings/postures/observation074-3.parquet":
+        "2103bb4d9c96dd3359f288d18b368ea81fc932fa96c1d339cd0076aebea93597",
+    "zebra_bearings/postures/observation074-4.parquet":
+        "e4f75fc91dec0dd0106850844d51ce0f6338a72e7a4ffdd1e29c90b63bfc7c2d",
+    "zebra_bearings/postures/observation074-5.parquet":
+        "f39cedfa66293c7b320a0ec85ad8fc124a1fc7faeeba29ff25e9662d95446491",
+    "zebra_bearings/postures/observation074-6.parquet":
+        "695b58e143fca6e8f97636bbef622a3d850a0a132be86cabe0e4d4b5ae643af6",
+    "zebra_bearings/postures/observation074-7.parquet":
+        "f7108d3a46f589fc1a3048ca8e0673307c3e38d8b2d9f29e1a07b302f096065d",
+    "zebra_bearings/postures/observation074-8.parquet":
+        "291d36532b97f11eff2a7a35794c8f5a4a12ab434858a904d218615c043d5435",
+    "zebra_bearings/postures/observation074-9.parquet":
+        "da89687df1f563e2f76e3ebe446a18250af51cd2f9ee471fa24fdad5cf382f4e",
+    "zebra_bearings/postures/observation083-0.parquet":
+        "90f3adef6a3cece66c75b79b9fe66291dfdc111870718f5b9278b7de95a41038",
+    "zebra_bearings/postures/observation083-1.parquet":
+        "57c8eead957bc0428bb73f8cc928440ba5bdf42a2c3b55661ff5e9aee849416e",
+    "zebra_bearings/postures/observation083-2.parquet":
+        "b2032a158daef5cd87c5c05d9365b2500a1a28b5ecb09a181749ad5f8b3e3b18",
+    "zebra_bearings/postures/observation083-3.parquet":
+        "eaaaf8e91df665620c4c2ca76661520e620e056bacd7431a5e49cdd9b2dbe677",
+    "zebra_bearings/postures/observation083-4.parquet":
+        "b6db8db7de7ddc58f2ba3125a40d48e10a31a7b3c5d8b6e1defbdfe7951f1222",
+    "zebra_bearings/postures/observation083-5.parquet":
+        "1430348c36c7a577fc8cca3cdfd7c743dc43fb8804abeb9f3a871d4bb88d97fe",
+    "zebra_bearings/postures/observation083-6.parquet":
+        "be09f1955fb5661558325e2bc9728f451c6652f53e49041cd599c5a71c04642d",
+    "zebra_bearings/postures/observation083-66.parquet":
+        "21b9390131df6f8a496a0b720a66780edd4f85e11b31d071fc55602be1ffbcc7",
+    "zebra_bearings/postures/observation083-7.parquet":
+        "11aec856d3e4af83c17ebb8e69b109337048487090bbfc03a9ca3d3011dbfbf6",
+    "zebra_bearings/postures/observation083-8.parquet":
+        "a34cb122929d94d1f36cacc275fcde6ab425bd73257b69dfa78982804dafee56",
+    "zebra_bearings/postures/observation083-9.parquet":
+        "fe6bdc49dfd0af96111a27c942e720df66cba959093d9b59669aee73dd73781f",
+    "zebra_bearings/postures/observation088-0.parquet":
+        "2c57928ab2d74c8b044ffcf3098488cd2a05e3188878c18175b9e79b7b28881d",
+    "zebra_bearings/postures/observation088-1.parquet":
+        "c118f5f35d7a71800c4bfc0bc29d86561e9f45c27b7f40ffc9fce10fc004af49",
+    "zebra_bearings/postures/observation088-10.parquet":
+        "2a28a61d208e83a5d37081763510d9bffe660d437c6e29fa9d162dbaded46cd8",
+    "zebra_bearings/postures/observation088-11.parquet":
+        "d1a11113260e2302fcb35f549dfd2462d16c989d67478601f167bb28ff9b9ba3",
+    "zebra_bearings/postures/observation088-12.parquet":
+        "e49500ef46b085de061d2a59e3e79502866de6bf9b80f67bec6dcc473b9bafc5",
+    "zebra_bearings/postures/observation088-13.parquet":
+        "6c9d9560e76ddfab2dd2bb7a2b18b9dee37c7157323a260a1c79e1b62af11b04",
+    "zebra_bearings/postures/observation088-14.parquet":
+        "8a3b8a7f02f6284f9621c892e99292ede5a167da39b984ee6b6d0fc255e32a58",
+    "zebra_bearings/postures/observation088-15.parquet":
+        "2bd1946e4e535d0f1c4e534a8c7be3d6b38c1359d97e3a4ac5011bb9757113a0",
+    "zebra_bearings/postures/observation088-16.parquet":
+        "1f4827307b4ba14733ac5eba7af424d426e62a06f4b1a8c8ad7a87d56e30760b",
+    "zebra_bearings/postures/observation088-17.parquet":
+        "774c47eb96726d0b57190c362476e69b745a4642e987be9a28e9388a2ca8d484",
+    "zebra_bearings/postures/observation088-2.parquet":
+        "ef0a78d89288abcfccbf1073ea72f766556adcbb30f9d657d21e7a9b1f48f5a3",
+    "zebra_bearings/postures/observation088-3.parquet":
+        "da6abd0a0b6c69e473901509e185b48fb44bb38df5b2b4a89588902a19cb2591",
+    "zebra_bearings/postures/observation088-4.parquet":
+        "b4b1533242ab8c6ade1a6e649910799106e5ae693f6323e9d38cf593645f7c0e",
+    "zebra_bearings/postures/observation088-5.parquet":
+        "3655f9116b01d83262f7f29cdd83e112c0a104d5409a4ea44d9b08745e26487f",
+    "zebra_bearings/postures/observation088-6.parquet":
+        "6f7d6653b6bd5824c9eee19db77e98c2c0e706f1937ea9503b838f02da851aac",
+    "zebra_bearings/postures/observation088-7.parquet":
+        "e213126655a389e9910ad9c7c5878dedff961cafeeb82477f562d237f2a075fe",
+    "zebra_bearings/postures/observation088-8.parquet":
+        "098bb98ad180678c00b23f9643831c96a5e42985e8ec848663cccf79bfc693f9",
+    "zebra_bearings/postures/observation088-9.parquet":
+        "8b3d2588ab80e2139fd47ef78f419428f35e9bbe20cd348fd36ee85abc36739b",
+    "zebra_bearings/raw/observation066-0.parquet":
+        "469c89cd8b622b01fcf1fc0bf0e389bcc2470c11219112a5d70807e8564127ec",
+    "zebra_bearings/raw/observation066-1.parquet":
+        "cd676b2d0fc4a5d1725f257baef428602d54059c3e971106aa27c7beb68a1e10",
+    "zebra_bearings/raw/observation066-10.parquet":
+        "2498b8f174f39a0bc8575b251e5444493b762fcba264333084ca74cfe7fa61b0",
+    "zebra_bearings/raw/observation066-11.parquet":
+        "2736f064cc9c6417c8ae16f28bbe75d41076fe0e515f4fde3cdb58085cee083c",
+    "zebra_bearings/raw/observation066-12.parquet":
+        "c6a86eaf62f3ab063fb41b911f165898f41fe600a6415d197e25645880fc291a",
+    "zebra_bearings/raw/observation066-13.parquet":
+        "f54344a06bf105a870a30b6ca240816a28579f2a6b5ed79b8b5bd2c82d27213b",
+    "zebra_bearings/raw/observation066-14.parquet":
+        "240f2480fd67ba1ff7838ecab9aa52a30be6736079e334a7eab7b5af789602ac",
+    "zebra_bearings/raw/observation066-15.parquet":
+        "4f944c1c4fcc647b196db00cb7f61e97660eff8f86dab8220bf3a057d5eadd80",
+    "zebra_bearings/raw/observation066-16.parquet":
+        "2e1d837f1538569a7a6966dc87df18cd8b0d46607eda9248f236c8477b00f520",
+    "zebra_bearings/raw/observation066-17.parquet":
+        "a174926f10cee3cb954c06bc35cbb4db906d4bd5fa7daf1544c38d6186d3d51e",
+    "zebra_bearings/raw/observation066-2.parquet":
+        "36f9e13fbb735450ba251a43f86ffc44774b64e8441d8adb26d9b6f1ca558036",
+    "zebra_bearings/raw/observation066-3.parquet":
+        "8aa939b637b609a86d5986f6a69504db6276c0b65ca9a95c3694d5b9ddbecd98",
+    "zebra_bearings/raw/observation066-4.parquet":
+        "760abcb4b7085ab5bb166ce779bea1f07d79487dbc1a29080452c7efa7425e55",
+    "zebra_bearings/raw/observation066-5.parquet":
+        "75b59ce1753435d3314a0a96991d8a33a048a9f41647584d31face681dcf3701",
+    "zebra_bearings/raw/observation066-6.parquet":
+        "70c6ce0d0bfaef9e533bf944ce831ed2309ed17bb918776893be231b6e2398a5",
+    "zebra_bearings/raw/observation066-7.parquet":
+        "4210285c3f5c8e1f79f28dbf48cfc2411a7bc74218b5e24495d650f69719620e",
+    "zebra_bearings/raw/observation066-8.parquet":
+        "a1c4fc1509479d0d922739287bb88c929c6efe619d5d177f4bfbb8e2435cb569",
+    "zebra_bearings/raw/observation066-9.parquet":
+        "4f6ad57b4ddae699e1a4a85309ec0c958b4b9b15a95779fcf397ac7bfb18bb8c",
+    "zebra_bearings/raw/observation074-0.parquet":
+        "18be447529f7472d781139e90039be521e578758504ff5baa1fb0f8260116d7a",
+    "zebra_bearings/raw/observation074-1.parquet":
+        "130672310e5e6539f851f7e0d117e7ec8b3bdc75dd737ab60c85bae0496b1e5d",
+    "zebra_bearings/raw/observation074-10.parquet":
+        "02cf431cd42e2c2076d465384fcc6f57da6ce14ebb2605f41a8a7a9232ec7bd3",
+    "zebra_bearings/raw/observation074-11.parquet":
+        "a72bb63b886c56ed9d8e3a1b3505835f5e697596f97c531c5c6ef7b541af61dc",
+    "zebra_bearings/raw/observation074-2.parquet":
+        "504e6051a81c9dade9cdbb90807f2df699b8099bd9cbda3499ea19891f091f78",
+    "zebra_bearings/raw/observation074-3.parquet":
+        "fbae65aac246f47c89335c7f6f1c3a232c0eeb723c9c019902d3c9d457a59320",
+    "zebra_bearings/raw/observation074-4.parquet":
+        "01550675f10b783f390d5cc36d6f50a650d6f914438c01960431422c8150240f",
+    "zebra_bearings/raw/observation074-5.parquet":
+        "eaf84579487f604a1cf795686e7d84ae4d7a5c8797d0c10e3a44afdd7d65c678",
+    "zebra_bearings/raw/observation074-6.parquet":
+        "81e92045d81e30bb8b378252f5be1f177fcb40d9462396c803d39803bc419701",
+    "zebra_bearings/raw/observation074-7.parquet":
+        "49cc0829a74c96f0b329679763084b3f005dfe5055d3aa0b5b585589141eb587",
+    "zebra_bearings/raw/observation074-8.parquet":
+        "57967ed68335062caf854e9d83702a78a018944a12cf9da45341fb1a3fa27e4b",
+    "zebra_bearings/raw/observation074-9.parquet":
+        "6ab1f7d8b255b07a876c80435a820f71982eabcac2433cec1333d11df2f37509",
+    "zebra_bearings/raw/observation083-0.parquet":
+        "fce19830ca10b33e9fa742c6739f7422117856b10348bfeb31edd24dec0ca0e3",
+    "zebra_bearings/raw/observation083-1.parquet":
+        "07b8e2c4e590dd1fc219e9667f93b623d900a21165e7f490fe3f1c760fb88b69",
+    "zebra_bearings/raw/observation083-2.parquet":
+        "eb91214920b76f2143144d87ee6171f69663e29cfc6188a0291784b7ce68286e",
+    "zebra_bearings/raw/observation083-3.parquet":
+        "7f21a04773929f8a5d3bc720a6699f3b585401e9af318249e60c487070752a88",
+    "zebra_bearings/raw/observation083-4.parquet":
+        "688e26e30ecc6c6364db8aa1ed5e2c7ce227c909690e583c809006690272d701",
+    "zebra_bearings/raw/observation083-5.parquet":
+        "498074c61d986e2509cb62bd0940fa7568d616887ebffd87ed317023298babda",
+    "zebra_bearings/raw/observation083-6.parquet":
+        "c42e0c728e68df940aa45388949a055e98289d9a087f9c2fba7f0eb94a4a2dba",
+    "zebra_bearings/raw/observation083-66.parquet":
+        "b7eaea1ebd29a1777b87400f74837ecf3566dbbf77259ed594f857662ef0c5e0",
+    "zebra_bearings/raw/observation083-7.parquet":
+        "db73606505ea1e5dc558bd06014622d2ecb4ea2dfbb72131dc46887023324aef",
+    "zebra_bearings/raw/observation083-8.parquet":
+        "f9d1ef99e930b49b993151582820359065ccf3dd404d6e3efc7da12df4ae7b32",
+    "zebra_bearings/raw/observation083-9.parquet":
+        "b0f60957e2e9cec0032728155fc73d87339fd991de3615927c5a449cf55608c7",
+    "zebra_bearings/raw/observation088-0.parquet":
+        "852ccd30371ae568e5f25d9688b946c912ed35e62d0f1b3058c3b16d223e017e",
+    "zebra_bearings/raw/observation088-1.parquet":
+        "7dbcafada56e5a115f7faaed3fc7bac4df4571fb6f4ee0475b46168858f7b7cf",
+    "zebra_bearings/raw/observation088-10.parquet":
+        "a38fa10ae36f52087cc633e5d448fd925e4958a7c5610e8cfdcb93758d15952b",
+    "zebra_bearings/raw/observation088-11.parquet":
+        "5d4a20700eb3bff4a79ca54133cd2d2fd26532e16b64b074d6dfd06997a8d9a4",
+    "zebra_bearings/raw/observation088-12.parquet":
+        "8fdbff49f1abf9ee6219795d2ef30303a8cb718a40a7d1c317ca7558c8e49899",
+    "zebra_bearings/raw/observation088-13.parquet":
+        "f0e3cb808f6c7921cd95dcbfd4fd655896a06dfe56783e081c6e2ace3a3f53eb",
+    "zebra_bearings/raw/observation088-14.parquet":
+        "6405d60e6037c2c66460586df41be54a563e30c3a5ceb240f2894fa1ac74a55c",
+    "zebra_bearings/raw/observation088-15.parquet":
+        "25bbadfd189c77e8dc0b1b8ef8b468a115eb3f9e86171858651a8b6f52860ca4",
+    "zebra_bearings/raw/observation088-16.parquet":
+        "5e54e45feace1d3b090605136a8c1782b0a520a1b4cf44e140db78daf2059538",
+    "zebra_bearings/raw/observation088-17.parquet":
+        "8543418cd2ca19e11aa1080b0f123f2620623c02190741230dde35cc8fc798b2",
+    "zebra_bearings/raw/observation088-2.parquet":
+        "c4206d9b977aeb761d9c99dbf193cd6691ff46ec23f56ffb4b11a83060a19271",
+    "zebra_bearings/raw/observation088-3.parquet":
+        "f1c22717c6168f11d925d2bb7a012b79ad02bdb3bf70fa78ef5f8e6bf42ba631",
+    "zebra_bearings/raw/observation088-4.parquet":
+        "989d098018db81079c3f4680416ea63a77cd0e471ca6ef072db64793dfba7af8",
+    "zebra_bearings/raw/observation088-5.parquet":
+        "cf7c327ac064f8c331fa7002ada51ecdcebfaafb83a75fe5b1f43e0bb09cebe6",
+    "zebra_bearings/raw/observation088-6.parquet":
+        "58b07d05619eee249371d255aba6016057dd78afd66d85302c5587b92ba78f7b",
+    "zebra_bearings/raw/observation088-7.parquet":
+        "f22b91eb524142b6b2d54c8d84b2b713f4edb19ce46db282957429444198eefa",
+    "zebra_bearings/raw/observation088-8.parquet":
+        "6a0175fd6e7151830c888eeb38cbf9414df728be4368dcb6c09f36771136fbd2",
+    "zebra_bearings/raw/observation088-9.parquet":
+        "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
+    "zebra_bearings/scare_frames.csv":
+        "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
+    "zebra_bearings/spp_ids.csv":
+        "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df",
+}
+
+
+def check_inputs(root, pinned, label):
+    """Hash every pinned file under ``root``; raise on a missing or changed file."""
+    root = Path(root)
+    bad = []
+    for rel, expected in pinned.items():
+        path = root / rel
+        if not path.is_file():
+            bad.append(f"missing {path}")
+        elif sha256(path) != expected:
+            bad.append(f"checksum mismatch {path}")
+    if bad:
+        raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
+    return {rel: pinned[rel] for rel in sorted(pinned)}
+
+
+def zebra_files_read(root):
+    """The per-track files ``build_zebra_step_table`` reads (from spp_ids.csv)."""
+    from zebra_group_escape import data as preprocess
+
+    files = ["zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"]
+    for obs in preprocess.OBSERVATIONS:
+        for track in preprocess.grevys_tracks(obs, Path(root)):
+            n = track.rsplit("-", 1)[1]
+            files += [f"zebra_bearings/postures/{obs}-{n}.parquet",
+                      f"zebra_bearings/raw/{track}.parquet"]
+    return sorted(files)
+
+
+def register_fonts(font_dir):
+    """Register the pinned Arial files and require that Arial resolves to them."""
+    from matplotlib import font_manager
+
+    font_dir = Path(font_dir)
+    pinned = check_inputs(font_dir, FONT_INPUTS, "fonts")
+    for name in FONT_INPUTS:
+        font_manager.fontManager.addfont(str(font_dir / name))
+    resolved = {}
+    for weight in ("normal", "bold"):
+        path = Path(font_manager.findfont(
+            font_manager.FontProperties(family="Arial", weight=weight),
+            fallback_to_default=False))
+        # matplotlib may pick an installed copy over the registered one; it
+        # must be byte-identical to a pinned file.
+        digest = sha256(path)
+        if digest not in FONT_INPUTS.values():
+            raise SystemExit(f"Arial ({weight}) resolved to {path}, which is not a pinned file")
+        resolved[weight] = {"file": path.name, "sha256": digest}
+    return {"font_family": "Arial", "files_sha256": pinned, "resolved": resolved}
+
+
+def save_pdf(fig, path):
+    """``unwrap.plots.save_figure``'s PDF call without the creation date
+    (matplotlib's default Creator and Producer are kept), so the bytes
+    depend only on the content and the matplotlib version."""
+    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.01, transparent=False,
+                metadata={"CreationDate": None})
+
+
+class redirect_save:
+    """Temporarily route a plots module's ``_save`` to ``path``."""
+
+    def __init__(self, module, path):
+        self.module, self.path, self.calls = module, Path(path), 0
+
+    def __enter__(self):
+        self.original = self.module._save
+
+        def _save(fig, save, save_path):
+            if save:
+                save_pdf(fig, self.path)
+                self.calls += 1
+        self.module._save = _save
+        return self
+
+    def __exit__(self, *exc):
+        self.module._save = self.original
+        if exc[0] is None and self.calls != 1:
+            raise RuntimeError(f"expected one save, got {self.calls}")
+
+
+def pdffonts(path):
+    """Font names ``pdffonts`` lists; raise if any is not an Arial face."""
+    out = subprocess.run(["pdffonts", str(path)], check=True, capture_output=True,
+                         text=True).stdout.splitlines()[2:]
+    names = sorted({line.split()[0].split("+", 1)[-1] for line in out if line.strip()})
+    other = [n for n in names if not n.startswith("Arial")]
+    if other:
+        raise SystemExit(f"{path.name}: non-Arial fonts {other}")
+    return names
+
+
+def rasterize(pdf, png):
+    """150 dpi PNG of a one-page PDF (poppler), as assets/zebra-group/*.png."""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["pdftoppm", "-png", "-r", str(PNG_DPI), "-singlefile",
+                        str(pdf), str(Path(tmp) / "page")], check=True)
+        shutil.move(str(Path(tmp) / "page.png"), str(png))
+
+
+# ---------------------------------------------------------------------------
+# Zebras
+# ---------------------------------------------------------------------------
+def render_zebra(data_root, fit_dir, out_dir, only):
+    import arviz as az
+
+    from zebra_group_escape import data as preprocess
+    from zebra_group_escape import plots, posthoc
+
+    code = posthoc.CACHE_CODES[ZEBRA_BEST]
+    if code != "M2":
+        raise SystemExit(f"{ZEBRA_BEST!r} maps to {code}, not the pinned M2 fit")
+    df = preprocess.build_zebra_step_table(data_root=Path(data_root))
+    best = az.from_netcdf(Path(fit_dir) / f"zebra_masked5m_{code}.nc")
+    gate = posthoc.fit_gate(best, model=ZEBRA_BEST)
+    if gate["divergences"] or gate["flagged"]:
+        raise SystemExit(f"{ZEBRA_BEST}: {gate['divergences']} divergences, "
+                         f"{gate['flagged']} estimates fail the notebook gate")
+    plots.set_style()
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        if "zebra_ppc.png" in only:
+            # zebra_group_escape.ipynb, posterior predictive check cell.
+            ppc_pop, ppc_ind = posthoc.ppc_stats(best, df)
+            ppc_dir_pop, ppc_dir_ind = posthoc.ppc_direction_stats(best, df)
+            ppc_dir_group, _ = posthoc.ppc_direction_stats(best, df, by="group_direction")
+            ppc_align = posthoc.ppc_individual_alignment(best, df)
+            pdf = Path(tmp) / "zebra_group_ppc.pdf"
+            with redirect_save(plots, pdf):
+                fig = plots.plot_ppc(ppc_pop, ppc_ind, ppc_align,
+                                     posthoc.group_summary_stats(best, df),
+                                     ppc_dir_pop, ppc_dir_ind, ppc_dir_group,
+                                     save_path="figures/zebra/zebra_group_ppc.pdf")
+            plt.close(fig)
+            results["zebra_ppc.png"] = {"pdf_fonts": pdffonts(pdf)}
+            rasterize(pdf, Path(out_dir) / "zebra_ppc.png")
+        if "zebra_density_curves.png" in only:
+            # The inputs load_group_context computes.
+            effects = posthoc.approach_effects(best, df)
+            individuals = posthoc.individual_density_curves(best, df)
+            speed_curves = posthoc.speed_density_curves(best, df, min_speed=ZEBRA_MIN_SPEED)
+            distance_curves = posthoc.predictor_density_curves(best, df, predictor="distance")
+            pdf = Path(tmp) / "zebra_density_curves.pdf"
+            with redirect_save(plots, pdf):
+                fig = plots.plot_density_curves_supplement(
+                    effects, individuals, speed_curves, distance_curves,
+                    save_path="figures/zebra/zebra_density_curves.pdf")
+            plt.close(fig)
+            results["zebra_density_curves.png"] = {"pdf_fonts": pdffonts(pdf)}
+            rasterize(pdf, Path(out_dir) / "zebra_density_curves.png")
+    return {"figures": results, "model": ZEBRA_BEST, "fit": f"zebra_masked5m_{code}",
+            "n_steps": int(len(df)),
+            "gate": {k: (float(v) if isinstance(v, float) else int(v))
+                     for k, v in gate.items() if k in ("divergences", "flagged",
+                                                       "max_r_hat", "min_ess_bulk")}}
+
+
+SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
+                "notebooks/zebra_group_escape/models.py",
+                "notebooks/zebra_group_escape/plots.py",
+                "notebooks/zebra_group_escape/posthoc.py",
+                "notebooks/zebra_group_escape/data.py",
+                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py")
+
+
+def supp_code_revision():
+    """HEAD and whether this figure's own sources differ from it (other
+    files are ignored, so unrelated work in the checkout does not change the
+    record)."""
+    try:
+        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
+                                        cwd=ROOT, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "sources_differ_from_commit": None}
+    return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
+
+
+def main_supplements(argv=None):
+    parser = argparse.ArgumentParser(description=SUPPLEMENTS_DOC.split("\n\n")[0])
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--data-root", type=Path, required=True,
+                        help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
+    parser.add_argument("--zebra-fit-dir", type=Path,
+                        help="directory with zebra_masked5m_M2.nc (default: <data-root>/fit_cache)")
+    parser.add_argument("--font-dir", type=Path, required=True,
+                        help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
+    parser.add_argument("--only", nargs="+", choices=SUPP_FIGURES, default=list(SUPP_FIGURES),
+                        help="render only these figures")
+    args = parser.parse_args(argv)
+    only = [f for f in SUPP_FIGURES if f in args.only]
+    fit_dir = args.zebra_fit_dir or args.data_root / "fit_cache"
+
+    # Every pinned input is checked before any work.
+    fonts = register_fonts(args.font_dir)
+    inputs = {"fonts": fonts["files_sha256"]}
+    zebra = [f for f in only if f.startswith("zebra")]
+    if zebra:
+        inputs.setdefault("data_root", {}).update(
+            check_inputs(args.data_root, ZEBRA_DATA_INPUTS, "zebra data inputs"))
+        # The pinned species list decides which track files are read: all pinned.
+        unpinned = sorted(set(zebra_files_read(args.data_root)) - set(ZEBRA_DATA_INPUTS))
+        if unpinned:
+            raise SystemExit(f"zebra step table reads unpinned files: {unpinned}")
+        inputs["zebra_fit_dir"] = check_inputs(fit_dir, ZEBRA_FIT_INPUTS, "zebra fits")
+    inputs["data_root"] = dict(sorted(inputs.get("data_root", {}).items()))
+
+    out_dir = args.output_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    record = {"script": "notebooks/zebra_group_escape/figures.py supplements",
+              "data_repository": "jgraving/unwrap-data",
+              "data_revision": SUPP_DATA_REVISION, "code_revision": supp_code_revision(),
+              "figures": only, "inputs_sha256": inputs, "fonts": fonts,
+              "rasterization": {"tool": "pdftoppm", "dpi": PNG_DPI},
+              "seeds": {}, "details": {}}
+    timings = {}
+    if zebra:
+        t = time.perf_counter()
+        info = render_zebra(args.data_root, fit_dir, out_dir, zebra)
+        timings["zebra"] = time.perf_counter() - t
+        record["seeds"]["zebra"] = ZEBRA_SEEDS
+        for name, fig_info in info.pop("figures").items():
+            record["details"][name] = {**info, **fig_info}
+    record["outputs_sha256"] = {f: sha256(out_dir / f) for f in only}
+    record["source_sha256"] = {rel: sha256(ROOT / rel) for rel in SUPP_SOURCES}
+    record["python"] = platform.python_version()
+    record["packages"] = {name: importlib.metadata.version(name) for name in (
+        "numpy", "scipy", "pandas", "matplotlib", "arviz", "xarray", "bambi", "pymc",
+        "pytensor", "seaborn")}
+    record["pdftoppm"] = subprocess.run(["pdftoppm", "-v"], capture_output=True,
+                                        text=True).stderr.splitlines()[0]
+    (out_dir / f"{SUPP_STEM}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    for name, seconds in timings.items():
+        print(f"{name}: {seconds:.1f} s")
+    for f in only:
+        print(f"wrote {out_dir / f}")
+    return 0
+
+
+SUBCOMMANDS = ("composite", "supplements")
+
+
+def main(argv=None):
+    """``figures.py [composite|supplements] ...``; without a subcommand the
+    composite is drawn (the former ``zebra_publication_figure.py``)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command = argv.pop(0) if argv and argv[0] in SUBCOMMANDS else "composite"
+    return (main_supplements if command == "supplements" else main_composite)(argv)
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
