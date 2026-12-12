@@ -73,6 +73,12 @@ DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
 #: drone video frames, cropped, and their map extents) were added later, in
 #: this unwrap-data commit (jgraving/unwrap-data#27).
 PANEL_A_REVISION = "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
+#: ``zebra_bearings/scare_frames.csv`` and ``spp_ids.csv`` (read by
+#: ``zebra_preprocess.load_scare_frames``) are not in :data:`DATA_REVISION`
+#: either; they are fetched from :data:`PANEL_A_REVISION`, where they are
+#: identical to unwrap-data ``main``.
+LATER_REVISION_FILES = ("zebra_bearings/scare_frames.csv",
+                        "zebra_bearings/spp_ids.csv")
 
 INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
@@ -126,6 +132,8 @@ INPUT_HASHES = {
     'zebra_bearings/raw/observation088-8.parquet': '6a0175fd6e7151830c888eeb38cbf9414df728be4368dcb6c09f36771136fbd2',
     'zebra_bearings/raw/observation088-9.parquet': '9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006',
     'zebra_bearings/zebra_bearings_blocks.parquet': '51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d',
+    'zebra_bearings/scare_frames.csv': 'b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a',
+    'zebra_bearings/spp_ids.csv': '71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df',
 }
 
 # ---------------------------------------------------------------------------
@@ -699,7 +707,8 @@ def prepare_inputs(root, *, download=False):
             if not download:
                 raise FileNotFoundError(
                     f"Missing {path}; supply --download or --data-root")
-            revision = (PANEL_A_REVISION if relative.startswith(f"{G_INSET_DIR}/")
+            revision = (PANEL_A_REVISION if (relative.startswith(f"{G_INSET_DIR}/")
+                                             or relative in LATER_REVISION_FILES)
                         else DATA_REVISION)
             url = (f"https://raw.githubusercontent.com/jgraving/"
                    f"unwrap-data/{revision}/{relative}")

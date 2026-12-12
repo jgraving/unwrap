@@ -10,11 +10,11 @@
     "reference_pdf_sha256": "5874a6da22930ff3b0e53f37c3ffd0074c2e88ddb25cdd4b909f7187a9e4e55c"
   },
   "fonts": {
-    "ArialMT": "Arial.TTF",
-    "Arial-BoldMT": "Arialbd.TTF",
-    "Helvetica": "Arial.TTF",
-    "Menlo-Regular": "DejaVuSansMono.ttf",
-    "Menlo-Italic": "DejaVuSansMono-Oblique.ttf"
+    "ArialMT": "arial.ttf",
+    "Arial-BoldMT": "arialbd.ttf",
+    "Helvetica": "arial.ttf",
+    "Menlo-Regular": "arial.ttf",
+    "Menlo-Italic": "ariali.ttf"
   },
   "counts": {
     "reference_paths": 377,
@@ -93,14 +93,14 @@
     "concentration_proposal_sd": 1.6
   },
   "env": {
-    "python": "3.13.18",
+    "python": "3.12.3",
     "matplotlib": "3.11.2",
     "numpy": "2.5.5"
   },
   "exports": {
-    "svg_sha256": "ddfacc4a2eb42fc5e75dd13549fe77b376e46b30fd392046c3cb76b8daa9187b",
-    "pdf_sha256": "4c5b943976635b3dca8d5728a47ad5ea6980f3787b790ac8404f4cea7dd3a3f3",
-    "png_sha256": "965da17ecfbcef5aa42cd5d3532000fbf37160e204e05d331f2848e5155f3736",
-    "html_sha256": "b58c10eccc826450e54d1623501b4feb1ed41f49f450ab1d51fec63519c8e6b8"
+    "svg_sha256": "6776d9337883c006c5fd3157c9a52d88c2b75942084729502acf0dd7de147a31",
+    "pdf_sha256": "94001e970439a488fd976528287c2d96b9dd9b2d3bce53c491775eb03ebe681d",
+    "png_sha256": "eb1291f0cb7a4c82da5a84cd46be4d1887c2cc890ca8124d30dfc222a75b8aa1",
+    "html_sha256": "94dd18643c49c660f591bf976c5c1ed374563e1221bb0b7e76609536849c76f4"
   }
 }

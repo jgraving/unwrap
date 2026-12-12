@@ -2,9 +2,10 @@
 
 Reads the per-replicate JSON files written by ``simulation_recovery.py`` and
 writes ``simulation_recovery.pdf``, ``.png`` and ``simulation_recovery.json``
-(the numbers quoted in the paper) to ``assets/simulation-recovery/``.
+(the numbers quoted in the paper) to ``assets/simulation-recovery/``, or to
+``--output-dir``.
 
-    python notebooks/simulation_recovery_figure.py --runs DIR [--font-dir FONTS]
+    python notebooks/simulation_recovery_figure.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
 
 ``DIR`` holds the ``glmm/`` and ``mixture/`` result folders.
 """
@@ -191,6 +192,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=Path, required=True)
     ap.add_argument("--font-dir", type=Path, default=None)
+    ap.add_argument("--output-dir", type=Path, default=OUT)
     a = ap.parse_args()
     if a.font_dir:
         for f in a.font_dir.glob("*.[tT][tT][fF]"):
@@ -236,9 +238,10 @@ def main():
     fig.text(0.63, 0.475, "Leave-one-individual-out model selection", fontsize=7.5,
              ha="left")
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / "simulation_recovery.pdf")
-    fig.savefig(OUT / "simulation_recovery.png", dpi=300)
+    out = a.output_dir
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / "simulation_recovery.pdf")
+    fig.savefig(out / "simulation_recovery.png", dpi=300)
     summary = {
         "gates": GATES,
         "glmm": {"n_datasets": len(glmm_all), "n_recovery": len(glmm),
@@ -250,7 +253,7 @@ def main():
                     "selection_counts": {"models": list(MIX_MODELS), "counts": m_counts.tolist()},
                     "truth_within_2se_of_best": m_within, "fits": fit_checks(mix_all)},
     }
-    (OUT / "simulation_recovery.json").write_text(json.dumps(summary, indent=1))
+    (out / "simulation_recovery.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
 
 
