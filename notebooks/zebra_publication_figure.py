@@ -255,8 +255,10 @@ G_GHOST_NEIGHBORS = {"pre": False, "post": True}
 #: pairs of posture keypoints: kp1 snout, kp2 head, kp3 neck, kp4/kp5
 #: shoulders, kp6/kp7 hips, kp8 tail base, kp9 tail tip (kp0 is the centroid).
 G_SKELETON = ((1, 2), (2, 3), (3, 4), (3, 5), (8, 6), (8, 7), (8, 9))
-#: Earlier poses are drawn only for zebras whose centroid moved at least
-#: this far over the trail (m), so standing animals stay uncluttered.
+#: A neighbour's earlier (or later) poses are drawn only if its centroid
+#: (kp0) moves at least this far (m) from its current position over that
+#: trail, so standing animals stay uncluttered. The focal trail is always
+#: drawn.
 G_GHOST_MIN_MOVE = 1.0
 
 # Map legend centre x=103.35 pt in the 349.9-pt map panel.
@@ -416,7 +418,13 @@ G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
-G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading concentration axes
+#: d: each individual's neighbor alignment (thin lines) is that of its
+#: nearest few neighbors (display only; the models' predictor is the
+#: leave-one-out alignment of all others). Five rather than three: the
+#: resultant length of k random headings is about 0.5 for k = 3 and 0.4
+#: for k = 5, so k = 3 sits near 1 much of the time.
+G_TS_NEIGHBOR_K = 5
+G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading alignment axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -460,11 +468,11 @@ G_CURVES = ((434.0, 712.0, 572.0, 964.0), (588.0, 712.0, 726.0, 964.0),
 #: (y). The group page is taller by this row. The values below are for the
 #: map at full size; the row, its letters and the page's bottom move up by
 #: as much as the map is shortened (:func:`_group_layout`).
-G_PAGE_H = 1302.0
+G_PAGE_H = 1314.0
 G_JOINT_PAIRS = (("speed", "distance"), ("speed", "alignment"),
                  ("distance", "alignment"))
 G_JOINT_X0 = (70.0, 410.0, 750.0)    # left edge of each pair's pre-approach map
-G_JOINT_Y = (1120.0, 1220.0)         # top and bottom of the maps
+G_JOINT_Y = (1132.0, 1232.0)         # top and bottom of the maps
 G_JOINT_W = 100.0                    # map width
 G_JOINT_GAP = 26.0                   # from the pre map's side strip to the post map
 G_JOINT_STRIP = 20.0                 # marginal strips (below and beside)
@@ -551,12 +559,12 @@ GROUP_CAPTION = (
     'adjust for them. (d) One approach: speed and neighbor '
     'distance (geometric-mean distance to the other tracked individuals) of '
     'each individual (thin lines; thick, the median), neighbor alignment '
-    '(thin, of each individual\'s neighbors leaving it out; thick, of all '
+    '(thin, of each individual\'s 5 nearest neighbors; thick, of all '
     'tracked individuals) in 5 s bins, in '
-    'minutes from the approach (dashed line), and in blue heading concentration: the '
+    'minutes from the approach (dashed line), and in blue heading alignment: the '
     'mean cosine of relative headings (each step\'s heading minus the '
     'neighbor direction; 1 when every step follows the neighbors, 0 when '
-    'headings are unrelated to them) of 5 m steps started every second, weighted as the '
+    'headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the '
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
     'the spatial steps. '
@@ -846,7 +854,8 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
              for x, y in G_JOINT_PAIRS}
     bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
-                                                     data_root=Path(root))
+                                                     data_root=Path(root),
+                                                     neighbor_k=G_TS_NEIGHBOR_K)
     sel = df["Observation"] == GROUP_DIRECTION_OBS
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
     # f: the approach's total effect on the density at the group direction,
@@ -1304,6 +1313,23 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     now = inset["keypoints"]
     n = len(inset["ghosts"])
     trails = ((inset["ghosts"], behind), (inset.get("future") or [], ahead))
+
+    def moves(poses, track):
+        """Largest centroid displacement (m) from the current pose over a trail."""
+        c = now[track][0]
+        d = [np.hypot(*(p[track][0] - c)) for p in poses if track in p]
+        d = [v for v in d if np.isfinite(v)]
+        return max(d) if d else 0.0
+
+    moved = {id(poses): {t for t in now if t != FOCAL_TRACK
+                         and moves(poses, t) >= G_GHOST_MIN_MOVE}
+             for poses, _ in trails}
+    if G_GHOST_NEIGHBORS[inset["key"]]:
+        for (poses, _), name in zip(trails, ("earlier", "later")):
+            dropped = sorted(t for t in now if t != FOCAL_TRACK
+                             and t not in moved[id(poses)] and any(t in p for p in poses))
+            print(f"callout {inset['key']}: {name} trails left out (moved < "
+                  f"{G_GHOST_MIN_MOVE:g} m): {', '.join(dropped) or 'none'}")
     for poses, side in trails:
         for age, ghost in reversed(list(enumerate(poses, start=1))):
             # Farthest pose nearly clear, the nearest nearly solid.
@@ -1311,6 +1337,8 @@ def _draw_frame_inset(fig, key, spec, inset, color):
             for track, kp in ghost.items():
                 focal = track == FOCAL_TRACK
                 if track not in now or not (focal or G_GHOST_NEIGHBORS[inset["key"]]):
+                    continue
+                if not focal and track not in moved[id(poses)]:
                     continue
                 skeleton(kp, color if focal else "white", (1.5 if focal else 0.9) * base,
                          alpha * (1.0 if focal else 0.7), 3 if focal else 2,
@@ -1499,7 +1527,7 @@ def _draw_group_panels(fig, g, sizes):
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
-                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nconcentration")):
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nalignment")):
         ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0,
                       rotation=0, ha="right", va="center", multialignment="right")
     for ax in (ax_s, ax_d, ax_a):
@@ -1727,6 +1755,7 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
     vmax = max(float(np.max(np.where(v["inside"], v["density"], 0.0)))
                for grids in joint.values() for v in grids.values())
     vmin = 0.0
+    axes_before = list(fig.axes)
     y0, y1 = (y - shift for y in G_JOINT_Y)
     s = G_JOINT_STRIP
     df = g["df"]
@@ -1807,11 +1836,14 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
     from matplotlib.colors import Normalize
 
     cx0, cy0, cx1, cy1 = G_JOINT_CBAR
+    cbar_axes = []
+    maps = [a for a in fig.axes if a not in axes_before]
     cy0, cy1 = cy0 - shift, cy1 - shift
     h = cy1 - cy0
     for i, k in enumerate(("pre", "post")):
         top = cy0 + i * (h + 3.0)
         cax = fig.add_axes(_figure_rect((cx0, top, cx1, top + h)), zorder=5)
+        cbar_axes.append(cax)
         cb = fig.colorbar(ScalarMappable(Normalize(vmin, vmax), cmaps[k]), cax=cax,
                           orientation="horizontal")
         cb.outline.set_linewidth(0.6)
@@ -1822,8 +1854,23 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
         fig.text(*_figure_point((cx0 - 4.0, top + h / 2.0)),
                  "Pre" if k == "pre" else "Post", color=colors[k], ha="right",
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
-    fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)), "Predictive density\n(rad$^{-1}$)",
-             ha="left", va="center", fontsize=sizes["tick"] * 0.7, linespacing=1.0)
+    label = fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)),
+                     "Predictive density\n(rad$^{-1}$)", ha="left", va="center",
+                     fontsize=sizes["tick"] * 0.7, linespacing=1.0)
+    _check_joint_clear(fig, cbar_axes + [label], maps)
+
+
+def _check_joint_clear(fig, cbar_parts, maps):
+    """Fail if the colour bars (with ticks and labels) touch any j-l axes."""
+    r = fig.canvas.get_renderer()
+    boxes = [p.get_tightbbox(r) if hasattr(p, "get_tightbbox") else p.get_window_extent(r)
+             for p in cbar_parts]
+    hits = [(i, j) for i, cb in enumerate(boxes) for j, ax in enumerate(maps)
+            if cb.overlaps(ax.get_tightbbox(r))]
+    if hits:
+        raise RuntimeError(f"j-l colour bar overlaps panel axes: {hits}")
+    print(f"j-l colour bars clear of {len(maps)} map/marginal axes "
+          f"(incl. ticks and labels)")
 
 
 #: The g-i panels: x label, curves, polar summaries, step column, log axis.

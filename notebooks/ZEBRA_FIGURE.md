@@ -117,9 +117,11 @@ an approach interaction and a per-zebra slope):
 - d: four rows over flight 088, in minutes from the approach
   (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
   speed and neighbor distance of each individual, neighbor alignment of each
-  individual's neighbors (leaving it out; thick, all tracked individuals),
-  and heading concentration in blue: the mean cosine of relative headings
-  (heading minus the neighbor direction) of 5 m steps started every second, weighted
+  individual's 5 nearest neighbors (`neighbor_k`; display only, the models
+  use the leave-one-out alignment; thick, all tracked individuals),
+  and heading alignment in blue: the mean cosine of relative headings
+  (heading minus the neighbor direction; 1 when every step follows the
+  neighbors, 0 when unrelated, negative when they point away) of 5 m steps started every second, weighted
   by steps per second (as the spatial steps weight them), over centred
   30 s windows, per individual (thin) and pooled (thick)
   (`zebra_preprocess.following_samples`). For illustration only: the
