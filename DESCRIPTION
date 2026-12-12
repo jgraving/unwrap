@@ -1,7 +1,7 @@
 Package: unwrap
 Type: Package
 Title: Bayesian Circular Regression of Headings with 'brms'
-Version: 0.0.1
+Version: 1.0.0
 Authors@R: c(
     person("Jake", "Graving", role = c("aut", "cre"),
            email = "5445636+jgraving@users.noreply.github.com"),
