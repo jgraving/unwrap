@@ -423,11 +423,20 @@ checksums, and which figures differ from the copies in `--paper-repo` (whose
 `figures/` folder they are copied into).
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
-GitHub for the first run (about 150 MB of fits, cached under
+GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
+`unwrap-data` at the pinned commit, which the locust direction and zebra
+figures read, plus about 180 MB of other fits and data, cached under
 `.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
 Arial (see [AGENTS.md](AGENTS.md#figure-fonts-arial-only)). `--list` shows the
-figures and `--only NAME ...` runs some of them. A full run takes a few
-minutes on a workstation.
+figures and `--only NAME ...` runs some of them.
+
+The zebra figure computes its leave-one-zebra-out comparison and density
+grids from the fits (no sampling) and keeps them in
+`.cache/zebra-figure/summaries/`. Install JAX to run that on a GPU
+(`uv pip install "jax[cuda12]"`); with NumPy alone it takes hours. On a
+20-core workstation with a GTX 1080 Ti the first run took about 14
+minutes (7 of them for the zebra figure) and a rerun with `--offline`
+about 6.
 
 ## MATLAB
 
