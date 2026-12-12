@@ -140,7 +140,7 @@ Write what changed and by how much, with the interval. Avoid reporting only
 that an interval excludes zero: that sentence turns an estimate back into a
 significance test. If you are used to reporting test statistics and
 *p*-values, [Coming from classical circular tests](classical-tests.md)
-shows the two kinds of result side by side.
+maps each test to the model term that answers the same question.
 
 ## Citing
 
