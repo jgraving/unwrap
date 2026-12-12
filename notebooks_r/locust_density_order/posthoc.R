@@ -1,19 +1,19 @@
 # Locust density/order: post-fit computation.
 #
-# Sourced by notebooks_r/locust_density_order.ipynb (no standalone
-# output). R twin of notebooks/locust_density_posthoc.py: the five
+# Sourced by notebooks_r/locust_density_order/locust_density_order.ipynb (no standalone
+# output). R twin of notebooks/locust_density_order/posthoc.py: the five
 # hierarchical candidates with their sampling gates and the PSIS
 # leave-one-individual-out comparison, the screening alignment stats,
 # the final-fit grid/polar/elpd0/coefficient summaries and the
 # bootstrap + posterior predictive simulation helpers. The notebook
 # keeps the data, the preprocessing, the seeds and the printed
 # diagnostics, and calls the figure builders from
-# locust_density_order_plots.R.
+# plots.R (this folder).
 
 
 # ---------------------------------------------------------------------
 # The five hierarchical candidates and their PSIS leave-one-individual-out
-# (R twin of locust_density_posthoc.MODELS / hierarchical_model /
+# (R twin of locust_density_order models.MODELS / hierarchical_model /
 # fit_candidates / loio_comparison).
 # ---------------------------------------------------------------------
 candidate_rhs <- c("Intercept-only" = "1", "Density" = "t_density",

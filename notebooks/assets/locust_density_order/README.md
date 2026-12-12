@@ -57,4 +57,4 @@ letters, replace f–h titles with bold versions of the same wording, and
 lighten d/e borders. Image geometry, clipping, and the complete scale-bar
 path are preserved; the source asset itself is not rewritten.
 
-To repeat extraction, see [the figure instructions](../../LOCUST_DENSITY_FIGURE.md).
+To repeat extraction, see [the figure instructions](../../locust_density_order/FIGURE.md).

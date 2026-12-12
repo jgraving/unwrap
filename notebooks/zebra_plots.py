@@ -1052,7 +1052,7 @@ MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
     """Delta-ELPD forest of the models, in the layout of the locust
-    density-order model-selection figure (``locust_density_plots.
+    density-order model-selection figure (``locust_density_order.plots.
     plot_model_selection``) with the zebra palette.
 
     Models with the neighbor direction in the mean are purple circles and
@@ -1903,7 +1903,7 @@ def _shades(color, n, lo=0.45, hi=1.0):
 def plot_speed_alignment(resp, *, save=True,
                          save_path="figures/zebra/zebra_speed_alignment.pdf"):
     """Alignment and speed together, in the layout of the locust density x
-    order summary (``locust_density_plots``).
+    order summary (``locust_density_order.plots``).
 
     ``resp`` is :func:`zebra_posthoc.speed_alignment_response`. Rows are
     before and after the approach. Left: mean resultant length against

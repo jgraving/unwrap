@@ -13,7 +13,7 @@ from scipy.stats import vonmises
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
-import locust_density_figure as figure
+from locust_density_order import figures as figure
 
 
 @pytest.fixture

@@ -90,14 +90,15 @@ suppressPackageStartupMessages({
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
-repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
+repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) file.path("..", "..") else
+    if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
     if (file.exists(file.path("R", "unwrap_family.R"))) "." else
-    stop("Run this notebook from notebooks_r/ or from the repository root.")
+    stop("Run this notebook from notebooks_r/locust_density_order/, notebooks_r/ or from the repository root.")
 source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
-source(file.path(repo_root, "notebooks_r", "locust_density_order_plots.R"))
-source(file.path(repo_root, "notebooks_r", "locust_density_order_posthoc.R"))
+source(file.path(repo_root, "notebooks_r", "locust_density_order", "plots.R"))
+source(file.path(repo_root, "notebooks_r", "locust_density_order", "posthoc.R"))
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "locust_density_order")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write panel g's between-individual standard deviations from the cached fits.
 
-Reads the five cached candidate fits of ``notebooks/locust_density_order.ipynb``
+Reads the five cached candidate fits of ``notebooks/locust_density_order/locust_density_order.ipynb``
 (``fit_cache/locust_density_hier_*.nc`` in ``jgraving/unwrap-data``, the same
 gated fits that panel f scores) and writes
 ``notebooks/assets/locust_density_order/individual_sd.json``: for each
@@ -21,7 +21,7 @@ import xarray as xr
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
-import locust_density_figure as figure
+from locust_density_order import figures as figure
 
 OUT = figure.ASSETS / "individual_sd.json"
 VARIABLE = "kappa_1|animal_id_sigma"
@@ -85,7 +85,7 @@ def main(argv=None):
                      "mean; low and high bound the 90% highest-density interval. "
                      "variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only]."),
            "hdi_probability": PROBABILITY, "reference": REFERENCE,
-           "recompute": "locust_density_posthoc.fit_candidates (seed 123)",
+           "recompute": "locust_density_order.fit.fit_candidates (seed 123)",
            "models": summarize(args.data_root)}
     args.output.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
     print(f"Wrote {args.output}")

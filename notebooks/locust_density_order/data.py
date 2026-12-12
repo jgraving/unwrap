@@ -1,4 +1,4 @@
-"""Preprocessing for notebooks/locust_density_order.ipynb.
+"""Preprocessing for notebooks/locust_density_order/locust_density_order.ipynb.
 
 The raw per-animal tracking parts (``unwrap.data/density_order``) are
 resampled into steps of equal straight-line length before any modelling:
@@ -58,7 +58,7 @@ def rediscretize_density_order(
     ----------
     df:
         Raw per-animal table (see
-        :func:`unwrap.datasets.load_density_order`); must contain
+        :func:`unwrap.datasets.load_locust_density_order`); must contain
         ``X``, ``Y``, ``fname``, ``order`` and ``density``.
     step_length:
         Target separation between consecutive rediscretized points

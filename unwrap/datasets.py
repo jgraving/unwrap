@@ -5,7 +5,7 @@ The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
 so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
 experiments: the two locust studies (:func:`load_locust_decision_making`,
-:func:`load_density_order`), the beetle security-light trials
+:func:`load_locust_density_order`), the beetle security-light trials
 (:func:`load_beetle_security_light`), the zebra escape bearings
 (:func:`load_zebra_bearings`, plus :func:`load_zebra_bearings_raw` for the
 full per-frame raw source and :func:`load_zebra_postures` /
@@ -33,7 +33,7 @@ Usage
 ``load_locust_decision_making()`` returns a single per-animal DataFrame
 (columns ``X, Y, fname, animal_id``).
 
-``load_density_order()`` returns the concatenated parts as one
+``load_locust_density_order()`` returns the concatenated parts as one
 DataFrame with the experiment's columns (``X, Y, fname, loss, order,
 density, groups``).
 
@@ -229,7 +229,7 @@ def load_locust_decision_making(
     return df
 
 
-def load_density_order(
+def load_locust_density_order(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -567,3 +567,4 @@ def _deprecated_alias(new, old_name: str):
 
 
 load_directional = _deprecated_alias(load_locust_decision_making, "load_directional")
+load_density_order = _deprecated_alias(load_locust_density_order, "load_density_order")

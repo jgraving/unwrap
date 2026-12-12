@@ -101,8 +101,8 @@ def cache_dir() -> Path:
     return Path(override).expanduser() if override else DEFAULT_DIR
 
 
-def _snapshot_files(name: str):
-    root = cache_dir() / name
+def _snapshot_files(name: str, directory=None):
+    root = (Path(directory) if directory is not None else cache_dir()) / name
     return root.with_suffix(".nc"), root.with_suffix(".meta.json")
 
 
@@ -196,7 +196,8 @@ def _describe(idata) -> dict:
 
 
 def load_snapshot(name: str, *, expect: dict | None = None,
-                  data_sha256: str | None = None, adopt: bool = False):
+                  data_sha256: str | None = None, adopt: bool = False,
+                  directory=None):
     """Load the cached fit ``name``, validating sha256 and metadata.
 
     With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
@@ -204,13 +205,17 @@ def load_snapshot(name: str, *, expect: dict | None = None,
     raises :class:`MissingDataHash`, unless ``adopt`` is true, in which
     case the current fingerprint is written into its metadata.
 
+    ``directory`` reads the snapshot from there instead of
+    :func:`cache_dir` (e.g. the ``fit_cache/`` folder of a pinned
+    unwrap-data checkout); it works whether or not the cache is enabled.
+
     Raises ``FileNotFoundError`` (nothing saved) or ``CacheMismatch``
     (corrupted or stale snapshot).
     """
-    snap, meta_path = _snapshot_files(name)
+    snap, meta_path = _snapshot_files(name, directory)
     if not (snap.exists() and meta_path.exists()):
         raise FileNotFoundError(
-            f"no saved fit snapshot for '{name}' in {cache_dir()}"
+            f"no saved fit snapshot for '{name}' in {snap.parent}"
         )
     info = json.loads(meta_path.read_text())
     blob = snap.read_bytes()
