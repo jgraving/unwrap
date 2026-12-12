@@ -520,6 +520,30 @@ loader takes `data_root=` to read from another location instead.
 | `load_directional(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
 | `load_density_order(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
 
+### Pinned files: `unwrap.pinned`
+
+Paper figures read their data and fits at a fixed unwrap-data commit, and
+check every file against a SHA-256 checksum.
+
+- `fetch(root, hashes, revision, *, download=False, revisions=None)` checks
+  each `{relative path: sha256}` file under `root`. With `download=True`,
+  missing files are fetched at `revision` (or at a per-file revision in
+  `revisions`). A checksum mismatch raises, and existing files are never
+  overwritten.
+- `sha256(path)` and `raw_url(revision, relative)` are the helpers it uses.
+
+### Saved fits: `unwrap.fit_cache`
+
+The notebooks save each fit once and reload it on later runs. The cache is
+off unless `UNWRAP_PY_FIT_CACHE=1`. `UNWRAP_PY_FIT_CACHE_DIR` points it at
+a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
+
+- `load_or_fit(name, fit_fn, *, meta=None, data=None, pick=None, label=None)` returns
+  the snapshot `<name>.nc` when its checksum, `meta` and input-data
+  fingerprint all match. Otherwise it calls `fit_fn()` and saves the result.
+- `load_snapshot(name, *, expect=None)` and `save_snapshot(name, idata, *,
+  meta=None)` read and write one snapshot directly.
+
 ## Trajectory rediscretization: `unwrap.preprocess`
 
 Headings from tracked trajectories depend on how often the track was
@@ -602,6 +626,7 @@ covers the full figure style.
 | `save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False, transparent=False, dpi=300, pad_inches=0.01)` | Save `<name>.pdf` / `.png` / `.svg` into `figure_dir` and return the paths written |
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |
+| `resolve_fonts(directory=None, family="Arial")` | Register the fonts in `directory` and require `family` without fallback. Returns the font files and their SHA-256 for a figure's provenance |
 
 ## Google Colab: `unwrap.colab`
 
