@@ -456,9 +456,10 @@ The zebra figure computes its leave-one-zebra-out comparison and density
 grids from the fits (no sampling) and keeps them in
 `.cache/zebra-figure/summaries/`. Install JAX to run that on a GPU
 (`uv pip install "jax[cuda12]"`); with NumPy alone it takes hours. On a
-20-core workstation with a GTX 1080 Ti the first run took about 14
-minutes (7 of them for the zebra figure) and a rerun with `--offline`
-about 6.
+20-core workstation with a GTX 1080 Ti a full run with the fits and the
+zebra summaries already cached takes about 10 minutes, with or without
+`--offline`. The first run also downloads the fits and computes the zebra
+summaries, which adds about 7 minutes.
 
 ## MATLAB
 
