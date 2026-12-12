@@ -36,7 +36,7 @@ use.
 | | Python | R |
 | --- | --- | --- |
 | Models written in | **Bambi** formulas or explicit **PyMC** | **brms** formulas, sampled with **CmdStan** |
-| Install | `pip install git+https://github.com/jgraving/unwrap.git` | `remotes::install_github("jgraving/unwrap")` |
+| Install | `uv pip install git+https://github.com/jgraving/unwrap.git` | `remotes::install_github("jgraving/unwrap")` |
 | `unwrap` supplies | Softplus concentration link, circular priors, a wrap function for reporting, circular summaries and convergence checks | A von Mises family for brms with the same links, plus the same priors, wrap function, summaries and convergence checks |
 | Setup | [Python setup](getting-started.md) | [R setup](getting-started-r.md) |
 | Tutorial | [Circular regression in Python](../notebooks/circular_regression.ipynb) | [Circular regression in R](../notebooks_r/circular_regression.ipynb) |

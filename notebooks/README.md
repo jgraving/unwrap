@@ -76,7 +76,7 @@ Follow the [Python setup guide](../docs/getting-started.md). The animal-behaviou
 notebooks also need the optional notebook stack in the same environment:
 
 ```bash
-python -m pip install seaborn pyarrow
+uv pip install seaborn pyarrow  # or: python -m pip install seaborn pyarrow
 ```
 
 The animal-behaviour notebooks load their observations through the
