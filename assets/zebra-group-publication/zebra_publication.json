@@ -58,7 +58,7 @@
     "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
     "zebra_bearings/zebra_bearings_blocks.parquet": "51beb1e2b92fd2d71e4620d7c4e2cbdf2c1b62ec5ecafbac86b8e205847a7e6d"
   },
-  "code_revision": "b47b07a6b24b2f5bced0387340055c21d6f4a840",
+  "code_revision": "f78475b63a421e6ae22e6351bd6f9af6718eabf1",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
@@ -566,18 +566,103 @@
     ],
     "nT": 18
   },
-  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind the focal individual (and, after the approach, its neighbours) show its earlier poses over the preceding 1.6 s. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's neighbors leaving it out; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading concentration: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, for models with the focal individual's speed (with its square) only, with the neighbors' speed and distance added, and with neighbor alignment added. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct \u22120.16 [\u22120.23, \u22120.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s), with the other predictors as observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
+  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-l all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centred on the focal individual, north up, with every tracked individual's posture (nine keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) drawn on it, the focal individual in colour. Fading skeletons behind and ahead of the focal individual (and, after the approach, its neighbours) show its earlier and later poses over 1.6 s either side. (b) A Grevy's zebra. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach: speed and neighbor distance (geometric-mean distance to the other tracked individuals) of each individual (thin lines; thick, the median), neighbor alignment (thin, of each individual's 5 nearest neighbors; thick, of all tracked individuals) in 5 s bins, in minutes from the approach (dashed line), and in blue heading alignment: the mean cosine of relative headings (each step's heading minus the neighbor direction; 1 when every step follows the neighbors, 0 when headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the spatial steps are (by steps per second), over centred 30 s windows, per individual (thin) and pooled (thick); for illustration, the models use the spatial steps. (e-l) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction and neighbor alignment are taken over that step's frames. The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log(1 + speed) and its square, the standardised log(1 + neighbors' speed), the standardised log(1 + neighbor distance) (the geometric-mean distance to the tracked group mates) and the standardised log group concentration (the von Mises kappa whose mean resultant length is the neighbor alignment), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor except the squared speed. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed (with its square), the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.91 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.32 [0.22, 0.44], direct \u22120.16 [\u22120.23, \u22120.07], indirect (all mediators together) +0.48 [0.38, 0.59] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Focal speed enters the model as a quadratic, which leave-one-individual-out cross-validation prefers modestly over a straight line; with a straight line, the total is the same and speed takes a larger share from the direct effect (supplement). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (averaged over \u00b115\u00b0 of it, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors at their values observed in that period, so it is an average over them, not a slice at fixed values of them; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.73 before, 0.94 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a grey ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. (j-l) The model is a surface over all the predictors, not a set of curves: the same predictive density (posterior mean) over pairs of predictors, speed and neighbor distance (j), speed and neighbor alignment (k), and neighbor distance and neighbor alignment (l), before (orange) and after (purple) the approach, showing how the prediction varies jointly over each pair. The third predictor is averaged over its values observed in that period, not held fixed. Each map covers the region holding 98% of the period's steps (two-dimensional Gaussian kernel density, on log speed and distance and logit alignment; grey outline), so it does not extrapolate. Below and beside each map, the period's steps over each predictor, as under g-i. Each individual's curves are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels f-l come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
   "group_models": {
     "fit_revision": "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3",
+    "fit_revision_m3": {
+      "branch": "zebra-masked5m-m3",
+      "commit": "1fc058c43fc83ca9b7d50bceb52bb72ee34017bc"
+    },
     "fit_sha256": {
       "zebra_masked5m_M0.meta.json": "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
       "zebra_masked5m_M0.nc": "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
       "zebra_masked5m_M1.meta.json": "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
       "zebra_masked5m_M1.nc": "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
       "zebra_masked5m_M2.meta.json": "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
-      "zebra_masked5m_M2.nc": "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a"
+      "zebra_masked5m_M2.nc": "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
+      "zebra_masked5m_M3.meta.json": "f5ff73664f4d6fdb0baed9b6c4e07636657cc8c255de0127d6f0f762763b794f",
+      "zebra_masked5m_M3.nc": "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0",
+      "zebra_masked5m_M4.meta.json": "b1acc78a883baa346c57d6bb12a2b4ec3f0a769c02fde5dadfaa8afe8826b6e9",
+      "zebra_masked5m_M4.nc": "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08"
     },
     "gates": {
+      "Approach only": {
+        "divergences": 0,
+        "max_r_hat": 1.0019290543250878,
+        "min_ess_bulk": 2803.488817310393,
+        "meta": {
+          "data_sha256": "3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77",
+          "extra": {
+            "chains": 4,
+            "draws": 2000,
+            "formula": "Heading ~ offset(GroupHeading) + Approach + (1 | Track) | kappa ~ Approach + (1 + Approach | Track)",
+            "model": "zebra_masked5m Approach only",
+            "n_obs": 5862,
+            "seed": 42,
+            "target_accept": 0.95,
+            "tune": 2000
+          },
+          "n_posterior_vars": 10,
+          "posterior_shapes": {
+            "1|Track": [
+              4,
+              2000,
+              59
+            ],
+            "1|Track_kappa": [
+              4,
+              2000
+            ],
+            "Approach": [
+              4,
+              2000
+            ],
+            "Intercept": [
+              4,
+              2000
+            ],
+            "kappa_1|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_1|Track_sigma": [
+              4,
+              2000
+            ],
+            "kappa_Approach": [
+              4,
+              2000
+            ],
+            "kappa_Approach|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_Approach|Track_sigma": [
+              4,
+              2000
+            ],
+            "kappa_Intercept": [
+              4,
+              2000
+            ]
+          },
+          "posterior_vars": [
+            "1|Track",
+            "1|Track_kappa",
+            "Approach",
+            "Intercept",
+            "kappa_1|Track",
+            "kappa_1|Track_sigma",
+            "kappa_Approach",
+            "kappa_Approach|Track",
+            "kappa_Approach|Track_sigma",
+            "kappa_Intercept"
+          ],
+          "sha256": "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08"
+        }
+      },
       "Self": {
         "divergences": 0,
         "max_r_hat": 1.0033130314553396,
@@ -684,6 +769,135 @@
             "kappa_SpeedZ|Track_sigma"
           ],
           "sha256": "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9"
+        }
+      },
+      "+ neighbor speed": {
+        "divergences": 0,
+        "max_r_hat": 1.0031319261789862,
+        "min_ess_bulk": 1477.387776181425,
+        "meta": {
+          "data_sha256": "3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77",
+          "extra": {
+            "chains": 4,
+            "draws": 2000,
+            "formula": "Heading ~ offset(GroupHeading) + Approach + (1 | Track) | kappa ~ Approach * (SpeedSq + SpeedZ + NeighborSpeedZ) + (1 + Approach + SpeedZ + NeighborSpeedZ | Track)",
+            "model": "zebra_masked5m + neighbor speed",
+            "n_obs": 5862,
+            "seed": 42,
+            "target_accept": 0.95,
+            "tune": 2000
+          },
+          "n_posterior_vars": 20,
+          "posterior_shapes": {
+            "1|Track": [
+              4,
+              2000,
+              59
+            ],
+            "1|Track_kappa": [
+              4,
+              2000
+            ],
+            "Approach": [
+              4,
+              2000
+            ],
+            "Intercept": [
+              4,
+              2000
+            ],
+            "kappa_1|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_1|Track_sigma": [
+              4,
+              2000
+            ],
+            "kappa_Approach": [
+              4,
+              2000
+            ],
+            "kappa_Approach:NeighborSpeedZ": [
+              4,
+              2000
+            ],
+            "kappa_Approach:SpeedSq": [
+              4,
+              2000
+            ],
+            "kappa_Approach:SpeedZ": [
+              4,
+              2000
+            ],
+            "kappa_Approach|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_Approach|Track_sigma": [
+              4,
+              2000
+            ],
+            "kappa_Intercept": [
+              4,
+              2000
+            ],
+            "kappa_NeighborSpeedZ": [
+              4,
+              2000
+            ],
+            "kappa_NeighborSpeedZ|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_NeighborSpeedZ|Track_sigma": [
+              4,
+              2000
+            ],
+            "kappa_SpeedSq": [
+              4,
+              2000
+            ],
+            "kappa_SpeedZ": [
+              4,
+              2000
+            ],
+            "kappa_SpeedZ|Track": [
+              4,
+              2000,
+              59
+            ],
+            "kappa_SpeedZ|Track_sigma": [
+              4,
+              2000
+            ]
+          },
+          "posterior_vars": [
+            "1|Track",
+            "1|Track_kappa",
+            "Approach",
+            "Intercept",
+            "kappa_1|Track",
+            "kappa_1|Track_sigma",
+            "kappa_Approach",
+            "kappa_Approach:NeighborSpeedZ",
+            "kappa_Approach:SpeedSq",
+            "kappa_Approach:SpeedZ",
+            "kappa_Approach|Track",
+            "kappa_Approach|Track_sigma",
+            "kappa_Intercept",
+            "kappa_NeighborSpeedZ",
+            "kappa_NeighborSpeedZ|Track",
+            "kappa_NeighborSpeedZ|Track_sigma",
+            "kappa_SpeedSq",
+            "kappa_SpeedZ",
+            "kappa_SpeedZ|Track",
+            "kappa_SpeedZ|Track_sigma"
+          ],
+          "sha256": "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0"
         }
       },
       "+ others' motion": {
@@ -1016,25 +1230,43 @@
         "se": 308.45783311526185,
         "delta_elpd": 0.0,
         "se_delta": 0.0,
-        "pareto_k_max": 0.6273163132937072,
+        "pareto_k_max": 0.62731631329374,
         "n_k_over_0.7": 0
       },
       {
         "model": "+ others' motion",
         "elpd_loio": -4406.425781044289,
         "se": 290.2296098257363,
-        "delta_elpd": -368.1727073954571,
-        "se_delta": 57.96561326877343,
-        "pareto_k_max": 0.6754329219859695,
+        "delta_elpd": -368.172707395457,
+        "se_delta": 57.965613268773424,
+        "pareto_k_max": 0.6754329219869682,
         "n_k_over_0.7": 0
+      },
+      {
+        "model": "+ neighbor speed",
+        "elpd_loio": -4555.250845356199,
+        "se": 299.6542762953418,
+        "delta_elpd": -516.9977717073657,
+        "se_delta": 68.61686991899158,
+        "pareto_k_max": 0.9930330037991484,
+        "n_k_over_0.7": 1
       },
       {
         "model": "Self",
         "elpd_loio": -4782.869769593175,
-        "se": 316.96717709050625,
-        "delta_elpd": -744.6166959443435,
-        "se_delta": 117.66205647323021,
-        "pareto_k_max": 0.5530456500177242,
+        "se": 316.9671770905062,
+        "delta_elpd": -744.6166959443434,
+        "se_delta": 117.66205647323018,
+        "pareto_k_max": 0.5530456500176663,
+        "n_k_over_0.7": 0
+      },
+      {
+        "model": "Approach only",
+        "elpd_loio": -5091.13335237903,
+        "se": 322.8616686122532,
+        "delta_elpd": -1052.8802787301977,
+        "se_delta": 143.4357794495628,
+        "pareto_k_max": 0.5572240014732787,
         "n_k_over_0.7": 0
       }
     ],
@@ -2570,9 +2802,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "8792a4c472f8a2e8672cf9a974d34042b38cc8ed45e75efc33195aaf5460ab66",
-    ".pdf": "21108cf40dae78011af7801ce66a1bc9c8b752254f6d75425b8a24fef7d216ef",
-    ".png": "dadd4763e662df166fd053befcf92058abe9c3af4312e5e14547f097b7724aa4",
-    ".html": "4d21b26c8f13df7b8e8a58252aa93d21198fbb13b4917e7766a5d3042455c285"
+    ".svg": "e4a6c8b09d403b2f41119f0c63e8e99cce8f07e22f51a30c6601bb4156ef5ac5",
+    ".pdf": "c91d7627bba75c26f6e2bab7beae7a4fc78d1d82df897e233f3ed21beac66fef",
+    ".png": "729ce9c39db130f8a94b2a3f06f08b0a3fc64559db587178dd3f93784dc566f9",
+    ".html": "82bccab77a413a01041302da5f129f881f6a0bb49142d1b7436ff8f481b5f8a3"
   }
 }

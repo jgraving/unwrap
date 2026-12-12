@@ -632,8 +632,10 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: The symmetric model set: every predictor of the concentration enters
 #: with an approach interaction and a per-zebra slope, so no predictor gets
 #: more flexibility than another. "Self" has the zebra's own speed;
-#: "+ others' motion" adds the group mates' speed and the neighbor distance;
-#: "+ neighbor alignment" adds the alignment of the others.
+#: "+ neighbor speed" adds the group mates' speed; "+ others' motion" adds
+#: the neighbor distance too; "+ neighbor alignment" adds the alignment of
+#: the others. Each step adds one predictor, so leave-one-zebra-out judges
+#: each on its own.
 #: Own speed enters as a quadratic in SpeedZ (``SpeedSq``, population-level
 #: with its approach interaction, no per-zebra slope), so its effect can
 #: level off at flight speeds, which the pre-approach steps hardly cover.
@@ -645,7 +647,9 @@ def ppc_bootstrap_stats(idata, model, df_blocks):
 #: The total approach effect is the same under both forms (+0.325); the
 #: quadratic gives a direct effect of -0.157 [-0.236, -0.067] and speed
 #: +0.187, the straight line -0.252 [-0.314, -0.188] and speed +0.293.
+_BASE = []
 _SELF = ["SpeedZ"]
+_NSPEED = ["SpeedZ", "NeighborSpeedZ"]
 _OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
 _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 #: Every standardized concentration predictor a model can have.
@@ -653,6 +657,8 @@ KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
 def _kappa_rhs(terms, curved_speed=True):
+    if not terms:
+        return "Approach + (1 + Approach | Track)"
     t = " + ".join(terms)
     fixed = " + ".join((["SpeedSq"] if curved_speed and "SpeedZ" in terms else [])
                        + list(terms))
@@ -669,12 +675,18 @@ def speed_sq_of(df, z):
 
 
 MODELS = {
+    "Approach only": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_BASE),
+        "How closely does a zebra follow the neighbor direction, before and after the approach?"),
     "Self": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_SELF),
         "Does a zebra's own speed set how closely it follows the neighbor direction?"),
+    "+ neighbor speed": (
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_NSPEED),
+        "Does the neighbors' speed add to the zebra's own speed?"),
     "+ others' motion": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_OTHERS),
-        "Do the neighbors' speed and distance add to the zebra's own speed?"),
+        "Does the neighbor distance add to the zebra's and its neighbors' speed?"),
     "+ neighbor alignment": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_ALL),
         "Does the alignment of the neighbors add to their motion and distance?"),
@@ -703,19 +715,24 @@ def _kappa_of(eta):
     return np.exp(np.minimum(eta, 50.0))
 
 
-#: Short codes for the fit-cache file names (``zebra_curved5m_M0`` ...).
-CACHE_CODES = {"Self": "M0", "+ others' motion": "M1", "+ neighbor alignment": "M2"}
+#: Short codes for the fit-cache file names (``zebra_masked5m_M0`` ...).
+#: "+ neighbor speed" was added after the other three, so it is M3, and
+#: the "Approach only" baseline after that, M4.
+CACHE_CODES = {"Approach only": "M4", "Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
+               "+ neighbor alignment": "M2"}
+#: The concentration predictors of each model (with own speed's square).
+MODEL_TERMS = {"Approach only": _BASE, "Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
+               "+ neighbor alignment": _ALL}
 
 #: The same models with own speed as a straight line (no ``SpeedSq``): the
 #: comparison that justifies the quadratic. Not fitted by default; pass
 #: their names to :func:`fit_models` and :func:`loio_comparison`.
 MODEL_VARIANTS = {
-    f"{name} (linear speed)": (resp, mu, _kappa_rhs(terms, curved_speed=False),
+    f"{name} (linear speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=False),
                                question)
-    for (name, (resp, mu, _, question)), terms in zip(
-        MODELS.items(), (_SELF, _OTHERS, _ALL))}
-CACHE_CODES.update({f"{name} (linear speed)": f"L{i}"
-                    for i, name in enumerate(MODELS)})
+    for name, (resp, mu, _, question) in MODELS.items() if "SpeedZ" in MODEL_TERMS[name]}
+CACHE_CODES.update({f"{name} (linear speed)": "L" + code[1:]
+                    for name, code in CACHE_CODES.items() if "SpeedZ" in MODEL_TERMS[name]})
 ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 
 #: Sampling settings shared by every model fit (those of the original
@@ -1029,7 +1046,38 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     # table: here every difference is already across zebras.
     table["elpd"] = table["elpd_loio"]
     table["se_delta_track"] = table["se_delta"]
-    return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    # Each zebra's ELPD and Pareto k per model, for the paired steps
+    # (loio_steps) and the diagnostics.
+    table.attrs["elpd_i"] = {m: pd.Series(np.asarray(r.elpd_i, float),
+                                          index=np.asarray(r.groups).astype(str))
+                             for m, r in results.items()}
+    table.attrs["pareto_k"] = {m: pd.Series(np.asarray(r.pareto_k, float),
+                                            index=np.asarray(r.groups).astype(str))
+                               for m, r in results.items()}
+    return table
+
+
+def loio_steps(table, models=None, exclude=()):
+    """Paired leave-one-zebra-out gains up the model ladder.
+
+    For each model in ``models`` (default: :data:`MODELS`, in order) against
+    the one before it: the ELPD gain summed over zebras, its standard error
+    from the paired per-zebra differences (``sqrt(n) * sd``), and how many
+    zebras the larger model predicts better. ``exclude`` drops zebras from
+    the sums (a sensitivity check for zebras with a high Pareto k; their
+    PSIS estimates are left out, nothing is refitted). ``table`` is the
+    result of :func:`loio_comparison`.
+    """
+    e = table.attrs["elpd_i"]
+    models = list(MODELS) if models is None else list(models)
+    rows = []
+    for small, large in zip(models, models[1:]):
+        d = (e[large] - e[small]).drop(index=list(exclude), errors="ignore")
+        rows.append({"step": f"{small} -> {large}", "delta_elpd": float(d.sum()),
+                     "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
+                     "zebras_better": int((d > 0).sum()), "zebras": len(d)})
+    return pd.DataFrame(rows)
 
 
 def _alignment_to_z(df, alignment):
@@ -1381,6 +1429,96 @@ def joint_density_curves(idata, df, x, by, *, n_levels=3, n_draws=400, n_steps=3
             h = np.array([_linear_hdi(r, hdi_prob) for r in R])
             rows.append((float(lev), grid, R.mean(axis=1), h[:, 0], h[:, 1]))
         out[k] = rows
+    return out
+
+
+#: Transform of each swept predictor for kernel densities over its steps:
+#: log speed and distance, logit alignment (bounded in (0, 1)).
+def _kde_space(name, v):
+    v = np.asarray(v, float)
+    if name == "alignment":
+        v = np.clip(v, 1e-4, 1 - 1e-4)
+        return np.log(v / (1 - v))
+    return np.log(np.maximum(v, 1e-3))
+
+
+def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=300,
+                       range_q=(0.01, 0.99), hull_q=0.02, min_speed=0.03, seed=3,
+                       backend=None):
+    """Predictive density at the group direction over a grid of two predictors.
+
+    The two-predictor version of :func:`predictor_density_curves`: for a
+    new zebra (zebra terms at zero) before and after the approach, the
+    posterior-mean density at the group direction (``_window_density``,
+    per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
+    to each point of a ``grid_size`` x ``grid_size`` grid over the period's
+    ``range_q`` range of each (log-spaced for speed and distance), and
+    every other predictor at the observed values of up to ``n_steps`` steps
+    of the period (the third predictor is averaged over, not fixed). Speed
+    moves the zebra's own and its neighbors' speed together and starts at
+    ``min_speed``.
+
+    ``inside`` marks the grid points within the region the period's steps
+    cover: a Gaussian kernel density of the steps (log speed and distance,
+    logit alignment; Scott's rule) at least its value at the ``hull_q``
+    quantile of the steps (the smallest region holding ``1 - hull_q`` of
+    them), so the surface is not read where there are no steps.
+
+    Returns ``{"pre"/"post": {"x": grid, "y": grid, "density": (len(y),
+    len(x)), "inside": bool (len(y), len(x))}}``. ``backend`` is
+    ``"jax"`` (when installed) or ``"numpy"``; both give the same numbers.
+    """
+    from scipy.stats import gaussian_kde
+
+    if backend is None:
+        import importlib.util
+        backend = "jax" if importlib.util.find_spec("jax") else "numpy"
+    if backend == "jax" and KAPPA_LINK != "log":
+        raise ValueError("the JAX backend assumes the log concentration link")
+    col_x, ov_x = SWEPT_PREDICTORS[x]
+    col_y, ov_y = SWEPT_PREDICTORS[y]
+    rng = np.random.default_rng(seed)
+    S = _n_draws(idata)
+    draws = rng.choice(S, size=min(n_draws, S), replace=False)
+    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
+    offsets = _window_offsets()
+
+    def space(lo, hi, name):
+        if name == "alignment":
+            return np.linspace(lo, hi, grid_size)
+        return np.geomspace(max(lo, min_speed if name == "speed" else 1e-3), hi, grid_size)
+
+    out = {}
+    for k, p in (("pre", 0), ("post", 1)):
+        d = df[df["Approach"].to_numpy() == p]
+        sub = d if len(d) <= n_steps else d.iloc[np.sort(rng.choice(len(d), n_steps,
+                                                                     replace=False))]
+        gx = space(*np.quantile(d[col_x], range_q), x)
+        gy = space(*np.quantile(d[col_y], range_q), y)
+
+        def eta(vx, vy):
+            return _step_kappa_eta(idata, sub, draws, track=False,
+                                   override={**ov_x(df, vx), **ov_y(df, vy)})
+
+        eta_x = np.array([eta(v, gy[0]) for v in gx])                    # (G, D, N)
+        # The concentration predictor is additive in the two predictors, so
+        # moving y adds the same amount to every step.
+        d_y = np.array([(eta(gx[0], w) - eta_x[0])[:, 0] for w in gy])   # (H, D)
+        mu = b0[draws] + p * b1[draws]
+        if backend == "jax":
+            from unwrap import _decomposition_jax
+            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu, offsets)
+        else:
+            dens = np.array([_window_density(mu[None, :, None],
+                                             _kappa_of(eta_x + dy[None, :, None]))
+                             .mean(axis=(1, 2)) for dy in d_y])
+        pts = np.vstack([_kde_space(x, d[col_x]), _kde_space(y, d[col_y])])
+        kde = gaussian_kde(pts)
+        at = pts[:, rng.choice(pts.shape[1], min(3000, pts.shape[1]), replace=False)]
+        level = np.quantile(kde(at), hull_q)
+        X, Y = np.meshgrid(_kde_space(x, gx), _kde_space(y, gy))
+        inside = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape) >= level
+        out[k] = {"x": gx, "y": gy, "density": dens, "inside": inside}
     return out
 
 

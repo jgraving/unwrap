@@ -117,18 +117,21 @@ an approach interaction and a per-zebra slope):
 - d: four rows over flight 088, in minutes from the approach
   (`zebra_preprocess.flight_time_series`, `zebra_plots.draw_time_series`):
   speed and neighbor distance of each individual, neighbor alignment of each
-  individual's neighbors (leaving it out; thick, all tracked individuals),
-  and heading concentration in blue: the mean cosine of relative headings
-  (heading minus the neighbor direction) of 5 m steps started every second, weighted
+  individual's 5 nearest neighbors (`neighbor_k`; display only, the models
+  use the leave-one-out alignment; thick, all tracked individuals),
+  and heading alignment in blue: the mean cosine of relative headings
+  (heading minus the neighbor direction; 1 when every step follows the
+  neighbors, 0 when unrelated, negative when they point away) of 5 m steps started every second, weighted
   by steps per second (as the spatial steps weight them), over centred
   30 s windows, per individual (thin) and pooled (thick)
   (`zebra_preprocess.following_samples`). For illustration only: the
   models use the spatial step table.
 - e: model comparison by PSIS leave-one-individual-out cross-validation
   (`zebra_posthoc.loio_comparison`): ELPD difference from the best model
-  ± 1 SE of the paired difference, for "Focal speed", "+ Neighbor speed &
-  distance" and "+ Neighbor alignment" (`zebra_plots.MODEL_LABELS`; the
-  model keys and fit caches keep their names).
+  ± 1 SE of the paired difference, for "Approach only", "+ Focal speed",
+  "+ Neighbor speed", "+ Neighbor distance" and "+ Neighbor alignment", each adding one
+  predictor (`zebra_plots.MODEL_LABELS`; the model keys and fit caches keep
+  their names).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
   (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
@@ -176,9 +179,11 @@ The map key and the key at the bottom both read Pre-approach /
 Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
 
-The fits are the `zebra_masked5m_M0..M2` caches (SHA-256 pinned in
-`GROUP_FIT_HASHES`), in `jgraving/unwrap-data` at `GROUP_FIT_REVISION`
-(a83c354, jgraving/unwrap-data#26). Pass a local copy with `--group-fit-dir`.
+The fits are the `zebra_masked5m_M0..M4` caches (SHA-256 pinned in
+`GROUP_FIT_HASHES`), in `jgraving/unwrap-data`: M0–M2 at `GROUP_FIT_REVISION`
+(a83c354, jgraving/unwrap-data#26), and M3 ("+ neighbor speed", fitted later
+with the same spec and seed) and M4 ("Approach only", the baseline, fitted
+after it) at `GROUP_FIT_M3_REVISION`. Pass a local copy with `--group-fit-dir`.
 Each fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and
 ESS ≥ 400 with circular diagnostics on angular parameters) before the
 figure is drawn.

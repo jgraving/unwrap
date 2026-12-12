@@ -1043,7 +1043,9 @@ OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
-MODEL_LABELS = {"Self": "Focal speed", "+ others' motion": "+ Neighbor speed & distance",
+MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
+                "+ neighbor speed": "+ Neighbor speed",
+                "+ others' motion": "+ Neighbor distance",
                 "+ neighbor alignment": "+ Neighbor alignment"}
 
 
@@ -1443,7 +1445,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
     neighbor alignment (``ax_a``) time series.
 
-    With ``ax_f`` the heading concentration (following) gets its own axes,
+    With ``ax_f`` the heading alignment (following) gets its own axes,
     and ``ax_a`` also shows each zebra's neighbor alignment (thin lines);
     without it, following is drawn on ``ax_a``.
     """
@@ -1501,7 +1503,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
         ax_f.set_ylim(-0.5, 1)
         ax_f.axhline(0.0, color="0.6", lw=0.6, ls=(0, (3, 2)), zorder=0)
         ax_f.set_yticks([-0.5, 0, 0.5, 1], ["\u22120.5", "0", "0.5", "1.0"])
-        ax_f.set_ylabel("Heading\nconcentration")
+        ax_f.set_ylabel("Heading\nalignment")
     if xlabel:
         (ax_a if ax_f is None else ax_f).set_xlabel("Time from approach (min)")
     if approach_label:
@@ -1538,7 +1540,7 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
                Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
     if "following" in group:
         handles.append(Line2D([0], [0], color=ESTIMATE_COLOR, lw=1.3,
-                              label="Heading concentration (pooled)"))
+                              label="Heading alignment (pooled)"))
     fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
                bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
     fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)

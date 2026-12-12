@@ -467,7 +467,8 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
 
 def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0,
                        frame_max=None, smooth_frames=SMOOTH_FRAMES, data_root=None,
-                       follow_sample_s=1.0, follow_window_s=30.0, follow_min_steps=5):
+                       follow_sample_s=1.0, follow_window_s=30.0, follow_min_steps=5,
+                       neighbor_k=None):
     """Speed, neighbor distance and group alignment over time for one flight.
 
     Per frame, each Grevy's zebra's speed is the distance its smoothed
@@ -485,6 +486,13 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     (windows with fewer than ``follow_min_steps`` steps are NaN), per
     animal and pooled. It is for illustration: the models use the spatial
     step table.
+
+    Each animal's neighbor alignment is, by default, the resultant length
+    of the other animals' orientations (leave-one-out, as in the step
+    table). With ``neighbor_k`` it is instead the resultant length of its
+    ``neighbor_k`` nearest neighbors' orientations (by centre distance, per
+    frame; NaN when fewer than ``neighbor_k`` are tracked). For display
+    only: the models' alignment predictor is unchanged.
 
     Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
     ``speed``, m/s, ``distance``, m, ``alignment`` of the animal's neighbors,
@@ -535,6 +543,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
         n_oth = n[None] - np.isfinite(b)
         align_k = np.where(n_oth >= 2, np.hypot(cb.sum(0)[None] - cb, sb.sum(0)[None] - sb)
                            / np.maximum(n_oth, 1), np.nan)
+    if neighbor_k is not None:
+        align_k = _knn_alignment(xy, b, int(neighbor_k))
 
     t = (np.arange(n_frames) - scare) / FPS
     bins = np.floor(t / bin_s).astype(int)
@@ -579,6 +589,26 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
                                   "following": fol}))
     speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
+
+
+def _knn_alignment(xy, b, k):
+    """Resultant length of each animal's ``k`` nearest neighbors' orientations.
+
+    ``xy`` is (T, F, 2) centres and ``b`` (T, F) orientations (radians).
+    Neighbors are ranked by centre distance per frame among animals with
+    both a centre and an orientation; NaN when fewer than ``k`` exist.
+    """
+    n_tracks, n_frames = b.shape
+    ok = np.isfinite(xy[..., 0]) & np.isfinite(b)                     # (T, F)
+    d = np.hypot(*(xy[:, None] - xy[None]).transpose(3, 0, 1, 2))     # (T, T, F)
+    d = np.where(ok[None] & ~np.eye(n_tracks, dtype=bool)[..., None], d, np.inf)
+    order = np.argsort(d, axis=1)[:, :k]                              # (T, k, F)
+    near = np.take_along_axis(d, order, axis=1)
+    bb = b[order, np.arange(n_frames)[None, None]]                    # (T, k, F)
+    with np.errstate(invalid="ignore"):
+        R = np.hypot(np.cos(bb).sum(1), np.sin(bb).sum(1)) / k
+    good = np.isfinite(near).all(1) & np.isfinite(xy[..., 0])
+    return np.where(good, R, np.nan)
 
 
 def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
