@@ -17,12 +17,16 @@ if not (importlib.util.find_spec("h5netcdf") or importlib.util.find_spec("netCDF
     pytest.skip("no netCDF-4 save/load engine (h5netcdf or netCDF4) installed",
                 allow_module_level=True)
 
-_NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
-_spec = importlib.util.spec_from_file_location("fit_cache_under_test",
-                                               _NOTEBOOKS / "fit_cache.py")
-fc = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = fc
-_spec.loader.exec_module(fc)
+from unwrap import fit_cache as fc  # noqa: E402
+
+
+def test_notebooks_alias_is_the_package_module():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
+    try:
+        import fit_cache
+    finally:
+        sys.path.pop(0)
+    assert fit_cache is fc
 
 
 def _tiny_idata():

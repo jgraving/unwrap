@@ -12,13 +12,11 @@ preprocess/posthoc/plots modules."""
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import importlib.metadata
 import json
 import os
 import re
 import sys
-import urllib.request
 from pathlib import Path
 
 import matplotlib as mpl
@@ -27,6 +25,9 @@ mpl.use("Agg")
 from matplotlib.path import Path as MplPath  # noqa: E402
 from matplotlib.patches import PathPatch  # noqa: E402
 import numpy as np  # noqa: E402
+from unwrap import pinned
+from unwrap.pinned import sha256
+from unwrap.plots import resolve_fonts  # noqa: F401  (source.resolve_fonts)
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DIR = Path(__file__).resolve().parent / "assets" / \
@@ -228,10 +229,6 @@ VMU_SNAPSHOT_META = {
 # ---------------------------------------------------------------------------
 # Input verification
 # ---------------------------------------------------------------------------
-def sha256(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def prepare_inputs(root, *, download: bool = False) -> Path:
     """Check the pinned unwrap-data inputs against :data:`INPUT_HASHES`.
 
@@ -239,26 +236,7 @@ def prepare_inputs(root, *, download: bool = False) -> Path:
     :data:`DATA_REVISION` when ``download`` is set; existing files are
     verified in place and never overwritten.
     """
-    root = Path(root)
-    for relative, expected in INPUT_HASHES.items():
-        path = root / relative
-        if not path.exists():
-            if not download:
-                raise FileNotFoundError(
-                    f"Missing {path}; supply --download or --data-root")
-            url = (f"https://raw.githubusercontent.com/jgraving/"
-                   f"unwrap-data/{DATA_REVISION}/{relative}")
-            with urllib.request.urlopen(url, timeout=60) as response:
-                data = response.read()
-            if hashlib.sha256(data).hexdigest() != expected:
-                raise ValueError(f"Downloaded checksum mismatch: {relative}")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        if sha256(path) != expected:
-            raise ValueError(
-                f"Checksum mismatch: {path}; existing files are never "
-                f"overwritten")
-    return root
+    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
 
 
 def check_assets() -> dict:
@@ -327,32 +305,6 @@ def panel_b_drawings(asset) -> dict:
             f"expected {N_EXPECTED_PANEL_B_DRAWINGS} panel b artwork "
             f"drawings, found {len(chosen)}")
     return chosen
-
-
-def resolve_fonts(directory=None, family="Arial"):
-    """Register ``directory`` fonts and record the resolved family faces.
-
-    A missing face raises instead of silently substituting; the resolved
-    font files and their hashes land in the provenance.
-    """
-    from matplotlib import font_manager
-
-    if directory:
-        for path in font_manager.findSystemFonts(
-                fontpaths=[str(directory)]):
-            font_manager.fontManager.addfont(path)
-    fonts = {}
-    for weight in ("normal", "bold"):
-        try:
-            path = font_manager.findfont(
-                font_manager.FontProperties(family=family, weight=weight),
-                fallback_to_default=False)
-        except ValueError as exc:
-            raise ValueError(
-                f"{family} unavailable; supply licensed fonts with "
-                f"--font-dir") from exc
-        fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
-    return fonts
 
 
 # ---------------------------------------------------------------------------

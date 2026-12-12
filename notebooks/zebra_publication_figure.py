@@ -47,19 +47,20 @@ from pathlib import Path
 import platform
 import re
 import subprocess
-import urllib.request
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import (ArrowStyle, Circle, ConnectionPatch, FancyArrowPatch,
                                 FancyBboxPatch, Rectangle)
 import numpy as np
+from unwrap import pinned
+from unwrap.pinned import sha256
+from unwrap.plots import resolve_fonts
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).parent / "assets" / "zebra_publication"
@@ -689,63 +690,18 @@ def group_caption(g):
             .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
 
 
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def prepare_inputs(root, *, download=False):
     """Check the pinned unwrap-data inputs against :data:`INPUT_HASHES`.
 
     Missing files are fetched from ``jgraving/unwrap-data`` at
-    :data:`DATA_REVISION` when ``download`` is set; existing files are
+    :data:`DATA_REVISION` (the panel-a frames and the two CSVs at
+    :data:`PANEL_A_REVISION`) when ``download`` is set; existing files are
     verified in place and never overwritten.
     """
-    root = Path(root)
-    for relative, expected in INPUT_HASHES.items():
-        path = root / relative
-        if not path.exists():
-            if not download:
-                raise FileNotFoundError(
-                    f"Missing {path}; supply --download or --data-root")
-            revision = (PANEL_A_REVISION if (relative.startswith(f"{G_INSET_DIR}/")
-                                             or relative in LATER_REVISION_FILES)
-                        else DATA_REVISION)
-            url = (f"https://raw.githubusercontent.com/jgraving/"
-                   f"unwrap-data/{revision}/{relative}")
-            with urllib.request.urlopen(url, timeout=60) as response:
-                data = response.read()
-            if hashlib.sha256(data).hexdigest() != expected:
-                raise ValueError(f"Downloaded checksum mismatch: {relative}")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        if sha256(path) != expected:
-            raise ValueError(
-                f"Checksum mismatch: {path}; existing files are never "
-                f"overwritten")
-    return root
-
-
-def resolve_fonts(directory=None, family="Arial"):
-    """Register ``directory`` fonts and record the resolved family faces.
-
-    A missing face raises instead of silently substituting; the resolved
-    font files and their hashes land in the provenance.
-    """
-    if directory:
-        for path in font_manager.findSystemFonts(fontpaths=[str(directory)]):
-            font_manager.fontManager.addfont(path)
-    fonts = {}
-    for weight in ("normal", "bold"):
-        try:
-            path = font_manager.findfont(
-                font_manager.FontProperties(family=family, weight=weight),
-                fallback_to_default=False)
-        except ValueError as exc:
-            raise ValueError(
-                f"{family} unavailable; supply licensed fonts with "
-                f"--font-dir") from exc
-        fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
-    return fonts
+    revisions = {relative: PANEL_A_REVISION for relative in INPUT_HASHES
+                 if relative.startswith(f"{G_INSET_DIR}/") or relative in LATER_REVISION_FILES}
+    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download,
+                        revisions=revisions)
 
 
 def check_assets():
