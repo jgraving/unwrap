@@ -2,21 +2,26 @@
 
 ## Install the package
 
-To use `unwrap` in your own analysis, install the Python package from
-GitHub into a virtual environment with Python 3.12 or
-newer:
+We recommend [uv](https://docs.astral.sh/uv/getting-started/installation/)
+for managing the Python environment. To use `unwrap` in your own analysis,
+create a virtual environment with Python 3.12 or newer and install the
+package from GitHub:
 
 ```bash
-python -m pip install git+https://github.com/jgraving/unwrap.git
+uv venv --python 3.12
+uv pip install git+https://github.com/jgraving/unwrap.git
 ```
 
 ```python
 import unwrap
 ```
 
-If your machine's `python` is older, the [uv option below](#optional-use-uv)
-installs the right version for you. The [Python API guide](api.md)
-documents every function.
+If you do not have Python 3.12, `uv venv --python 3.12` downloads a
+managed CPython 3.12 (into your user profile, no administrator or root
+rights needed) before creating the environment. To add `unwrap` to an
+existing uv project instead, run
+`uv add git+https://github.com/jgraving/unwrap.git`. The
+[Python API guide](api.md) documents every function.
 
 ## Install and open the tutorial
 
@@ -25,6 +30,28 @@ From a terminal:
 ```bash
 git clone https://github.com/jgraving/unwrap.git
 cd unwrap
+uv venv --python 3.12
+uv pip install -e ".[notebook]"
+uv run --no-project jupyter lab notebooks/circular_regression.ipynb
+```
+
+Select the kernel for this environment and run the cells in order. The tutorial
+creates its own data, so no download is needed. It fits a circular generalized
+linear model (GLM) using Bambi's formula interface, with `unwrap` links and
+priors and PyMC performing Bayesian inference. Both mean direction and
+directional concentration depend on a predictor. The tutorial shows how to
+display uncertainty and compare model predictions with observations.
+
+The [Python API guide](api.md#model-formulas-with-bambi) shows the Bambi formulas
+for GLMs and their extension to multilevel GLMs for repeated observations of
+animals or groups.
+
+## Alternative: use pip and venv
+
+Without uv, use the standard library's `venv` and `pip` with a Python 3.12
+or newer interpreter. From the repository root:
+
+```bash
 python -m venv .venv
 ```
 
@@ -47,31 +74,8 @@ python -m pip install -e ".[notebook]"
 python -m jupyterlab notebooks/circular_regression.ipynb
 ```
 
-Select the kernel for this environment and run the cells in order. The tutorial
-creates its own data, so no download is needed. It fits a circular generalized
-linear model (GLM) using Bambi's formula interface, with `unwrap` links and
-priors and PyMC performing Bayesian inference. Both mean direction and
-directional concentration depend on a predictor. The tutorial shows how to
-display uncertainty and compare model predictions with observations.
-
-The [Python API guide](api.md#model-formulas-with-bambi) shows the Bambi formulas
-for GLMs and their extension to multilevel GLMs for repeated observations of
-animals or groups.
-
-## Optional: use uv
-
-If you already use [uv](https://docs.astral.sh/uv/), you can install and run the
-same tutorial from the repository root with:
-
-```bash
-uv venv --python 3.12
-uv pip install -e ".[notebook]"
-uv run --no-project jupyter lab notebooks/circular_regression.ipynb
-```
-
-If you do not have Python 3.12, `uv venv --python 3.12` downloads a
-managed CPython 3.12 (into your user profile, no administrator or root
-rights needed) before creating the environment.
+To install only the package in your own environment, use
+`python -m pip install git+https://github.com/jgraving/unwrap.git`.
 
 ## Prepare your angles
 
@@ -95,8 +99,10 @@ that without network access. They also need `seaborn`
 in the same environment:
 
 ```bash
-python -m pip install seaborn pyarrow
+uv pip install seaborn pyarrow
 ```
+
+(With pip: `python -m pip install seaborn pyarrow`.)
 
 The docs build displays saved notebook outputs. The [development guide](development.md#notebook-execution-local-only)
 gives the command for a local end-to-end run. To make your own

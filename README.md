@@ -112,24 +112,8 @@ extensions, with equations and biological interpretations at each level.
 
 ## Getting started in Python
 
-Install from GitHub in a virtual environment:
-
-```bash
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
-python -m pip install git+https://github.com/jgraving/unwrap.git
-```
-
-Python 3.12 or newer is required. Install using the GitHub URL shown above.
-See the [setup guide](docs/getting-started.md) to run a notebook in this environment.
-
-#### Install with uv
-
-With [uv installed](https://docs.astral.sh/uv/getting-started/installation/):
+We recommend installing with
+[uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
 uv venv --python 3.12
@@ -137,7 +121,9 @@ uv pip install git+https://github.com/jgraving/unwrap.git
 uv run --no-project python -c "import unwrap"
 ```
 
-To add `unwrap` to an existing uv project instead:
+Python 3.12 or newer is required, and `uv venv --python 3.12` downloads it
+if needed. See the [setup guide](docs/getting-started.md) to run a notebook
+in this environment. To add `unwrap` to an existing uv project instead:
 
 ```bash
 uv add git+https://github.com/jgraving/unwrap.git
@@ -148,7 +134,22 @@ For local development, clone the repository and install in editable mode:
 ```bash
 git clone https://github.com/jgraving/unwrap.git
 cd unwrap
-python -m pip install -e .
+uv venv --python 3.12
+uv pip install -e .
+```
+
+#### Install with pip
+
+Without uv, install from GitHub in a virtual environment:
+
+```bash
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+python -m pip install git+https://github.com/jgraving/unwrap.git
 ```
 
 ### Quick start: circular regression in Python
