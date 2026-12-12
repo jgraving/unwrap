@@ -7,20 +7,17 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-import hashlib
 import importlib.metadata
 import io
 import json
 from pathlib import Path
 import platform
 import subprocess
-import urllib.request
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 from matplotlib.lines import Line2D
 import numpy as np
 import xarray as xr
@@ -32,6 +29,9 @@ from beetles_plots import (
 from beetles_preprocess import load_beetle_model_table
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
+from unwrap import pinned
+from unwrap.pinned import sha256
+from unwrap.plots import resolve_fonts
 
 REPO = Path(__file__).resolve().parents[1]
 ASSET = Path(__file__).parent / "assets" / "beetle_arena.svg"
@@ -88,32 +88,10 @@ CAPTION = (
 )
 
 
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def prepare_inputs(root, *, download=False):
-    """Fetch only three pinned files, or validate an existing local copy.
-
-    Never replace existing data. A different fit must be selected deliberately
-    by updating the revision and checksums together in this source file.
+    """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
-    root = Path(root)
-    for relative, expected in INPUT_HASHES.items():
-        path = root / relative
-        if not path.exists():
-            if not download:
-                raise FileNotFoundError(f"Missing {path}; supply --download or --data-root.")
-            url = f"https://raw.githubusercontent.com/jgraving/unwrap-data/{DATA_REVISION}/{relative}"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with urllib.request.urlopen(url, timeout=60) as response:
-                content = response.read()
-            if hashlib.sha256(content).hexdigest() != expected:
-                raise ValueError(f"Downloaded checksum mismatch: {relative}")
-            path.write_bytes(content)
-        if sha256(path) != expected:
-            raise ValueError(f"Checksum mismatch: {path}; expected unwrap-data {DATA_REVISION}.")
-    return root
+    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
@@ -167,28 +145,6 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         "density_individual": extra["density_individual"],
         "density_difference_individual": extra["density_individual"][1] - extra["density_individual"][0],
     }
-
-
-def resolve_fonts(directory=None, family="Arial"):
-    """Require the requested font; never silently substitute another family."""
-    if directory:
-        fonts = font_manager.findSystemFonts(fontpaths=[str(directory)])
-        for font in fonts:
-            font_manager.fontManager.addfont(font)
-    resolved = {}
-    for weight in ("normal", "bold"):
-        try:
-            path = font_manager.findfont(
-                font_manager.FontProperties(family=family, weight=weight),
-                fallback_to_default=False,
-            )
-        except ValueError as exc:
-            raise ValueError(
-                f"{family} is unavailable. Use --font-dir with licensed font files, "
-                "or explicitly choose another family with --font-family."
-            ) from exc
-        resolved[weight] = {"file": Path(path).name, "sha256": sha256(path)}
-    return resolved
 
 
 def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_gap=None):

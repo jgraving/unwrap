@@ -6,7 +6,6 @@ the corrected predictor coordinates, and source-image extraction.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.metadata
 import io
 import json
@@ -14,7 +13,6 @@ from pathlib import Path
 import platform
 import re
 import subprocess
-import urllib.request
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
@@ -36,6 +34,9 @@ from locust_density_reference import (  # noqa: F401
     DENSITY_LEVELS, ORDER_LEVELS, RING_THETA, RINGS, TERMS, hdi, reference_parameters,
     reference_summary, ring_pdf, statistics,
 )
+from unwrap import pinned
+from unwrap.pinned import sha256
+from unwrap.plots import resolve_fonts
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).parent / "assets/locust_density_order"
@@ -82,42 +83,10 @@ CAPTION = (
 )
 
 
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def prepare_inputs(root, *, download=False):
-    root = Path(root)
-    for relative, expected in INPUT_HASHES.items():
-        path = root / relative
-        if not path.exists():
-            if not download:
-                raise FileNotFoundError(f"Missing {path}; supply --download or --data-root")
-            url = f"https://raw.githubusercontent.com/jgraving/unwrap-data/{DATA_REVISION}/{relative}"
-            with urllib.request.urlopen(url, timeout=60) as response:
-                data = response.read()
-            if hashlib.sha256(data).hexdigest() != expected:
-                raise ValueError(f"Downloaded checksum mismatch: {relative}")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        if sha256(path) != expected:
-            raise ValueError(f"Checksum mismatch: {path}; existing files are never overwritten")
-    return root
-
-
-def resolve_fonts(directory=None, family="Arial"):
-    if directory:
-        for path in font_manager.findSystemFonts(fontpaths=[str(directory)]):
-            font_manager.fontManager.addfont(path)
-    fonts = {}
-    for weight in ("normal", "bold"):
-        try:
-            path = font_manager.findfont(font_manager.FontProperties(family=family, weight=weight),
-                                         fallback_to_default=False)
-        except ValueError as exc:
-            raise ValueError(f"{family} unavailable; supply licensed fonts with --font-dir") from exc
-        fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
-    return fonts
+    """Check (and with ``download`` fetch) the pinned unwrap-data inputs.
+    """
+    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
 
 
 #: Panel f: blue for models that include order, orange for those that do
