@@ -2,7 +2,9 @@
 #
 # Sourced by notebooks_r/zebra_escape.ipynb (no standalone output). R twin
 # of the model figures of notebooks/zebra_plots.py: the LOO comparison,
-# the alignment response and the group / individual summary. Figures are
+# the alignment response, alignment and speed together, the approach
+# decomposition, the group / individual summary and the posterior
+# predictive check. Figures are
 # set in Arial (AGENTS.md); orange is before the approach, purple after.
 
 trace_plot <- function(fit, trace_parameters, circular_parameters) {
@@ -48,28 +50,71 @@ zebra_theme <- function(base_size = 7) {
 }
 
 # Locust-style forest of ELPD differences (best model at zero, on top),
-# with +/- one zebra-level SE; purple circles = models with group
-# alignment, orange squares = the model without it.
+# with +/- one zebra-level SE. Every model has the neighbor direction in the
+# mean, so one colour and no key (twin of Python's plot_loo_comparison).
 zebra_loo_plot <- function(loo_table) {
-  df <- loo_table
+  df <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
   df$y <- rev(seq_len(nrow(df)))
-  df$set <- ifelse(df$alignment, "With alignment", "No alignment")
-  ggplot(df, aes(delta_elpd, y, colour = set, shape = set)) +
+  ggplot(df, aes(delta_elpd, y)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
                       xmax = delta_elpd + se_delta_track),
-                  orientation = "y", width = 0.25, linewidth = 0.4) +
-    geom_point(size = 1.8) +
-    scale_colour_manual(values = c("With alignment" = ZEBRA_POST,
-                                   "No alignment" = ZEBRA_PRE), name = NULL) +
-    scale_shape_manual(values = c("With alignment" = 16, "No alignment" = 15),
-                       name = NULL) +
-    scale_y_continuous(breaks = df$y, labels = df$model,
+                  orientation = "y", width = 0.25, linewidth = 0.4, colour = ZEBRA_OBS) +
+    geom_point(size = 1.8, colour = ZEBRA_OBS) +
+    scale_y_continuous(breaks = df$y, labels = df$label,
                        limits = c(0.5, nrow(df) + 0.5)) +
     labs(x = "ELPD difference", y = NULL) +
-    zebra_theme() +
-    theme(legend.position = "top", legend.justification = "left",
-          legend.margin = margin(0, 0, 0, 0))
+    zebra_theme()
+}
+
+# Shades of a colour from light to dark (Python's _shades): n levels.
+zebra_shades <- function(color, n) {
+  if (n == 1L) return(color)
+  f <- seq(0.45, 1.25, length.out = n)
+  rgb <- grDevices::col2rgb(color)[, 1] / 255
+  vapply(f, function(k) {
+    v <- if (k <= 1) 1 - k * (1 - rgb) else rgb * (2 - k)
+    grDevices::rgb(v[1], v[2], v[3])
+  }, "")
+}
+
+# Alignment and speed together (twin of Python's plot_speed_alignment): rows
+# are before and after the approach; left, mean resultant length against
+# neighbor alignment at fixed speeds; right, against speed (log axis) at
+# fixed alignments. Darker shades are faster or more aligned; bands are 90%
+# HDIs.
+zebra_speed_alignment_plot <- function(resp) {
+  panel <- function(cond, which) {
+    df <- resp[resp$condition == cond & resp$panel == which, ]
+    lev <- sort(unique(df$level))
+    df$lev <- factor(df$level, levels = rev(lev),
+                     labels = if (which == "by_speed") paste(rev(lev), "m/s") else rev(lev))
+    cols <- setNames(rev(zebra_shades(zebra_condition_colors[[cond]], length(lev))),
+                     levels(df$lev))
+    p <- ggplot(df, aes(x, mean, colour = lev, fill = lev)) +
+      geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
+      geom_line(linewidth = 0.6) +
+      scale_colour_manual(values = cols, name = if (which == "by_speed") "Speed" else "Alignment") +
+      scale_fill_manual(values = cols, name = if (which == "by_speed") "Speed" else "Alignment") +
+      scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0")) +
+      labs(y = "Heading concentration\n(resultant length)") +
+      zebra_theme() + theme(legend.key.size = grid::unit(0.3, "cm"))
+    if (which == "by_speed") {
+      p + scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
+                             labels = c("0", "0.5", "1.0")) +
+        labs(x = "Neighbor alignment",
+             title = if (cond == "pre-approach") "Pre-approach" else "Post-approach") +
+        theme(plot.title = element_text(hjust = 0, face = "bold",
+                                        colour = zebra_condition_colors[[cond]]))
+    } else {
+      p + scale_x_log10(limits = c(0.02, 10), breaks = c(0.03, 0.1, 0.3, 1, 3, 10),
+                        labels = c("0.03", "0.1", "0.3", "1", "3", "10")) +
+        labs(x = "Speed (m/s)")
+    }
+  }
+  patchwork::wrap_plots(panel("pre-approach", "by_speed"), panel("pre-approach", "by_alignment"),
+                        panel("post-approach", "by_speed"), panel("post-approach", "by_alignment"),
+                        ncol = 2)
 }
 
 # Mean resultant length against group alignment, before and after the
@@ -90,7 +135,7 @@ zebra_alignment_plot <- function(response, bins) {
                        guide = "none") +
     scale_size_area(max_size = 3, guide = "none") +
     scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)) +
-    labs(x = "Group alignment", y = "Mean resultant length A(κ)") +
+    labs(x = "Neighbor alignment", y = "Mean resultant length A(κ)") +
     zebra_theme() +
     theme(legend.position = "top")
 }
@@ -154,17 +199,13 @@ zebra_group_summary_plot <- function(summary, loo_table) {
 
   res <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
   res$y <- rev(seq_len(nrow(res)))
-  res$set <- ifelse(res$alignment, "group", "approach")
-  p_a <- ggplot(res, aes(delta_elpd, y, colour = set, shape = set)) +
+  p_a <- ggplot(res, aes(delta_elpd, y)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
                       xmax = delta_elpd + se_delta_track),
-                  orientation = "y", width = 0.25, linewidth = 0.4) +
-    geom_point(size = 1.6) +
-    scale_colour_manual(values = c(group = "#3a3a3a", approach = "#9e9e9e"),
-                        guide = "none") +
-    scale_shape_manual(values = c(group = 16, approach = 15), guide = "none") +
-    scale_y_continuous(breaks = res$y, labels = res$model,
+                  orientation = "y", width = 0.25, linewidth = 0.4, colour = ZEBRA_OBS) +
+    geom_point(size = 1.6, colour = ZEBRA_OBS) +
+    scale_y_continuous(breaks = res$y, labels = res$label,
                        limits = c(0.5, nrow(res) + 0.5)) +
     labs(x = "ELPD difference", y = NULL, title = "Model selection", tag = "a.") +
     zebra_theme() + theme(plot.title = element_text(face = "bold", size = 8))
@@ -246,6 +287,8 @@ zebra_ppc_plot <- function(ppc) {
 zebra_decomposition_plot <- function(dec) {
   rows <- c("Pre-approach", "Direct", "Speed", "Neighbor distance",
             "Neighbor alignment", "Post-approach")
+  shown <- c("Pre-approach", "Direct effect", "Speed (focal & neighbors)",
+             "Neighbor distance", "Neighbor alignment", "Post-approach")
   c <- dec$contrib
   rownames(c) <- c$factor
   R <- dec$R
@@ -280,7 +323,7 @@ zebra_decomposition_plot <- function(dec) {
     scale_colour_manual(values = zebra_condition_colors, guide = "none") +
     annotate("text", x = Inf, y = Inf, label = label, hjust = 1, vjust = 1,
              size = 2.2, family = "Arial", lineheight = 1.1) +
-    scale_y_continuous(breaks = 6:1, labels = rows, limits = c(0.5, 8.3)) +
+    scale_y_continuous(breaks = 6:1, labels = shown, limits = c(0.5, 8.3)) +
     labs(x = xlab, y = NULL) +
     zebra_theme() +
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank())

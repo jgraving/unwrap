@@ -130,3 +130,36 @@ test_that("a parallel worker that returns nothing is an error", {
                            chunk = 8, cores = 2),
     "returned no result")
 })
+
+test_that("the qmc rule agrees with adaptive Gauss-Hermite on several effects", {
+  set.seed(7)
+  n <- 60
+  group <- rep(1:4, each = 15)
+  x1 <- rnorm(n)
+  x2 <- rbinom(n, 1, 0.5)
+  y <- as.numeric(circular::rvonmises(n, circular::circular(0), 4))
+  S <- 3
+  mu <- matrix(rnorm(S * n, 0, 0.05), S, n)
+  eta <- matrix(log(3), S, n)
+  slopes <- list(list(sigma = rep(0.5, S), x = x1), list(sigma = rep(0.7, S), x = x2))
+  ll <- function(...) group_marginal_log_lik(y, group, mu, eta, direction_kappa = 20,
+                                             concentration_sigma = 0.8,
+                                             concentration_slopes = slopes,
+                                             kappa_link = exp, ...)
+  gh <- ll(n_nodes = 15)
+  q <- ll(rule = "qmc")
+  expect_equal(dim(q), dim(gh))
+  expect_lt(max(abs(q - gh)), 0.02)
+})
+
+test_that("scrambled Sobol points are balanced and leave the random stream alone", {
+  set.seed(1)
+  before <- runif(1)
+  set.seed(1)
+  p <- sobol_points(256, 4, seed = 3)
+  expect_equal(runif(1), before)
+  expect_equal(dim(p), c(256L, 4L))
+  expect_true(all(p >= 0 & p < 1))
+  # Each coordinate has exactly one point in each of 256 equal bins.
+  for (j in 1:4) expect_true(all(tabulate(floor(p[, j] * 256) + 1, 256) == 1))
+})

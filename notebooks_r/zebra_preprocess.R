@@ -1,13 +1,16 @@
 # Zebra step table (R twin of notebooks/zebra_preprocess.py).
 #
 # Four flights over Grevy's zebra groups are pooled. Each zebra's path is
-# resampled in space into 2 m steps (the first point where the path leaves
-# a 2 m circle around the previous point, so steps stay in time order), and
+# cut at tracking glitches (moves faster than 15 m/s between tracked frames;
+# pieces shorter than 1 s are dropped), smoothed, and resampled in space into
+# 5 m steps within each piece (the first point where the path leaves a 5 m
+# circle around the previous point, so steps stay in time order), and
 # every step keeps the first and last video frame it spans. Over exactly
 # that frame window the other Grevy's zebras of the same flight give the
 # group direction (circular mean of their mean body orientations), the
-# group alignment (resultant length of those orientations) and the
-# neighbor distance (geometric-mean distance to them). The functions mirror the
+# group alignment (resultant length of those orientations), the
+# neighbor distance (geometric-mean distance to them) and the neighbors'
+# speed (their mean net displacement over the step's duration). The functions mirror the
 # Python twin so both notebooks fit the same table; the constants are
 # documented there.
 
@@ -16,7 +19,9 @@ ZEBRA_OBSERVATIONS <- c("observation066", "observation074", "observation083",
                         "observation088")
 ZEBRA_FRAME_MAX <- 90698L   # observation088 only
 ZEBRA_FPS <- 30
-ZEBRA_STEP_LENGTH_M <- 2
+ZEBRA_STEP_LENGTH_M <- 5
+ZEBRA_MAX_SPEED_MS <- 15
+ZEBRA_MIN_SEGMENT_FRAMES <- 30L
 ZEBRA_SMOOTH_FRAMES <- 15L
 ZEBRA_TOLERANCE_M <- 0.01
 ZEBRA_MIN_NEIGHBORS <- 3L
@@ -117,17 +122,30 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
                                          approach,
                                          step_length = ZEBRA_STEP_LENGTH_M,
                                          tolerance = ZEBRA_TOLERANCE_M,
-                                         observation = ZEBRA_OBSERVATION) {
+                                         observation = ZEBRA_OBSERVATION,
+                                         segments = NULL) {
   # pos_x, pos_y, bearings: n_tracks x n_frames matrices (NA = untracked);
-  # approach: logical per frame (TRUE after the approach began).
+  # approach: logical per frame (TRUE after the approach began). segments
+  # (n_tracks x n_frames integers, optional; zebra_mask_glitches) splits a
+  # path where the tracking breaks: steps are built within each segment and
+  # never bridge two, and Step keeps counting across a track's segments.
   n_tracks <- length(tracks)
+  if (is.null(segments)) segments <- matrix(0L, n_tracks, ncol(pos_x))
   valid_b <- is.finite(bearings)
   cum_c <- cumulative_frames(ifelse(valid_b, cos(bearings), 0))
   cum_s <- cumulative_frames(ifelse(valid_b, sin(bearings), 0))
   cum_n <- cumulative_frames(valid_b * 1)
-  rows <- vector("list", n_tracks)
+  rows <- list()
+  step0 <- integer(n_tracks)
+  pieces <- list()
   for (t in seq_len(n_tracks)) {
-    ok <- which(is.finite(pos_x[t, ]) & is.finite(pos_y[t, ]))
+    ok_all <- which(is.finite(pos_x[t, ]) & is.finite(pos_y[t, ]))
+    for (sg in sort(unique(segments[t, ok_all])))
+      pieces[[length(pieces) + 1L]] <- list(t = t, ok = ok_all[segments[t, ok_all] == sg])
+  }
+  for (piece in pieces) {
+    t <- piece$t
+    ok <- piece$ok
     if (length(ok) < 2L) next
     r <- rediscretize_first_crossing(pos_x[t, ok], pos_y[t, ok],
                                      step_length, tolerance)
@@ -150,9 +168,9 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
     my[n_nb == 0] <- NA_real_
     post0 <- approach[f0]
     post1 <- approach[f1]
-    rows[[t]] <- data.frame(
+    rows[[length(rows) + 1L]] <- data.frame(
       Track = tracks[t], Observation = observation,
-      Step = seq_along(f0) - 1L,
+      Step = step0[t] + seq_along(f0) - 1L,
       FrameStart = f0 - 1L, FrameEnd = f1 - 1L,  # 0-based video frames
       X = r$x[-1], Y = r$y[-1],
       Approach = as.integer(post1),
@@ -160,8 +178,9 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
       GroupHeading = atan2(mx, my),
       GroupAlignment = sqrt(mx^2 + my^2),
       NNeighbors = n_nb,
-      straddles = post0 != post1,
+      straddles = (post0 != post1) | (f1 <= f0),
       stringsAsFactors = FALSE)
+    step0[t] <- step0[t] + length(f0)
   }
   df <- do.call(rbind, rows)
   df <- df[!df$straddles & is.finite(df$Heading) & is.finite(df$GroupHeading), ]
@@ -199,6 +218,43 @@ step_group_distance <- function(tracks, pos_x, pos_y, steps) {
     out[r] <- exp(mean(colSums(logd) / colSums(ok[, good, drop = FALSE])))
   }
   out
+}
+
+# Mean speed (m/s) of each step's tracked group mates
+# (zebra_preprocess.step_neighbor_speed): each other zebra tracked at the
+# step's first and last frame moves the straight-line distance between those
+# positions over the step's duration (at least one frame); the step's value is
+# the mean over those zebras. NA when none is tracked at both ends.
+step_neighbor_speed <- function(tracks, pos_x, pos_y, steps) {
+  ti <- match(as.character(steps$Track), tracks)
+  f0 <- steps$FrameStart + 1L
+  f1 <- steps$FrameEnd + 1L
+  dt <- pmax(f1 - f0, 1L) / ZEBRA_FPS
+  out <- rep(NA_real_, nrow(steps))
+  for (r in seq_len(nrow(steps))) {
+    t <- ti[r]
+    d <- sqrt((pos_x[-t, f1[r]] - pos_x[-t, f0[r]])^2 +
+              (pos_y[-t, f1[r]] - pos_y[-t, f0[r]])^2)
+    d <- d[is.finite(d)]
+    if (length(d)) out[r] <- mean(d) / dt[r]
+  }
+  out
+}
+
+# Split one track (rows sorted by frame) where the tracking jumps, and drop
+# short pieces (zebra_preprocess.mask_glitches): a jump is a move of the
+# centre faster than max_speed m/s from the previous tracked frame. Returns
+# the kept rows with their segment number and the frames dropped (to mask
+# the bearings at the same frames).
+zebra_mask_glitches <- function(p, max_speed = ZEBRA_MAX_SPEED_MS,
+                                min_frames = ZEBRA_MIN_SEGMENT_FRAMES,
+                                fps = ZEBRA_FPS) {
+  v <- sqrt(diff(p$kp0_x)^2 + diff(p$kp0_y)^2) / (diff(p$frame) / fps)
+  seg <- c(0L, cumsum(v > max_speed))
+  size <- tabulate(seg + 1L)[seg + 1L]
+  keep <- size >= min_frames
+  p$segment <- seg
+  list(kept = p[keep, ], dropped = p$frame[!keep])
 }
 
 # {observation: approach frame} from scare_frames.csv (the frame when the
@@ -243,28 +299,41 @@ build_zebra_step_table <- function(data_dir,
     if (obs == ZEBRA_OBSERVATION) last <- min(last, frame_max)
     n_frames <- as.integer(last) + 1L
     pos_x <- pos_y <- bearings <- matrix(NA_real_, length(tracks), n_frames)
+    segments <- matrix(-1L, length(tracks), n_frames)
     for (t in seq_along(tracks)) {
       p <- pos[[t]]
       p <- p[p$frame <= last, ]
       p <- p[order(p$frame), ]
+      # Cut the track at tracking jumps and drop short pieces, then smooth
+      # within each piece, so no step, smoothing window or speed bridges a
+      # jump.
+      mg <- zebra_mask_glitches(p)
+      p <- mg$kept
       if (smooth_frames > 1L) {
-        p$kp0_x <- rolling_median(p$kp0_x, smooth_frames)
-        p$kp0_y <- rolling_median(p$kp0_y, smooth_frames)
+        for (sg in unique(p$segment)) {
+          i <- which(p$segment == sg)
+          p$kp0_x[i] <- rolling_median(p$kp0_x[i], smooth_frames)
+          p$kp0_y[i] <- rolling_median(p$kp0_y[i], smooth_frames)
+        }
       }
       p <- p[p$frame >= 0, ]
       pos_x[t, p$frame + 1L] <- p$kp0_x
       pos_y[t, p$frame + 1L] <- p$kp0_y
+      segments[t, p$frame + 1L] <- p$segment
       b <- zebra_read_parquet(file.path(data_dir, "raw", paste0(tracks[t], ".parquet")),
                               c("frame", "compass_bearing"))
-      b <- b[b$frame >= 0 & b$frame < n_frames, ]
+      # The bearings come from the same keypoints: mask the glitch frames.
+      b <- b[b$frame >= 0 & b$frame < n_frames & !(b$frame %in% mg$dropped), ]
       bearings[t, b$frame + 1L] <- b$compass_bearing * pi / 180
     }
     approach <- (seq_len(n_frames) - 1L) >= scare[[obs]]
     part <- build_step_table_from_arrays(tracks, pos_x, pos_y, bearings, approach,
                                          step_length = step_length,
-                                         tolerance = tolerance, observation = obs)
+                                         tolerance = tolerance, observation = obs,
+                                         segments = segments)
     part <- part[part$NNeighbors >= min_neighbors, ]
     part$GroupDistance <- step_group_distance(tracks, pos_x, pos_y, part)
+    part$NeighborSpeed <- step_neighbor_speed(tracks, pos_x, pos_y, part)
     parts[[obs]] <- part
   }
   df <- do.call(rbind, parts)
@@ -280,6 +349,12 @@ build_zebra_step_table <- function(data_dir,
   # log1p(speed). DistanceZ standardizes log1p(group distance).
   df$Speed <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)
   df$SpeedZ <- zscore(log1p(df$Speed))
+  # The square of SpeedZ, standardized, lets the speed effect level off at
+  # flight speeds, which the pre-approach steps hardly reach.
+  df$SpeedSq <- zscore(df$SpeedZ^2)
   df$DistanceZ <- zscore(log1p(df$GroupDistance))
+  # The group mates' mean speed, on the scale of the focal speed:
+  # NeighborSpeedZ standardizes log1p(m/s).
+  df$NeighborSpeedZ <- zscore(log1p(df$NeighborSpeed))
   df
 }
