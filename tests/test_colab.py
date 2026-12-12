@@ -99,6 +99,19 @@ class ScriptFetchTests(unittest.TestCase):
         self.assertEqual((self.target / "a.py").read_bytes(), b"# fetched script\n")
         self.assertEqual((self.target / "b.py").read_bytes(), b"# fetched script\n")
 
+    def test_fetches_study_folder_scripts_into_a_subfolder(self):
+        with mock.patch.object(colab, "scripts_dir", return_value=self.target), \
+                mock.patch.object(colab.urllib.request, "urlopen",
+                                  side_effect=self.fake_urlopen), \
+                mock.patch("unwrap.colab.subprocess.check_call"):
+            colab.install_colab(scripts=["study/__init__.py", "study/models.py"],
+                                ref="some-ref")
+        self.assertEqual(self.opened[1],
+                         "https://raw.githubusercontent.com/jgraving/unwrap/"
+                         "some-ref/notebooks/study/models.py")
+        self.assertTrue((self.target / "study" / "__init__.py").is_file())
+        self.assertTrue((self.target / "study" / "models.py").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

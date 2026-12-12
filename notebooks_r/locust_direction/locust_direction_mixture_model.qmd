@@ -40,7 +40,8 @@ Follow the [R setup](../getting-started-r.md)
 page. The setup cell stops with a pointer there if the pinned packages
 or CmdStan are not available.
 
-Run the cells in order from `notebooks_r/` or the repository root.
+Run the cells in order from `notebooks_r/locust_direction/`, `notebooks_r/` or the
+repository root.
 
 Running the notebook records versions, diagnostics, inline PNGs, and vector PDFs.
 
@@ -94,18 +95,20 @@ suppressPackageStartupMessages({
 
 ```{r}
 #| cell-id: "locust-r-005"
-repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) {
+repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) {
+  file.path("..", "..")
+} else if (file.exists(file.path("..", "R", "unwrap_family.R"))) {
   ".."
 } else if (file.exists(file.path("R", "unwrap_family.R"))) {
   "."
 } else {
-  stop("Run from notebooks_r/ or the repository root.")
+  stop("Run from notebooks_r/locust_direction/, notebooks_r/ or the repository root.")
 }
 source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
-source(file.path(repo_root, "notebooks_r", "locust_direction_mixture_plots.R"))
-source(file.path(repo_root, "notebooks_r", "locust_direction_mixture_posthoc.R"))
+source(file.path(repo_root, "notebooks_r", "locust_direction", "plots.R"))
+source(file.path(repo_root, "notebooks_r", "locust_direction", "posthoc.R"))
 
 ```
 

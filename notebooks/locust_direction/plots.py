@@ -4,8 +4,8 @@ The notebook keeps the statistical work (loading the data, fitting the
 hierarchical bimodal and unimodal von Mises mixture models); the pointwise-LOO
 aggregation, the population density estimates (posterior predictive density,
 bootstrap histogram, von Mises KDE), the per-individual PPC arrays and the
-hypothesis tests live in ``locust_posthoc``. Each ``plot_*`` function takes
-the fit result and the modelling table, calls into ``locust_posthoc`` for
+hypothesis tests live in ``posthoc``. Each ``plot_*`` function takes
+the fit result and the modelling table, calls into ``posthoc`` for
 the quantities it draws, and is a single call from the notebook.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
@@ -32,13 +32,13 @@ from unwrap.circular import vonmises_logpdf
 from unwrap import plots as _plots
 from unwrap.bessel import bessel_ratio
 
-import locust_posthoc as posthoc
+from . import posthoc
 
 #: Publication figures for this study live in
 #: <repo>/figures/locust/, anchored on this file's location so the output
 #: does not depend on the kernel cwd (the notebook may run from notebooks/
 #: or from the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "locust"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "locust"
 
 FONT_SZ = 8
 AX_LW = 1.0
@@ -250,7 +250,7 @@ def plot_loo_elpd(models, *, save=True,
                   save_path="figures/locust/locust_bimodal_unimodal_elpd.pdf"):
     """LOO expected log predictive density for the two models. ``models`` is
     the name->fit dictionary in [Bimodal, Unimodal] order (the ELPD + SE are
-    computed in ``locust_posthoc``); the labels, colours (orange = Bimodal,
+    computed in ``posthoc``); the labels, colours (orange = Bimodal,
     blue = Unimodal) and markers (square, circle) are fixed. Horizontal
     dot+errorbar, 3.0 x 1.25 in."""
     rows = posthoc.loo_elpd_rows(models)
@@ -300,7 +300,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     blue circle = Unimodal, offset per individual). Panel b: dELPD
     (Bimodal - Unimodal) per individual, black dots, zero dashed
     reference. The pointwise LOO arithmetic lives in
-    ``locust_posthoc.elpd_by_individual``."""
+    ``posthoc.elpd_by_individual``."""
     stats = posthoc.elpd_by_individual(models, df)
     elpd_bi, elpd_uni = stats["elpd_bi"], stats["elpd_uni"]
     se_bi, se_uni = stats["se_bi"], stats["se_uni"]
@@ -357,7 +357,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
 #
 # Both plot the same three estimates of the *population* directional density
 # (posterior predictive model, histogram with bootstrap CI, Von-Mises KDE)
-# computed in ``locust_posthoc.population_validation_stats``: the cartesian
+# computed in ``posthoc.population_validation_stats``: the cartesian
 # two-panel figure and the polar figure differ only in projection.
 # ---------------------------------------------------------------------------
 def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
@@ -490,7 +490,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
 # outward ticks, "residual" inward ticks (inverse mean predictive density)
 # and the two mixture-component mean vectors as red arrows, on a polar
 # projection with density=0 / density=1 reference circles. The array
-# computations stay in locust_posthoc.individual_ppc_stats.
+# computations stay in posthoc.individual_ppc_stats.
 # ---------------------------------------------------------------------------
 def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
                              save_path="figures/locust/locust_directional_individual_ppc.pdf"):
@@ -631,7 +631,7 @@ def plot_hypothesis_density(trace_bimodal, *, save=True,
                             uniform_text_off=0.01):
     """Posterior predictive density at the hypothesized directions (forward
     vs perpendicular, computed in
-    ``locust_posthoc.hypothesis_density_stats``): densities with asymmetric
+    ``posthoc.hypothesis_density_stats``): densities with asymmetric
     HDI error bars and the uniform 1/(2*pi) reference (dashed).
     ``uniform_text_off`` is the distance from the dashed line to the rotated
     "Uniform" label, in density units - sized for the house axis width; a
@@ -710,7 +710,7 @@ def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
 def plot_hypothesis_elpd(trace_bimodal, *, save=True,
                          save_path="figures/locust/locust_directional_hypothesis_horizontal_elpd.pdf"):
     """ELPD at the hypothesized directions (mean +/- 1.96*SE, computed in
-    ``locust_posthoc.hypothesis_elpd_stats``) with the log-uniform
+    ``posthoc.hypothesis_elpd_stats``) with the log-uniform
     reference."""
     stats = posthoc.hypothesis_elpd_stats(trace_bimodal)
     fig, _ = _horizontal_dots(stats["elpds"], stats["xerr"], "ELPD",
@@ -722,7 +722,7 @@ def plot_hypothesis_elpd(trace_bimodal, *, save=True,
 def plot_alignment(trace_bimodal, *, save=True,
                    save_path="figures/locust/locust_directional_alignment_horizontal.pdf"):
     """Posterior mean alignment (computed in
-    ``locust_posthoc.population_alignment_stats``): forward cosine
+    ``posthoc.population_alignment_stats``): forward cosine
     similarity (OF) vs axial alignment (VE), asymmetric HDI error bars,
     zero baseline; scale kept at -0.05..1.0."""
     stats = posthoc.population_alignment_stats(trace_bimodal)
@@ -741,7 +741,7 @@ def plot_hypothesis_individual(trace_bimodal, *, save=True,
     """Panel a: per-individual HDI of posterior predictive density (blue
     circle = Optic flow, orange square = Vec. encoding), uniform reference,
     plus a Pooled row. Panel b: P(VE > OF) per individual + pooled. Arrays
-    computed in ``locust_posthoc.hypothesis_individual_stats``."""
+    computed in ``posthoc.hypothesis_individual_stats``."""
     stats = posthoc.hypothesis_individual_stats(trace_bimodal)
     n_ind = stats["n_ind"]
     center_f_all, center_p_all = stats["center_f_all"], stats["center_p_all"]
@@ -777,7 +777,7 @@ def plot_hypothesis_elpd_individual(trace_bimodal, *, save=True,
     """Panel a: per-individual ELPD at the two hypotheses, mean +/- 1.96*SE
     (blue circle = OF, orange square = VE), log-uniform reference, plus a
     Pooled row. Panel b: P(VE > OF) per individual + pooled. Arrays
-    computed in ``locust_posthoc.hypothesis_elpd_individual_stats``."""
+    computed in ``posthoc.hypothesis_elpd_individual_stats``."""
     stats = posthoc.hypothesis_elpd_individual_stats(trace_bimodal)
     n_ind = stats["n_ind"]
     elpd_f_all, elpd_p_all = stats["elpd_f_all"], stats["elpd_p_all"]
@@ -850,7 +850,7 @@ def plot_hypothesis_density_swarm(trace_bimodal, *, save=True,
                                   uniform_label=True, uniform_text_off=0.05):
     """Individual-level version of ``plot_hypothesis_density``: each animal's
     mean predictive density at the two hypothesised directions - the
-    exponentiated ELPD from ``locust_posthoc
+    exponentiated ELPD from ``posthoc
     .hypothesis_elpd_individual_stats``, the geometric mean of its per-draw
     predictive density - as a swarm, one dot per animal, on the rows, labels,
     colours and markers of the population panel (Optic flow, blue circle,
@@ -958,7 +958,7 @@ def plot_alignment_individual(trace_bimodal, *, save=True,
     """Panel a: per-individual posterior mean alignment HDI (blue circle =
     OF, orange square = VE axial), zero baseline, scale -1..1. Panel b:
     P(VE > OF) per individual. Arrays computed in
-    ``locust_posthoc.individual_alignment_stats``."""
+    ``posthoc.individual_alignment_stats``."""
     stats = posthoc.individual_alignment_stats(trace_bimodal)
     n_ind = stats["n_ind"]
     mean_f, mean_p = stats["mean_f"], stats["mean_p"]

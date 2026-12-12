@@ -1,7 +1,7 @@
 """The two locust direction models of ``locust_direction_mixture_model.ipynb``.
 
 The notebook builds its models here and prints this source, and
-``locust_circ_stats_figure.py`` rebuilds the same graphs to score the cached
+``figures.py`` rebuilds the same graphs to score the cached
 draws, so the paper figure and the notebook cannot drift apart.
 
 * ``build_bimodal``: a hierarchical two-component von Mises mixture per

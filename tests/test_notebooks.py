@@ -45,8 +45,11 @@ def _notebook_cases():
         base = REPO_ROOT / directory
         if not base.is_dir():
             continue
-        for path in sorted(base.glob("*.ipynb")):
-            cases.append(pytest.param(path, kernel, id=f"{directory}/{path.name}"))
+        # notebooks sit in the folder itself or in a study folder below it
+        # (notebooks/locust_direction/)
+        for path in sorted(base.glob("*.ipynb")) + sorted(base.glob("*/*.ipynb")):
+            rel = path.relative_to(base).as_posix()
+            cases.append(pytest.param(path, kernel, id=f"{directory}/{rel}"))
     return cases
 
 
@@ -60,7 +63,9 @@ def _selected(path):
     # to select one side only: notebooks_r/beetles or
     # notebooks_r/beetles.ipynb.
     rel = path.relative_to(REPO_ROOT).as_posix()
-    candidates = {path.name, path.stem, os.path.splitext(rel)[0], rel}
+    # notebooks/locust_direction/x.ipynb is also selected as notebooks/x
+    side = f"{rel.split('/')[0]}/{path.stem}"
+    candidates = {path.name, path.stem, os.path.splitext(rel)[0], rel, side}
     return bool(candidates & names)
 
 

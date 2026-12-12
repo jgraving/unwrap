@@ -25,7 +25,7 @@ It is a schematic icon, not a measurement of the lamp's angular extent.
 
 `locust_circ_stats/panel_a.json` holds the geometry of panel a of the reference
 locust circular-statistics figure - the composite from the manuscript that
-`../locust_circ_stats_figure.py` reproduces - read from that figure's PDF: the
+`../locust_direction/figures.py` reproduces - read from that figure's PDF: the
 twelve virtual-swarm image placements (CTM plus clip window each), the
 thirty-four vector paths in the panel's region, and the fourteen text spans.
 `locust_circ_stats/virtual_swarm.png` is the sprite those placements stamp,
@@ -42,7 +42,7 @@ constants in the script record the numbers measured off the page so they can be
 checked.
 
 The review snapshots in `../../assets/locust-circ-stats/` are the output of
-`python ../locust_circ_stats_figure.py` (PDF, PNG, SVG, an HTML review page and
+`python ../locust_direction/figures.py composite` (PDF, PNG, SVG, an HTML review page and
 a provenance JSON), committed for the same reason as
 `../assets/beetles-publication/`: so a reviewer can look at the rendered figure
 without running the fit. `comparison_vs_reference.png` and
