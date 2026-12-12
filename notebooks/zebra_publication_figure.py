@@ -240,11 +240,14 @@ G_INSET_VIEW_BODIES = 5.33
 #: postures read (page pt; the post circle is nudged up off the track).
 G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
             "post": dict(center=(115.04, 735.0), r=92.0)}
-#: Earlier poses drawn fading behind each callout zebra, only where they lie
-#: behind its current tail base: twelve poses, every 4 frames (30 fps),
-#: before 13100 (a fast walk) and 76470 (the group walking, packed, after
-#: the approach). Before the approach the neighbours barely move, so only
-#: the focal trail is drawn.
+#: Earlier and later poses drawn fading behind and ahead of each callout
+#: zebra: twelve poses each way, every 4 frames (30 fps; 1.6 s either side)
+#: around 13100 (a fast walk) and 76470 (the group walking, packed, after the
+#: approach), the nearest nearly solid and the farthest nearly clear. Earlier
+#: poses are drawn only where they lie behind the current tail base, later
+#: ones only ahead of the current snout, so neither covers the current body.
+#: Later poses past the end of a track are left out. Before the approach the
+#: neighbours barely move, so only the focal trail is drawn.
 G_GHOST_STEP = {"pre": 4, "post": 4}
 G_GHOST_N = 12
 G_GHOST_NEIGHBORS = {"pre": False, "post": True}
@@ -530,9 +533,9 @@ GROUP_CAPTION = (
     'length in both) and centred on the '
     "focal individual, north up, with every tracked individual's posture (nine "
     'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
-    'drawn on it, the focal individual in colour. Fading skeletons behind '
+    'drawn on it, the focal individual in colour. Fading skeletons behind and ahead of '
     'the focal individual (and, after the approach, its neighbours) show '
-    'its earlier poses over the preceding 1.6 s. '
+    'its earlier and later poses over 1.6 s either side. '
     "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
@@ -1100,9 +1103,12 @@ def load_frame_insets(root):
         kps = at(frame)
         ghosts = [at(frame - i * G_GHOST_STEP[key])
                   for i in range(1, G_GHOST_N + 1)]
+        future = [at(frame + i * G_GHOST_STEP[key])
+                  for i in range(1, G_GHOST_N + 1)]
         out[key] = {"key": key, "frame": frame, "size": size,
                     "extent": [float(v) for v in entry["extent"]],
-                    "keypoints": kps, "ghosts": ghosts, "file": file,
+                    "keypoints": kps, "ghosts": ghosts, "future": future,
+                    "file": file,
                     "jpeg": jpeg}
     return out
 
@@ -1259,6 +1265,11 @@ def _draw_frame_inset(fig, key, spec, inset, color):
         u = kp[3] - kp[8]
         return kp[8], u / np.hypot(*u)
 
+    def ahead(kp):
+        """Snout and unit vector towards the tail: keeps what lies in front."""
+        u = kp[3] - kp[8]
+        return kp[1], -u / np.hypot(*u)
+
     def segments(kp, edges, cut):
         out = []
         for a, b in edges:
@@ -1292,16 +1303,18 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     base = pt_per_m / 34.0
     now = inset["keypoints"]
     n = len(inset["ghosts"])
-    for age, ghost in reversed(list(enumerate(inset["ghosts"], start=1))):
-        # Oldest pose nearly clear, the newest nearly solid.
-        alpha = 0.9 * (1.0 - age / (n + 1)) ** 1.3
-        for track, kp in ghost.items():
-            focal = track == FOCAL_TRACK
-            if track not in now or not (focal or G_GHOST_NEIGHBORS[inset["key"]]):
-                continue
-            skeleton(kp, color if focal else "white", (1.5 if focal else 0.9) * base,
-                     alpha * (1.0 if focal else 0.7), 3 if focal else 2,
-                     edges=G_SKELETON + ((3, 8),), cut=behind(now[track]))
+    trails = ((inset["ghosts"], behind), (inset.get("future") or [], ahead))
+    for poses, side in trails:
+        for age, ghost in reversed(list(enumerate(poses, start=1))):
+            # Farthest pose nearly clear, the nearest nearly solid.
+            alpha = 0.9 * (1.0 - age / (n + 1)) ** 1.3
+            for track, kp in ghost.items():
+                focal = track == FOCAL_TRACK
+                if track not in now or not (focal or G_GHOST_NEIGHBORS[inset["key"]]):
+                    continue
+                skeleton(kp, color if focal else "white", (1.5 if focal else 0.9) * base,
+                         alpha * (1.0 if focal else 0.7), 3 if focal else 2,
+                         edges=G_SKELETON + ((3, 8),), cut=side(now[track]))
     for track, kp in now.items():
         if track != FOCAL_TRACK:
             skeleton(kp, "white", 1.5 * base, 1.0, 6, outline=1.0 * base)
