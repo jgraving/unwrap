@@ -48,6 +48,14 @@ def test_targets_match_names_and_scripts_exist(driver, plan):
         assert (driver.NB / t.script).is_file(), t.script
 
 
+def test_subcommands_are_ones_the_script_accepts(driver, plan):
+    for t in plan:
+        if t.subcommand:
+            accepted = driver.module_constants(driver.NB / t.script,
+                                               "SUBCOMMANDS")["SUBCOMMANDS"]
+            assert t.subcommand in accepted, (t.name, t.subcommand)
+
+
 def test_each_paper_file_has_one_source(driver, plan):
     paper_files = [dst for t in plan for dst in t.figures.values()]
     assert len(paper_files) == len(set(paper_files))

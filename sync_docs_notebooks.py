@@ -2,7 +2,9 @@
 
 The mkdocs site renders every notebook under ``notebooks/`` (Python) and
 ``notebooks_r/`` (R) inline (``mkdocs-jupyter``), so the build needs the
-files under ``docs/``. They are copied - not moved or edited - to keep the
+files under ``docs/``. Notebooks in a study folder
+(``notebooks/<study>/*.ipynb``) are copied to the same flat destination as
+the rest, so page URLs do not depend on the repository layout. They are copied - not moved or edited - to keep the
 notebooks under their source folders the single source of truth. The
 copies are gitignored and are rendered from their committed outputs only
 (the docs build never executes a notebook).
@@ -26,7 +28,13 @@ SOURCES = {
 def sync_folder(src_dir: Path, dest_dir: Path) -> int:
     dest_dir.mkdir(parents=True, exist_ok=True)
     count = 0
-    for src in sorted(src_dir.glob("*.ipynb")):
+    sources = sorted(src_dir.glob("*.ipynb")) + sorted(src_dir.glob("*/*.ipynb"))
+    names = [src.name for src in sources]
+    clashes = sorted({name for name in names if names.count(name) > 1})
+    if clashes:
+        raise SystemExit(f"{src_dir}: notebook names must be unique across "
+                         f"study folders (the docs URLs are flat): {clashes}")
+    for src in sources:
         target = dest_dir / src.name
         same = (
             target.exists()

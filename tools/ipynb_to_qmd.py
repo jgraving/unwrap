@@ -175,16 +175,19 @@ def convert(nb_path: Path) -> str:
 
 def main() -> None:
     check_mode = "--check" in sys.argv
-    ipynbs = sorted(NB_DIR.glob("*.ipynb"))
-    strays = sorted(p.name for p in NB_DIR.glob("*.qmd")
-                    if p.stem not in {ip.stem for ip in ipynbs})
+    # Notebooks sit in notebooks_r/ or in a study folder below it
+    # (notebooks_r/<study>/); each twin is written next to its notebook.
+    ipynbs = sorted(NB_DIR.glob("*.ipynb")) + sorted(NB_DIR.glob("*/*.ipynb"))
+    qmds = sorted(NB_DIR.glob("*.qmd")) + sorted(NB_DIR.glob("*/*.qmd"))
+    strays = sorted(str(p.relative_to(NB_DIR)) for p in qmds
+                    if p.with_suffix(".ipynb") not in set(ipynbs))
     if strays:
         sys.exit(f"refusing to proceed: qmd files without a matching ipynb: "
                  f"{strays}")
     drift = []
     for nb in ipynbs:
         text = convert(nb)
-        out = NB_DIR / (nb.stem + ".qmd")
+        out = nb.with_suffix(".qmd")
         if check_mode:
             committed = out.read_text() if out.exists() else None
             if committed != text:
@@ -192,8 +195,10 @@ def main() -> None:
             continue
         out.write_text(text)
         print(f"wrote {out.relative_to(ROOT)}")
-    left = sorted(p.name for p in NB_DIR.glob("*.qmd"))
-    expected = sorted(p.stem + ".qmd" for p in ipynbs)
+    left = sorted(str(p.relative_to(NB_DIR))
+                  for p in [*NB_DIR.glob("*.qmd"), *NB_DIR.glob("*/*.qmd")])
+    expected = sorted(str(p.with_suffix(".qmd").relative_to(NB_DIR))
+                      for p in ipynbs)
     if left != expected:
         sys.exit(f"stray qmd files: {set(left) ^ set(expected)}")
     if check_mode:

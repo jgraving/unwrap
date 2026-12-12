@@ -58,7 +58,7 @@ NB = REPO / "notebooks"
 DATA_REPO = "jgraving/unwrap-data"
 
 #: Locust direction fits (bimodal and unimodal) read by
-#: ``locust_circ_stats_figure.py`` through ``UNWRAP_DATA_ROOT``. The script
+#: ``locust_direction/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
 #: the whole checkout is pinned to this commit (unwrap-data ``main`` on
@@ -240,6 +240,9 @@ class Target:
     snapshot_to_export: bool = False
     extra_args: list = field(default_factory=list)
     env: dict = field(default_factory=dict)
+    #: the script's subcommand, passed before its options (a study script
+    #: such as ``locust_direction/figures.py`` draws several figures)
+    subcommand: str | None = None
 
 
 def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
@@ -266,10 +269,10 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download),
-        Target("locust-circ-stats", "locust_circ_stats_figure.py",
+        Target("locust-circ-stats", "locust_direction/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
-               snapshot_to_export=True),
+               snapshot_to_export=True, subcommand="composite"),
         Target("bats", "goldshtein_bats_layout_review.py",
                {"bat_composite.pdf": "goldshtein_bat_figure.pdf",
                 "bat_composite.png": "goldshtein_bat_figure.png"},
@@ -293,9 +296,10 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
         Target("locust-density-supplements", "locust_density_supplement_figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
                numbers=("locust_density_supplement_figures.json",)),
-        Target("locust-direction-supplements", "locust_direction_supplement_figures.py",
+        Target("locust-direction-supplements", "locust_direction/figures.py",
                {n: n for n in LOCUST_DIRECTION_SUPPLEMENTS},
-               numbers=("locust_direction_supplement_figures.json",)),
+               numbers=("locust_direction_supplement_figures.json",),
+               subcommand="supplements"),
         Target("model-figures", "paper_model_figures.py",
                {n: n for n in ("vonmises_navigation.pdf", "periodic_beta_fit.pdf")},
                numbers=("paper_model_figures.json",)),
@@ -356,7 +360,8 @@ def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> di
     if export.exists():
         shutil.rmtree(export)
     export.mkdir(parents=True)
-    cmd = [sys.executable, str(NB / t.script), "--output-dir", str(export), *t.extra_args]
+    cmd = [sys.executable, str(NB / t.script), *([t.subcommand] if t.subcommand else []),
+           "--output-dir", str(export), *t.extra_args]
     if t.snapshot_to_export:
         cmd += ["--snapshot-dir", str(export)]
     if font_dir and t.font_dir_flag:

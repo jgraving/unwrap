@@ -1,7 +1,7 @@
 # Locust direction/mixture: figure construction.
 #
-# Sourced by notebooks_r/locust_direction_mixture_model.ipynb (no
-# standalone output). R twin of notebooks/locust_direction_plots.py:
+# Sourced by notebooks_r/locust_direction/locust_direction_mixture_model.ipynb
+# (no standalone output). R twin of notebooks/locust_direction/plots.py:
 # the notebook keeps the data, the preprocessing, the fits (and their
 # fit-cache names), the seeds and the printed post-hoc tables; only the
 # figure construction lives here (plus the colour and axis-label

@@ -1,14 +1,14 @@
 # Locust direction/mixture: post-fit computation.
 #
-# Sourced by notebooks_r/locust_direction_mixture_model.ipynb (no
-# standalone output). R twin of notebooks/locust_posthoc.py: the von
+# Sourced by notebooks_r/locust_direction/locust_direction_mixture_model.ipynb
+# (no standalone output). R twin of notebooks/locust_direction/posthoc.py: the von
 # Mises mixture math and KDE helpers, the posterior state extraction
 # and convergence diagnostics, the PSIS-LOO helper, the hypothesis and
 # alignment summary builders, and the PSOCK posterior-predictive
 # simulation. The notebook keeps the data, the preprocessing, the fits
 # (and their fit-cache names), the seeds and the printed post-hoc
 # tables, and calls the figure builders from
-# locust_direction_mixture_plots.R.
+# plots.R (this folder).
 
 log_add <- function(a, b) {
   m <- pmax(a, b)

@@ -57,8 +57,10 @@ def scripts_dir() -> Path:
 
 def _fetch_script(name: str, ref: str, directory: Path) -> None:
     url = f"https://raw.githubusercontent.com/{_REPO}/{ref}/notebooks/{name}"
+    target = directory / name
+    target.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(url) as response:  # noqa: S310
-        (directory / name).write_bytes(response.read())
+        target.write_bytes(response.read())
 
 
 def install_colab(extras: Sequence[str] = (),
@@ -80,7 +82,11 @@ def install_colab(extras: Sequence[str] = (),
     the cell's pip bootstrap installed the package from — into
     :func:`scripts_dir`, the directory the notebook's own ``sys.path``
     line targets. Colab only received the ``.ipynb`` itself, so without
-    this the ``import beetles_preprocess``-style cells would fail.
+    this the ``import beetles_preprocess``-style cells would fail. A name
+    may include a study folder (``"locust_direction/models.py"``); the
+    folder is created under :func:`scripts_dir`, so a study package
+    (``from locust_direction import models``) imports the same way as in
+    the repository.
     """
     try:
         import google.colab  # noqa: F401

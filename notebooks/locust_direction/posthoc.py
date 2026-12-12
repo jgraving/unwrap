@@ -1,7 +1,7 @@
-"""Post-hoc computations for notebooks/locust_direction_mixture_model.ipynb.
+"""Post-hoc computations for notebooks/locust_direction/locust_direction_mixture_model.ipynb.
 
 Entry point per figure in the notebook (the matplotlib "how" lives in
-locust_direction_plots.py, which calls into this module so the notebook
+plots.py, which calls into this module so the notebook
 cells stay one call):
 
 - :func:`loo_elpd_rows`: PSIS-LOO ELPD and SE for the bimodal and unimodal fits;
