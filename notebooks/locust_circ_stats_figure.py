@@ -86,7 +86,6 @@ from matplotlib.transforms import Affine2D
 import numpy as np
 import pandas as pd
 import pymc as pm
-import pytensor.tensor as pt
 import arviz as az
 import PIL.Image
 import PIL.ImageChops
@@ -97,12 +96,12 @@ sys.path.insert(0, str(HERE))
 
 import unwrap  # noqa: E402
 from unwrap.datasets import ensure_clone, load_directional  # noqa: E402
-from unwrap.link.pymc import circular_modulo  # noqa: E402
 from unwrap.preprocess import rediscretize_parallel  # noqa: E402
 
 import fit_cache  # noqa: E402
 import locust_posthoc as posthoc  # noqa: E402
 import locust_direction_plots as plots  # noqa: E402
+import locust_direction_models  # noqa: E402
 
 ASSETS = HERE / "assets" / "locust_circ_stats"
 PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
@@ -370,65 +369,9 @@ def load_data():
 
 
 def build_models(df):
-    """Rebuild the two model graphs (mirrors notebook cells 10 and 14) so
-    the cached draws can be scored for log-likelihood."""
-    directions = df["direction"].values
-    individuals = df["animal_id"].values.astype(np.int32)
-    n_ind = df["animal_id"].nunique()
-
-    def inverse_softplus(x):
-        return pt.log(pt.exp(x) - 1)
-
-    def sort(x, sort_idx):
-        return pt.take(x, sort_idx, axis=-1)
-
-    with pm.Model() as model_bimodal:
-        mu_pop_unsorted = pm.VonMises("mu_pop_unsorted", mu=0, kappa=1e-6, shape=(2,))
-        sort_idx = pt.argsort(circular_modulo(mu_pop_unsorted))
-        mu_pop = pm.Deterministic("mu_pop", sort(mu_pop_unsorted, sort_idx))
-        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=0.1, shape=(2,))
-        mu_kappa = pm.Deterministic("mu_kappa", sort(mu_kappa_unsorted, sort_idx))
-        mu_unsorted = (pm.VonMises("mu_unsorted", mu=0, kappa=mu_kappa_unsorted,
-                                   shape=(n_ind, 2)) + mu_pop_unsorted)
-        # identity link for mu: the von Mises likelihood is periodic, so the sum
-        # needs no wrapping; "mu" is stored wrapped to [-pi, pi) for reporting only
-        eta_mu = sort(mu_unsorted, sort_idx)
-        mu = pm.Deterministic("mu", circular_modulo(eta_mu))
-        kappa_log_pop_unsorted = pm.Normal("kappa_log_pop_unsorted", mu=inverse_softplus(2.0),
-                                           sigma=0.5, shape=(2,))
-        kappa_pop = pm.Deterministic("kappa_pop", sort(pt.softplus(kappa_log_pop_unsorted), sort_idx))
-        kappa_sigma_unsorted = pm.HalfNormal("kappa_sigma_unsorted", sigma=1.5, shape=(2,))
-        kappa_sigma = pm.Deterministic("kappa_sigma", sort(kappa_sigma_unsorted, sort_idx))
-        kappa_log_unsorted = (pm.Normal("kappa_log_unsorted", mu=0, sigma=1.0, shape=(n_ind, 2))
-                              * kappa_sigma_unsorted + kappa_log_pop_unsorted)
-        kappa = pm.Deterministic("kappa", sort(pt.softplus(kappa_log_unsorted), sort_idx))
-        weights_logit_pop = pm.Normal("weights_logit_pop", mu=0, sigma=0.5)
-        weights_pop_unsorted = pm.math.sigmoid(pt.stack([weights_logit_pop, -weights_logit_pop]))
-        weights_pop = pm.Deterministic("weights_pop", sort(weights_pop_unsorted, sort_idx))
-        logit_sigma = pm.HalfNormal("logit_sigma", sigma=3.0)
-        weights_logit = (pm.Normal("weights_logit_unsorted", mu=0, sigma=1.0, shape=(n_ind,))
-                         * logit_sigma + weights_logit_pop)
-        weights_unsorted = pm.math.sigmoid(pt.stack([weights_logit, -weights_logit], axis=-1))
-        weights = pm.Deterministic("weights", sort(weights_unsorted, sort_idx))
-        components = pm.VonMises.dist(mu=eta_mu[individuals], kappa=kappa[individuals])
-        pm.Mixture("directions_obs", w=weights[individuals], comp_dists=components,
-                   observed=directions)
-
-    with pm.Model() as model_unimodal:
-        mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
-        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)
-        mu_raw = pm.VonMises("mu_raw", mu=0.0, kappa=mu_kappa, shape=n_ind)
-        eta_mu = mu_raw + mu_pop  # identity link; "mu" is wrapped for reporting
-        mu = pm.Deterministic("mu", circular_modulo(eta_mu))
-        kappa_log_pop = pm.Normal("kappa_log_pop", mu=inverse_softplus(2.0), sigma=0.5)
-        kappa_sigma = pm.HalfNormal("kappa_sigma", sigma=1.5)
-        kappa_log = (pm.Normal("kappa_log", mu=0.0, sigma=1.0, shape=n_ind)
-                     * kappa_sigma + kappa_log_pop)
-        kappa = pm.Deterministic("kappa", pt.softplus(kappa_log))
-        pm.VonMises("directions_obs", mu=eta_mu[individuals], kappa=kappa[individuals],
-                    observed=directions)
-
-    return model_bimodal, model_unimodal
+    """The notebook's two model graphs (``locust_direction_models``), rebuilt
+    so the cached draws can be scored for log-likelihood."""
+    return locust_direction_models.build_models(df)
 
 
 def load_fits(model_bimodal, model_unimodal):

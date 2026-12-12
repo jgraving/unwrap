@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/locust-figure.yml'
       - 'notebooks/locust_density_figure.py'
+      - 'notebooks/locust_density_reference.py'
       - 'notebooks/assets/locust_density_order/reference.pdf'
       - 'tools/prepare_locust_figure_assets.py'
       - 'tools/refresh_locust_figure_artwork.py'
