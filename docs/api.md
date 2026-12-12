@@ -420,7 +420,7 @@ population scales are posterior variable names or `(chain, draw)` arrays:
 - `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
 
 `backend="jax"` runs the adaptive rule in JAX, on a GPU when JAX has one.
-Install JAX with `pip install "unwrap[jax]"`, or install JAX's CUDA build for
+Install JAX with `pip install "unwrap-circular[jax]"`, or install JAX's CUDA build for
 a GPU (for example `pip install "jax[cuda12]"`). It is the same algorithm as
 the NumPy code and agrees with it to rounding. `float32=True` computes in
 single precision, which is several times faster on consumer GPUs at an

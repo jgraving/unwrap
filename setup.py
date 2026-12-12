@@ -1,17 +1,49 @@
 
+import re
+
 from setuptools import setup, find_packages
 
 # Read the requirements from the requirements.txt file
 with open('requirements.txt') as f:
     requirements = f.read().splitlines()
 
+# The README doubles as the PyPI project description. PyPI cannot resolve
+# repository-relative links, so point them at GitHub.
+_GITHUB = 'https://github.com/jgraving/unwrap'
+with open('README.md', encoding='utf-8') as f:
+    long_description = f.read()
+long_description = re.sub(
+    r'src="(?!https?://)([^"]+)"',
+    rf'src="{_GITHUB}/raw/main/\1"',
+    long_description,
+)
+long_description = re.sub(
+    r'\]\((?!https?://|#|mailto:)([^)\s]+)\)',
+    rf']({_GITHUB}/blob/main/\1)',
+    long_description,
+)
+
 setup(
-    name='unwrap',
+    # distribution name on PyPI ("unwrap" is taken); the import name is
+    # still `unwrap`
+    name='unwrap-circular',
     version='0.0.1',
-    author='Your Name',
-    author_email='your.email@example.com',
-    description='A brief description of your package',
-    packages=find_packages(),
+    author='Jake Graving, James Foster',
+    author_email='5445636+jgraving@users.noreply.github.com',
+    description=(
+        'Bayesian circular regression of animal headings: von Mises GLMs, '
+        'multilevel GLMs and mixtures with Bambi and PyMC'
+    ),
+    long_description=long_description,
+    long_description_content_type='text/markdown',
+    url='https://circularstats.org/unwrap/',
+    project_urls={
+        'Documentation': 'https://circularstats.org/unwrap/',
+        'Source': 'https://github.com/jgraving/unwrap',
+        'Issues': 'https://github.com/jgraving/unwrap/issues',
+    },
+    license='Apache-2.0',
+    packages=find_packages(include=['unwrap', 'unwrap.*']),
     install_requires=requirements,
     extras_require={
         # parquet engine needed by the dataset loader tests; >=16 is the
@@ -55,6 +87,9 @@ setup(
     classifiers=[
         'Programming Language :: Python :: 3',
         'Operating System :: OS Independent',
+        'Intended Audience :: Science/Research',
+        'Topic :: Scientific/Engineering :: Mathematics',
+        'Topic :: Scientific/Engineering :: Bio-Informatics',
     ],
     python_requires='>=3.12',
 )

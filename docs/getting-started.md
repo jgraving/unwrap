@@ -5,11 +5,12 @@
 We recommend [uv](https://docs.astral.sh/uv/getting-started/installation/)
 for managing the Python environment. To use `unwrap` in your own analysis,
 create a virtual environment with Python 3.12 or newer and install the
-package from GitHub:
+package from PyPI, where it is published as `unwrap-circular` (the import
+name is still `unwrap`):
 
 ```bash
 uv venv --python 3.12
-uv pip install git+https://github.com/jgraving/unwrap.git
+uv pip install unwrap-circular
 ```
 
 ```python
@@ -19,8 +20,9 @@ import unwrap
 If you do not have Python 3.12, `uv venv --python 3.12` downloads a
 managed CPython 3.12 (into your user profile, no administrator or root
 rights needed) before creating the environment. To add `unwrap` to an
-existing uv project instead, run
-`uv add git+https://github.com/jgraving/unwrap.git`. The
+existing uv project instead, run `uv add unwrap-circular`. For the latest
+development version, install from GitHub with
+`uv pip install git+https://github.com/jgraving/unwrap.git`. The
 [Python API guide](api.md) documents every function.
 
 ## Install and open the tutorial
@@ -75,7 +77,7 @@ python -m jupyterlab notebooks/circular_regression.ipynb
 ```
 
 To install only the package in your own environment, use
-`python -m pip install git+https://github.com/jgraving/unwrap.git`.
+`python -m pip install unwrap-circular`.
 
 ## Prepare your angles
 
