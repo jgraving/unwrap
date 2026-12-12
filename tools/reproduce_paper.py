@@ -50,8 +50,9 @@ DATA_REPO = "jgraving/unwrap-data"
 
 #: Locust direction fits (bimodal and unimodal) read by
 #: ``locust_circ_stats_figure.py`` through ``UNWRAP_DATA_ROOT``. The script
-#: also reads the directional trajectories from the same checkout, so the
-#: whole checkout is pinned to this commit (unwrap-data ``main`` on
+#: also reads the directional trajectories from the same checkout, and the
+#: zebra figure reads every zebra trajectory from it (``--data-root``), so
+#: the whole checkout is pinned to this commit (unwrap-data ``main`` on
 #: 2026-12-12) and the fit files are checked against these hashes.
 LOCUST_DIRECTION_PIN = {
     "revision": "93d80967f2f9f2ec030bc8e480fb0c7b075e154d",
@@ -212,6 +213,9 @@ class Target:
     #: export files holding the figure's numbers
     numbers: tuple = ()
     font_dir_flag: bool = True
+    #: the script writes its provenance JSON only to ``--snapshot-dir``;
+    #: point that at the export directory instead of the committed assets
+    snapshot_to_export: bool = False
     extra_args: list = field(default_factory=list)
     env: dict = field(default_factory=dict)
 
@@ -235,7 +239,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
                numbers=("zebra_publication.json",),
-               extra_args=[*download, "--style", "group"]),
+               extra_args=["--style", "group"]),
         Target("locust-density", "locust_density_figure.py",
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
@@ -243,7 +247,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
         Target("locust-circ-stats", "locust_circ_stats_figure.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
-               extra_args=["--snapshot-dir", ""]),
+               snapshot_to_export=True),
         Target("bats", "goldshtein_bats_layout_review.py",
                {"bat_composite.pdf": "goldshtein_bat_figure.pdf",
                 "bat_composite.png": "goldshtein_bat_figure.png"},
@@ -264,7 +268,13 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
     # inputs the driver pins itself; prepared only for the targets that run
     for t in out:
         if t.name == "zebra":
-            t.extra_args += ["--group-fit-dir", str(zebra_group_fits(cache, offline))]
+            # the group style builds its step table from every zebra
+            # observation, more than the script's --download pins, so it
+            # reads the same pinned unwrap-data checkout as the locust
+            # figure (its INPUT_HASHES all match there and are checked)
+            checkout = locust_direction_checkout(cache, offline) / "unwrap-data"
+            t.extra_args += ["--data-root", str(checkout),
+                             "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "locust-circ-stats":
             t.env["UNWRAP_DATA_ROOT"] = str(locust_direction_checkout(cache, offline))
         elif t.name == "simulation-recovery":
@@ -300,6 +310,8 @@ def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> di
         shutil.rmtree(export)
     export.mkdir(parents=True)
     cmd = [sys.executable, str(NB / t.script), "--output-dir", str(export), *t.extra_args]
+    if t.snapshot_to_export:
+        cmd += ["--snapshot-dir", str(export)]
     if font_dir and t.font_dir_flag:
         cmd += ["--font-dir", str(font_dir)]
     env = {**os.environ, "MPLBACKEND": "Agg", **t.env}
@@ -384,11 +396,20 @@ def main(argv=None) -> int:
             failures.append(t.name)
             manifest["figures"][t.name] = {"error": str(exc).splitlines()[0]}
             continue
+        # check every PDF before copying anything, so a figure with a
+        # non-Arial font fails on its own and never reaches the paper repo
+        try:
+            entry["pdf_fonts"] = {dst: check_arial(raw / t.name / src)
+                                  for src, dst in t.figures.items()
+                                  if src.endswith(".pdf")}
+        except ReproductionError as exc:
+            print(f"[{t.name}] {exc}", file=sys.stderr, flush=True)
+            failures.append(t.name)
+            manifest["figures"][t.name] = {"error": str(exc), "seconds": entry["seconds"]}
+            continue
         entry["outputs"] = {}
         for src, dst in t.figures.items():
             path = raw / t.name / src
-            if path.suffix == ".pdf":
-                entry.setdefault("pdf_fonts", {})[dst] = check_arial(path)
             shutil.copy2(path, figures / dst)
             record = {"sha256": sha256(path)}
             if paper_figures is not None:
