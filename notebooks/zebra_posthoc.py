@@ -1046,7 +1046,38 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     # table: here every difference is already across zebras.
     table["elpd"] = table["elpd_loio"]
     table["se_delta_track"] = table["se_delta"]
-    return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    # Each zebra's ELPD and Pareto k per model, for the paired steps
+    # (loio_steps) and the diagnostics.
+    table.attrs["elpd_i"] = {m: pd.Series(np.asarray(r.elpd_i, float),
+                                          index=np.asarray(r.groups).astype(str))
+                             for m, r in results.items()}
+    table.attrs["pareto_k"] = {m: pd.Series(np.asarray(r.pareto_k, float),
+                                            index=np.asarray(r.groups).astype(str))
+                               for m, r in results.items()}
+    return table
+
+
+def loio_steps(table, models=None, exclude=()):
+    """Paired leave-one-zebra-out gains up the model ladder.
+
+    For each model in ``models`` (default: :data:`MODELS`, in order) against
+    the one before it: the ELPD gain summed over zebras, its standard error
+    from the paired per-zebra differences (``sqrt(n) * sd``), and how many
+    zebras the larger model predicts better. ``exclude`` drops zebras from
+    the sums (a sensitivity check for zebras with a high Pareto k; their
+    PSIS estimates are left out, nothing is refitted). ``table`` is the
+    result of :func:`loio_comparison`.
+    """
+    e = table.attrs["elpd_i"]
+    models = list(MODELS) if models is None else list(models)
+    rows = []
+    for small, large in zip(models, models[1:]):
+        d = (e[large] - e[small]).drop(index=list(exclude), errors="ignore")
+        rows.append({"step": f"{small} -> {large}", "delta_elpd": float(d.sum()),
+                     "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
+                     "zebras_better": int((d > 0).sum()), "zebras": len(d)})
+    return pd.DataFrame(rows)
 
 
 def _alignment_to_z(df, alignment):
