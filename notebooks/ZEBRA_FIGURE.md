@@ -200,7 +200,7 @@ Each is stored under the hashes of the fits, the step table and the source of
 the modules that compute it, with its arguments and the library versions, so
 it is computed again when any of those change and read back when only the
 drawing code does (about 1.5 minutes instead of 6). `--no-cache` computes
-everything. With JAX installed (`pip install "unwrap[jax]"`, or `jax[cuda12]`
+everything. With JAX installed (`pip install "unwrap-circular[jax]"`, or `jax[cuda12]`
 for a GPU) the LOIO table and the decomposition run in JAX; the NumPy
 versions give the same numbers to rounding error, more slowly.
 

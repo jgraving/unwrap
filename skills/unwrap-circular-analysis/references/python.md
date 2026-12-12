@@ -10,13 +10,13 @@ Python 3.12 or newer.
 
 ```bash
 uv venv --python 3.12
-uv pip install git+https://github.com/jgraving/unwrap.git
+uv pip install unwrap-circular
 # optional: plotting and parquet support used by the study notebooks
 uv pip install seaborn pyarrow
 ```
 
 Record the resolved versions (`uv pip freeze > requirements.lock`) and
-the unwrap commit with the results.
+the unwrap version (or commit, for a GitHub install) with the results.
 
 ## Prepare angles
 

@@ -1,0 +1,98 @@
+# Build the Python distributions and publish them with PyPI trusted
+# publishing (OpenID Connect, no API tokens).
+#
+# - Publishing a GitHub release (tag vX.Y.Z) uploads to PyPI, in the
+#   `pypi` environment.
+# - Running the workflow by hand (Actions > Publish to PyPI > Run workflow)
+#   uploads to TestPyPI, in the `testpypi` environment.
+#
+# The trusted publishers registered on pypi.org and test.pypi.org must
+# match: project unwrap-circular, owner jgraving, repository unwrap,
+# workflow publish.yml, environment pypi / testpypi.
+
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Check the release tag matches the package version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(uv run --no-project python -c "import glob, re; print(re.match(r'dist/unwrap_circular-([^-]+)-', glob.glob('dist/*.whl')[0]).group(1))")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Release tag $TAG does not match package version $version in setup.py"
+            exit 1
+          fi
+      - name: Check the distributions
+        run: uvx twine check --strict dist/*
+      - name: Install the wheel and import it
+        run: |
+          uv venv
+          uv pip install dist/*.whl
+          uv pip check
+          uv run --no-project python -I -c "import unwrap; from unwrap.prior import CircularUniformPrior"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    name: Publish to PyPI
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/unwrap-circular/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v7
+      - name: Publish
+        run: uv publish --trusted-publishing always
+
+  testpypi:
+    name: Publish to TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/unwrap-circular/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v7
+      - name: Publish
+        run: >-
+          uv publish --trusted-publishing always
+          --publish-url https://test.pypi.org/legacy/
+          --check-url https://test.pypi.org/simple/
