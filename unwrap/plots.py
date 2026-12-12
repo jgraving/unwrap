@@ -202,3 +202,30 @@ def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
         line = line or ln
     ax.set_ylim(lower, upper)
     return line, band
+
+
+def resolve_fonts(directory=None, family="Arial"):
+    """Register the fonts in ``directory`` and require ``family``.
+
+    Every figure is set in Arial (AGENTS.md). Returns
+    ``{"normal"|"bold": {"file", "sha256"}}`` for the provenance record, and
+    raises instead of letting matplotlib substitute another family.
+    """
+    from matplotlib import font_manager
+
+    from unwrap.pinned import sha256
+
+    if directory:
+        for path in font_manager.findSystemFonts(fontpaths=[str(directory)]):
+            font_manager.fontManager.addfont(path)
+    fonts = {}
+    for weight in ("normal", "bold"):
+        try:
+            path = font_manager.findfont(
+                font_manager.FontProperties(family=family, weight=weight),
+                fallback_to_default=False)
+        except ValueError as exc:
+            raise ValueError(f"{family} unavailable; supply licensed fonts with "
+                             "--font-dir") from exc
+        fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
+    return fonts

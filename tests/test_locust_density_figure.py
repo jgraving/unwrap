@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
+
+from unwrap import pinned
 from scipy.stats import vonmises
 import xarray as xr
 
@@ -81,7 +83,7 @@ def test_uniform_and_dimension_order(posterior):
 def test_input_integrity_never_replaces_existing_file(tmp_path, monkeypatch):
     path = tmp_path / "example.nc"; path.write_bytes(b"modified")
     monkeypatch.setattr(figure, "INPUT_HASHES", {"example.nc": "expected"})
-    with patch.object(figure.urllib.request, "urlopen") as download:
+    with patch.object(pinned.urllib.request, "urlopen") as download:
         with pytest.raises(ValueError, match="Checksum mismatch"):
             figure.prepare_inputs(tmp_path, download=True)
         download.assert_not_called()

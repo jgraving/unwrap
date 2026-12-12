@@ -10,6 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+
+from unwrap import pinned
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
@@ -137,7 +139,7 @@ def test_checksum_failure_never_overwrites_data(tmp_path, monkeypatch):
     path = tmp_path / "data.txt"
     path.write_bytes(b"local modification")
     monkeypatch.setattr(figure, "INPUT_HASHES", {"data.txt": hashlib.sha256(b"expected").hexdigest()})
-    with patch.object(figure.urllib.request, "urlopen") as download:
+    with patch.object(pinned.urllib.request, "urlopen") as download:
         with pytest.raises(ValueError, match="Checksum mismatch"):
             figure.prepare_inputs(tmp_path, download=True)
         download.assert_not_called()
