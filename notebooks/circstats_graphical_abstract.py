@@ -120,17 +120,19 @@ _HYPOTHESIS_SPAN = (226.0, 311.0)
 _HYPOTHESIS_REFERENCE_Y = 269.6
 
 # PDF font name -> family stack.  Liberation Sans is metric-compatible
-# with Arial (the CI default); Menlo falls back to a monospace.
+# with Arial (the CI default).  The reference sets the editor window in
+# Menlo; it is drawn in Arial here, like every other figure (AGENTS.md,
+# "Figure fonts: Arial only"), and the fit line keeps its column grid.
 FONT_STACKS = {
     "ArialMT": ["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"],
     "Arial-BoldMT": ["Arial", "Liberation Sans", "Helvetica",
                      "DejaVu Sans"],
     "Helvetica": ["Helvetica", "Arial", "Liberation Sans",
                   "DejaVu Sans"],
-    "Menlo-Regular": ["Menlo", "Menlo Regular", "DejaVu Sans Mono",
-                      "Liberation Mono", "monospace"],
-    "Menlo-Italic": ["Menlo", "Menlo Regular", "DejaVu Sans Mono",
-                     "Liberation Mono", "monospace"],
+    "Menlo-Regular": ["Arial", "Liberation Sans", "Helvetica",
+                      "DejaVu Sans"],
+    "Menlo-Italic": ["Arial", "Liberation Sans", "Helvetica",
+                     "DejaVu Sans"],
 }
 
 # Spans that are whitespace placeholders in the reference (the eta
@@ -528,6 +530,34 @@ def _editor_point(x, y):
             top + (y - _EDITOR_SOURCE[1]) * _EDITOR_ZOOM)
 
 
+#: Left edge of the code text in the source editor window (after the line
+#: numbers), points.
+_CODE_LEFT = 280.5
+
+
+def _is_code(span):
+    return (_CODE_LEFT - 0.1 <= span["x"] <= 376 and 23 <= span["y"] <= 81
+            and span["font"].startswith("Menlo"))
+
+
+def _code_column(span):
+    return max(0, round((span["x"] - _CODE_LEFT) / _EDITOR_CHAR))
+
+
+def _code_lines(spans):
+    """Each editor line as one string, its tokens at their source columns."""
+    lines = {}
+    for s in spans:
+        text = s["text"].replace("\ufb01", "fi")
+        if not _is_code(s) or not text.strip(" \xa0"):
+            continue
+        row = lines.setdefault(round(s["y"], 1), [])
+        col = _code_column(s)
+        row.extend([" "] * (col + len(text) - len(row)))
+        row[col:col + len(text)] = text
+    return {y: "".join(row).replace("\xa0", " ") for y, row in lines.items()}
+
+
 def draw_text(ax, spans, *, family_override=None, zorder=1000):
     """Typeset every span on its measured baseline.
 
@@ -542,7 +572,7 @@ def draw_text(ax, spans, *, family_override=None, zorder=1000):
     """
     drawn = 0
     skipped = 0
-    fit_column = 0
+    code_lines = _code_lines(spans)
     for s in spans:
         text = s["text"]
         if s["font"] in _SKIP_FONTS or not text.strip(" \xa0"):
@@ -551,7 +581,7 @@ def draw_text(ax, spans, *, family_override=None, zorder=1000):
         bold = s["font"] == "Arial-BoldMT"
         italic = s["font"] == "Menlo-Italic"
         stack = list(FONT_STACKS.get(s["font"], FONT_STACKS["ArialMT"]))
-        if family_override and not s["font"].startswith("Menlo"):
+        if family_override:
             stack = [family_override] + [
                 f for f in stack if f != family_override]
         editor = 268 <= s["x"] <= 376 and 23 <= s["y"] <= 81
@@ -581,20 +611,18 @@ def draw_text(ax, spans, *, family_override=None, zorder=1000):
                 if s["dir"][0] else 0.0
             base_y = s["y"] + asc * s["size"]
             x, y = _editor_point(s["x"], base_y) if editor else (s["x"], base_y)
-            if editor and s["x"] >= 280 and s["y"] >= 73:
-                # Place the fit tokens on one monospace grid with their
-                # original colors and the original italic keyword argument.
-                if fit_column == 0:
-                    fit_x = x
-                    fit_advance = TextToPath().get_text_width_height_descent(
-                        "0", fp, ismath=False)[0]
-                text = text.replace("ﬁ", "fi")
-                columns = len(text)
-                if text == "=" and fit_column == len("idata"):
-                    fit_column += 1
-                    columns += 1
-                x = fit_x + fit_column * fit_advance
-                fit_column += columns
+            if _is_code(s):
+                # Code: the source sets it in a monospace face, so a token's
+                # column is its offset over the character advance. Rebuild
+                # each line on those columns and place every token after the
+                # Arial width of the text before it.
+                text = text.replace("\ufb01", "fi")
+                line, column = code_lines[round(s["y"], 1)], _code_column(s)
+                prefix = TextToPath().get_text_width_height_descent(
+                    line[:column], FontProperties(family=fp.get_family(),
+                                                  size=s["size"]),
+                    ismath=False)[0] if column else 0.0
+                x, y = _editor_point(_CODE_LEFT + prefix, base_y)
             ax.text(x, PAGE_H - y, text, fontproperties=fp,
                     color=color, ha="left", va="baseline", rotation=tilt,
                     zorder=zorder)
@@ -708,7 +736,7 @@ def _html_page(svg: str) -> str:
 def resolve_font_report(family):
     report = {}
     for name, stack in FONT_STACKS.items():
-        if family and not name.startswith("Menlo"):
+        if family:
             stack = ([family]
                      + [f for f in stack if f != family])
         try:

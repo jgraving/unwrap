@@ -14,6 +14,8 @@ from scipy.integrate import trapezoid
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.font_manager import FontProperties  # noqa: E402
+from matplotlib.textpath import TextToPath  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
@@ -182,9 +184,17 @@ def test_svg_is_deterministic_vector_with_editable_text():
                   and float(node.get("x")) >= start_x]
     assert [node.text for node in fit_tokens] == [
         "idata", "=", "model", ".", "fit", "(", "draws", "=", "1000", ")"]
+    # The code is set in Arial (proportional): each token starts after the
+    # width of the line before it, spaces kept from the source's columns.
     offsets = np.array([float(node.get("x")) - start_x for node in fit_tokens])
-    np.testing.assert_allclose(offsets, offsets[-1] / 28 * np.array(
-        [0, 6, 8, 13, 14, 17, 18, 23, 24, 28]), atol=1e-6)
+    style = dict(item.split(": ", 1) for item in fit_start.get("style").split("; "))
+    font = FontProperties(family=style["font-family"].strip("'"),
+                          size=float(style["font-size"].rstrip("px")))
+    line = "idata = model.fit(draws=1000)"
+    expected = [TextToPath().get_text_width_height_descent(line[:column], font,
+                                                           ismath=False)[0]
+                for column in (0, 6, 8, 13, 14, 17, 18, 23, 24, 28)]
+    np.testing.assert_allclose(offsets, expected, atol=0.02)
     styles = {node.text: node.get("style") for node in fit_tokens}
     assert "fill: #007197" in styles["fit"]
     assert "fill: #0087a8" in styles["draws"]

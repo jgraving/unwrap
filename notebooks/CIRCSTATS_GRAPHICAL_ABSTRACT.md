@@ -100,9 +100,10 @@ The five exports go to `assets/circstats-graphical-abstract/`: editable
 SVG text and vector paths, vector PDF, 1797 × 1026 px PNG, self-contained
 HTML, and a JSON record of source and export hashes, fonts, and sampling
 settings. Use `--output-dir` to choose another location. The checked-in
-exports use Arial regular and bold. You can omit `--font-dir` if Arial is
-installed. CI renders with Liberation Sans. The editor window uses a
-monospace font.
+exports use Arial regular, bold and italic. You can omit `--font-dir` if Arial is
+installed. CI renders with Liberation Sans. The editor window is set in
+Arial too (the reference used Menlo), with the spacing of the source
+code kept.
 
 The CI workflow renders twice and compares all five outputs byte for
 byte. The test suite checks the source asset hashes, the chains staying on
