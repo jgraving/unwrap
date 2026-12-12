@@ -362,7 +362,7 @@ SCARE_FRAME_NOTE = (
 #: "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
-#: approach interaction and a per-zebra slope, and own speed also enters as
+#: approach interaction and a per-zebra slope, and focal speed also enters as
 #: a quadratic (``zebra_masked5m_M0..M2``; tracking glitches masked, see
 #: ``zebra_preprocess.mask_glitches``). They are read from
 #: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
@@ -417,8 +417,8 @@ G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
-G_CURVES = ((452.0, 810.0, 590.0, 964.0), (600.0, 810.0, 738.0, 964.0),
-            (748.0, 810.0, 880.0, 964.0))
+G_CURVES = ((434.0, 810.0, 572.0, 964.0), (588.0, 810.0, 726.0, 964.0),
+            (742.0, 810.0, 880.0, 964.0))
 G_STRIP_Y = (970.0, 1002.0)    # step-density strips, under the curves
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
@@ -427,8 +427,8 @@ G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
-             ("g", 390.6, 694.0, "black"), ("h", 592.0, 694.0, "black"),
-             ("i", 740.0, 694.0, "black")]
+             ("g", 390.6, 694.0, "black"), ("h", 580.0, 694.0, "black"),
+             ("i", 734.0, 694.0, "black")]
 
 #: The group style is wider than the published page: the right-hand column
 #: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
@@ -468,8 +468,8 @@ GROUP_CAPTION = (
     ' 12, 11 and 18 respectively); panels a and d show one approach '
     '(observation088, 18 tracked individuals), and panels e-i all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
-    'the grazing site: the focal individual in black, the rest of the group'
-    " in white, with the focal individual's body orientation every 8 m of "
+    'the grazing site: the focal individual in black, its neighbors (the rest'
+    " of the group) in white, with the focal individual's body orientation every 8 m of "
     'straight-line travel as arrows (orange before the approach, purple '
     'after). The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '
@@ -483,7 +483,7 @@ GROUP_CAPTION = (
     "(b) A Grevy's zebra. (c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
-    "two variables with shared causes that the data cannot separate, the individual's own speed "
+    "two variables with shared causes that the data cannot separate, the focal individual's speed "
     "and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). "
     'Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
@@ -519,7 +519,7 @@ GROUP_CAPTION = (
     'squared speed. (e) Model comparison by PSIS leave-one-individual-out '
     'cross-validation: the difference in expected log predictive density '
     '(ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals, for models with the individual\'s own speed (with its '
+    'individuals, for models with the focal individual\'s speed (with its '
     'square) only, with the neighbors\' speed and distance added, and with '
     'neighbor alignment added.'
     ' (f) What drives the approach response: the predictive density at the '
@@ -530,7 +530,7 @@ GROUP_CAPTION = (
     '(the indirect effect), split into the changes in speed, neighbor distance '
     'and neighbor alignment (lighter bars), and the total effect from before '
     'to after the approach, under the line. Speed '
-    "combines the individual's own speed and its neighbors' speed: the two "
+    "combines the focal individual's speed and its neighbors' speed: the two "
     'rise together when the group flees (correlation 0.91 over all steps), so '
     'the data cannot separate their '
     'contributions and they are moved as one. {decomposition} The split '
@@ -548,7 +548,7 @@ GROUP_CAPTION = (
     'neighbor alignment and neighbor distance), whose combined contribution '
     'exceeds the total; the direct effect is negative: at the same speed, '
     'neighbor distance and neighbor alignment, headings were less concentrated '
-    'around the neighbor direction after the approach than before. Own speed '
+    'around the neighbor direction after the approach than before. Focal speed '
     'enters the model as a quadratic, which leave-one-individual-out cross-validation '
     'prefers modestly over a straight line; with a straight line, the total is '
     'the same and speed takes a larger share from the direct effect '
@@ -1433,7 +1433,7 @@ def _draw_group_panels(fig, g, sizes):
                              summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
-    ax_x.set_xlabel("Density at neighbor\ndirection (rad$^{-1}$)", fontsize=sizes["axis"],
+    ax_x.set_xlabel("Predictive density (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
     # e: leave-one-individual-out comparison of the three models (ELPD
