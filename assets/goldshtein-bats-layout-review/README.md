@@ -66,7 +66,7 @@ pinned fit and data snapshots:
 
 ```bash
 uv pip install -e '.[figure,notebook]'
-python notebooks/goldshtein_bats_layout_review.py --download \
+python notebooks/bat_sensory_homing/figures.py --download \
     --font-family Arial --font-dir /path/to/arial-fonts
 ```
 
@@ -81,7 +81,7 @@ Pass `--output-dir` to choose a separate destination. Panel a draws
 The eight flight maps (panels a and d) sit on a **vector basemap**
 drawn from a pinned OpenStreetMap extract (water, roads, buildings —
 clipped to the map extents from the Geofabrik israel-and-palestine
-shapefile by `notebooks/build_bats_vector_basemap.py`, committed as
+shapefile by `notebooks/bat_sensory_homing/build_basemap.py`, committed as
 `notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz`).
 Because the basemap is real vectors rather than map tiles, it stays
 sharp at any zoom in the PDF and renders fully offline.  Basemap
@@ -93,7 +93,7 @@ The pinned lake outline is drawn on top of the OSM water in a cyan that the
 basemap's pale water never matches, so the destination reads at a glance, and
 panel a's key carries a matching colour box ("Lake"); its interior
 rings render as holes, so islands inside the outline stay land.  Both colours
-live once in `goldshtein_bats_plots.py` (`LAKE_FILL`, `LAKE_EDGE`), which the
+live once in `bat_sensory_homing/plots.py` (`LAKE_FILL`, `LAKE_EDGE`), which the
 notebook's own map cells use too.  If the vector extract is ever missing,
 the renderer falls back to live CartoDB "Positron" raster tiles at a
 pinned z16 (`CARTO_API_KEY` in the environment for clean tiles — never

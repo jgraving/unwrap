@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 from scipy.stats import vonmises
 
-import goldshtein_bats_figure_core as core
+from . import figure_core as core
 from unwrap import datasets
 from unwrap.link.numpy import circular_modulo, softplus
 
@@ -19,11 +19,13 @@ def _read_context(data_root):
     # The notebook helpers resolve a lake path at import time. Supply the
     # pinned path to those imports so a figure build does not need a checkout
     # in the default dataset cache.
-    configured_lake_path = partial(datasets.bats_lake_outline_path, data_root=data_root)
-    with patch.object(datasets, "bats_lake_outline_path", configured_lake_path):
-        import goldshtein_bats_posthoc as posthoc
-        import goldshtein_bats_preprocess as preprocess
-        import goldshtein_bats_plots as plots
+    configured_lake_path = partial(datasets.bat_sensory_homing_lake_outline_path,
+                                   data_root=data_root)
+    with patch.object(datasets, "bat_sensory_homing_lake_outline_path",
+                      configured_lake_path):
+        from . import posthoc
+        from . import data as preprocess
+        from . import plots
 
     lake_path = configured_lake_path()
     with (patch.object(core, "_import_notebook_modules",

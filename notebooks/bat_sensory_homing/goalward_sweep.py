@@ -4,14 +4,15 @@ Supplement to the bat homing composite (panel c). For each half-width from
 0° to 90°, integrate the population directed-component (von Mises) heading
 density over the goal sector (individual offsets set to zero) and take treatment-minus-control
 differences within paired posterior draws. Uses the same pinned fit and the
-same sector integral as ``goldshtein_bats_layout_data``.
+same sector integral as ``layout_data``.
 
-    python notebooks/goldshtein_bats_goalward_sweep.py --data-root PATH \
+    python notebooks/bat_sensory_homing/goalward_sweep.py --data-root PATH \
         --font-dir /path/to/arial-fonts
 """
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import matplotlib as mpl
 mpl.use("Agg")
@@ -20,12 +21,18 @@ import numpy as np
 import xarray as xr
 from matplotlib import font_manager
 
-import goldshtein_bats_figure_core as core
-from goldshtein_bats_layout_data import (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG,
-                                         PANEL_C_HDI_PROB, _goal_window_probability)
 from unwrap.link.numpy import circular_modulo, softplus
 
-OUTPUT_DIR = Path(__file__).resolve().parents[1] / "assets" / "goldshtein-bats-goalward-sweep"
+NB = Path(__file__).resolve().parents[1]
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))  # the study package
+
+from bat_sensory_homing import figure_core as core  # noqa: E402
+from bat_sensory_homing.layout_data import (  # noqa: E402
+    PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
+    _goal_window_probability)
+
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-goalward-sweep"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
 HALF_WIDTHS = np.arange(0, 91)

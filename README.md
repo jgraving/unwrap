@@ -79,7 +79,7 @@ The same links are here:
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |
 | Continuous predictors | Locust alignment ([Python](notebooks/locust_density_order/locust_density_order.ipynb) · [R](notebooks_r/locust_density_order/locust_density_order.ipynb)) |
-| Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision-making ([Python](notebooks/locust_decision_making/locust_decision_making.ipynb) · [R](notebooks_r/locust_decision_making/locust_decision_making.ipynb)) |
+| Mixtures | Bat sensory homing ([Python](notebooks/bat_sensory_homing/bat_sensory_homing.ipynb) · [R](notebooks_r/bat_sensory_homing/bat_sensory_homing.ipynb)) · Locust decision-making ([Python](notebooks/locust_decision_making/locust_decision_making.ipynb) · [R](notebooks_r/locust_decision_making/locust_decision_making.ipynb)) |
 
 The [notebook guide](notebooks/README.md) describes every biological analysis.
 

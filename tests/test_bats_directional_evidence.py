@@ -1,7 +1,7 @@
 """Directional evidence and candidate-onset helpers (bats twins).
 
 The evidence math is pure numpy, but the functions live in
-``notebooks/goldshtein_bats_posthoc.py``, whose module-level imports
+``notebooks/bat_sensory_homing/posthoc.py``, whose module-level imports
 (arviz/joblib/tqdm) are not guaranteed in every CI dependency set, so
 the whole module skips when those are absent.
 """
@@ -20,8 +20,8 @@ pytest.importorskip("matplotlib")
 
 _NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
 _spec = importlib.util.spec_from_file_location(
-    "goldshtein_bats_posthoc_under_test",
-    _NOTEBOOKS / "goldshtein_bats_posthoc.py",
+    "bat_sensory_homing_posthoc_under_test",
+    _NOTEBOOKS / "bat_sensory_homing" / "posthoc.py",
 )
 ph = importlib.util.module_from_spec(_spec)
 # exec_module needs the module registered first (a @dataclass in the

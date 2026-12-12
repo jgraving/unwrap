@@ -12,8 +12,9 @@ for the full per-frame raw source and
 :func:`load_zebra_group_escape_postures` /
 :func:`load_zebra_group_escape_mosaic` for the escape-map figure's posture
 positions and aerial-imagery backdrop), and the bat homing-tracking tracks
-(:func:`load_bats_tracks`, :func:`load_bats_info`,
-:func:`load_bats_lake_outline`).
+(:func:`load_bat_sensory_homing_tracks`,
+:func:`load_bat_sensory_homing_info`,
+:func:`load_bat_sensory_homing_lake_outline`).
 
 Layout inside ``unwrap-data``:
 
@@ -486,7 +487,7 @@ def _read_bats_excel(filename: str, data_root: Path | None, *,
     return df
 
 
-def load_bats_tracks(
+def load_bat_sensory_homing_tracks(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -498,14 +499,14 @@ def load_bats_tracks(
     28,350 rows x 17 cols: ``tag, time, x, y, lon, lat, alt, si, distance,
     speed, flightAngle, turningAngle, distDeparture, distDest,
     flightAngDiffDest, afterLocalization, illumination``. This is the input
-    table ``goldshtein_bats.ipynb`` starts from; the notebook does its own
+    table ``bat_sensory_homing.ipynb`` starts from; the notebook does its own
     coordinate transform to web-mercator on top.
     """
     return _read_bats_excel("dataAll_trackDest.xls", data_root,
                             columns_only=columns_only)
 
 
-def load_bats_info(
+def load_bat_sensory_homing_info(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -514,13 +515,13 @@ def load_bats_info(
 
     67 bats x 56 cols (``tag, year, month, treatment, translocationPoint,
     treatmentName, flyHome, flyAgamon, ...``). Join to
-    :func:`load_bats_tracks` on ``tag``.
+    :func:`load_bat_sensory_homing_tracks` on ``tag``.
     """
     return _read_bats_excel("all_bats_info.xls", data_root,
                             columns_only=columns_only)
 
 
-def load_bats_lake_outline(
+def load_bat_sensory_homing_lake_outline(
     data_root: Path | None = None,
 ) -> "object":
     """Load the Agamon (Hula) lake shoreline as a GeoDataFrame.
@@ -537,7 +538,7 @@ def load_bats_lake_outline(
     return gpd.read_file(f)
 
 
-def bats_lake_outline_path(
+def bat_sensory_homing_lake_outline_path(
     data_root: Path | None = None,
 ) -> Path:
     """Path to the Agamon (Hula) lake outline ``.geojson`` in ``unwrap-data``.
@@ -578,3 +579,9 @@ load_zebra_bearings_raw = _deprecated_alias(load_zebra_group_escape_raw,
 load_zebra_postures = _deprecated_alias(load_zebra_group_escape_postures,
                                         "load_zebra_postures")
 load_zebra_mosaic = _deprecated_alias(load_zebra_group_escape_mosaic, "load_zebra_mosaic")
+load_bats_tracks = _deprecated_alias(load_bat_sensory_homing_tracks, "load_bats_tracks")
+load_bats_info = _deprecated_alias(load_bat_sensory_homing_info, "load_bats_info")
+load_bats_lake_outline = _deprecated_alias(load_bat_sensory_homing_lake_outline,
+                                           "load_bats_lake_outline")
+bats_lake_outline_path = _deprecated_alias(bat_sensory_homing_lake_outline_path,
+                                           "bats_lake_outline_path")

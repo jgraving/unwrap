@@ -157,7 +157,7 @@ def render(paper=False, theme="light"):
          ()),
         (596, "mixture", "Mixtures",
          ("Directed and undirected travel,", "or two preferred directions?"),
-         (("Bat homing", "goldshtein_bats"), ("Locust decision-making", "locust_decision_making"))),
+         (("Bat sensory homing", "bat_sensory_homing"), ("Locust decision-making", "locust_decision_making"))),
     )
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -429,7 +429,7 @@ def render_web(theme="light"):
         (left, (("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
                 ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
                 ("Locust alignment", "Continuous predictors", "locust_density_order"))),
-        (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),
+        (right - col, (("Bat sensory homing", "Directed + uniform", "bat_sensory_homing"),
                        ("Locust decision-making", "Two preferred directions",
                         "locust_decision_making"))),
     )

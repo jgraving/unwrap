@@ -17,7 +17,7 @@ on shared fixtures including gaps, missing headings, away-facing steps and
 short tracks.
 
 The math is pure numpy; the functions live in
-``notebooks/goldshtein_bats_posthoc.py``, whose module-level imports are not
+``notebooks/bat_sensory_homing/posthoc.py``, whose module-level imports are not
 guaranteed in every CI dependency set, so the module skips when absent.
 """
 import importlib.util
@@ -37,8 +37,8 @@ pytest.importorskip("matplotlib")
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _NOTEBOOKS = _REPO_ROOT / "notebooks"
 _spec = importlib.util.spec_from_file_location(
-    "goldshtein_bats_posthoc_under_test",
-    _NOTEBOOKS / "goldshtein_bats_posthoc.py",
+    "bat_sensory_homing_posthoc_under_test",
+    _NOTEBOOKS / "bat_sensory_homing" / "posthoc.py",
 )
 ph = importlib.util.module_from_spec(_spec)
 # exec_module needs the module registered first (a @dataclass in the module
@@ -516,7 +516,7 @@ def test_history_spans_the_plotting_range_boundary():
 def _extract_r_function(src, name):
     start = src.find(f"{name} <- function")
     if start == -1:
-        raise AssertionError(f"R {name} not found in goldshtein_bats_posthoc.R")
+        raise AssertionError(f"R {name} not found in bat_sensory_homing/posthoc.R")
     ob = src.find("{", start)
     depth, i = 0, ob
     while True:
@@ -584,7 +584,7 @@ def test_python_r_smoother_agreement(tmp_path, case_index):
     if rscript is None:
         pytest.skip("Rscript not available")
 
-    r_src = (_REPO_ROOT / "notebooks_r" / "goldshtein_bats_posthoc.R").read_text()
+    r_src = (_REPO_ROOT / "notebooks_r" / "bat_sensory_homing" / "posthoc.R").read_text()
     func = _extract_r_function(r_src, "smooth_directedness")
     func_file = tmp_path / "r_func.R"
     func_file.write_text(func + "\n")
@@ -631,7 +631,7 @@ def test_python_r_make_curves_agreement(tmp_path):
     if rscript is None:
         pytest.skip("Rscript not available")
 
-    r_src = (_REPO_ROOT / "notebooks_r" / "goldshtein_bats_posthoc.R").read_text()
+    r_src = (_REPO_ROOT / "notebooks_r" / "bat_sensory_homing" / "posthoc.R").read_text()
     funcs = "\n".join(_extract_r_function(r_src, name)
                       for name in ("smooth_directedness", "summarize_curve",
                                    "make_curves"))

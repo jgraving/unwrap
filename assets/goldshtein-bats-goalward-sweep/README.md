@@ -19,11 +19,10 @@ The composite reports ±30° and ±90° (open and filled markers here).
 
 ```bash
 uv pip install -e '.[figure,notebook]'
-cd notebooks
-python goldshtein_bats_goalward_sweep.py --data-root /path/to/unwrap-data \
+python notebooks/bat_sensory_homing/goalward_sweep.py --data-root /path/to/unwrap-data \
     --font-dir /path/to/arial-fonts
 ```
 
 The script verifies the pinned inputs against `INPUT_HASHES` in
-`goldshtein_bats_figure_core.py` (`--download` fetches missing files) and writes the
+`bat_sensory_homing/figure_core.py` (`--download` fetches missing files) and writes the
 PDF, PNG and JSON summary to this directory.

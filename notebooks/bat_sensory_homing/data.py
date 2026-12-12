@@ -1,4 +1,4 @@
-"""Preprocessing for notebooks/goldshtein_bats.ipynb.
+"""Preprocessing for notebooks/bat_sensory_homing/bat_sensory_homing.ipynb.
 
 Raw GPS tracks (lat/lon) from the echolocating-bat homing study are
 rediscretized to steps of 20 m geodesic (WGS84) distance between
@@ -25,7 +25,7 @@ from shapely.geometry import Point, LineString
 from shapely.prepared import prep
 from tqdm.auto import tqdm
 
-from unwrap.datasets import bats_lake_outline_path
+from unwrap.datasets import bat_sensory_homing_lake_outline_path
 
 # ------------------------- rediscretize -------------------------
 
@@ -491,6 +491,7 @@ def rediscretize_latlon_parallel(
     time_unit: str = "days",
     method: str = "chord",
     dense_m: float = 0.25,
+    progress: bool = True,
 ) -> pd.DataFrame:
     groups = [(tag, g) for tag, g in raw_track_df.groupby(tag_col, sort=False)]
     results = []
@@ -521,7 +522,8 @@ def rediscretize_latlon_parallel(
         }
 
         for fut in tqdm(as_completed(futs), total=len(futs),
-                        desc=f"Rediscretizing lat/lon (Δ={spacing_m:g} m)"):
+                        desc=f"Rediscretizing lat/lon (Δ={spacing_m:g} m)",
+                        disable=not progress):
             tag = futs[fut]
             try:
                 results.append(fut.result())
@@ -1245,7 +1247,7 @@ def add_dist_and_angle_to_destination(
 
     # Resolve the default only when loading the polygon, not in worker imports.
     if LAKE_GEOJSON is None:
-        LAKE_GEOJSON = bats_lake_outline_path()
+        LAKE_GEOJSON = bat_sensory_homing_lake_outline_path()
     lake_4326 = gpd.read_file(LAKE_GEOJSON).to_crs(4326)
     lake_poly_4326 = lake_4326.unary_union
     lake_poly_m = gpd.GeoSeries([lake_poly_4326], crs=4326).to_crs(METRIC_EPSG).iloc[0]
