@@ -17,6 +17,8 @@ from pathlib import Path
 __all__ = ["install_colab", "notebook_extra_requirements", "scripts_dir"]
 
 _EXTRA = "notebook"
+# distribution name on PyPI; the import name is `unwrap`
+_DISTRIBUTION = "unwrap-circular"
 _REPO = "jgraving/unwrap"
 _DEFAULT_REF = "main"
 
@@ -30,7 +32,7 @@ def notebook_extra_requirements() -> list[str]:
     requirement strings (no ``extra ==`` marker).
     """
     try:
-        dist_requires = requires("unwrap") or []
+        dist_requires = requires(_DISTRIBUTION) or []
     except PackageNotFoundError:
         return []
     return [
