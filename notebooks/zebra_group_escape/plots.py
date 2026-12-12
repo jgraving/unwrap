@@ -512,11 +512,11 @@ def plot_ppc(idata, model, df_blocks, *, save=True,
 # ---------------------------------------------------------------------------
 
 
-def _save_map(fig, save, save_path):
+def _save_map(fig, save, save_path, verbose=True):
     """Write ``fig`` under ``figures/zebra/`` (house two-res saver)."""
     if not save:
         return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+    _plots.save_by_path(fig, FIG_DIR, save_path, verbose=verbose)
 
 
 def frames_every_distance_greedy(x, y, spacing_m, *, start_offset_m=0.0):
@@ -945,12 +945,14 @@ def plot_escape_map(
     figsize=(10, 10),
     save=True,
     save_path="figures/zebra/escape_map.pdf",
+    verbose=True,
 ):
     """Standalone escape-response map panel.
 
     Creates the figure and axes, draws via :func:`draw_escape_map`, adds
     the legend, scale bar and compass (:func:`_finish_escape_map`) and
-    exports through the house two-res saver under ``FIG_DIR``. See
+    exports through the house two-res saver under ``FIG_DIR``
+    (``verbose=False`` saves without printing the path). See
     :func:`draw_escape_map` for the panel parameters.
     """
     if arrow_pre_color is None:
@@ -974,7 +976,7 @@ def plot_escape_map(
     )
     _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        focal_lw, other_color, arrow_pre_color, arrow_post_color)
-    _save_map(fig, save, save_path)
+    _save_map(fig, save, save_path, verbose=verbose)
     return fig
 
 

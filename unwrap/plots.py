@@ -66,12 +66,13 @@ def set_style(figure_dir, extra_rc=None):
 
 
 def save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False,
-                transparent=False, dpi=300, pad_inches=0.01):
+                transparent=False, dpi=300, pad_inches=0.01, verbose=True):
     """Save ``fig`` into ``figure_dir`` as ``<name>.pdf`` / ``<name>.png`` /
     ``<name>.svg`` as requested.
 
     Creates ``figure_dir`` if needed and prints the repo-relative paths
-    written, matching the text the notebooks' figure cells always showed.
+    written, matching the text the notebooks' figure cells always showed
+    (``verbose=False`` prints nothing, for a cell that saves many panels).
     Returns the list of paths written (absolute).
     """
     out = Path(figure_dir).resolve()
@@ -90,14 +91,15 @@ def save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False,
         p = out / (name + ".svg")
         fig.savefig(p, bbox_inches="tight", pad_inches=pad_inches)
         written.append(p)
-    if written:
+    if written and verbose:
         shown = [str(repo_rel(p)) for p in written]
         plural = "s" if len(shown) > 1 else ""
         print("Saved figure" + plural + " to: " + "; ".join(shown))
     return written
 
 
-def save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300):
+def save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300,
+                 verbose=True):
     """Save ``fig`` to the repo-relative ``save_path``, routing by its suffix.
 
     The shared core of the per-study ``_save`` wrappers: a ``.svg`` suffix
@@ -110,9 +112,9 @@ def save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300):
     p = Path(save_path)
     if p.suffix.lower() == ".svg":
         return save_figure(fig, fig_dir, p.stem, pdf=False, png=False, svg=True,
-                           transparent=transparent, dpi=dpi)
+                           transparent=transparent, dpi=dpi, verbose=verbose)
     return save_figure(fig, fig_dir, p.stem, pdf=True, png=False, svg=False,
-                       transparent=transparent, dpi=dpi)
+                       transparent=transparent, dpi=dpi, verbose=verbose)
 
 
 def repo_rel(path):
