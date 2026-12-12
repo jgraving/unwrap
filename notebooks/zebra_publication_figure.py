@@ -228,9 +228,14 @@ ANCHOR_WINDOW_FRAMES = 15       # +/- 0.5 s at 30 fps
 #: 17623 has the zebra under a tree.)
 G_INSET_FRAMES = {"pre": 13100, "post": 76470}
 G_INSET_DIR = "zebra_panel_a"
-#: Diameter of the ground shown in each circle (m), centred on the focal
-#: zebra (the middle of its keypoints' bounding box, snout to tail tip).
-G_INSET_VIEW_M = {"pre": 5.0, "post": 6.0}
+#: Diameter of the ground shown in each circle, in focal-zebra trunk lengths
+#: (the midpoint of its shoulders to the midpoint of its hips, kp4/kp5 to
+#: kp6/kp7), so the focal zebra's body is drawn the same length in both
+#: callouts; centred on the focal zebra (the middle of its keypoints'
+#: bounding box, snout to tail tip). The trunk is 1.020 m in frame 13100 and
+#: 1.041 m in frame 76470, so the views are 5.44 m and 5.55 m across (5.33,
+#: the average of the earlier fixed 5 m and 6 m views in trunk lengths).
+G_INSET_VIEW_BODIES = 5.33
 #: Group-style callout circles: larger than the published ones so the
 #: postures read (page pt; the post circle is nudged up off the track).
 G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
@@ -452,11 +457,11 @@ G_CURVES = ((434.0, 712.0, 572.0, 964.0), (588.0, 712.0, 726.0, 964.0),
 #: (y). The group page is taller by this row. The values below are for the
 #: map at full size; the row, its letters and the page's bottom move up by
 #: as much as the map is shortened (:func:`_group_layout`).
-G_PAGE_H = 1318.0
+G_PAGE_H = 1302.0
 G_JOINT_PAIRS = (("speed", "distance"), ("speed", "alignment"),
                  ("distance", "alignment"))
 G_JOINT_X0 = (70.0, 410.0, 750.0)    # left edge of each pair's pre-approach map
-G_JOINT_Y = (1136.0, 1236.0)         # top and bottom of the maps
+G_JOINT_Y = (1120.0, 1220.0)         # top and bottom of the maps
 G_JOINT_W = 100.0                    # map width
 G_JOINT_GAP = 26.0                   # from the pre map's side strip to the post map
 G_JOINT_STRIP = 20.0                 # marginal strips (below and beside)
@@ -520,7 +525,9 @@ GROUP_CAPTION = (
     'after). The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '
     'lower: walking in a dense group 2.1 min after it, with six individuals '
-    'within 3.5 m), 5 m (upper) and 6 m (lower) across and centred on the '
+    'within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal '
+    'individual\'s trunk length, shoulders to hips, so it is drawn the same '
+    'length in both) and centred on the '
     "focal individual, north up, with every tracked individual's posture (nine "
     'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
     'drawn on it, the focal individual in colour. Fading skeletons behind '
@@ -1198,12 +1205,19 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
         facecolor=color, edgecolor="none", zorder=3))
 
 
+def _trunk_length(kp):
+    """Shoulder midpoint to hip midpoint (m) of one pose's keypoints."""
+    return float(np.hypot(*((kp[4] + kp[5]) / 2.0 - (kp[6] + kp[7]) / 2.0)))
+
+
 def _frame_view(inset):
     """Lower-left map corner and side of a callout's view square
-    (:data:`G_INSET_VIEW_M`), centred on the focal zebra's body."""
-    body = inset["keypoints"][FOCAL_TRACK][1:]
+    (:data:`G_INSET_VIEW_BODIES` focal trunk lengths), centred on the focal
+    zebra's body."""
+    kp = inset["keypoints"][FOCAL_TRACK]
+    body = kp[1:]
     centre = (np.nanmin(body, axis=0) + np.nanmax(body, axis=0)) / 2.0
-    side = G_INSET_VIEW_M[inset["key"]]
+    side = G_INSET_VIEW_BODIES * _trunk_length(kp)
     return centre[0] - side / 2.0, centre[1] - side / 2.0, side
 
 
@@ -1744,9 +1758,6 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
             ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.8, labelleft=(j == 0))
             if j == 0:
                 ax.set_ylabel(ylab, fontsize=sizes["axis"] * 0.85, labelpad=3)
-            ax.set_title("Pre-approach" if k == "pre" else "Post-approach",
-                         color=colors[k], fontsize=sizes["tick"] * 0.8, weight="bold",
-                         pad=3)
             steps = df[df["Approach"].to_numpy() == (k == "post")]
             # Below: the period's steps over x; beside: over y.
             ax_b = fig.add_axes(_figure_rect((x0, y1 + 2.0, x0 + G_JOINT_W, y1 + 2.0 + s)),
