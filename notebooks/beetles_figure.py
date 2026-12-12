@@ -565,6 +565,7 @@ def build_density_svg(arrays, *, family="Arial"):
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial"):
     import cairosvg
+    from stable_pdf import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -572,6 +573,7 @@ def write_outputs(output, arrays, df, metadata, *, family="Arial"):
     svg = build_svg(arrays, df, family=family)
     stem.with_suffix(".svg").write_text(svg, encoding="utf-8")
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
+    stabilize_pdf(stem.with_suffix(".pdf"))
     cairosvg.svg2png(bytestring=svg.encode(), write_to=str(stem.with_suffix(".png")), output_width=1800)
     # A self-contained review page; the scientific figure remains pure vector.
     html = f'''<!doctype html>
@@ -588,6 +590,7 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     supplement_svg = build_density_svg(arrays, family=family)
     supplement.with_suffix(".svg").write_text(supplement_svg, encoding="utf-8")
     cairosvg.svg2pdf(bytestring=supplement_svg.encode(), write_to=str(supplement.with_suffix(".pdf")))
+    stabilize_pdf(supplement.with_suffix(".pdf"))
     cairosvg.svg2png(bytestring=supplement_svg.encode(), write_to=str(supplement.with_suffix(".png")),
                      output_width=1200)
     summary = {}

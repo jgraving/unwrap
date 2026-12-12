@@ -408,8 +408,10 @@ Further analysis is in
 
 ### Reproducing the paper's figures
 
-One command rebuilds the paper's main figures and the numbers quoted with
-them from the saved model fits, without refitting anything:
+One command rebuilds the paper's figures and the numbers quoted with them
+from the saved model fits, without refitting anything. That covers the main
+figures and the supplementary and example figures the notebooks draw (the
+driver calls the notebooks' plot functions on the stored fits):
 
 ```bash
 uv venv --python 3.12
@@ -422,11 +424,25 @@ Each figure script reads its fits from
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) at a
 pinned commit and checks every file against a SHA-256 checksum. A missing
 file, a checksum mismatch, a failing script, or a non-Arial font in a PDF
-stops the run with an error; nothing is ever refit. The figures are written
+fails that figure and the run exits with an error; nothing is ever refit,
+and posterior-predictive draws use fixed seeds. A second run writes
+byte-identical files. The figures are written
 to `build/paper/figures/` under the file names the paper uses, the numbers to
 `build/paper/numbers/`, and `build/paper/manifest.json` records the commands,
 checksums, and which figures differ from the copies in `--paper-repo` (whose
 `figures/` folder they are copied into).
+
+Not every figure in the paper comes from this command:
+
+- Static artwork with no code, kept as is in the paper repository:
+  `locust_vr_schematic.pdf`, `Interpretability-Population.png`,
+  `Interpretability-Individuals.png`, `kappa_reference_points.png` and the
+  TikZ diagram `unwrap-model-map.tex`.
+- Not reproduced yet: the serial-dependence appendix figures
+  (`supp_step_length_choice`, `supp_zebra_step_length`,
+  `supp_autocorrelation`, `supp_thinning_robustness`), drawn from results of
+  thinned refits that are not committed, and `periwinkles_multipanel.pdf`,
+  whose six example fits are not stored.
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
@@ -440,9 +456,10 @@ The zebra figure computes its leave-one-zebra-out comparison and density
 grids from the fits (no sampling) and keeps them in
 `.cache/zebra-figure/summaries/`. Install JAX to run that on a GPU
 (`uv pip install "jax[cuda12]"`); with NumPy alone it takes hours. On a
-20-core workstation with a GTX 1080 Ti the first run took about 14
-minutes (7 of them for the zebra figure) and a rerun with `--offline`
-about 6.
+20-core workstation with a GTX 1080 Ti a full run with the fits and the
+zebra summaries already cached takes about 10 minutes, with or without
+`--offline`. The first run also downloads the fits and computes the zebra
+summaries, which adds about 7 minutes.
 
 ## MATLAB
 
