@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
 import json
 import os
 import platform
@@ -48,9 +47,11 @@ import subprocess
 import sys
 import tarfile
 import time
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from unwrap import pinned
+from unwrap.pinned import sha256
 
 REPO = Path(__file__).resolve().parents[1]
 NB = REPO / "notebooks"
@@ -86,14 +87,6 @@ class ReproductionError(RuntimeError):
     """A pinned input or an expected output is missing or wrong."""
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
 def module_constants(path: Path, *names: str) -> dict:
     """Read literal module-level constants without importing the module."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -107,24 +100,6 @@ def module_constants(path: Path, *names: str) -> dict:
     if missing:
         raise ReproductionError(f"{path}: constants not found: {sorted(missing)}")
     return found
-
-
-def fetch_pinned(revision: str, relative: str, dest: Path, expected: str) -> None:
-    """Download one unwrap-data file at ``revision`` and check its hash.
-
-    An existing file is verified and never overwritten.
-    """
-    if not dest.exists():
-        url = f"https://raw.githubusercontent.com/{DATA_REPO}/{revision}/{relative}"
-        with urllib.request.urlopen(url, timeout=120) as response:
-            data = response.read()
-        if hashlib.sha256(data).hexdigest() != expected:
-            raise ReproductionError(f"Downloaded checksum mismatch: {relative} @ {revision}")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
-    if sha256(dest) != expected:
-        raise ReproductionError(f"Checksum mismatch: {dest} (expected {expected}); "
-                                "existing files are never overwritten")
 
 
 # ---------------------------------------------------------------------------
@@ -173,19 +148,20 @@ def zebra_group_fits(cache: Path, offline: bool) -> Path:
     const = module_constants(NB / "zebra_publication_figure.py", "GROUP_FIT_HASHES",
                              "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION")
     revisions = (const["GROUP_FIT_REVISION"], const["GROUP_FIT_M3_REVISION"])
-    fit_dir = cache / "zebra-group-fits"
+    root = cache / "zebra-group-fits"
+    fit_dir = root / "fit_cache"
     for name, expected in const["GROUP_FIT_HASHES"].items():
-        dest = fit_dir / name
-        if dest.exists() or offline:
-            if not dest.exists():
-                raise ReproductionError(f"Missing {dest} (--offline)")
-            if sha256(dest) != expected:
-                raise ReproductionError(f"Checksum mismatch: {dest}")
+        files = {f"fit_cache/{name}": expected}
+        if offline or (fit_dir / name).exists():
+            try:
+                pinned.fetch(root, files, revisions[0])
+            except (FileNotFoundError, ValueError) as exc:
+                raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
             continue
         errors = []
         for revision in revisions:
             try:
-                fetch_pinned(revision, f"fit_cache/{name}", dest, expected)
+                pinned.fetch(root, files, revision, download=True)
                 break
             except Exception as exc:  # 404 at one revision, try the next
                 errors.append(f"{revision}: {exc}")
