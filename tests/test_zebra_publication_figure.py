@@ -468,6 +468,8 @@ def test_input_pins_cover_the_documented_inputs():
         ["fit_cache/zebra_escape_fit.nc",
          "fit_cache/zebra_escape_fit.meta.json",
          "zebra_bearings/zebra_bearings_blocks.parquet",
+         "zebra_bearings/scare_frames.csv",
+         "zebra_bearings/spp_ids.csv",
          "zebra_bearings/mosaic/manifest.json"]
         + [f"zebra_bearings/mosaic/tile_{i:03d}.png" for i in range(8)]
         + [f"zebra_bearings/postures/observation088-{i}.parquet"

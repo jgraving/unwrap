@@ -1,0 +1,446 @@
+"""Rebuild the circstats paper's figures and numbers from pinned fit caches.
+
+One command (issue #259):
+
+    python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../circstats
+
+Every figure is drawn by its existing script in ``notebooks/``. Each script
+reads model fits from ``jgraving/unwrap-data`` at a pinned revision and
+checks them against SHA-256 checksums: the scripts that already pin their
+inputs (beetle, zebra, locust density, bats) fetch them with ``--download``,
+and this driver pins the rest (the locust direction fits and the zebra group
+fits) in :data:`LOCUST_DIRECTION_PIN` and :func:`zebra_group_fits`. Nothing
+is sampled or refit. A missing file, a checksum mismatch, a failing script,
+a missing output, or a non-Arial font in a PDF stops the run with an error.
+
+Outputs go to ``--out`` (default ``build/paper``):
+
+* ``figures/``  the figures under the file names the paper uses
+  (``jgraving/circstats``, ``figures/``); with ``--paper-repo`` they are
+  also copied into that checkout's ``figures/``;
+* ``numbers/``  each script's provenance and summary JSON (the numbers
+  quoted in the text);
+* ``raw/``      each script's own export directory;
+* ``manifest.json``  code revision, pins, the command per figure, its run
+  time, and the SHA-256 of every output, plus whether each figure matches
+  the copy in ``--paper-repo`` byte for byte.
+
+Run from anywhere; the paths are resolved against the repository root.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+NB = REPO / "notebooks"
+DATA_REPO = "jgraving/unwrap-data"
+
+#: Locust direction fits (bimodal and unimodal) read by
+#: ``locust_circ_stats_figure.py`` through ``UNWRAP_DATA_ROOT``. The script
+#: also reads the directional trajectories from the same checkout, and the
+#: zebra figure reads every zebra trajectory from it (``--data-root``), so
+#: the whole checkout is pinned to this commit (unwrap-data ``main`` on
+#: 2026-12-12) and the fit files are checked against these hashes.
+LOCUST_DIRECTION_PIN = {
+    "revision": "93d80967f2f9f2ec030bc8e480fb0c7b075e154d",
+    "sha256": {
+        "fit_cache/locust_direction_bimodal.nc":
+            "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
+        "fit_cache/locust_direction_bimodal.meta.json":
+            "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
+        "fit_cache/locust_direction_unimodal.nc":
+            "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
+        "fit_cache/locust_direction_unimodal.meta.json":
+            "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+    },
+}
+
+SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
+
+
+class ReproductionError(RuntimeError):
+    """A pinned input or an expected output is missing or wrong."""
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def module_constants(path: Path, *names: str) -> dict:
+    """Read literal module-level constants without importing the module."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in names:
+                    found[target.id] = ast.literal_eval(node.value)
+    missing = set(names) - set(found)
+    if missing:
+        raise ReproductionError(f"{path}: constants not found: {sorted(missing)}")
+    return found
+
+
+def fetch_pinned(revision: str, relative: str, dest: Path, expected: str) -> None:
+    """Download one unwrap-data file at ``revision`` and check its hash.
+
+    An existing file is verified and never overwritten.
+    """
+    if not dest.exists():
+        url = f"https://raw.githubusercontent.com/{DATA_REPO}/{revision}/{relative}"
+        with urllib.request.urlopen(url, timeout=120) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ReproductionError(f"Downloaded checksum mismatch: {relative} @ {revision}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    if sha256(dest) != expected:
+        raise ReproductionError(f"Checksum mismatch: {dest} (expected {expected}); "
+                                "existing files are never overwritten")
+
+
+# ---------------------------------------------------------------------------
+# inputs this driver pins itself
+# ---------------------------------------------------------------------------
+def locust_direction_checkout(cache: Path, offline: bool) -> Path:
+    """A checkout of unwrap-data at :data:`LOCUST_DIRECTION_PIN`.
+
+    Returns the directory to use as ``UNWRAP_DATA_ROOT`` (the checkout is
+    its ``unwrap-data`` child, the layout ``unwrap.datasets`` expects).
+    """
+    pin = LOCUST_DIRECTION_PIN
+    data_root = cache / "locust-direction" / pin["revision"]
+    checkout = data_root / "unwrap-data"
+    if not (checkout / ".git").is_dir():
+        if offline:
+            raise ReproductionError(f"Missing pinned checkout {checkout} (--offline)")
+        checkout.mkdir(parents=True, exist_ok=True)
+        git = ["git", "-C", str(checkout)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "remote", "add", "origin",
+                        f"https://github.com/{DATA_REPO}.git"], check=True)
+        subprocess.run([*git, "fetch", "--depth", "1", "origin", pin["revision"]], check=True)
+        subprocess.run([*git, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
+    head = subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "HEAD"],
+                                   text=True).strip()
+    if head != pin["revision"]:
+        raise ReproductionError(f"{checkout} is at {head}, expected {pin['revision']}")
+    dirty = subprocess.check_output(["git", "-C", str(checkout), "status", "--porcelain",
+                                     "--untracked-files=no"], text=True).strip()
+    if dirty:
+        raise ReproductionError(f"{checkout} has local changes:\n{dirty}")
+    for relative, expected in pin["sha256"].items():
+        if sha256(checkout / relative) != expected:
+            raise ReproductionError(f"Checksum mismatch: {checkout / relative}")
+    return data_root
+
+
+def zebra_group_fits(cache: Path, offline: bool) -> Path:
+    """The five step-level zebra fits the group-style figure reads.
+
+    Their hashes and revisions are the ones ``zebra_publication_figure.py``
+    pins (``GROUP_FIT_HASHES``; M0-M2 at ``GROUP_FIT_REVISION``, M3 and M4
+    at ``GROUP_FIT_M3_REVISION``), so the figure script checks them again.
+    """
+    const = module_constants(NB / "zebra_publication_figure.py", "GROUP_FIT_HASHES",
+                             "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION")
+    revisions = (const["GROUP_FIT_REVISION"], const["GROUP_FIT_M3_REVISION"])
+    fit_dir = cache / "zebra-group-fits"
+    for name, expected in const["GROUP_FIT_HASHES"].items():
+        dest = fit_dir / name
+        if dest.exists() or offline:
+            if not dest.exists():
+                raise ReproductionError(f"Missing {dest} (--offline)")
+            if sha256(dest) != expected:
+                raise ReproductionError(f"Checksum mismatch: {dest}")
+            continue
+        errors = []
+        for revision in revisions:
+            try:
+                fetch_pinned(revision, f"fit_cache/{name}", dest, expected)
+                break
+            except Exception as exc:  # 404 at one revision, try the next
+                errors.append(f"{revision}: {exc}")
+        else:
+            raise ReproductionError(f"{name} not found at a pinned revision:\n  "
+                                    + "\n  ".join(errors))
+    return fit_dir
+
+
+def simulation_runs(cache: Path) -> Path:
+    """The committed per-dataset results of the simulation recovery check."""
+    runs = cache / "simulation-recovery" / sha256(SIMULATION_RUNS)[:16]
+    if not (runs / "glmm").is_dir():
+        runs.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(SIMULATION_RUNS) as tar:
+            tar.extractall(runs, filter="data")
+    for sub in ("glmm", "mixture"):
+        if not (runs / sub).is_dir():
+            raise ReproductionError(f"{SIMULATION_RUNS} has no {sub}/ results")
+    return runs
+
+
+# ---------------------------------------------------------------------------
+# figures
+# ---------------------------------------------------------------------------
+TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-density",
+                "locust-circ-stats", "bats", "bats-goalward-sweep", "simulation-recovery")
+
+
+@dataclass
+class Target:
+    name: str
+    script: str
+    #: export file name -> file name in the paper's figures/
+    figures: dict
+    #: export files holding the figure's numbers
+    numbers: tuple = ()
+    font_dir_flag: bool = True
+    #: the script writes its provenance JSON only to ``--snapshot-dir``;
+    #: point that at the export directory instead of the committed assets
+    snapshot_to_export: bool = False
+    extra_args: list = field(default_factory=list)
+    env: dict = field(default_factory=dict)
+
+
+def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
+    download = [] if offline else ["--download"]
+    bats_rev = module_constants(NB / "goldshtein_bats_figure_core.py",
+                                "DATA_REVISION")["DATA_REVISION"]
+    want = (lambda name: only is None or name in only)
+    out = [
+        Target("graphical-abstract", "circstats_graphical_abstract.py",
+               {f"circstats_graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
+                for ext in ("pdf", "png", "svg")},
+               numbers=("circstats_graphical_abstract.json",)),
+        Target("beetles", "beetles_figure.py",
+               {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
+                   for ext in ("pdf", "png", "svg")},
+                "beetles_density_supplement.pdf": "beetle_floodlight_density.pdf"},
+               numbers=("beetles_publication.json",), extra_args=download),
+        Target("zebra", "zebra_publication_figure.py",
+               {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
+                "zebra_publication.png": "zebra_circ_stats_figure.png"},
+               numbers=("zebra_publication.json",),
+               extra_args=["--style", "group"]),
+        Target("locust-density", "locust_density_figure.py",
+               {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
+                "locust_density_publication.png": "locust_density_order_figure.png"},
+               numbers=("locust_density_publication.json",), extra_args=download),
+        Target("locust-circ-stats", "locust_circ_stats_figure.py",
+               {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
+               numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
+               snapshot_to_export=True),
+        Target("bats", "goldshtein_bats_layout_review.py",
+               {"bat_composite.pdf": "goldshtein_bat_figure.pdf",
+                "bat_composite.png": "goldshtein_bat_figure.png"},
+               numbers=("bat_layout_review.json",), extra_args=download),
+        Target("bats-goalward-sweep", "goldshtein_bats_goalward_sweep.py",
+               {"bat_goalward_sweep.pdf": "goldshtein_bat_goalward_sweep.pdf",
+                "bat_goalward_sweep.png": "goldshtein_bat_goalward_sweep.png"},
+               numbers=("bat_goalward_sweep.json",),
+               extra_args=["--data-root",
+                           str(REPO / ".cache/goldshtein-bats-figure" / bats_rev), *download]),
+        Target("simulation-recovery", "simulation_recovery_figure.py",
+               {"simulation_recovery.pdf": "simulation_recovery.pdf",
+                "simulation_recovery.png": "simulation_recovery.png"},
+               numbers=("simulation_recovery.json",)),
+    ]
+    assert tuple(t.name for t in out) == TARGET_NAMES
+    out = [t for t in out if want(t.name)]
+    # inputs the driver pins itself; prepared only for the targets that run
+    for t in out:
+        if t.name == "zebra":
+            # the group style builds its step table from every zebra
+            # observation, more than the script's --download pins, so it
+            # reads the same pinned unwrap-data checkout as the locust
+            # figure (its INPUT_HASHES all match there and are checked)
+            checkout = locust_direction_checkout(cache, offline) / "unwrap-data"
+            t.extra_args += ["--data-root", str(checkout),
+                             "--group-fit-dir", str(zebra_group_fits(cache, offline))]
+        elif t.name == "locust-circ-stats":
+            t.env["UNWRAP_DATA_ROOT"] = str(locust_direction_checkout(cache, offline))
+        elif t.name == "simulation-recovery":
+            t.extra_args += ["--runs", str(simulation_runs(cache))]
+    return out
+
+
+def pdf_fonts(path: Path) -> list[str]:
+    """Font names embedded in a PDF (``pdffonts``, else PyMuPDF)."""
+    if shutil.which("pdffonts"):
+        lines = subprocess.check_output(["pdffonts", str(path)], text=True).splitlines()[2:]
+        return sorted({line.split()[0] for line in lines if line.strip()})
+    import pymupdf
+    names = set()
+    with pymupdf.open(path) as doc:
+        for page in doc:
+            names.update(font[3] for font in page.get_fonts(full=True))
+    return sorted(names)
+
+
+def check_arial(path: Path) -> list[str]:
+    fonts = pdf_fonts(path)
+    # subset prefixes look like ABCDEF+ArialMT
+    bad = [f for f in fonts if "arial" not in f.split("+")[-1].lower()]
+    if bad:
+        raise ReproductionError(f"{path.name}: non-Arial fonts {bad} (AGENTS.md: Arial only)")
+    return fonts
+
+
+def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> dict:
+    export = raw / t.name
+    if export.exists():
+        shutil.rmtree(export)
+    export.mkdir(parents=True)
+    cmd = [sys.executable, str(NB / t.script), "--output-dir", str(export), *t.extra_args]
+    if t.snapshot_to_export:
+        cmd += ["--snapshot-dir", str(export)]
+    if font_dir and t.font_dir_flag:
+        cmd += ["--font-dir", str(font_dir)]
+    env = {**os.environ, "MPLBACKEND": "Agg", **t.env}
+    print(f"[{t.name}] {' '.join(cmd)}", flush=True)
+    start = time.monotonic()
+    log = log_dir / f"{t.name}.log"
+    with open(log, "w") as fh:
+        proc = subprocess.run(cmd, cwd=REPO, env=env, stdout=fh, stderr=subprocess.STDOUT)
+    seconds = round(time.monotonic() - start, 1)
+    if proc.returncode:
+        tail = "".join(log.read_text(errors="replace").splitlines(True)[-30:])
+        raise ReproductionError(f"[{t.name}] exited {proc.returncode} after {seconds}s; "
+                                f"log {log}:\n{tail}")
+    missing = [n for n in (*t.figures, *t.numbers) if not (export / n).is_file()]
+    if missing:
+        raise ReproductionError(f"[{t.name}] did not write {missing} to {export}")
+    print(f"[{t.name}] done in {seconds}s", flush=True)
+    return {"command": [str(Path(c).relative_to(REPO)) if c.startswith(str(REPO)) else c
+                        for c in cmd[1:]],
+            "env": t.env, "seconds": seconds}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, default=REPO / "build" / "paper",
+                        help="output directory (default: build/paper)")
+    parser.add_argument("--cache", type=Path, default=REPO / ".cache" / "paper",
+                        help="where pinned inputs fetched by this driver are kept")
+    parser.add_argument("--paper-repo", type=Path,
+                        help="jgraving/circstats checkout: copy the figures into its "
+                             "figures/ and record which ones changed")
+    parser.add_argument("--font-dir", type=Path,
+                        help="directory with licensed Arial regular/bold .ttf files")
+    parser.add_argument("--only", nargs="+", metavar="NAME",
+                        help="run only these figures (see --list)")
+    parser.add_argument("--offline", action="store_true",
+                        help="use only inputs already on disk; never download")
+    parser.add_argument("--list", action="store_true", help="list the figures and exit")
+    args = parser.parse_args(argv)
+
+    if args.list:
+        print("\n".join(TARGET_NAMES))
+        return 0
+
+    only = set(args.only) if args.only else None
+    if only and not only <= set(TARGET_NAMES):
+        raise ReproductionError(f"unknown figure in --only: {sorted(only - set(TARGET_NAMES))}; "
+                                "see --list")
+    plan = targets(args.cache, args.offline, only)
+
+    out = args.out.resolve()
+    raw, figures, numbers, logs = (out / d for d in ("raw", "figures", "numbers", "logs"))
+    for d in (raw, figures, numbers, logs):
+        d.mkdir(parents=True, exist_ok=True)
+
+    paper_figures = None
+    if args.paper_repo:
+        paper_figures = args.paper_repo.resolve() / "figures"
+        if not paper_figures.is_dir():
+            raise ReproductionError(f"{paper_figures} is not a directory")
+
+    manifest = {
+        "code_repository": "jgraving/unwrap",
+        "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
+                                                 text=True).strip(),
+        "code_dirty": bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO,
+            text=True).strip()),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "driver_pins": {"locust_direction": LOCUST_DIRECTION_PIN,
+                        "simulation_runs_sha256": sha256(SIMULATION_RUNS)},
+        "figures": {},
+    }
+    failures = []
+    for t in plan:
+        try:
+            entry = run_target(t, raw, args.font_dir, logs)
+        except ReproductionError as exc:
+            print(exc, file=sys.stderr, flush=True)
+            failures.append(t.name)
+            manifest["figures"][t.name] = {"error": str(exc).splitlines()[0]}
+            continue
+        # check every PDF before copying anything, so a figure with a
+        # non-Arial font fails on its own and never reaches the paper repo
+        try:
+            entry["pdf_fonts"] = {dst: check_arial(raw / t.name / src)
+                                  for src, dst in t.figures.items()
+                                  if src.endswith(".pdf")}
+        except ReproductionError as exc:
+            print(f"[{t.name}] {exc}", file=sys.stderr, flush=True)
+            failures.append(t.name)
+            manifest["figures"][t.name] = {"error": str(exc), "seconds": entry["seconds"]}
+            continue
+        entry["outputs"] = {}
+        for src, dst in t.figures.items():
+            path = raw / t.name / src
+            shutil.copy2(path, figures / dst)
+            record = {"sha256": sha256(path)}
+            if paper_figures is not None:
+                committed = paper_figures / dst
+                record["matches_paper_repo"] = (committed.is_file()
+                                                and sha256(committed) == record["sha256"])
+                shutil.copy2(path, committed)
+            entry["outputs"][dst] = record
+        for n in t.numbers:
+            shutil.copy2(raw / t.name / n, numbers / f"{t.name}.json")
+        manifest["figures"][t.name] = entry
+
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"\nwrote {out / 'manifest.json'}")
+    for name, entry in manifest["figures"].items():
+        if "error" in entry:
+            print(f"  FAILED  {name}: {entry['error']}")
+            continue
+        for dst, rec in entry["outputs"].items():
+            same = rec.get("matches_paper_repo")
+            flag = "" if same is None else ("  (unchanged)" if same else "  (CHANGED)")
+            print(f"  {name:22s} {dst}{flag}")
+    if failures:
+        print(f"\n{len(failures)} figure(s) failed: {', '.join(failures)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except ReproductionError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        sys.exit(1)

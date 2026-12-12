@@ -60,6 +60,14 @@ setup(
             "h5netcdf>=1.3",
             "h5py>=3.10",
             "pymupdf>=1.26.6,<2",
+            # bat layout review (goldshtein_bats_layout_review.py and the
+            # bats loaders it imports)
+            "contextily>=1.6",
+            "geopandas>=1.0",
+            "shapely>=2.0",
+            "pyproj>=3.6",
+            "python-calamine>=0.3",
+            "tqdm>=4.66",
         ],
         # optional JAX backend of the leave-one-group-out quadrature
         # (unwrap.inference.loo_group_marginal(..., backend="jax")); for a
