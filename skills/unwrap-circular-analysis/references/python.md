@@ -156,6 +156,6 @@ Write mixtures directly in PyMC with `unwrap.distributions.VonMisesMixture`
 (weights sum to one, means in radians, concentrations positive), and use
 `unwrap.link.pymc` for links inside the graph. Follow
 `notebooks/goldshtein_bats.ipynb` (von Mises plus uniform) or
-`notebooks/locust_direction/locust_direction_mixture_model.ipynb` (two directions),
+`notebooks/locust_decision_making/locust_decision_making.ipynb` (two directions),
 including their label-switching guards and LOO comparison against the
 unimodal model.

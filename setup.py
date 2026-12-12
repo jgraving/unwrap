@@ -84,6 +84,9 @@ setup(
             "nutpie>=0.16",  # locust model comparison (low-rank mass matrix)
             "tqdm>=4.66",
             "xarray>=2024.1.0",
+            # pinned and cached fits are netcdf (DataTree) files
+            "h5netcdf>=1.3",
+            "h5py>=3.10",
             # bats (Goldshtein) dataset loaders + notebook: legacy .xls, geojson, map panels
             "contextily>=1.6",
             "geopandas>=1.0",

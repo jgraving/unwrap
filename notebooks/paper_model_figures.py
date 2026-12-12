@@ -25,7 +25,7 @@ arguments. Differences from the notebook run, all for reproducibility:
 Usage::
 
     python notebooks/paper_model_figures.py --output-dir OUT \
-        --data-root .cache/paper/locust-direction/<rev>/unwrap-data \
+        --data-root .cache/paper/locust-decision-making/<rev>/unwrap-data \
         --font-dir /path/to/arial [--only vonmises_navigation periodic_beta_fit]
 
 ``--data-root`` is the unwrap-data checkout itself (it holds ``fit_cache/``).

@@ -157,7 +157,7 @@ def render(paper=False, theme="light"):
          ()),
         (596, "mixture", "Mixtures",
          ("Directed and undirected travel,", "or two preferred directions?"),
-         (("Bat homing", "goldshtein_bats"), ("Locust decision-making", "locust_direction_mixture_model"))),
+         (("Bat homing", "goldshtein_bats"), ("Locust decision-making", "locust_decision_making"))),
     )
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -431,7 +431,7 @@ def render_web(theme="light"):
                 ("Locust alignment", "Continuous predictors", "locust_density_order"))),
         (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),
                        ("Locust decision-making", "Two preferred directions",
-                        "locust_direction_mixture_model"))),
+                        "locust_decision_making"))),
     )
     for x, rows in examples:
         row_h = 56

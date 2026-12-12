@@ -1,4 +1,4 @@
-"""Fit, or load, the two locust direction models.
+"""Fit, or load, the two locust decision-making models.
 
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the sampler settings (:data:`SEED`, :data:`SAMPLER`), the fit-cache
@@ -12,8 +12,8 @@ names and metadata (:data:`FITS`, :func:`meta`) and the pinned snapshots in
   ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 * Run as a script, it refits both models and saves the snapshots::
 
-      python notebooks/locust_direction/fit.py [--dry-run]
-      cd notebooks && python -m locust_direction.fit [--dry-run]
+      python notebooks/locust_decision_making/fit.py [--dry-run]
+      cd notebooks && python -m locust_decision_making.fit [--dry-run]
 
   ``--dry-run`` builds both models and prints the cache keys, metadata and
   sampler settings without sampling.
@@ -35,10 +35,10 @@ import pymc as pm
 import xarray
 
 from unwrap import fit_cache, pinned
-from unwrap.datasets import ensure_clone, load_directional
+from unwrap.datasets import ensure_clone, load_locust_decision_making
 from unwrap.preprocess import rediscretize_parallel
 
-from locust_direction import models
+from locust_decision_making import models
 
 SEED = 42
 #: ``pm.sample`` settings of both fits.
@@ -94,7 +94,7 @@ def load_steps(data_root=None) -> pd.DataFrame:
     if data_root is None:
         data_root = os.environ.get("UNWRAP_DATA_ROOT")
     checkout = ensure_clone(data_root=data_root).root
-    df = rediscretize_parallel(load_directional(data_root=checkout))
+    df = rediscretize_parallel(load_locust_decision_making(data_root=checkout))
     df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
     return df
 
@@ -158,7 +158,7 @@ def load_or_fit(kind: str, model):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Refit the locust direction models and save the snapshots.")
+        description="Refit the locust decision-making models and save the snapshots.")
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")

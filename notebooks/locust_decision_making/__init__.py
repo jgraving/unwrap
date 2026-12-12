@@ -1,10 +1,10 @@
-"""The locust direction study: one folder, the single source of truth.
+"""The locust decision-making study: one folder, the single source of truth.
 
-The notebook ``locust_direction_mixture_model.ipynb``, the fit script
+The notebook ``locust_decision_making.ipynb``, the fit script
 ``fit.py`` and the paper-figure script ``figures.py`` all import from here
 (``notebooks/`` is on ``sys.path``)::
 
-    from locust_direction import models, posthoc, plots, fit
+    from locust_decision_making import models, posthoc, plots, fit
 
 * ``models``:  the bimodal and unimodal PyMC models;
 * ``fit``:     sampler settings, fit-cache keys, loading the pinned fits,

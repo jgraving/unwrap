@@ -83,9 +83,9 @@ def install_colab(extras: Sequence[str] = (),
     :func:`scripts_dir`, the directory the notebook's own ``sys.path``
     line targets. Colab only received the ``.ipynb`` itself, so without
     this the ``import beetles_preprocess``-style cells would fail. A name
-    may include a study folder (``"locust_direction/models.py"``); the
+    may include a study folder (``"locust_decision_making/models.py"``); the
     folder is created under :func:`scripts_dir`, so a study package
-    (``from locust_direction import models``) imports the same way as in
+    (``from locust_decision_making import models``) imports the same way as in
     the repository.
     """
     try:

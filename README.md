@@ -79,7 +79,7 @@ The same links are here:
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetles.ipynb) · [R](notebooks_r/beetles.ipynb)) |
 | Treatment + continuous predictors | Zebra escape ([Python](notebooks/zebra_escape.ipynb) · [R](notebooks_r/zebra_escape.ipynb)) |
 | Continuous predictors | Locust alignment ([Python](notebooks/locust_density_order.ipynb) · [R](notebooks_r/locust_density_order.ipynb)) |
-| Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision-making ([Python](notebooks/locust_direction/locust_direction_mixture_model.ipynb) · [R](notebooks_r/locust_direction/locust_direction_mixture_model.ipynb)) |
+| Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision-making ([Python](notebooks/locust_decision_making/locust_decision_making.ipynb) · [R](notebooks_r/locust_decision_making/locust_decision_making.ipynb)) |
 
 The [notebook guide](notebooks/README.md) describes every biological analysis.
 
@@ -446,7 +446,7 @@ Not every figure in the paper comes from this command:
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
-`unwrap-data` at the pinned commit, which the locust direction and zebra
+`unwrap-data` at the pinned commit, which the locust decision-making and zebra
 figures read, plus about 180 MB of other fits and data, cached under
 `.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
 Arial (see [AGENTS.md](AGENTS.md#figure-fonts-arial-only)). `--list` shows the

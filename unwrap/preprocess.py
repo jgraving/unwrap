@@ -21,7 +21,7 @@ separated by approximately ``STEP_LENGTH``.
 Main entry point
 ----------------
 :func:`rediscretize_parallel` -- takes the raw per-animal DataFrame
-(from :func:`unwrap.datasets.load_directional`) and returns the
+(from :func:`unwrap.datasets.load_locust_decision_making`) and returns the
 same ``merged_df`` the original notebook produced, i.e. columns
 ``X, Y, dX, dY, fname, direction, animal_id, file_path``.
 """
@@ -238,7 +238,7 @@ def rediscretize_parallel(
     Parameters
     ----------
     df:
-        Raw directional data (see :func:`unwrap.datasets.load_directional`),
+        Raw directional data (see :func:`unwrap.datasets.load_locust_decision_making`),
         must contain ``X``, ``Y`` and ``fname`` columns.
     step_length:
         Target separation between consecutive rediscretized points
