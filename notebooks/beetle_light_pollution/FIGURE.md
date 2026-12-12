@@ -22,7 +22,7 @@ Uniform transforms preserve the ball and body shapes. Slight depth scaling
 and back-to-front drawing order keep them visually grounded. The lamp and
 exit positions share the same elliptical projection. Each vector copy
 receives unique IDs. All placement, path construction, and recolouring are in
-`beetles_figure.py`; no manually edited or generated illustration is needed.
+`figures.py`; no manually edited or generated illustration is needed.
 
 The figure retains Arial and the existing grey/gold palette
 (`#9e9e9e` / `#f4a300`), with concise panel headings centred over the plotting
@@ -33,10 +33,10 @@ population-level mean curves from the individual-level mean points.
 White space separates the two rows.
 The statistical panels have ticked axes with only zero and uniform reference
 lines. Explanatory details live in the caption. The statistical
-estimands and 90% highest-density intervals match `beetles_plots.py`.
+estimands and 90% highest-density intervals match `plots.py`.
 
 A rendered review snapshot (SVG, PDF, PNG, HTML, and provenance) is checked in
-under [`assets/beetles-publication/`](../assets/beetles-publication/). Regenerate
+under [`assets/beetles-publication/`](../../assets/beetles-publication/). Regenerate
 that snapshot with `--output-dir assets/beetles-publication`.
 
 ## Generate
@@ -45,7 +45,7 @@ From the repository root, in a Python 3.12+ environment:
 
 ```bash
 python -m pip install -e '.[figure]'
-python notebooks/beetles_figure.py --download
+python notebooks/beetle_light_pollution/figures.py --download
 ```
 
 The command downloads only the raw beetle table, cached fit, and fit metadata
@@ -57,13 +57,13 @@ Subsequent runs work offline. Existing files are never replaced by a download.
 To use an existing copy of that data revision:
 
 ```bash
-python notebooks/beetles_figure.py --data-root /path/to/unwrap-data
+python notebooks/beetle_light_pollution/figures.py --data-root /path/to/unwrap-data
 ```
 
 Arial regular and bold must be installed, or supplied locally:
 
 ```bash
-python notebooks/beetles_figure.py --download --font-dir /path/to/arial-fonts
+python notebooks/beetle_light_pollution/figures.py --download --font-dir /path/to/arial-fonts
 ```
 
 Fonts are not distributed with the repository. Missing Arial is an error,
@@ -73,6 +73,21 @@ is recorded in the provenance file. Text is converted to vector outlines
 in SVG and PDF, preserving the chosen typeface on other computers.
 CairoSVG also requires the Cairo system library (see its installation
 instructions if your platform does not already provide it).
+
+The same script draws the paper's supplementary posterior predictive
+check, `beetle_ppc_OFF_ON.pdf`, with `plots.plot_ppc` on the pinned
+treatment fit (`beetles_fit` in `jgraving/unwrap-data` revision
+`93d80967f2f9f2ec030bc8e480fb0c7b075e154d`; the model is built from
+`models.treatment_model` and never fitted):
+
+```bash
+python notebooks/beetle_light_pollution/figures.py supplements \
+    --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts \
+    --output-dir figures/beetles
+```
+
+`tools/reproduce_paper.py` runs both, as the targets
+`beetle-light-pollution` and `beetle-light-pollution-supplements`.
 
 ## Outputs
 
@@ -146,7 +161,7 @@ density rises from 0.09 to 0.63 per radian, with a mean increase of 0.53
 (90% HDI −0.0002 to 1.07). The posterior probability of an increase is
 0.91, compared with 0.92 for the sector probability. The notebook draws the
 same panels with `plots.plot_floodlight_density`, and both use
-`beetles_plots.floodlight_estimands`.
+`plots.floodlight_estimands`.
 
 ## Check against the original experiment
 
@@ -179,7 +194,7 @@ were also inspected, but the files inspected did not establish a compass
 orientation for measuring the lamp independently. No pixel-derived bearing
 is claimed.
 
-[`beetles_study.json`](beetles_study.json) is the single setting shared by
+[`study.json`](study.json) is the single setting shared by
 the publication generator, Python notebook/helper, and R notebook/Quarto
 twin. The icon and arc move together, and both probabilities are integrated
 over that same sector. A surveyed bearing, if obtained, should replace this
@@ -212,7 +227,7 @@ import sys
 sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
-from beetles_figure import DATA_REVISION, posterior_arrays, _mean_hdi
+from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays, _mean_hdi
 
 path = f".cache/beetle-figure/{DATA_REVISION}/fit_cache/beetles_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
@@ -225,8 +240,9 @@ for degrees in (191.25, 202.5, 213.75, 225):
 
 ## Notebook rebake handoff
 
-Updated sources are `notebooks/beetles.ipynb`, `notebooks_r/beetles.ipynb`,
-and the generated `notebooks_r/beetles.qmd`. Only the changed Python plot
+Updated sources are `notebooks/beetle_light_pollution/beetle_light_pollution.ipynb`,
+`notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb`, and the
+generated `notebooks_r/beetle_light_pollution/beetle_light_pollution.qmd`. Only the changed Python plot
 cells (zero-based 16–17) and R summary cell (19) have their stale outputs
 and execution counts cleared. All other cells, outputs, model priors,
 sampling specifications, and notebook metadata are preserved.
@@ -261,7 +277,7 @@ they are not represented as completed checks in this PR.
 ## Validation
 
 ```bash
-python -m pytest tests/test_beetles_figure.py
+python -m pytest tests/test_beetle_light_pollution_figures.py
 ```
 
 The tests cover circular boundary crossing, independent numerical

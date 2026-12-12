@@ -1,20 +1,14 @@
-"""Render three circstats supplementary figures from pinned, stored fits.
+"""Render the two zebra supplementary figures from pinned, stored fits.
 
 Run ``python notebooks/paper_beetle_zebra_supplements.py --help`` from the
 repository root. Nothing is refitted: every model is read from a stored
 posterior whose SHA-256 is pinned below, and every other input file
 (observations, fonts) is pinned the same way. The script stops before any
-work if a pinned file is missing or differs.
+work if a pinned file is missing or differs. (The beetle supplement it used
+to draw is now ``beetle_light_pollution/figures.py supplements``.)
 
 Figures (file names as in the circstats paper repository, ``figures/``):
 
-* ``beetle_ppc_OFF_ON.pdf``: ``beetles_plots.plot_ppc(idata_treat,
-  model_treat, df)``, called as in ``notebooks/beetles.ipynb``. The Bambi
-  model is rebuilt with the notebook's formula and priors (built, never
-  fitted) and the posterior is the notebook's ``beetles_fit`` fit cache. The
-  log-likelihood that ``plot_ppc`` cross-checks against is attached with
-  ``unwrap.inference.graph_log_likelihood`` (Bambi's own
-  ``compute_log_likelihood``), not by evaluating the PyMC graph directly.
 * ``zebra_ppc.png`` and ``zebra_density_curves.png``: ``zebra_plots.plot_ppc``
   (called as in ``notebooks/zebra_escape.ipynb``) and
   ``zebra_plots.plot_density_curves_supplement`` (with the inputs
@@ -58,10 +52,7 @@ sys.path.insert(0, str(HERE))
 #: jgraving/unwrap-data revision every data and fit file below comes from.
 DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
 STEM = Path(__file__).stem
-FIGURES = ("beetle_ppc_OFF_ON.pdf", "zebra_ppc.png", "zebra_density_curves.png")
-#: Seed of the beetle notebook (the fit's seed; ``plot_ppc``'s bootstraps
-#: use their own fixed seeds 123, 1000 + j and 2000 + j).
-BEETLE_SEED = 42
+FIGURES = ("zebra_ppc.png", "zebra_density_curves.png")
 #: The zebra figures' draws and bootstraps use the posthoc functions'
 #: default seeds (recorded in the provenance file).
 ZEBRA_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
@@ -72,15 +63,6 @@ ZEBRA_BEST = "+ neighbor alignment"
 ZEBRA_MIN_SPEED = 0.03  # zebra_publication_figure.G_MIN_SPEED
 PNG_DPI = 150
 
-#: Files under --data-root (an unwrap-data checkout at DATA_REVISION).
-BEETLE_INPUTS = {
-    "beetle_security_light/SecurityLightBergsig.txt":
-        "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc":
-        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json":
-        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
-}
 #: Files under --zebra-fit-dir (same bytes as ``GROUP_FIT_HASHES`` in
 #: zebra_publication_figure.py; only the best model is read).
 ZEBRA_FIT_INPUTS = {
@@ -449,74 +431,6 @@ def rasterize(pdf, png):
 
 
 # ---------------------------------------------------------------------------
-# Beetles
-# ---------------------------------------------------------------------------
-def beetle_model(df):
-    """The notebook's ``model_treat`` (cell "Define the model formula"), built
-    but not fitted."""
-    import bambi as bmb
-    import numpy as np
-
-    from unwrap.link.bambi import LINKS
-    from unwrap.link.numpy import inverse_softplus
-
-    formula_treat = bmb.Formula(
-        "HeadingRadians ~ Light + (1 + Light|Individual)",
-        "kappa ~ Light + (1 + Light|Individual)",
-    )
-    priors_treat = {
-        "Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6),
-        "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
-        "1|Individual": bmb.Prior(
-            "VonMises", mu=0, kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
-        "Light|Individual": bmb.Prior(
-            "VonMises", mu=0, kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
-        "kappa": {
-            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(5.0), sigma=1.0),
-            "Light": bmb.Prior("Normal", mu=0, sigma=1.0),
-            "1|Individual": bmb.Prior(
-                "Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1.0), noncentered=True),
-            "Light|Individual": bmb.Prior(
-                "Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1.0), noncentered=True),
-        },
-    }
-    model = bmb.Model(
-        formula_treat, df, family="vonmises", priors=priors_treat,
-        link={"mu": "identity", "kappa": LINKS["softplus"]},
-        noncentered=False, center_predictors=False, dropna=True,
-    )
-    model.build()  # the PyMC graph, without sampling
-    return model
-
-
-def render_beetle(data_root, out_dir):
-    import arviz as az
-
-    import beetles_plots as plots
-    import beetles_preprocess as preprocess
-    from unwrap.inference import graph_log_likelihood
-
-    df = preprocess.load_beetle_model_table(data_root=data_root)
-    model_treat = beetle_model(df)
-    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / "beetles_fit.nc")
-    divergences = int(idata_treat.sample_stats.diverging.sum())
-    # The pointwise log-likelihood plot_ppc cross-checks the response
-    # parameters against (Bambi's compute_log_likelihood, by chunks of draws).
-    idata_treat = graph_log_likelihood(idata_treat, model_treat)
-    plots.set_style()
-    path = Path(out_dir) / "beetle_ppc_OFF_ON.pdf"
-    with redirect_save(plots, path):
-        fig = plots.plot_ppc(idata_treat, model_treat, df,
-                             save_path="figures/beetles/beetle_posterior_predictive_check.pdf")
-    plt.close(fig)
-    return {"path": path, "divergences": divergences,
-            "posterior": {"chains": int(idata_treat.posterior.sizes["chain"]),
-                          "draws": int(idata_treat.posterior.sizes["draw"])},
-            "fit_meta": json.loads((Path(data_root) / "fit_cache" / "beetles_fit.meta.json")
-                                   .read_text())["extra"]}
-
-
-# ---------------------------------------------------------------------------
 # Zebras
 # ---------------------------------------------------------------------------
 def render_zebra(data_root, fit_dir, out_dir, only):
@@ -574,9 +488,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
                                                        "max_r_hat", "min_ess_bulk")}}
 
 
-SOURCES = ("notebooks/" + Path(__file__).name, "notebooks/beetles_plots.py",
-           "notebooks/beetles_posthoc.py", "notebooks/beetles_preprocess.py",
-           "notebooks/beetles_study.json", "notebooks/zebra_plots.py",
+SOURCES = ("notebooks/" + Path(__file__).name, "notebooks/zebra_plots.py",
            "notebooks/zebra_posthoc.py", "notebooks/zebra_preprocess.py",
            "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py")
 
@@ -612,8 +524,6 @@ def main(argv=None):
     # Every pinned input is checked before any work.
     fonts = register_fonts(args.font_dir)
     inputs = {"fonts": fonts["files_sha256"]}
-    if "beetle_ppc_OFF_ON.pdf" in only:
-        inputs["data_root"] = check_inputs(args.data_root, BEETLE_INPUTS, "beetle inputs")
     zebra = [f for f in only if f.startswith("zebra")]
     if zebra:
         inputs.setdefault("data_root", {}).update(
@@ -633,16 +543,6 @@ def main(argv=None):
               "rasterization": {"tool": "pdftoppm", "dpi": PNG_DPI},
               "seeds": {}, "details": {}}
     timings = {}
-    if "beetle_ppc_OFF_ON.pdf" in only:
-        t = time.perf_counter()
-        info = render_beetle(args.data_root, out_dir)
-        timings["beetle_ppc_OFF_ON.pdf"] = time.perf_counter() - t
-        record["seeds"]["beetles"] = {"notebook_seed": BEETLE_SEED,
-                                      "group_bootstrap": 123,
-                                      "individual_bootstraps": "1000 + j (off), 2000 + j (on)"}
-        record["details"]["beetle_ppc_OFF_ON.pdf"] = {
-            "divergences": info["divergences"], "posterior": info["posterior"],
-            "fit_meta": info["fit_meta"], "pdf_fonts": pdffonts(info["path"])}
     if zebra:
         t = time.perf_counter()
         info = render_zebra(args.data_root, fit_dir, out_dir, zebra)

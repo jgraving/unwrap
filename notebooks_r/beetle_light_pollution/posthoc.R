@@ -1,11 +1,11 @@
 # Beetles (security light): post-fit computation.
 #
-# Sourced by notebooks_r/beetles.ipynb (no standalone output). R twin of
+# Sourced by notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb (no standalone output). R twin of
 # the Python notebook's local posthoc code: the circular and interval math,
 # the convergence diagnostic gate, the per-draw direction posteriors and
 # the data-bootstrap PPC tables. The notebook keeps the fit, prints the
 # returned summary table and the seeds, and calls the figure builders from
-# beetles_plots.R.
+# plots.R.
 
 circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 resultant <- function(a) Mod(mean(exp(1i * a)))

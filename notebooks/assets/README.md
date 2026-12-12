@@ -2,7 +2,7 @@
 
 `beetle_arena.svg` contains the original vector arena and beetles used in
 panel a of the beetle figure. It retains the original colours and paths;
-the panel text is supplied by `../beetles_figure.py`.
+the panel text is supplied by `../beetle_light_pollution/figures.py`.
 
 Source: `figures/BeetlesModel.svg` in the author's `jgraving/circstats`
 manuscript repository, revision `9bef710eb44fd8d20a61a7119a12e4933d02ce6d`.

@@ -210,9 +210,10 @@ NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
     "examples/periwinkles_rotation_example.ipynb: its six Bambi fits are not "
     "stored anywhere, and the periwinkles data are fetched unpinned")
 
-TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-density-order",
+TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra", "locust-density-order",
                 "locust-decision-making", "bats", "bats-goalward-sweep", "simulation-recovery",
-                "beetle-zebra-supplements", "locust-density-order-supplements",
+                "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
+                "locust-density-order-supplements",
                 "locust-decision-making-supplements", "model-figures", "example-figures")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
@@ -255,11 +256,12 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {f"circstats_graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
                 for ext in ("pdf", "png", "svg")},
                numbers=("circstats_graphical_abstract.json",)),
-        Target("beetles", "beetles_figure.py",
+        Target("beetle-light-pollution", "beetle_light_pollution/figures.py",
                {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
                    for ext in ("pdf", "png", "svg")},
                 "beetles_density_supplement.pdf": "beetle_floodlight_density.pdf"},
-               numbers=("beetles_publication.json",), extra_args=download),
+               numbers=("beetles_publication.json",), extra_args=download,
+               subcommand="composite"),
         Target("zebra", "zebra_publication_figure.py",
                {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
@@ -290,9 +292,12 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                numbers=("simulation_recovery.json",)),
         # figures the notebooks draw: the same plot functions, called on the
         # pinned fits (no refit; posterior-predictive draws use fixed seeds)
-        Target("beetle-zebra-supplements", "paper_beetle_zebra_supplements.py",
-               {n: n for n in ("beetle_ppc_OFF_ON.pdf", "zebra_ppc.png",
-                               "zebra_density_curves.png")},
+        Target("beetle-light-pollution-supplements", "beetle_light_pollution/figures.py",
+               {"beetle_ppc_OFF_ON.pdf": "beetle_ppc_OFF_ON.pdf"},
+               numbers=("beetle_light_pollution_supplements.json",),
+               subcommand="supplements"),
+        Target("zebra-group-escape-supplements", "paper_beetle_zebra_supplements.py",
+               {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png")},
                numbers=("paper_beetle_zebra_supplements.json",)),
         Target("locust-density-order-supplements", "locust_density_order/figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
@@ -323,10 +328,11 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name in ("locust-decision-making", "locust-decision-making-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_making_checkout(cache, offline))
-        elif t.name in ("locust-density-order-supplements", "model-figures"):
+        elif t.name in ("locust-density-order-supplements", "model-figures",
+                        "beetle-light-pollution-supplements"):
             checkout = locust_decision_making_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout)]
-        elif t.name == "beetle-zebra-supplements":
+        elif t.name == "zebra-group-escape-supplements":
             checkout = locust_decision_making_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout),
                              "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]

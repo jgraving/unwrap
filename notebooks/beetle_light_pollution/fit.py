@@ -1,0 +1,163 @@
+"""Fit, or load, the models of the beetle light-pollution study.
+
+The notebook, this script and ``figures.py`` share one definition of the
+fits: the seed and sampler settings, the fit-cache names and metadata, and
+the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
+:data:`PIN_SHA256`):
+
+* the treatment fit (:func:`load_or_fit_treatment`, ``beetles_fit``);
+* the baseline fit without light terms (:func:`load_or_fit_baseline`,
+  ``beetles_baseline_fit``).
+
+By default every fit is the pinned snapshot (downloaded once, checked
+against its SHA-256 and its fit metadata, never refit). With
+``UNWRAP_PY_FIT_CACHE=1`` the fits go through
+:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
+
+Run as a script, it refits both models and saves the snapshots::
+
+    python notebooks/beetle_light_pollution/fit.py [--dry-run] [--only treatment baseline]
+
+``--dry-run`` builds the models and prints the cache keys and metadata
+without sampling.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    # run as a file: make the study package importable
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from unwrap import fit_cache, pinned
+
+from beetle_light_pollution import data, models
+
+SEED = 42
+
+#: unwrap-data commit holding the snapshots the notebook's numbers come
+#: from, and the SHA-256 of each file.
+PIN_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_SHA256 = {
+    "fit_cache/beetles_baseline_fit.meta.json":
+        "c3f6412a9c094116938218402bd70efa5fd06d556c57f6692c5ae99e87794856",
+    "fit_cache/beetles_baseline_fit.nc":
+        "2c102e8721130b20365ad264f4fd164811689f2337b52d6c29455ff5267d383c",
+    "fit_cache/beetles_fit.meta.json":
+        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
+    "fit_cache/beetles_fit.nc":
+        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
+}
+#: where the snapshots are downloaded when no checkout holds them
+PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
+
+#: Treatment fit (``model.fit``; Bambi's default sampler, 4 chains).
+TREATMENT = "beetles_fit"
+TREATMENT_SAMPLER = dict(tune=2000, draws=2000, target_accept=0.9)
+
+#: Baseline fit (``model.fit``; Bambi's default sampler).
+BASELINE = "beetles_baseline_fit"
+BASELINE_SAMPLER = dict(tune=2000, draws=2000, chains=4, target_accept=0.9)
+
+
+def treatment_meta(seed=SEED):
+    return {"model": "beetles_treatment", "seed": int(seed), **TREATMENT_SAMPLER}
+
+
+def baseline_meta(seed=SEED):
+    return {"model": "beetles_baseline", "seed": int(seed), **BASELINE_SAMPLER}
+
+
+def _pinned_root() -> Path:
+    """An unwrap-data checkout that already holds the pinned snapshots, or
+    :data:`PIN_CACHE`, where they are downloaded."""
+    data_root = os.environ.get("UNWRAP_DATA_ROOT")
+    candidates = [Path(data_root) / "unwrap-data"] if data_root else []
+    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
+    for root in candidates:
+        try:
+            return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
+        except (FileNotFoundError, ValueError):
+            continue
+    return PIN_CACHE
+
+
+def load_pinned(name, *, meta, label=None, root=None):
+    """The pinned snapshot ``name``; never refits.
+
+    Its files are checked against :data:`PIN_SHA256` and its fit metadata
+    against ``meta``."""
+    root = Path(root) if root is not None else _pinned_root()
+    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
+    pinned.fetch(root, files, PIN_REVISION, download=True)
+    obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
+    print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
+    return obj
+
+
+def load_or_fit(name, fit_fn, *, meta, label=None):
+    """The pinned snapshot by default, or the development fit cache (which
+    may call ``fit_fn`` and save the result) with ``UNWRAP_PY_FIT_CACHE=1``."""
+    if not fit_cache.enabled():
+        return load_pinned(name, meta=meta, label=label)
+    return fit_cache.load_or_fit(name, fit_fn, meta=meta, label=label)
+
+
+def _load_or_fit_model(model, name, sampler, meta, label, seed):
+    idata = load_or_fit(
+        name, lambda: model.fit(**sampler, random_seed=seed, progressbar=False),
+        meta=meta, label=label)
+    if model.backend is None:
+        model.build()  # loaded: make the built PyMC graph available without sampling
+    return idata
+
+
+def load_or_fit_treatment(model, seed=SEED):
+    """The treatment fit of ``model`` (:func:`models.treatment_model`)."""
+    return _load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
+                              f"treatment fit ({TREATMENT})", seed)
+
+
+def load_or_fit_baseline(model, seed=SEED):
+    """The baseline fit of ``model`` (:func:`models.baseline_model`)."""
+    return _load_or_fit_model(model, BASELINE, BASELINE_SAMPLER, baseline_meta(seed),
+                              f"baseline fit ({BASELINE})", seed)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Refit the beetle light-pollution models and save the snapshots.")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="build the models and print the cache keys; do not sample")
+    parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
+    parser.add_argument("--only", nargs="+", choices=("treatment", "baseline"),
+                        default=["treatment", "baseline"])
+    args = parser.parse_args(argv)
+
+    df = data.load_beetle_model_table(data_root=args.data_root)
+    plan = []
+    if "treatment" in args.only:
+        plan.append((TREATMENT, models.treatment_model(df), treatment_meta(),
+                     load_or_fit_treatment))
+    if "baseline" in args.only:
+        plan.append((BASELINE, models.baseline_model(df), baseline_meta(),
+                     load_or_fit_baseline))
+    for name, model, meta, _ in plan:
+        model.build()
+        print(f"{name}: {len(model.backend.model.free_RVs)} free variables, "
+              f"{len(model.data)} rows; meta {meta}")
+        print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
+    if args.dry_run:
+        return 0
+    os.environ.setdefault(fit_cache.ENV_ENABLE, "1")
+    for name, model, meta, fit_fn in plan:
+        fit_fn(model)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

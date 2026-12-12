@@ -42,7 +42,7 @@ from . import posthoc
 #: <repo>/figures/locust/, anchored on this file's location so the output
 #: does not depend on the kernel cwd (the notebook may run from notebooks/
 #: or from the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "locust"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "locust"
 
 #: Interval level for the supplementary PPC figures (alignment curves vs
 #: bootstrap, cell-level and individual-level PPCs). The paper reports every

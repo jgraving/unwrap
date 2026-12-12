@@ -1,7 +1,7 @@
 # Plotting results
 
 The house style comes from unwrap's study figures (the beetle figure,
-`notebooks/beetles_plots.py`, is the reference). Use it unless the user has
+`notebooks/beetle_light_pollution/plots.py`, is the reference). Use it unless the user has
 their own. Aim for the figure a reader understands fastest. These are defaults to
 adapt, not rules to apply mechanically.
 

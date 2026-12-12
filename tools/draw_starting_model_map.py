@@ -245,7 +245,7 @@ def render(paper=False, theme="light"):
                 parts.append(text(x - 98, y, title, size=11.65, bold=True))
                 parts.extend(notebook_links(x + 42, y, notebook))
     glm_examples = (
-        (93.5, "Beetle light pollution", "Treatment groups", "beetles"),
+        (93.5, "Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
         (246.5, "Zebra escape", "Treatment + continuous", "zebra_escape"),
         (399.5, "Locust alignment", "Continuous predictors", "locust_density_order"),
     )
@@ -426,7 +426,7 @@ def render_web(theme="light"):
     parts.append(wire(f"M{lx} {m0 + 36}V{e0}"))
     parts.append(wire(f"M{rx} {m0 + 36}V{e0}"))
     examples = (
-        (left, (("Beetle light pollution", "Treatment groups", "beetles"),
+        (left, (("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
                 ("Zebra escape", "Treatment + continuous", "zebra_escape"),
                 ("Locust alignment", "Continuous predictors", "locust_density_order"))),
         (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),

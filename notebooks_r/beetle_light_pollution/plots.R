@@ -1,7 +1,7 @@
 # Beetles (security light): figure construction.
 #
-# Sourced by notebooks_r/beetles.ipynb (no standalone output). R twin of
-# notebooks/beetles_plots.py: the notebook keeps the fit, the diagnostic
+# Sourced by notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb (no standalone output). R twin of
+# notebooks/beetle_light_pollution/plots.py: the notebook keeps the fit, the diagnostic
 # values, the KDE grids and the bootstrap tables; only the plot
 # construction lives here.
 
@@ -27,7 +27,7 @@ trace_plot <- function(fit, trace_parameters, circular_parameters) {
 # Per-individual raw-heading polar grid: each condition's points with the
 # circular mean (solid spoke), circular median (dashed spoke) and a band of
 # mean +/- one normalized circular standard deviation per beetle panel
-# (twin of beetles_plots.py's plot_data_polar).
+# (twin of beetle_light_pollution/plots.py's plot_data_polar).
 data_polar_plot <- function(raw_plot, data, radial_max, condition_colors) {
   circ_sd_norm <- function(a) {
     as.numeric(circular::sd.circular(vmu(a), high = pi, low = -pi,
@@ -230,7 +230,7 @@ treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
   p_concentration
 }
 
-# Twin of the Python point-density supplement (beetles_plots.py,
+# Twin of the Python point-density supplement (beetle_light_pollution/plots.py,
 # plot_floodlight_density): predictive density at the lamp bearing itself
 # per radian, per condition and as the paired ON-minus-OFF change. Bars
 # are the population (fixed-effect) estimate with 90% HDI; the small
@@ -326,7 +326,7 @@ ppc_twin_plot <- function(J, ids, individual_summary, boot_individual,
   nT <- J
 to360 <- function(rad) (rad * 180 / pi + 360) %% 360
   # Python twin reports every bootstrap/posterior interval at 90% HDI
-  # (beetles_plots.py's PPC_HDI_PROB).
+  # (beetle_light_pollution/plots.py's PPC_HDI_PROB).
   dir_iv <- function(samples) interval_row(samples, angular = TRUE, prob = 0.90)
   lin_iv <- function(samples) interval_row(samples, prob = 0.90)
   ppc_cond_colors <- c(Off = condition_colors[["light OFF"]],
@@ -515,7 +515,7 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
   p_replicates
 }
 
-# Leave-one-beetle-out comparison (twin of beetles_plots.py,
+# Leave-one-beetle-out comparison (twin of beetle_light_pollution/plots.py,
 # plot_loio_comparison): (a) each model's ELPD difference from the best,
 # +/- 1 SE paired across beetles; (b) each beetle's ELPD difference, light
 # minus baseline. `table` is compare_group_loo() output and `results` the

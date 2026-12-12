@@ -508,7 +508,7 @@ loader takes `data_root=` to read from another location instead.
 
 | Loader | Data |
 | --- | --- |
-| `load_beetle_security_light(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
+| `load_beetle_light_pollution(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
 | `load_zebra_bearings(data_root=None, *, columns_only=None)` | Zebra escape bearings in blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
 | `load_zebra_bearings_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
 | `load_zebra_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
@@ -637,7 +637,7 @@ covers the full figure style.
 `[notebook]` dependencies when running in Google Colab and does nothing
 elsewhere, so the first cell of an example notebook is safe to run
 anywhere. `extras` adds packages for one notebook, and `scripts` fetches the
-notebook's helper scripts (for example `"beetles_plots.py"`) from the
+notebook's helper scripts (for example `"beetle_light_pollution/plots.py"`) from the
 repository at `ref` into `scripts_dir()`, the folder the notebooks add to
 `sys.path`. `notebook_extra_requirements()` lists the `[notebook]`
 requirements of the installed package.

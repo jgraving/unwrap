@@ -21,6 +21,8 @@ plugins:
         # renamed examples (one name per example: notebook, study folder, loader)
         notebooks/locust_direction_mixture_model.md: notebooks/locust_decision_making.ipynb
         notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision_making.ipynb
+        notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
+        notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -143,8 +145,8 @@ nav:
           - Python: notebooks/locust_decision_making.ipynb
           - R: notebooks_r/locust_decision_making.ipynb
       - Artificial light reorients nocturnal dung beetles:
-          - Python: notebooks/beetles.ipynb
-          - R: notebooks_r/beetles.ipynb
+          - Python: notebooks/beetle_light_pollution.ipynb
+          - R: notebooks_r/beetle_light_pollution.ipynb
       - Periodic but not circular:
           - Python: notebooks/periodic_not_circular.ipynb
           - R: notebooks_r/periodic_not_circular.ipynb
