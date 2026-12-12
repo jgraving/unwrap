@@ -21,7 +21,9 @@ group_marginal_log_lik(
   step = 0.25,
   reach = 10,
   chunk = 256,
-  cores = 1L
+  cores = 1L,
+  rule = NULL,
+  n_qmc = 1024L
 )
 
 loo_group_marginal(
@@ -42,7 +44,9 @@ loo_group_marginal(
   step = 0.25,
   reach = 10,
   chunk = 256,
-  cores = 1L
+  cores = 1L,
+  rule = NULL,
+  n_qmc = 1024L
 )
 
 compare_group_loo(results)
@@ -85,6 +89,16 @@ the chunk is enlarged to match.}
 
 \item{cores}{Number of forked processes the chunks run on
 (\code{\link[parallel:mclapply]{parallel::mclapply()}}, Unix only; 1 runs them in this process).}
+
+\item{rule}{Rule of the adaptive method with several concentration
+effects: \code{NULL} (the default) uses the sinh-mapped trapezoid rule for
+one effect and adaptive Gauss-Hermite (\code{n_nodes} per dimension) for
+more; \code{"qmc"} uses defensive importance sampling with \code{n_qmc}
+randomized quasi-Monte Carlo points (Student-t around each mode, plus
+the population distribution), whose cost does not grow with the number
+of effects.}
+
+\item{n_qmc}{Points of the \code{"qmc"} rule (rounded up to a power of 2).}
 
 \item{kappa}{Concentration, converted to \code{eta} with the inverse
 softplus.}

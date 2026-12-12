@@ -1039,16 +1039,171 @@ adaptive_concentration_ll <- function(cos_r, sin_r, eta, codes, sd_a, kb,
   log_add_exp(c1, contribution(m2, FALSE))
 }
 
+# Scrambled Sobol points (n x d, n a power of 2, d <= 8): Joe and Kuo's
+# direction numbers (new-joe-kuo-6.21201), a random linear matrix scramble
+# and a random digital shift (Matousek 1998), 30 bits. The R twin of the
+# points scipy.stats.qmc.Sobol(scramble = TRUE) gives the Python QMC rule;
+# the two use different random scrambles, so they agree in distribution, not
+# point for point. The global random number stream is left untouched.
+sobol_points <- function(n, d, seed) {
+  B <- 30L
+  # (s, a, m_1..m_s) of dimensions 2 to 8
+  jk <- list(c(1, 0, 1), c(2, 1, 1, 3), c(3, 1, 1, 3, 1), c(3, 2, 1, 1, 1),
+             c(4, 1, 1, 1, 3, 3), c(4, 4, 1, 3, 5, 13), c(5, 2, 1, 1, 5, 5, 17))
+  if (d > length(jk) + 1L) stop("sobol_points supports up to 8 dimensions")
+  m_bits <- as.integer(ceiling(log2(max(n, 2))))
+  if (2^m_bits != n) stop("n must be a power of 2")
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv()) else NULL
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+    assign(".Random.seed", old, envir = globalenv()))
+  set.seed(seed)
+  to_bits <- function(v) as.integer(rev(intToBits(v)[seq_len(B)]))   # MSB first
+  from_bits <- function(b) sum(b * 2^(rev(seq_len(B)) - 1))
+  out <- matrix(0, n, d)
+  for (j in seq_len(d)) {
+    m <- numeric(B)
+    if (j == 1L) {
+      m[] <- 1
+    } else {
+      p <- jk[[j - 1L]]
+      sdeg <- p[1]; a <- p[2]
+      m[seq_len(sdeg)] <- p[-(1:2)]
+      if (B > sdeg) for (k in (sdeg + 1):B) {
+        v <- bitwXor(as.integer(m[k - sdeg] * 2^sdeg), as.integer(m[k - sdeg]))
+        if (sdeg > 1) for (i in seq_len(sdeg - 1)) {
+          if (bitwAnd(bitwShiftR(as.integer(a), sdeg - 1 - i), 1L))
+            v <- bitwXor(v, as.integer(m[k - i] * 2^i))
+        }
+        m[k] <- v
+      }
+    }
+    v <- as.integer(m * 2^(B - seq_len(B)))       # direction numbers
+    # Linear matrix scramble: a random lower-triangular binary matrix with
+    # a unit diagonal applied to each direction number's bits.
+    L <- matrix(0L, B, B)
+    L[lower.tri(L)] <- sample(0:1, B * (B - 1) / 2, replace = TRUE)
+    diag(L) <- 1L
+    v <- vapply(v, function(x) as.integer(from_bits((L %*% to_bits(x)) %% 2)), 1L)
+    shift <- as.integer(from_bits(sample(0:1, B, replace = TRUE)))
+    x <- integer(n)
+    cur <- 0L
+    for (i in seq_len(n - 1L)) {
+      c <- 1L                                        # lowest zero bit of i - 1
+      k <- i - 1L
+      while (bitwAnd(k, 1L) == 1L) { k <- bitwShiftR(k, 1L); c <- c + 1L }
+      cur <- bitwXor(cur, v[c])
+      x[i + 1L] <- cur
+    }
+    out[, j] <- bitwXor(x, shift) / 2^B
+  }
+  out
+}
+
+# Points of the defensive QMC rule (unwrap.inference._qmc_points):
+# Student-t (df) points for each of n_modes modes, each from its own
+# scrambled Sobol sequence, and standard normal points for the prior part.
+qmc_points <- function(n_points, d, df, seed, n_modes) {
+  m <- as.integer(ceiling(log2(max(n_points, 8))))
+  m_t <- m - as.integer(ceiling(log2(n_modes)))
+  clip <- function(q) pmin(pmax(q, 1e-12), 1 - 1e-12)
+  t_parts <- lapply(seq_len(n_modes), function(i) {
+    q <- clip(sobol_points(2^m_t, d + 1L, seed + 1L + i))
+    qnorm(q[, seq_len(d), drop = FALSE]) * sqrt(df / qchisq(q[, d + 1L], df))
+  })
+  list(t = t_parts, prior = qnorm(clip(sobol_points(2^(m - 2L), d, seed + 1L))))
+}
+
+# log of the group integral by defensive importance sampling (twin of
+# unwrap.inference._defensive_qmc): the proposal mixes a Student-t on each
+# mode (theta = mode + L u, from the curvature there) with n_points points
+# and the population distribution N(0, diag(sd^2)) with a quarter as many,
+# so the prior part keeps the estimate sound when the integrand has mass
+# away from the modes found and the modes keep it precise when the
+# likelihood is narrow (Hesterberg 1995; Owen and Zhou 2000). value() is the
+# log integrand at an S x G x d array of nodes.
+defensive_qmc_ll <- function(value, modes, sd, n_points, d, df = 3, seed = 0L) {
+  pts <- qmc_points(n_points, d, df, seed, length(modes))
+  S <- nrow(sd)
+  G <- dim(modes[[1]]$theta)[2]
+  sl <- function(a, ...) matrix(a[, , ...], S, G)
+  n_t <- sum(vapply(pts$t, nrow, 1L))
+  n_p <- nrow(pts$prior)
+  log_share_t <- log(n_t / (n_t + n_p))
+  log_share_p <- log(n_p / (n_t + n_p))
+  log_t_const <- lgamma((df + d) / 2) - lgamma(df / 2) - 0.5 * d * log(df * pi)
+  comps <- lapply(modes, function(m) {
+    L <- m$V
+    for (i in seq_len(d)) for (j in seq_len(d)) L[, , i, j] <- sl(m$V, i, j) / sqrt(sl(m$lam, j))
+    list(theta = m$theta, L = L, V = m$V, lam = m$lam,
+         ldet = -0.5 * apply(log(m$lam), c(1, 2), sum))
+  })
+  log_prior_c <- -0.5 * d * log(2 * pi) - rowSums(log(sd))
+  log_q <- function(node) {
+    lp <- log_prior_c
+    for (i in seq_len(d)) lp <- lp - 0.5 * (sl(node, i) / sd[, i])^2
+    lt <- NULL
+    for (cp in comps) {
+      # u = diag(sqrt(lam)) V' (node - theta)
+      q2 <- 0
+      for (k in seq_len(d)) {
+        acc <- 0
+        for (i in seq_len(d)) acc <- acc + sl(cp$V, i, k) * (sl(node, i) - sl(cp$theta, i))
+        q2 <- q2 + sl(cp$lam, k) * acc^2
+      }
+      v <- log_t_const - 0.5 * (df + d) * log1p(q2 / df) - cp$ldet
+      lt <- if (is.null(lt)) v else log_add_exp(lt, v)
+    }
+    lt <- lt - log(length(comps))
+    log_add_exp(lp + log_share_p, lt + log_share_t)
+  }
+  acc <- matrix(-Inf, S, G)
+  add <- function(node) {
+    v <- value(node) - log_q(node)
+    v[is.nan(v)] <- -Inf
+    acc <<- log_add_exp(acc, v)
+  }
+  for (c in seq_along(comps)) {
+    cp <- comps[[c]]
+    u_all <- pts$t[[c]]
+    for (r in seq_len(nrow(u_all))) {
+      u <- u_all[r, ]
+      node <- cp$theta
+      for (i in seq_len(d)) {
+        acc_i <- sl(node, i)
+        for (j in seq_len(d)) acc_i <- acc_i + sl(cp$L, i, j) * u[j]
+        node[, , i] <- acc_i
+      }
+      add(node)
+    }
+  }
+  for (r in seq_len(n_p)) {
+    node <- array(0, c(S, G, d))
+    for (i in seq_len(d)) node[, , i] <- pts$prior[r, i] * sd[, i]
+    add(node)
+  }
+  acc - log(n_t + n_p)
+}
+
+# Largest concentration at which a node of the adaptive group integral is
+# evaluated (unwrap.inference._KAPPA_MAX): beyond it k cos(.) and log I0(k)
+# cancel to within rounding, so the sum is noise that can come out hugely
+# positive, while the true log-likelihood there is far below anything that
+# matters. Such nodes are dropped.
+KAPPA_MAX_NODE <- 1e8
+
 # Adaptive quadrature over d independent Normal concentration effects
 # theta ~ N(0, diag(sd^2)) (an intercept and/or slopes, X[, j] the covariate
 # of effect j), the R twin of unwrap.inference._adaptive_group_ll: Newton's
 # method for each draw's and group's mode, then adaptive Gauss-Hermite with
 # n_nodes per dimension (rule = "gauss_hermite") or the sinh-mapped
 # trapezoid rule (rule = "sinh") on theta = mode + L u, L from the curvature
-# at the mode. The first effect is scanned for a second mode, as in
+# at the mode, or defensive importance sampling with n_qmc randomized
+# quasi-Monte Carlo points (rule = "qmc", defensive_qmc_ll), whose cost does
+# not grow with d. The first effect is scanned for a second mode, as in
 # adaptive_concentration_ll.
 adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
-                                gsum, rule, n_nodes, step, reach, max_iter = 60) {
+                                gsum, rule, n_nodes, step, reach, max_iter = 60,
+                                n_qmc = 1024L) {
   S <- nrow(eta)
   G <- max(codes)
   d <- ncol(X)
@@ -1074,7 +1229,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
     }
     for (j in seq_len(d)) ll <- ll - 0.5 * sl(theta, j)^2 * prec[, j]
     ll <- ll + log_prior_norm
-    ll[!is.finite(ll)] <- -Inf
+    ll[!is.finite(ll) | gsum(1 * (k > KAPPA_MAX_NODE)) > 0] <- -Inf
     ll
   }
   ratio <- function(k) {
@@ -1198,6 +1353,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
   valley <- matrix(sd[, 1] * zs[pk$valley], S, G)
   two <- pk$has_second & pk$any_between & ((a1 - valley) * (a2 - valley) < 0)
   width <- pmax(pmin(abs(a1 - valley), abs(a2 - valley)) / 20, 1e-12)
+  if (rule == "qmc") return(defensive_qmc_ll(value, modes, sd, n_qmc, d))
   lae <- log_add_exp
   contribution <- function(m, first_mode) {
     if (rule == "sinh") {
@@ -1307,6 +1463,14 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 #'   the chunk is enlarged to match.
 #' @param cores Number of forked processes the chunks run on
 #'   ([parallel::mclapply()], Unix only; 1 runs them in this process).
+#' @param rule Rule of the adaptive method with several concentration
+#'   effects: `NULL` (the default) uses the sinh-mapped trapezoid rule for
+#'   one effect and adaptive Gauss-Hermite (`n_nodes` per dimension) for
+#'   more; `"qmc"` uses defensive importance sampling with `n_qmc`
+#'   randomized quasi-Monte Carlo points (Student-t around each mode, plus
+#'   the population distribution), whose cost does not grow with the number
+#'   of effects.
+#' @param n_qmc Points of the `"qmc"` rule (rounded up to a power of 2).
 #' @param chain_id Chain of each draw, for [loo::relative_eff()].
 #' @param threshold Pareto k above which a group is flagged.
 #' @param results Named list of `loo_group_marginal()` results over the
@@ -1323,8 +1487,9 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                    kappa_link = softplus, n_nodes = 40,
                                    method = c("adaptive", "gauss_hermite"),
                                    step = 0.25, reach = 10, chunk = 256,
-                                   cores = 1L) {
+                                   cores = 1L, rule = NULL, n_qmc = 1024L) {
   method <- match.arg(method)
+  if (!is.null(rule)) rule <- match.arg(rule, c("sinh", "gauss_hermite", "qmc"))
   if (!is.null(direction_kappa) && !is.null(direction_sigma)) {
     stop("give at most one of direction_kappa and direction_sigma")
   }
@@ -1414,8 +1579,10 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
                                          kappa_link, gsum, step, reach, w = w_u))
       }
       return(adaptive_effects_ll(cos_r, sin_r, e, X, codes, sd_s, kb_s, kappa_link,
-                                 gsum, rule = if (d == 1) "sinh" else "gauss_hermite",
-                                 n_nodes = n_nodes, step = step, reach = reach))
+                                 gsum, rule = if (!is.null(rule)) rule else
+                                   if (d == 1) "sinh" else "gauss_hermite",
+                                 n_nodes = n_nodes, step = step, reach = reach,
+                                 n_qmc = n_qmc))
     }
     W <- rep(w_u, each = s)
     # Tensor Gauss-Hermite grid over the concentration effects.
@@ -1488,7 +1655,7 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                threshold = 0.7,
                                method = c("adaptive", "gauss_hermite"),
                                step = 0.25, reach = 10, chunk = 256,
-                               cores = 1L) {
+                               cores = 1L, rule = NULL, n_qmc = 1024L) {
   method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
   if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
@@ -1500,7 +1667,7 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                kappa_link = kappa_link,
                                n_nodes = n_nodes, method = method,
                                step = step, reach = reach, chunk = chunk,
-                               cores = cores)
+                               cores = cores, rule = rule, n_qmc = n_qmc)
   if (is.null(chain_id)) chain_id <- rep(1L, nrow(ll))
   r_eff <- loo::relative_eff(exp(ll), chain_id = chain_id)
   fit <- loo::loo(ll, r_eff = r_eff)
