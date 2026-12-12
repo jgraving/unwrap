@@ -536,6 +536,8 @@ def write_outputs(output, stats, selection, metadata, *, individual_sd=None, fam
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
+    from stable_pdf import stabilize_pdf
+    stabilize_pdf(stem.with_suffix(".pdf"))
     import fitz
     with fitz.open(stem.with_suffix(".pdf")) as document:
         document[0].get_pixmap(matrix=fitz.Matrix(4, 4)).save(stem.with_suffix(".png"))

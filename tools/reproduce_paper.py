@@ -4,14 +4,22 @@ One command (issue #259):
 
     python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../circstats
 
-Every figure is drawn by its existing script in ``notebooks/``. Each script
-reads model fits from ``jgraving/unwrap-data`` at a pinned revision and
-checks them against SHA-256 checksums: the scripts that already pin their
-inputs (beetle, zebra, locust density, bats) fetch them with ``--download``,
-and this driver pins the rest (the locust direction fits and the zebra group
-fits) in :data:`LOCUST_DIRECTION_PIN` and :func:`zebra_group_fits`. Nothing
-is sampled or refit. A missing file, a checksum mismatch, a failing script,
-a missing output, or a non-Arial font in a PDF stops the run with an error.
+Every figure is drawn by a script in ``notebooks/``: the publication-figure
+scripts, and for the figures the notebooks draw (supplements, examples) a
+script that calls the notebook's own plot functions on the stored fits.
+Each script reads model fits from ``jgraving/unwrap-data`` at a pinned
+revision and checks them against SHA-256 checksums: the scripts that pin
+their inputs fetch them with ``--download``, and this driver pins the rest
+(a full unwrap-data checkout and the zebra group fits) in
+:data:`LOCUST_DIRECTION_PIN` and :func:`zebra_group_fits`. Nothing is
+sampled or refit; posterior-predictive draws use fixed seeds. A missing
+file, a checksum mismatch, a failing script, a missing output, or a
+non-Arial font in a PDF fails that figure, and the run exits non-zero.
+``SOURCE_DATE_EPOCH`` is fixed, so a rerun writes byte-identical files.
+
+Figures with no code (:data:`STATIC_ARTWORK`) and figures whose inputs this
+repository does not hold (:data:`NOT_REPRODUCED`) are listed in the
+manifest and the run summary.
 
 Outputs go to ``--out`` (default ``build/paper``):
 
@@ -67,6 +75,9 @@ LOCUST_DIRECTION_PIN = {
             "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
     },
 }
+
+#: Fixed date (2026-01-01 UTC) for the metadata of every rendered file.
+SOURCE_DATE_EPOCH = "1767225600"
 
 SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
 
@@ -200,8 +211,43 @@ def simulation_runs(cache: Path) -> Path:
 # ---------------------------------------------------------------------------
 # figures
 # ---------------------------------------------------------------------------
+#: Figures in the paper that have no code anywhere: drawn by hand, kept as
+#: static artwork in the paper repository and never regenerated here.
+STATIC_ARTWORK = {
+    "locust_vr_schematic.pdf": "schematic of the locust virtual-reality setup",
+    "Interpretability-Population.png": "conceptual illustration",
+    "Interpretability-Individuals.png": "conceptual illustration",
+    "kappa_reference_points.png": "conceptual illustration",
+    "unwrap-model-map.tex": "TikZ diagram, compiled with the paper",
+}
+
+#: Figures in the paper drawn from results this repository does not hold
+#: (yet), with the reason; listed in the manifest and the run summary.
+NOT_REPRODUCED = {
+    name: ("serial-dependence appendix (circstats #62, #66): drawn from results "
+           "CSVs of thinned refits that are not committed anywhere; the final "
+           "bat 20 m results were not found")
+    for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf",
+                 "supp_autocorrelation.pdf", "supp_thinning_robustness.pdf")
+}
+NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
+    "examples/periwinkles_rotation_example.ipynb: its six Bambi fits are not "
+    "stored anywhere, and the periwinkles data are fetched unpinned")
+
 TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-density",
-                "locust-circ-stats", "bats", "bats-goalward-sweep", "simulation-recovery")
+                "locust-circ-stats", "bats", "bats-goalward-sweep", "simulation-recovery",
+                "beetle-zebra-supplements", "locust-density-supplements",
+                "locust-direction-supplements", "model-figures", "example-figures")
+
+#: paper figures drawn by the notebook-figure scripts, under the paper's names
+LOCUST_DENSITY_SUPPLEMENTS = (
+    "order_density_pairwise_trajectories_only.pdf", "trajectories_order_by_density_grid.pdf",
+    "mean_vectors_order_by_density_grid.pdf", "order_density_polar_pdfs_grid.pdf",
+    "order_density_alignment_ppc_bootstrap.pdf", "order_density_cell_ppc_dots.pdf",
+    "order_density_individual_cell_ppc.pdf")
+LOCUST_DIRECTION_SUPPLEMENTS = (
+    "locust_directional_individual_ppc.pdf", "locust_elpd_by_individual_ab.pdf",
+    "locust_directional_hypothesis_individual_ab.pdf")
 
 
 @dataclass
@@ -262,6 +308,24 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
                numbers=("simulation_recovery.json",)),
+        # figures the notebooks draw: the same plot functions, called on the
+        # pinned fits (no refit; posterior-predictive draws use fixed seeds)
+        Target("beetle-zebra-supplements", "paper_beetle_zebra_supplements.py",
+               {n: n for n in ("beetle_ppc_OFF_ON.pdf", "zebra_ppc.png",
+                               "zebra_density_curves.png")},
+               numbers=("paper_beetle_zebra_supplements.json",)),
+        Target("locust-density-supplements", "locust_density_supplement_figures.py",
+               {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
+               numbers=("locust_density_supplement_figures.json",)),
+        Target("locust-direction-supplements", "locust_direction_supplement_figures.py",
+               {n: n for n in LOCUST_DIRECTION_SUPPLEMENTS},
+               numbers=("locust_direction_supplement_figures.json",)),
+        Target("model-figures", "paper_model_figures.py",
+               {n: n for n in ("vonmises_navigation.pdf", "periodic_beta_fit.pdf")},
+               numbers=("paper_model_figures.json",)),
+        Target("example-figures", "paper_example_figures.py",
+               {n: n for n in ("vonmises_gaussian.pdf", "link-functions-and-gradients.pdf")},
+               numbers=("paper_example_figures.json",)),
     ]
     assert tuple(t.name for t in out) == TARGET_NAMES
     out = [t for t in out if want(t.name)]
@@ -275,8 +339,15 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
             checkout = locust_direction_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout),
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
-        elif t.name == "locust-circ-stats":
+        elif t.name in ("locust-circ-stats", "locust-direction-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_direction_checkout(cache, offline))
+        elif t.name in ("locust-density-supplements", "model-figures"):
+            checkout = locust_direction_checkout(cache, offline) / "unwrap-data"
+            t.extra_args += ["--data-root", str(checkout)]
+        elif t.name == "beetle-zebra-supplements":
+            checkout = locust_direction_checkout(cache, offline) / "unwrap-data"
+            t.extra_args += ["--data-root", str(checkout),
+                             "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "simulation-recovery":
             t.extra_args += ["--runs", str(simulation_runs(cache))]
     return out
@@ -314,7 +385,10 @@ def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> di
         cmd += ["--snapshot-dir", str(export)]
     if font_dir and t.font_dir_flag:
         cmd += ["--font-dir", str(font_dir)]
-    env = {**os.environ, "MPLBACKEND": "Agg", **t.env}
+    # SOURCE_DATE_EPOCH fixes the dates matplotlib writes into PDF and SVG
+    # metadata, so a rerun gives byte-identical files
+    env = {**os.environ, "MPLBACKEND": "Agg", "SOURCE_DATE_EPOCH": SOURCE_DATE_EPOCH,
+           **t.env}
     print(f"[{t.name}] {' '.join(cmd)}", flush=True)
     start = time.monotonic()
     log = log_dir / f"{t.name}.log"
@@ -385,6 +459,8 @@ def main(argv=None) -> int:
         "platform": platform.platform(),
         "driver_pins": {"locust_direction": LOCUST_DIRECTION_PIN,
                         "simulation_runs_sha256": sha256(SIMULATION_RUNS)},
+        "static_artwork": STATIC_ARTWORK,
+        "not_reproduced": NOT_REPRODUCED,
         "figures": {},
     }
     failures = []
@@ -432,6 +508,13 @@ def main(argv=None) -> int:
             same = rec.get("matches_paper_repo")
             flag = "" if same is None else ("  (unchanged)" if same else "  (CHANGED)")
             print(f"  {name:22s} {dst}{flag}")
+    print("\nstatic artwork (no code; kept as is in the paper repository):")
+    for name in STATIC_ARTWORK:
+        print(f"  {name}")
+    if NOT_REPRODUCED:
+        print("not reproduced here:")
+        for name, why in NOT_REPRODUCED.items():
+            print(f"  {name}: {why}")
     if failures:
         print(f"\n{len(failures)} figure(s) failed: {', '.join(failures)}", file=sys.stderr)
         return 1

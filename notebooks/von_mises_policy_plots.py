@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
-from matplotlib.cm import get_cmap
+from matplotlib import colormaps
 
 from unwrap import plots as _plots
 
@@ -129,7 +129,9 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         ax = axes[1, i]
         pos = trajectories[i]
         M = pos.shape[1]
-        cmap = get_cmap("tab10", M) if M <= 10 else get_cmap("tab20", M)
+        # matplotlib.cm.get_cmap(name, lut) was removed in matplotlib 3.9;
+        # colormaps[name].resampled(lut) is the same colormap.
+        cmap = colormaps["tab10" if M <= 10 else "tab20"].resampled(M)
         for j in range(M):
             ax.plot(pos[:, j, 0], pos[:, j, 1], lw=0.55, alpha=0.95,
                     color=cmap(j), zorder=2)
