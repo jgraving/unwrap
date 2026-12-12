@@ -400,6 +400,35 @@ Further analysis is in
 [R API guide](docs/api-r.md) documents every function, and
 `help(package = "unwrap")` lists them in R.
 
+### Reproducing the paper's figures
+
+One command rebuilds the paper's main figures and the numbers quoted with
+them from the saved model fits, without refitting anything:
+
+```bash
+uv venv --python 3.12
+uv pip install -e ".[figure]"
+uv run --no-project python tools/reproduce_paper.py \
+    --font-dir /path/to/arial --paper-repo /path/to/circstats
+```
+
+Each figure script reads its fits from
+[`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) at a
+pinned commit and checks every file against a SHA-256 checksum. A missing
+file, a checksum mismatch, a failing script, or a non-Arial font in a PDF
+stops the run with an error; nothing is ever refit. The figures are written
+to `build/paper/figures/` under the file names the paper uses, the numbers to
+`build/paper/numbers/`, and `build/paper/manifest.json` records the commands,
+checksums, and which figures differ from the copies in `--paper-repo` (whose
+`figures/` folder they are copied into).
+
+Requirements: Python 3.12 with the `figure` extra, git, network access to
+GitHub for the first run (about 150 MB of fits, cached under
+`.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
+Arial (see [AGENTS.md](AGENTS.md#figure-fonts-arial-only)). `--list` shows the
+figures and `--only NAME ...` runs some of them. A full run takes a few
+minutes on a workstation.
+
 ## MATLAB
 
 Start with [the MATLAB setup notes](Matlab/ReadmeMATLAB.txt) and
