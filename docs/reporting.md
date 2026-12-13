@@ -82,10 +82,24 @@ mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)
 length, and `unwrap.circular.A_of_kappa` does the same for an array of
 draws. Convert each draw first and summarise afterwards.
 
-In R, `diagnose_fit` reports the same checks:
+In R, `diagnose_fit` reports the number of divergent transitions and, for
+each parameter, R-hat and bulk effective sample size, with circular versions
+for the parameters you name. `diagnose_fit` does not report tail effective
+sample size, so compute tail ESS separately. For an angle, centre the draws
+on their circular mean and wrap them first, as `diagnose_fit` does:
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
+
+draws <- posterior::as_draws_array(fit)
+
+# An ordinary parameter: iteration by chain matrix of draws
+x <- posterior::extract_variable_matrix(draws, "b_kappa_treatment")
+posterior::ess_tail(x)
+
+# An angle: deviations from the circular mean of all chains pooled
+a <- posterior::extract_variable_matrix(draws, "b_treatment")
+posterior::ess_tail(wrap(a - circ_mean(a)))
 ```
 
 `A1_safe(kappa)` converts concentration draws to mean resultant length. The
@@ -133,8 +147,14 @@ A change in concentration at two levels:
 
 A prediction on the scale of the behavior:
 
-> The predicted probability of an exit within 45° of the floodlight rose
-> from 0.23 [0.00, 0.57] to 0.78 [0.46, 0.97].
+> For a beetle at the population mean direction and concentration
+> (individual offsets set to zero), the predicted probability of an exit
+> within 45° of the nominal floodlight bearing (202.5°) rose from 0.23
+> [0.00, 0.57] to 0.78 [0.46, 0.97].
+
+State what a prediction is conditional on. The probabilities above are for
+the population-level direction and concentration, not an average over the
+ten beetles, and they depend on the assumed floodlight bearing.
 
 Write what changed and by how much, with the interval. Avoid reporting only
 that an interval excludes zero: that sentence turns an estimate back into a

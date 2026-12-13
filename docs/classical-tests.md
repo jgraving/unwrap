@@ -15,7 +15,7 @@ of them and gives an estimate with an interval for each.
 | --- | --- | --- | --- |
 | Rayleigh test | Are the headings directed at all? | Concentration: `kappa ~ 1`, reported as mean resultant length | How concentrated the headings are, with an interval, separately within animals and between animals |
 | V test | Are the headings directed toward an expected direction? | Mean direction `heading ~ 1` compared with the target, or the predicted probability of a heading near the target | How far the mean direction is from the target and how much probability falls near the target |
-| Watson-Williams test | Do two or more groups share a mean direction? | A treatment effect on mean direction: `heading ~ treatment` | The size of the angular difference with an interval. No assumption of equal concentration across groups |
+| Watson-Williams test | Do two or more groups share a mean direction? | A treatment effect on mean direction: `heading ~ treatment` | The size of the angular difference with an interval. Adding `kappa ~ treatment` removes the assumption of equal concentration across groups |
 | Wallraff test, or a test of equal concentration | Are two groups equally dispersed? | A treatment effect on concentration: `kappa ~ treatment` | The size of the change, estimated together with the change in direction |
 | Second-order tests on animal means (Moore, Hotelling) | Do animals agree with each other? | Animal-specific effects: `(1 | animal)` | Every trial is used. Animals with few trials are pooled toward the population, and between-animal agreement is estimated directly |
 | Circular-linear correlation | Does direction change with a continuous variable? | A slope: `heading ~ x`, `kappa ~ x` | Separate slopes for direction and concentration, and predictions at any value of `x` |
@@ -48,11 +48,13 @@ form <- bf(
   kappa ~ treatment + (1 + treatment | animal),
   family = unwrap_von_mises
 )
-fit <- brm(form, data = data, stanvars = stan_unwrap_fun,
-           backend = "cmdstanr")
 ```
 
-Set priors before fitting ([Choosing priors](priors.md)). The
+Both examples stop before fitting, because the model needs priors first.
+With brms defaults in particular, treatment effects get a flat prior, and a
+flat prior on a mean-direction effect is improper: the von Mises likelihood
+repeats every full turn, so the posterior would not be a proper
+distribution. [Choosing priors](priors.md) gives priors for each term. The
 [Python API guide](api.md#model-formulas-with-bambi) and the
 [R API guide](api-r.md#the-von-mises-family) show complete calls.
 
