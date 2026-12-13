@@ -24,7 +24,9 @@ from periwinkle_rotation import data, models, posthoc
 
 REPO = Path(__file__).resolve().parents[2]
 FIG_DIR = REPO / "figures" / "periwinkles"
-#: one colour per model (Seaborn's "deep" palette, as in the published figure)
+#: One colour per model (Seaborn's "deep" palette) and black observations, as
+#: in the published figure: the models here are compared with each other, so
+#: the house colours by role (AGENTS.md, Figure style) do not apply.
 COLORS = {"vm_identity": "#4c72b0", "vm_tan2": "#dd8452", "gaussian": "#55a868"}
 INK = "#3a3a3a"
 HDI_PROB = 0.90
@@ -100,22 +102,30 @@ def plot_bias(ax, frame, by_model, df, gate=None):
 
 
 def plot_elpd_diff(ax, frame, by_model, gate=None):
-    """Each model's PSIS-LOO ELPD minus the best model's in ``frame``,
-    with the standard error of the paired difference."""
-    diffs, _ = posthoc.elpd_diff_vs_best(by_model)
-    lows = []
+    """Each model's PSIS-LOO ELPD minus the best converged model's in
+    ``frame``, with the standard error of the paired difference. Returns
+    the lowest and highest ends of the error bars (see :func:`elpd_ylim`)."""
+    diffs, _ = posthoc.elpd_diff_vs_best(by_model, frame, gate)
     ax.axhline(0, ls="--", lw=0.8, color="k")
     for i, name in enumerate(models.MODELS):
         d, se = diffs[name]
-        lows.append(d - se)
         nc = gate is not None and not posthoc.converged(gate, frame, name)
         ax.errorbar(i, d, yerr=se, fmt="o", color=COLORS[name], elinewidth=1.2, capsize=3,
                     markersize=4, zorder=3, alpha=0.3 if nc else 1.0,
                     markerfacecolor="none" if nc else COLORS[name])
     _model_ticks(ax, frame, gate)
-    ymin = min(lows)
-    ax.set_ylim(ymin - 0.1 * abs(ymin), 5)
     ax.set_title(FRAME_TITLES[frame], fontsize=8, weight="bold")
+    return (min(d - se for d, se in diffs.values()), max(d + se for d, se in diffs.values()))
+
+
+def elpd_ylim(axes, extents):
+    """One y range for ELPD panels that share an axis: every error bar
+    inside, zero near the top."""
+    lo = min(e[0] for e in extents)
+    hi = max(max(e[1] for e in extents), 0.0)
+    pad = 0.1 * max(abs(lo), 1.0)
+    for ax in axes:
+        ax.set_ylim(lo - pad, hi + max(5.0, pad))
 
 
 class _LineOnFill(HandlerBase):
@@ -162,8 +172,8 @@ def bias_figure(fits, df, gate=None):
 
 def elpd_figure(fits, gate=None):
     fig, axes = plt.subplots(1, 2, figsize=(5.0, 2.6), sharey=True)
-    for ax, frame in zip(axes, data.FRAMES):
-        plot_elpd_diff(ax, frame, fits[frame], gate)
+    elpd_ylim(axes, [plot_elpd_diff(ax, frame, fits[frame], gate)
+                     for ax, frame in zip(axes, data.FRAMES)])
     axes[0].set_ylabel("ELPD difference", fontsize=7)
     fig.tight_layout()
     return fig
@@ -194,21 +204,24 @@ def multipanel(fits, df, gate=None):
     _legend(fig, loc="center left", bbox_to_anchor=(0.87, 0.75), frameon=True).get_frame() \
         .set_facecolor("none")
 
-    pairs = ((0, plot_bias, "Residuals (rad)", "c."), (3, plot_elpd_diff, "ELPD difference", "d."))
-    for col, draw, ylabel, tag in pairs:
-        left = None
+    pairs = ((0, "bias", "Residuals (rad)", "c."), (3, "elpd", "ELPD difference", "d."))
+    for col, kind, ylabel, tag in pairs:
+        left, axes, extents = None, [], []
         for j, frame in enumerate(data.FRAMES):
             ax = fig.add_subplot(bot[0, col + j], sharey=left)
             left = left or ax
-            if draw is plot_bias:
-                draw(ax, frame, fits[frame], df, gate)
+            axes.append(ax)
+            if kind == "bias":
+                plot_bias(ax, frame, fits[frame], df, gate)
             else:
-                draw(ax, frame, fits[frame], gate)
+                extents.append(plot_elpd_diff(ax, frame, fits[frame], gate))
             ax.tick_params(labelleft=j == 0)
             if j == 0:
                 ax.set_ylabel(ylabel, fontsize=8)
                 ax.text(-0.2, 1.0, tag, transform=ax.transAxes, ha="right", va="bottom",
                         fontsize=10, weight="bold")
+        if extents:
+            elpd_ylim(axes, extents)
     for ax in fig.axes:
         ax.set_facecolor("none")
     return fig

@@ -112,8 +112,7 @@ The periwinkle rotation example has the same layout in
 `models.py` (the three regressions and the 2arctan link), `fit.py` (the six
 fits pinned in `unwrap-data`, or refits with
 `python periwinkle_rotation/fit.py`), `posthoc.py`, `plots.py`, and
-`figures.py` (the supplement figure `periwinkles_multipanel.pdf`). Its R
-version is in `../notebooks_r/periwinkle_rotation/`.
+`figures.py` (the supplement figure `periwinkles_multipanel.pdf`).
 
 The Grevy's zebra group-escape study has the same layout in
 `zebra_group_escape/`: `data.py` (the step table), `models.py` (the five

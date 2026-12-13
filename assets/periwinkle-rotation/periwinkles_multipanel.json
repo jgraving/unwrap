@@ -106,17 +106,21 @@
     "fit_cache/periwinkles_rotated_vm_tan2.meta.json": "21b594a5450c06bde1d00ca23700069321638580c04943db40a97a455fcb646f",
     "fit_cache/periwinkles_rotated_vm_tan2.nc": "763b0e8bbc0dd6bf3e8dc1ef5d15e2405e7da3d574f1b7462a01eb06e9634e42"
   },
-  "code_revision": "555acec862a31aaac249a4a1c527b77a9ea736b7",
+  "code_revision": "032adc1b63f1051f3c6a99d476c75bfb7146ad14",
   "source_sha256": {
-    "notebooks/periwinkle_rotation/figures.py": "0f276acb697b9848aa763bca142f4f92904602770ec3b7d11318634e7cb02b8b",
+    "notebooks/periwinkle_rotation/figures.py": "b85a0589770f3d4d8192093f86da3f85de6819ef27dd035c4ae01064759d03f4",
     "notebooks/periwinkle_rotation/data.py": "fbfbee910e23ab614ccac97066d6655a7a1920b96b77a67fef8a781e53a34518",
-    "notebooks/periwinkle_rotation/models.py": "43134fc6579fa116043827da53265b6f48242a11d5169e426dcc6c990d1c509b",
-    "notebooks/periwinkle_rotation/fit.py": "a02a46d3ee4bd8ac3090e9dcc9ec5a195a4fd5dfa1c622cafacfcaa9a0be692b",
-    "notebooks/periwinkle_rotation/posthoc.py": "9b413f090cd2003f011de88c7946b843b6afe3c0e8b5332e40fd796059bacba8",
-    "notebooks/periwinkle_rotation/plots.py": "4c0a1b1249339ded1b6147edb8211459e21b5a78ee050737d78b1e57bfbdf279",
+    "notebooks/periwinkle_rotation/models.py": "e50eb7fe8860da55c0eef8658c6cca58ff5b1014bf2e73288e547b07f9b2f096",
+    "notebooks/periwinkle_rotation/fit.py": "4e44776a6e3d3bd51229bbc8b61138017363aec2381cfa8fd60150cf1ff56d4d",
+    "notebooks/periwinkle_rotation/posthoc.py": "71f69b12532fc49e5e98853e39cb8a1577d00fc1807e026f6f0334878aa982b7",
+    "notebooks/periwinkle_rotation/plots.py": "4d65aae9eb69ad19be5e80a0ef59897e2aa378966695ab4ffef04712d4136dfb",
     "unwrap/circular.py": "8255c22c82990710b456468f1299e487bfc3d4fe18557dd88ab5a854835b3a62",
     "unwrap/plots.py": "77d9cbac3dc2b64aaabd989f39ce3667dc80f5e92897bebd53d6fe506d54606d",
-    "unwrap/inference.py": "4c716fb845009c6992cdecd257efba548268c107e2e94980a29a98464d8e00e2"
+    "unwrap/inference.py": "4c716fb845009c6992cdecd257efba548268c107e2e94980a29a98464d8e00e2",
+    "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
+    "unwrap/prior.py": "6699782b273233969f9d577092cc0826a907ca2aa96e0bdbb3ebbd63a131cc46",
+    "unwrap/fit_cache.py": "5d1377ef58e270a03ac4e21b2acff1df1f12919da63cc30127beae0ed4927830",
+    "unwrap/pinned.py": "6a02f263cbb43ea9df85e16e1b869da60b8b0c3021513475cb13a0073689ff8d"
   },
   "python": "3.12.3",
   "packages": {
@@ -141,7 +145,7 @@
     }
   },
   "outputs_sha256": {
-    "periwinkles_multipanel.pdf": "6b6a3d3242fcd682906da6c51b596f24d2dda20d6de909156adda4d5dbf76913",
-    "periwinkles_multipanel.png": "5ce5310eced4b5e9030d581ffef3e5a8d80b454abcc2786b0f7f0a8cb380da91"
+    "periwinkles_multipanel.pdf": "941cbc6d71978c20d0b12b79809bceeb7e841b1c3f7ecde16945b13af39fd12c",
+    "periwinkles_multipanel.png": "ba1b838f4b07cb7b0b0535f96b59c9386ace2d4e3e730a752b2251f7a2024139"
   }
 }

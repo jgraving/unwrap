@@ -11,8 +11,10 @@ moved); they differ only in how they treat the angle:
   where the origin of the angles is;
 * ``gaussian``: a Normal regression that treats the angles as linear.
 
-The concentration of both von Mises models keeps Bambi's family default
-link (log), and every prior other than the identity-link intercept is a
+The concentration of both von Mises models has no predictors, so it is a
+single parameter with Bambi's default HalfStudentT prior and no
+concentration link is involved (the house softplus link of AGENTS.md would
+apply only to a regression on kappa). Every prior other than the identity-link intercept is a
 Bambi default, as in the published figure. The models are returned unbuilt
 and unfitted (``fit.py`` samples or loads them).
 """

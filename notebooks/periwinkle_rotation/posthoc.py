@@ -20,7 +20,7 @@ import arviz as az
 import numpy as np
 
 from unwrap.circular import circular_ess, circular_rhat
-from unwrap.inference import loo_pointwise, pareto_k_report
+from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
 from periwinkle_rotation import data, models
@@ -44,7 +44,7 @@ def _draws(idata, name):
 
 
 def convergence_gate(fits):
-    """``{(frame, model): {rhat, param, ess, divs, passed, expected}}``.
+    """``{(frame, model): {rhat, param, ess, divs, passed, should_converge}}``.
 
     ``fits`` is :func:`fit.load_all`'s result. Only the scalar free
     parameters are gated, not the per-observation ``mu``."""
@@ -67,7 +67,7 @@ def convergence_gate(fits):
             passed = rhat[param] <= RHAT_MAX and ess_min >= ESS_MIN and divs == 0
             gate[(frame, name)] = dict(rhat=rhat[param], param=param, ess=ess_min, divs=divs,
                                        passed=passed,
-                                       expected=(frame, name) not in EXPECTED_NOT_CONVERGED)
+                                       should_converge=(frame, name) not in EXPECTED_NOT_CONVERGED)
     return gate
 
 
@@ -75,10 +75,10 @@ def check_gate(gate):
     """Print the gate and raise if a fit that should converge did not."""
     for (frame, name), g in gate.items():
         verdict = "pass" if g["passed"] else (
-            "FAIL" if g["expected"] else "did not converge (expected)")
+            "FAIL" if g["should_converge"] else "did not converge (expected)")
         print(f"{frame:8s} {name:12s} R-hat {g['rhat']:.3f} ({g['param']}), "
               f"bulk ESS {g['ess']:.0f}, divergences {g['divs']}: {verdict}")
-    bad = [k for k, g in gate.items() if g["expected"] and not g["passed"]]
+    bad = [k for k, g in gate.items() if g["should_converge"] and not g["passed"]]
     if bad:
         raise AssertionError(f"convergence gate failed for {bad}")
 
@@ -147,16 +147,19 @@ def pointwise_elpd(idata):
     return elpd_i, k
 
 
-def elpd_diff_vs_best(by_model):
+def elpd_diff_vs_best(by_model, frame=None, gate=None):
     """``({model: (diff, se)}, best)`` within one frame: each model's summed
     pointwise ELPD minus the best model's, with the standard error of the
-    paired difference, sqrt(n var(d_i)); 0 and 0 for the best model."""
+    paired difference (:func:`unwrap.inference.elpd_diff_from_pointwise`);
+    0 and 0 for the best model. With ``frame`` and ``gate``, the reference
+    is the best model among the fits that converged, so a fit that is not a
+    usable posterior never becomes the baseline."""
     elpd = {name: pointwise_elpd(idata)[0] for name, (_, idata) in by_model.items()}
-    best = max(elpd, key=lambda n: elpd[n].sum())
+    candidates = [n for n in elpd if gate is None or converged(gate, frame, n)]
+    best = max(candidates, key=lambda n: elpd[n].sum())
     out = {}
     for name, e in elpd.items():
-        d = e - elpd[best]
-        out[name] = (float(d.sum()), 0.0 if name == best else float(np.sqrt(d.size * np.var(d, ddof=1))))
+        out[name] = (0.0, 0.0) if name == best else elpd_diff_from_pointwise(e, elpd[best])
     return out, best
 
 
@@ -165,7 +168,7 @@ def summary(fits, df, gate=None):
     gate = gate if gate is not None else convergence_gate(fits)
     out = {"n": int(len(df)), "rotation_radians": float(data.ROTATION), "frames": {}}
     for frame, by_model in fits.items():
-        diffs, best = elpd_diff_vs_best(by_model)
+        diffs, best = elpd_diff_vs_best(by_model, frame, gate)
         rows = {}
         for name, (_, idata) in by_model.items():
             bias = residual_bias(frame, name, idata, df)

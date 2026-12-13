@@ -41,7 +41,8 @@ STEM = "periwinkles_multipanel"
 SOURCES = ("notebooks/periwinkle_rotation/figures.py", "notebooks/periwinkle_rotation/data.py",
            "notebooks/periwinkle_rotation/models.py", "notebooks/periwinkle_rotation/fit.py",
            "notebooks/periwinkle_rotation/posthoc.py", "notebooks/periwinkle_rotation/plots.py",
-           "unwrap/circular.py", "unwrap/plots.py", "unwrap/inference.py")
+           "unwrap/circular.py", "unwrap/plots.py", "unwrap/inference.py",
+           "unwrap/link/numpy.py", "unwrap/prior.py", "unwrap/fit_cache.py", "unwrap/pinned.py")
 
 
 def prepare_inputs(root, *, download=False):
@@ -63,10 +64,10 @@ def main(argv=None) -> int:
                         help="directory with licensed Arial regular/bold .ttf files")
     args = parser.parse_args(argv)
 
-    fonts = resolve_fonts(args.font_dir)
-    root = prepare_inputs(args.data_root, download=args.download)
     if fit_cache.enabled():
         raise SystemExit("UNWRAP_PY_FIT_CACHE is set: the figure reads only the pinned fits")
+    fonts = resolve_fonts(args.font_dir)
+    root = prepare_inputs(args.data_root, download=args.download)
     df = data.load_periwinkle_table(data_root=root)
     fits = fit.load_all(df, root=root, verbose=False)
     gate = posthoc.convergence_gate(fits)

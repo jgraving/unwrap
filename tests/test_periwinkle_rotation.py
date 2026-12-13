@@ -93,7 +93,7 @@ def test_gate_flags_only_unexpected_failures(table):
             for f in data.FRAMES}
     gate = posthoc.convergence_gate(fits)
     assert set(gate) == {(f, m) for f in data.FRAMES for m in models.MODELS}
-    assert [k for k, g in gate.items() if not g["expected"]] == [("rotated", "vm_tan2")]
+    assert [k for k, g in gate.items() if not g["should_converge"]] == [("rotated", "vm_tan2")]
     for g in gate.values():  # 100 iid draws are too few for the ESS threshold
         g["passed"] = True
     gate[("rotated", "vm_tan2")]["passed"] = False
@@ -109,3 +109,12 @@ def test_elpd_diff_vs_best(table):
     diffs, best = posthoc.elpd_diff_vs_best(by_model)
     assert diffs[best] == (0.0, 0.0)
     assert all(d <= 0 for d, _ in diffs.values())
+
+
+def test_elpd_reference_skips_unconverged_fits(table):
+    rng = np.random.default_rng(6)
+    by_model = {m: (None, _idata(m, "direction_unshifted", table, rng)) for m in models.MODELS}
+    _, best = posthoc.elpd_diff_vs_best(by_model)
+    gate = {("original", m): {"passed": m != best} for m in models.MODELS}
+    diffs, best2 = posthoc.elpd_diff_vs_best(by_model, "original", gate)
+    assert best2 != best and diffs[best2] == (0.0, 0.0)

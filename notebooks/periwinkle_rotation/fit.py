@@ -20,7 +20,8 @@ direction is computed from the coefficients instead
 (:func:`models.mean_direction`, checked against the stored log-likelihood
 by :func:`posthoc.check_mean_direction`).
 
-Run as a script, it refits all six models and saves the snapshots::
+Run as a script, it refits all six models (replacing any snapshot of the
+same name in ``UNWRAP_PY_FIT_CACHE_DIR``) and saves the snapshots::
 
     python notebooks/periwinkle_rotation/fit.py [--dry-run]
 """
@@ -201,6 +202,10 @@ def main(argv=None) -> int:
             print(f"{key}: meta {fit_meta(frame, name)}; data "
                   f"{fit_cache.data_fingerprint(df[fit_columns(frame)])[:12]}")
             if not args.dry_run:
+                # a refit samples even when a valid snapshot is cached
+                for path in (fit_cache.cache_dir() / f"{key}.nc",
+                             fit_cache.cache_dir() / f"{key}.meta.json"):
+                    path.unlink(missing_ok=True)
                 load_or_fit(frame, name, df)
                 print(f"  saved {fit_cache.cache_dir() / (key + '.nc')}")
     return 0
