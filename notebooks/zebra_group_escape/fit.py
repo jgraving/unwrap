@@ -35,7 +35,9 @@ from unwrap import fit_cache, pinned
 from zebra_group_escape import data, models
 
 SEED = 42
-CACHE_PREFIX = "zebra_masked5m"
+#: With ``UNWRAP_ZEBRA_NEIGHBOR_K`` set (data.NEIGHBOR_K) the fits get their
+#: own names (``zebra_masked5m_k3_M2`` ...) and are never pinned.
+CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix()
 
 #: unwrap-data commit holding the snapshots the notebook's and the paper's
 #: numbers come from, and the SHA-256 of each file.

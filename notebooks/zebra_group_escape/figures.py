@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import os
 import hashlib
 import importlib.metadata
 import io
@@ -312,6 +313,12 @@ GROUP_FIT_HASHES = {
     "zebra_masked5m_M4.nc":
         "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
 }
+if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K"):
+    # Experimental k-nearest-neighbor fits (UNWRAP_ZEBRA_NEIGHBOR_K): their
+    # own cache names, not pinned.
+    GROUP_FIT_PREFIX = f"zebra_masked5m_k{int(os.environ['UNWRAP_ZEBRA_NEIGHBOR_K'])}"
+    GROUP_FIT_HASHES = {f"{GROUP_FIT_PREFIX}_M{i}{ext}": None
+                        for i in range(5) for ext in (".meta.json", ".nc")}
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
@@ -2494,7 +2501,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
     if code != "M2":
         raise SystemExit(f"{ZEBRA_BEST!r} maps to {code}, not the pinned M2 fit")
     df = preprocess.build_zebra_step_table(data_root=Path(data_root))
-    best = az.from_netcdf(Path(fit_dir) / f"zebra_masked5m_{code}.nc")
+    best = az.from_netcdf(Path(fit_dir) / f"{GROUP_FIT_PREFIX}_{code}.nc")
     gate = posthoc.fit_gate(best, model=ZEBRA_BEST)
     if gate["divergences"] or gate["flagged"]:
         raise SystemExit(f"{ZEBRA_BEST}: {gate['divergences']} divergences, "

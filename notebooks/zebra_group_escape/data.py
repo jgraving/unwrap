@@ -30,6 +30,8 @@ available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
 reproduced.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
 
@@ -50,6 +52,22 @@ OBSERVATIONS = ("observation066", "observation074", "observation083",
 #: window: with one or two, alignment is 1 or a coin flip and says little
 #: about the group. (Every observation088 step has 17.)
 MIN_NEIGHBORS = 3
+
+#: Experimental: build the group predictors (``GroupHeading``,
+#: ``GroupAlignment``, ``GroupDistance``, ``NeighborSpeed``) from each step's
+#: k nearest neighbors instead of every tracked group mate
+#: (:func:`build_zebra_step_table`, ``neighbor_k``; ``knn_sweep.py``). Set by
+#: the ``UNWRAP_ZEBRA_NEIGHBOR_K`` environment variable; unset (the default)
+#: keeps the paper's all-neighbor predictors.
+NEIGHBOR_K = (int(os.environ["UNWRAP_ZEBRA_NEIGHBOR_K"])
+              if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K") else None)
+
+
+def neighbor_suffix(k=None):
+    """Fit-cache suffix of the neighbor setting: ``""`` for all neighbors, ``"_k3"`` ..."""
+    k = NEIGHBOR_K if k is None else k
+    return "" if k is None else f"_k{int(k)}"
+
 
 #: Range group alignment is clipped to before it is turned into the group's
 #: concentration (``LogGroupKappa``); 0.99 is a group kappa of about 50.
@@ -381,7 +399,8 @@ def grevys_tracks(observation, data_root=None):
 def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
-                           min_neighbors=MIN_NEIGHBORS, data_root=None):
+                           min_neighbors=MIN_NEIGHBORS, data_root=None,
+                           neighbor_k=None):
     """Build the notebook's step table from the raw ``unwrap-data`` files.
 
     For each observation, loads the Grevy's zebra centres (posture
@@ -395,7 +414,14 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     of observation088 (default :data:`FRAME_MAX`); the other flights use
     every tracked frame. ``AlignmentZ`` is standardized over the pooled
     table.
+
+    ``neighbor_k`` (default :data:`NEIGHBOR_K`, i.e. all neighbors) takes
+    the four group predictors from each step's ``neighbor_k`` nearest
+    neighbors (by mean log distance over the step's frames), or from all of
+    them when a step has fewer (``knn_sweep.knn_features``). The steps are
+    the same either way.
     """
+    neighbor_k = NEIGHBOR_K if neighbor_k is None else neighbor_k
     if isinstance(observations, str):
         observations = (observations,)
     scare = load_scare_frames(data_root)
@@ -430,6 +456,11 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         part = part[part["NNeighbors"] >= min_neighbors]
         part = part.assign(GroupDistance=step_group_distance(tracks, positions, part),
                            NeighborSpeed=step_neighbor_speed(tracks, positions, part))
+        if neighbor_k is not None:
+            from zebra_group_escape.knn_sweep import FEATURES, knn_features
+            feats, _ = knn_features(tracks, positions, bearings, part, (int(neighbor_k),))
+            part = part.assign(**{c: feats[int(neighbor_k)][c] for c in FEATURES})
+            part["RelHeading"] = wrap_pi(part["Heading"] - part["GroupHeading"])
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
