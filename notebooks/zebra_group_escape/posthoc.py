@@ -1068,9 +1068,11 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
     swept over a log-spaced grid and every other predictor at its observed
     values:
 
-    * ``pop``: ``{"pre"/"post": (grid, mean, low, high)}`` for a new zebra
-      (zebra terms at zero), averaged over up to ``n_steps`` observed steps
-      of the period, over the period's speed range (``range_q``);
+    * ``pop``: ``{"pre"/"post": (grid, mean, low, high)}`` for a reference
+      zebra (every zebra-level term at zero, not integrated over new
+      zebras as in :func:`approach_decomposition`), averaged over up to
+      ``n_steps`` observed steps of the period, over the period's speed
+      range (``range_q``);
     * ``ind``: ``[(track, "pre"/"post", grid, mean)]``, each zebra's
       posterior-mean curve with its own direction and concentration terms,
       over its own steps and speed range (``ind_range_q``).
@@ -1130,8 +1132,8 @@ def joint_density_curves(idata, df, x, by, *, n_levels=3, n_draws=400, n_steps=3
     """Predictive density at the group direction against ``x`` at fixed ``by``.
 
     Two predictors of :data:`SWEPT_PREDICTORS` together, in the layout of
-    the locust density x order summary: for a new zebra (zebra terms at
-    zero) before and after the approach, the density against ``x`` over the
+    the locust density x order summary: for a reference zebra (zebra terms
+    at zero) before and after the approach, the density against ``x`` over the
     period's range (``range_q``), one curve per level of ``by`` (``n_levels``
     values between the period's ``level_q`` quantiles; log-spaced for speed
     and distance), every other predictor at the observed values of up to
@@ -1188,7 +1190,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
     """Predictive density at the group direction over a grid of two predictors.
 
     The two-predictor version of :func:`predictor_density_curves`: for a
-    new zebra (zebra terms at zero) before and after the approach, the
+    reference zebra (zebra terms at zero) before and after the approach, the
     posterior-mean density at the group direction (heading 0,
     ``_window_density``, per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
     to each point of a ``grid_size`` x ``grid_size`` grid over the period's
@@ -1809,7 +1811,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
     over the observed steps of the period (their flight, alignment and
     speed), so it is the distribution the model expects for those steps:
 
-    * ``pop_{pre,post}``: zebra offsets at zero (a new zebra), over up to
+    * ``pop_{pre,post}``: zebra offsets at zero (a reference zebra), over up to
       ``max_steps`` sampled steps, with ``mu_pop_*`` the HDI-centred mean
       direction (circular mean over steps, per draw) and ``emp_pop_*`` the
       observed circular mean;
