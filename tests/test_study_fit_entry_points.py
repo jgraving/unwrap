@@ -98,13 +98,13 @@ def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path
 
 
 @pytest.mark.parametrize("value", ["0", "false"])
-def test_alignment_refit_rejects_disabled_cache(monkeypatch, value):
+def test_refit_rejects_disabled_cache(monkeypatch, value):
     monkeypatch.setenv(fit_cache.ENV_ENABLE, value)
     with pytest.raises(SystemExit, match="turns the fit cache off"):
-        alignment_fit._select_refit()
+        fit_cache.enable_for_refit()
 
 
-def test_alignment_refit_enables_cache(monkeypatch):
+def test_refit_enables_cache(monkeypatch):
     monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
-    alignment_fit._select_refit()
+    fit_cache.enable_for_refit()
     assert fit_cache.enabled()
