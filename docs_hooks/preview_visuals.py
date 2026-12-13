@@ -1,0 +1,297 @@
+"""Preview build only: HTML visuals for the overview, the model chooser, the
+examples page and the MCMC explorer.
+
+- The getting-started map on the overview and on "Choose a circular model"
+  is embedded as an SVG drawn by ``tools/draw_starting_model_map.py`` (the
+  same drawing as the README and the paper). The preview replaces that embed
+  with an HTML version of the same content and links.
+- The examples page gets a grid of cards, one per example, above its text.
+- The MCMC explorer page (an iframe) gets the preview's stylesheet.
+
+Icons are the Material Design icons shipped with the theme. The small
+drawings are generated here and take their colors from the page, so they
+follow the light and dark schemes. The published site is not affected.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import re
+from pathlib import Path
+
+import material
+
+log = logging.getLogger("mkdocs.hooks.preview_visuals")
+
+ICON_DIR = Path(material.__file__).parent / "templates" / ".icons" / "material"
+
+MAP_EMBED = re.compile(
+    r"<style>\.unwrap-map-dark.*?</style>\s*(?:<object class=\"unwrap-model-map[^>]*></object>\s*){2}"
+    r"(?:<p><a href=\"[^\"]*unwrap-model-map\.svg\">[^<]*</a></p>)?",
+    re.S,
+)
+
+
+def icon(name: str) -> str:
+    svg = (ICON_DIR / f"{name}.svg").read_text(encoding="utf-8")
+    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" ', 1)
+
+
+# ---- small drawings -------------------------------------------------------
+
+R0 = 15.0  # ring radius in a 64 by 64 drawing
+
+
+def _density(theta, parts, uniform):
+    """Mixture of von Mises shapes (peak height 1 each) plus a uniform floor."""
+    total = uniform
+    for weight, mu, kappa in parts:
+        total += weight * math.exp(kappa * (math.cos(theta - math.radians(mu)) - 1.0))
+    return total
+
+
+def _curve(parts, uniform=0.0, height=13.0, cls="a") -> str:
+    points = []
+    for i in range(72):
+        theta = 2 * math.pi * i / 72
+        r = R0 + height * _density(theta, parts, uniform)
+        # Zero at the top, clockwise.
+        points.append(f"{32 + r * math.sin(theta):.1f},{32 - r * math.cos(theta):.1f}")
+    return f'<polygon class="uw-art__line uw-art__line--{cls}" points="{" ".join(points)}"/>'
+
+
+def _dot(x, y, cls="obs", r=1.6) -> str:
+    return f'<circle class="uw-art__dot uw-art__dot--{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>'
+
+
+def _line(points, cls="a") -> str:
+    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    return f'<polyline class="uw-art__line uw-art__line--{cls}" points="{path}"/>'
+
+
+def _art(*parts: str, ring: bool = True) -> str:
+    ring_svg = f'<circle class="uw-art__ring" cx="32" cy="32" r="{R0}"/>' if ring else ""
+    return f'<svg class="uw-art" viewBox="0 0 64 64" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
+
+
+def _arrow(x, y, deg, length=11.0, cls="obs") -> str:
+    a = math.radians(deg)
+    dx, dy = math.sin(a), -math.cos(a)
+    x2, y2 = x + length * dx, y + length * dy
+    left = (x2 - 3.2 * dx + 2.2 * dy, y2 - 3.2 * dy - 2.2 * dx)
+    right = (x2 - 3.2 * dx - 2.2 * dy, y2 - 3.2 * dy + 2.2 * dx)
+    return _line([(x, y), (x2, y2)], cls) + _line([left, (x2, y2), right], cls)
+
+
+def _art_tutorial() -> str:
+    # A direction that turns with a predictor and crosses the seam.
+    dots = []
+    for i in range(9):
+        x = 9 + i * 5.75
+        y = (44 - i * 7.5 + (3 if i % 2 else -3)) % 48 + 8
+        dots.append(_dot(x, y))
+    upper = [(9 + t * 46 / 20, 44 - t * 60 / 20 + 8) for t in range(0, 13)]
+    lower = [(9 + t * 46 / 20, 44 - t * 60 / 20 + 56) for t in range(12, 21)]
+    axes = _line([(6, 6), (6, 58), (60, 58)], "axis")
+    return _art(axes, _line(upper), _line(lower), *dots, ring=False)
+
+
+def _art_zebra() -> str:
+    group = [(14, 44, 38), (27, 50, 52), (22, 30, 30), (40, 40, 44), (36, 24, 58), (50, 52, 36)]
+    return _art(*[_arrow(x, y, d, cls="ref") for x, y, d in group], _arrow(30, 40, 47, 13, "b"), ring=False)
+
+
+def _art_walk() -> str:
+    # Steps whose directions depend on the step before.
+    x, y, heading, pts = 8.0, 52.0, 60.0, []
+    turns = [0, -12, -16, -10, 6, 18, 22, 14, -4, -18, -20, -8]
+    for turn in turns:
+        pts.append((x, y))
+        heading += turn
+        x += 5.2 * math.sin(math.radians(heading))
+        y -= 5.2 * math.cos(math.radians(heading))
+    pts.append((x, y))
+    return _art(_line(pts), *[_dot(px, py, r=1.4) for px, py in pts], ring=False)
+
+
+def _art_periodic() -> str:
+    mid = [(6 + i * 2.6, 34 - 13 * math.sin(2 * math.pi * i / 20 - 1.2)) for i in range(21)]
+    hi = [(x, y - 4 - 3 * math.cos(2 * math.pi * i / 20)) for i, (x, y) in enumerate(mid)]
+    lo = [(x, y + 4 + 3 * math.cos(2 * math.pi * i / 20)) for i, (x, y) in enumerate(mid)]
+    band = " ".join(f"{x:.1f},{y:.1f}" for x, y in hi + lo[::-1])
+    return _art(
+        _line([(6, 8), (6, 56), (60, 56)], "axis"),
+        f'<polygon class="uw-art__band" points="{band}"/>',
+        _line(mid),
+        ring=False,
+    )
+
+
+def _art_policy() -> str:
+    paths = []
+    for k, spread in enumerate([-34, -16, 0, 14, 30]):
+        pts = [(10, 52)]
+        for t in range(1, 9):
+            f = t / 8
+            bend = spread * math.sin(math.pi * f) * 0.28
+            pts.append((10 + 42 * f + bend * 0.5, 52 - 38 * f + bend))
+        paths.append(_line(pts, "a" if k == 2 else "a2"))
+    return _art(*paths, _dot(10, 52, "obs", 2.2), _dot(52, 14, "b", 3), ring=False)
+
+
+ART = {
+    "treatment": _art(_curve([(1, -35, 3.0)], cls="ref"), _curve([(1, 40, 6.0)], cls="b")),
+    "continuous": _art(
+        _curve([(1, -60, 2.0)], height=9, cls="a1"),
+        _curve([(1, 0, 3.5)], height=11, cls="a2"),
+        _curve([(1, 60, 6.0)], cls="a"),
+    ),
+    "uniform": _art(_curve([(0.75, 20, 5.0)], uniform=0.25, cls="a")),
+    "two": _art(_curve([(1, -55, 6.0), (1, 55, 6.0)], cls="a")),
+    "sharper": _art(
+        _curve([(1, 10, 0.8)], height=7, cls="a1"),
+        _curve([(1, 10, 2.5)], height=10, cls="a2"),
+        _curve([(1, 10, 8.0)], cls="a"),
+    ),
+    "tutorial": _art_tutorial(),
+    "zebra": _art_zebra(),
+    "walk": _art_walk(),
+    "periodic": _art_periodic(),
+    "policy": _art_policy(),
+}
+
+
+# ---- getting-started map --------------------------------------------------
+
+
+def _buttons(base: str, *items: tuple[str, str, str]) -> str:
+    out = "".join(f'<a class="uw-btn" href="{base}{href}">{icon(ic)}<span>{text}</span></a>' for text, href, ic in items)
+    return f'<span class="uw-btn-row">{out}</span>'
+
+
+def _lang(base: str, stem: str, r: bool = True) -> str:
+    items = [("Python", f"notebooks/{stem}/", "language-python")]
+    if r:
+        items.append(("R", f"notebooks_r/{stem}/", "language-r"))
+    return _buttons(base, *items)
+
+
+def _step(ic: str, title: str, buttons: str) -> str:
+    return f'<div class="uw-map__card"><p class="uw-map__title">{icon(ic)}{title}</p>{buttons}</div>'
+
+
+def _question(key: str, title: str, text: str, art: str) -> str:
+    return (
+        f'<div class="uw-map__card uw-map__question" data-q="{key}">'
+        f'<p class="uw-map__title">{title}</p><div class="uw-map__arts">{art}</div>'
+        f'<p class="uw-map__text">{text}</p></div>'
+    )
+
+
+def _example(base: str, keys: str, name: str, kind: str, stem: str) -> str:
+    return (
+        f'<li class="uw-map__example" data-q="{keys}"><span><strong>{name}</strong>'
+        f'<span class="uw-map__kind">{kind}</span></span>{_lang(base, stem)}</li>'
+    )
+
+
+def model_map(base: str) -> str:
+    b = base
+    return f"""
+<div class="uw-map" role="group" aria-label="Getting started map">
+  <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
+  <div class="uw-map__row uw-map__row--3">
+    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "#start-with-a-biological-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
+    {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
+    {_step("robot-outline", "Use a coding agent", _buttons(b, ("Agent Skill", "coding-agents/#install-the-skill", "creation-outline"), ("Prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
+  </div>
+  <p class="uw-map__stage">{icon("help-circle-outline")}Match your data and question</p>
+  <div class="uw-map__lanes">
+    <div class="uw-map__lane uw-map__lane--wide" data-lane="glm">
+      <div class="uw-map__row uw-map__row--2">
+        {_question("treatment", "Treatment groups", "Does direction or consistency differ between conditions?", ART["treatment"])}
+        {_question("continuous", "Continuous predictors", "How does direction or consistency change along a gradient?", ART["continuous"])}
+      </div>
+      <a class="uw-map__model" href="{b}math/glmms/">{icon("function-variant")}Multilevel GLM</a>
+      <ul class="uw-map__examples">
+        {_example(b, "treatment", "Beetle light pollution", "Treatment groups", "beetle_light_pollution")}
+        {_example(b, "treatment continuous", "Zebra group escape", "Treatment and continuous", "zebra_group_escape")}
+        {_example(b, "continuous", "Locust alignment", "Continuous predictors", "locust_alignment")}
+      </ul>
+    </div>
+    <div class="uw-map__lane" data-lane="mixture">
+      {_question("mixture", "Mixtures", "Directed and undirected travel, or two preferred directions?", ART["uniform"] + ART["two"])}
+      <a class="uw-map__model" href="{b}math/mixtures/#add-animal-differences-to-a-mixture">{icon("function-variant")}Multilevel mixture GLM</a>
+      <ul class="uw-map__examples">
+        {_example(b, "mixture", "Bat homing", "Directed and uniform", "bat_homing")}
+        {_example(b, "mixture", "Locust decisions", "Two preferred directions", "locust_decision")}
+      </ul>
+    </div>
+  </div>
+</div>
+"""
+
+
+# ---- example cards --------------------------------------------------------
+
+# (drawing, title, question, model, model icon, notebook stem, anchor, has R)
+EXAMPLES = [
+    ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True),
+    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True),
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True),
+    ("sharper", "Locust alignment", "Do locusts align because neighbors move coherently or because they are close?", "Multilevel GLM", "function-variant", "locust_alignment", "order-and-density-shape-locust-directional-alignment-in-virtual-reality", True),
+    ("two", "Locust decisions", "Does a locust between two swarms go straight on or commit to one side?", "Two-direction mixture", "call-split", "locust_decision", "testing-optic-flow-vs-vectorial-encoding-in-marching-locusts", True),
+    ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True),
+    ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", False),
+    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True),
+    ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True),
+]
+
+
+def example_cards() -> str:
+    cards = []
+    for art, title, question, model, model_icon, stem, anchor, has_r in EXAMPLES:
+        more = f'<a class="uw-card__more" href="#{anchor}">About this example</a>' if anchor else ""
+        cards.append(
+            f'<article class="uw-card"><a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
+            f'<div class="uw-card__body"><h3 class="uw-card__title">{title}</h3>'
+            f'<p class="uw-card__text">{question}</p>'
+            f'<p class="uw-card__tag">{icon(model_icon)}{model}</p>'
+            f'<div class="uw-card__foot">{_lang("../", stem, has_r)}{more}</div></div></article>'
+        )
+    return f'<div class="uw-cards" role="group" aria-label="Examples">{"".join(cards)}</div>'
+
+
+# ---- hooks ----------------------------------------------------------------
+
+
+def on_page_content(html, page, config, files):
+    src = page.file.src_uri
+    if src in ("index.md", "choose-a-model.md"):
+        base = "" if src == "index.md" else "../"
+        html, count = MAP_EMBED.subn(lambda _: model_map(base), html)
+        if count != 1:
+            log.warning("preview_visuals: the map embed was not found in %s.", src)
+    elif src == "examples.md":
+        html, count = re.subn(r'(?=<h2 id="the-tutorial")', lambda _: example_cards(), html, count=1)
+        if count != 1:
+            log.warning("preview_visuals: the tutorial heading was not found in examples.md.")
+        for *_, anchor, _has_r in EXAMPLES:
+            if anchor and f'id="{anchor}"' not in html:
+                log.warning("preview_visuals: examples.md has no heading #%s.", anchor)
+    return html
+
+
+def on_post_build(config, **kwargs):
+    """Give the MCMC explorer (a page of its own, shown in an iframe) the preview's style."""
+    page = Path(config["site_dir"]) / "assets" / "mcmc" / "explorer.html"
+    text = page.read_text(encoding="utf-8")
+    link = '<link rel="stylesheet" href="explorer.css">'
+    if link not in text:
+        log.warning("preview_visuals: explorer.html no longer links explorer.css.")
+        return
+    page.write_text(
+        text.replace(link, link + '\n  <link rel="stylesheet" href="../../stylesheets/mcmc-preview.css">', 1),
+        encoding="utf-8",
+    )
