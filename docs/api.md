@@ -546,6 +546,9 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   fingerprint all match. Otherwise it calls `fit_fn()` and saves the result.
 - `load_snapshot(name, *, expect=None)` and `save_snapshot(name, idata, *,
   meta=None)` read and write one snapshot directly.
+- `enable_for_refit()` turns the cache on for a study's refit command
+  (`notebooks/<study>/fit.py`) and stops with an error when
+  `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 

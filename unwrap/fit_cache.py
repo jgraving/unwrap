@@ -66,7 +66,7 @@ from pathlib import Path
 import numpy as np
 import xarray
 
-__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "cache_dir",
+__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
            "data_fingerprint", "stamp_data_hash", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
@@ -94,6 +94,19 @@ def _truthy(var: str) -> bool:
 def enabled() -> bool:
     """True when the caller opted into the cache via the environment."""
     return _truthy(ENV_ENABLE)
+
+
+def enable_for_refit() -> None:
+    """Turn the cache on for a refit command, which saves its fits through it.
+
+    Raises ``SystemExit`` when ``UNWRAP_PY_FIT_CACHE`` is set to a value that
+    turns the cache off, instead of letting the command load pinned fits and
+    report success without refitting."""
+    value = os.environ.get(ENV_ENABLE)
+    if value is not None and not enabled():
+        raise SystemExit(f"{ENV_ENABLE}={value!r} turns the fit cache off, "
+                         "but refitting saves through it: unset it or set it to 1")
+    os.environ[ENV_ENABLE] = "1"
 
 
 def cache_dir() -> Path:

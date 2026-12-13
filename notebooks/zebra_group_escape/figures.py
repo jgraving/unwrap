@@ -598,6 +598,24 @@ def prepare_inputs(root, *, download=False):
                         revisions=revisions)
 
 
+def prepare_step_inputs(root, *, download=False):
+    """Check every file the step table reads against :data:`ZEBRA_DATA_INPUTS`.
+
+    The composite scores the step table of all four flights against the
+    group fits, so the 066, 074 and 083 tracks are pinned as well as the
+    088 tracks of the map (:data:`INPUT_HASHES`, which alone decides the
+    map's tracks). Missing files are fetched at :data:`SUPP_DATA_REVISION`
+    when ``download`` is set. Raises before any summary is computed when a
+    file is missing or changed, or when the species list names a track file
+    that is not pinned. Returns the checked hashes.
+    """
+    root = pinned.fetch(root, ZEBRA_DATA_INPUTS, SUPP_DATA_REVISION, download=download)
+    unpinned = sorted(set(zebra_files_read(root)) - set(ZEBRA_DATA_INPUTS))
+    if unpinned:
+        raise ValueError(f"zebra step table reads unpinned files: {unpinned}")
+    return dict(sorted(ZEBRA_DATA_INPUTS.items()))
+
+
 def check_assets():
     """Verify the committed raster assets against their manifest."""
     manifest = json.loads((ASSETS / "images.json").read_text())
@@ -1960,6 +1978,7 @@ def main_composite(argv=None):
 
     fonts = resolve_fonts(args.font_dir, args.font_family)
     root = prepare_inputs(args.data_root, download=args.download)
+    step_inputs = prepare_step_inputs(root, download=args.download)
     artwork = check_assets()
     # The convergence gate is the notebook's, on each of the five group
     # fits (load_group_context): zero divergences, and no estimate with bulk
@@ -1974,6 +1993,8 @@ def main_composite(argv=None):
         "data_revision": DATA_REVISION,
         "panel_a_revision": PANEL_A_REVISION,
         "inputs_sha256": INPUT_HASHES,
+        "step_table_revision": SUPP_DATA_REVISION,
+        "step_table_inputs_sha256": step_inputs,
         "code_revision": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "python": platform.python_version(),
