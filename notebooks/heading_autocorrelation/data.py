@@ -27,6 +27,7 @@ exactly the table its pinned fit was sampled on.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -87,7 +88,9 @@ def locust_decision_steps(data_root=None):
     track per locust."""
     from locust_decision import fit as ld_fit
 
-    df = ld_fit.load_steps(data_root=data_root)
+    # ``locust_decision.fit.load_steps`` takes the directory holding the
+    # checkout (the ``UNWRAP_DATA_ROOT`` layout), the other loaders the checkout
+    df = ld_fit.load_steps(data_root=None if data_root is None else Path(data_root).parent)
     animal = df["animal_id"].to_numpy()
     return _with_runs(df, animal, np.zeros(len(df), int),
                       df.groupby("animal_id", sort=False).cumcount())

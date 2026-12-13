@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -165,11 +166,16 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--font-dir", type=Path)
-    parser.add_argument("--data-root", type=Path)
+    parser.add_argument("--data-root", type=Path,
+                        help="an unwrap-data checkout to read the data and the "
+                             "studies' own pinned fits from")
     parser.add_argument("--download", action="store_true",
-                        help="accepted for tools/reproduce_paper.py; pinned files are "
-                             "always fetched when missing")
+                        help="download pinned files that are missing")
     args = parser.parse_args(argv)
+    fit.DOWNLOAD = args.download
+    if args.data_root is not None:
+        # the studies' pinned fits are looked up in $UNWRAP_DATA_ROOT/unwrap-data
+        os.environ["UNWRAP_DATA_ROOT"] = str(args.data_root.resolve().parent)
     fonts = register_fonts(args.font_dir)
     out = compute(args.data_root)
     written = render(out, args.output_dir)

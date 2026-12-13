@@ -338,7 +338,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
         elif t.name in ("locust-alignment-supplements", "model-figures",
-                        "beetle-light-pollution-supplements"):
+                        "beetle-light-pollution-supplements", "heading-autocorrelation"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout)]
         elif t.name == "zebra-group-escape-supplements":

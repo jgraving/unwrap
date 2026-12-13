@@ -311,7 +311,10 @@ def se_by_animal(elpd_a, elpd_b, animal):
 
 
 def _is_angle(name):
-    """Mean-direction intercepts and offsets, which live on the circle."""
+    """Mean-direction intercepts and offsets, which live on the circle (not
+    the scales of their group effects, ``*_sigma``)."""
+    if name.endswith("_sigma"):
+        return False
     return (name.startswith("mu") and not name.startswith("mu_kappa")
             and name not in ("mu_tag_kappa",)) or name == "Intercept" or name.startswith("1|")
 

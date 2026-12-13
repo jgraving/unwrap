@@ -174,11 +174,21 @@ def _pick(refit):
     return None
 
 
-def _pinned_root():
+#: Whether missing pinned files may be downloaded from unwrap-data.
+#: ``figures.py`` sets it from ``--download``, so an offline run fails fast.
+DOWNLOAD = True
+
+
+def _checkouts():
+    """unwrap-data checkouts to look in: ``$UNWRAP_DATA_ROOT/unwrap-data``,
+    then the default clone of :mod:`unwrap.datasets`."""
     data_root = os.environ.get("UNWRAP_DATA_ROOT")
     candidates = [Path(data_root) / "unwrap-data"] if data_root else []
-    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
-    for root in candidates:
+    return candidates + [Path.home() / ".cache" / "unwrap-data" / "unwrap-data"]
+
+
+def _pinned_root():
+    for root in _checkouts():
         try:
             return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
         except (FileNotFoundError, ValueError):
@@ -201,7 +211,7 @@ def load_pinned(name, *, columns, root=None):
                          f"was sampled on: " + "; ".join(problems[:5]))
     root = Path(root) if root is not None else _pinned_root()
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, download=True)
+    pinned.fetch(root, files, PIN_REVISION, download=DOWNLOAD)
     obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")
     print(f"Pinned fit: {name} <- unwrap-data {PIN_REVISION[:8]}")
     return obj
@@ -264,7 +274,7 @@ def load_full(study, df):
         from bat_homing import figure_core
         from bat_homing import posthoc as bat_posthoc
 
-        root = Path(figure_core.prepare_inputs(_bat_root()))
+        root = _bat_root()
         idata = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
         return models.bat_vmu_model(df), idata
@@ -312,9 +322,18 @@ def thinned_candidates(df3):
 
 
 def _bat_root():
-    data_root = os.environ.get("UNWRAP_DATA_ROOT")
-    return Path(data_root) / "unwrap-data" if data_root else \
-        Path.home() / ".cache" / "unwrap-data" / "unwrap-data"
+    """A root holding the bat inputs of ``bat_homing.figure_core`` (checked
+    against its ``INPUT_HASHES``): a checkout that has them, or a cache
+    where they are downloaded."""
+    from bat_homing import figure_core
+
+    for root in _checkouts():
+        try:
+            return Path(figure_core.prepare_inputs(root))
+        except (FileNotFoundError, ValueError):
+            continue
+    root = PIN_CACHE_ROOT / "bat-inputs" / figure_core.DATA_REVISION
+    return Path(figure_core.prepare_inputs(root, download=DOWNLOAD))
 
 
 def main(argv=None) -> int:
@@ -344,9 +363,6 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
 
 # ----------------------------------------------------------------------
 # Full fits with their per-step log-likelihood (step-level PSIS-LOO)
@@ -368,10 +384,14 @@ def load_bat_pair(df):
     from bat_homing import plots as bat_plots
     from bat_homing import posthoc as bat_posthoc
 
-    root = Path(figure_core.prepare_inputs(_bat_root()))
+    root = _bat_root()
     vm = figure_core._load_snapshot(root, "bats_vm_v1", figure_core.VM_SNAPSHOT_META)
     vm = figure_core._restore_vm_log_likelihood(vm, df, plotmod=bat_plots, posthoc=bat_posthoc)
     vmu = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
     vmu = bat_posthoc.restore_per_obs_deterministics(vmu, *bat_indices(df))
     vmu = pm.compute_log_likelihood(vmu, model=models.bat_vmu_model(df), progressbar=False)
     return vmu, vm
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
