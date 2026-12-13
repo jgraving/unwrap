@@ -205,8 +205,7 @@
     const root = h("div", { class: "uw-hero" });
     const left = h("div");
     left.innerHTML = `
-      <h2 class="uw-hero__title" id="uw-hero-title">Bayesian circular regression in Python and R</h2>
-      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. Drag in the figure to change both. The angle sets μ and the distance from the center sets κ. The dots are 56 headings at evenly spaced quantiles, and the arrow is the mean resultant vector.</p>`;
+      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. Drag in the figure to change them. The angle sets μ and the distance from the center sets κ. The dots are headings that follow the distribution, and the arrow is the mean resultant vector.</p>`;
     const ro = readouts([["mu", "Direction μ", "key"], ["k", "Concentration"], ["R", "Resultant R̄"]]);
     left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
@@ -225,7 +224,8 @@
     const dotsG = el("g", {}, g);
     const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
     const knob = el("circle", { r: 9, fill: "var(--uw-primary)", "fill-opacity": 0.18, stroke: "var(--uw-primary)", "stroke-width": 1.6 }, g);
-    root.append(left, svg);
+    const title = h("h2", { class: "uw-hero__title", id: "uw-hero-title" }, "<span>Bayesian circular regression</span> <span>in Python and R</span>");
+    root.append(title, left, svg);
     mount.replaceWith(root);
 
     const mu = new Spring(rad(40), { token: "slowSpatial", angular: true });
