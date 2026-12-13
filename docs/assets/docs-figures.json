@@ -70,6 +70,16 @@
         "docs/assets/bayes-update-dark.png"
       ]
     },
+    "diagnostics-rhat": {
+      "title": "Ordinary and circular R-hat for the same four chains",
+      "script": "tools/draw_diagnostics.py",
+      "files": [
+        "docs/assets/diagnostics-rhat.svg",
+        "docs/assets/diagnostics-rhat.png",
+        "docs/assets/diagnostics-rhat-dark.svg",
+        "docs/assets/diagnostics-rhat-dark.png"
+      ]
+    },
     "glm-linear-predictors": {
       "title": "Linear predictors become a direction and a concentration",
       "script": "tools/draw_math_guide.py",

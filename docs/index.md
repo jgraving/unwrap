@@ -115,7 +115,7 @@ behavior. This comparison is a **posterior predictive check**. For angles,
 use sampling diagnostics that account for their circular scale: the ordinary
 R-hat treats angles as numbers on a line and can report chains that agree on
 a direction, but sit a full turn apart, as unconverged
-([convergence checks for angles](math/diagnostics.md)).
+([circular diagnostics](math/diagnostics.md)).
 
 A multilevel GLM also accounts for repeated measurements within animals. This
 separates consistency within an animal from alignment between animals. Each
@@ -126,7 +126,7 @@ the mean directions vary between animals.
 
 - [Examples](examples.md): the tutorial, the biological studies, and the method examples.
 - [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
-- [Convergence checks for angles](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
+- [Circular diagnostics](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
 - [Links and wrapping](links.md): how predictors map to directions and concentration.
 - [Python API guide](api.md): the links, priors and circular functions for Bambi and PyMC models.
 - [R API guide](api-r.md): the von Mises family, priors and circular functions for brms models.
