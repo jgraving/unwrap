@@ -55,7 +55,9 @@ import numpy as np
 #: [0.341, 0.732] (90% HDIs).
 #: With the default 3-nearest-neighbor predictors (data.NEIGHBOR_K; same
 #: settings, seed 42), leave-one-zebra-out prefers the quadratic by
-#: +24.8 +/- 13.2 ELPD for "+ neighbor alignment" (34 of 59 zebras); the total
+#: +24.8 +/- 13.2 ELPD for "+ neighbor alignment" (34 of 59 zebras; +23.3 +/-
+#: 13.2 without 066-5, its highest Pareto k), +25.9 +/- 17.0 for "Self" (31 of
+#: 59) and +53.7 +/- 19.7 for "+ others' motion" (40 of 59); the total
 #: approach effect is again the same (+0.916 quadratic, +0.932 linear), and
 #: the direct effect is -0.124 [-0.287, 0.042] with the quadratic against
 #: -0.509 [-0.702, -0.318] with the straight line
