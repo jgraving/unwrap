@@ -191,6 +191,93 @@
   }
 
   // =====================================================================
+  // Wordmark: the two strokes of the mark wind on and unwrap into their
+  // tails, and the letters spring out from the mark into place. Clicking
+  // the logo replays it. With reduced motion the static logo is kept.
+  // =====================================================================
+  function animateBrand(brand) {
+    const { Spring, loop, reduced } = M();
+    const img = brand.querySelector("img");
+    if (!img || reduced() || !window.fetch) return;
+    const fontReady = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    Promise.all([fetch(img.getAttribute("src")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))), fontReady]).then(([txt]) => {
+      const src = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+      if (!src || src.nodeName !== "svg") return;
+      const svg = document.importNode(src, true);
+      svg.removeAttribute("width"); svg.removeAttribute("height");
+      svg.setAttribute("class", "uw-brand-svg");
+      svg.setAttribute("aria-label", "unwrap");
+      svg.removeAttribute("aria-labelledby");
+      svg.querySelectorAll("title, desc").forEach((n) => n.remove());
+      const clip = svg.querySelector("clipPath");
+      if (clip) { clip.id = "uw-brand-cut"; svg.querySelectorAll("[clip-path]").forEach((n) => n.setAttribute("clip-path", "url(#uw-brand-cut)")); }
+      const strokes = [...svg.querySelectorAll("path[stroke]")];
+      const word = svg.querySelector("path[fill]");
+      const markG = strokes[0] && strokes[0].closest("g[transform^='translate']");
+      if (strokes.length < 2 || !word || !markG) return;
+      strokes[0].setAttribute("stroke", "var(--uw-brand-a)");
+      strokes[1].setAttribute("stroke", "var(--uw-brand-b)");
+      brand.replaceChildren(svg);
+
+      // Set the wordmark in the site typeface, one letter at a time, so
+      // each letter can move on its own spring.
+      const wordG = el("g", {}, svg);
+      const attrs = { x: 228, y: 139, class: "uw-brand-word" };
+      const whole = el("text", attrs, wordG);
+      whole.textContent = "unwrap";
+      const letters = [...whole.textContent].map((ch, i) => ({ ch, off: i ? whole.getSubStringLength(0, i) : 0 }));
+      whole.remove();
+      word.remove();
+      const markBase = markG.getAttribute("transform");
+      const markX = 113;
+      letters.forEach((L) => {
+        L.g = el("g", {}, wordG);
+        const tx = el("text", { ...attrs, x: attrs.x + L.off }, L.g);
+        tx.textContent = L.ch;
+        L.from = -(attrs.x + L.off - markX) * 0.75;
+        L.x = new Spring(L.from, { damping: 0.62, stiffness: 150 });
+        L.y = new Spring(0, { damping: 0.45, stiffness: 240 });
+        L.o = new Spring(0, { token: "defaultEffects", stiffness: 300 });
+      });
+      const lens = strokes.map((p) => p.getTotalLength());
+      strokes.forEach((p, i) => p.setAttribute("stroke-dasharray", `${lens[i]} ${lens[i]}`));
+      const drawS = strokes.map((_, i) => new Spring(0, { damping: 1, stiffness: i ? 70 : 48 }));
+      const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
+      let t = 0;
+      const paint = () => {
+        strokes.forEach((p, i) => p.setAttribute("stroke-dashoffset", lens[i] * (1 - Math.max(0, Math.min(1, drawS[i].value)))));
+        markG.setAttribute("transform", `${markBase} rotate(${rot.value.toFixed(2)})`);
+        letters.forEach((L) => {
+          L.g.setAttribute("transform", `translate(${L.x.value.toFixed(2)} ${L.y.value.toFixed(2)})`);
+          L.g.setAttribute("opacity", Math.max(0, Math.min(1, L.o.value)).toFixed(3));
+        });
+      };
+      const lp = loop((dt) => {
+        t += dt;
+        let busy = rot.step(dt);
+        drawS.forEach((sp) => { busy = sp.step(dt) || busy; });
+        letters.forEach((L, i) => {
+          if (t < 0.28 + i * 0.06) { busy = true; return; }
+          if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -160; L.o.set(1); }
+          busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
+        });
+        paint();
+        return busy;
+      });
+      const play = () => {
+        t = 0;
+        rot.jump(-300); rot.set(0);
+        drawS.forEach((sp) => { sp.jump(0); sp.set(1); });
+        letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); });
+        paint(); lp.kick();
+      };
+      svg.style.cursor = "pointer";
+      svg.addEventListener("click", play);
+      play();
+    }).catch(() => {});
+  }
+
+  // =====================================================================
   // Hero: steer a swarm of headings. Pointer angle sets the mean direction,
   // distance from the centre sets the concentration.
   // =====================================================================
@@ -203,15 +290,17 @@
 
     const root = h("div", { class: "uw-hero" });
     const left = h("div");
-    left.innerHTML = `
-      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. The angle of the handle sets μ, and its distance from the center sets κ. The dots are headings that follow the distribution, and the arrow is the mean resultant vector.</p>`;
+    // The page's own wordmark (light and dark variants) moves into the hero.
+    const brand = document.querySelector(".md-typeset .unwrap-brand");
+    if (brand) { left.appendChild(brand); animateBrand(brand); }
+    left.appendChild(h("p", { class: "uw-hero__lede" }, "Bayesian circular regression in Python and R"));
     const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"]]);
     left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
     cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
-    const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-labelledby": "uw-hero-title", tabindex: 0 });
+    const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-label": "A von Mises distribution on a ring. The angle of the handle sets the mean direction and its distance from the center sets the concentration.", tabindex: 0 });
     const g = el("g", {}, svg);
     const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.16, stroke: "none" }, g);
     compass(g, R0, false);
@@ -223,8 +312,7 @@
     const dotsG = el("g", {}, g);
     const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
     const knob = el("circle", { r: 12, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2.5 }, g);
-    const title = h("h2", { class: "uw-hero__title", id: "uw-hero-title" }, "<span>Bayesian circular regression</span> <span>in Python and R</span>");
-    root.append(title, left, svg);
+    root.append(left, svg);
     mount.replaceWith(root);
 
     const mu = new Spring(rad(40), { token: "slowSpatial", angular: true });
@@ -482,7 +570,7 @@
 
     // R(kappa) inset on ordinary axes
     const right = h("div");
-    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"], ["sd", "Circular variance V"]]);
+    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"], ["sd", "Circular SD √(−2 ln R)"]]);
     right.appendChild(ro.wrap);
     const W = 260, H = 150, pad = { l: 34, r: 10, t: 10, b: 30 };
     const plot = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Mean resultant length as a function of concentration, with the current value marked" });
@@ -533,7 +621,7 @@
       ro.out.k.textContent = tK.toFixed(tK < 1 ? 2 : 1);
       const R = A1(tK);
       ro.out.R.textContent = R.toFixed(2);
-      ro.out.sd.textContent = (1 - R).toFixed(2);
+      ro.out.sd.textContent = `${Math.round(deg(Math.sqrt(-2 * Math.log(Math.max(R, 1e-9)))))}°`;
       handle.setAttribute("aria-valuenow", Math.round(bearing(tMu)));
       handle.setAttribute("aria-valuetext", fmtDeg(tMu));
     }

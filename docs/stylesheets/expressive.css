@@ -68,6 +68,8 @@
   --uw-outline: #6f7978;
   --uw-outline-variant: #bec9c7;
   --uw-ink: #182f3b;
+  --uw-brand-a: #087f7c;
+  --uw-brand-b: #46bda5;
 
   /* figure roles (AGENTS.md "Figure style") */
   --uw-fig-ref: #9e9e9e;
@@ -97,7 +99,9 @@
   --uw-on-surface-variant: #bec9c7;
   --uw-outline: #889391;
   --uw-outline-variant: #3f4948;
-  --uw-ink: #dde4e2;
+  --uw-ink: #edf6f7;
+  --uw-brand-a: #40bcae;
+  --uw-brand-b: #83dec9;
 
   --uw-fig-ref: #8a8a8a;
   --uw-fig-amber: #f4a300;
@@ -465,36 +469,32 @@ button {
 @media (max-width: 44em) {
   .uw-hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .uw-hero .uw-stage { max-width: 20rem; }
-  .md-typeset .uw-hero__title { font-size: 1.4rem; text-wrap: balance; }
-  .uw-hero__title span { display: inline; }
 }
-.md-typeset .uw-hero__title { font-size: 1.4rem; text-wrap: balance; }
-  .uw-hero__title span { display: inline; }
-}
-.uw-hero__kicker { font-size: .66rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--uw-primary); margin: 0; }
-.md-typeset .uw-hero__title {
-  grid-column: 1 / -1;
-  margin: 0 0 .2rem;
-  font-size: 1.55rem;
-  line-height: 1.12;
-  font-weight: 600;
-  font-stretch: 103%;
-  font-variation-settings: "ROND" 30;
-  letter-spacing: -.02em;
-  color: var(--uw-on-surface);
-}
-.uw-hero__title span { display: inline-block; }
-.uw-hero__lede { color: var(--uw-on-surface-variant); margin: 0 0 .9rem; text-wrap: pretty; }
+.md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
 .uw-hero .uw-stage { max-width: 30rem; margin: 0 auto; cursor: grab; }
 .uw-hero .uw-stage:active { cursor: grabbing; }
 
 /* The interactive hero carries the wordmark's role on the overview. */
-.md-typeset:has(.uw-hero) .unwrap-brand { display: none; }
+.uw-hero .unwrap-brand { margin: 0 0 .7rem; text-align: left; }
+.uw-hero .unwrap-brand img,
+.uw-hero .unwrap-brand svg { width: min(100%, 13rem); height: auto; display: block; overflow: visible; }
+.uw-hero .unwrap-brand { aspect-ratio: auto; }
 .uw-lab-mount:empty { display: none; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }
 .uw-stage:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 4px; border-radius: var(--uw-shape-l); }
 
 .uw-controls + .uw-lab__hint { margin: .6rem 0 0; }
+
+/* Wordmark letters in the hero: the header's identity style. Not a figure. */
+.uw-brand-svg .uw-brand-word {
+  font-family: var(--uw-font);
+  font-size: 112px;
+  font-weight: 650;
+  font-stretch: 103%;
+  font-variation-settings: "ROND" 45;
+  letter-spacing: -.025em;
+  fill: var(--uw-ink);
+}
