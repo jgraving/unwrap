@@ -64,6 +64,8 @@ separate pieces of information.
 ![Three pairs of headings at ±10°, ±60° and ±90°. Their mean arrows shrink from length 0.98 to 0.50 to zero.](assets/mean-resultant.svg#only-light)
 ![Three pairs of headings at ±10°, ±60° and ±90°. Their mean arrows shrink from length 0.98 to 0.50 to zero.](assets/mean-resultant-dark.svg#only-dark)
 
+<div class="uw-lab-mount" data-lab="resultant"></div>
+
 Spreading the headings apart shortens the resultant. At ±60° each vector
 contributes $\cos 60°=0.5$ along the mean, so the MRL is 0.5. At ±90° the
 vectors cancel exactly, the MRL is zero, and the mean direction is

@@ -42,6 +42,8 @@ describe progressively stronger directional consistency.
 ![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg#only-light)
 ![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density-dark.svg#only-dark)
 
+<div class="uw-lab-mount" data-lab="vonmises"></div>
+
 Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
 without moving it. Shifting $\mu$ by a quarter turn moves the peak and
 leaves its shape unchanged. The two parameters describe separate features
