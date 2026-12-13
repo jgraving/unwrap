@@ -32,7 +32,7 @@ From the repository root, with Python 3.12+:
 
 ```bash
 python -m pip install -e '.[figure]'
-python notebooks/locust_density_figure.py --download --font-dir /path/to/arial-fonts
+python notebooks/locust_alignment/figures.py --download --font-dir /path/to/arial-fonts
 ```
 
 Arial regular and bold must be installed or provided with `--font-dir`.
@@ -59,14 +59,14 @@ fit, not a newly sampled fit.
 To use an existing data checkout:
 
 ```bash
-python notebooks/locust_density_figure.py --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts
+python notebooks/locust_alignment/figures.py --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts
 ```
 
 The default output is the ignored `figures/locust-density/` directory.
 The review snapshot in this PR is regenerated with:
 
 ```bash
-python notebooks/locust_density_figure.py --download --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+python notebooks/locust_alignment/figures.py --download --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
 ```
 
 | Output | Content |
@@ -194,7 +194,7 @@ This follows the fitted Bambi 0.21 implementation: its backend subtracts
 the posterior. To evaluate its centred PyMC graph again,
 `Model._re_center_intercept` adds that factor back. Consequently, predictions
 from the exported coefficients use the **original** design columns.
-`tests/test_locust_density_figure.py` verifies this against both components
+`tests/test_locust_alignment_figures.py` verifies this against both components
 of a built Bambi/PyMC graph, without sampling, using an unbalanced design
 where the interaction mean differs from the product of marginal means.
 It evaluates the actual mean and softplus links, bypassing the
@@ -209,7 +209,7 @@ new fit or a change in the model specification.
 ## Validation
 
 ```bash
-python -m pytest tests/test_locust_density_figure.py -q
+python -m pytest tests/test_locust_alignment_figures.py -q
 ```
 
 Checks cover the Bambi/PyMC graph comparison, stable density against SciPy,
@@ -242,7 +242,7 @@ and image export; saved numerical summaries and sampling specifications are unch
 
 ## Model selection (panel f)
 
-`notebooks/locust_density_order.ipynb` fits the five specifications in Bambi
+`notebooks/locust_alignment/locust_alignment.ipynb` fits the five specifications in Bambi
 (nutpie, low-rank mass matrix, 4 chains × 1000 draws after 2000 tuning
 steps, seed 123) and stops unless every free parameter of every fit has
 R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then

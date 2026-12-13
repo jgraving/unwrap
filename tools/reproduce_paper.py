@@ -215,9 +215,9 @@ NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
     "examples/periwinkles_rotation_example.ipynb: its six Bambi fits are not "
     "stored anywhere, and the periwinkles data are fetched unpinned")
 
-TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-density",
+TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-alignment",
                 "locust-decision", "bats", "bats-goalward-sweep", "simulation-recovery",
-                "beetle-zebra-supplements", "locust-density-supplements",
+                "beetle-zebra-supplements", "locust-alignment-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
@@ -270,10 +270,11 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
                numbers=("zebra_publication.json",),
                extra_args=["--style", "group"]),
-        Target("locust-density", "locust_density_figure.py",
+        Target("locust-alignment", "locust_alignment/figures.py",
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
-               numbers=("locust_density_publication.json",), extra_args=download),
+               numbers=("locust_density_publication.json",), extra_args=download,
+               subcommand="composite"),
         Target("locust-decision", "locust_decision/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
@@ -298,9 +299,10 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {n: n for n in ("beetle_ppc_OFF_ON.pdf", "zebra_ppc.png",
                                "zebra_density_curves.png")},
                numbers=("paper_beetle_zebra_supplements.json",)),
-        Target("locust-density-supplements", "locust_density_supplement_figures.py",
+        Target("locust-alignment-supplements", "locust_alignment/figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
-               numbers=("locust_density_supplement_figures.json",)),
+               numbers=("locust_density_supplement_figures.json",),
+               subcommand="supplements"),
         Target("locust-decision-supplements", "locust_decision/figures.py",
                {n: n for n in LOCUST_DECISION_SUPPLEMENTS},
                numbers=("locust_direction_supplement_figures.json",),
@@ -326,7 +328,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
-        elif t.name in ("locust-density-supplements", "model-figures"):
+        elif t.name in ("locust-alignment-supplements", "model-figures"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout)]
         elif t.name == "beetle-zebra-supplements":

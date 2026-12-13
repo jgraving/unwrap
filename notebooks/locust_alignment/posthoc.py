@@ -1,7 +1,7 @@
-"""Post-hoc computations for notebooks/locust_density_order.ipynb.
+"""Post-hoc computations for notebooks/locust_alignment/locust_alignment.ipynb.
 
 Entry point per figure/evaluation block in the notebook (the matplotlib
-"how" lives in ``locust_density_plots.py``, which calls into this module
+"how" lives in ``plots.py``, which calls into this module
 so the notebook cells stay one call):
 
 - :func:`screening_table`: the per-animal mean step vectors (angle and
@@ -10,9 +10,8 @@ so the notebook cells stay one call):
   screening fit;
 - :func:`fit_table`: the step-level modelling table of the hierarchical
   fits (categorical ``animal_id``, wrapped ``y``, scaled predictors);
-- :func:`hierarchical_model`, :func:`fit_candidates`: the five candidate
-  step-level hierarchical models, fit in Bambi with nutpie and checked
-  against hard sampling gates (:func:`sampling_gates`);
+- :func:`sampling_gates`: the hard sampling gates every candidate fit
+  must pass (the models are in ``models.py``, the fits in ``fit.py``);
 - :func:`loio_comparison`: PSIS leave-one-individual-out of every
   candidate (:func:`unwrap.inference.loo_group_marginal`), ranked by ΔELPD
   vs the best, with the Pareto k summary (:func:`high_k_individuals`);
@@ -41,7 +40,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import arviz as az
-import bambi as bmb
 import xarray as xr
 from joblib import Parallel, delayed
 
@@ -51,7 +49,7 @@ from unwrap.circular import (
     vonmises_logpdf,
     vonmises_pdf,
 )
-from unwrap.link import BAMBI_LINKS, circular_modulo, inverse_softplus, softplus as _softplus_np
+from unwrap.link import circular_modulo, softplus as _softplus_np
 from unwrap.inference import compare_group_loo, loo_group_marginal
 
 # ----------------------------------------------------------------------
@@ -212,34 +210,8 @@ def fit_table(merged_df):
 
 
 # ----------------------------------------------------------------------
-# Entry point 3: the five hierarchical candidates and their PSIS-LOIO
+# Entry point 3: sampling gates and PSIS-LOIO of the five candidates
 # ----------------------------------------------------------------------
-#: Candidate specifications: (name, right-hand side). Each uses its terms
-#: in both the direction and the concentration submodel.
-MODELS = [
-    ("Intercept-only", ""),
-    ("Density", "t_density"),
-    ("Order", "t_order"),
-    ("Density + Order", "t_density + t_order"),
-    ("Density × Order", "t_density * t_order"),
-]
-
-#: Slope priors (direction, concentration) of each population-level term.
-SLOPE_PRIORS = {
-    "t_density": (0.5 * np.pi, 0.6),
-    "t_order": (0.5 * np.pi, 0.6),
-    "t_density:t_order": (0.25 * np.pi, 0.4),
-}
-
-#: Sampler settings of the candidate fits: nutpie with a low-rank mass
-#: matrix and 2000 tuning steps. With 1000 tuning steps (seed 123) the
-#: order-only model failed the gates on kappa_Intercept (R-hat 1.025, bulk
-#: ESS 347, 0 divergences), and centred random intercepts were worse
-#: (R-hat 1.032, bulk ESS 214). With 2000 tuning steps it passes (max R-hat
-#: 1.006, min bulk ESS 1404, min tail ESS 579, 0 divergences).
-SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
-               adaptation="low_rank")
-
 #: Hard gates on every free parameter of every candidate fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
 
@@ -249,69 +221,6 @@ GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
 #: worst-predicting candidate and is kept as is; its tail ESS must stay
 #: at or above this floor, and every other gate still applies.
 TAIL_ESS_FLOOR = {"Intercept-only": 250}
-
-
-def _terms(rhs):
-    terms = [t.strip() for t in rhs.split("+") if t.strip()]
-    out = []
-    for t in terms:
-        if "*" in t:
-            a, b = [x.strip() for x in t.split("*")]
-            out += [a, b, f"{a}:{b}"]
-        else:
-            out.append(t)
-    return out
-
-
-def hierarchical_model(df, rhs="t_density * t_order"):
-    """The step-level hierarchical model: population direction and
-    concentration on ``rhs``, plus a concentration random intercept per
-    individual (``1 | animal_id``). Priors as described in the notebook."""
-    from pymc.distributions.transforms import LogExpM1
-
-    mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
-    k_priors = {
-        "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
-        "1|animal_id": bmb.Prior(
-            "Normal", mu=0.0,
-            sigma=bmb.Prior("Normal", mu=inverse_softplus(1.0), sigma=0.3,
-                            transform=LogExpM1())),
-    }
-    for term in _terms(rhs):
-        s_mu, s_k = SLOPE_PRIORS[term]
-        mu_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_mu)
-        k_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_k)
-    rhs = rhs or "1"
-    model = bmb.Model(
-        formula=bmb.Formula(f"y ~ {rhs}", f"kappa ~ {rhs} + (1 | animal_id)"),
-        data=df,
-        family="vonmises",
-        priors={**mu_priors, "kappa": k_priors},
-        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
-        center_predictors=True,
-        categorical="animal_id",
-        dropna=True,
-    )
-    model.build()
-    return model
-
-
-def fit_hierarchical(model, seed=123, cores=4):
-    """Sample ``model`` with nutpie (low-rank mass matrix, ``SAMPLER``)."""
-    import nutpie
-
-    # Store the parameters only: the per-observation deterministics (mu,
-    # kappa: 23,740 values per draw) are left out, and Bambi's predict
-    # recomputes them. (In the intercept-only model they also have a
-    # broadcast shape that nutpie rejects.)
-    pm_model = model.backend.model
-    keep = [v.name for v in pm_model.free_RVs]
-    keep += [v.name for v in pm_model.deterministics
-             if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
-    compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
-    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False,
-                          **SAMPLER)
-    return idata
 
 
 def sampling_gates(idata):
@@ -343,77 +252,6 @@ def sampling_gates(idata):
                      and min(out["min_ess_bulk"], out["min_ess_tail"]) >= GATES["min_ess"]
                      and out["divergences"] <= GATES["max_divergences"])
     return out
-
-
-def uncentre_intercepts(model, idata):
-    """Put the intercepts of a raw-graph fit on Bambi's uncentred scale.
-
-    ``fit_hierarchical`` samples the PyMC graph with nutpie directly, so
-    the stored ``Intercept`` and ``kappa_Intercept`` are those of the
-    graph, which uses centred predictors. ``model.fit`` would subtract
-    ``mean(X) @ coefs`` from each intercept after sampling, and Bambi's
-    ``predict`` (and :func:`loio`) expect that. This does the same
-    subtraction, mirroring ``bambi.backend.pymc`` ``_clean_results``, on
-    the posterior in place, and marks it so it is applied only once.
-    Returns ``idata``."""
-    from bambi.utils import get_aliased_name
-
-    post = idata.posterior
-    if post.attrs.get("unwrap_intercepts") == "uncentred":
-        return idata
-    for component in model.backend.distributional_components.values():
-        term = component.component
-        if not (term.intercept_term and term.common_terms and model.center_predictors):
-            continue
-        X = np.asarray(component.design_matrix_without_intercept, float)
-        names = [get_aliased_name(t) for t in term.common_terms.values()]
-        shift = sum(post[n] * m for n, m in zip(names, X.mean(axis=0)))
-        name = get_aliased_name(term.intercept_term)
-        post[name] = post[name] - shift
-    post.attrs["unwrap_intercepts"] = "uncentred"
-    return idata
-
-
-def fit_candidates(df, seed=123, cache=None):
-    """Fit the five candidates and check each against ``GATES``.
-
-    ``cache`` is the notebooks' ``fit_cache`` module (or None). Raises if a
-    fit fails a gate, after printing its numbers. Returns ``(fits, gates)``:
-    ``fits`` maps a name to ``(model, idata)``, ``gates`` is a DataFrame."""
-    fits, rows = {}, []
-    for name, rhs in MODELS:
-        model = hierarchical_model(df, rhs)
-        fit_fn = lambda model=model: fit_hierarchical(model, seed=seed)
-        if cache is not None:
-            tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
-            idata = cache.load_or_fit(
-                f"locust_density_hier_{tag}", fit_fn,
-                meta={"model": f"locust_density_hier ({rhs or '1'})", "seed": int(seed),
-                      "sampler": "nutpie", **SAMPLER},
-                data=df[["animal_id", "y", "t_density", "t_order"]],
-                label=f"hierarchical fit {name}")
-        else:
-            idata = fit_fn()
-        # The fit and its cached snapshot both hold the graph's centred
-        # intercepts; convert them once, after the cache.
-        idata = uncentre_intercepts(model, idata)
-        g = sampling_gates(idata)
-        rows.append({"model": name, **g})
-        print(f"{name}: R-hat {g['max_rhat']:.4f}, bulk ESS {g['min_ess_bulk']:.0f}, "
-              f"tail ESS {g['min_ess_tail']:.0f}, divergences {g['divergences']}")
-        if not g["passed"] and name in TAIL_ESS_FLOOR:
-            g["passed"] = (g["max_rhat"] <= GATES["max_rhat"]
-                           and g["min_ess_bulk"] >= GATES["min_ess"]
-                           and g["min_ess_tail"] >= TAIL_ESS_FLOOR[name]
-                           and g["divergences"] <= GATES["max_divergences"])
-            if g["passed"]:
-                print(f"  {name}: tail ESS below {GATES['min_ess']} accepted "
-                      f"(floor {TAIL_ESS_FLOOR[name]}; see TAIL_ESS_FLOOR)")
-            rows[-1]["passed"] = g["passed"]
-        if not g["passed"]:
-            raise RuntimeError(f"{name} failed the sampling gates: {g}")
-        fits[name] = (model, idata)
-    return fits, pd.DataFrame(rows)
 
 
 def loio(model, idata, df, n_nodes=60, method="adaptive"):

@@ -92,6 +92,21 @@ def test_save_load_netcdf_roundtrip(tmp_path, monkeypatch):
         src.constant_data["tag"].values.astype(str))
 
 
+def test_load_snapshot_from_a_directory_with_the_cache_off(tmp_path, monkeypatch):
+    _cache_env(tmp_path / "cache", monkeypatch)
+    meta = {"model": "tiny", "seed": 123}
+    fc.save_snapshot("tiny", _tiny_idata(), meta=meta)
+    pinned = tmp_path / "pinned"
+    pinned.mkdir()
+    for suffix in (".nc", ".meta.json"):
+        (tmp_path / "cache" / f"tiny{suffix}").rename(pinned / f"tiny{suffix}")
+    monkeypatch.delenv(fc.ENV_ENABLE, raising=False)
+    out = fc.load_snapshot("tiny", expect=meta, directory=pinned)
+    assert "posterior" in out.children
+    with pytest.raises(FileNotFoundError, match="pinned"):
+        fc.load_snapshot("absent", directory=pinned)
+
+
 def test_sha_mismatch_is_loud(tmp_path, monkeypatch):
     import json
 

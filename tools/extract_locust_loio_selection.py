@@ -2,7 +2,7 @@
 """Write panel f's model comparison from the locust notebook's saved output.
 
 Reads the printed PSIS leave-one-individual-out table of
-``notebooks/locust_density_order.ipynb`` (the cell that calls
+``notebooks/locust_alignment/locust_alignment.ipynb`` (the cell that calls
 ``posthoc.loio_comparison``) and writes
 ``notebooks/assets/locust_density_order/psis_loio_selection.json``. The
 values are parsed from the notebook's stored output, not recomputed.
@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = ROOT / "notebooks/locust_density_order.ipynb"
+NOTEBOOK = ROOT / "notebooks/locust_alignment/locust_alignment.ipynb"
 OUT = ROOT / "notebooks/assets/locust_density_order/psis_loio_selection.json"
 NUM = r"(-?\d+\.\d+)"
 ROW = re.compile(r"^\s*(.+?)\s+" + r"\s+".join([NUM] * 5) + r"\s+(\d+)\s+(.+?)\s*$")
@@ -42,7 +42,7 @@ def extract(data):
         raise ValueError("Expected one five-model PSIS-LOIO table in the notebook output")
     index, rows = matches[0]
     return {"source_repository": "jgraving/unwrap",
-            "source_path": "notebooks/locust_density_order.ipynb",
+            "source_path": "notebooks/locust_alignment/locust_alignment.ipynb",
             "source_sha256": hashlib.sha256(data).hexdigest(), "cell_index": index,
             "basis": ("PSIS leave-one-individual-out (unwrap.inference.loo_group_marginal) "
                       "from one gated Bambi fit per specification of the step-level "
@@ -52,7 +52,7 @@ def extract(data):
                       "mode. se is the SE of "
                       "the ELPD difference, paired across individuals. n_k_over_0_7 counts "
                       "individuals whose PSIS score is unreliable (Pareto k > 0.7)."),
-            "recompute": "locust_density_posthoc.fit_candidates + loio_comparison (seed 123)",
+            "recompute": "locust_alignment.fit.fit_candidates + posthoc.loio_comparison (seed 123)",
             "models": rows}
 
 

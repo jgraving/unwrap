@@ -66,7 +66,7 @@ from pathlib import Path
 import numpy as np
 import xarray
 
-__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "cache_dir",
+__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
            "data_fingerprint", "stamp_data_hash", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
@@ -96,13 +96,26 @@ def enabled() -> bool:
     return _truthy(ENV_ENABLE)
 
 
+def enable_for_refit() -> None:
+    """Turn the cache on for a refit command, which saves its fits through it.
+
+    Raises ``SystemExit`` when ``UNWRAP_PY_FIT_CACHE`` is set to a value that
+    turns the cache off, instead of letting the command load pinned fits and
+    report success without refitting."""
+    value = os.environ.get(ENV_ENABLE)
+    if value is not None and not enabled():
+        raise SystemExit(f"{ENV_ENABLE}={value!r} turns the fit cache off, "
+                         "but refitting saves through it: unset it or set it to 1")
+    os.environ[ENV_ENABLE] = "1"
+
+
 def cache_dir() -> Path:
     override = os.environ.get(ENV_DIR, "").strip()
     return Path(override).expanduser() if override else DEFAULT_DIR
 
 
-def _snapshot_files(name: str):
-    root = cache_dir() / name
+def _snapshot_files(name: str, directory=None):
+    root = (Path(directory) if directory is not None else cache_dir()) / name
     return root.with_suffix(".nc"), root.with_suffix(".meta.json")
 
 
@@ -196,7 +209,8 @@ def _describe(idata) -> dict:
 
 
 def load_snapshot(name: str, *, expect: dict | None = None,
-                  data_sha256: str | None = None, adopt: bool = False):
+                  data_sha256: str | None = None, adopt: bool = False,
+                  directory=None):
     """Load the cached fit ``name``, validating sha256 and metadata.
 
     With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
@@ -204,13 +218,17 @@ def load_snapshot(name: str, *, expect: dict | None = None,
     raises :class:`MissingDataHash`, unless ``adopt`` is true, in which
     case the current fingerprint is written into its metadata.
 
+    ``directory`` reads the snapshot from there instead of
+    :func:`cache_dir` (e.g. the ``fit_cache/`` folder of a pinned
+    unwrap-data checkout); it works whether or not the cache is enabled.
+
     Raises ``FileNotFoundError`` (nothing saved) or ``CacheMismatch``
     (corrupted or stale snapshot).
     """
-    snap, meta_path = _snapshot_files(name)
+    snap, meta_path = _snapshot_files(name, directory)
     if not (snap.exists() and meta_path.exists()):
         raise FileNotFoundError(
-            f"no saved fit snapshot for '{name}' in {cache_dir()}"
+            f"no saved fit snapshot for '{name}' in {snap.parent}"
         )
     info = json.loads(meta_path.read_text())
     blob = snap.read_bytes()

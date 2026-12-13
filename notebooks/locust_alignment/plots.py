@@ -5,7 +5,7 @@ trajectories, the per-animal screening table, the PSIS-LOO fixed-effect
 sweep, the final random-intercept hierarchical von Mises GLM and its
 per-observation log-likelihood, and the posterior predictive alignment and
 bootstrap statistics); each ``plot_*`` function takes the fit result and
-the modelling table, calls into ``locust_density_posthoc`` for the
+the modelling table, calls into ``posthoc`` for the
 quantities it draws, and is a single call from the notebook, followed by
 ``plt.show()``.
 
@@ -36,7 +36,7 @@ from matplotlib.legend_handler import HandlerBase
 from unwrap import plots as _plots
 from unwrap.preprocess import STEP_LENGTH
 
-import locust_density_posthoc as posthoc
+from . import posthoc
 
 #: Publication figures for this study live in
 #: <repo>/figures/locust/, anchored on this file's location so the output

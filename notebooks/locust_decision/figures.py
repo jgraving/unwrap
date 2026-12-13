@@ -1031,9 +1031,9 @@ def unit_density_xlabel(fig, ax):
     """Swap the axis's "Predictive density" label for the density/order
     figure's compact "Predictive density (rad⁻¹)" label, at the same place.
 
-    The compact label is a vector path (``locust_density_figure``), so it
+    The compact label is a vector path (``locust_alignment.figures``), so it
     is centred on the old label and set on the old label's baseline."""
-    from locust_density_figure import add_compact_unit_label
+    from locust_alignment.figures import add_compact_unit_label
 
     label = ax.xaxis.label
     from matplotlib.backends.backend_agg import RendererAgg

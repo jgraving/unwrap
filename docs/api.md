@@ -451,7 +451,7 @@ Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
 unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
 score it on the held-out data. The locust notebook
-(`notebooks/locust_density_order.ipynb`) uses this to compare five models.
+(`notebooks/locust_alignment/locust_alignment.ipynb`) uses this to compare five models.
 
 ## Concentration conversion: `unwrap.bessel`
 
@@ -518,9 +518,9 @@ loader takes `data_root=` to read from another location instead.
 | `load_bats_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
 | `bats_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
 | `load_locust_decision(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
-| `load_density_order(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
+| `load_locust_alignment(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
 
-The former loader names (`load_directional`) still work as aliases that
+The former loader names (`load_directional`, `load_density_order`) still work as aliases that
 emit a `DeprecationWarning`; they are removed after 1.0.
 
 ### Pinned files: `unwrap.pinned`
@@ -546,6 +546,9 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   fingerprint all match. Otherwise it calls `fit_fn()` and saves the result.
 - `load_snapshot(name, *, expect=None)` and `save_snapshot(name, idata, *,
   meta=None)` read and write one snapshot directly.
+- `enable_for_refit()` turns the cache on for a study's refit command
+  (`notebooks/<study>/fit.py`) and stops with an error when
+  `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 

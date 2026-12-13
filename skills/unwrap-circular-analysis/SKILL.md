@@ -75,7 +75,7 @@ type, and anything odd in the plots.
   `beetles` (treatment within individuals, multilevel), `zebra_escape`
   (a before/after treatment with a continuous predictor, the others'
   alignment, and their interaction; group direction as an offset;
-  multilevel by individual), `locust_density_order`
+  multilevel by individual), `locust_alignment`
   (continuous predictors, multilevel, model comparison with LOO),
   `goldshtein_bats` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
