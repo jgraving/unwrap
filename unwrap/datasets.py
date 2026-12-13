@@ -4,7 +4,7 @@ Dataset access.
 The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
 so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
-experiments: the two locust studies (:func:`load_directional`,
+experiments: the two locust studies (:func:`load_locust_decision`,
 :func:`load_density_order`), the beetle security-light trials
 (:func:`load_beetle_security_light`), the zebra escape bearings
 (:func:`load_zebra_bearings`, plus :func:`load_zebra_bearings_raw` for the
@@ -30,7 +30,7 @@ just in a format git can carry).
 
 Usage
 -----
-``load_directional()`` returns a single per-animal DataFrame
+``load_locust_decision()`` returns a single per-animal DataFrame
 (columns ``X, Y, fname, animal_id``).
 
 ``load_density_order()`` returns the concatenated parts as one
@@ -46,9 +46,11 @@ local file reads, with no re-download and no network round-trip. Pass
 
 from __future__ import annotations
 
+import functools
 import os
 import shutil
 import subprocess
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -174,7 +176,7 @@ def _resolve_dir(kind: str, data_root: Path | None) -> Path:
     return d
 
 
-def load_directional(
+def load_locust_decision(
     data_root: Path | None = None,
     *,
     subset: list[str] | None = None,
@@ -546,3 +548,22 @@ def bats_lake_outline_path(
     return _resolve_file(
         "goldshtein_bats", "agamon_hula_lake_outline.geojson", data_root
     )
+
+
+# ---------------------------------------------------------------------------
+# Deprecated loader names. Each example has one name, used for its notebook,
+# study folder and loader; the former loader names stay as aliases that warn
+# and are removed after 1.0.
+
+def _deprecated_alias(new, old_name: str):
+    @functools.wraps(new)
+    def alias(*args, **kwargs):
+        warnings.warn(f"{old_name} is deprecated; use {new.__name__}",
+                      DeprecationWarning, stacklevel=2)
+        return new(*args, **kwargs)
+    alias.__name__ = alias.__qualname__ = old_name
+    alias.__doc__ = f"Deprecated name for :func:`{new.__name__}` (removed after 1.0)."
+    return alias
+
+
+load_directional = _deprecated_alias(load_locust_decision, "load_directional")

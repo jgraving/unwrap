@@ -92,10 +92,10 @@
 <text x="535.5" y="824" text-anchor="start" font-size="14.5" fill="#a9bab7">·</text>
 <a id="goldshtein_bats-r" href="../notebooks_r/goldshtein_bats/" xlink:href="../notebooks_r/goldshtein_bats/" target="_top"><text x="545.5" y="824" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
 <path d="M328.0 836H556.0" stroke="#3e504d" stroke-width="1"/>
-<text x="328.0" y="860" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Locust decision-making</text>
+<text x="328.0" y="860" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Locust decision</text>
 <text x="328.0" y="880" text-anchor="start" font-size="13.2" fill="#a9bab7">Two preferred directions</text>
-<a id="locust_direction_mixture_model-python" href="../notebooks/locust_direction_mixture_model/" xlink:href="../notebooks/locust_direction_mixture_model/" target="_top"><text x="480.4" y="880" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
+<a id="locust_decision-python" href="../notebooks/locust_decision/" xlink:href="../notebooks/locust_decision/" target="_top"><text x="480.4" y="880" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
 <text x="535.5" y="880" text-anchor="start" font-size="14.5" fill="#a9bab7">·</text>
-<a id="locust_direction_mixture_model-r" href="../notebooks_r/locust_direction_mixture_model/" xlink:href="../notebooks_r/locust_direction_mixture_model/" target="_top"><text x="545.5" y="880" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
+<a id="locust_decision-r" href="../notebooks_r/locust_decision/" xlink:href="../notebooks_r/locust_decision/" target="_top"><text x="545.5" y="880" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
 </g>
 </svg>

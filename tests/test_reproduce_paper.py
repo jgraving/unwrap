@@ -28,7 +28,7 @@ def driver():
 def plan(driver, tmp_path_factory, monkeypatch_module):
     # the pinned-input helpers would download or check files: stub them
     cache = tmp_path_factory.mktemp("cache")
-    monkeypatch_module.setattr(driver, "locust_direction_checkout",
+    monkeypatch_module.setattr(driver, "locust_decision_checkout",
                                lambda c, o: cache / "checkout")
     monkeypatch_module.setattr(driver, "zebra_group_fits", lambda c, o: cache / "fits")
     monkeypatch_module.setattr(driver, "simulation_runs", lambda c: cache / "runs")
@@ -85,3 +85,35 @@ def test_stabilize_pdf_removes_write_time_bytes(tmp_path):
         doc.close()
         paths.append(stabilize_pdf(path))
     assert paths[0].read_bytes() == paths[1].read_bytes()
+
+
+def _git(*args, cwd):
+    import subprocess
+    return subprocess.run(["git", *args], cwd=cwd, check=True, text=True,
+                          capture_output=True).stdout.strip()
+
+
+def test_offline_finds_checkout_cached_before_the_rename(tmp_path, monkeypatch):
+    """A checkout cached under the pre-rename folder is used offline, with
+    the same revision and hash checks, and nothing is downloaded."""
+    fresh = _load(ROOT / "tools" / "reproduce_paper.py", "reproduce_paper_checkout")
+    cache = tmp_path / "cache"
+    origin = tmp_path / "origin"
+    (origin / "fit_cache").mkdir(parents=True)
+    fit = origin / "fit_cache" / "fit.nc"
+    fit.write_bytes(b"pinned fit")
+    _git("init", "-q", cwd=origin)
+    _git("add", ".", cwd=origin)
+    _git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "pin", cwd=origin)
+    revision = _git("rev-parse", "HEAD", cwd=origin)
+    checkout = cache / "locust-direction" / revision / "unwrap-data"
+    checkout.parent.mkdir(parents=True)
+    _git("clone", "-q", str(origin), str(checkout), cwd=tmp_path)
+    pin = {"revision": revision, "sha256": {"fit_cache/fit.nc": fresh.sha256(fit)}}
+    monkeypatch.setattr(fresh, "LOCUST_DECISION_PIN", pin)
+
+    assert fresh.locust_decision_checkout(cache, offline=True) == checkout.parent
+
+    (checkout / "fit_cache" / "fit.nc").write_bytes(b"changed")
+    with pytest.raises(fresh.ReproductionError, match="local changes"):
+        fresh.locust_decision_checkout(cache, offline=True)

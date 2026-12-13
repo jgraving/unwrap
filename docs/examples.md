@@ -114,8 +114,8 @@ motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
 ### Testing optic-flow vs. vectorial encoding in marching locusts
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_direction_mixture_model.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_direction_mixture_model.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_decision.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_decision.ipynb">R</a>
 </p>
 
 In a second experiment from the same study, two groups of virtual locusts

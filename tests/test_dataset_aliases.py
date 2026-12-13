@@ -1,0 +1,23 @@
+"""The former loader names stay as aliases that warn (removed after 1.0)."""
+
+import pytest
+
+from unwrap import datasets
+
+# old name -> current name
+ALIASES = {
+    "load_directional": "load_locust_decision",
+}
+
+
+@pytest.mark.parametrize("old,new", sorted(ALIASES.items()))
+def test_alias_warns_and_forwards(old, new, tmp_path):
+    alias, target = getattr(datasets, old), getattr(datasets, new)
+    assert alias.__name__ == old and new in alias.__doc__
+    assert alias.__wrapped__ is target
+    missing = tmp_path / "no-such-unwrap-data"
+    with pytest.raises(Exception) as direct:
+        target(missing)
+    with pytest.warns(DeprecationWarning, match=f"{old} is deprecated; use {new}"):
+        with pytest.raises(type(direct.value)):
+            alias(missing)

@@ -1,4 +1,4 @@
-"""The two locust direction models of ``locust_direction_mixture_model.ipynb``.
+"""The two locust decision models of ``locust_decision.ipynb``.
 
 The notebook builds its models here and prints this source, and
 ``figures.py`` rebuilds the same graphs to score the cached

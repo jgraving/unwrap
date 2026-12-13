@@ -94,7 +94,7 @@ Do not rely on memory of unwrap's API. Read:
   (continuous predictors, multilevel, LOO comparison), zebra_escape
   (a treatment, a circular group direction as an offset, a continuous
   group alignment, an interaction, LOO comparison of three models), goldshtein_bats and
-  locust_direction_mixture_model (mixtures, in notebooks/locust_direction/
+  locust_decision (mixtures, in notebooks/locust_decision/
   with its models, fit, post-hoc and plot scripts), periodic_not_circular
   (periodic predictor, non-circular outcome).
 
