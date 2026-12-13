@@ -150,14 +150,21 @@ is the worked two-component example.
 
 ## Component labels and interpretation
 
-With exchangeable von Mises components, swapping component labels leaves the
-mixture density unchanged. This **label switching** can make component-wise
-posterior averages misleading. Use scientifically justified identifying
-structure or appropriate posterior relabelling, and check the predictive
-density. Ordering angles requires an explicit circular reference convention.
+When two von Mises components have the same form and the same priors,
+swapping their labels leaves the mixture density unchanged, so the data
+cannot say which one is "component 1". A chain can swap the labels partway
+through, or two chains can use opposite labels. This **label switching** can
+make posterior averages of a single component misleading. Prevent it with a
+constraint that tells the components apart and has a scientific
+justification, such as ordering their mean directions, or relabel the draws
+after fitting, and check the predictive density. Ordering angles requires a
+stated reference direction, because on a circle neither of two directions
+comes first.
 
 Fixing one component to uniform removes the vMU model's label symmetry, but
-does not prevent weak identification when its components look similar.
+the data still cannot separate the two components well when they look
+similar, for example when the directed component has a concentration near
+zero.
 For either mixture, compare predictions with observed angular distributions
 at both animal and population levels before assigning biological meaning.
 
@@ -165,9 +172,10 @@ at both animal and population levels before assigning biological meaning.
 
 The
 [`VonMisesMixture` helper](../api.md#distributions-unwrapdistributions)
-combines von Mises components. Component regressions, weight links,
-priors, and identifying structure belong in the model specification. The
-vMU equation also requires a uniform component.
+combines von Mises components. You write the rest of the model yourself:
+the regression for each component, the link for the weight, the priors, and
+any constraint that tells the components apart. The vMU model also needs a
+uniform component.
 
 See the [biological examples](../examples.md) for the optic-flow vs.
 vectorial encoding analysis in marching locusts, along with its data and

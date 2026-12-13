@@ -38,7 +38,8 @@ the grouping and varying effects to match the experiment.
 
 ## Partial pooling on the predictor scale
 
-For offsets on an unconstrained scale before the links, a common construction is
+For offsets added to the linear predictors, which can take any real value, a
+common construction is
 
 $$
 \mathbf{b}_i\sim\mathcal{N}(\mathbf{0},\Sigma_\beta),
@@ -146,22 +147,30 @@ $$
 =\frac{I_0\!\left(\sqrt{(C+\kappa_b)^2+S^2}\right)}{I_0(\kappa_b)}.
 $$
 
-The concentration offset $a\sim\mathcal N(0,\sigma_a^2)$ is integrated
-numerically by adaptive quadrature ([Liu and Pierce, 1994](https://doi.org/10.1093/biomet/81.3.624)). For an animal
+The concentration offset $a\sim\mathcal N(0,\sigma_a^2)$ has no closed
+form, so its integral is computed numerically, as a weighted sum of the
+integrand at a set of points ([Liu and Pierce, 1994](https://doi.org/10.1093/biomet/81.3.624)). For an animal
 with many observations, the likelihood as a function of $a$ is much
-narrower than its prior, so nodes spread over the prior (plain
-Gauss–Hermite quadrature) can miss it. Instead, Newton's method finds the
-mode $\hat a$ of the integrand for each posterior draw and animal, and the
-nodes are placed around it on the scale $\tau$ given by the curvature
-there. With one offset the rule is a trapezoid rule on
-$a=\hat a+\tau\sinh t$, whose nodes thin out into the long tail towards
-$\kappa\to0$. With group slopes on the concentration, the offsets are
-integrated jointly with adaptive Gauss–Hermite quadrature. A Normal offset
-on $b$ uses Gauss–Hermite quadrature. Pareto smoothed importance sampling then turns one full-data
-fit into approximate leave-one-animal-out scores. The Pareto $\hat k$
-diagnostic flags animals whose score is unreliable ($\hat k>0.7$): treat
-those estimates with caution, and refit without such an animal if its
-score matters. In Python this is
+narrower than the prior on $a$, so points spread over the prior can miss
+it. The points are therefore placed around the value $\hat a$ where the
+integrand peaks, found separately for each posterior draw and animal, with
+a spacing $\tau$ set by how sharp the peak is.
+
+The specific rules are these. With one concentration offset, the points
+follow a trapezoid rule on $a=\hat a+\tau\sinh t$, which places more of
+them in the long tail towards $\kappa\to0$. With group slopes on the
+concentration, the offsets are integrated jointly with adaptive
+Gauss–Hermite quadrature. A Normal offset on $b$ uses Gauss–Hermite
+quadrature.
+
+These integrals give each animal's score under every posterior draw from
+one fit to all the data. Pareto smoothed importance sampling (PSIS)
+reweights those draws to approximate the fit that would result without that
+animal, which avoids refitting the model once per animal. The
+approximation is unreliable for an animal that strongly influences the
+fit, and the Pareto $\hat k$ diagnostic flags those animals
+($\hat k>0.7$): treat their scores with caution, and refit without such an
+animal if its score matters. In Python this is
 `unwrap.inference.loo_group_marginal`, and in R it is `loo_group_marginal`
 from the `unwrap` R package.
 

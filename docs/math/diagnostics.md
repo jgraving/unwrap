@@ -6,7 +6,8 @@ title: Convergence checks for angles
 
 Before reading anything from a fitted model, check that the chains agree:
 R-hat below 1.01, bulk and tail effective sample size (ESS) of at least 400,
-and no divergent transitions. Angles need **versions of R-hat and ESS that
+and no divergent transitions (steps where the sampler's numerical
+approximation broke down). Angles need **versions of R-hat and ESS that
 account for their circular scale**. The ordinary versions treat every
 parameter as a number on a line, where an angle and the same angle plus a
 full turn look far apart, so they can fail a model that has converged.

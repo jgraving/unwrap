@@ -40,7 +40,8 @@ $$
 The link derivative $\partial\mu/\partial\eta_\mu$ or
 $\partial\kappa/\partial\eta_\kappa$ multiplies every gradient. If it
 grows without bound, the posterior becomes steep on the predictor scale and the
-sampler needs very small steps, which brings divergences and low effective
+sampler needs very small steps. The results are divergences, which are steps
+where the sampler's numerical approximation breaks down, and low effective
 sample sizes. If it falls to zero, the likelihood stops informing the
 coefficient in that region and the sampler drifts on the prior alone. A good
 inverse link keeps this derivative bounded and away from zero wherever the
@@ -129,8 +130,8 @@ $$
 The first derivative is the logistic function. It is positive everywhere, so
 every coefficient keeps a gradient, and it never exceeds 1, so the link
 cannot make the posterior steeper on the predictor scale than it is on the
-$\kappa$ scale. Softplus can be computed stably with `log1p`-style formulas,
-without overflow for large predictors.
+$\kappa$ scale. Softplus can also be computed without numerical overflow for large
+predictors.
 
 ![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg#only-light)
 ![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive-dark.svg#only-dark)
@@ -147,8 +148,8 @@ $$
 The gradient is multiplied by $\kappa$ itself. Where the data support tightly
 concentrated headings, the likelihood already changes sharply with
 $\kappa$, and the exponential link amplifies that curvature further. This
-forces small integrator steps and raises the risk of divergences and of
-NUTS hitting its maximum tree depth.
+forces the sampler to take small steps, which raises the risk of divergences
+and makes each draw take longer to compute.
 
 The rectifier $\kappa=\max(\eta_\kappa,\epsilon)$, with $\epsilon$ a small
 positive floor, is the identity above the floor. It is not differentiable at
