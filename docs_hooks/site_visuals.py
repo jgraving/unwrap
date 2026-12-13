@@ -1,20 +1,20 @@
-"""Preview build only: HTML visuals for the overview, the model chooser, the
-examples page and the MCMC explorer.
+"""HTML visuals for the overview, the model chooser, the examples page, the
+section overview pages and the MCMC explorer.
 
 - The getting-started map on the overview and on "Choose a circular model"
   is embedded as an SVG drawn by ``tools/draw_starting_model_map.py`` (the
-  same drawing as the README and the paper). The preview replaces that embed
+  same drawing as the README and the paper). The site replaces that embed
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.
   Each card shows a figure taken from the Python notebook's saved outputs.
 - The section overview pages (docs/sections/) get a tile per page.
-- The MCMC explorer page (an iframe) gets the preview's stylesheet.
+- The MCMC explorer page (an iframe) gets the site's stylesheet.
 - Links to the site's own stylesheets and scripts carry a content hash, and
   the tab title puts the site name first.
 
 Icons are the Material Design icons shipped with the theme. The small
 drawings are generated here and take their colors from the page, so they
-follow the light and dark schemes. The published site is not affected.
+follow the light and dark schemes.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import material
 
-log = logging.getLogger("mkdocs.hooks.preview_visuals")
+log = logging.getLogger("mkdocs.hooks.site_visuals")
 
 ICON_DIR = Path(material.__file__).parent / "templates" / ".icons" / "material"
 
@@ -290,7 +290,7 @@ def _notebook_figures(config) -> dict[str, bytes]:
             data = images[index]
             _FIGURES[stem] = base64.b64decode("".join(data) if isinstance(data, list) else data)
         except (IndexError, KeyError, ValueError):
-            log.info("preview_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
+            log.info("site_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
     return _FIGURES
 
 
@@ -389,23 +389,23 @@ def on_page_content(html, page, config, files):
         base = "" if src == "index.md" else "../"
         html, count = MAP_EMBED.subn(lambda _: model_map(base), html)
         if count != 1:
-            log.warning("preview_visuals: the map embed was not found in %s.", src)
+            log.warning("site_visuals: the map embed was not found in %s.", src)
     elif src.startswith("sections/"):
         html, count = SECTION_MOUNT.subn(lambda m: section_index(m.group(1), "../../"), html)
         if count != 1:
-            log.warning("preview_visuals: no section index mount in %s.", src)
+            log.warning("site_visuals: no section index mount in %s.", src)
     elif src == "examples.md":
         html, count = re.subn(r'(?=<h2 id="the-tutorial")', lambda _: example_cards(config), html, count=1)
         if count != 1:
-            log.warning("preview_visuals: the tutorial heading was not found in examples.md.")
+            log.warning("site_visuals: the tutorial heading was not found in examples.md.")
         for *_, anchor, _has_r, _figure in EXAMPLES:
             if anchor and f'id="{anchor}"' not in html:
-                log.warning("preview_visuals: examples.md has no heading #%s.", anchor)
+                log.warning("site_visuals: examples.md has no heading #%s.", anchor)
     return html
 
 
 def on_post_page(output, page, config):
-    """Put the site name first in the tab title, and stamp the preview's own
+    """Put the site name first in the tab title, and stamp the site's own
     stylesheets and scripts with a hash of their contents, so a browser never
     pairs a new page with a cached old file."""
     docs = Path(config["docs_dir"])
@@ -431,7 +431,7 @@ def on_post_page(output, page, config):
 
 def on_post_build(config, **kwargs):
     """Write the example-card figures, and give the MCMC explorer (a page of
-    its own, shown in an iframe) the preview's style."""
+    its own, shown in an iframe) the site's style."""
     cards = Path(config["site_dir"]) / "assets" / "example-cards"
     cards.mkdir(parents=True, exist_ok=True)
     for stem, data in _notebook_figures(config).items():
@@ -440,9 +440,9 @@ def on_post_build(config, **kwargs):
     text = page.read_text(encoding="utf-8")
     link = '<link rel="stylesheet" href="explorer.css">'
     if link not in text:
-        log.warning("preview_visuals: explorer.html no longer links explorer.css.")
+        log.warning("site_visuals: explorer.html no longer links explorer.css.")
         return
     page.write_text(
-        text.replace(link, link + '\n  <link rel="stylesheet" href="../../stylesheets/mcmc-preview.css">', 1),
+        text.replace(link, link + '\n  <link rel="stylesheet" href="../../stylesheets/mcmc-explorer.css">', 1),
         encoding="utf-8",
     )

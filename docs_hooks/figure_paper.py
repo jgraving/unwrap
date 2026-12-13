@@ -1,16 +1,14 @@
-"""Redesign preview only: put the documentation figures on the preview's
-page colours.
+"""Put the dark documentation figures on the site's dark page colour.
 
 The dark foundations figures are drawn on Material's slate (``PAPER`` in
-``tools/docs_figure_style.py``: ``#1e2129``). The preview at /new-docs/ uses
-a different dark surface (``--uw-surface`` in
-``docs/stylesheets/expressive.css``), so after the build this hook rewrites
-that one colour in the built copies of the dark SVGs. The light figures stay
-white and are blended onto the page by the stylesheet. The sources under
-``docs/assets/`` and the /unwrap/ build are untouched.
+``tools/docs_figure_style.py``: ``#1e2129``). The site uses a different dark
+surface (``--uw-surface`` in ``docs/stylesheets/expressive.css``), so after
+the build this hook rewrites that one colour in the built copies of the dark
+SVGs. The light figures stay white and are blended onto the page by the
+stylesheet. The sources under ``docs/assets/`` are untouched.
 
-When the redesign replaces the current site, set ``PAPER`` to these colours,
-redraw the figures with ``tools/draw_docs_figures.py`` and delete this hook.
+To retire this hook, set the dark ``PAPER`` to the site's surface colour and
+redraw the figures with ``tools/draw_docs_figures.py`` (issue 300).
 """
 
 from pathlib import Path

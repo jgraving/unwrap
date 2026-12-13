@@ -29,8 +29,6 @@ jobs:
       # The docs live at circularstats.org/unwrap/, so build into site/unwrap/
       # and add the root files (redirects to /unwrap/; see site_root/README.md).
       - run: uv run --no-project mkdocs build --strict --site-dir site/unwrap
-      # Redesign preview at circularstats.org/new-docs/ (see mkdocs.preview.yml).
-      - run: uv run --no-project mkdocs build --strict -f mkdocs.preview.yml --site-dir site/new-docs
       - name: Add root redirect pages
         run: |
           cp site_root/index.html site_root/404.html site/
