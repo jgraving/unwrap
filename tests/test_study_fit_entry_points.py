@@ -172,3 +172,61 @@ def test_alignment_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
                         lambda data_root=None: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         alignment_fit.main([])
+
+
+# --- zebra group escape: the standalone composite -----------------------------
+
+def _zebra_fixture(root):
+    import hashlib
+    files = {
+        "zebra_bearings/spp_ids.csv":
+            b"observation,track,species\nobservation066,observation066-0,gz\n"
+            b"observation088,observation088-5,gz\n",
+        "zebra_bearings/scare_frames.csv": b"observation,frame\n",
+        "zebra_bearings/postures/observation066-0.parquet": b"066 postures",
+        "zebra_bearings/raw/observation066-0.parquet": b"066 bearings",
+        "zebra_bearings/postures/observation088-5.parquet": b"088 postures",
+        "zebra_bearings/raw/observation088-5.parquet": b"088 bearings",
+    }
+    for rel, content in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(content)
+    return {rel: hashlib.sha256(content).hexdigest() for rel, content in files.items()}
+
+
+def test_zebra_composite_rejects_a_changed_066_track_before_summaries(monkeypatch, tmp_path):
+    pytest.importorskip("cairosvg")
+    from zebra_group_escape import figures as zebra_figures
+
+    hashes = _zebra_fixture(tmp_path)
+    monkeypatch.setattr(zebra_figures, "ZEBRA_DATA_INPUTS", hashes)
+    monkeypatch.setattr(zebra_figures, "resolve_fonts", lambda *a: {})
+    monkeypatch.setattr(zebra_figures, "prepare_inputs", lambda root, download=False: Path(root))
+    monkeypatch.setattr(zebra_figures, "check_assets", lambda: {})
+    monkeypatch.setattr(zebra_figures, "build_context",
+                        lambda *a, **k: pytest.fail("computed summaries"))
+    assert zebra_figures.prepare_step_inputs(tmp_path) == dict(sorted(hashes.items()))
+
+    (tmp_path / "zebra_bearings/raw/observation066-0.parquet").write_bytes(b"edited")
+    with pytest.raises(ValueError, match="Checksum mismatch.*observation066-0"):
+        zebra_figures.main_composite(["--data-root", str(tmp_path)])
+
+
+def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
+    from zebra_group_escape import figures as zebra_figures
+
+    hashes = _zebra_fixture(tmp_path)
+    del hashes["zebra_bearings/raw/observation066-0.parquet"]
+    monkeypatch.setattr(zebra_figures, "ZEBRA_DATA_INPUTS", hashes)
+    with pytest.raises(ValueError, match="unpinned files"):
+        zebra_figures.prepare_step_inputs(tmp_path)
+
+
+def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
+    from zebra_group_escape import fit as zebra_fit
+
+    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setattr(zebra_fit.data, "build_zebra_step_table",
+                        lambda **k: pytest.fail("loaded data"))
+    with pytest.raises(SystemExit, match="turns the fit cache off"):
+        zebra_fit.main([])

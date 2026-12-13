@@ -159,6 +159,8 @@ def main(argv=None) -> int:
                         help="models to fit (default: the five of models.MODELS)")
     args = parser.parse_args(argv)
 
+    if not args.dry_run:
+        fit_cache.enable_for_refit()  # before any work
     df = data.build_zebra_step_table(
         data_root=None if args.data_root is None else Path(args.data_root))
     for name in args.only:
@@ -169,7 +171,6 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (fit_name(name) + '.nc')}")
     if args.dry_run:
         return 0
-    os.environ.setdefault(fit_cache.ENV_ENABLE, "1")
     fit_models(df, args.only)
     return 0
 
