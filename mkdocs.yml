@@ -74,6 +74,7 @@ plugins:
           - links.md: Identity and positive inverse links, wrapping for reporting, their gradients, and why they matter for HMC/NUTS
         Examples:
           - examples.md: All worked examples and what each demonstrates
+          - heading-windows.md: Simulated headings, predictive density and window probability in Python and R
         Optional:
           - development.md: Tests, notebook execution, docs build, R environment maintenance
 hooks:
@@ -139,6 +140,7 @@ nav:
   - R setup: getting-started-r.md
   - Examples:
       - Overview: examples.md
+      - Which headings reach a target?: heading-windows.md
       - Circular regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
