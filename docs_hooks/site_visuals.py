@@ -271,6 +271,26 @@ EXAMPLES = [
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
 
+# What each example's model contains, shown as tags on its card and used by
+# the filter above the cards. Keep these in step with the notebooks.
+TAG_NAMES = {
+    "groups": "Treatment groups",
+    "continuous": "Continuous predictors",
+    "random": "Random effects",
+    "mixture": "Mixture",
+}
+TAGS = {
+    "circular_regression": "continuous",
+    "zebra_group_escape": "groups continuous random",
+    "bat_homing": "groups random mixture",
+    "locust_alignment": "continuous random",
+    "locust_decision": "random mixture",
+    "beetle_light_pollution": "groups random",
+    "heading_autocorrelation": "",
+    "periodic_not_circular": "continuous",
+    "von_mises_policy": "",
+}
+
 _FIGURES: dict[str, bytes] = {}
 
 
@@ -307,13 +327,19 @@ def example_cards(config) -> str:
         else:
             visual = f'<a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
         cards.append(
-            f'<article class="uw-card">{visual}'
+            f'<article class="uw-card" data-tags="{TAGS[stem]}">{visual}'
             f'<div class="uw-card__body"><h3 class="uw-card__title">{title}</h3>'
             f'<p class="uw-card__text">{question}</p>'
             f'<p class="uw-card__tag">{icon(model_icon)}{model}</p>'
+            f'<ul class="uw-card__tags">{"".join(f"<li>{TAG_NAMES[t]}</li>" for t in TAGS[stem].split())}</ul>'
             f'<div class="uw-card__foot">{_lang("../", stem, has_r)}{more}</div></div></article>'
         )
-    return f'<div class="uw-cards" role="group" aria-label="Examples">{"".join(cards)}</div>'
+    buttons = "".join(
+        f'<button type="button" class="uw-filter__tag" data-tag="{key}" aria-pressed="false">{name}</button>'
+        for key, name in TAG_NAMES.items()
+    )
+    filters = f'<div class="uw-filter" role="group" aria-label="Show examples with"><span class="uw-filter__label">Show examples with</span>{buttons}</div>'
+    return f'{filters}<div class="uw-cards" role="group" aria-label="Examples">{"".join(cards)}</div>'
 
 
 # ---- section overview pages -----------------------------------------------
