@@ -531,10 +531,16 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
 
     Each animal's neighbor alignment is, by default, the resultant length
     of the other animals' orientations (leave-one-out, as in the step
-    table). With ``neighbor_k`` it is instead the resultant length of its
-    ``neighbor_k`` nearest neighbors' orientations (by centre distance, per
-    frame; NaN when fewer than ``neighbor_k`` are tracked). For display
-    only: the models' alignment predictor is unchanged.
+    table). With ``neighbor_k`` (the models use :data:`NEIGHBOR_K`, 3)
+    every neighbor quantity comes from the animal's ``neighbor_k`` nearest
+    neighbors instead, as the model's predictors do: per frame, the
+    neighbor distance is the geometric-mean distance to them and the
+    neighbor alignment the resultant length of their orientations (by
+    centre distance; NaN when fewer than ``neighbor_k`` are tracked), the
+    pooled alignment is the per-bin median of the animals' values, and
+    each following step is measured against the mean direction of the
+    step's ``neighbor_k`` nearest neighbors (by mean log distance over its
+    frames, as in ``knn_sweep.knn_features``).
 
     Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
     ``speed``, m/s, ``distance``, m, ``alignment`` of the animal's neighbors,
@@ -570,6 +576,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
             logd = np.where(ok, np.log(np.maximum(d, DISTANCE_CLIP_M)), 0.0)
             dist[k] = np.exp(logd.sum(0) / ok.sum(0))
         dist[k, ~ok.any(axis=0) | ~np.isfinite(xy[k, :, 0])] = np.nan
+    if neighbor_k is not None:
+        dist = _knn_distance(xy, int(neighbor_k))
     raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
     bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
     raw = raw[~pd.MultiIndex.from_arrays(
@@ -598,7 +606,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
     # Following over time: relative headings of spatial steps taken at regular
     # times (for illustration; the models use the spatial steps).
     rel_t, rel_k, rel_z, rel_w = following_samples(xy, b, sample_s=follow_sample_s,
-                                                   segments=seg)
+                                                   segments=seg, neighbor_k=neighbor_k)
     rel_bin = np.floor((rel_t - scare) / FPS / bin_s).astype(int)
     half = max(int(round(follow_window_s / bin_s / 2)), 0)
 
@@ -630,6 +638,10 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, speed_window_s=1.0
                                   "distance": nd.to_numpy(), "alignment": na.to_numpy(),
                                   "following": fol}))
     speeds = pd.concat(rows, ignore_index=True).dropna(subset=["speed"])
+    if neighbor_k is not None:
+        # Pooled alignment: the median of the animals' own k-nearest values.
+        med = speeds.groupby("time_s")["alignment"].median()
+        group["alignment"] = med.reindex(group["time_s"]).to_numpy()
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
 
 
@@ -653,8 +665,36 @@ def _knn_alignment(xy, b, k):
     return np.where(good, R, np.nan)
 
 
+def _window_mean_log_distance(xy, k, others, f0, f1):
+    """Mean log distance (clipped at :data:`DISTANCE_CLIP_M`) from animal
+    ``k`` to each of ``others`` over frames ``f0..f1`` of each step:
+    (len(others), len(f0)), NaN where a pair never shares a frame."""
+    d = np.hypot(*(xy[others] - xy[k][None]).transpose(2, 0, 1))      # (O, F)
+    ok = np.isfinite(d)
+    logd = np.where(ok, np.log(np.maximum(np.where(ok, d, 1.0), DISTANCE_CLIP_M)), 0.0)
+    cum_l, cum_n = _cumulative(logd), _cumulative(ok.astype(float))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return _window_sums(cum_l, f0, f1) / _window_sums(cum_n, f0, f1)
+
+
+def _knn_distance(xy, k):
+    """Geometric-mean distance (m) from each animal to its ``k`` nearest
+    neighbors, per frame (by centre distance; NaN when fewer than ``k``
+    are tracked). ``xy`` is (T, F, 2) centres."""
+    n_tracks = xy.shape[0]
+    ok = np.isfinite(xy[..., 0])
+    d = np.hypot(*(xy[:, None] - xy[None]).transpose(3, 0, 1, 2))     # (T, T, F)
+    d = np.where(ok[None] & ok[:, None] & ~np.eye(n_tracks, dtype=bool)[..., None], d, np.inf)
+    near = np.sort(d, axis=1)[:, :k]                                  # (T, k, F)
+    good = np.isfinite(near).all(1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        g = np.exp(np.log(np.maximum(np.where(good[:, None], near, 1.0),
+                                     DISTANCE_CLIP_M)).mean(1))
+    return np.where(good, g, np.nan)
+
+
 def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
-                      max_step_s=30.0, segments=None):
+                      max_step_s=30.0, segments=None, neighbor_k=None):
     """Relative headings of spatial steps started at regular times, for plots.
 
     Every ``sample_s`` seconds each tracked animal's step is the straight
@@ -667,7 +707,10 @@ def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
     heading)`` and the weight ``w``, the steps per second (1 / duration),
     so that time-sampled steps are weighted as the spatial step table
     weights them. With ``segments`` (:func:`mask_glitches` pieces on the
-    frame grid) a step must start and end in the same piece.
+    frame grid) a step must start and end in the same piece. With
+    ``neighbor_k`` the group direction comes from the step's ``neighbor_k``
+    nearest neighbors (by mean log distance over its frames, all of them
+    when fewer have a bearing), as the model's ``GroupHeading`` does.
     """
     n_tracks, n_frames = bearings.shape
     valid_b = np.isfinite(bearings)
@@ -703,6 +746,14 @@ def following_samples(xy, bearings, *, sample_s=1.0, step_length=STEP_LENGTH_M,
         with np.errstate(invalid="ignore", divide="ignore"):
             ux = np.where((n > 0) & (norm > 0), s / norm, np.nan)
             uy = np.where((n > 0) & (norm > 0), c / norm, np.nan)
+            if neighbor_k is not None:
+                # Keep only each step's k nearest neighbors (by mean log
+                # distance over the step's frames) among those with a bearing.
+                logd = _window_mean_log_distance(xy, k, others, f0, f1)
+                logd = np.where(np.isfinite(ux), logd, np.inf)
+                rank = np.argsort(np.argsort(logd, axis=0, kind="stable"), axis=0)
+                keep_n = (rank < int(neighbor_k)) & np.isfinite(logd)
+                ux, uy = np.where(keep_n, ux, np.nan), np.where(keep_n, uy, np.nan)
             gh = np.arctan2(np.nanmean(ux, axis=0), np.nanmean(uy, axis=0))
         good = np.isfinite(gh)
         out_t.append(((f0 + f1) / 2)[good])

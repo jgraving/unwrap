@@ -360,12 +360,12 @@ G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
-#: d: each individual's neighbor alignment (thin lines) is that of its
-#: nearest few neighbors (display only; the models' predictor is the
-#: alignment of the 3 nearest over each step). Five rather than three: the
-#: resultant length of k random headings is about 0.5 for k = 3 and 0.4
-#: for k = 5, so k = 3 sits near 1 much of the time.
-G_TS_NEIGHBOR_K = 5
+#: d: neighbor distance, neighbor alignment and the neighbor direction of
+#: heading alignment come from each individual's 3 nearest neighbors, the
+#: neighbors the models' group predictors use (``data.NEIGHBOR_K``). Per
+#: frame here rather than per step, so the alignment of 3 sits near 1 much of
+#: the time (3 random headings already give about 0.5).
+G_TS_NEIGHBOR_K = 3
 G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading alignment axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
@@ -498,14 +498,14 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (d) One approach: speed and neighbor '
-    'distance (geometric-mean distance to the other tracked individuals) of '
-    'each individual (thin lines; thick, the median), neighbor alignment '
-    '(thin, of each individual\'s 5 nearest neighbors; thick, of all '
-    'tracked individuals) in 5 s bins, in '
+    'adjust for them. (d) One approach: speed, neighbor '
+    'distance (geometric-mean distance to the 3 nearest neighbors) and '
+    'neighbor alignment (resultant length of the 3 nearest neighbors\' '
+    'orientations) of each individual (thin lines; thick, the median) in '
+    '5 s bins, in '
     'minutes from the approach (dashed line), and in blue heading alignment: the '
     'mean cosine of relative headings (each step\'s heading minus the '
-    'neighbor direction; 1 when every step follows the neighbors, 0 when '
+    'direction of its 3 nearest neighbors; 1 when every step follows the neighbors, 0 when '
     'headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the '
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
@@ -1236,8 +1236,8 @@ def _draw_group_panels(fig, g, sizes):
     def line_axes(rect):
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        # The predictor is the alignment of the other zebras (the focal
-        # zebra left out), unlike panel d's whole-neighbor alignment.
+        # The predictor is the alignment of each step's 3 nearest
+        # neighbors over the step, panel d's per frame.
         ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
 
@@ -1269,6 +1269,13 @@ def _draw_group_panels(fig, g, sizes):
         ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
                   fontsize=sizes["tick"] * 0.9, weight="bold",
                   transform=ax_s.get_xaxis_transform())
+    # Speed and distance: three ticks (0, a middle one and the top), like the
+    # alignment rows, at the largest round step that fits twice.
+    for ax in (ax_s, ax_d):
+        hi = ax.get_ylim()[1]
+        step = max(t for t in (0.5, 1.0, 2.0, 2.5, 5.0, 10.0, 20.0, 25.0, 50.0)
+                   if 2 * t <= hi or t == 0.5)
+        ax.set_yticks([0.0, step, 2 * step], [f"{v:g}" for v in (0.0, step, 2 * step)])
     ax_a.set_ylim(0.0, 1.05)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_f.set_ylim(-0.5, 1.05)
@@ -1336,7 +1343,7 @@ def _draw_group_panels(fig, g, sizes):
     # curves and bands under it.
     lay = _group_layout(g)
     top, bottom_y = lay["top"], lay["gi_bottom"]
-    yticks = [t for t in (0.0, 0.5, 1.0, 1.5, 2.0) if t <= top]
+    yticks = list(np.arange(0.0, top + 1e-9, 0.5))
     ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
     strip_y = (bottom_y + 6.0, bottom_y + 38.0)
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
@@ -1364,8 +1371,10 @@ def _draw_group_panels(fig, g, sizes):
             ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
         ax.set_ylim(0.0, ytop)
         ax.set_yticks(yticks, [f"{t:.1f}" for t in yticks])
-        # The y axis stops at the last tick, below the polars.
-        ax.spines["left"].set_bounds(0.0, yticks[-1])
+        # The y axis runs to the top of the highest curve or band (the
+        # polars sit above it), not only to the last tick: stopping at the
+        # last tick left the post-approach curves of g and h above the axis.
+        ax.spines["left"].set_bounds(0.0, top)
         ax.tick_params(axis="x", which="both", labelbottom=False)
         if i_p > 0:
             # Shared y scale: tick labels on g only.
