@@ -15,8 +15,25 @@ standard errors of the step-level PSIS-LOO comparisons, with the animal and
 the step as the unit), with the code revision and the SHA-256 of every
 output::
 
-    python notebooks/heading_autocorrelation/figures.py --output-dir build/hac \\
-        [--font-dir /path/to/arial] [--data-root DIR]
+    python notebooks/heading_autocorrelation/figures.py [autocorrelation] \\
+        --output-dir build/hac [--font-dir /path/to/arial] [--data-root DIR]
+
+The ``step-length`` subcommand draws ``supp_step_length_choice.pdf``/``.png``,
+the turning-angle correlation against step length for the locusts, zebras
+and bats (:func:`posthoc.step_length_sweep`; no model), and writes the
+descriptive numbers of the appendix section "Choosing a step length" (with
+the zebra lag-1 heading autocorrelation, step durations and post-approach
+steps per zebra) to ``step_length.json``::
+
+    python notebooks/heading_autocorrelation/figures.py step-length \\
+        --output-dir build/hac-step [--font-dir /path/to/arial] [--data-root DIR]
+
+The ``zebra-step-length`` subcommand draws ``supp_zebra_step_length.pdf``/``.png``,
+the zebra worked example, from the fits of :data:`ZEBRA_STEP_FITS` (2 m, the
+study's 5 m fit and every second 5 m step; ``--fit LABEL=NAME`` swaps one
+for another refit of ``models.REFITS``) and writes its numbers to
+``zebra_step_length.json``. It is not part of the paper reproduction yet:
+the 2 m fit of the paper's zebra model is not pinned.
 """
 from __future__ import annotations
 
@@ -40,7 +57,25 @@ from heading_autocorrelation import data, fit, models, plots, posthoc
 
 REPO = Path(__file__).resolve().parents[2]
 STEM = "heading_autocorrelation"
-FIGURES = {"autocorrelation": "supp_autocorrelation", "thinning": "supp_thinning_robustness"}
+FIGURES = {"autocorrelation": "supp_autocorrelation", "thinning": "supp_thinning_robustness",
+           "step_length_choice": "supp_step_length_choice",
+           "zebra_step_length": "supp_zebra_step_length"}
+STEP_STEM = "step_length"
+ZEBRA_STEP_STEM = "zebra_step_length"
+ZEBRA = "zebra_group_escape"
+#: The fits compared in ``supp_zebra_step_length``: figure label ->
+#: ``(step length in m, refit name in models.REFITS)``, where ``None`` is
+#: the study's own pinned 5 m fit (``fit.load_full``). The 2 m fit has no
+#: pinned snapshot yet: the paper's zebra model is moving to group
+#: predictors from the 3 nearest neighbors, and the 2 m and every-second-step
+#: refits of that model are added to ``models.REFITS`` and ``fit.PIN_SHA256``
+#: when they exist. ``--fit LABEL=NAME`` overrides an entry.
+ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_M2"),
+                   "5 m (paper)": (5.0, None),
+                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_M2_every2")}
+#: the lags that are 10 m apart at 2 m and at 5 m
+LAG_10M = {2.0: 5, 5.0: 2}
+SWEEP_STUDIES = ("locust_alignment", "locust_decision", ZEBRA, "bat_homing")
 TRAJECTORY = ("locust_alignment", "locust_decision", "bat_homing", "zebra_group_escape")
 EVERY2 = {"locust_alignment": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
@@ -124,15 +159,12 @@ def numbers(out):
     return res
 
 
-def render(out, output_dir):
+def _save(figs, output_dir):
     import matplotlib.pyplot as plt
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    plots.set_style()
     written = []
-    figs = {"autocorrelation": plots.plot_autocorrelation(out["acf"]),
-            "thinning": plots.plot_thinning(out["effects"], out.get("loio"))}
     for kind, fig in figs.items():
         for ext in ("pdf", "png"):
             path = output_dir / f"{FIGURES[kind]}.{ext}"
@@ -141,6 +173,131 @@ def render(out, output_dir):
             written.append(path)
         plt.close(fig)
     return written
+
+
+def render(out, output_dir):
+    plots.set_style()
+    return _save({"autocorrelation": plots.plot_autocorrelation(out["acf"]),
+                  "thinning": plots.plot_thinning(out["effects"], out.get("loio"))},
+                 output_dir)
+
+
+# ----------------------------------------------------------------------
+# Choosing the step length
+# ----------------------------------------------------------------------
+def compute_step_length(data_root=None, *, log=print):
+    """The turning-angle sweeps of the four trajectory studies, with the
+    zebra step statistics (:func:`posthoc.step_length_sweep`); no model."""
+    return {"sweeps": {key: posthoc.step_length_sweep(key, data_root=data_root, log=log)
+                       for key in SWEEP_STUDIES}}
+
+
+def _r(v, n=3):
+    return None if v is None else round(float(v), n)
+
+
+def step_length_numbers(out):
+    """The descriptive numbers of the step-length section, as plain JSON."""
+    sweeps = out["sweeps"]
+    turning = {key: [{"step_length": _r(r["step_length"], 2), "r": _r(r["turning"]),
+                      "interval": [_r(r["turning_lo"]), _r(r["turning_hi"])],
+                      "pairs": int(r["turn_pairs"]), "animals": int(r["animals"])}
+                     for _, r in t.iterrows()]
+               for key, t in sweeps.items()}
+    z = sweeps[ZEBRA].set_index("step_length")
+    zebra = {}
+    for length, r in z.iterrows():
+        zebra[f"{length:g} m"] = {
+            "heading_lag1": _r(r["heading_lag1"]),
+            "heading_lag1_interval": [_r(r["heading_lag1_lo"]), _r(r["heading_lag1_hi"])],
+            "relative_heading_lag1": _r(r["relative_heading_lag1"]),
+            "relative_heading_lag1_interval": [_r(r["relative_heading_lag1_lo"]),
+                                               _r(r["relative_heading_lag1_hi"])],
+            "median_step_s": _r(r["median_step_s"], 2),
+            "slowest10_step_s": _r(r["slowest10_step_s"], 1),
+            "median_post_steps": _r(r["median_post_steps"], 1),
+            "zebras_with_post_steps": int(r["zebras_with_post_steps"]),
+            "zebras_keeping_min_post_steps": int(r["zebras_keeping_min_post_steps"]),
+            "steps": int(r["steps"])}
+    short = z.loc[[1.0, 2.0, 3.0], "turning"]
+    return {
+        "turning_angle": turning,
+        "zebra_turning_1_to_3m": [_r(short.min()), _r(short.max())],
+        "zebra_turning_5m": _r(z.loc[5.0, "turning"]),
+        "zebra": zebra,
+        "min_post_steps": posthoc.MIN_POST_STEPS,
+        "zebra_step_ratio_2m_over_5m": _r(z.loc[2.0, "steps"] / z.loc[5.0, "steps"], 2),
+    }
+
+
+def render_step_length(out, output_dir):
+    plots.set_style()
+    return _save({"step_length_choice": plots.plot_step_length_choice(out["sweeps"])},
+                 output_dir)
+
+
+def compute_zebra_step_length(data_root=None, fits=None, *, sweep=None, log=print):
+    """Every table behind ``supp_zebra_step_length``: the zebra sweep, and
+    for each fit of ``fits`` (default :data:`ZEBRA_STEP_FITS`) its effects,
+    sampling diagnostics and residual autocorrelation at lag 1 and at 10 m."""
+    fits = dict(ZEBRA_STEP_FITS if fits is None else fits)
+    if sweep is None:
+        sweep = posthoc.step_length_sweep(ZEBRA, data_root=data_root, log=log)
+    tables, idatas = {}, {}
+    out = {"sweep": sweep, "diagnostics": {}, "residual": {}, "steps": {}, "fits": {}}
+    for label, (length, name) in fits.items():
+        if length not in tables:
+            tables[length] = data.load_steps(
+                ZEBRA, data_root=data_root, step_length=None if length == 5.0 else length)
+        df = tables[length]
+        if name is None:
+            model, idata = fit.load_full(ZEBRA, df)
+        else:
+            refit = models.REFITS[name]
+            model, idata = fit.load_or_fit(name, data.thin(df, refit.every, refit.offset))
+            out["diagnostics"][label] = posthoc.sampling_summary(idata)
+        idatas[label] = idata
+        out["fits"][label] = {"step_length": length, "fit": name or "study's pinned fit"}
+        if name is None or models.REFITS[name].every == 1:
+            # residual autocorrelation of each fit on all steps at its length
+            t0 = time.time()
+            out["residual"][length] = posthoc.residual_acf(ZEBRA, model, idata, df,
+                                                           [1, LAG_10M[length]])
+            out["steps"][length] = len(df)
+            log(f"zebra residual autocorrelation at {length:g} m in {time.time() - t0:.0f} s")
+    out["effects"] = posthoc.zebra_effect_table(idatas)
+    return out
+
+
+def zebra_step_length_numbers(out):
+    """The model-based numbers of the zebra worked example, as plain JSON."""
+    def summary(rows):
+        return {r["effect"]: {"mean": _r(r["mean"]), "interval": [_r(r["lo"]), _r(r["hi"])]}
+                for _, r in rows.iterrows()}
+
+    effects = {f: {"kappa": summary(rows[rows["kind"] == "kappa"]),
+                   "mean_direction_deg": summary(rows[rows["kind"] == "mu"])}
+               for f, rows in out["effects"].groupby("fit", sort=False)}
+    resid = {f"{length:g} m": {
+        "lag1": _r(t.iloc[0]["mean"]), "lag1_interval": [_r(t.iloc[0]["lo"]),
+                                                         _r(t.iloc[0]["hi"])],
+        "lag1_null_interval": [_r(t.iloc[0]["null_lo"]), _r(t.iloc[0]["null_hi"])],
+        "at_10m": _r(t.iloc[1]["mean"]), "at_10m_lag": int(t.iloc[1]["lag"]),
+        "at_10m_interval": [_r(t.iloc[1]["lo"]), _r(t.iloc[1]["hi"])]}
+        for length, t in out["residual"].items()}
+    return {"fits": out["fits"], "effects": effects,
+            "approach_mean_direction_deg": {
+                f: effects[f]["mean_direction_deg"]["Approach"] for f in effects},
+            "residual": resid,
+            "steps": {f"{k:g} m": v for k, v in out["steps"].items()},
+            "diagnostics": out["diagnostics"]}
+
+
+def render_zebra_step_length(out, output_dir):
+    plots.set_style()
+    lag1 = {length: t.iloc[0] for length, t in out["residual"].items()}
+    return _save({"zebra_step_length": plots.plot_zebra_step_length(
+        out["sweep"], lag1, out["effects"], fits=list(out["fits"]))}, output_dir)
 
 
 def _revision():
@@ -162,7 +319,7 @@ def register_fonts(font_dir):
     return {"font_family": "Arial", "file": Path(path).name, "sha256": sha256(Path(path))}
 
 
-def main(argv=None) -> int:
+def _parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--font-dir", type=Path)
@@ -171,12 +328,68 @@ def main(argv=None) -> int:
                              "studies' own pinned fits from")
     parser.add_argument("--download", action="store_true",
                         help="download pinned files that are missing")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def _setup(argv):
+    args = _parser().parse_args(argv)
     fit.DOWNLOAD = args.download
     if args.data_root is not None:
         # the studies' pinned fits are looked up in $UNWRAP_DATA_ROOT/unwrap-data
         os.environ["UNWRAP_DATA_ROOT"] = str(args.data_root.resolve().parent)
-    fonts = register_fonts(args.font_dir)
+    return args, register_fonts(args.font_dir)
+
+
+def _write_record(args, fonts, written, stem, numbers, pins):
+    record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,
+              "fit_pins": pins, "fonts": fonts, "numbers": numbers,
+              "outputs": {p.name: sha256(p) for p in written}}
+    (args.output_dir / f"{stem}.json").write_text(json.dumps(record, indent=2) + "\n")
+    print(f"wrote {', '.join(p.name for p in written)} and {stem}.json")
+
+
+def main_step_length(argv=None) -> int:
+    args, fonts = _setup(argv)
+    out = compute_step_length(args.data_root)
+    written = render_step_length(out, args.output_dir)
+    _write_record(args, fonts, written, STEP_STEM, step_length_numbers(out), {})
+    return 0
+
+
+def main_zebra_step_length(argv=None) -> int:
+    fits = dict(ZEBRA_STEP_FITS)
+    rest = []
+    argv = list(argv or [])
+    while argv:
+        a = argv.pop(0)
+        if a == "--fit":
+            label, name = argv.pop(0).split("=", 1)
+            fits[label] = (fits[label][0], None if name in ("", "full") else name)
+        else:
+            rest.append(a)
+    args, fonts = _setup(rest)
+    out = compute_zebra_step_length(args.data_root, fits)
+    written = render_zebra_step_length(out, args.output_dir)
+    names = {n for _, n in fits.values() if n}
+    pins = {k: v for k, v in fit.PIN_SHA256.items()
+            if any(Path(k).name.startswith(n + ".") for n in names)}
+    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(out), pins)
+    return 0
+
+
+SUBCOMMANDS = ("autocorrelation", "step-length", "zebra-step-length")
+
+
+def main(argv=None) -> int:
+    """``figures.py [autocorrelation|step-length|zebra-step-length] ...``; without a
+    subcommand the autocorrelation and thinning figures are drawn."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command = argv.pop(0) if argv and argv[0] in SUBCOMMANDS else "autocorrelation"
+    if command == "step-length":
+        return main_step_length(argv)
+    if command == "zebra-step-length":
+        return main_zebra_step_length(argv)
+    args, fonts = _setup(argv)
     out = compute(args.data_root)
     written = render(out, args.output_dir)
     record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,

@@ -17,8 +17,11 @@ Three statistics, with the names the paper uses:
 * **heading autocorrelation** (:func:`heading_acf`): the same ratio for the
   headings centred on each animal's mean resultant vector, with a
   bootstrap over animals;
-* **turning-angle correlation**: not used here (see the step-length
-  appendix).
+* **turning-angle correlation** (:func:`turning_angle_correlation`): the
+  Pearson correlation between the sines of successive turns, a turn being
+  the wrapped difference of two successive step headings along a run,
+  pooled over animals, with a bootstrap over animals. It is the criterion
+  for the step length (:func:`step_length_sweep`).
 
 The robustness checks compare each refit on thinned steps with the full fit
 (:func:`effect_table`, :func:`sd_ratios`), rank the density--order
@@ -150,11 +153,13 @@ def residual_acf(study, model, idata, df, lags=None, *, n_perm=N_PERMUTATIONS,
         "null_hi": np.quantile(null, 1 - a, 0)})
 
 
-def heading_acf(study, df, lags=None, *, n_boot=N_BOOT, seed=SEED):
+def heading_acf(study, df, lags=None, *, n_boot=N_BOOT, seed=SEED, heading=None):
     """Heading autocorrelation, centred on each animal's mean resultant
-    vector, with a :data:`PROB` bootstrap interval over animals."""
+    vector, with a :data:`PROB` bootstrap interval over animals. ``heading``
+    names another column of angles (radians) to use instead of the study's
+    response (the zebras' heading relative to the neighbors, ``RelHeading``)."""
     lags = list(LAGS[study] if lags is None else lags)
-    u = np.exp(1j * df[data.STUDIES[study].heading].to_numpy(float))
+    u = np.exp(1j * df[heading or data.STUDIES[study].heading].to_numpy(float))
     animal = pd.factorize(df["animal"])[0]
     n_animal = animal.max() + 1
     centre = np.bincount(animal, u.real, n_animal) + 1j * np.bincount(animal, u.imag, n_animal)
@@ -388,3 +393,145 @@ def se_table(rows):
     t["ratio"] = t["delta_elpd"] / t["se_animal"]
     t["inflation"] = t["se_animal"] / t["se_step"]
     return t
+
+
+# ----------------------------------------------------------------------
+# Choosing the step length
+# ----------------------------------------------------------------------
+#: Step lengths of the sweep, in each study's unit.
+STEP_LENGTHS = {
+    "locust_alignment": tuple(range(1, 13)),
+    "locust_decision": tuple(range(1, 13)),
+    "zebra_group_escape": (1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0),
+    "bat_homing": (10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
+}
+#: Least post-approach steps a zebra keeps for its individual effects.
+MIN_POST_STEPS = 10
+
+
+def step_headings(study, df):
+    """Each step's direction of travel in a fixed frame (radians): the
+    rediscretized direction for the locusts, the compass heading for the
+    zebras and the step bearing for the bats (their model response is
+    goal-relative, which would add the change in the goal bearing to every
+    turn)."""
+    if study in ("locust_alignment", "locust_decision"):
+        return df["direction"].to_numpy(float)
+    if study == "zebra_group_escape":
+        return df["Heading"].to_numpy(float)
+    if study == "bat_homing":
+        return np.deg2rad(df["step_bearing_deg"].to_numpy(float))
+    raise KeyError(study)
+
+
+def _pearson(n, sx, sy, sxx, syy, sxy):
+    cov = sxy - sx * sy / n
+    return cov / np.sqrt((sxx - sx ** 2 / n) * (syy - sy ** 2 / n))
+
+
+def turning_angle_correlation(df, headings, *, n_boot=N_BOOT, seed=SEED):
+    """Correlation between the sines of successive turns, pooled over
+    animals, with its :data:`PROB` bootstrap interval over animals.
+
+    A turn is the wrapped difference between the headings of two successive
+    steps of a run (:func:`data.lag_pairs` at lag 1), and two turns are
+    successive when they share their middle step. Returns ``(r, lo, hi,
+    n_pairs)``."""
+    h = np.asarray(headings, float)
+    i, j = data.lag_pairs(df, 1)
+    turn = np.full(len(df), np.nan)
+    turn[j] = np.angle(np.exp(1j * (h[j] - h[i])))
+    a, b = i, j
+    keep = np.isfinite(turn[a]) & np.isfinite(turn[b])
+    a, b = a[keep], b[keep]
+    x, y = np.sin(turn[a]), np.sin(turn[b])
+    animal = pd.factorize(df["animal"])[0][a]
+    m = int(pd.factorize(df["animal"])[0].max()) + 1
+    sums = np.stack([np.bincount(animal, w, m) for w in
+                     (np.ones_like(x), x, y, x * x, y * y, x * y)])
+    r = float(_pearson(*sums.sum(1)))
+    rng = np.random.default_rng(seed)
+    pick = rng.integers(0, m, size=(n_boot, m))
+    boot = _pearson(*sums[:, pick].sum(-1))
+    q = (1 - PROB) / 2
+    return r, float(np.quantile(boot, q)), float(np.quantile(boot, 1 - q)), int(len(a))
+
+
+def zebra_step_stats(df):
+    """The zebra quantities that depend on the step length: lag-1 heading
+    autocorrelation (centred per zebra) of the compass heading and of the
+    heading relative to the neighbors' mean direction, the median and 90th
+    percentile of the step duration (s), and the post-approach steps per
+    zebra (median over zebras with any, and how many keep at least
+    :data:`MIN_POST_STEPS`)."""
+    out = {}
+    for label, column in (("heading", None), ("relative_heading", "RelHeading")):
+        r = heading_acf("zebra_group_escape", df, [1], heading=column).iloc[0]
+        out[f"{label}_lag1"] = float(r["mean"])
+        out[f"{label}_lag1_lo"] = float(r["lo"])
+        out[f"{label}_lag1_hi"] = float(r["hi"])
+    secs = df["StepSeconds"].to_numpy(float)
+    out["median_step_s"] = float(np.median(secs))
+    out["slowest10_step_s"] = float(np.quantile(secs, 0.9))
+    post = df[df["Approach"].to_numpy() == 1].groupby("Track", observed=True).size()
+    out["median_post_steps"] = float(post.median())
+    out["zebras_with_post_steps"] = int((post > 0).sum())
+    out["zebras_keeping_min_post_steps"] = int((post >= MIN_POST_STEPS).sum())
+    out["steps"] = int(len(df))
+    out["post_tracks"] = sorted(post.index[post > 0].astype(str))
+    out["post_tracks_keeping"] = sorted(post.index[post >= MIN_POST_STEPS].astype(str))
+    return out
+
+
+def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
+    """The turning-angle correlation of ``study`` at each step length
+    (:data:`STEP_LENGTHS`), each table rediscretized by the study's own code
+    (:func:`data.load_steps`), and for the zebras :func:`zebra_step_stats`.
+    Returns a DataFrame with one row per step length."""
+    import time
+
+    rows = []
+    for length in (STEP_LENGTHS[study] if lengths is None else lengths):
+        t0 = time.time()
+        df = data.load_steps(study, data_root=data_root, step_length=length)
+        r, lo, hi, n = turning_angle_correlation(df, step_headings(study, df))
+        row = {"study": study, "step_length": float(length), "turning": r,
+               "turning_lo": lo, "turning_hi": hi, "turn_pairs": n,
+               "animals": int(df["animal"].nunique())}
+        if study == "zebra_group_escape":
+            row.update(zebra_step_stats(df))
+        rows.append(row)
+        log(f"{study} at {length}: r = {r:.3f} [{lo:.3f}, {hi:.3f}], {n} pairs "
+            f"({time.time() - t0:.0f} s)")
+    return pd.DataFrame(rows)
+
+
+#: The concentration terms of the zebra "+ neighbor alignment" model (all of
+#: them, own speed's square included), with the labels of the step-length
+#: figure.
+ZEBRA_MODEL_KAPPA_TERMS = (
+    ("Approach", "Approach"), ("SpeedZ", "Own speed"), ("SpeedSq", "Own speed²"),
+    ("NeighborSpeedZ", "Neighbor speed"), ("DistanceZ", "Neighbor distance"),
+    ("AlignmentZ", "Neighbor alignment"), ("Approach:SpeedZ", "Approach × own speed"),
+    ("Approach:SpeedSq", "Approach × own speed²"),
+    ("Approach:NeighborSpeedZ", "Approach × neighbor speed"),
+    ("Approach:DistanceZ", "Approach × distance"),
+    ("Approach:AlignmentZ", "Approach × alignment"))
+
+
+def zebra_effect_table(fits):
+    """Every concentration term of the zebra model (link scale, per SD of
+    its predictor in that fit's table) and the approach effect on the mean
+    direction (degrees), for each fit of ``fits`` (``{label: idata}``):
+    posterior mean, :data:`PROB` interval and SD."""
+    rows = []
+    for fit_label, idata in fits.items():
+        post = idata.posterior
+        draws = {(label, "kappa"): _var(f"kappa_{name}")(post)
+                 for name, label in ZEBRA_MODEL_KAPPA_TERMS}
+        draws[("Approach", "mu")] = _deg(_var("Approach"))(post)
+        for (name, kind), d in draws.items():
+            mean, lo, hi, sd = _summary(d, kind)
+            rows.append({"fit": fit_label, "effect": name, "kind": kind, "mean": mean,
+                         "lo": lo, "hi": hi, "sd": sd})
+    return pd.DataFrame(rows)

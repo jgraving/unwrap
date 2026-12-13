@@ -92,3 +92,54 @@ def test_design_effect():
     assert posthoc.design_effect([0.0, 0.0]) == (1.0, 1.0)
     d, f = posthoc.design_effect([0.43, 0.22, 0.11, 0.05])
     assert d == pytest.approx(2.62) and f == pytest.approx(np.sqrt(2.62))
+
+
+def _turn_table(turns_by_animal):
+    """Steps whose successive turns are ``turns_by_animal`` (one run each)."""
+    rows = []
+    for a, turns in enumerate(turns_by_animal):
+        heading = np.concatenate([[0.0], np.cumsum(turns)])
+        for p, h in enumerate(heading):
+            rows.append({"animal": a, "run": a, "pos": p, "h": h})
+    return pd.DataFrame(rows)
+
+
+def test_turning_angle_correlation_is_pearson_of_successive_turn_sines():
+    rng = np.random.default_rng(1)
+    turns = [rng.normal(0, 0.6, 50) for _ in range(6)]
+    df = _turn_table(turns)
+    r, lo, hi, n = posthoc.turning_angle_correlation(df, df["h"], n_boot=200)
+    x = np.concatenate([np.sin(t[:-1]) for t in turns])
+    y = np.concatenate([np.sin(t[1:]) for t in turns])
+    assert n == len(x) == 6 * 49
+    assert r == pytest.approx(np.corrcoef(x, y)[0, 1])
+    assert lo <= r <= hi
+
+
+def test_turning_angle_correlation_wraps_turns_and_skips_gaps():
+    # a turn of 350 degrees is a turn of -10 degrees
+    df = _turn_table([np.deg2rad([10.0, 350.0, 10.0, 350.0, 10.0])])
+    r, *_ = posthoc.turning_angle_correlation(df, df["h"], n_boot=10)
+    assert r == pytest.approx(-1.0)
+    # alternating turns, but a missing step breaks the run: no pair spans it
+    gap = df.drop(index=3).reset_index(drop=True)
+    _, _, _, n = posthoc.turning_angle_correlation(gap, gap["h"], n_boot=10)
+    assert n == 1
+
+
+def test_turning_angle_correlation_positive_for_smooth_turning():
+    rng = np.random.default_rng(2)
+    turns = []
+    for _ in range(20):
+        t = np.zeros(300)
+        for k in range(1, 300):  # AR(1) turning: oversampled curves
+            t[k] = 0.7 * t[k - 1] + rng.normal(0, 0.2)
+        turns.append(t)
+    df = _turn_table(turns)
+    r, lo, _, _ = posthoc.turning_angle_correlation(df, df["h"], n_boot=100)
+    assert r > 0.6 and lo > 0.5
+
+
+def test_load_steps_step_length_only_for_trajectories():
+    with pytest.raises(ValueError):
+        data.load_steps("beetle_light_pollution", step_length=2.0)
