@@ -205,16 +205,14 @@ STATIC_ARTWORK = {
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
 NOT_REPRODUCED = {
-    name: ("serial-dependence appendix (circstats #62, #66): drawn from results "
-           "CSVs of thinned refits that are not committed anywhere; the final "
-           "bat 20 m results were not found")
-    for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf",
-                 "supp_autocorrelation.pdf", "supp_thinning_robustness.pdf")
+    name: ("serial-dependence appendix, step-length choice (circstats #62, #66): "
+           "drawn from results CSVs that are not committed anywhere")
+    for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf")
 }
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
-                "periwinkle-rotation", "simulation-recovery",
+                "periwinkle-rotation", "heading-autocorrelation", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-alignment-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
@@ -291,6 +289,11 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
         Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
                {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
                numbers=("periwinkles_multipanel.json",), extra_args=download),
+        Target("heading-autocorrelation", "heading_autocorrelation/figures.py",
+               {f"{stem}.{ext}": f"{stem}.{ext}"
+                for stem in ("supp_autocorrelation", "supp_thinning_robustness")
+                for ext in ("pdf", "png")},
+               numbers=("heading_autocorrelation.json",), extra_args=download),
         Target("simulation-recovery", "simulation_recovery_figure.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
@@ -335,7 +338,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
         elif t.name in ("locust-alignment-supplements", "model-figures",
-                        "beetle-light-pollution-supplements"):
+                        "beetle-light-pollution-supplements", "heading-autocorrelation"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout)]
         elif t.name == "zebra-group-escape-supplements":
