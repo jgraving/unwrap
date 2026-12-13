@@ -320,7 +320,8 @@ def example_cards(config) -> str:
 
 # Per section: (title, link from the site root, description, visual). The
 # visual is an icon name, or "fig:<name>" for docs/assets/<name>.svg with its
-# -dark twin, or "png:<path>" for a figure drawn on white.
+# -dark twin, "pair:<name>" for docs/assets/<name>.png with its -dark twin,
+# or "png:<path>" for a figure drawn on white.
 SECTIONS = {
     "get-started": [
         ("Choose a circular model", "choose-a-model/", "Match your data and question to a model and a worked example.", "compass-outline"),
@@ -337,7 +338,7 @@ SECTIONS = {
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
         ("Which headings reach a target?", "heading-windows/", "From direction and concentration to the probability of heading near a target.", "png:heading-examples/heading_window.png"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
-        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "chart-scatter-plot"),
+        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "pair:mcmc/card"),
     ],
     "math": [
         ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
@@ -360,10 +361,11 @@ def section_index(key: str, base: str) -> str:
     tiles = []
     for title, href, text, visual in SECTIONS[key]:
         kind, _, name = visual.partition(":")
-        if kind == "fig":
+        if kind in ("fig", "pair"):
+            ext = "svg" if kind == "fig" else "png"
             art = (
-                f'<span class="uw-tile__art"><img class="uw-only-light" src="{base}assets/{name}.svg" alt="" loading="lazy">'
-                f'<img class="uw-only-dark" src="{base}assets/{name}-dark.svg" alt="" loading="lazy"></span>'
+                f'<span class="uw-tile__art"><img class="uw-only-light" src="{base}assets/{name}.{ext}" alt="" loading="lazy">'
+                f'<img class="uw-only-dark" src="{base}assets/{name}-dark.{ext}" alt="" loading="lazy"></span>'
             )
         elif kind == "png":
             art = f'<span class="uw-tile__art uw-tile__art--white"><img src="{base}assets/{name}" alt="" loading="lazy"></span>'
