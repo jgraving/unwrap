@@ -1269,6 +1269,13 @@ def _draw_group_panels(fig, g, sizes):
         ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom",
                   fontsize=sizes["tick"] * 0.9, weight="bold",
                   transform=ax_s.get_xaxis_transform())
+    # Speed and distance: three ticks (0, a middle one and the top), like the
+    # alignment rows, at the largest round step that fits twice.
+    for ax in (ax_s, ax_d):
+        hi = ax.get_ylim()[1]
+        step = max(t for t in (0.5, 1.0, 2.0, 2.5, 5.0, 10.0, 20.0, 25.0, 50.0)
+                   if 2 * t <= hi or t == 0.5)
+        ax.set_yticks([0.0, step, 2 * step], [f"{v:g}" for v in (0.0, step, 2 * step)])
     ax_a.set_ylim(0.0, 1.05)
     ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     ax_f.set_ylim(-0.5, 1.05)
