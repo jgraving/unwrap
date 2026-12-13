@@ -1,10 +1,10 @@
-"""The locust density-order study: one folder, the single source of truth.
+"""The locust alignment study: one folder, the single source of truth.
 
-The notebook ``locust_density_order.ipynb``, the fit script ``fit.py`` and
+The notebook ``locust_alignment.ipynb``, the fit script ``fit.py`` and
 the paper-figure script ``figures.py`` all import from here (``notebooks/``
 is on ``sys.path``)::
 
-    from locust_density_order import data, models, fit, posthoc, plots
+    from locust_alignment import data, models, fit, posthoc, plots
 
 * ``data``:    rediscretization of the raw tracks into steps;
 * ``models``:  the screening model and the five step-level hierarchical

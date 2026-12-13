@@ -84,9 +84,9 @@ def install_colab(extras: Sequence[str] = (),
     line targets. Colab only received the ``.ipynb`` itself, so without
     this the ``from zebra_group_escape import data``-style cells would
     fail. A name
-    may include a study folder (``"locust_decision_making/models.py"``); the
+    may include a study folder (``"locust_decision/models.py"``); the
     folder is created under :func:`scripts_dir`, so a study package
-    (``from locust_decision_making import models``) imports the same way as in
+    (``from locust_decision import models``) imports the same way as in
     the repository.
     """
     try:

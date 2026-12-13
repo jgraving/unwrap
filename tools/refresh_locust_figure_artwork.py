@@ -1,7 +1,7 @@
 """Refresh artwork exports in the cloud without recomputing model summaries.
 
 Use after typography/artwork edits; statistical paths and numerical summaries
-are retained. Full figure regeneration remains locust_density_order/figures.py.
+are retained. Full figure regeneration remains locust_alignment/figures.py.
 """
 import argparse
 import base64
@@ -26,7 +26,7 @@ import cairosvg
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 sys.path.insert(0, str(ROOT / "tools"))
-from locust_density_order import figures as figure
+from locust_alignment import figures as figure
 import prepare_locust_figure_assets as prepare
 import upgrade_locust_figure_images as upgrade_tool
 

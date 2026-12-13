@@ -157,7 +157,7 @@ def render(paper=False, theme="light"):
          ()),
         (596, "mixture", "Mixtures",
          ("Directed and undirected travel,", "or two preferred directions?"),
-         (("Bat homing", "goldshtein_bats"), ("Locust decision-making", "locust_decision_making"))),
+         (("Bat homing", "goldshtein_bats"), ("Locust decision", "locust_decision"))),
     )
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -247,7 +247,7 @@ def render(paper=False, theme="light"):
     glm_examples = (
         (93.5, "Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
         (246.5, "Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-        (399.5, "Locust alignment", "Continuous predictors", "locust_density_order"),
+        (399.5, "Locust alignment", "Continuous predictors", "locust_alignment"),
     )
     for x, title, design, notebook in glm_examples:
         parts.extend([
@@ -428,10 +428,10 @@ def render_web(theme="light"):
     examples = (
         (left, (("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
                 ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-                ("Locust alignment", "Continuous predictors", "locust_density_order"))),
+                ("Locust alignment", "Continuous predictors", "locust_alignment"))),
         (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),
-                       ("Locust decision-making", "Two preferred directions",
-                        "locust_decision_making"))),
+                       ("Locust decision", "Two preferred directions",
+                        "locust_decision"))),
     )
     for x, rows in examples:
         row_h = 56

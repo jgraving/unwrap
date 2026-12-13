@@ -6,8 +6,8 @@ from unwrap import datasets
 
 # old name -> current name
 ALIASES = {
-    "load_directional": "load_locust_decision_making",
-    "load_density_order": "load_locust_density_order",
+    "load_directional": "load_locust_decision",
+    "load_density_order": "load_locust_alignment",
     "load_beetle_security_light": "load_beetle_light_pollution",
     "load_zebra_bearings": "load_zebra_group_escape",
     "load_zebra_bearings_raw": "load_zebra_group_escape_raw",

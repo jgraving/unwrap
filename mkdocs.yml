@@ -19,8 +19,10 @@ plugins:
       redirect_maps:
         models.md: api.md#model-formulas-with-bambi
         # renamed examples (one name per example: notebook, study folder, loader)
-        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision_making.ipynb
-        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision_making.ipynb
+        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
+        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
+        notebooks/locust_density_order.md: notebooks/locust_alignment.ipynb
+        notebooks_r/locust_density_order.md: notebooks_r/locust_alignment.ipynb
         notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
@@ -141,11 +143,11 @@ nav:
           - Python: notebooks/goldshtein_bats.ipynb
           - R: notebooks_r/goldshtein_bats.ipynb
       - Order and density shape locust directional alignment in virtual reality:
-          - Python: notebooks/locust_density_order.ipynb
-          - R: notebooks_r/locust_density_order.ipynb
+          - Python: notebooks/locust_alignment.ipynb
+          - R: notebooks_r/locust_alignment.ipynb
       - Testing optic-flow vs. vectorial encoding in marching locusts:
-          - Python: notebooks/locust_decision_making.ipynb
-          - R: notebooks_r/locust_decision_making.ipynb
+          - Python: notebooks/locust_decision.ipynb
+          - R: notebooks_r/locust_decision.ipynb
       - Artificial light reorients nocturnal dung beetles:
           - Python: notebooks/beetle_light_pollution.ipynb
           - R: notebooks_r/beetle_light_pollution.ipynb
