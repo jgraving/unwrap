@@ -76,25 +76,71 @@
     return "linear(" + Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : f((i / n) * seconds) / end).toFixed(4)).join(", ") + ")";
   }
 
-  /* Navigation highlight: the page head left it held at the previous
-     page's position. Once the theme has laid out and scrolled the sidebar,
-     let it travel to the current link. */
-  function releaseNavPill() {
-    const p = window.uwNavPill;
-    if (!p || !p.from || !p.el.isConnected) return;
-    const go = () => {
-      const from = window.uwNavPillHold && window.uwNavPillHold();
-      p.from = null;
-      p.el.style.transform = "";
-      if (!from || reduced() || !p.el.animate) return;
-      p.el.animate([{ transform: from }, { transform: "none" }], { duration: 500, easing: springEasing("defaultSpatial", 0.5) });
-    };
-    requestAnimationFrame(() => requestAnimationFrame(go));
+  /* Navigation highlights (sidebar link and top-bar section). Each is one
+     object: when a page loads in place, it is held where it was on the
+     previous page and then travels to the current link on a spring. */
+  const PILLS = [
+    { cls: "uw-nav-pill", find: () => {
+      const links = [...document.querySelectorAll(".md-sidebar--primary a.md-nav__link--active")].filter((a) => !a.closest(".md-nav--secondary"));
+      return links[links.length - 1] || null;
+    } },
+    { cls: "uw-tab-pill", find: () => document.querySelector(".md-tabs__item--active > .md-tabs__link") },
+  ];
+  const last = {}; // viewport rect of each highlight before the page changed
+  function rememberPills() {
+    PILLS.forEach(({ cls }) => {
+      const el = document.querySelector("." + cls);
+      const r = el && el.getBoundingClientRect();
+      last[cls] = r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+    });
   }
+  function placePill({ cls, find }) {
+    document.querySelectorAll("." + cls).forEach((n) => n.remove());
+    const link = find();
+    if (!link) return;
+    const pill = document.createElement("span");
+    pill.className = cls;
+    pill.setAttribute("aria-hidden", "true");
+    link.prepend(pill);
+    const from = last[cls];
+    last[cls] = null;
+    if (!from || reduced() || !pill.animate) return;
+    const hold = () => {
+      pill.style.transform = "none";
+      const r = pill.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      if (Math.abs(from.x - r.left) < 0.5 && Math.abs(from.y - r.top) < 0.5 && Math.abs(from.w - r.width) < 0.5) { pill.style.transform = ""; return null; }
+      const t = `translate(${from.x - r.left}px, ${from.y - r.top}px) scale(${from.w / r.width}, ${from.h / r.height})`;
+      pill.style.transformOrigin = "0 0";
+      pill.style.transform = t;
+      return t;
+    };
+    hold();
+    // Let the theme lay out and scroll the sidebar, then release.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!pill.isConnected) return;
+      const t = hold();
+      pill.style.transform = "";
+      if (t) pill.animate([{ transform: t }, { transform: "none" }], { duration: 500, easing: springEasing("defaultSpatial", 0.5) });
+    }));
+  }
+  const navPill = () => PILLS.forEach(placePill);
+  // The article is the only thing that changes between pages: a short fade.
+  let firstPage = true;
+  function pageArrived() {
+    navPill();
+    const article = document.querySelector(".md-content__inner");
+    if (!firstPage && article && article.animate && !reduced()) {
+      article.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(.3, 0, 0, 1)" });
+    }
+    firstPage = false;
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) rememberPills(); }, true);
+  window.addEventListener("popstate", rememberPills);
 
   window.uwMotion = { Spring, SPRINGS, loop, reduced, springEasing };
 
-  if (window.document$ && window.document$.subscribe) window.document$.subscribe(releaseNavPill);
-  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", releaseNavPill);
-  else releaseNavPill();
+  if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pageArrived);
+  else pageArrived();
 })();

@@ -278,103 +278,153 @@
   }
 
   // =====================================================================
-  // Hero: steer a swarm of headings. Pointer angle sets the mean direction,
-  // distance from the centre sets the concentration.
+  // Hero: one figure that morphs between the kinds of model the package
+  // fits. Every curve is a spring-driven mixture density, so a curve that
+  // is not part of the next model merges back into the main one, and the
+  // headings on the rim flow to their new places. It advances on its own
+  // until a model is chosen, and holds still with reduced motion.
   // =====================================================================
   function hero(mount) {
     const { Spring, loop, reduced } = M();
-    const N = 56;
-    const KMAX = 10;
-    const R0 = 1, SCALE = 0.8, RIM = 2.15;
+    const N = 60, R0 = 1, SCALE = 0.62, RIM = 2.05;
     const us = Array.from({ length: N }, (_, i) => (i + 0.5) / N);
+    const d2r = rad;
+    // A curve: (1 - u) * [w * vM(m1, k1) + (1 - w) * vM(m2, k2)] + u / (2 pi), shown at opacity o.
+    const C = (m1, k1, o = 1, w = 1, m2 = m1, k2 = k1, u = 0) => ({ m1: d2r(m1), k1, w, m2: d2r(m2), k2, u, o });
+    const IND = [[-34, 5], [-12, 9], [6, 3.5], [24, 7], [47, 4.5]];
+    // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
+    const MODELS = [
+      { name: "One direction", href: "math/von-mises/", main: C(20, 4) },
+      { name: "Shifted mean", href: "math/glms/", main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
+      { name: "Concentration", href: "math/glms/", main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
+      { name: "Individuals", href: "math/glmms/", main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
+      { name: "Two directions", href: "math/mixtures/", main: C(-55, 7, 1, 0.58, 125, 7) },
+      { name: "Partly uniform", href: "math/mixtures/", main: C(30, 9, 1, 1, 30, 9, 0.5) },
+    ];
+    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o"];
+    const slotsOf = (M_) => {
+      const hide = { ...M_.main, o: 0 };
+      return [M_.main, M_.ref || hide, M_.trt || hide, ...(M_.ind || IND.map(() => hide))];
+    };
+    const dens = (c, a) => (1 - c.u) * (c.w * vmDensity(a, c.m1, c.k1) + (1 - c.w) * vmDensity(a, c.m2, c.k2)) + c.u / TAU;
+    // Headings follow the model's data: both conditions, all individuals, or the single curve.
+    const dataOf = (M_) => (M_.ref ? [M_.ref, M_.trt] : M_.ind ? M_.ind : [M_.main]);
+    function quantiles(curves) {
+      const n = 720, cdf = new Float64Array(n + 1);
+      // cut the circle opposite the densest point so sorted headings stay together
+      let peak = 0, best = -1;
+      for (let i = 0; i < n; i++) { const a = (TAU * i) / n, v = curves.reduce((s_, c) => s_ + dens(c, a), 0); if (v > best) { best = v; peak = a; } }
+      const start = peak - Math.PI;
+      for (let i = 1; i <= n; i++) cdf[i] = cdf[i - 1] + curves.reduce((s_, c) => s_ + dens(c, start + (TAU * (i - 0.5)) / n), 0);
+      return us.map((u) => {
+        const t = u * cdf[n];
+        let lo = 0, hi = n;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cdf[m] < t) lo = m; else hi = m; }
+        return start + (TAU * (lo + (t - cdf[lo]) / Math.max(1e-12, cdf[hi] - cdf[lo]))) / n;
+      });
+    }
 
     const root = h("div", { class: "uw-hero" });
-    const left = h("div");
+    const left = h("div", { class: "uw-hero__text" });
     // The page's own wordmark (light and dark variants) moves into the hero.
     const brand = document.querySelector(".md-typeset .unwrap-brand");
     if (brand) { left.appendChild(brand); animateBrand(brand); }
     left.appendChild(h("p", { class: "uw-hero__lede" }, "Bayesian circular regression in Python and R"));
-    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"]]);
-    left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
     cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
-    const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-label": "A von Mises distribution on a ring. The angle of the handle sets the mean direction and its distance from the center sets the concentration.", tabindex: 0 });
+    const right = h("div", { class: "uw-hero__figure" });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings." });
     const g = el("g", {}, svg);
-    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.16, stroke: "none" }, g);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.14, stroke: "none" }, g);
     compass(g, R0, false);
-    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 2.2, "stroke-linejoin": "round" }, g);
-    el("circle", { r: RIM * 100, fill: "none", stroke: "var(--uw-outline-variant)", "stroke-width": 0.6, "stroke-dasharray": "2 4" }, g);
-    const arrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-blue)", "stroke-width": 3, "stroke-linecap": "round" }, g);
-    const head = el("path", { fill: "var(--uw-fig-blue)" }, g);
-    el("circle", { r: 3.2, fill: "var(--uw-fig-blue)" }, g);
+    const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
+    const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.4 : 1.2, "stroke-linejoin": "round" }, g));
+    g.appendChild(paths[0]); // main curve on top
     const dotsG = el("g", {}, g);
-    const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
-    const knob = el("circle", { r: 12, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2.5 }, g);
-    root.append(left, svg);
+    const dots = us.map(() => el("circle", { r: 4, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
+    right.appendChild(svg);
+    const tabs = h("div", { class: "uw-hero__models", role: "group", "aria-label": "Model shown" });
+    const ind = h("span", { class: "uw-hero__models-pill", "aria-hidden": "true" });
+    tabs.appendChild(ind);
+    const btns = MODELS.map((M_, i) => {
+      const b = h("button", { type: "button", class: "uw-hero__model", "aria-pressed": "false" }, M_.name);
+      b.addEventListener("click", () => { auto = false; show(i); });
+      tabs.appendChild(b);
+      return b;
+    });
+    right.appendChild(tabs);
+    root.append(left, right);
     mount.replaceWith(root);
 
-    const mu = new Spring(rad(40), { token: "slowSpatial", angular: true });
-    const lk = new Spring(Math.log(4), { token: "slowSpatial" });
-    const kr = new Spring(0.62, { token: "fastSpatial" }); // knob radius
-    const ka = new Spring(rad(40), { token: "fastSpatial", angular: true });
-    const dotSprings = us.map((_, i) => new Spring(0, { angular: true, damping: 0.55 + 0.25 * ((i * 37) % N) / N, stiffness: 90 + 140 * ((i * 53) % N) / N }));
-    let targetMu = rad(40), targetK = 4;
+    // springs
+    const first = slotsOf(MODELS[0]);
+    const S = first.map((c) => {
+      const o = {};
+      KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: "slowSpatial", angular: k === "m1" || k === "m2", damping: k === "o" || k === "w" || k === "u" ? 1 : 0.8 }); });
+      return o;
+    });
+    const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
+    const pill = { x: new Spring(0), y: new Spring(0), w: new Spring(0), h: new Spring(0) };
+    let current = -1, auto = !reduced(), pillSet = false;
 
-    const kFromR = (r) => Math.min(KMAX, Math.max(0, Math.expm1(3.0 * Math.max(0, r - 0.08) / (RIM - 0.08)) * (KMAX / Math.expm1(3.0))));
-    const rFromK = (k) => 0.08 + ((RIM - 0.08) * Math.log1p((k * Math.expm1(3.0)) / KMAX)) / 3.0;
-
-    function retarget() {
-      const qs = vmQuantiles(targetK, us);
-      dotSprings.forEach((s, i) => s.set(targetMu + qs[i]));
-      ro.out.mu.textContent = fmtDeg(targetMu);
-      ro.out.k.textContent = targetK < 0.05 ? "≈ 0" : targetK.toFixed(targetK < 10 ? 2 : 1);
-      ro.out.R.textContent = A1(targetK).toFixed(2);
+    function placePill(jump) {
+      const b = btns[current], r = b.getBoundingClientRect(), p = tabs.getBoundingClientRect();
+      const t = { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height };
+      Object.keys(t).forEach((k) => (jump ? pill[k].jump(t[k]) : pill[k].set(t[k])));
+    }
+    function show(i, jump) {
+      if (i === current) return;
+      current = i;
+      const M_ = MODELS[i], sl = slotsOf(M_);
+      sl.forEach((c, j) => KEYS.forEach((k) => {
+        const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
+        if (jump) S[j][k].jump(v); else S[j][k].set(v);
+      }));
+      quantiles(dataOf(M_)).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+      placePill(jump || !pillSet);
+      pillSet = true;
+      lp.kick();
     }
     function draw() {
-      const m = mu.value, k = Math.exp(lk.value) - 1e-3;
-      const fn = (a) => vmDensity(a, m, Math.max(0, k));
-      band.setAttribute("d", ringArea(fn, R0, SCALE, 180));
-      curve.setAttribute("d", ringPath(fn, R0, SCALE, 180));
-      const R = A1(Math.max(0, k)), [ax, ay] = P(m, R * 0.98);
-      arrow.setAttribute("x2", ax); arrow.setAttribute("y2", ay);
-      const L = R * 98, ux = Math.sin(m), uy = -Math.cos(m), x = ux * L, y = uy * L, b = 14, w = 7.5;
-      head.setAttribute("d", L > 18 ? `M${x + ux * 6} ${y + uy * 6}L${x - ux * b - uy * w} ${y - uy * b + ux * w}L${x - ux * b + uy * w} ${y - uy * b - ux * w}Z` : "");
-      dots.forEach((d, i) => { const [x, y] = P(dotSprings[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
-      const [kx, ky] = P(ka.value, kr.value);
-      knob.setAttribute("cx", kx); knob.setAttribute("cy", ky);
+      S.forEach((s_, j) => {
+        const c = { m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) };
+        const o = Math.min(1, Math.max(0, s_.o.value));
+        const fn = (a) => dens(c, a);
+        paths[j].setAttribute("d", ringPath(fn, R0, SCALE, 180));
+        paths[j].setAttribute("stroke-opacity", o.toFixed(3));
+        if (j === 0) { band.setAttribute("d", ringArea(fn, R0, SCALE, 180)); band.setAttribute("fill-opacity", (0.14 * o).toFixed(3)); }
+      });
+      dots.forEach((d, i) => { const [x, y] = P(dotS[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
+      ind.style.transform = `translate(${pill.x.value.toFixed(1)}px, ${pill.y.value.toFixed(1)}px)`;
+      ind.style.width = `${Math.max(0, pill.w.value).toFixed(1)}px`;
+      ind.style.height = `${Math.max(0, pill.h.value).toFixed(1)}px`;
     }
     const lp = loop((dt) => {
       let busy = false;
-      [mu, lk, kr, ka, ...dotSprings].forEach((s) => { busy = s.step(dt) || busy; });
+      S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
+      dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
+      Object.values(pill).forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
       return busy;
     });
-    function setFromPolar(angle, r) {
-      targetMu = angle; targetK = kFromR(r);
-      mu.set(angle); lk.set(Math.log(targetK + 1e-3));
-      ka.set(angle); kr.set(Math.min(RIM, r));
-      retarget(); lp.kick();
+
+    show(0, true);
+    draw();
+    window.addEventListener("resize", () => { if (root.isConnected) { placePill(true); lp.kick(); } });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root.isConnected) { placePill(true); lp.kick(); } });
+
+    // Advance on its own while on screen, until a model is chosen.
+    if (auto && "IntersectionObserver" in window) {
+      let visible = false;
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
+      const timer = setInterval(() => {
+        if (!root.isConnected || !auto) { clearInterval(timer); return; }
+        if (visible && !document.hidden) show((current + 1) % MODELS.length);
+      }, 3400);
     }
-
-    // initial state: dots start bunched at the top and fan out
-    dotSprings.forEach((s) => s.jump(0));
-    mu.jump(targetMu); lk.jump(Math.log(targetK)); ka.jump(targetMu); kr.jump(rFromK(targetK));
-    retarget(); draw(); lp.kick();
-
-    let dragging = false;
-    svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
-    svg.addEventListener("pointermove", (e) => { if (!dragging) return; const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
-    const end = () => { dragging = false; };
-    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
-    svg.addEventListener("keydown", (e) => {
-      const r = rFromK(targetK);
-      const map = { ArrowLeft: [-rad(5), 0], ArrowRight: [rad(5), 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] };
-      if (!map[e.key]) return;
-      e.preventDefault();
-      setFromPolar(targetMu + map[e.key][0], Math.max(0, Math.min(RIM, r + map[e.key][1])));
-    });
   }
 
   // =====================================================================
