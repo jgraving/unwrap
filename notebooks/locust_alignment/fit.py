@@ -1,4 +1,4 @@
-"""Fit, or load, the models of the locust density-order study.
+"""Fit, or load, the models of the locust alignment study.
 
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
@@ -19,7 +19,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_density_order/fit.py [--dry-run] [--only screen candidates final]
+    python notebooks/locust_alignment/fit.py [--dry-run] [--only screen candidates final]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -39,9 +39,9 @@ import numpy as np
 import pandas as pd
 
 from unwrap import fit_cache, pinned
-from unwrap.datasets import ensure_clone, load_locust_density_order
+from unwrap.datasets import ensure_clone, load_locust_alignment
 
-from locust_density_order import data, models, posthoc
+from locust_alignment import data, models, posthoc
 
 SEED = 123
 
@@ -267,13 +267,13 @@ def load_steps(data_root=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
     rediscretized, then ``posthoc.fit_table``)."""
     checkout = ensure_clone() if data_root is None else Path(data_root)
-    return posthoc.fit_table(data.rediscretize_density_order(
-        load_locust_density_order(data_root=checkout)))
+    return posthoc.fit_table(data.rediscretize_locust_alignment(
+        load_locust_alignment(data_root=checkout)))
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Refit the locust density-order models and save the snapshots.")
+        description="Refit the locust alignment models and save the snapshots.")
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
@@ -281,7 +281,7 @@ def main(argv=None) -> int:
                         default=["screen", "candidates", "final"])
     args = parser.parse_args(argv)
 
-    merged_df = data.rediscretize_density_order(load_locust_density_order(
+    merged_df = data.rediscretize_locust_alignment(load_locust_alignment(
         data_root=ensure_clone() if args.data_root is None else Path(args.data_root)))
     df = posthoc.fit_table(merged_df)
     plan = []

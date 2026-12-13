@@ -1,4 +1,4 @@
-"""Post-hoc computations for notebooks/locust_decision_making/locust_decision_making.ipynb.
+"""Post-hoc computations for notebooks/locust_decision/locust_decision.ipynb.
 
 Entry point per figure in the notebook (the matplotlib "how" lives in
 plots.py, which calls into this module so the notebook

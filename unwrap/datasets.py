@@ -4,8 +4,8 @@ Dataset access.
 The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
 so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
-experiments: the two locust studies (:func:`load_locust_decision_making`,
-:func:`load_locust_density_order`), the beetle security-light trials
+experiments: the two locust studies (:func:`load_locust_decision`,
+:func:`load_locust_alignment`), the beetle security-light trials
 (:func:`load_beetle_light_pollution`), the zebra escape bearings
 (:func:`load_zebra_bearings`, plus :func:`load_zebra_bearings_raw` for the
 full per-frame raw source and :func:`load_zebra_postures` /
@@ -30,10 +30,10 @@ just in a format git can carry).
 
 Usage
 -----
-``load_locust_decision_making()`` returns a single per-animal DataFrame
+``load_locust_decision()`` returns a single per-animal DataFrame
 (columns ``X, Y, fname, animal_id``).
 
-``load_locust_density_order()`` returns the concatenated parts as one
+``load_locust_alignment()`` returns the concatenated parts as one
 DataFrame with the experiment's columns (``X, Y, fname, loss, order,
 density, groups``).
 
@@ -176,7 +176,7 @@ def _resolve_dir(kind: str, data_root: Path | None) -> Path:
     return d
 
 
-def load_locust_decision_making(
+def load_locust_decision(
     data_root: Path | None = None,
     *,
     subset: list[str] | None = None,
@@ -229,7 +229,7 @@ def load_locust_decision_making(
     return df
 
 
-def load_locust_density_order(
+def load_locust_alignment(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -567,7 +567,7 @@ def _deprecated_alias(new, old_name: str):
     return alias
 
 
-load_directional = _deprecated_alias(load_locust_decision_making, "load_directional")
-load_density_order = _deprecated_alias(load_locust_density_order, "load_density_order")
+load_directional = _deprecated_alias(load_locust_decision, "load_directional")
+load_density_order = _deprecated_alias(load_locust_alignment, "load_density_order")
 load_beetle_security_light = _deprecated_alias(load_beetle_light_pollution,
                                                "load_beetle_security_light")

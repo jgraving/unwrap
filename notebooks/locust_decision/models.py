@@ -1,4 +1,4 @@
-"""The two locust decision-making models of ``locust_decision_making.ipynb``.
+"""The two locust decision models of ``locust_decision.ipynb``.
 
 The notebook builds its models here and prints this source, and
 ``figures.py`` rebuilds the same graphs to score the cached
