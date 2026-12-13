@@ -564,8 +564,9 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
 ## Trajectory rediscretization: `unwrap.preprocess`
 
 Headings from tracked trajectories depend on how often the track was
-sampled. Rediscretizing resamples a track at a fixed step length, so each
-heading covers the same distance travelled. [Rediscretizing
+sampled. Rediscretizing resamples a track at a fixed step length, measured
+as the straight-line distance between consecutive kept points, so every
+heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 

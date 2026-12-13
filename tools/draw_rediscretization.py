@@ -6,8 +6,8 @@ Run from the repository root with Arial installed (see AGENTS.md):
 
 Every track here is simulated, in body lengths, so the figures show the
 idea without depending on a study dataset. The resampling itself is the
-package's own ``unwrap.preprocess.rediscretize_trajectory``; the
-along-path variant mirrors the bat preprocessing in planar form.
+package's own ``unwrap.preprocess.rediscretize_trajectory``, which measures
+the step as straight-line distance between kept points.
 
 Headings are drawn as compass bearings (zero up the page, clockwise), so a
 track that runs up the page has headings near 0°.
@@ -69,13 +69,6 @@ def resample(x, y, step):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         return rediscretize_trajectory(x, y, step, tolerance=step / 2000)
-
-
-def along_path(x, y, step):
-    """Points every ``step`` of distance travelled along the polyline."""
-    cum = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
-    targets = np.arange(0, cum[-1] + 1e-9, step)
-    return np.interp(targets, cum, x), np.interp(targets, cum, y)
 
 
 def bearings(x, y):
@@ -267,42 +260,6 @@ def how_figure():
          "angle of each arrow is one heading.")
 
 
-def chord_arc_figure():
-    """Straight-line separation versus distance along the path on a curvy track."""
-    tt = np.linspace(0, 1, 800)
-    xs = 6 * np.sin(3 * np.pi * tt)
-    ys = 40 * tt
-    step = 6.0
-    xc, yc = resample(xs, ys, step)
-    xa, ya = along_path(xs, ys, step)
-    path_len = np.hypot(np.diff(xs), np.diff(ys)).sum()
-
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 4.0), layout="constrained",
-                             sharex=True, sharey=True)
-    for ax, (px, py, title, letter, note) in zip(axes, (
-        (xc, yc, "Straight-line separation", "a",
-         f"{len(xc) - 1} steps, each {step:g} apart in a straight line.\n"
-         "On bends, more path lies between\nthe points (locust studies)."),
-        (xa, ya, "Distance along the path", "b",
-         f"{len(xa) - 1} steps, each {step:g} of travel.\n"
-         f"On bends, the points sit closer\nthan {step:g} (bat study)."),
-    )):
-        track_axes(ax)
-        ax.plot(xs, ys, color=RULE, lw=1.2, zorder=1)
-        step_arrows(ax, px, py, BLUE, lw=1.2)
-        ax.scatter(px, py, s=22, color=BLUE, edgecolor=PAPER, lw=0.6, zorder=5)
-        panel_label(ax, letter, title, x=0.08)
-        ax.text(0.5, -0.03, note, transform=ax.transAxes, ha="center", va="top", size=8.5,
-                color=MUTED)
-    save(fig, "rediscretization-chord-arc",
-         "Two ways to measure a step on a curving track",
-         f"The same winding track, {path_len:.0f} body lengths long, resampled with a step "
-         f"of {step:g}. Measured as straight-line separation it gives {len(xc) - 1} "
-         "steps whose arrows cut across the bends. Measured as distance along the path it "
-         f"gives {len(xa) - 1} steps; on the bends the arrows are shorter than the step "
-         "because the path between the points is curved.")
-
-
 def step_length_figure():
     """Trade-offs when choosing the step length, from many simulated tracks."""
     steps = np.array([0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24])
@@ -319,11 +276,12 @@ def step_length_figure():
     for L in steps:
         e_all, p_all, c_all = [], [], []
         for (tx, ty), (nx, ny) in tracks:
-            # Heading error: same along-path targets on the true and the noisy track.
-            xa, ya = along_path(tx, ty, L)
-            cum = np.concatenate([[0], np.cumsum(np.hypot(np.diff(tx), np.diff(ty)))])
-            targets = np.arange(0, cum[-1] + 1e-9, L)
-            idx = np.clip(np.searchsorted(cum, targets), 0, len(tx) - 1)
+            # Heading error: resample the true track at straight-line step L,
+            # then read the true and the noisy track at the same samples.
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50,
+                                                    return_index=True)
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
             e_all.append(np.angle(np.exp(1j * (bn - bt))))
@@ -383,7 +341,6 @@ def main():
     with figure_style():
         print("why:", why_figure())
         how_figure()
-        chord_arc_figure()
         print("step length:", step_length_figure())
 
 

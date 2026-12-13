@@ -200,16 +200,6 @@
         "docs/assets/prior-mixture-dark.png"
       ]
     },
-    "rediscretization-chord-arc": {
-      "title": "Two ways to measure a step on a curving track",
-      "script": "tools/draw_rediscretization.py",
-      "files": [
-        "docs/assets/rediscretization-chord-arc.svg",
-        "docs/assets/rediscretization-chord-arc.png",
-        "docs/assets/rediscretization-chord-arc-dark.svg",
-        "docs/assets/rediscretization-chord-arc-dark.png"
-      ]
-    },
     "rediscretization-how": {
       "title": "How a track is resampled to equal steps",
       "script": "tools/draw_rediscretization.py",
