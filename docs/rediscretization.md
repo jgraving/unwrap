@@ -83,30 +83,15 @@ length is called $L$.
    show compass bearings instead, as described in
    [Angle basics](angle-basics.md).
 
-### Straight-line separation or distance along the path
-
-A step of length $L$ can be measured in two ways.
-
-![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc.svg#only-light)
-![The same winding track resampled with a step of 6. a: measured as straight-line separation, 8 steps whose arrows cut across the bends. b: measured as distance along the path, 9 steps, shorter than 6 on the bends because the path between the points is curved.](assets/rediscretization-chord-arc-dark.svg#only-dark)
-
-- **Straight-line separation** (a) is what `rediscretize_trajectory` does
-  and what the two locust studies use. The bat study does the same on the
-  sphere, with 20 m of geodesic distance between points
-  (`notebooks/bat_homing/data.py`). Every step has the same length, so
-  every heading has the same precision. On a bend more path lies between
-  the kept points, so a tight turn can be cut short.
-- **Distance along the path** (b) places a point after every $L$ of
-  travel, measured along the recorded track. Every heading stands for
-  the same distance travelled. On a bend the straight displacement
-  between points is shorter than $L$.
-
-On fairly straight paths the two give nearly the same headings. They
-differ where the path bends on the scale of the step, and then neither is
-wrong: they define the observation slightly differently, and the methods
-should say which was used. With either method, turns much sharper than
-one step are cut across, so the resampled path is smoother than the
-recorded one. [Benhamou (2004)](https://doi.org/10.1016/j.jtbi.2004.03.016)
+The step length is always a straight-line distance between consecutive
+kept points, not a distance measured along the recorded track. The two
+locust studies use `rediscretize_trajectory` this way, and the bat study
+does the same on the sphere, with 20 m of geodesic distance between
+points (`notebooks/bat_homing/data.py`). Every step has the same length,
+so every heading has the same precision. On a bend more of the track lies
+between two kept points than on a straight stretch, and turns much
+sharper than one step are cut across, so the resampled path is smoother
+than the recorded one. [Benhamou (2004)](https://doi.org/10.1016/j.jtbi.2004.03.016)
 calls this the grazing effect: the turning angles come out more
 concentrated than they would on the path itself.
 
@@ -115,8 +100,8 @@ concentrated than they would on the path itself.
 The step length is the one real decision. It trades three things against
 each other.
 
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.58 at 6 body lengths and 0.23 at 24. c: the number of headings per track falls from 478 to 19 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.58 at 6 body lengths and 0.23 at 24. c: the number of headings per track falls from 478 to 19 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.57 at 6 body lengths and 0.16 at 24. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.57 at 6 body lengths and 0.16 at 24. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
 
 - **Tracking error (a).** A heading's error from positional noise shrinks
   roughly in proportion to $1/L$. Choose $L$ several times larger than the
