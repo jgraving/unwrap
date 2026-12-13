@@ -109,7 +109,7 @@ convergence_gate <- function(fits) {
     key <- paste(frame, name, sep = "/")
     rows[[key]] <- data.frame(frame = frame, model = name, rhat = worst$rhat,
       param = worst$param, ess = min(stats$ess), divergences = divs,
-      passed = worst$rhat <= 1.01 && min(stats$ess) >= 400 && divs == 0,
+      passed = worst$rhat <= 1.01 && min(stats$ess) >= 400 && isTRUE(divs == 0),
       should_converge = !(key %in% EXPECTED_NOT_CONVERGED))
   }
   out <- do.call(rbind, rows)
@@ -150,14 +150,16 @@ pointwise_elpd <- function(fit) {
 # the SE of the paired difference sqrt(n var(d)) (Python's
 # unwrap.inference.elpd_diff_from_pointwise).
 elpd_diff_vs_best <- function(by_model, frame, gate) {
-  elpd <- lapply(by_model, function(f) pointwise_elpd(f)$elpd)
+  loo_by_model <- lapply(by_model, pointwise_elpd)
+  elpd <- lapply(loo_by_model, `[[`, "elpd")
   ok <- names(elpd)[vapply(names(elpd), function(n) converged(gate, frame, n), logical(1))]
+  if (!length(ok)) stop("no fit in the ", frame, " frame passed the gate")
   best <- ok[which.max(vapply(elpd[ok], sum, numeric(1)))]
   do.call(rbind, lapply(names(elpd), function(n) {
     d <- elpd[[n]] - elpd[[best]]
     data.frame(frame = frame, model = n, elpd = sum(elpd[[n]]), diff = sum(d),
                se = if (n == best) 0 else sqrt(length(d) * var(d)),
-               k_over_0.7 = sum(pointwise_elpd(by_model[[n]])$k > 0.7),
+               k_over_0.7 = sum(loo_by_model[[n]]$k > 0.7),
                best = n == best, converged = converged(gate, frame, n))
   }))
 }
