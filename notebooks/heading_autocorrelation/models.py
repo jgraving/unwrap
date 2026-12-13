@@ -1,0 +1,80 @@
+"""The models refitted on thinned steps, taken from each study's own package.
+
+Every refit uses the specification of the paper: the same model builder,
+priors, sampler settings and seed as the study's pinned fit, applied to a
+thinned step table (:func:`data.thin`). Nothing is redefined here except the
+bat von Mises--uniform mixture, which ``bat_homing`` keeps inside its
+notebook; :func:`bat_vmu_model` is the graph of
+``bat_homing.figure_core._vmum_model_graph`` (the notebook's cell 49 model)
+without the sampling call.
+
+:data:`REFITS` lists the refits: ``name -> Refit``. The names are the
+fit-cache snapshot stems in ``jgraving/unwrap-data`` (``fit_cache/hac_*``).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Refit:
+    #: study key (:data:`data.STUDIES`)
+    study: str
+    #: model of that study: "final", a candidate right-hand side, "bimodal",
+    #: "vmu" or a zebra model name
+    model: str
+    #: keep every ``every``-th step of each run, starting at ``offset``
+    every: int
+    offset: int = 0
+
+
+#: Density--order candidates in the order of ``locust_alignment.models.MODELS``.
+DENSITY_ORDER_CANDIDATES = ("", "t_density", "t_order", "t_density + t_order",
+                            "t_density * t_order")
+
+
+def _candidate_tag(rhs):
+    return rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
+
+
+REFITS = {
+    # Locust density--order, the final fit on each half of the steps.
+    "hac_locust_density_hier_every2": Refit("locust_alignment", "final", 2, 0),
+    "hac_locust_density_hier_every2_other": Refit("locust_alignment", "final", 2, 1),
+    # The five candidates on every third step (leave-one-locust-out ranking).
+    **{f"hac_locust_density_hier_{_candidate_tag(rhs)}_every3":
+       Refit("locust_alignment", rhs, 3, 0) for rhs in DENSITY_ORDER_CANDIDATES},
+    # Locust direction-choice mixture, bats and zebras on every second step.
+    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0),
+    "hac_bats_vmu_every2": Refit("bat_homing", "vmu", 2, 0),
+    "hac_zebra_masked5m_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment", 2, 0),
+}
+
+
+def bat_vmu_model(df):
+    """The bat von Mises--uniform mixture with treatment effects on the mixture
+    weight, mean direction and concentration, and tag random intercepts on all
+    three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
+    from bat_homing import figure_core
+
+    return figure_core._vmum_model_graph(df, sample=False)
+
+
+def build(refit: Refit, df):
+    """The unfitted model of ``refit`` on the (thinned) table ``df``."""
+    if refit.study == "locust_alignment":
+        from locust_alignment import models as la_models
+
+        rhs = "t_density * t_order" if refit.model == "final" else refit.model
+        return la_models.hierarchical_model(df, rhs)
+    if refit.study == "locust_decision":
+        from locust_decision import models as ld_models
+
+        return ld_models.build_bimodal(df)
+    if refit.study == "bat_homing":
+        return bat_vmu_model(df)
+    if refit.study == "zebra_group_escape":
+        from zebra_group_escape import models as zebra_models
+
+        return zebra_models.build_model(refit.model, df)
+    raise KeyError(refit.study)

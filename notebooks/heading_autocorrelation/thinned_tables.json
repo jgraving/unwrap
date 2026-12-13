@@ -1,0 +1,514 @@
+{
+ "hac_locust_density_hier_every2": {
+  "rows": 11988,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "b973f2bcf369176faf45fc6170dcfa571a14d79dd3a46f4ab4b58975e1e0a394"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 411.3113267194997,
+    "abs_sum": 11016.14221869743,
+    "sum_sq": 17504.718873275837,
+    "weighted_sum": 341.778725665791,
+    "min": -3.136545668992618,
+    "max": 3.1372294568125803
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1759.6666666666665,
+    "abs_sum": 6415.0,
+    "sum_sq": 5166.555555555556,
+    "weighted_sum": 1113.2605383160937,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 2352.0,
+    "abs_sum": 7361.2,
+    "sum_sq": 5830.24,
+    "weighted_sum": 1358.637037037037,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_every2_other": {
+  "rows": 11752,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "ef4cf05f91823febe3b68aeef32e280738a8ca18b8c9723230ba580d955984e8"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 221.31400433034162,
+    "abs_sum": 10782.422476075018,
+    "sum_sq": 17083.532344859912,
+    "weighted_sum": 259.1150735402492,
+    "min": -3.140873360506776,
+    "max": 3.141235254475328
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1725.3333333333333,
+    "abs_sum": 6276.0,
+    "sum_sq": 5049.333333333333,
+    "weighted_sum": 1095.247560698888,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 2360.0,
+    "abs_sum": 7214.8,
+    "sum_sq": 5713.6,
+    "weighted_sum": 1362.6482981620152,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_intercept_every3": {
+  "rows": 8071,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "93820b65b072ecee07637706644cd939a636f65aff64d274fbed1809cbdeb110"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 240.50090333175433,
+    "abs_sum": 7428.11324321868,
+    "sum_sq": 11831.655850772215,
+    "weighted_sum": 214.39143834304994,
+    "min": -3.134508778205632,
+    "max": 3.139210732127027
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1183.3333333333333,
+    "abs_sum": 4322.0,
+    "sum_sq": 3480.6666666666665,
+    "weighted_sum": 748.7897410481972,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1571.0000000000002,
+    "abs_sum": 4957.4,
+    "sum_sq": 3926.36,
+    "weighted_sum": 905.0553339115352,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_t_density_every3": {
+  "rows": 8071,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "93820b65b072ecee07637706644cd939a636f65aff64d274fbed1809cbdeb110"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 240.50090333175433,
+    "abs_sum": 7428.11324321868,
+    "sum_sq": 11831.655850772215,
+    "weighted_sum": 214.39143834304994,
+    "min": -3.134508778205632,
+    "max": 3.139210732127027
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1183.3333333333333,
+    "abs_sum": 4322.0,
+    "sum_sq": 3480.6666666666665,
+    "weighted_sum": 748.7897410481972,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1571.0000000000002,
+    "abs_sum": 4957.4,
+    "sum_sq": 3926.36,
+    "weighted_sum": 905.0553339115352,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_t_order_every3": {
+  "rows": 8071,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "93820b65b072ecee07637706644cd939a636f65aff64d274fbed1809cbdeb110"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 240.50090333175433,
+    "abs_sum": 7428.11324321868,
+    "sum_sq": 11831.655850772215,
+    "weighted_sum": 214.39143834304994,
+    "min": -3.134508778205632,
+    "max": 3.139210732127027
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1183.3333333333333,
+    "abs_sum": 4322.0,
+    "sum_sq": 3480.6666666666665,
+    "weighted_sum": 748.7897410481972,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1571.0000000000002,
+    "abs_sum": 4957.4,
+    "sum_sq": 3926.36,
+    "weighted_sum": 905.0553339115352,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_t_densitypt_order_every3": {
+  "rows": 8071,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "93820b65b072ecee07637706644cd939a636f65aff64d274fbed1809cbdeb110"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 240.50090333175433,
+    "abs_sum": 7428.11324321868,
+    "sum_sq": 11831.655850772215,
+    "weighted_sum": 214.39143834304994,
+    "min": -3.134508778205632,
+    "max": 3.139210732127027
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1183.3333333333333,
+    "abs_sum": 4322.0,
+    "sum_sq": 3480.6666666666665,
+    "weighted_sum": 748.7897410481972,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1571.0000000000002,
+    "abs_sum": 4957.4,
+    "sum_sq": 3926.36,
+    "weighted_sum": 905.0553339115352,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_density_hier_t_densityxt_order_every3": {
+  "rows": 8071,
+  "columns": {
+   "animal_id": {
+    "dtype": "category",
+    "sha256": "93820b65b072ecee07637706644cd939a636f65aff64d274fbed1809cbdeb110"
+   },
+   "y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 240.50090333175433,
+    "abs_sum": 7428.11324321868,
+    "sum_sq": 11831.655850772215,
+    "weighted_sum": 214.39143834304994,
+    "min": -3.134508778205632,
+    "max": 3.139210732127027
+   },
+   "t_density": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1183.3333333333333,
+    "abs_sum": 4322.0,
+    "sum_sq": 3480.6666666666665,
+    "weighted_sum": 748.7897410481972,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "t_order": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 1571.0000000000002,
+    "abs_sum": 4957.4,
+    "sum_sq": 3926.36,
+    "weighted_sum": 905.0553339115352,
+    "min": -1.0,
+    "max": 1.0
+   }
+  }
+ },
+ "hac_locust_direction_bimodal_every2": {
+  "rows": 1350,
+  "columns": {
+   "animal_id": {
+    "dtype": "integer",
+    "sha256": "bd08fc1a887f8dfda0a5aaf5a3a67df8b523505c8f55d20e03a2c7d2f0447b59"
+   },
+   "direction": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 158.49118135681778,
+    "abs_sum": 1908.108860000438,
+    "sum_sq": 3494.040169580749,
+    "weighted_sum": 84.11133353276642,
+    "min": -3.1337668807249615,
+    "max": 3.1309741349675195
+   }
+  }
+ },
+ "hac_bats_vmu_every2": {
+  "rows": 6701,
+  "columns": {
+   "tag": {
+    "dtype": "category",
+    "sha256": "98b28f9da69c5df9673b3d6036899472dd9fce41bb5573e87a3a0aa6d2062b6e"
+   },
+   "treatment": {
+    "dtype": "category",
+    "sha256": "50d081d0007ea60c1119f37bfa1a41eecf3e4c2e8fc9c6f7610c304ed8fdb420"
+   },
+   "HeadingRadians": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -153.82330504611903,
+    "abs_sum": 5998.731000833933,
+    "sum_sq": 9037.150212885668,
+    "weighted_sum": 101.20656293539183,
+    "min": -3.134558755540386,
+    "max": 3.130762998698499
+   }
+  }
+ },
+ "hac_zebra_masked5m_M2_every2": {
+  "rows": 2980,
+  "columns": {
+   "Track": {
+    "dtype": "text",
+    "sha256": "81928fdd8ba3a298adf5b3390101d7772feddb40bb3e49bc0a665001dc8b8b14"
+   },
+   "Observation": {
+    "dtype": "category",
+    "sha256": "fd14491b00ea82bdeb6700d62119a7744dbd6e17524462b328fb3f75a0541746"
+   },
+   "Step": {
+    "dtype": "integer",
+    "sha256": "f3281209e7102fae57acad60e86c9f52eda2cd3f9c75361169e67a52dcdf7204"
+   },
+   "FrameStart": {
+    "dtype": "integer",
+    "sha256": "e2749c41ea53aa2a0c4916beae8b9d4af8e255e0aa20379a5117b7eea14e21a8"
+   },
+   "FrameEnd": {
+    "dtype": "integer",
+    "sha256": "7bec9f5f186bdfc18e22d7d8c350073b9849e9365f8889d034e906924354de32"
+   },
+   "X": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 793970381.9343177,
+    "abs_sum": 793970381.9343177,
+    "sum_sq": 211544240914707.66,
+    "weighted_sum": 397967071.44020444,
+    "min": 264761.00559,
+    "max": 267672.575418861
+   },
+   "Y": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 109654597.23491794,
+    "abs_sum": 109654597.23491794,
+    "sum_sq": 4041552953242.9565,
+    "weighted_sum": 55786670.89082757,
+    "min": 34553.807974732146,
+    "max": 39217.29769075051
+   },
+   "Approach": {
+    "dtype": "integer",
+    "sha256": "e6a5a580c41fcea71f560877426b8cf8b82e8a911536a026c77b667045332c79"
+   },
+   "Heading": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -1673.2754540848186,
+    "abs_sum": 5771.268504554316,
+    "sum_sq": 13799.616566890181,
+    "weighted_sum": -695.4898263804918,
+    "min": -3.141592653589793,
+    "max": 3.1409894229799917
+   },
+   "GroupHeading": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -1864.6213801572824,
+    "abs_sum": 5586.230573128918,
+    "sum_sq": 12802.305433924317,
+    "weighted_sum": -864.3490590009651,
+    "min": -3.1411089018532974,
+    "max": 3.1415494045515047
+   },
+   "GroupAlignment": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 2399.931098942835,
+    "abs_sum": 2399.931098942835,
+    "sum_sq": 2071.411887123491,
+    "weighted_sum": 1148.7432458299115,
+    "min": 0.014257440388913245,
+    "max": 0.9994408649633062
+   },
+   "NNeighbors": {
+    "dtype": "integer",
+    "sha256": "e4c2038eabb089c68f5d1b4cd994a3640f374a5d581063ba7183f2d7e8da94eb"
+   },
+   "Condition": {
+    "dtype": "category",
+    "sha256": "223c2ac06c747d350ead74e6ca16f2da812ba39212776f75de91d05eba13e71b"
+   },
+   "RelHeading": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -103.96378336497666,
+    "abs_sum": 1364.6227982292642,
+    "sum_sq": 1403.8703589902007,
+    "weighted_sum": -70.70723750447932,
+    "min": -3.1023674166905377,
+    "max": 3.02083034511352
+   },
+   "StepSeconds": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 53445.7,
+    "abs_sum": 53445.7,
+    "sum_sq": 11980495.027777778,
+    "weighted_sum": 30053.431565995525,
+    "min": 0.5,
+    "max": 2008.2
+   },
+   "AlignmentZ": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -23.728590980777273,
+    "abs_sum": 2464.756198390253,
+    "sum_sq": 2977.593704573713,
+    "weighted_sum": -359.09547603183455,
+    "min": -3.9979455910107475,
+    "max": 1.672868758688785
+   },
+   "GroupDistance": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 46086.43861979965,
+    "abs_sum": 46086.43861979965,
+    "sum_sq": 1067760.0946617448,
+    "weighted_sum": 23162.025537671594,
+    "min": 1.4815687453174915,
+    "max": 78.66449799198158
+   },
+   "NeighborSpeed": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 4224.102588398843,
+    "abs_sum": 4224.102588398843,
+    "sum_sq": 14002.83531856393,
+    "weighted_sum": 1918.2740613633935,
+    "min": 0.002591725077086504,
+    "max": 7.028191778692439
+   },
+   "LogGroupKappa": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 5071.058876288471,
+    "abs_sum": 5386.943035092789,
+    "sum_sq": 13801.781020656728,
+    "weighted_sum": 2078.7237346643233,
+    "min": -3.557227546044275,
+    "max": 3.9170871091826993
+   },
+   "Speed": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 5152.628528721724,
+    "abs_sum": 5152.628528721724,
+    "sum_sq": 18425.24680436206,
+    "weighted_sum": 2424.555082919434,
+    "min": 0.0024897918534010554,
+    "max": 10.0
+   },
+   "SpeedZ": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -9.332749392486027,
+    "abs_sum": 2437.296831865906,
+    "sum_sq": 2973.69076732131,
+    "weighted_sum": -116.29141436611403,
+    "min": -1.4234051563503007,
+    "max": 2.713530921242916
+   },
+   "SpeedSq": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -5.210726773583766,
+    "abs_sum": 2299.7761458146497,
+    "sum_sq": 2947.1439686574295,
+    "weighted_sum": 23.871781427340828,
+    "min": -0.8981057027570031,
+    "max": 5.716043435288474
+   },
+   "DistanceZ": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": 15.91488070657671,
+    "abs_sum": 2544.629412708861,
+    "sum_sq": 2997.9142898702344,
+    "weighted_sum": 45.646351853201,
+    "min": -2.6415270091974863,
+    "max": 2.79303746466977
+   },
+   "NeighborSpeedZ": {
+    "dtype": "float64",
+    "nan": 0,
+    "sum": -1.022704472478889,
+    "abs_sum": 2512.6819684540233,
+    "sum_sq": 2976.520726511102,
+    "weighted_sum": -145.7607932359388,
+    "min": -1.1963341650448667,
+    "max": 2.38999995322396
+   }
+  }
+ }
+}

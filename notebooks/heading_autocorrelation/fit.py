@@ -1,0 +1,377 @@
+"""Fit, or load, the refits on thinned steps and the studies' pinned full fits.
+
+The thinned refits (:data:`models.REFITS`) use each study's own sampler
+settings and seed:
+
+* density--order final fit: ``locust_alignment.fit.FINAL_SAMPLER``, seed 123;
+* density--order candidates: nutpie, ``locust_alignment.fit.SAMPLER``, seed 123;
+* direction-choice mixture: ``locust_decision.fit.SAMPLER``, seed 42;
+* bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
+  seed 123 (the notebook's cell 49);
+* zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42.
+
+By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
+(:data:`PIN_REVISION`, :data:`PIN_SHA256`), checked against its SHA-256, its
+fit metadata and the hash of the thinned table it was sampled on; nothing is
+refitted. With ``UNWRAP_PY_FIT_CACHE=1`` the refits go through
+:func:`unwrap.fit_cache.load_or_fit` instead.
+
+The full fits are the studies' own pinned snapshots, loaded through their
+packages (:func:`load_full`).
+
+Run as a script, it refits and saves the snapshots::
+
+    python notebooks/heading_autocorrelation/fit.py [--dry-run] [--only NAME ...]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
+
+from unwrap import fit_cache, pinned
+
+from heading_autocorrelation import data, models
+
+#: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
+PIN_REVISION = "3bc2482af683a9aa9a07831996f9ba69ee6dc5e1"
+PIN_SHA256 = {
+    "fit_cache/hac_locust_density_hier_every2.meta.json":
+        "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
+    "fit_cache/hac_locust_density_hier_every2.nc":
+        "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
+    "fit_cache/hac_locust_density_hier_every2_other.meta.json":
+        "22a41fc29d70025f8fab30bc276a414006c343e72a7296b6f692a7202748fd62",
+    "fit_cache/hac_locust_density_hier_every2_other.nc":
+        "9ae51cedc370b1c8a936f5f19757428ca095eac522223f37aa247449b3a20614",
+    "fit_cache/hac_locust_density_hier_intercept_every3.meta.json":
+        "cda449c2eb6c13fe706b8f8b13dde781ca1e2953751d1856df3cdee4ce89213a",
+    "fit_cache/hac_locust_density_hier_intercept_every3.nc":
+        "3921c44906b76d8a885d4b32c439192d538b6fd15ecac4f6ef2a5ebfaaa98f65",
+    "fit_cache/hac_locust_density_hier_t_density_every3.meta.json":
+        "bc60beda888a1afbc7c0622e0a4f6168f8e169037dfc69e6d464bd4072500e71",
+    "fit_cache/hac_locust_density_hier_t_density_every3.nc":
+        "0aaef50d4d48e141764a0b9f248fbf0db6564aa5dbaa5293cad91adac198a473",
+    "fit_cache/hac_locust_density_hier_t_order_every3.meta.json":
+        "e7e45f6990a62ac9eeee4c3b6d58bdb346ac3892d5a4f3b55e929bc4cad5ca4b",
+    "fit_cache/hac_locust_density_hier_t_order_every3.nc":
+        "37b37bb041ffeedb76108d9de74b5713ac3120297e246d32af84657dc36e95c2",
+    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.meta.json":
+        "1706e129aa710493238df864f136cb809cddcd81480f79c797d410c95680901b",
+    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.nc":
+        "4dcc32654335b1f7cfd0c75e97823724d2781a700cef34d5bd5e809b366cda17",
+    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.meta.json":
+        "52a9df33fc6133563ef1ade8393c594e673a2f5932f9873428dbca8001d6da38",
+    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc":
+        "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
+    "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
+        "3b229001dada78551ce9711f56c3eb6eaef6c3f5e5daca892f617167605f1492",
+    "fit_cache/hac_locust_direction_bimodal_every2.nc":
+        "42da595f099bb944dd891708cf2bdfd7f202d6ca4d47f484a77649773dad4126",
+    "fit_cache/hac_bats_vmu_every2.meta.json":
+        "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
+    "fit_cache/hac_bats_vmu_every2.nc":
+        "a659bf947bdafe2e90b789c0fc497ae976373e7d124eae9cb8b85c32611c2ad8",
+    "fit_cache/hac_zebra_masked5m_M2_every2.meta.json":
+        "4c72d6617ac83f907013b443ccd19495a5317a7b4cc709bd1e0b4e0100969f82",
+    "fit_cache/hac_zebra_masked5m_M2_every2.nc":
+        "604112354bde32fbd396c7c7102844e8d5f7b876f9e688b7bb629636ae5caa28",
+}
+#: :func:`unwrap.fit_cache.data_summary` of the columns each refit read
+#: (:func:`model_columns` of its thinned table), checked with
+#: :func:`unwrap.fit_cache.compare_data_summary` when a refit is loaded.
+PIN_DATA_SUMMARY = json.loads(
+    (Path(__file__).with_name("thinned_tables.json")).read_text(encoding="utf-8"))
+PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
+
+#: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,
+#: ``p_goal``: 6,701 values per draw each) are left out of its snapshot, as
+#: in ``bats_vmu_v1``, and rebuilt from the latent draws when it is loaded.
+VMU_STRIPPED = ("mu", "kappa", "p_goal")
+
+
+def seed_of(study):
+    return {"locust_alignment": 123, "locust_decision": 42, "bat_homing": 123,
+            "zebra_group_escape": 42}[study]
+
+
+def sampler_of(refit):
+    if refit.study == "locust_alignment":
+        from locust_alignment import fit as la_fit
+
+        if refit.model == "final":
+            return {"sampler": "pymc", **{k: v for k, v in la_fit.FINAL_SAMPLER.items()
+                                          if k != "cores"}}
+        return {"sampler": "nutpie", **la_fit.SAMPLER}
+    if refit.study == "locust_decision":
+        from locust_decision import fit as ld_fit
+
+        return {"sampler": "pymc", **ld_fit.SAMPLER}
+    if refit.study == "bat_homing":
+        return {"sampler": "pymc", "tune": 2000, "draws": 2000, "target_accept": 0.9}
+    from zebra_group_escape import models as zebra_models
+
+    return {"sampler": "pymc", **zebra_models.MODEL_SAMPLING}
+
+
+def meta(name):
+    refit = models.REFITS[name]
+    return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
+            "every": refit.every, "offset": refit.offset,
+            "seed": seed_of(refit.study), **sampler_of(refit)}
+
+
+def model_columns(refit, df):
+    """The columns of the thinned table that the model reads (hashed into
+    the snapshot, so a change in the thinning or the data is a mismatch)."""
+    return df[{"locust_alignment": ["animal_id", "y", "t_density", "t_order"],
+               "locust_decision": ["animal_id", "direction"],
+               "bat_homing": ["tag", "treatment", "HeadingRadians"],
+               "zebra_group_escape": list(df.columns.drop(["animal", "run", "pos"]))}
+              [refit.study]]
+
+
+def thinned_table(name, full=None, data_root=None):
+    refit = models.REFITS[name]
+    full = data.load_steps(refit.study, data_root=data_root) if full is None else full
+    return data.thin(full, refit.every, refit.offset)
+
+
+def _sample(refit, model):
+    import pymc as pm
+
+    seed = seed_of(refit.study)
+    s = sampler_of(refit)
+    if refit.study == "locust_alignment":
+        from locust_alignment import fit as la_fit
+
+        if refit.model == "final":
+            return model.fit(**la_fit.FINAL_SAMPLER, random_seed=seed, progressbar=False)
+        return la_fit.fit_hierarchical(model, seed=seed)
+    if refit.study == "locust_decision":
+        from locust_decision import fit as ld_fit
+
+        return ld_fit.sample(model, seed=seed)
+    if refit.study == "bat_homing":
+        with model:
+            return pm.sample(tune=s["tune"], draws=s["draws"],
+                             target_accept=s["target_accept"], random_seed=seed,
+                             progressbar=False)
+    return model.fit(random_seed=seed, progressbar=False,
+                     **{k: v for k, v in s.items() if k != "sampler"})
+
+
+def _pick(refit):
+    if refit.study == "bat_homing":
+        return lambda idata: fit_cache.slim_snapshot(idata, drop_posterior=VMU_STRIPPED)
+    return None
+
+
+def _pinned_root():
+    data_root = os.environ.get("UNWRAP_DATA_ROOT")
+    candidates = [Path(data_root) / "unwrap-data"] if data_root else []
+    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
+    for root in candidates:
+        try:
+            return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
+        except (FileNotFoundError, ValueError):
+            continue
+    return PIN_CACHE_ROOT / PIN_REVISION
+
+
+def load_pinned(name, *, columns, root=None):
+    """The pinned snapshot ``name``; never refits.
+
+    The files are checked against :data:`PIN_SHA256`, the snapshot's
+    metadata against :func:`meta`, and the thinned table against
+    :data:`PIN_DATA_SUMMARY`, a summary that tolerates the last-bit drift of
+    the trajectory step tables between machines (``arctan2``), which changes
+    the exact data hash but not the fit."""
+    problems = fit_cache.compare_data_summary(fit_cache.data_summary(columns),
+                                              PIN_DATA_SUMMARY[name])
+    if problems:
+        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
+                         f"was sampled on: " + "; ".join(problems[:5]))
+    root = Path(root) if root is not None else _pinned_root()
+    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
+    pinned.fetch(root, files, PIN_REVISION, download=True)
+    obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")
+    print(f"Pinned fit: {name} <- unwrap-data {PIN_REVISION[:8]}")
+    return obj
+
+
+def load_or_fit(name, df):
+    """The refit ``name`` on its thinned table ``df`` (:func:`thinned_table`),
+    as ``(model, idata)``. The model is built (not sampled) so that the
+    posterior can be evaluated on its graph."""
+    refit = models.REFITS[name]
+    model = models.build(refit, df)
+    columns = model_columns(refit, df)
+    if fit_cache.enabled():
+        idata = fit_cache.load_or_fit(name, lambda: _sample(refit, model), meta=meta(name),
+                                      data=columns, pick=_pick(refit), label=name)
+    else:
+        idata = load_pinned(name, columns=columns)
+    if refit.study == "locust_alignment":
+        from locust_alignment import fit as la_fit
+
+        if refit.model != "final":
+            idata = la_fit.uncentre_intercepts(model, idata)
+    if refit.study == "bat_homing" and "kappa" not in idata.posterior:
+        from bat_homing import posthoc as bat_posthoc
+
+        idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
+    if refit.study in ("locust_alignment", "zebra_group_escape") and model.backend is None:
+        model.build()
+    return model, idata
+
+
+def bat_indices(df):
+    import pandas as pd
+
+    _, tag_idx = np.unique(df["tag"].to_numpy(), return_inverse=True)
+    return tag_idx, pd.Categorical(df["treatment"]).codes
+
+
+# ----------------------------------------------------------------------
+# The studies' own full fits (pinned in their packages)
+# ----------------------------------------------------------------------
+def load_full(study, df):
+    """The pinned full fit of ``study`` on its full table ``df``, as
+    ``(model, idata)``: the final density--order fit, the direction-choice
+    bimodal mixture, the bat vMU, the zebra "+ neighbor alignment" model and
+    the beetle treatment model."""
+    if study == "locust_alignment":
+        from locust_alignment import fit as la_fit
+        from locust_alignment import models as la_models
+
+        model = la_models.hierarchical_model(df, "t_density * t_order")
+        return model, la_fit.load_or_fit_final(model)
+    if study == "locust_decision":
+        from locust_decision import fit as ld_fit
+        from locust_decision import models as ld_models
+
+        model = ld_models.build_bimodal(df)
+        return model, ld_fit.load_or_fit("bimodal", model)
+    if study == "bat_homing":
+        from bat_homing import figure_core
+        from bat_homing import posthoc as bat_posthoc
+
+        root = Path(figure_core.prepare_inputs(_bat_root()))
+        idata = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
+        idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
+        return models.bat_vmu_model(df), idata
+    if study == "zebra_group_escape":
+        from zebra_group_escape import fit as zebra_fit
+        from zebra_group_escape import models as zebra_models
+
+        name = "+ neighbor alignment"
+        table = df.drop(columns=["animal", "run", "pos"])
+        model = zebra_models.build_model(name, df)
+        idata = zebra_fit.load_pinned(zebra_fit.fit_name(name),
+                                      meta=zebra_fit.fit_meta(name, table), data=table,
+                                      label=f"zebra {name}")
+        model.build()
+        return model, idata
+    if study == "beetle_light_pollution":
+        from beetle_light_pollution import fit as beetle_fit
+        from beetle_light_pollution import models as beetle_models
+
+        model = beetle_models.treatment_model(df)
+        return model, beetle_fit.load_or_fit_treatment(model)
+    raise KeyError(study)
+
+
+def load_density_order_candidates(df):
+    """The five pinned density--order candidates on all steps, as
+    ``{name: (model, idata)}`` with Bambi's uncentred intercepts."""
+    from locust_alignment import fit as la_fit
+
+    fits, _ = la_fit.fit_candidates(df)
+    return fits
+
+
+def thinned_candidates(df3):
+    """The five candidates refitted on every third step, as ``{name: (model, idata)}``."""
+    from locust_alignment import models as la_models
+
+    fits = {}
+    for (label, rhs), name in zip(la_models.MODELS,
+                                  [n for n, r in models.REFITS.items()
+                                   if r.study == "locust_alignment" and r.every == 3]):
+        assert models.REFITS[name].model == rhs, (name, rhs)
+        fits[label] = load_or_fit(name, df3)
+    return fits
+
+
+def _bat_root():
+    data_root = os.environ.get("UNWRAP_DATA_ROOT")
+    return Path(data_root) / "unwrap-data" if data_root else \
+        Path.home() / ".cache" / "unwrap-data" / "unwrap-data"
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Refit the models on thinned steps and save the snapshots.")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--data-root")
+    parser.add_argument("--only", nargs="+", choices=tuple(models.REFITS),
+                        default=list(models.REFITS), metavar="NAME")
+    args = parser.parse_args(argv)
+    if not args.dry_run:
+        fit_cache.enable_for_refit()
+    full = {}
+    for name in args.only:
+        refit = models.REFITS[name]
+        if refit.study not in full:
+            full[refit.study] = data.load_steps(refit.study, data_root=args.data_root)
+        df = data.thin(full[refit.study], refit.every, refit.offset)
+        print(f"{name}: {len(df)} of {len(full[refit.study])} steps; meta {meta(name)}",
+              flush=True)
+        if args.dry_run:
+            models.build(refit, df)
+            continue
+        _, idata = load_or_fit(name, df)
+        n_div = int(idata.sample_stats.diverging.sum())
+        print(f"{name}: {n_div} divergences", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+# ----------------------------------------------------------------------
+# Full fits with their per-step log-likelihood (step-level PSIS-LOO)
+# ----------------------------------------------------------------------
+def load_mixture_pair(df):
+    """The direction-choice bimodal and unimodal fits, as ``(model, idata)``."""
+    from locust_decision import fit as ld_fit
+    from locust_decision import models as ld_models
+
+    bi, uni = ld_models.build_models(df)
+    return (bi, ld_fit.load_or_fit("bimodal", bi)), (uni, ld_fit.load_or_fit("unimodal", uni))
+
+
+def load_bat_pair(df):
+    """The bat vMU and von Mises fits with their per-step log-likelihood."""
+    import pymc as pm
+
+    from bat_homing import figure_core
+    from bat_homing import plots as bat_plots
+    from bat_homing import posthoc as bat_posthoc
+
+    root = Path(figure_core.prepare_inputs(_bat_root()))
+    vm = figure_core._load_snapshot(root, "bats_vm_v1", figure_core.VM_SNAPSHOT_META)
+    vm = figure_core._restore_vm_log_likelihood(vm, df, plotmod=bat_plots, posthoc=bat_posthoc)
+    vmu = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
+    vmu = bat_posthoc.restore_per_obs_deterministics(vmu, *bat_indices(df))
+    vmu = pm.compute_log_likelihood(vmu, model=models.bat_vmu_model(df), progressbar=False)
+    return vmu, vm
