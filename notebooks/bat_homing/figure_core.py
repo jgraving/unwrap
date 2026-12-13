@@ -1,6 +1,6 @@
 """Shared pinned inputs and drawing helpers for the bat homing figure.
 
-The publication composite (``goldshtein_bats_layout_review.py``) builds on
+The publication composite (``figures.py``) builds on
 this module for its pinned data/fit loading (:func:`build_context`,
 :func:`prepare_inputs`), the curated Inkscape artwork of the treatment-group
 panel (:func:`load_artwork`, :func:`panel_b_drawings`, :func:`draw_drawing`),
@@ -16,7 +16,6 @@ import importlib.metadata
 import json
 import os
 import re
-import sys
 from pathlib import Path
 
 import matplotlib as mpl
@@ -29,8 +28,8 @@ from unwrap import pinned
 from unwrap.pinned import sha256
 from unwrap.plots import resolve_fonts  # noqa: F401  (source.resolve_fonts)
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSET_DIR = Path(__file__).resolve().parent / "assets" / \
+ROOT = Path(__file__).resolve().parents[2]
+ASSET_DIR = Path(__file__).resolve().parents[1] / "assets" / \
     "goldshtein_bats_figure"
 REFERENCE_PDF = ASSET_DIR / "reference.pdf"
 ARTWORK_PATH = ASSET_DIR / "artwork.json"
@@ -314,23 +313,22 @@ def _import_notebook_modules(data_root):
     """Import the notebook's sibling modules (like the notebook cell 2).
 
     Satisfies the plots module's import-time call of
-    ``bats_lake_outline_path()`` (which clones the default unwrap-data
+    ``bat_homing_lake_outline_path()`` (which clones the default unwrap-data
     cache when missing) by leaving it an existing checkout marker when
     the real checkout is absent: an empty ``.git`` directory makes
     ``ensure_clone`` trust the location in place, and every real read
     below uses the pinned data root, which the lake path is re-pointed
     at here.
     """
-    sys.path.insert(0, str(Path(__file__).parent))
     from unwrap import datasets
 
     default_root = datasets.DEFAULT_DATA_ROOT / "unwrap-data"
     if not default_root.exists():
         (default_root / ".git").mkdir(parents=True)
-    import goldshtein_bats_preprocess as pre      # noqa: E402
-    import goldshtein_bats_posthoc as posthoc     # noqa: E402
-    import goldshtein_bats_plots as plots         # noqa: E402
-    plots.LAKE_GEOJSON = str(datasets.bats_lake_outline_path(
+    from . import data as pre
+    from . import posthoc
+    from . import plots
+    plots.LAKE_GEOJSON = str(datasets.bat_homing_lake_outline_path(
         data_root=Path(data_root)))
     return pre, posthoc, plots
 
@@ -342,7 +340,7 @@ def _load_snapshot(root, name, expect):
     netCDF file, the caller-supplied fit metadata, and the posterior
     variable layout) pointed at the pinned data root's ``fit_cache/``.
     """
-    import fit_cache
+    from unwrap import fit_cache
 
     env = dict(os.environ)
     saved_enable = env.get(fit_cache.ENV_ENABLE)
@@ -384,15 +382,16 @@ def build_context(data_root):
     import pandas as pd
     import pymc as pm
 
-    from unwrap.datasets import (bats_lake_outline_path, load_bats_info,
-                                 load_bats_tracks)
+    from unwrap.datasets import (bat_homing_lake_outline_path,
+                                 load_bat_homing_info,
+                                 load_bat_homing_tracks)
 
     root = Path(data_root)
     pre, posthoc, plots = _import_notebook_modules(root)
 
     # ---- the notebook's preprocessing chain (cells 4-15, 39) ----------
-    meta_df = load_bats_info(data_root=root)
-    raw_track_df = load_bats_tracks(data_root=root)
+    meta_df = load_bat_homing_info(data_root=root)
+    raw_track_df = load_bat_homing_tracks(data_root=root)
     rediscretized = pre.rediscretize_latlon_parallel(
         raw_track_df,
         spacing_m=STEP_LENGTH_M,
@@ -405,7 +404,7 @@ def build_context(data_root):
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
     track_w_treat = pre.add_dist_and_angle_to_destination(
         merged,
-        LAKE_GEOJSON=bats_lake_outline_path(data_root=root),
+        LAKE_GEOJSON=bat_homing_lake_outline_path(data_root=root),
         METRIC_EPSG=METRIC_EPSG,
         ROOST_LAT=ROOST_LAT, ROOST_LON=ROOST_LON,
         lake_grid_res_m=20.0,

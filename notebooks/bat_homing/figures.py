@@ -6,8 +6,10 @@ buildings as true vectors — sharp at any zoom; attribution and
 provenance in the asset README and the render JSON; see
 :func:`draw_track_map` for the live CartoDB raster and plain-face
 fallbacks); every other input — tracks, fits, the lake outline, the
-artwork — is the pinned material :mod:`goldshtein_bats_layout_data`
-validates."""
+artwork — is the pinned material :mod:`layout_data` validates.
+
+    python notebooks/bat_homing/figures.py --download --font-dir /path/to/arial-fonts
+"""
 from __future__ import annotations
 
 import argparse
@@ -15,9 +17,14 @@ from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
+import sys
 
-import goldshtein_bats_figure_core as source
-import matplotlib as mpl
+NB = Path(__file__).resolve().parents[1]
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))  # the study package
+
+from bat_homing import figure_core as source  # noqa: E402
+import matplotlib as mpl  # noqa: E402
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
@@ -28,11 +35,10 @@ from matplotlib.ticker import MultipleLocator, StrMethodFormatter
 from matplotlib.transforms import Affine2D, ScaledTranslation
 import numpy as np
 from PIL import Image
-import pymupdf
 from scipy.special import expit
 from shapely.geometry.polygon import orient
 
-from goldshtein_bats_layout_data import (
+from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, _population_parameters, _read_context,
     assemble_layout_data,
 )
@@ -54,7 +60,7 @@ TILE_ZOOM = 16
 #: Pinned OpenStreetMap extract (water/roads/buildings clipped to the map
 #: extents) drawn as the vector basemap; © OpenStreetMap contributors
 #: (ODbL), Geofabrik israel-and-palestine extract, clipped by
-#: notebooks/build_bats_vector_basemap.py.
+#: notebooks/bat_homing/build_basemap.py.
 OSM_BASEMAP_PATH = source.ASSET_DIR / "basemap_osm.geojson.gz"
 OSM_ATTRIBUTION = ("Basemap features © OpenStreetMap contributors (ODbL), "
                    "Geofabrik israel-and-palestine extract")
@@ -542,7 +548,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
     that extract is absent it falls back to live CartoDB "Positron" raster
     tiles (tiles fetched and reprojected onto the map's metric CRS; a
     ``CARTO_API_KEY`` in the environment, see
-    :func:`goldshtein_bats_plots._carto_auth`, gets clean tiles rather than
+    :func:`bat_homing.plots._carto_auth`, gets clean tiles rather than
     the watermarked anonymous pool); without either, the plain ``MAP_FACE``
     remains and the renderer says so.  ``zoom`` selects the fallback tile
     zoom (default: contextily's pick from the axis size, which overshoots
@@ -554,7 +560,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
     if basemap and not draw_vector_basemap(ax, xlim, ylim):
         try:
             import contextily as cx
-            from goldshtein_bats_plots import _carto_auth, _cartodb_quiet
+            from bat_homing.plots import _carto_auth, _cartodb_quiet
             with _cartodb_quiet():
                 cx.add_basemap(
                     ax, crs=f"EPSG:{source.METRIC_EPSG}", zorder=1, zoom=zoom,
@@ -565,7 +571,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
             # URL, which carries the CARTO key when one is configured.
             print("basemap tiles unavailable; drawing without tiles")
     lake = data["lake"]
-    from goldshtein_bats_plots import LAKE_EDGE, LAKE_FILL  # data-root-safe local import
+    from bat_homing.plots import LAKE_EDGE, LAKE_FILL  # data-root-safe local import
     polygons = [lake] if lake.geom_type == "Polygon" else lake.geoms
     for polygon in polygons:
         # Interior rings (holes/islands) are compound subpaths; orienting
@@ -803,6 +809,9 @@ def save_figure(fig, output, stem):
     pdf = output / f"{stem}.pdf"
     fig.savefig(pdf, metadata={"Title": stem.replace("_", " "),
                                "CreationDate": None, "ModDate": None})
+    # Imported here so the notebook (which never exports) runs without PyMuPDF.
+    import pymupdf
+
     with pymupdf.open(pdf) as document:
         document[0].get_pixmap(matrix=pymupdf.Matrix(2.7, 2.7), alpha=False).save(
             str(output / f"{stem}.png"))

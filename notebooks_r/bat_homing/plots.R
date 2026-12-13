@@ -1,7 +1,7 @@
 # Bats (Goldshtein): figure construction.
 #
-# Sourced by notebooks_r/goldshtein_bats.ipynb (no standalone output). R
-# twin of notebooks/goldshtein_bats_plots.py: the notebook keeps the data,
+# Sourced by notebooks_r/bat_homing/bat_homing.ipynb (no standalone output). R
+# twin of notebooks/bat_homing/plots.py: the notebook keeps the data,
 # both fits, the diagnostic values and the post-hoc tables; only the
 # figure construction lives here (plus the basemap tile helpers it
 # needs).

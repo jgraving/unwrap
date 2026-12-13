@@ -13,6 +13,10 @@ ALIASES = {
     "load_zebra_bearings_raw": "load_zebra_group_escape_raw",
     "load_zebra_postures": "load_zebra_group_escape_postures",
     "load_zebra_mosaic": "load_zebra_group_escape_mosaic",
+    "load_bats_tracks": "load_bat_homing_tracks",
+    "load_bats_info": "load_bat_homing_info",
+    "load_bats_lake_outline": "load_bat_homing_lake_outline",
+    "bats_lake_outline_path": "bat_homing_lake_outline_path",
 }
 
 

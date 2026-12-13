@@ -27,6 +27,8 @@ plugins:
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
         notebooks_r/zebra_escape.md: notebooks_r/zebra_group_escape.ipynb
+        notebooks/goldshtein_bats.md: notebooks/bat_homing.ipynb
+        notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -144,8 +146,8 @@ nav:
           - Python: notebooks/zebra_group_escape.ipynb
           - R: notebooks_r/zebra_group_escape.ipynb
       - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:
-          - Python: notebooks/goldshtein_bats.ipynb
-          - R: notebooks_r/goldshtein_bats.ipynb
+          - Python: notebooks/bat_homing.ipynb
+          - R: notebooks_r/bat_homing.ipynb
       - Order and density shape locust directional alignment in virtual reality:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb

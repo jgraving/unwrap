@@ -77,7 +77,7 @@ type, and anything odd in the plots.
   alignment, and their interaction; group direction as an offset;
   multilevel by individual), `locust_alignment`
   (continuous predictors, multilevel, model comparison with LOO),
-  `goldshtein_bats` (von Mises plus uniform mixture),
+  `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).
   Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`;

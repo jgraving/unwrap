@@ -216,7 +216,8 @@ NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
     "stored anywhere, and the periwinkles data are fetched unpinned")
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
-                "locust-decision", "bats", "bats-goalward-sweep", "simulation-recovery",
+                "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
+                "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-alignment-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
@@ -253,7 +254,7 @@ class Target:
 
 def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
     download = [] if offline else ["--download"]
-    bats_rev = module_constants(NB / "goldshtein_bats_figure_core.py",
+    bats_rev = module_constants(NB / "bat_homing" / "figure_core.py",
                                 "DATA_REVISION")["DATA_REVISION"]
     want = (lambda name: only is None or name in only)
     out = [
@@ -280,11 +281,11 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
                snapshot_to_export=True, subcommand="composite"),
-        Target("bats", "goldshtein_bats_layout_review.py",
+        Target("bat-homing", "bat_homing/figures.py",
                {"bat_composite.pdf": "goldshtein_bat_figure.pdf",
                 "bat_composite.png": "goldshtein_bat_figure.png"},
                numbers=("bat_layout_review.json",), extra_args=download),
-        Target("bats-goalward-sweep", "goldshtein_bats_goalward_sweep.py",
+        Target("bat-homing-goalward-sweep", "bat_homing/goalward_sweep.py",
                {"bat_goalward_sweep.pdf": "goldshtein_bat_goalward_sweep.pdf",
                 "bat_goalward_sweep.png": "goldshtein_bat_goalward_sweep.png"},
                numbers=("bat_goalward_sweep.json",),

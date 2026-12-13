@@ -3,9 +3,9 @@
 The notebook keeps the statistics (the model fits, the PSIS-LOO
 comparisons, the population/tag-level summaries, the posterior
 predictive checks and the per-step goal-component responsibilities, in
-``goldshtein_bats_posthoc.py``); each ``plot_*`` function takes the fit
+``posthoc.py``); each ``plot_*`` function takes the fit
 results and the modeling table, computes any remaining curve
-quantities through ``goldshtein_bats_posthoc`` where needed, and is a
+quantities through ``posthoc`` where needed, and is a
 single call from the notebook, followed by ``plt.show()``.
 
 Style and saving follow the shared house convention from
@@ -47,10 +47,10 @@ import seaborn as sns
 import arviz as az
 
 from unwrap import plots as _plots
-from unwrap.datasets import bats_lake_outline_path
+from unwrap.datasets import bat_homing_lake_outline_path
 
-import goldshtein_bats_posthoc as posthoc
-from goldshtein_bats_posthoc import (
+from . import posthoc
+from .posthoc import (
     KAPPA_UNIFORM,
     circular_modulo,
     sigmoid,
@@ -67,7 +67,7 @@ from goldshtein_bats_posthoc import (
     format_polar,
     format_treatment_title,
 )
-from goldshtein_bats_preprocess import (
+from .data import (
     polygon_mask_on_grid,
     solve_laplace_dirichlet,
 )
@@ -76,7 +76,7 @@ from goldshtein_bats_preprocess import (
 #: <repo>/figures/bats/, anchored on this file's location so the output
 #: does not depend on the kernel cwd (the notebook may run from notebooks/
 #: or from the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "bats"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 _EXTRA_RC = {}
 
@@ -155,7 +155,7 @@ EVIDENCE_LABEL = "Posterior directedness"
 
 # ------------------------------------------------------------------ anchors
 #: map anchors and the Web Mercator EPSG for every basemap figure
-LAKE_GEOJSON = bats_lake_outline_path()
+LAKE_GEOJSON = bat_homing_lake_outline_path()
 #: the lake is the homing destination, so it reads as water against the
 #: pale basemap: cyan fill with a deeper shore line, shared by the map
 #: cells and the composite's flight maps (and its legend key)
