@@ -1,5 +1,5 @@
 /* Shared motion for circularstats.org: physical springs (Material 3
-   Expressive motion scheme) and scroll reveal. Springs keep their velocity
+   Expressive motion scheme). Springs keep their velocity
    when retargeted, so a drag that is interrupted mid-flight carries its
    momentum instead of restarting an easing curve. Honors reduced motion. */
 (() => {
@@ -63,31 +63,38 @@
     return { kick() { if (!raf) raf = requestAnimationFrame(frame); } };
   }
 
-  /* Scroll reveal for figures, tables, labs and code. */
-  function reveal(root = document) {
-    if (reduced() || !("IntersectionObserver" in window)) return;
-    const sel = ".md-content .md-typeset > p > img, .md-content .md-typeset > table, .md-content .md-typeset > .uw-lab, .md-content .md-typeset > .highlight, .md-content .md-typeset > .admonition, .md-content .md-typeset > p > object";
-    const items = [...root.querySelectorAll(sel)].map((el) => (el.tagName === "IMG" || el.tagName === "OBJECT" ? el.parentElement : el));
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.classList.add("uw-in");
-        io.unobserve(e.target);
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    const vh = window.innerHeight;
-    items.forEach((el) => {
-      // anything already on screen at load stays put
-      if (el.getBoundingClientRect().top < vh * 0.9) return;
-      el.classList.add("uw-reveal");
-      io.observe(el);
-    });
+  /* CSS linear() easing sampled from a spring's step response. */
+  function springEasing(token, seconds) {
+    if (!(window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 1)"))) return "cubic-bezier(.2, 0, 0, 1)";
+    const { damping: z, stiffness: k } = SPRINGS[token], w = Math.sqrt(k);
+    const f = (t) => {
+      if (z >= 1) return 1 - (1 + w * t) * Math.exp(-w * t);
+      const d = w * Math.sqrt(1 - z * z);
+      return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w) / d) * Math.sin(d * t));
+    };
+    const end = f(seconds), n = 40;
+    return "linear(" + Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : f((i / n) * seconds) / end).toFixed(4)).join(", ") + ")";
   }
 
-  window.uwMotion = { Spring, SPRINGS, loop, reduced };
+  /* Navigation highlight: the page head left it held at the previous
+     page's position. Once the theme has laid out and scrolled the sidebar,
+     let it travel to the current link. */
+  function releaseNavPill() {
+    const p = window.uwNavPill;
+    if (!p || !p.from || !p.el.isConnected) return;
+    const go = () => {
+      const from = window.uwNavPillHold && window.uwNavPillHold();
+      p.from = null;
+      p.el.style.transform = "";
+      if (!from || reduced() || !p.el.animate) return;
+      p.el.animate([{ transform: from }, { transform: "none" }], { duration: 500, easing: springEasing("defaultSpatial", 0.5) });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(go));
+  }
 
-  const start = () => reveal();
-  if (window.document$ && window.document$.subscribe) window.document$.subscribe(start);
-  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  window.uwMotion = { Spring, SPRINGS, loop, reduced, springEasing };
+
+  if (window.document$ && window.document$.subscribe) window.document$.subscribe(releaseNavPill);
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", releaseNavPill);
+  else releaseNavPill();
 })();
