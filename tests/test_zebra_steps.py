@@ -1,4 +1,4 @@
-"""The zebra notebook's step table (``zebra_preprocess``) on synthetic tracks.
+"""The zebra notebook's step table (``zebra_group_escape.data``) on synthetic tracks.
 
 No ``unwrap-data`` checkout is needed: positions, bearings and the approach
 flag are built by hand so every group predictor has a known value.
@@ -16,7 +16,7 @@ pytest.importorskip("numba")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-import zebra_preprocess as zp  # noqa: E402
+from zebra_group_escape import data as zp  # noqa: E402
 
 N_FRAMES = 301
 

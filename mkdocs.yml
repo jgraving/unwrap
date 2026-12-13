@@ -25,6 +25,8 @@ plugins:
         notebooks_r/locust_density_order.md: notebooks_r/locust_alignment.ipynb
         notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
+        notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
+        notebooks_r/zebra_escape.md: notebooks_r/zebra_group_escape.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -139,8 +141,8 @@ nav:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
       - "Grevy's zebra: moving with the group during an escape response":
-          - Python: notebooks/zebra_escape.ipynb
-          - R: notebooks_r/zebra_escape.ipynb
+          - Python: notebooks/zebra_group_escape.ipynb
+          - R: notebooks_r/zebra_group_escape.ipynb
       - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:
           - Python: notebooks/goldshtein_bats.ipynb
           - R: notebooks_r/goldshtein_bats.ipynb

@@ -17,10 +17,12 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 #: Modules whose source is part of every key: the summaries and what they call.
-CODE_FILES = ("notebooks/zebra_posthoc.py", "notebooks/zebra_preprocess.py",
+CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
+              "notebooks/zebra_group_escape/data.py",
+              "notebooks/zebra_group_escape/models.py",
               "unwrap/_decomposition_jax.py", "unwrap/_loio_jax.py",
               "unwrap/bessel.py", "unwrap/circular.py", "unwrap/inference.py",
               "unwrap/link/__init__.py", "unwrap/link/numpy.py")

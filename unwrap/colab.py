@@ -82,7 +82,8 @@ def install_colab(extras: Sequence[str] = (),
     the cell's pip bootstrap installed the package from — into
     :func:`scripts_dir`, the directory the notebook's own ``sys.path``
     line targets. Colab only received the ``.ipynb`` itself, so without
-    this the ``import zebra_preprocess``-style cells would fail. A name
+    this the ``from zebra_group_escape import data``-style cells would
+    fail. A name
     may include a study folder (``"locust_decision/models.py"``); the
     folder is created under :func:`scripts_dir`, so a study package
     (``from locust_decision import models``) imports the same way as in

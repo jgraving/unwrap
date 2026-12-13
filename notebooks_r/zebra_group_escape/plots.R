@@ -1,7 +1,7 @@
 # Zebra escape: figure construction.
 #
-# Sourced by notebooks_r/zebra_escape.ipynb (no standalone output). R twin
-# of the model figures of notebooks/zebra_plots.py: the LOO comparison,
+# Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb (no standalone output). R twin
+# of the model figures of notebooks/zebra_group_escape/plots.py: the LOO comparison,
 # the alignment response, alignment and speed together, the approach
 # decomposition, the group / individual summary and the posterior
 # predictive check. Figures are

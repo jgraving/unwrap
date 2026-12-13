@@ -1,4 +1,4 @@
-# Zebra step table (R twin of notebooks/zebra_preprocess.py).
+# Zebra step table (R twin of notebooks/zebra_group_escape/data.py).
 #
 # Four flights over Grevy's zebra groups are pooled. Each zebra's path is
 # cut at tracking glitches (moves faster than 15 m/s between tracked frames;
@@ -196,7 +196,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
 }
 
 # Geometric-mean distance (m) from each step's zebra to its tracked group
-# mates (zebra_preprocess.step_group_distance): per frame of the step, the
+# mates (zebra_group_escape/data.py, step_group_distance): per frame of the step, the
 # mean log distance to every other tracked zebra (clipped at
 # ZEBRA_DISTANCE_CLIP_M), averaged over the step's frames with a frame,
 # then exponentiated. NA when no other zebra is tracked during the step.
@@ -221,7 +221,7 @@ step_group_distance <- function(tracks, pos_x, pos_y, steps) {
 }
 
 # Mean speed (m/s) of each step's tracked group mates
-# (zebra_preprocess.step_neighbor_speed): each other zebra tracked at the
+# (zebra_group_escape/data.py, step_neighbor_speed): each other zebra tracked at the
 # step's first and last frame moves the straight-line distance between those
 # positions over the step's duration (at least one frame); the step's value is
 # the mean over those zebras. NA when none is tracked at both ends.
@@ -242,7 +242,7 @@ step_neighbor_speed <- function(tracks, pos_x, pos_y, steps) {
 }
 
 # Split one track (rows sorted by frame) where the tracking jumps, and drop
-# short pieces (zebra_preprocess.mask_glitches): a jump is a move of the
+# short pieces (zebra_group_escape/data.py, mask_glitches): a jump is a move of the
 # centre faster than max_speed m/s from the previous tracked frame. Returns
 # the kept rows with their segment number and the frames dropped (to mask
 # the bearings at the same frames).

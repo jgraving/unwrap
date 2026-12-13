@@ -1,4 +1,4 @@
-"""Flight-level terms of the pooled zebra models (``zebra_posthoc``).
+"""Flight-level terms of the pooled zebra models (``zebra_group_escape.posthoc``).
 
 Synthetic posteriors only: no ``unwrap-data`` checkout and no sampling.
 """
@@ -13,7 +13,7 @@ import xarray as xr
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-zp = pytest.importorskip("zebra_posthoc")
+zp = pytest.importorskip("zebra_group_escape.posthoc")
 
 OBS = ["observation066", "observation074", "observation088"]
 

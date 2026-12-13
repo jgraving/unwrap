@@ -1,11 +1,11 @@
-"""Figure helpers for the zebra_escape example notebook.
+"""Figure helpers for the zebra group-escape notebook.
 
 The notebook keeps the statistical work (loading the block-averaged data and
 fitting the hierarchical von Mises GLM); the post-hoc computations live in
-``zebra_posthoc`` and the matplotlib "how" (palette, marker scheme, gridspecs,
+``posthoc`` and the matplotlib "how" (palette, marker scheme, gridspecs,
 panels, legends, export) lives here. Each ``plot_*`` function takes the fit
 result (and, for the PPC figure, the model) and the modelling table, calls
-into ``zebra_posthoc`` for the quantities it draws, and is a single call from
+into ``posthoc`` for the quantities it draws, and is a single call from
 the notebook.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
@@ -32,7 +32,7 @@ from matplotlib.transforms import offset_copy
 from unwrap import plots as _plots
 from unwrap.circular import circ_xerr_from_interval as _circ_xerr
 
-from zebra_posthoc import (
+from .posthoc import (
     alignment_response,
     group_summary_stats,
     observed_alignment_bins,
@@ -44,7 +44,7 @@ from zebra_posthoc import (
 #: <repo>/figures/zebra/, anchored on this file's location so the output does
 #: not depend on the kernel cwd (the notebook may run from notebooks/ or from
 #: the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "zebra"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "zebra"
 
 TICK_LEN = 3
 TICK_W = 0.6
@@ -55,6 +55,10 @@ _EXTRA_RC = {
     # Math text (e.g. rad$^{-1}$) in the figure font, not DejaVu.
     "mathtext.fontset": "custom", "mathtext.rm": "Arial",
     "mathtext.it": "Arial:italic", "mathtext.default": "regular",
+    # Name a calligraphic font too: its default ("cursive") is looked up
+    # when the custom fontset loads, and logs a findfont message when no
+    # cursive font is installed. No figure uses \mathcal.
+    "mathtext.cal": "Arial:italic",
     "font.size": FONT_SZ,
     "axes.labelsize": FONT_SZ,
     "axes.titlesize": FONT_SZ,
@@ -144,7 +148,7 @@ def plot_summary(idata, df_blocks, *, save=True,
 
     The per-draw per-track quantities, KDE radii, alignment, concentration
     means and HDIs are all computed here from the fit result via
-    :func:`zebra_posthoc.summary_stats`, so the notebook cell is a single
+    :func:`posthoc.summary_stats`, so the notebook cell is a single
     call.
     """
     prep = summary_stats(idata, df_blocks)
@@ -278,7 +282,7 @@ def plot_ppc(idata, model, df_blocks, *, save=True,
     and per-track mean direction and concentration, pre vs post.
 
     The bootstrap resampling, the per-observation response parameters (read
-    from the PyMC graph, see :func:`zebra_posthoc.ppc_bootstrap_stats`) and
+    from the PyMC graph, see :func:`posthoc.ppc_bootstrap_stats`) and
     every 90% HDI summary are computed here, so the notebook cell is a
     single call.
     """
@@ -496,23 +500,23 @@ def plot_ppc(idata, model, df_blocks, *, save=True,
 
 
 # ---------------------------------------------------------------------------
-# Escape-response map figure (the map section of zebra_escape.ipynb).
+# Escape-response map figure (the map section of zebra_group_escape.ipynb).
 #
 # Group trajectories plus the focal animal's body-orientation arrows drawn
 # on the aerial orthomosaic crop. Data comes from the loaders in
-# ``unwrap.datasets`` (``load_zebra_mosaic`` for the backdrop,
-# ``load_zebra_postures`` for positions, ``load_zebra_bearings_raw`` for
+# ``unwrap.datasets`` (``load_zebra_group_escape_mosaic`` for the backdrop,
+# ``load_zebra_group_escape_postures`` for positions, ``load_zebra_group_escape_raw`` for
 # the per-frame bearings); everything is plotted as recorded -- no
 # smoothing anywhere. Arrow fills follow the house pre/post palette
 # (orange pre-stimulus, purple post-stimulus).
 # ---------------------------------------------------------------------------
 
 
-def _save_map(fig, save, save_path):
+def _save_map(fig, save, save_path, verbose=True):
     """Write ``fig`` under ``figures/zebra/`` (house two-res saver)."""
     if not save:
         return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+    _plots.save_by_path(fig, FIG_DIR, save_path, verbose=verbose)
 
 
 def frames_every_distance_greedy(x, y, spacing_m, *, start_offset_m=0.0):
@@ -759,13 +763,13 @@ def draw_escape_map(
     img, extent
         RGBA mosaic crop (``H, W, 4`` uint8) and its ``(left, right,
         bottom, top)`` extent in UTM 37N meters, from
-        :func:`unwrap.datasets.load_zebra_mosaic`.
+        :func:`unwrap.datasets.load_zebra_group_escape_mosaic`.
     pos
-        Posture positions from :func:`unwrap.datasets.load_zebra_postures`
+        Posture positions from :func:`unwrap.datasets.load_zebra_group_escape_postures`
         (columns ``frame``, ``track_number``, ``kp0_x``, ``kp0_y``, ...);
         keypoint 0 (the animal centre) is drawn as the trajectory.
     bearings
-        Per-frame bearings from :func:`unwrap.datasets.load_zebra_bearings_raw`
+        Per-frame bearings from :func:`unwrap.datasets.load_zebra_group_escape_raw`
         (columns ``track_number``, ``frame``, ``compass_bearing``,
         ``pre_scare``).
     focal_track
@@ -794,7 +798,7 @@ def draw_escape_map(
         arrow_post_color = POST_COLOR
 
     def _line_segments(x, y, piece=None):
-        # ``piece`` (the ``segment`` column of zebra_preprocess.mask_glitches)
+        # ``piece`` (the ``segment`` column of data.mask_glitches)
         # keeps lines from bridging a tracking jump.
         x = np.asarray(x)
         y = np.asarray(y)
@@ -941,12 +945,14 @@ def plot_escape_map(
     figsize=(10, 10),
     save=True,
     save_path="figures/zebra/escape_map.pdf",
+    verbose=True,
 ):
     """Standalone escape-response map panel.
 
     Creates the figure and axes, draws via :func:`draw_escape_map`, adds
     the legend, scale bar and compass (:func:`_finish_escape_map`) and
-    exports through the house two-res saver under ``FIG_DIR``. See
+    exports through the house two-res saver under ``FIG_DIR``
+    (``verbose=False`` saves without printing the path). See
     :func:`draw_escape_map` for the panel parameters.
     """
     if arrow_pre_color is None:
@@ -970,7 +976,7 @@ def plot_escape_map(
     )
     _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        focal_lw, other_color, arrow_pre_color, arrow_post_color)
-    _save_map(fig, save, save_path)
+    _save_map(fig, save, save_path, verbose=verbose)
     return fig
 
 
@@ -1041,7 +1047,7 @@ ESTIMATE_COLOR = _CB[0]       # posterior estimates (blue of the same palette)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 
-#: Display names of the models (``zebra_posthoc.MODELS`` keys, which also
+#: Display names of the models (``posthoc.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
 MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
                 "+ neighbor speed": "+ Neighbor speed",
@@ -1059,7 +1065,7 @@ def plot_loo_comparison(table, *, save=True,
     the approach-only model an orange square (dark grey circles and no key
     when every model has the neighbor direction); error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
-    ``table`` is ``zebra_posthoc.loio_comparison``'s or ``loo_comparison``'s
+    ``table`` is ``posthoc.loio_comparison``'s or ``loo_comparison``'s
     output (best first).
     """
     import textwrap
@@ -1134,7 +1140,7 @@ def plot_alignment_response(idata, df, *, save=True,
 def plot_group_summary(idata, df, loo_table=None, *, save=True,
                        save_path="figures/zebra/zebra_group_summary.pdf"):
     """Main summary of the group model, in the style of the published zebra
-    figure (panels c-f of :mod:`zebra_publication_figure`), updated for the
+    figure (panels c-f of the former published style of ``figures.py``), updated for the
     step-level models.
 
     * **a. Model selection** (if ``loo_table`` is given): ELPD difference
@@ -1521,7 +1527,7 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
     """Speed, neighbor distance and neighbor alignment over one flight, before and after the approach.
 
     ``speeds`` and ``group`` come from
-    :func:`zebra_preprocess.flight_time_series`. Top: each zebra's speed
+    :func:`data.flight_time_series`. Top: each zebra's speed
     (thin lines) and the median over zebras (thick). Middle: each zebra's
     neighbor distance (geometric-mean distance to the other tracked zebras)
     and the median. Bottom: the group
@@ -1682,7 +1688,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       with the population curve (posterior mean, 90% HDI band) when
       ``stats`` is given.
     * **b. Mean direction by neighbor direction** (with ``dir_pop_group``
-      from :func:`zebra_posthoc.ppc_direction_stats` ``by="group_direction"``):
+      from :func:`posthoc.ppc_direction_stats` ``by="group_direction"``):
       the circular mean heading relative to the neighbor direction in bins of
       the group's compass heading, the predictor of the mean.
     * **c. Mean direction by alignment** (with ``dir_pop``, the default
@@ -1693,7 +1699,7 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
       direction before and after (bootstrap of its steps), labelled by
       flight and track id (``088-1``) and grouped by flight.
     * **f. Each zebra's alignment effect** (with ``ind_align`` from
-      :func:`zebra_posthoc.ppc_individual_alignment` and ``stats``): one
+      :func:`posthoc.ppc_individual_alignment` and ``stats``): one
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
       data and posterior predictive in thirds of its own alignment range.
 
@@ -1905,7 +1911,7 @@ def plot_speed_alignment(resp, *, save=True,
     """Alignment and speed together, in the layout of the locust density x
     order summary (``locust_alignment.plots``).
 
-    ``resp`` is :func:`zebra_posthoc.speed_alignment_response`. Rows are
+    ``resp`` is :func:`posthoc.speed_alignment_response`. Rows are
     before and after the approach. Left: mean resultant length against
     neighbor alignment, one curve per speed. Right: against speed (log axis),
     one curve per alignment. Darker shades are faster or more aligned;
@@ -1968,7 +1974,7 @@ DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)"}
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
                        summary="full", summary_fontsize=None, label_fontsize=None):
-    """Horizontal waterfall of :func:`zebra_posthoc.approach_decomposition`.
+    """Horizontal waterfall of :func:`posthoc.approach_decomposition`.
 
     Top to bottom: the pre-approach level (orange point, 90% HDI); the
     direct effect; the mediators together (the indirect effect), then each
@@ -2080,7 +2086,7 @@ def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
 
 def plot_approach_decomposition(dec, *, save=True,
                                 save_path="figures/zebra/zebra_approach_decomposition.pdf"):
-    """What drives the approach response: :func:`zebra_posthoc.approach_decomposition`.
+    """What drives the approach response: :func:`posthoc.approach_decomposition`.
 
     a. Predicted group-relative headings of a new zebra (0 = the other
     zebras' direction, clockwise; density outward from the grey ring):
@@ -2146,11 +2152,11 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
     The supplement to panels g-i of the main figure. Top row: a new zebra
     (population; posterior mean and 90% HDI band), before (orange) and after
     (purple) the approach, against neighbor alignment
-    (:func:`zebra_posthoc.approach_effects`), speed (the zebra's and its
+    (:func:`posthoc.approach_effects`), speed (the zebra's and its
     neighbors' together) and neighbor distance
-    (:func:`zebra_posthoc.predictor_density_curves`); speed and distance on log
+    (:func:`posthoc.predictor_density_curves`); speed and distance on log
     axes. Bottom row: each zebra's posterior-mean curve over its own range
-    (:func:`zebra_posthoc.individual_density_curves` and the ``ind`` curves),
+    (:func:`posthoc.individual_density_curves` and the ``ind`` curves),
     with the population mean on top. The dashed line is the uniform density.
     """
     colors = {"pre": PRE_COLOR, "post": POST_COLOR}
@@ -2208,7 +2214,7 @@ def plot_joint_density_curves(joint, *, save=True,
     """Two predictors together, in the layout of the locust density x order
     summary.
 
-    ``joint`` maps ``(x, by)`` to :func:`zebra_posthoc.joint_density_curves`.
+    ``joint`` maps ``(x, by)`` to :func:`posthoc.joint_density_curves`.
     Columns are the pairs; rows are before (orange) and after (purple) the
     approach. Each panel is the predictive density at the neighbor direction
     of a new zebra against ``x``, one curve per level of ``by`` (darker is

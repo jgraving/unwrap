@@ -5,7 +5,7 @@
 From the repository root:
 
 ```sh
-python tools/notebook_cells.py split notebooks/zebra_escape.ipynb .notebook-work/zebra
+python tools/notebook_cells.py split notebooks/zebra_group_escape/zebra_group_escape.ipynb .notebook-work/zebra
 cat .notebook-work/zebra/index.txt
 cat .notebook-work/zebra/cells/0000.py
 ```

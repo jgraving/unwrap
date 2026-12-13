@@ -5,8 +5,8 @@
 """Reproduce the zebra map-figure data files for the jgraving/unwrap-data repo.
 
 Converts the original HerdHover ``circular_stats_data`` sources into the
-git-friendly layout used by ``unwrap.datasets.load_zebra_mosaic`` and
-``unwrap.datasets.load_zebra_postures`` (see the ``zebra_bearings/`` section
+git-friendly layout used by ``unwrap.datasets.load_zebra_group_escape_mosaic`` and
+``unwrap.datasets.load_zebra_group_escape_postures`` (see the ``zebra_bearings/`` section
 of the unwrap-data README):
 
 - ``postures/observation088-{track}.parquet``

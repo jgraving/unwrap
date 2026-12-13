@@ -509,10 +509,10 @@ loader takes `data_root=` to read from another location instead.
 | Loader | Data |
 | --- | --- |
 | `load_beetle_light_pollution(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
-| `load_zebra_bearings(data_root=None, *, columns_only=None)` | Zebra escape bearings in blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
-| `load_zebra_bearings_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
-| `load_zebra_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
-| `load_zebra_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
+| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
+| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
+| `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
+| `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bats_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
 | `load_bats_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bats_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |

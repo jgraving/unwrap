@@ -5,7 +5,7 @@ directory (tiny mosaic tiles + posture parquets) and hand-built
 trajectories, so no ``unwrap-data`` checkout is needed. Covers the two
 map loaders in ``unwrap.datasets`` (tile stitching, window slicing,
 downsampling; posture split loading), the distance-mode arrow sampler in
-``zebra_plots``, and a smoke render of the map panel.
+``zebra_group_escape.plots``, and a smoke render of the map panel.
 """
 import json
 import sys
@@ -23,8 +23,9 @@ from PIL import Image
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-from unwrap.datasets import load_zebra_mosaic, load_zebra_postures  # noqa: E402
-import zebra_plots as plots  # noqa: E402
+from unwrap.datasets import (  # noqa: E402
+    load_zebra_group_escape_mosaic, load_zebra_group_escape_postures)
+from zebra_group_escape import plots  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -86,11 +87,11 @@ def data_tree(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# load_zebra_mosaic
+# load_zebra_group_escape_mosaic
 # ---------------------------------------------------------------------------
 
 def test_mosaic_full_stitch(data_tree):
-    img, extent = load_zebra_mosaic(data_tree)
+    img, extent = load_zebra_group_escape_mosaic(data_tree)
     assert img.shape == (N_ROWS, N_COLS, 4)
     assert img.dtype == np.uint8
     assert extent == (EXTENT["left"], EXTENT["right"], EXTENT["bottom"], EXTENT["top"])
@@ -99,7 +100,7 @@ def test_mosaic_full_stitch(data_tree):
 
 def test_mosaic_window_slices_exact_rows_and_cols(data_tree):
     # columns 2..5, rows 1..2 (y 1..3 with top=4, pixel size 1)
-    img, extent = load_zebra_mosaic(data_tree, xlim=(2.0, 6.0), ylim=(1.0, 3.0))
+    img, extent = load_zebra_group_escape_mosaic(data_tree, xlim=(2.0, 6.0), ylim=(1.0, 3.0))
     assert img.shape == (2, 4, 4)
     assert np.array_equal(img, IMG[1:3, 2:6])
     assert extent == (2.0, 6.0, 1.0, 3.0)
@@ -108,28 +109,28 @@ def test_mosaic_window_slices_exact_rows_and_cols(data_tree):
 def test_mosaic_window_never_reads_outside_tiles(data_tree):
     # y 0..1.5 is pixel-aligned to rows 2..3 (row 2 covers y 1..2); extent
     # reports the pixel-aligned window, which may slightly exceed the request
-    img, extent = load_zebra_mosaic(data_tree, ylim=(0.0, 1.5))
+    img, extent = load_zebra_group_escape_mosaic(data_tree, ylim=(0.0, 1.5))
     assert np.array_equal(img, IMG[2:4])
     assert extent == (0.0, 10.0, 0.0, 2.0)
 
 
 def test_mosaic_downsample_keeps_extent(data_tree):
-    img, extent = load_zebra_mosaic(data_tree, max_side_px=5)
+    img, extent = load_zebra_group_escape_mosaic(data_tree, max_side_px=5)
     assert max(img.shape[:2]) <= 5
     assert extent == (EXTENT["left"], EXTENT["right"], EXTENT["bottom"], EXTENT["top"])
 
 
 def test_mosaic_window_outside_crop_errors(data_tree):
     with pytest.raises(ValueError, match="outside"):
-        load_zebra_mosaic(data_tree, xlim=(200.0, 300.0))
+        load_zebra_group_escape_mosaic(data_tree, xlim=(200.0, 300.0))
 
 
 # ---------------------------------------------------------------------------
-# load_zebra_postures
+# load_zebra_group_escape_postures
 # ---------------------------------------------------------------------------
 
 def test_postures_tracks_filter_and_nan_preserved(data_tree):
-    df = load_zebra_postures(data_tree, observation="observationT", tracks=[0, 2])
+    df = load_zebra_group_escape_postures(data_tree, observation="observationT", tracks=[0, 2])
     assert set(df["track_number"].unique()) == {"observationT-0", "observationT-2"}
     assert len(df) == 20
     assert df["kp1_x"].isna().all()
@@ -138,13 +139,13 @@ def test_postures_tracks_filter_and_nan_preserved(data_tree):
 
 
 def test_postures_all_tracks(data_tree):
-    df = load_zebra_postures(data_tree, observation="observationT")
+    df = load_zebra_group_escape_postures(data_tree, observation="observationT")
     assert df["track_number"].nunique() == 3
 
 
 def test_postures_missing_observation_errors(data_tree):
     with pytest.raises(FileNotFoundError):
-        load_zebra_postures(data_tree, observation="observationZZZ")
+        load_zebra_group_escape_postures(data_tree, observation="observationZZZ")
 
 
 # ---------------------------------------------------------------------------

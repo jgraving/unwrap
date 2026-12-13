@@ -1,4 +1,4 @@
-"""The disk cache of the zebra figure's summaries (``zebra_summary_cache``)."""
+"""The disk cache of the zebra figure's summaries (``zebra_group_escape.summary_cache``)."""
 import sys
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-import zebra_summary_cache as zc  # noqa: E402
+from zebra_group_escape import summary_cache as zc  # noqa: E402
 
 INPUTS = {"fits": {"M0.nc": "abc"}, "steps": "def"}
 

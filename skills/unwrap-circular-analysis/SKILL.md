@@ -72,7 +72,7 @@ type, and anything odd in the plots.
 
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
-  `beetles` (treatment within individuals, multilevel), `zebra_escape`
+  `beetle_light_pollution` (treatment within individuals, multilevel), `zebra_group_escape`
   (a before/after treatment with a continuous predictor, the others'
   alignment, and their interaction; group direction as an offset;
   multilevel by individual), `locust_alignment`

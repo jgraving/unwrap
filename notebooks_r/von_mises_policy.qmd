@@ -29,7 +29,7 @@ The von Mises distribution gives these two aspects of directional control separa
 
 Here we construct a simple navigation policy: a probability distribution over the next heading, conditional on the current position and a known target. The objective is to move closer to the target, and headings are weighted according to their alignment with the direction that improves this objective. This leads to a von Mises policy. We then use the policy repeatedly to generate trajectories, making the consequences of $\kappa$ visible in space.
 
-The figure compares four prescribed concentrations, $\kappa\in\{0,0.5,2,5\}$. Each column pairs the heading distribution at the starting position with ten simulated paths. These are mathematical examples with a known goal, rather than estimates from animal observations. They provide a behavioral interpretation of the mean direction and concentration that the [beetle](beetle_light_pollution/beetle_light_pollution.ipynb) and [zebra escape](zebra_escape.ipynb) notebooks estimate from data.
+The figure compares four prescribed concentrations, $\kappa\in\{0,0.5,2,5\}$. Each column pairs the heading distribution at the starting position with ten simulated paths. These are mathematical examples with a known goal, rather than estimates from animal observations. They provide a behavioral interpretation of the mean direction and concentration that the [beetle](beetle_light_pollution/beetle_light_pollution.ipynb) and [zebra group escape](zebra_group_escape/zebra_group_escape.ipynb) notebooks estimate from data.
 
 
 ## Setup

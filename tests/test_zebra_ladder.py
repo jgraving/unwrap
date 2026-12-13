@@ -11,9 +11,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-zp = pytest.importorskip("zebra_posthoc")
-zplots = pytest.importorskip("zebra_plots")
-zfig = pytest.importorskip("zebra_publication_figure")
+zp = pytest.importorskip("zebra_group_escape.posthoc")
+zplots = pytest.importorskip("zebra_group_escape.plots")
+zfig = pytest.importorskip("zebra_group_escape.figures")
 
 LADDER = ["Approach only", "Self", "+ neighbor speed", "+ others' motion", "+ neighbor alignment"]
 

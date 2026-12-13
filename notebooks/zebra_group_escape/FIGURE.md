@@ -1,0 +1,211 @@
+# Reproduce the zebra group-escape figure
+
+`notebooks/zebra_group_escape/figures.py` rebuilds the circstats paper's
+zebra figure from stored data and stored fits only: no fitting, sampling or
+notebook execution. The page geometry (900 × 1080 points) and panel a's
+layout were measured from the author-supplied composite, a reduced copy of
+which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
+
+- a: the escape map (`plots.draw_escape_map`): the aerial mosaic, the 18
+  tracked trajectories of `observation088` (focal `observation088-5` in
+  black, group in white) and the focal animal's body-orientation arrows
+  (orange before the approach, purple after it, split at the flight's
+  approach frame in `scare_frames.csv`, as the models do). The two circular
+  callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
+  `zebra_panel_a/` in unwrap-data) with the postures drawn on them; the cone
+  tangents connect the focal animal's position in those frames to the
+  callout rings.
+- b: the species photograph (author-provided asset).
+- c: the causal diagram (`plots.draw_dag`). Speed and neighbor
+  distance (the geometric-mean distance to the tracked group mates) are
+  common causes of neighbor alignment and of how closely a zebra follows the
+  group, so the models adjust for both. Focal speed and neighbor speed share a
+  shaded box, which takes their common arrows, and are joined by a dashed
+  double-headed edge (shared causes, not one driving the other): the data
+  cannot separate them, so f moves them as one mediator. All arrows are
+  black. Each node carries a small vector icon (`plots._dag_icon`), and the
+  response, heading concentration, is blue as in d.
+- d: four rows over flight 088, in minutes from the approach
+  (`data.flight_time_series`, `plots.draw_time_series`):
+  speed and neighbor distance of each individual, neighbor alignment of each
+  individual's 5 nearest neighbors (`neighbor_k`; display only, the models
+  use the leave-one-out alignment; thick, all tracked individuals),
+  and heading alignment in blue: the mean cosine of relative headings
+  (heading minus the neighbor direction; 1 when every step follows the
+  neighbors, 0 when unrelated, negative when they point away) of 5 m steps started every second, weighted
+  by steps per second (as the spatial steps weight them), over centred
+  30 s windows, per individual (thin) and pooled (thick)
+  (`data.following_samples`). For illustration only: the
+  models use the spatial step table.
+- e: model comparison by PSIS leave-one-individual-out cross-validation
+  (`posthoc.loio_comparison`): ELPD difference from the best model
+  ± 1 SE of the paired difference, for "Approach only", "+ Focal speed",
+  "+ Neighbor speed", "+ Neighbor distance" and "+ Neighbor alignment", each adding one
+  predictor (`plots.MODEL_LABELS`; the model keys and fit caches keep
+  their names).
+- f: contributions to the approach's effect on the predictive density at
+  the neighbor direction for a new individual: total, direct and indirect
+  (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
+  speed, neighbor distance and neighbor alignment (causal Shapley values,
+  Heskes et al. 2020: the mediators move as one block from the same observed
+  post-approach steps, and within the block the unmoved mediators come from
+  matched pre-approach steps; an attribution, not path-specific effects;
+  `posthoc.approach_decomposition`, drawn by
+  `plots.draw_decomposition`). Blue bars raise the density and red
+  ones lower it (seaborn's colorblind palette, as the orange and pink), each
+  label has the colour of its bar, and the total effect sits under a rule,
+  like the total of an invoice. The standardized log-κ coefficients
+  moved to the supplement (`plots.plot_kappa_effects`,
+  `assets/zebra-group/zebra_kappa_effects.png`).
+- g, h, i: population predictive density at the neighbor direction, averaged
+  over ±15° (`DENSITY_HALF_WIDTH`), in the order of d and f: against speed
+  (own and neighbors' speed set together, from 0.03 m/s, log axis;
+  `posthoc.speed_density_curves`), neighbor distance (log axis;
+  `posthoc.predictor_density_curves`) and neighbor alignment
+  (`posthoc.approach_effects`),
+  each period over its own 2nd–98th percentile range, the other predictors
+  as observed (posterior mean, 90% HDI band). Above the curves, polars of
+  the predicted relative headings (`relative_heading_densities`) at both
+  ends and the (geometric) midpoint of each period's range, in two staggered
+  rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader lines to their
+  points on the curves, as in the locust density × order summary. Under the
+  curves, the steps' distribution over the predictor in each period: a
+  Gaussian KDE of logit alignment (mapped back with the Jacobian) or of log
+  speed / log distance (per unit log value), cut at the curve's end points.
+- Supplementary: each individual's curves against the three predictors
+  (`plots.plot_density_curves_supplement`,
+  `assets/zebra-group/zebra_density_curves.png`); two predictors together,
+  one curve per level of the other (`posthoc.joint_density_curves`,
+  `plots.plot_joint_density_curves`,
+  `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
+  directions and per-zebra curves, the LOIO table, the posterior predictive
+  checks and the same summary for every flight
+  (`plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
+  `plot_group_summary_by_flight`).
+
+The map is lighter than the published artwork (`G_MAP`): the mosaic is
+desaturated and darkened slightly so the tracks read first, non-focal
+tracks are fainter, and the focal arrows are finer and every 8 m.
+The map key and the key at the bottom both read Pre-approach /
+Post-approach, with no title. The data hold only the approach frame,
+not where the approach came from, so the map does not mark it.
+
+## Generate
+
+From the repository root, with Python 3.12+:
+
+```bash
+python -m pip install -e '.[figure]'
+python notebooks/zebra_group_escape/figures.py composite \
+    --data-root /path/to/unwrap-data --group-fit-dir /path/to/unwrap-data/fit_cache \
+    --font-dir /path/to/arial-fonts
+```
+
+The figure builds its step table from every zebra observation, so
+`--data-root` is a full `jgraving/unwrap-data` checkout (the one
+`tools/reproduce_paper.py` pins, `93d80967f2f9f2ec030bc8e480fb0c7b075e154d`,
+holds the data and the five fits). The map's own inputs (the mosaic
+manifest and eight crop tiles, the 18 position and 18 raw-bearing parquets
+of `observation088`, the scare frames and the two callout frames) are
+pinned by SHA-256 in `INPUT_HASHES` (revisions `DATA_REVISION` and
+`PANEL_A_REVISION`) and verified before reading; `--download` fetches any
+that are missing, and existing files are never overwritten.
+
+Arial regular and bold must be installed or provided with `--font-dir`;
+the script refuses a silent font substitution. An alternative family is
+possible with `--font-family 'Liberation Sans'` (what CI renders); the
+provenance JSON records it. Font files are not redistributed, and all
+lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
+Cairo system library.
+
+The fits are the `zebra_masked5m_M0..M4` caches of the notebook
+(`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), in `jgraving/unwrap-data`:
+M0–M2 at `GROUP_FIT_REVISION` (a83c354, jgraving/unwrap-data#26), and M3
+("+ neighbor speed", fitted later with the same spec and seed) and M4
+("Approach only", the baseline, fitted after it) at `GROUP_FIT_M3_REVISION`;
+the same files are in the checkout above. Each fit must pass the notebook
+gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400 with circular diagnostics
+on angular parameters) before the figure is drawn.
+
+The summaries computed from the fits (the LOIO table, the density curves,
+the approach summaries, the decomposition) are kept in
+`.cache/zebra-figure/summaries` (`--cache-dir`; `summary_cache.py`).
+Each is stored under the hashes of the fits, the step table and the source of
+the modules that compute it, with its arguments and the library versions, so
+it is computed again when any of those change and read back when only the
+drawing code does (about 1.5 minutes instead of 6). `--no-cache` computes
+everything. With JAX installed (`pip install "unwrap-circular[jax]"`, or `jax[cuda12]`
+for a GPU) the LOIO table and the decomposition run in JAX; the NumPy
+versions give the same numbers to rounding error, more slowly.
+
+The outputs default to `assets/zebra-group-publication/`:
+
+| Output | Content |
+| --- | --- |
+| `zebra_publication.svg` | Vector figure, lettering outlined |
+| `zebra_publication.pdf` | 900 × 1080 pt composite with the same raster embeds, transforms and clips as the SVG |
+| `zebra_publication.png` | 1800 × 2160 px preview rendered from the PDF |
+| `zebra_publication.html` | Self-contained page with the caption |
+| `zebra_publication.json` | Provenance: data/code revisions, input and fit hashes, fonts, packages, the gates, the PSIS-LOIO table, the relative mean directions, the log-κ effects, the predictive-density curves, the density difference, the κ ratio and the observed density bins |
+
+### Supplementary figures
+
+The same script draws the paper's two zebra supplementary figures,
+`zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
+(`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
+alignment" fit (`zebra_masked5m_M2`):
+
+```bash
+python notebooks/zebra_group_escape/figures.py supplements \
+    --data-root /path/to/unwrap-data --zebra-fit-dir /path/to/unwrap-data/fit_cache \
+    --font-dir /path/to/arial-fonts --output-dir figures/zebra
+```
+
+The PDFs are rasterized at 150 dpi with poppler's `pdftoppm`;
+`zebra_group_escape_supplements.json` records the input hashes, seeds, code
+revision and output hashes. `tools/reproduce_paper.py` runs both
+subcommands, as the targets `zebra-group-escape` and
+`zebra-group-escape-supplements`.
+
+## Map
+
+- Map window: UTM 37N `x ∈ [267525, 267680]`, `y ∈ [37300, 37770]`,
+  mosaic read window `y ∈ [37290, 37770]` (the 10 m strip at the bottom
+  is clipped by the panel), frames capped at 90,698; mosaic assembled at a maximum
+  side of 2600 px, then reduced to 1940 px before the map window is
+  clipped. The visible mosaic is 627 × 1900 px at about 129 ppi.
+  The source mosaic resolution is 0.02707 m/px. The calibrated 20 m scale bar and
+  the north arrow sit at their measured positions (45.1 pt = 20 m at the map's
+  0.4430 m/pt).
+- The trajectories are vector. In the exports their vertices are
+  decimated at 1 m of straight-line travel (`MAP_VERTEX_SPACING_M`,
+  passed as `plots.draw_escape_map`'s `decimate_m`; one meter is 2.26 pt at
+  the panel's 0.4430 m/pt, and the published composite flattens its own
+  trajectories into the ~640-px-wide raster, so no finer detail is
+  carried). The 18 tracks cover ~48.4 km of travel, and 1 m of vertices
+  keeps the map layers at ~48k vector segments -- the size at which the
+  SVG backend (one element per collection segment) stays in the house
+  artwork range. The heading arrows (every 8 m, `G_MAP`) are computed from
+  the full-resolution trajectory as in the map section of `zebra_group_escape.ipynb`.
+
+## Tests
+
+`tests/test_zebra_group_escape_figures.py` is hermetic (no data download,
+no fits, no licensed fonts): the input pins, the `prepare_inputs`
+tamper/refusal behavior, `build_context` reading only the pinned tracks,
+the committed-asset manifest, a pixel-mismatch rejection test for the PDF
+image restore, and the stable PDF trailer ID.
+
+`tests/test_zebra_summary_cache.py` covers the summary cache (what makes it
+compute again), and `tests/test_zebra_decomposition_jax.py` compares the JAX
+and NumPy decompositions.
+
+`tests/test_zebra_map.py` covers `plots.draw_escape_map` and the map
+loaders.
+
+CI (`.github/workflows/zebra-figure.yml`) runs the hermetic figure and
+map tests on relevant pull requests. Run the workflow manually to fetch
+the pinned unwrap-data checkout, render twice with Liberation Sans, and
+compare both output directories. The committed snapshots use Arial.
+The PDF export removes the Cairo creation timestamp. The provenance JSON
+records the SHA-256 of each graphical export.
