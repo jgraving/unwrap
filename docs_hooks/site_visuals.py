@@ -263,7 +263,7 @@ EXAMPLES = [
      (26, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
-    ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", False,
+    ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", True,
      (9, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
      (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),

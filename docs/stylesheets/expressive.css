@@ -181,8 +181,28 @@ button {
 .md-header__button.md-logo { padding: .1rem .2rem; margin: .1rem .2rem; }
 .md-header__button.md-logo img { height: 2.1rem; width: auto; }
 [data-md-color-scheme="slate"] .md-header__button.md-logo img,
-.md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
-.md-nav__title .md-nav__button.md-logo img { height: 2.4rem; width: auto; }
+[data-md-color-scheme="slate"] .md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
+/* Drawer on narrow screens: the mark and name in a row on the page surface,
+   not on a filled block. */
+@media screen and (max-width: 76.1875em) {
+  .md-nav--primary .md-nav__title[for="__drawer"] {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    height: auto;
+    padding: .9rem .8rem;
+    background: var(--uw-surface);
+    color: var(--uw-on-surface);
+    font: 650 1rem/1 var(--uw-font);
+    letter-spacing: -.02em;
+    border-bottom: 1px solid var(--uw-outline-variant);
+  }
+  .md-nav--primary .md-nav__title .md-nav__button.md-logo { position: static; display: block; margin: 0; padding: 0; }
+  .md-nav--primary .md-nav__title .md-nav__button.md-logo img { height: 1.9rem; width: auto; display: block; }
+  .md-nav--primary .md-nav__source { background: var(--uw-surface-c-low); color: var(--uw-on-surface); border-bottom: 1px solid var(--uw-outline-variant); }
+  .md-nav--primary .md-nav__title { background: var(--uw-surface-c-low); color: var(--uw-on-surface-variant); }
+  .md-nav--primary .md-nav__title .md-nav__icon { color: var(--uw-on-surface-variant); }
+}
 .md-header__title {
   font-weight: 650;
   font-stretch: 103%;
