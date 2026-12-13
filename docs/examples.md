@@ -95,8 +95,8 @@ echolocating bats," *Science* **386**(6721), 561-567 (2024);
 ### Order and density shape locust directional alignment in virtual reality
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_density_order.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_density_order.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_alignment.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_alignment.ipynb">R</a>
 </p>
 
 Marching locusts walk on a motion-compensating ball surrounded by a

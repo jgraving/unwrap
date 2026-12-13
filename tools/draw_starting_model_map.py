@@ -247,7 +247,7 @@ def render(paper=False, theme="light"):
     glm_examples = (
         (93.5, "Beetle light pollution", "Treatment groups", "beetles"),
         (246.5, "Zebra escape", "Treatment + continuous", "zebra_escape"),
-        (399.5, "Locust alignment", "Continuous predictors", "locust_density_order"),
+        (399.5, "Locust alignment", "Continuous predictors", "locust_alignment"),
     )
     for x, title, design, notebook in glm_examples:
         parts.extend([
@@ -428,7 +428,7 @@ def render_web(theme="light"):
     examples = (
         (left, (("Beetle light pollution", "Treatment groups", "beetles"),
                 ("Zebra escape", "Treatment + continuous", "zebra_escape"),
-                ("Locust alignment", "Continuous predictors", "locust_density_order"))),
+                ("Locust alignment", "Continuous predictors", "locust_alignment"))),
         (right - col, (("Bat homing", "Directed + uniform", "goldshtein_bats"),
                        ("Locust decision-making", "Two preferred directions",
                         "locust_decision_making"))),

@@ -247,7 +247,7 @@ The [example guide](examples.md) organizes the notebooks into the
 circular regression tutorial (simulated toy data, not a biological
 study), five biological studies, and two method examples (periodic
 but not circular, and the von Mises navigation policy). After the
-tutorial, try `beetles`, `locust_density_order`, or `zebra_escape`,
+tutorial, try `beetles`, `locust_alignment`, or `zebra_escape`,
 in RStudio or Jupyter.
 
 The animal-behavior notebooks download their observations from the
@@ -255,7 +255,7 @@ The animal-behavior notebooks download their observations from the
 Git) into an `unwrap-data/` folder inside the repository, and reuse that
 copy after that. Set `UNWRAP_DATA_ROOT` to an existing copy to reuse it.
 
-`locust_density_order` downloads roughly 870 MB of tracking parts and
+`locust_alignment` downloads roughly 870 MB of tracking parts and
 fits five individual-level screening models before the final
 hierarchy. Allow substantial time and memory. The notebooks follow a
 shorter draw budget when `UNWRAP_R_QUICK=1` is set. Unset, they run
