@@ -35,7 +35,6 @@ from matplotlib.ticker import MultipleLocator, StrMethodFormatter
 from matplotlib.transforms import Affine2D, ScaledTranslation
 import numpy as np
 from PIL import Image
-import pymupdf
 from scipy.special import expit
 from shapely.geometry.polygon import orient
 
@@ -810,6 +809,9 @@ def save_figure(fig, output, stem):
     pdf = output / f"{stem}.pdf"
     fig.savefig(pdf, metadata={"Title": stem.replace("_", " "),
                                "CreationDate": None, "ModDate": None})
+    # Imported here so the notebook (which never exports) runs without PyMuPDF.
+    import pymupdf
+
     with pymupdf.open(pdf) as document:
         document[0].get_pixmap(matrix=pymupdf.Matrix(2.7, 2.7), alpha=False).save(
             str(output / f"{stem}.png"))

@@ -340,7 +340,7 @@ def _load_snapshot(root, name, expect):
     netCDF file, the caller-supplied fit metadata, and the posterior
     variable layout) pointed at the pinned data root's ``fit_cache/``.
     """
-    import fit_cache
+    from unwrap import fit_cache
 
     env = dict(os.environ)
     saved_enable = env.get(fit_cache.ENV_ENABLE)
