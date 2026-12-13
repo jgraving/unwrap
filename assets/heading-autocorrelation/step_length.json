@@ -1,6 +1,6 @@
 {
-  "code_revision": "38b680fc3b9e1cf425be480159c9592e0d4d2cc4",
-  "fit_pin_revision": "46a77dc8826020e99b6f7c5fbb80f1912b213780",
+  "code_revision": "996cd3b355320bc1e566196e869511787625d5a0",
+  "fit_pin_revision": "bc51a49fd0db9dfd3aae4c9a825eabdad22fa1e5",
   "fit_pins": {},
   "fonts": {
     "font_family": "Arial",
@@ -450,10 +450,10 @@
           0.912,
           0.929
         ],
-        "relative_heading_lag1": 0.807,
+        "relative_heading_lag1": 0.753,
         "relative_heading_lag1_interval": [
-          0.795,
-          0.818
+          0.738,
+          0.767
         ],
         "median_step_s": 0.9,
         "slowest10_step_s": 6.6,
@@ -468,10 +468,10 @@
           0.865,
           0.893
         ],
-        "relative_heading_lag1": 0.7,
+        "relative_heading_lag1": 0.619,
         "relative_heading_lag1_interval": [
-          0.682,
-          0.717
+          0.596,
+          0.642
         ],
         "median_step_s": 1.83,
         "slowest10_step_s": 16.7,
@@ -486,10 +486,10 @@
           0.818,
           0.857
         ],
-        "relative_heading_lag1": 0.601,
+        "relative_heading_lag1": 0.502,
         "relative_heading_lag1_interval": [
-          0.576,
-          0.624
+          0.474,
+          0.532
         ],
         "median_step_s": 2.8,
         "slowest10_step_s": 25.5,
@@ -504,10 +504,10 @@
           0.752,
           0.808
         ],
-        "relative_heading_lag1": 0.455,
+        "relative_heading_lag1": 0.348,
         "relative_heading_lag1_interval": [
-          0.421,
-          0.486
+          0.314,
+          0.381
         ],
         "median_step_s": 4.8,
         "slowest10_step_s": 42.7,
@@ -522,10 +522,10 @@
           0.693,
           0.764
         ],
-        "relative_heading_lag1": 0.324,
+        "relative_heading_lag1": 0.233,
         "relative_heading_lag1_interval": [
-          0.285,
-          0.36
+          0.195,
+          0.272
         ],
         "median_step_s": 7.43,
         "slowest10_step_s": 62.6,
@@ -540,10 +540,10 @@
           0.639,
           0.724
         ],
-        "relative_heading_lag1": 0.223,
+        "relative_heading_lag1": 0.149,
         "relative_heading_lag1_interval": [
-          0.183,
-          0.261
+          0.109,
+          0.192
         ],
         "median_step_s": 10.47,
         "slowest10_step_s": 88.5,
@@ -558,10 +558,10 @@
           0.553,
           0.658
         ],
-        "relative_heading_lag1": 0.13,
+        "relative_heading_lag1": 0.064,
         "relative_heading_lag1_interval": [
-          0.091,
-          0.164
+          0.025,
+          0.104
         ],
         "median_step_s": 17.1,
         "slowest10_step_s": 132.7,
