@@ -504,29 +504,23 @@ button {
 }
 .uw-slider input[type="range"]:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; border-radius: var(--uw-shape-s); }
 
-/* Hero */
+/* Hero: part of the page, with no panel behind it. */
 .uw-hero {
   position: relative;
-  margin: .4rem 0 1.6rem;
-  padding: 1.3rem 1.4rem 1.1rem;
-  border-radius: var(--uw-shape-xl);
-  background:
-    radial-gradient(120% 90% at 85% 15%, color-mix(in srgb, var(--uw-primary-container) 70%, transparent), transparent 60%),
-    var(--uw-surface-c-low);
+  margin: .2rem 0 2rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: .6rem 1.4rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: .6rem 1.6rem;
   align-items: center;
-  overflow: hidden;
 }
 @media (max-width: 44em) {
-  .uw-hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
-  .uw-hero__svg { max-width: 19rem; }
+  .uw-hero { grid-template-columns: minmax(0, 1fr); }
+  .uw-hero__svg { max-width: 20rem; }
 }
 .md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
-.uw-hero__svg { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; overflow: visible; }
+.uw-hero__svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; overflow: visible; }
 
 
 /* The interactive hero carries the wordmark's role on the overview. */
