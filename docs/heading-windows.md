@@ -111,10 +111,18 @@ window probability. Both scripts accept the uniform fraction as
 
 [![Each column follows one simulated bird from control to treatment. Individual headings can shift in different directions even with a clockwise population turn.](assets/heading-examples/Interpretability-Individuals.png)](assets/heading-examples/Interpretability-Individuals.png)
 
-Each of five birds has 20 observations **per condition**. In the exported
-truth table, `mu_delta` is the treated direction in degrees. Adding the
-control direction again would count it twice. The heading observations
-in the other CSVs are already in radians.
+Each of five birds has 20 observations **per condition**. The red dots
+in panel b show the five true mean headings in the control and treatment
+groups. Both sets were drawn with the same concentration $\kappa_\mu=4$,
+around 0° and 30° respectively. This describes how closely the birds agree
+within each condition. It does not measure the correlation between conditions.
+
+In the exported truth table, `mu_delta` is the treated direction in degrees.
+For bird 1 the control mean is −12.58° and the treated mean is 10.54°.
+Subtract the first from the second and wrap to obtain the bird's 23.13°
+clockwise turn using unrounded values. Use the two headings directly for
+the window probabilities below. The observations in the other CSVs are
+already in radians.
 
 | Bird | Control mass | Treatment mass |
 | --- | ---: | ---: |
