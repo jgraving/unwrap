@@ -202,11 +202,13 @@ STATIC_ARTWORK = {
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
 NOT_REPRODUCED = {
-    **{name: ("serial-dependence appendix, step-length choice (circstats #62, #66): "
-              "drawn from results CSVs that are not committed anywhere")
-       for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf")},
+    "supp_zebra_step_length.pdf": (
+        "serial-dependence appendix, zebra step length: waiting for the k = 3 zebra "
+        "fits (the 2 m refit of the paper's zebra model is not pinned yet; "
+        "heading_autocorrelation/figures.py zebra-step-length draws it once it is)"),
     # redrawn as Arial vectors in circstats #72 from the archived simulation
     # report and Matlab/circular_datasets; the drawing code is not committed
+    # (pending from James, #259)
     **{name: ("simulation appendices (circstats #72): vector redraw of the archived "
               "simulation figures; the code that drew it is not committed")
        for name in ("Interpretability-Population.pdf", "Interpretability-Individuals.pdf",
@@ -239,7 +241,8 @@ def unaccounted_figures(paper_repo: Path, plan: list) -> list[str]:
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
-                "periwinkle-rotation", "heading-autocorrelation", "simulation-recovery",
+                "periwinkle-rotation", "heading-autocorrelation",
+                "heading-autocorrelation-step-length", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-alignment-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
@@ -323,6 +326,11 @@ def targets(cache: Path, offline: bool, only: set | None,
                 for stem in ("supp_autocorrelation", "supp_thinning_robustness")
                 for ext in ("pdf", "png")},
                numbers=("heading_autocorrelation.json",), extra_args=download),
+        Target("heading-autocorrelation-step-length", "heading_autocorrelation/figures.py",
+               {f"{stem}.{ext}": f"{stem}.{ext}"
+                for stem in ("supp_step_length_choice",) for ext in ("pdf", "png")},
+               numbers=("step_length.json",), extra_args=download,
+               subcommand="step-length"),
         Target("simulation-recovery", "simulation_recovery_figure.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
@@ -364,20 +372,21 @@ def targets(cache: Path, offline: bool, only: set | None,
             # reads the same pinned unwrap-data checkout as the locust
             # figure (its INPUT_HASHES all match there and are checked)
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
-            t.extra_args += ["--data-root", str(checkout),
+            t.extra_args = t.extra_args + ["--data-root", str(checkout),
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
         elif t.name in ("locust-alignment-supplements", "model-figures",
-                        "beetle-light-pollution-supplements", "heading-autocorrelation"):
+                        "beetle-light-pollution-supplements", "heading-autocorrelation",
+                        "heading-autocorrelation-step-length"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
-            t.extra_args += ["--data-root", str(checkout)]
+            t.extra_args = t.extra_args + ["--data-root", str(checkout)]
         elif t.name == "zebra-group-escape-supplements":
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
-            t.extra_args += ["--data-root", str(checkout),
+            t.extra_args = t.extra_args + ["--data-root", str(checkout),
                              "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "simulation-recovery":
-            t.extra_args += ["--runs", str(simulation_runs(cache))]
+            t.extra_args = t.extra_args + ["--runs", str(simulation_runs(cache))]
     return out
 
 

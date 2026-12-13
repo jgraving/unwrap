@@ -29,6 +29,9 @@ class Refit:
     #: posterior draws per chain, when the study's own number fails the gates
     #: on the thinned table (see :data:`REFITS`)
     draws: int | None = None
+    #: the study's table rediscretized at this step length (zebras only, m)
+    #: instead of the study's own
+    step_length: float | None = None
 
 
 #: Density--order candidates in the order of ``locust_alignment.models.MODELS``.

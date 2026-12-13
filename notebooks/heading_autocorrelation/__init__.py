@@ -11,8 +11,9 @@ is on ``sys.path``)::
 * ``fit``:     loading the studies' pinned full fits and the pinned refits,
                and a CLI that refits;
 * ``posthoc``: residual and heading autocorrelation, the permutation null,
-               estimates on thinned steps and the standard errors of the
-               model comparisons with the animal as the unit;
+               estimates on thinned steps, the standard errors of the
+               model comparisons with the animal as the unit, and the
+               turning-angle correlation against step length;
 * ``plots``:   the notebook's figures;
 * ``figures``: the circstats paper figures (CLI).
 """
