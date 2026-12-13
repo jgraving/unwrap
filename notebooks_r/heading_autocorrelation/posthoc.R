@@ -79,7 +79,7 @@ hac_residual_acf <- function(study, fit, df, lags = HAC_LAGS[[study]],
   u <- exp(1i * df[[HAC_STUDIES[study, "heading"]]])
   ev <- hac_expected_vectors(study, fit, df)
   e <- matrix(u, nrow(ev), length(u), byrow = TRUE) - ev
-  rho <- hac_acf_from_residuals(e, df, lags)
+  rho <- matrix(hac_acf_from_residuals(e, df, lags), ncol = length(lags))
   set.seed(seed)
   groups <- hac_unit(df)
   null <- t(sapply(seq_len(n_perm), function(p) {

@@ -125,7 +125,8 @@ or refits with `python heading_autocorrelation/fit.py`), `posthoc.py`,
 `plots.py`, and `figures.py` (the supplement figures
 `supp_autocorrelation.pdf` and `supp_thinning_robustness.pdf`). Its R twin
 is in `../notebooks_r/heading_autocorrelation/` (`data.R`, `models.R`,
-`fit.R`, which also refits with `Rscript heading_autocorrelation/fit.R <name>`,
+`fit.R`, which fits any refit missing from the fit cache with
+`Rscript heading_autocorrelation/fit.R <name>`,
 `posthoc.R` and `plots.R`).
 
 The Grevy's zebra group-escape study has the same layout in

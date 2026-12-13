@@ -76,8 +76,9 @@ hac_locust_alignment_steps <- function() {
   data_dir <- ensure_data("density_order")
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   parts <- lapply(files, function(f) tryCatch(as.data.frame(arrow::read_parquet(f,
-    col_select = c("X", "Y", "fname", "order", "density"))), error = function(e) NULL))
-  raw <- do.call(rbind, Filter(Negate(is.null), parts))
+    col_select = c("X", "Y", "fname", "order", "density"))),
+    error = function(e) stop("reading ", f, ": ", conditionMessage(e), call. = FALSE)))
+  raw <- do.call(rbind, parts)
   raw$fname <- as.character(raw$fname)
   raw_ids <- unique(raw$fname)
   rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
@@ -140,7 +141,9 @@ hac_locust_decision_steps <- function() {
 # Bat steps: bat_homing.ipynb cells 10, 12, 14, 16 and 18 (20 m chords, the
 # harmonic lake field and the modelling table). A run is one tracking
 # segment of a tag, and a step's position is its row in the tag's resampled
-# track, so the dropped first row of each segment leaves no false neighbor.
+# track. As in the bat notebook's table, the first step of each later segment
+# keeps its heading from the previous segment's last point (across the gap);
+# that step starts its run, so it is paired only with the steps after it.
 hac_bat_steps <- function() {
   data_dir <- ensure_data("goldshtein_bats")
   meta_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "all_bats_info.xls")))
@@ -211,7 +214,9 @@ hac_bat_steps <- function() {
     if (is.logical(x)) return(as.integer(replace(x, is.na(x), FALSE)))
     as.integer(tolower(trimws(as.character(x))) %in% c("1", "true", "t", "yes"))
   }
+  stopifnot(!anyDuplicated(meta_df$tag))
   idx <- match(tr$tag, meta_df$tag)
+  stopifnot(!anyNA(idx))
   tr <- cbind(tr, meta_df[idx, c("treatment", "treatmentName", "flyHome", "flyAgamon"),
                           drop = FALSE])
   tr$flyHome <- to_flag(tr$flyHome)
@@ -263,7 +268,8 @@ hac_bat_steps <- function() {
   df$treatment <- factor(df$treatment, levels = sort(unique(df$treatment)))
   for (t in 2:4) df[[paste0("treat", t)]] <- as.integer(df$treatment == as.character(t))
   rownames(df) <- NULL
-  stopifnot(nrow(df) == 13405L, nlevels(df$tag) == 67L)
+  stopifnot(nrow(df) == 13405L, nlevels(df$tag) == 67L,
+            identical(levels(df$treatment), c("1", "2", "3", "4")))
   hac_with_runs(df, df$tag, df$segment_id, df$resampled_row)
 }
 
