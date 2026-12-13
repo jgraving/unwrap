@@ -633,8 +633,10 @@ button {
 .uw-map__row { display: grid; gap: .6rem; }
 /* The three starting points are stacked, each with its buttons in one line,
    so the buttons share one spacing. */
-.uw-map__row--3 { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
-.uw-map__row--3 .uw-map__card { padding: .65rem .9rem .75rem; }
+.uw-map__row--3 { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.uw-map__row--3 .uw-map__card { padding: 1rem 1.1rem 1.1rem; }
+.md-typeset .uw-map__row--3 p.uw-map__title { margin-bottom: .75rem; }
+.uw-map__row--3 .uw-btn-row { gap: .55rem; }
 .uw-map__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .uw-map__lanes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; align-items: start; }
 .uw-map__lane { display: grid; gap: .6rem; grid-template-rows: auto auto 1fr; }
@@ -700,7 +702,8 @@ button {
 .uw-map:has(.uw-map__example[data-q="treatment"]:hover) .uw-map__question:not([data-q="treatment"]),
 .uw-map:has(.uw-map__example[data-q="continuous"]:hover) .uw-map__question:not([data-q="continuous"]),
 .uw-map:has(.uw-map__example[data-q="mixture"]:hover) .uw-map__question:not([data-q="mixture"]),
-.uw-map:has(.uw-map__example[data-q="treatment continuous"]:hover) .uw-map__question[data-q="mixture"] { opacity: .4; }
+.uw-map:has(.uw-map__example[data-q="treatment continuous"]:hover) .uw-map__question[data-q="mixture"],
+.uw-map:has(.uw-map__example[data-q="mixture treatment"]:hover) .uw-map__question[data-q="continuous"] { opacity: .4; }
 .uw-map__lanes:has([data-lane="glm"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="mixture"] .uw-map__model,
 .uw-map__lanes:has([data-lane="mixture"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="glm"] .uw-map__model { opacity: .4; }
 @media screen and (max-width: 44.9375em) {
