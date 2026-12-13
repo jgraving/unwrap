@@ -51,10 +51,10 @@ form <- bf(
 ```
 
 Both examples stop before fitting, because the model needs priors first.
-With brms defaults in particular, treatment effects get a flat prior, and a
-flat prior on a mean-direction effect is improper: the von Mises likelihood
-repeats every full turn, so the posterior would not be a proper
-distribution. [Choosing priors](priors.md) gives priors for each term. The
+With brms defaults in particular, treatment effects get a flat prior over
+all real numbers. That does not work for a mean-direction effect: the von
+Mises likelihood repeats every full turn, so with a flat prior the posterior
+repeats forever too and cannot be normalized to a probability distribution. [Choosing priors](priors.md) gives priors for each term. The
 [Python API guide](api.md#model-formulas-with-bambi) and the
 [R API guide](api-r.md#the-von-mises-family) show complete calls.
 

@@ -104,7 +104,7 @@ panoramic projection of virtual locusts. The projection varies *order*, how
 aligned the virtual locusts move (0 to 1), and *density*, virtual locusts
 per m$^2$ (1–64). Does a locust align with its neighbors because their
 motion is coherent or because they are close together? Comparing models by
-PSIS-LOO favors order: it accounts for most of the gain in out-of-sample
+leave-one-out cross-validation (PSIS-LOO) favors order: it accounts for most of the gain in out-of-sample
 performance, and adding density helps little if at all.
 
 Data: S. Sayin et al., "The behavioral mechanisms governing collective

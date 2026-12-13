@@ -7,8 +7,9 @@ fits both and shows which combinations the data support.
 
 Select **Single distribution** and press **Play sampling**. The dots are
 simulated headings. The dashed curve is the density that generated them.
-Four Hamiltonian Monte Carlo chains explore the posterior given just the
-observations and the model's priors. Each chain uses 120 warmup iterations
+Four chains explore the posterior given just the
+observations and the model's priors. Each chain is an independent run of
+Hamiltonian Monte Carlo, the sampling algorithm that PyMC and Stan use. Each chain uses 120 warmup iterations
 to tune its step size, then retains 1,000 draws.
 
 [Open the explorer at full width](assets/mcmc/explorer.html)
@@ -30,7 +31,9 @@ to tune its step size, then retains 1,000 draws.
   A rejected proposal repeats the preceding state. Shading marks warmup.
   Compare the chains in both coordinate systems. A jump from +179° to
   −179° in a constrained trace is a 2° change on the circle. Open **Model
-  details** for acceptance, divergences and retained draws.
+  details** for the share of proposals accepted, the number of divergences
+  (steps where the sampler's numerical approximation broke down) and the
+  number of retained draws.
 
 ## Try three comparisons
 

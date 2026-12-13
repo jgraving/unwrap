@@ -33,15 +33,18 @@ and example results sentences.
 - R-hat and bulk and tail effective sample size, with the circular
   versions for every angular parameter
   ([Convergence checks for angles](math/diagnostics.md)).
-- The number of divergent transitions.
+- The number of divergent transitions. A divergent transition is a step
+  where the sampler's numerical approximation broke down, which warns that
+  part of the posterior may not have been explored.
 
 **Model checking and comparison**
 
 - Posterior predictive checks on the summaries you interpret, such as
   mean direction and mean resultant length, at the population level and for
   individual animals.
-- If you compare models: the criterion (for example PSIS-LOO, or
-  leave-one-individual-out for repeated measures), the difference in
+- If you compare models: the criterion (for example leave-one-out
+  cross-validation estimated by Pareto-smoothed importance sampling,
+  PSIS-LOO, or leave-one-individual-out for repeated measures), the difference in
   expected log predictive density and its standard error.
 
 **Results**
@@ -53,8 +56,8 @@ and example results sentences.
 - Concentration as mean resultant length (0 to 1), which is easier to
   read than `kappa`. Give `kappa` as well if readers will reuse the value.
 - Effects as differences between conditions or predictions at chosen
-  predictor values. A concentration coefficient is on the pre-softplus
-  scale and is not a change in `kappa`.
+  predictor values. A concentration coefficient acts on the predictor
+  before the softplus link is applied, so it is not a change in `kappa`.
 
 ## Getting the numbers
 

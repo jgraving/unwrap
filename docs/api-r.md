@@ -70,9 +70,10 @@ fit <- brm(form, data = data, prior = priors,
            chains = 4, cores = 4, seed = 1, backend = "cmdstanr")
 ```
 
-The intercept prior is a von Mises distribution with concentration at
-double-precision machine epsilon, the same nearly uniform prior that
-`CircularUniformPrior()` gives in Python. [Choosing priors](priors.md)
+The intercept prior is a von Mises distribution with a concentration so
+close to zero (machine epsilon, about $2.2\times10^{-16}$) that every
+direction is equally likely. It is the same prior
+that `CircularUniformPrior()` gives in Python. [Choosing priors](priors.md)
 covers the other values. A one-predictor version of this model, with
 example data, is
 [`inst/examples/brms_example.R`](https://github.com/jgraving/unwrap/blob/main/inst/examples/brms_example.R).
