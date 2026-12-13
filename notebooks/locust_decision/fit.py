@@ -165,6 +165,8 @@ def main(argv=None) -> int:
     parser.add_argument("--only", choices=sorted(FITS), nargs="+", default=sorted(FITS))
     args = parser.parse_args(argv)
 
+    if not args.dry_run:
+        fit_cache.enable_for_refit()  # before any work
     df = load_steps(args.data_root)
     built = models.build_models(df)
     built = dict(zip(("bimodal", "unimodal"), built))
@@ -176,7 +178,6 @@ def main(argv=None) -> int:
         print(f"  meta:  {json.dumps(meta(kind), sort_keys=True)}")
         if args.dry_run:
             continue
-        os.environ.setdefault(fit_cache.ENV_ENABLE, "1")
         fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
                               meta=meta(kind), label=label(kind))
     return 0
