@@ -135,9 +135,11 @@ loio <- function(fit, data, n_draws = 1000L, n_nodes = 60L,
                            transform = FALSE, draw_ids = draw_ids)[, row]
   sigma <- posterior::as_draws_matrix(fit,
     variable = "sd_animal_id__kappa_Intercept")[draw_ids, 1]
-  loo_group_marginal(data$y, ids, mu, eta = eta, chain_id = chain_id,
+  # quiet_group_loo: the comparison table reports Pareto k per candidate
+  # and the high-k individuals are listed, so loo's per-call note is dropped.
+  quiet_group_loo(loo_group_marginal(data$y, ids, mu, eta = eta, chain_id = chain_id,
                      concentration_sigma = as.numeric(sigma), n_nodes = n_nodes,
-                     method = method, cores = cores)
+                     method = method, cores = cores))
 }
 
 # Rank the candidates by PSIS-LOIO ELPD with differences paired across

@@ -254,9 +254,10 @@ zebra_fixed_parts <- function(d, data) {
 # the SE of the paired differences across zebras; pareto_k above 0.7 flags
 # zebras whose PSIS estimate is unreliable. The per-zebra ELPDs and Pareto k
 # are kept as attributes elpd_i and pareto_k (for zebra_loio_steps).
+# verbose = TRUE reports each model's draws and run time as it finishes.
 zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
                                   slope_thin = 4L, n_qmc = 1024L, chunk = 16L,
-                                  cores = 1L) {
+                                  cores = 1L, verbose = FALSE) {
   results <- list()
   for (name in names(fits)) {
     d <- posterior::as_draws_df(fits[[name]])
@@ -269,15 +270,15 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
     slopes <- lapply(slope_cols, function(v)
       list(sigma = d[[paste0("sd_Track__kappa_", v)]], x = data[[v]]))
     t0 <- Sys.time()
-    results[[name]] <- loo_group_marginal(
+    results[[name]] <- quiet_group_loo(loo_group_marginal(
       data$Heading, as.character(data$Track), parts$mu, eta = parts$eta,
       chain_id = d$.chain, direction_kappa = d$kmu_intercept,
       concentration_sigma = d$sd_Track__kappa_Intercept,
       concentration_slopes = if (length(slopes)) slopes else NULL,
       kappa_link = exp, chunk = chunk, cores = cores,
       n_nodes = if (length(slopes)) n_slope_nodes else n_nodes,
-      rule = if (length(slopes) + 1L > 3L) "qmc" else NULL, n_qmc = n_qmc)
-    message(sprintf("%s: %d draws, %d concentration effects, %.0f s", name, nrow(d),
+      rule = if (length(slopes) + 1L > 3L) "qmc" else NULL, n_qmc = n_qmc))
+    if (verbose) message(sprintf("%s: %d draws, %d concentration effects, %.0f s", name, nrow(d),
                     length(slopes) + 1L, as.numeric(Sys.time() - t0, units = "secs")))
     rm(parts)
   }

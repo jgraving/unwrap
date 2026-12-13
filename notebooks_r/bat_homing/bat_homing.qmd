@@ -91,6 +91,11 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
+
 ```
 
 ```{r}
@@ -180,23 +185,10 @@ draw_matrix <- function(fit, parameters) {
 
 diagnose_fit <- function(fit, angular = character(), parameters = NULL,
   quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
-  # Probe exactly the flags retained by this brms/backend combination.
-  divergences <- tryCatch({
-    samples <- fit$fit@sim$samples
-    if (is.null(samples) || !length(samples)) {
-      NA_real_
-    } else {
-      div_flags <- lapply(samples, function(ch) ch[["divergent"]])
-      if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-      else sum(unlist(div_flags))
-    }
-  }, error = function(e) NA_real_)
-  if (is.na(divergences)) {
-    cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
-  } else {
-    cat("Divergences:", divergences, "\n")
-    stopifnot(divergences == 0)
-  }
+  # NUTS divergences, from the sampler parameters (count_divergences).
+  divergences <- count_divergences(fit)
+  cat("Divergences:", divergences, "\n")
+  stopifnot(!is.na(divergences), divergences == 0)
   a <- posterior::as_draws_array(fit)
   if (is.null(parameters)) {
     parameters <- posterior::variables(a)
@@ -216,7 +208,21 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL,
       rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
       ess_bulk = posterior::ess_bulk(z), row.names = NULL)
   }))
-  print(summary_frame)
+  # Population-level rows in full; the per-tag offsets (r_*, and the
+  # mixture's per-tag direction effects b_mutag_tag*) as their worst case
+  # per term (the offsets themselves are drawn in the figures).
+  individual <- grepl("^(r_|b_mutag_)", summary_frame$parameter)
+  print(summary_frame[!individual, ], row.names = FALSE)
+  if (any(individual)) {
+    term <- sub("_tag[0-9]+$", "",
+      sub("\\[.*\\]$", "", summary_frame$parameter[individual]))
+    by_term <- split(summary_frame[individual, ], factor(term, levels = unique(term)))
+    print(data.frame(term = names(by_term),
+      n = vapply(by_term, nrow, integer(1)),
+      max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
+      min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+      row.names = NULL), row.names = FALSE)
+  }
   stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
     all(is.finite(summary_frame$ess_bulk)))
   if (quick) {
@@ -885,7 +891,9 @@ base_stan <- make_stancode(base_form, data = df_track, prior = base_priors,
 stopifnot(grepl("vector[K_beta0] b_beta0;", base_stan, fixed = TRUE),
           !grepl("uniform_lpdf", base_stan, fixed = TRUE),
           grepl("unwrap_von_mises_vect_lpdf", base_stan, fixed = TRUE))
-cat(base_stan)
+# The brms formula; the generated Stan program (base_stan) is checked above
+# and can be printed with cat(base_stan).
+print(base_form)
 # Check the generated parameters block and coefficient order before init:
 # b_beta0 has four unbounded entries: Intercept, treat2, treat3, treat4.
 base_standata <- make_standata(base_form, data = df_track, prior = base_priors,
@@ -1045,7 +1053,9 @@ mix_stan <- make_stancode(mix_form, data = df_track, prior = mix_priors,
 stopifnot(grepl("log_mix(pgoal", mix_stan, fixed = TRUE),
           grepl("kmu_tag", mix_stan, fixed = TRUE),
           grepl("target += unwrap_vmu_lpdf", mix_stan, fixed = TRUE))
-cat(mix_stan)
+# The brms formula; the generated Stan program (mix_stan) is checked above
+# and can be printed with cat(mix_stan).
+print(mix_form)
 # Check the generated parameters block and coefficient order before init:
 # b_mu0: Intercept (1); b_mutreat: treat2, treat3, treat4 (3);
 # b_mutag: one entry per tag, in levels(df_track$tag) order.

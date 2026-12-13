@@ -1678,6 +1678,23 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
   group_loo_totals(res)
 }
 
+# Evaluate a leave-one-group-out comparison without loo's per-call notes:
+# the warning that some Pareto k values are high (the comparison tables
+# report Pareto k per model and per group) and the note that undefined
+# relative efficiencies are replaced by 1. Other warnings pass through.
+#' @noRd
+quiet_group_loo <- function(expr) {
+  withCallingHandlers(expr,
+    warning = function(w) {
+      if (grepl("Pareto k diagnostic values", conditionMessage(w), fixed = TRUE))
+        invokeRestart("muffleWarning")
+    },
+    message = function(m) {
+      if (grepl("Replacing NAs in `r_eff` with 1s", conditionMessage(m), fixed = TRUE))
+        invokeRestart("muffleMessage")
+    })
+}
+
 group_loo_totals <- function(res) {
   names(res$elpd_i) <- res$groups
   res$elpd <- sum(res$elpd_i)

@@ -82,6 +82,10 @@ suppressPackageStartupMessages({
     library(ggplot2)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
@@ -419,7 +423,20 @@ sample size table. The cached fit has no recorded divergence count.
 available <- posterior::variables(posterior::as_draws_array(fit))
 circular_parameters <- available[grepl("^b_(beta0|bias0|bias1)_", available)]
 summary_frame <- diagnose_fit(fit, circular_parameters)
-summary_frame
+# The 40 per-beetle offsets (four terms x ten beetles): their sampling
+# diagnostics, worst case per term (the offsets themselves are drawn in
+# the figures below). The population-level rows follow in full.
+term <- sub("\\[[0-9]+,", "[", sub("Individual[0-9]+$", "Individual",
+                                    summary_frame$parameter))
+per_beetle <- term != summary_frame$parameter
+by_term <- split(summary_frame[per_beetle, ],
+                 factor(term[per_beetle], levels = unique(term[per_beetle])))
+print(data.frame(term = names(by_term),
+  n = vapply(by_term, nrow, integer(1)),
+  max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
+  min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+  row.names = NULL), row.names = FALSE)
+summary_frame[!per_beetle, ]
 
 ```
 
@@ -839,9 +856,11 @@ unreliable.
 # se_delta are paired differences from the best model). The light model's
 # integral is the slow part: it runs on LOIO_CORES forked processes.
 LOIO_CORES <- max(1L, parallel::detectCores() - 1L)
-loio_results <- list(
+# quiet_group_loo drops loo's per-call Pareto k warning; the table reports
+# pareto_k_max and n_k_over_threshold per model and k per beetle.
+loio_results <- quiet_group_loo(list(
   "Light (direction and concentration)" = loio_light(fit, data, cores = LOIO_CORES),
-  "Baseline (no light terms)" = loio_baseline(fit_base, data, cores = LOIO_CORES))
+  "Baseline (no light terms)" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
 print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
 loio_by_beetle(loio_results)
 ```
