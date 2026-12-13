@@ -138,8 +138,8 @@ button {
    Weight and width are never animated. */
 .md-typeset h1 {
   font-weight: 600;
-  font-stretch: 106%;
-  font-variation-settings: "ROND" 60;
+  font-stretch: 103%;
+  font-variation-settings: "ROND" 30;
   letter-spacing: -.02em;
   font-size: 2.1em;
   line-height: 1.12;
@@ -326,12 +326,10 @@ button {
   margin-bottom: .4rem;
 }
 .uw-lab__tag {
-  font-size: .62rem;
-  font-weight: 650;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--uw-on-tertiary-container);
-  background: var(--uw-tertiary-container);
+  font-size: .64rem;
+  font-weight: 560;
+  color: var(--uw-on-secondary-container);
+  background: var(--uw-secondary-container);
   padding: .15rem .6rem;
   border-radius: var(--uw-shape-full);
 }
@@ -472,17 +470,19 @@ button {
 @media (max-width: 44em) {
   .uw-hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .uw-hero .uw-stage { order: -1; max-width: 20rem; }
-  .md-typeset .uw-hero__title { font-size: 1.6rem; }
+  .md-typeset .uw-hero__title { font-size: 1.4rem; }
+}
+.md-typeset .uw-hero__title { font-size: 1.4rem; }
 }
 .uw-hero__kicker { font-size: .66rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--uw-primary); margin: 0; }
 .md-typeset .uw-hero__title {
   margin: .3rem 0 .5rem;
-  font-size: 1.9rem;
-  line-height: 1.04;
-  font-weight: 620;
-  font-stretch: 108%;
-  font-variation-settings: "ROND" 60;
-  letter-spacing: -.03em;
+  font-size: 1.55rem;
+  line-height: 1.12;
+  font-weight: 600;
+  font-stretch: 103%;
+  font-variation-settings: "ROND" 30;
+  letter-spacing: -.02em;
   color: var(--uw-on-surface);
 }
 .uw-hero__lede { color: var(--uw-on-surface-variant); margin: 0 0 .9rem; }

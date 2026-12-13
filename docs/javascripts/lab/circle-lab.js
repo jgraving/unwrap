@@ -163,7 +163,7 @@
   function shell(mount, { tag, title, hint, wide }) {
     const lab = h("figure", { class: "uw-lab" + (wide ? " uw-lab--wide" : "") });
     const head = h("div", { class: "uw-lab__head" });
-    head.appendChild(h("span", { class: "uw-lab__tag" }, tag || "Try it"));
+    head.appendChild(h("span", { class: "uw-lab__tag" }, tag || "Interactive figure"));
     head.appendChild(h("span", { class: "uw-lab__title" }, title));
     lab.appendChild(head);
     if (hint) lab.appendChild(h("p", { class: "uw-lab__hint" }, hint));
@@ -205,13 +205,12 @@
     const root = h("div", { class: "uw-hero" });
     const left = h("div");
     left.innerHTML = `
-      <p class="uw-hero__kicker">circularstats.org · unwrap</p>
-      <h2 class="uw-hero__title" id="uw-hero-title">Statistics for things that go round.</h2>
-      <p class="uw-hero__lede">Drag on the circle. Its angle sets where the animals head; its distance from the centre sets how much they agree. That is everything a von Mises distribution says, and what <code>unwrap</code> lets a regression change.</p>`;
+      <h2 class="uw-hero__title" id="uw-hero-title">Bayesian circular regression in Python and R</h2>
+      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. Drag in the figure to change both. The angle sets μ and the distance from the center sets κ. The dots are 56 headings at evenly spaced quantiles, and the arrow is the mean resultant vector.</p>`;
     const ro = readouts([["mu", "Direction μ", "key"], ["k", "Concentration"], ["R", "Resultant R̄"]]);
     left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
-    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Learn the basics</a>`;
+    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
     const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-labelledby": "uw-hero-title", tabindex: 0 });
@@ -314,7 +313,7 @@
   function resultantLab(mount) {
     const { Spring, loop } = M();
     const { body } = shell(mount, {
-      title: "Average headings as vectors",
+      title: "Mean resultant vector",
       hint: "Tap the circle to add a heading, drag a heading to move it, double-tap to remove it. Arrow keys move the selected heading.",
     });
     const SVGR = 1;
@@ -409,9 +408,9 @@
         arithLbl.setAttribute("x", lx); arithLbl.setAttribute("y", ly); arithLbl.textContent = "arithmetic";
         arithTick.style.display = "";
       } else arithTick.style.display = "none";
-      note.innerHTML = !angles.length ? "Add headings to see their mean vector." :
-        res.R < 0.05 ? "The vectors almost cancel. A short resultant does not say whether headings are scattered or split into opposite groups." :
-        off > 3 ? `The arithmetic mean is ${Math.round(off)}° away from the circular mean, because it depends on where the circle is cut at 0°.` :
+      note.innerHTML = !angles.length ? "No headings." :
+        res.R < 0.05 ? "The vectors nearly cancel. A mean resultant length near zero can come from scattered headings or from opposite clusters." :
+        off > 3 ? `The arithmetic mean of the 0–360° values is ${Math.round(off)}° from the circular mean. It changes with where the circle is cut, and the circular mean does not.` :
         "The arrow's direction is the circular mean and its length is the mean resultant length.";
       items.forEach((it) => it.node.setAttribute("aria-valuenow", Math.round(bearing(it.angle))));
       items.forEach((it) => it.node.setAttribute("aria-label", `Heading at ${fmtDeg(it.angle)}`));
@@ -461,8 +460,8 @@
   function vonMisesLab(mount) {
     const { Spring, loop } = M();
     const { body } = shell(mount, {
-      title: "Shape a von Mises distribution",
-      hint: "Drag the peak to turn the mean direction and use the slider for the concentration. Draw headings to see how a sample's mean resultant length scatters around the population value.",
+      title: "Mean direction and concentration",
+      hint: "Drag the peak to change the mean direction μ, and use the slider to change the concentration κ. Each sample of 40 headings adds its mean resultant length to the plot as a grey dot, next to the population value R(κ).",
     });
     const R0 = 1, SCALE = 0.9, RIM = 2.42, NS_ = 40;
     const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with sampled headings on an outer rim" });
