@@ -140,6 +140,22 @@
 
   window.uwMotion = { Spring, SPRINGS, loop, reduced, springEasing };
 
+  // Examples overview: a tag button dims the cards whose model lacks every
+  // pressed tag. Cards keep their place, so nothing jumps.
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest && e.target.closest(".uw-filter__tag");
+    if (!button) return;
+    button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    const filter = button.closest(".uw-filter");
+    const wanted = [...filter.querySelectorAll('.uw-filter__tag[aria-pressed="true"]')].map((b) => b.dataset.tag);
+    const cards = filter.nextElementSibling;
+    if (!cards) return;
+    cards.querySelectorAll(".uw-card").forEach((card) => {
+      const tags = (card.dataset.tags || "").split(" ");
+      card.classList.toggle("uw-card--dim", !wanted.every((t) => tags.includes(t)));
+    });
+  });
+
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pageArrived);
   else pageArrived();
