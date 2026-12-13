@@ -78,7 +78,8 @@ $$
 
 $\beta_1$ is the treatment's angular shift in radians. For a
 continuous predictor, it is the change per predictor unit. $\alpha_1$ is a
-change on the pre-softplus scale, so its biological size is best expressed as
+change in the concentration predictor $\eta_\kappa$, before the softplus is
+applied, so its biological size is best expressed as
 the resulting difference in predicted concentrations. For either effect,
 derive predictions and contrasts within each posterior draw to preserve
 uncertainty.
