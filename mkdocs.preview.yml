@@ -29,7 +29,7 @@ hooks:
   - docs_hooks/notebook_titles.py
   - docs_hooks/preview_figure_paper.py
   - docs_hooks/preview_instant_notebooks.py
-  - docs_hooks/preview_model_map.py
+  - docs_hooks/preview_visuals.py
 
 extra_css:
   - stylesheets/brand.css

@@ -397,7 +397,7 @@
       const timer = setInterval(() => {
         if (!root.isConnected) { clearInterval(timer); return; }
         if (visible && !document.hidden) show((current + 1) % MODELS.length);
-      }, 3000);
+      }, 1900);
     }
   }
 
