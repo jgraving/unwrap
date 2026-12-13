@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("bambi")
+pytest.importorskip("joblib")  # the locust preprocessing; not in the minimum install
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
@@ -235,7 +236,7 @@ def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
 
 
 def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
-    from locust_decision import fit as decision_fit
+    decision_fit = pytest.importorskip("locust_decision.fit")
 
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
     monkeypatch.setattr(decision_fit, "load_steps", lambda *a, **k: pytest.fail("loaded data"))
