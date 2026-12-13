@@ -6,8 +6,12 @@
 <script>
   // The unwrap docs used to live at the root of circularstats.org, so send
   // old links such as /getting-started/ on to /unwrap/getting-started/.
+  // The redesign was previewed at /new-docs/ before it became the site, so
+  // those links go to the same page under /unwrap/.
   var path = location.pathname;
-  if (path.indexOf("/unwrap/") !== 0 && path !== "/unwrap") {
+  if (path === "/new-docs" || path.indexOf("/new-docs/") === 0) {
+    location.replace("/unwrap" + path.slice("/new-docs".length) + location.search + location.hash);
+  } else if (path.indexOf("/unwrap/") !== 0 && path !== "/unwrap") {
     location.replace("/unwrap" + path + location.search + location.hash);
   }
 </script>

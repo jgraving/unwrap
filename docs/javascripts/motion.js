@@ -1,0 +1,146 @@
+/* Shared motion for circularstats.org: physical springs (Material 3
+   Expressive motion scheme). Springs keep their velocity
+   when retargeted, so a drag that is interrupted mid-flight carries its
+   momentum instead of restarting an easing curve. Honors reduced motion. */
+(() => {
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // M3 Expressive spring tokens (damping ratio, stiffness).
+  const SPRINGS = {
+    fastSpatial: { damping: 0.6, stiffness: 800 },
+    defaultSpatial: { damping: 0.8, stiffness: 380 },
+    slowSpatial: { damping: 0.8, stiffness: 200 },
+    fastEffects: { damping: 1, stiffness: 3800 },
+    defaultEffects: { damping: 1, stiffness: 1600 },
+  };
+
+  /* One scalar (or angular) spring. Set .target; read .value each frame.
+     angular=true takes the short way round the circle. */
+  class Spring {
+    constructor(value, opts = {}) {
+      const tok = SPRINGS[opts.token || "defaultSpatial"];
+      this.value = value;
+      this.target = value;
+      this.velocity = 0;
+      this.damping = opts.damping ?? tok.damping;
+      this.stiffness = opts.stiffness ?? tok.stiffness;
+      this.angular = !!opts.angular;
+    }
+    set(target) {
+      if (this.angular) {
+        // keep target within pi of value so the spring travels the short arc
+        let d = target - this.value;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        this.target = this.value + d;
+      } else this.target = target;
+    }
+    jump(v) { this.value = this.target = v; this.velocity = 0; }
+    step(dt) {
+      if (reduced()) { this.value = this.target; this.velocity = 0; return false; }
+      const k = this.stiffness, c = 2 * this.damping * Math.sqrt(k);
+      const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const a = -k * (this.value - this.target) - c * this.velocity;
+        this.velocity += a * h;
+        this.value += this.velocity * h;
+      }
+      const settled = Math.abs(this.value - this.target) < 1e-4 && Math.abs(this.velocity) < 1e-3;
+      if (settled) { this.value = this.target; this.velocity = 0; }
+      return !settled;
+    }
+  }
+
+  /* Frame loop that sleeps when every registered spring has settled. */
+  function loop(tick) {
+    let raf = 0, last = 0;
+    const frame = (t) => {
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60);
+      last = t;
+      const busy = tick(dt);
+      raf = busy ? requestAnimationFrame(frame) : 0;
+      if (!busy) last = 0;
+    };
+    return { kick() { if (!raf) raf = requestAnimationFrame(frame); } };
+  }
+
+  /* CSS linear() easing sampled from a spring's step response. */
+  function springEasing(token, seconds) {
+    if (!(window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 1)"))) return "cubic-bezier(.2, 0, 0, 1)";
+    const { damping: z, stiffness: k } = SPRINGS[token], w = Math.sqrt(k);
+    const f = (t) => {
+      if (z >= 1) return 1 - (1 + w * t) * Math.exp(-w * t);
+      const d = w * Math.sqrt(1 - z * z);
+      return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w) / d) * Math.sin(d * t));
+    };
+    const end = f(seconds), n = 40;
+    return "linear(" + Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : f((i / n) * seconds) / end).toFixed(4)).join(", ") + ")";
+  }
+
+  /* Navigation highlights (sidebar link and top-bar section). Each is one
+     object: when a page loads in place, it is held where it was on the
+     previous page and then travels to the current link on a spring. */
+  const PILLS = [
+    { cls: "uw-nav-pill", find: () => {
+      const links = [...document.querySelectorAll(".md-sidebar--primary a.md-nav__link--active")].filter((a) => !a.closest(".md-nav--secondary"));
+      return links[links.length - 1] || null;
+    } },
+    { cls: "uw-tab-pill", find: () => document.querySelector(".md-tabs__item--active > .md-tabs__link") },
+  ];
+  const last = {}; // viewport rect of each highlight before the page changed
+  function rememberPills() {
+    PILLS.forEach(({ cls }) => {
+      const el = document.querySelector("." + cls);
+      const r = el && el.getBoundingClientRect();
+      last[cls] = r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+    });
+  }
+  function placePill({ cls, find }) {
+    document.querySelectorAll("." + cls).forEach((n) => n.remove());
+    const link = find();
+    if (!link) return;
+    const pill = document.createElement("span");
+    pill.className = cls;
+    pill.setAttribute("aria-hidden", "true");
+    link.prepend(pill);
+    const from = last[cls];
+    last[cls] = null;
+    if (!from || reduced() || !pill.animate) return;
+    const hold = () => {
+      pill.style.transform = "none";
+      const r = pill.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      if (Math.abs(from.x - r.left) < 0.5 && Math.abs(from.y - r.top) < 0.5 && Math.abs(from.w - r.width) < 0.5) { pill.style.transform = ""; return null; }
+      const t = `translate(${from.x - r.left}px, ${from.y - r.top}px) scale(${from.w / r.width}, ${from.h / r.height})`;
+      pill.style.transformOrigin = "0 0";
+      pill.style.transform = t;
+      return t;
+    };
+    hold();
+    // Let the theme lay out and scroll the sidebar, then release.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!pill.isConnected) return;
+      const t = hold();
+      pill.style.transform = "";
+      if (t) pill.animate([{ transform: t }, { transform: "none" }], { duration: 500, easing: springEasing("defaultSpatial", 0.5) });
+    }));
+  }
+  const navPill = () => PILLS.forEach(placePill);
+  // The article is the only thing that changes between pages: a short fade.
+  let firstPage = true;
+  function pageArrived() {
+    navPill();
+    const article = document.querySelector(".md-content__inner");
+    if (!firstPage && article && article.animate && !reduced()) {
+      article.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(.3, 0, 0, 1)" });
+    }
+    firstPage = false;
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) rememberPills(); }, true);
+  window.addEventListener("popstate", rememberPills);
+
+  window.uwMotion = { Spring, SPRINGS, loop, reduced, springEasing };
+
+  if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pageArrived);
+  else pageArrived();
+})();

@@ -1,44 +1,48 @@
 # Which headings reach a target?
 
-An ant can aim very precisely and still miss its nest. A treatment can
-turn an animal away from a target, make its headings more variable, or
-do both. How often will the **next heading** land within 5° of the target?
+A fitted model reports a mean direction $\mu$ and a concentration
+$\kappa$. The biological question is often more direct: how often does an
+animal head close enough to a target, such as its nest, a food source or a
+release bearing? This page turns the two parameters into that probability.
+It follows the [visual guide to circular regression](regression-basics.md),
+and the same calculation appears when you
+[report an analysis](reporting.md).
 
-Use the same simulated bearings in [Python](assets/heading-examples/heading_examples.py)
+The question throughout is this. With a target at a fixed direction, what
+share of headings falls within a window around it, for example within 5° on
+either side?
+
+<!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
+<div class="uw-lab-mount" data-lab="window"></div>
+
+An animal can aim precisely and still miss: a small bias in $\mu$ moves
+the peak off the target. It can also aim at the target on average and
+rarely hit it, because a low $\kappa$ spreads its headings around the
+circle. The probability depends on both parameters together.
+
+## Get the scripts
+
+Every number on this page comes from one short script, in [Python](assets/heading-examples/heading_examples.py)
 or [R](assets/heading-examples/heading_examples.R). Both scripts read the
 [exported data](https://github.com/jgraving/unwrap/tree/ee333f577fa5cb3350d242963b694b5ad10d3bb6/Matlab/circular_datasets),
 summarize the observations, and calculate predictions from the known
-simulation parameters. Neither script fits a model. From the repository
-root, run either command.
+simulation parameters. Neither script fits a model. Run your script from
+the repository root.
 
-```bash
-python docs/assets/heading-examples/heading_examples.py
-Rscript --vanilla docs/assets/heading-examples/heading_examples.R
-```
+=== "Python"
+
+    ```bash
+    python docs/assets/heading-examples/heading_examples.py
+    ```
+
+=== "R"
+
+    ```bash
+    Rscript --vanilla docs/assets/heading-examples/heading_examples.R
+    ```
 
 Python needs SciPy. The R script uses base R. A standalone copy downloads
 the same CSVs at the pinned revision if the local files are absent.
-
-## Read the three experiments
-
-[![Ant homing, sandhopper turns and bee dance precision. Dots show simulated bearings. An open red arrow marks the fitted mean vector.](assets/heading-examples/Interpretability-Population.png)](assets/heading-examples/Interpretability-Population.png)
-
-Each circle shows 20 headings. Zero is at the top and angles increase
-clockwise. Arrow direction gives the mean bearing. A longer arrow means
-greater consistency. The shading and red arrows approximate the original
-posterior plots. Compare those summaries with the known generating values.
-
-| Experiment | What changed in the simulation? | What to check in the observations |
-| --- | --- | --- |
-| Ant | The true mean is 15° counterclockwise from home, with $\kappa=10$. | The 20 headings have a circular mean of −13.0°. Strong orientation can coexist with a bias. |
-| Sandhopper | The mean turns from 180° to 210° at $\kappa=3$. | The two sample means are 179.4° and −151.4°. Wrap the difference to recover a clockwise turn of 29.2°. |
-| Bee | The mean stays at 0° while $\kappa$ falls from 3 to 0.5. | The sample mean resultant length drops from 0.85 to 0.55. A change in spread can occur without a turn. |
-
-A posterior probability about a parameter answers a different question
-from a prediction about one new heading. For example, 99.9% of the
-archived ant mean-direction estimates lie counterclockwise of home.
-With the generating mean of −15° and $\kappa=10$, the probability of one
-new heading within 5° of home is **15.40%**.
 
 ## A density is a height and probability is an area
 
@@ -62,24 +66,26 @@ of the circle covered, here $10/360=2.78\%$.
 
 ### Try a different target
 
-Save your chosen script beside your working file. In Python, move the target
-to 180° and predict a heading from a distribution centered at 210°.
+Save your chosen script beside your working file. Move the target to 180°
+and predict a heading from a distribution centered at 210°.
 
-```python
-from math import radians
-from heading_examples import prediction
+=== "Python"
 
-density, mass = prediction(radians(210), 3, target=radians(180), half=radians(5))
-print(density, mass)  # 0.438187... per radian, 0.076444... probability
-```
+    ```python
+    from math import radians
+    from heading_examples import prediction
 
-Use the same angles in R.
+    density, mass = prediction(radians(210), 3, target=radians(180), half=radians(5))
+    print(density, mass)  # 0.438187... per radian, 0.076444... probability
+    ```
 
-```r
-source("heading_examples.R")
-prediction(rad(210), 3, target = rad(180), half = rad(5))
-# density 0.4381875, mass 0.0764438
-```
+=== "R"
+
+    ```r
+    source("heading_examples.R")
+    prediction(rad(210), 3, target = rad(180), half = rad(5))
+    # density 0.4381875, mass 0.0764438
+    ```
 
 Now move the target to 210°. The mass rises to 11.39% because the window
 follows the mean. Keeping the target fixed asks about a destination.
@@ -106,6 +112,30 @@ each setting. If a fraction $w$ of the observations is uniform, use
 $(1-w)f(a)+w/(2\pi)$ for the density and $(1-w)p+w h/\pi$ for the
 window probability. Both scripts accept the uniform fraction as
 `uniform`, with default zero.
+
+## Three simulated experiments
+
+The same reading applies to data. These three simulated experiments each
+change one thing: a bias, a turn, or a loss of concentration.
+
+[![Ant homing, sandhopper turns and bee dance precision. Dots show simulated bearings. An open red arrow marks the fitted mean vector.](assets/heading-examples/Interpretability-Population.png)](assets/heading-examples/Interpretability-Population.png)
+
+Each circle shows 20 headings. Zero is at the top and angles increase
+clockwise. Arrow direction gives the mean bearing. A longer arrow means
+greater consistency. The shading and red arrows approximate the original
+posterior plots. Compare those summaries with the known generating values.
+
+| Experiment | What changed in the simulation? | What to check in the observations |
+| --- | --- | --- |
+| Ant | The true mean is 15° counterclockwise from home, with $\kappa=10$. | The 20 headings have a circular mean of −13.0°. Strong orientation can coexist with a bias. |
+| Sandhopper | The mean turns from 180° to 210° at $\kappa=3$. | The two sample means are 179.4° and −151.4°. Wrap the difference to recover a clockwise turn of 29.2°. |
+| Bee | The mean stays at 0° while $\kappa$ falls from 3 to 0.5. | The sample mean resultant length drops from 0.85 to 0.55. A change in spread can occur without a turn. |
+
+A posterior probability about a parameter answers a different question
+from a prediction about one new heading. For example, 99.9% of the
+archived ant mean-direction estimates lie counterclockwise of home.
+With the generating mean of −15° and $\kappa=10$, the probability of one
+new heading within 5° of home is **15.40%**.
 
 ## Keep the five birds paired
 
@@ -164,25 +194,29 @@ uniformly distributed. The last two inputs give the uniform fractions
 in the control and treatment. Use the inverse of softplus to choose
 predictors that yield exactly $\kappa=3$ and $\kappa=0.5$.
 
-```python
-from math import expm1, log, radians
-from heading_examples import paired_predictions
+=== "Python"
 
-eta0 = log(expm1(3))
-slope = log(expm1(0.5)) - eta0
-rows = [(0, radians(30), eta0, slope, 0, 0.2)]
-d0, p0, d1, p1, change = paired_predictions(rows)
-print(p0, p1, change)
-```
+    ```python
+    from math import expm1, log, radians
+    from heading_examples import paired_predictions
 
-```r
-source("heading_examples.R")
-eta0 <- log(expm1(3))
-rows <- data.frame(mu0 = 0, turn = rad(30), eta0 = eta0,
-                   slope = log(expm1(0.5)) - eta0,
-                   uniform_control = 0, uniform_treatment = 0.2)
-print(paired_predictions(rows)[c(2, 4, 5)])
-```
+    eta0 = log(expm1(3))
+    slope = log(expm1(0.5)) - eta0
+    rows = [(0, radians(30), eta0, slope, 0, 0.2)]
+    d0, p0, d1, p1, change = paired_predictions(rows)
+    print(p0, p1, change)
+    ```
+
+=== "R"
+
+    ```r
+    source("heading_examples.R")
+    eta0 <- log(expm1(3))
+    rows <- data.frame(mu0 = 0, turn = rad(30), eta0 = eta0,
+                       slope = log(expm1(0.5)) - eta0,
+                       uniform_control = 0, uniform_treatment = 0.2)
+    print(paired_predictions(rows)[c(2, 4, 5)])
+    ```
 
 With this extra source of variation the treatment probability falls from
 4.03% to 3.78%. Compared with the control probability of 11.39%, the
@@ -220,7 +254,7 @@ has the same probability. At high concentration the expected length
 changes very little even when the chance of hitting a narrow target
 increases substantially.
 
-## Continue with the examples
+## Sources and next steps
 
 The [simulation report](https://github.com/jgraving/unwrap/blob/ee333f577fa5cb3350d242963b694b5ad10d3bb6/R/Circular-Dataset-Structures.pdf)
 and [R source](https://github.com/jgraving/unwrap/blob/ee333f577fa5cb3350d242963b694b5ad10d3bb6/R/Circular%20Dataset%20Structures.Rmd)

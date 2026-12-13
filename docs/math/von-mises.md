@@ -80,6 +80,14 @@ from 0.86 to 0.94, as the curve approaches its upper limit of one.
 ![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl.svg#only-light)
 ![The population MRL increases along a flattening curve from zero toward one. Concentrations of 1, 2, 4 and 8 correspond to MRLs of 0.45, 0.70, 0.86 and 0.94.](../assets/von-mises-mrl-dark.svg#only-dark)
 
+The **circular standard deviation**, $\sqrt{-2\ln R}$, expresses the same
+spread as an angle. For tightly clustered headings it is close to the ordinary
+standard deviation of the angles and approaches $1/\sqrt{\kappa}$ radians as
+$\kappa$ grows. At $\kappa=4$ it is about 31°. As $R$ falls toward zero it
+grows without bound.
+
+<div class="uw-lab-mount" data-lab="vonmises"></div>
+
 The [sample MRL](../angle-basics.md#mean-direction-and-mean-resultant-length)
 varies from sample to sample. For independent observations from a single
 von Mises distribution, a sample with $0<\bar R<1$ has a maximum-likelihood

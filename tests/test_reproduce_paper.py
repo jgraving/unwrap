@@ -117,3 +117,22 @@ def test_offline_finds_checkout_cached_before_the_rename(tmp_path, monkeypatch):
     (checkout / "fit_cache" / "fit.nc").write_bytes(b"changed")
     with pytest.raises(fresh.ReproductionError, match="local changes"):
         fresh.locust_decision_checkout(cache, offline=True)
+
+
+def test_paper_figure_files_skip_comments(driver, tmp_path):
+    (tmp_path / "paper.tex").write_text(
+        "\\includegraphics[width=\\linewidth]{figures/a.pdf}\n"
+        "% \\includegraphics{figures/commented.pdf}\n"
+        "text 50\\% then \\includegraphics{figures/b.png} % trailing\n"
+        "\\includegraphics{other/c.pdf}\n")
+    assert driver.paper_figure_files(tmp_path) == {"a.pdf", "b.png"}
+
+
+def test_unaccounted_figures(driver, tmp_path):
+    plan = driver.targets(tmp_path, offline=True, only=None, prepare=False)
+    (tmp_path / "paper.tex").write_text(
+        "\\includegraphics{figures/BeetlesModel.pdf}\n"
+        "\\includegraphics{figures/locust_vr_schematic.pdf}\n"
+        "\\includegraphics{figures/heading_window.pdf}\n"
+        "\\includegraphics{figures/new_figure.pdf}\n")
+    assert driver.unaccounted_figures(tmp_path, plan) == ["new_figure.pdf"]
