@@ -7,7 +7,7 @@ title: Bayesian circular regression in Python and R
   <img class="unwrap-logo-dark" src="assets/unwrap-logo-dark.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
 </div>
 
-<!-- Interactive hero (redesign preview only; empty on /unwrap/). -->
+<!-- Interactive hero (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="hero"></div>
 
 `unwrap` is a package for Bayesian regression on circular data, such as

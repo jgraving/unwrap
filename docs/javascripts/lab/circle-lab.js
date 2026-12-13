@@ -4,6 +4,7 @@
      <div class="uw-lab-mount" data-lab="hero"></div>
      <div class="uw-lab-mount" data-lab="resultant"></div>
      <div class="uw-lab-mount" data-lab="vonmises"></div>
+     <div class="uw-lab-mount" data-lab="window"></div>
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -278,103 +279,127 @@
   }
 
   // =====================================================================
-  // Hero: steer a swarm of headings. Pointer angle sets the mean direction,
-  // distance from the centre sets the concentration.
+  // Hero: one figure that morphs between the kinds of model the package
+  // fits. Every curve is a spring-driven mixture density, so a curve that
+  // is not part of the next model merges back into the main one, and the
+  // headings on the rim flow to their new places. It advances on its own
+  // until a model is chosen, and holds still with reduced motion.
   // =====================================================================
   function hero(mount) {
     const { Spring, loop, reduced } = M();
-    const N = 56;
-    const KMAX = 10;
-    const R0 = 1, SCALE = 0.8, RIM = 2.15;
+    const N = 60, R0 = 1, SCALE = 0.62, RIM = 2.05;
     const us = Array.from({ length: N }, (_, i) => (i + 0.5) / N);
+    const d2r = rad;
+    // A curve: (1 - u) * [w * vM(m1, k1) + (1 - w) * vM(m2, k2)] + u / (2 pi), shown at opacity o.
+    const C = (m1, k1, o = 1, w = 1, m2 = m1, k2 = k1, u = 0) => ({ m1: d2r(m1), k1, w, m2: d2r(m2), k2, u, o });
+    const IND = [[-34, 5], [-12, 9], [6, 3.5], [24, 7], [47, 4.5]];
+    // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
+    const MODELS = [
+      { main: C(20, 4) },
+      { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
+      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
+      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
+      { main: C(-55, 7, 1, 0.58, 125, 7) },
+      { main: C(30, 9, 1, 1, 30, 9, 0.5) },
+    ];
+    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o"];
+    const slotsOf = (M_) => {
+      const hide = { ...M_.main, o: 0 };
+      return [M_.main, M_.ref || hide, M_.trt || hide, ...(M_.ind || IND.map(() => hide))];
+    };
+    const dens = (c, a) => (1 - c.u) * (c.w * vmDensity(a, c.m1, c.k1) + (1 - c.w) * vmDensity(a, c.m2, c.k2)) + c.u / TAU;
+    // Headings follow the model's data: both conditions, all individuals, or the single curve.
+    const dataOf = (M_) => (M_.ref ? [M_.ref, M_.trt] : M_.ind ? M_.ind : [M_.main]);
+    function quantiles(curves) {
+      const n = 720, cdf = new Float64Array(n + 1);
+      // cut the circle opposite the densest point so sorted headings stay together
+      let peak = 0, best = -1;
+      for (let i = 0; i < n; i++) { const a = (TAU * i) / n, v = curves.reduce((s_, c) => s_ + dens(c, a), 0); if (v > best) { best = v; peak = a; } }
+      const start = peak - Math.PI;
+      for (let i = 1; i <= n; i++) cdf[i] = cdf[i - 1] + curves.reduce((s_, c) => s_ + dens(c, start + (TAU * (i - 0.5)) / n), 0);
+      return us.map((u) => {
+        const t = u * cdf[n];
+        let lo = 0, hi = n;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cdf[m] < t) lo = m; else hi = m; }
+        return start + (TAU * (lo + (t - cdf[lo]) / Math.max(1e-12, cdf[hi] - cdf[lo]))) / n;
+      });
+    }
 
     const root = h("div", { class: "uw-hero" });
-    const left = h("div");
+    const left = h("div", { class: "uw-hero__text" });
     // The page's own wordmark (light and dark variants) moves into the hero.
     const brand = document.querySelector(".md-typeset .unwrap-brand");
     if (brand) { left.appendChild(brand); animateBrand(brand); }
     left.appendChild(h("p", { class: "uw-hero__lede" }, "Bayesian circular regression in Python and R"));
-    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"]]);
-    left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
     cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
-    const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-label": "A von Mises distribution on a ring. The angle of the handle sets the mean direction and its distance from the center sets the concentration.", tabindex: 0 });
+    const right = h("div", { class: "uw-hero__figure" });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings." });
     const g = el("g", {}, svg);
-    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.16, stroke: "none" }, g);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.14, stroke: "none" }, g);
     compass(g, R0, false);
-    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 2.2, "stroke-linejoin": "round" }, g);
-    el("circle", { r: RIM * 100, fill: "none", stroke: "var(--uw-outline-variant)", "stroke-width": 0.6, "stroke-dasharray": "2 4" }, g);
-    const arrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-blue)", "stroke-width": 3, "stroke-linecap": "round" }, g);
-    const head = el("path", { fill: "var(--uw-fig-blue)" }, g);
-    el("circle", { r: 3.2, fill: "var(--uw-fig-blue)" }, g);
+    const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
+    const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.4 : 1.2, "stroke-linejoin": "round" }, g));
+    g.appendChild(paths[0]); // main curve on top
     const dotsG = el("g", {}, g);
-    const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
-    const knob = el("circle", { r: 12, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2.5 }, g);
-    root.append(left, svg);
+    const dots = us.map(() => el("circle", { r: 4, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
+    right.appendChild(svg);
+    root.append(left, right);
     mount.replaceWith(root);
 
-    const mu = new Spring(rad(40), { token: "slowSpatial", angular: true });
-    const lk = new Spring(Math.log(4), { token: "slowSpatial" });
-    const kr = new Spring(0.62, { token: "fastSpatial" }); // knob radius
-    const ka = new Spring(rad(40), { token: "fastSpatial", angular: true });
-    const dotSprings = us.map((_, i) => new Spring(0, { angular: true, damping: 0.55 + 0.25 * ((i * 37) % N) / N, stiffness: 90 + 140 * ((i * 53) % N) / N }));
-    let targetMu = rad(40), targetK = 4;
+    // springs
+    const first = slotsOf(MODELS[0]);
+    const S = first.map((c) => {
+      const o = {};
+      KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: "slowSpatial", angular: k === "m1" || k === "m2", damping: k === "o" || k === "w" || k === "u" ? 1 : 0.8 }); });
+      return o;
+    });
+    const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
+    let current = -1;
 
-    const kFromR = (r) => Math.min(KMAX, Math.max(0, Math.expm1(3.0 * Math.max(0, r - 0.08) / (RIM - 0.08)) * (KMAX / Math.expm1(3.0))));
-    const rFromK = (k) => 0.08 + ((RIM - 0.08) * Math.log1p((k * Math.expm1(3.0)) / KMAX)) / 3.0;
-
-    function retarget() {
-      const qs = vmQuantiles(targetK, us);
-      dotSprings.forEach((s, i) => s.set(targetMu + qs[i]));
-      ro.out.mu.textContent = fmtDeg(targetMu);
-      ro.out.k.textContent = targetK < 0.05 ? "≈ 0" : targetK.toFixed(targetK < 10 ? 2 : 1);
-      ro.out.R.textContent = A1(targetK).toFixed(2);
+    function show(i, jump) {
+      if (i === current) return;
+      current = i;
+      const M_ = MODELS[i], sl = slotsOf(M_);
+      sl.forEach((c, j) => KEYS.forEach((k) => {
+        const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
+        if (jump) S[j][k].jump(v); else S[j][k].set(v);
+      }));
+      quantiles(dataOf(M_)).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      lp.kick();
     }
     function draw() {
-      const m = mu.value, k = Math.exp(lk.value) - 1e-3;
-      const fn = (a) => vmDensity(a, m, Math.max(0, k));
-      band.setAttribute("d", ringArea(fn, R0, SCALE, 180));
-      curve.setAttribute("d", ringPath(fn, R0, SCALE, 180));
-      const R = A1(Math.max(0, k)), [ax, ay] = P(m, R * 0.98);
-      arrow.setAttribute("x2", ax); arrow.setAttribute("y2", ay);
-      const L = R * 98, ux = Math.sin(m), uy = -Math.cos(m), x = ux * L, y = uy * L, b = 14, w = 7.5;
-      head.setAttribute("d", L > 18 ? `M${x + ux * 6} ${y + uy * 6}L${x - ux * b - uy * w} ${y - uy * b + ux * w}L${x - ux * b + uy * w} ${y - uy * b - ux * w}Z` : "");
-      dots.forEach((d, i) => { const [x, y] = P(dotSprings[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
-      const [kx, ky] = P(ka.value, kr.value);
-      knob.setAttribute("cx", kx); knob.setAttribute("cy", ky);
+      S.forEach((s_, j) => {
+        const c = { m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) };
+        const o = Math.min(1, Math.max(0, s_.o.value));
+        const fn = (a) => dens(c, a);
+        paths[j].setAttribute("d", ringPath(fn, R0, SCALE, 180));
+        paths[j].setAttribute("stroke-opacity", o.toFixed(3));
+        if (j === 0) { band.setAttribute("d", ringArea(fn, R0, SCALE, 180)); band.setAttribute("fill-opacity", (0.14 * o).toFixed(3)); }
+      });
+      dots.forEach((d, i) => { const [x, y] = P(dotS[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
     }
     const lp = loop((dt) => {
       let busy = false;
-      [mu, lk, kr, ka, ...dotSprings].forEach((s) => { busy = s.step(dt) || busy; });
+      S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
+      dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
       return busy;
     });
-    function setFromPolar(angle, r) {
-      targetMu = angle; targetK = kFromR(r);
-      mu.set(angle); lk.set(Math.log(targetK + 1e-3));
-      ka.set(angle); kr.set(Math.min(RIM, r));
-      retarget(); lp.kick();
+
+    show(0, true);
+    draw();
+    // Move on to the next model while on screen (not with reduced motion).
+    if (!reduced() && "IntersectionObserver" in window) {
+      let visible = false;
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
+      const timer = setInterval(() => {
+        if (!root.isConnected) { clearInterval(timer); return; }
+        if (visible && !document.hidden) show((current + 1) % MODELS.length);
+      }, 1900);
     }
-
-    // initial state: dots start bunched at the top and fan out
-    dotSprings.forEach((s) => s.jump(0));
-    mu.jump(targetMu); lk.jump(Math.log(targetK)); ka.jump(targetMu); kr.jump(rFromK(targetK));
-    retarget(); draw(); lp.kick();
-
-    let dragging = false;
-    svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
-    svg.addEventListener("pointermove", (e) => { if (!dragging) return; const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
-    const end = () => { dragging = false; };
-    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
-    svg.addEventListener("keydown", (e) => {
-      const r = rFromK(targetK);
-      const map = { ArrowLeft: [-rad(5), 0], ArrowRight: [rad(5), 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] };
-      if (!map[e.key]) return;
-      e.preventDefault();
-      setFromPolar(targetMu + map[e.key][0], Math.max(0, Math.min(RIM, r + map[e.key][1])));
-    });
   }
 
   // =====================================================================
@@ -702,7 +727,114 @@
     refreshText(); draw();
   }
 
-  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab };
+  /* Window probability: the share of headings within ±h of a fixed target. */
+  function windowLab(mount) {
+    const { Spring, loop } = M();
+    const { body } = shell(mount, {
+      title: "Probability of heading near a target",
+      hint: "The target stays at the top. The handle on the peak sets μ, and the sliders set κ and the half-width of the window.",
+    });
+    const R0 = 1, SCALE = 0.9;
+    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the window around the target shaded" });
+    const g = el("g", {}, svg);
+    const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.12 }, g);
+    const win = el("path", { fill: "var(--uw-fig-amber)", "fill-opacity": 0.55, stroke: "var(--uw-fig-amber)", "stroke-width": 1.2, "stroke-linejoin": "round" }, g);
+    compass(g, R0, true, 15);
+    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 3 }, g);
+    const tick = el("line", { stroke: "var(--uw-fig-amber)", "stroke-width": 2.5, "stroke-linecap": "round" }, g);
+    const [tx1, ty1] = P(0, R0 - 0.12), [tx2, ty2] = P(0, R0);
+    tick.setAttribute("x1", tx1); tick.setAttribute("y1", ty1); tick.setAttribute("x2", tx2); tick.setAttribute("y2", ty2);
+    const handle = el("g", { class: "uw-handle", tabindex: 0, role: "slider", "aria-label": "Mean direction", "aria-valuemin": -180, "aria-valuemax": 180 }, g);
+    el("circle", { r: 22, fill: "transparent" }, handle);
+    el("circle", { class: "uw-handle-ring", r: 11, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, handle);
+    const legend = el("text", { x: -250, y: 250, "font-size": 14, fill: "var(--uw-on-surface-variant)" }, g);
+    legend.textContent = "dashed: uniform (κ = 0)";
+
+    const right = h("div");
+    const ro = readouts([["p", "Probability within the window", "key"], ["u", "Same window under uniform headings"], ["f", "Density at the target, per radian"], ["mu", "Mean direction μ from the target"], ["k", "Concentration κ"]]);
+    right.appendChild(ro.wrap);
+    const KMIN = 0.05, KMAX = 100;
+    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(3), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
+    const hsl = slider({ label: "Half-width of the window", min: 1, max: 45, step: 1, value: 5, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
+    right.append(ksl.box, hsl.box);
+    const ctr = h("div", { class: "uw-controls" });
+    const PRESETS = [["Control", 0, 3], ["Turn only", 30, 3], ["More spread only", 0, 0.5], ["Both", 30, 0.5]];
+    PRESETS.forEach(([name, m, k]) => {
+      const b = h("button", { class: "uw-btn", type: "button" }, name);
+      b.addEventListener("click", () => { set({ mu: rad(m), k }); ksl.set(Math.log(k)); });
+      ctr.appendChild(b);
+    });
+    right.appendChild(ctr);
+    body.append(svg, right);
+
+    const mu = new Spring(0, { token: "defaultSpatial", angular: true });
+    const lk = new Spring(Math.log(3), { token: "defaultSpatial" });
+    const hw = new Spring(rad(5), { token: "defaultSpatial", damping: 1 });
+    const T = { mu: 0, k: 3, half: rad(5) };
+
+    // Simpson's rule over offsets from the target, so a window across ±180° needs no special case.
+    function mass(m, k, half) {
+      const n = 64, dx = (2 * half) / n;
+      let sum = vmDensity(-half, m, k) + vmDensity(half, m, k);
+      for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * vmDensity(-half + i * dx, m, k);
+      return (sum * dx) / 3;
+    }
+    function set(v) {
+      Object.assign(T, v);
+      T.mu = wrapPi(T.mu);
+      mu.set(T.mu); lk.set(Math.log(T.k)); hw.set(T.half);
+      refreshText(); lp.kick();
+    }
+    function refreshText() {
+      ro.out.p.textContent = `${(100 * mass(T.mu, T.k, T.half)).toFixed(1)}%`;
+      ro.out.u.textContent = `${(100 * T.half / Math.PI).toFixed(1)}%`;
+      ro.out.f.textContent = vmDensity(0, T.mu, T.k).toFixed(3);
+      ro.out.mu.textContent = fmtSigned(T.mu);
+      ro.out.k.textContent = T.k.toFixed(T.k < 1 ? 2 : 1);
+      handle.setAttribute("aria-valuenow", Math.round(deg(T.mu)));
+      handle.setAttribute("aria-valuetext", fmtSigned(T.mu));
+    }
+    function draw() {
+      const m = mu.value, k = Math.exp(lk.value), half = Math.max(rad(0.5), hw.value);
+      const fn = (a) => vmDensity(a, m, k);
+      band.setAttribute("d", ringArea(fn, R0, SCALE));
+      curve.setAttribute("d", ringPath(fn, R0, SCALE));
+      ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
+      // the window: from the ring out to the curve, between −h and +h
+      let d = "";
+      const n = 40;
+      for (let i = 0; i <= n; i++) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0 + SCALE * fn(a)); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+      for (let i = n; i >= 0; i--) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0); d += "L" + x.toFixed(1) + " " + y.toFixed(1); }
+      win.setAttribute("d", d + "Z");
+      const [hx, hy] = P(m, R0 + SCALE * fn(m));
+      handle.setAttribute("transform", `translate(${hx} ${hy})`);
+    }
+    const lp = loop((dt) => {
+      let busy = mu.step(dt);
+      busy = lk.step(dt) || busy;
+      busy = hw.step(dt) || busy;
+      draw();
+      return busy;
+    });
+
+    let dragging = false;
+    handle.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); handle.focus({ preventScroll: true }); e.stopPropagation(); });
+    svg.addEventListener("pointerdown", (e) => { const p = svgPoint(svg, e); if (p.r > 0.4) { dragging = true; svg.setPointerCapture(e.pointerId); set({ mu: p.angle }); } });
+    svg.addEventListener("pointermove", (e) => { if (dragging) set({ mu: svgPoint(svg, e).angle }); });
+    const end = () => { dragging = false; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const step = rad(e.shiftKey ? 15 : 5);
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); set({ mu: T.mu - step }); }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); set({ mu: T.mu + step }); }
+    });
+
+    ksl.sync(); hsl.sync();
+    refreshText(); draw();
+  }
+
+  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab };
   function mountAll() {
     if (!M()) return;
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {

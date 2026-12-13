@@ -178,7 +178,11 @@ button {
   box-shadow: none;
   border-bottom-color: var(--uw-outline-variant);
 }
-.md-header__button.md-logo img { height: 1.6rem; border-radius: 8px; }
+.md-header__button.md-logo { padding: .1rem .2rem; margin: .1rem .2rem; }
+.md-header__button.md-logo img { height: 2.1rem; width: auto; }
+[data-md-color-scheme="slate"] .md-header__button.md-logo img,
+.md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
+.md-nav__title .md-nav__button.md-logo img { height: 2.4rem; width: auto; }
 .md-header__title {
   font-weight: 650;
   font-stretch: 103%;
@@ -186,6 +190,31 @@ button {
   letter-spacing: -.02em;
 }
 .md-tabs { background: transparent; color: var(--uw-on-surface); }
+/* Top bar sections: a tonal highlight on the current one (placed and moved
+   by motion.js, like the sidebar highlight). */
+.md-tabs__list { gap: .15rem; }
+.md-tabs__item { height: auto; padding: 0; display: flex; align-items: center; }
+.md-tabs__link {
+  position: relative;
+  isolation: isolate;
+  margin: .35rem 0 .45rem;
+  padding: .32rem .8rem;
+  border-radius: var(--uw-shape-full);
+  font-size: .72rem;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--uw-on-surface-variant);
+  transition: color .2s var(--uw-effects), background-color .2s var(--uw-effects);
+}
+.md-tabs__link:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
+.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); font-weight: 600; }
+.uw-tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--uw-shape-full);
+  background: var(--uw-secondary-container);
+}
 
 /* Search as an M3 search bar (full-pill). */
 .md-search__form {
@@ -204,7 +233,7 @@ button {
 
 /* ---------- Navigation: active item as a tonal pill ---------- */
 .md-nav__link {
-  border-radius: var(--uw-shape-full);
+  border-radius: var(--uw-shape-s);
   transition: background-color .2s var(--uw-effects), color .2s var(--uw-effects);
 }
 @media screen and (min-width: 76.25em) {
@@ -222,14 +251,13 @@ button {
     color: var(--uw-on-secondary-container);
     font-weight: 600;
   }
-  /* The highlight is one object. A script in the page head adds it to the current
-     page's link at the previous page's position, and motion.js lets it
-     travel to its new place. */
+  /* The highlight is one object. motion.js adds it to the current page's link at the
+     previous page's position and lets it travel to its new place. */
   .uw-nav-pill {
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: var(--uw-shape-full);
+    border-radius: var(--uw-shape-s);
     background: var(--uw-secondary-container);
   }
 }
@@ -264,14 +292,14 @@ button {
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -298,26 +326,25 @@ button {
 .md-footer-meta { background: var(--uw-surface-c-high); }
 
 /* ---------- Page-to-page continuity ---------- */
-/* Cross-document view transitions. The header, the navigation and the
-   contents list are the same objects on every page, so they hold still.
-   The navigation highlight travels to the new page's link on a spring
-   (motion.js).
-   Only the article changes, with a short cross-fade and no movement. */
-@view-transition { navigation: auto; }
-.md-header { view-transition-name: uw-header; }
-@media screen and (min-width: 76.25em) {
-  .md-sidebar--primary { view-transition-name: uw-nav; }
+/* Pages load in place (navigation.instant in mkdocs.yml), so the
+   header and the sidebar are never redrawn. motion.js moves the navigation
+   highlight to the new link and fades the article in. */
+
+/* Reserve the interactive figures' space before their script draws them,
+   and keep untypeset math out of sight, so the page does not jump. */
+.uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
+.uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
+.uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
+.uw-lab-mount[data-lab="window"] { min-height: 30rem; }
+.uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
+@media (max-width: 44em) {
+  .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
+  .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
+  .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
+  .uw-lab-mount[data-lab="window"] { min-height: 50rem; }
 }
-::view-transition-old(root),
-::view-transition-new(root) { animation-duration: .16s; animation-timing-function: var(--uw-effects); }
-::view-transition-group(uw-nav) { animation: none; }
-::view-transition-old(uw-nav) { display: none; }
-::view-transition-new(uw-nav) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) { animation: none !important; }
   .md-typeset .md-button:active, .uw-btn:active, .unwrap-lang:active { transform: none; }
 }
 
@@ -471,20 +498,19 @@ button {
 }
 @media (max-width: 44em) {
   .uw-hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
-  .uw-hero .uw-stage { max-width: 20rem; }
+  .uw-hero__svg { max-width: 19rem; }
 }
 .md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
-.uw-hero .uw-stage { max-width: 30rem; margin: 0 auto; cursor: grab; }
-.uw-hero .uw-stage:active { cursor: grabbing; }
+.uw-hero__svg { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; overflow: visible; }
+
 
 /* The interactive hero carries the wordmark's role on the overview. */
 .uw-hero .unwrap-brand { margin: 0 0 .7rem; text-align: left; }
 .uw-hero .unwrap-brand img,
 .uw-hero .unwrap-brand svg { width: min(100%, 13rem); height: auto; display: block; overflow: visible; }
 .uw-hero .unwrap-brand { aspect-ratio: auto; }
-.uw-lab-mount:empty { display: none; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }
 .uw-stage:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 4px; border-radius: var(--uw-shape-l); }
@@ -501,3 +527,275 @@ button {
   letter-spacing: -.025em;
   fill: var(--uw-ink);
 }
+
+/* Light scheme: figures drawn on white (PNG figures, notebook outputs, the
+   getting-started map, the MCMC explorer) take the page's tinted surface.
+   Multiplying white by the surface color gives the surface color and leaves
+   dark marks as they are. */
+[data-md-color-scheme="default"] .md-typeset img:not(.unwrap-colab-button img),
+[data-md-color-scheme="default"] .md-typeset object {
+  mix-blend-mode: multiply;
+}
+
+/* A top-level page has no subsections: on wide screens the tab bar already
+   shows where it is, so its lone sidebar entry is hidden. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary:has(.md-nav--primary > .md-nav__list > .md-nav__item--active:not(.md-nav__item--nested)) { visibility: hidden; }
+}
+
+/* ---- Icons ---- */
+.uw-icon { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; vertical-align: -.2em; }
+/* Top-bar sections, in nav order (mkdocs.yml). */
+.md-tabs__link::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: .35em;
+  vertical-align: -.2em;
+  background: currentColor;
+  -webkit-mask: var(--uw-tab-icon) center / contain no-repeat;
+  mask: var(--uw-tab-icon) center / contain no-repeat;
+}
+.md-tabs__item:nth-child(1) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81zM12 3 2 12h3v8h6v-6h2v6h6v-8h3'/%3E%3C/svg%3E"); }
+.md-tabs__item:nth-child(2) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m13.13 22.19-1.63-3.83c1.57-.58 3.04-1.36 4.4-2.27zM5.64 12.5l-3.83-1.63 6.1-2.77C7 9.46 6.22 10.93 5.64 12.5M19.22 4c.28 0 .53 0 .74.05.17 1.39-.02 4.25-3.3 7.53-1.7 1.71-3.73 3.02-6.01 3.89l-2.15-2.1c.92-2.31 2.23-4.34 3.92-6.03C15.18 4.58 17.64 4 19.22 4m0-2c-1.98 0-4.98.69-8.22 3.93-2.19 2.19-3.5 4.6-4.35 6.71-.28.75-.09 1.57.46 2.13l2.13 2.12c.38.38.89.61 1.42.61.23 0 .47-.06.7-.15A19.1 19.1 0 0 0 18.07 13c5.66-5.66 3.54-10.61 3.54-10.61S20.7 2 19.22 2m-4.68 7.46c-.78-.78-.78-2.05 0-2.83s2.05-.78 2.83 0c.77.78.78 2.05 0 2.83s-2.05.78-2.83 0m-5.66 7.07-1.41-1.41zM6.24 22l3.64-3.64c-.34-.09-.67-.24-.97-.45L4.83 22zM2 22h1.41l4.77-4.76-1.42-1.41L2 20.59zm0-2.83 4.09-4.08c-.21-.3-.36-.62-.45-.97L2 17.76z'/%3E%3C/svg%3E"); }
+.md-tabs__item:nth-child(3) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9zm6.82 6L12 12.72 5.18 9 12 5.28zM17 16l-5 2.72L7 16v-3.73L12 15l5-2.73z'/%3E%3C/svg%3E"); }
+.md-tabs__item:nth-child(4) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.42 5.29c-1.1-.1-2.07.71-2.17 1.82L10 10h2.82v2h-3l-.44 5.07A4.001 4.001 0 0 1 2 18.83l1.5-1.5c.33 1.05 1.46 1.64 2.5 1.3.78-.24 1.33-.93 1.4-1.74L7.82 12h-3v-2H8l.27-3.07a4.01 4.01 0 0 1 4.33-3.65c1.26.11 2.4.81 3.06 1.89l-1.5 1.5c-.25-.77-.93-1.31-1.74-1.38M22 13.65l-1.41-1.41-2.83 2.83-2.83-2.83-1.43 1.41 2.85 2.85-2.85 2.81 1.43 1.41 2.83-2.83 2.83 2.83L22 19.31l-2.83-2.81z'/%3E%3C/svg%3E"); }
+.md-tabs__item:nth-child(5) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1c0-.21-.07-.41-.18-.57L13 8.35V4h-2v4.35L5.18 18.43c-.11.16-.18.36-.18.57m1 3a3 3 0 0 1-3-3c0-.6.18-1.16.5-1.63L9 7.81V6a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1v1.81l5.5 9.56c.32.47.5 1.03.5 1.63a3 3 0 0 1-3 3zm7-6 1.34-1.34L16.27 18H7.73l2.66-4.61zm-.5-4a.5.5 0 0 1 .5.5.5.5 0 0 1-.5.5.5.5 0 0 1-.5-.5.5.5 0 0 1 .5-.5'/%3E%3C/svg%3E"); }
+.md-tabs__item:nth-child(6) > .md-tabs__link { --uw-tab-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5m-1-14c-1.36-.6-3.16-1-4.5-1-1.2 0-2.4.15-3.5.5v11.5c1.1-.35 2.3-.5 3.5-.5 1.34 0 3.14.4 4.5 1zM13 19c1.36-.6 3.16-1 4.5-1 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.34 0-3.14.4-4.5 1zm1-2.65c.96-.35 2.12-.52 3.5-.52 1.04 0 1.88.08 2.5.24v-1.5a13.9 13.9 0 0 0-6 .19zm0-2.66c.96-.35 2.12-.53 3.5-.53 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23-1.28 0-2.45.15-3.5.45zM14 11c.96-.33 2.12-.5 3.5-.5.91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23-1.32 0-2.5.15-3.5.46z'/%3E%3C/svg%3E"); }
+
+/* Small buttons with an icon (map, example cards). */
+.uw-btn-row { display: flex; flex-wrap: wrap; gap: .35rem; }
+.md-typeset a.uw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  padding: .28rem .7rem .28rem .55rem;
+  border-radius: var(--uw-shape-full);
+  border: 1px solid var(--uw-outline-variant);
+  background: var(--uw-surface);
+  color: var(--uw-primary);
+  font: 600 .66rem/1.3 var(--uw-font);
+  text-decoration: none;
+  transition: background-color .2s var(--uw-effects), border-color .2s var(--uw-effects), color .2s var(--uw-effects), transform .3s var(--uw-spring-fast);
+}
+.md-typeset a.uw-btn:hover { background: var(--uw-secondary-container); border-color: transparent; color: var(--uw-on-secondary-container); }
+.md-typeset a.uw-btn:active { transform: scale(.96); }
+
+/* Small drawings generated by docs_hooks/site_visuals.py. */
+.uw-art { display: block; overflow: visible; }
+.uw-art__ring { fill: none; stroke: var(--uw-outline-variant); stroke-width: 1; }
+.uw-art__line { fill: none; stroke: var(--uw-fig-blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.uw-art__line--a1 { opacity: .35; }
+.uw-art__line--a2 { opacity: .6; }
+.uw-art__line--b { stroke: var(--uw-fig-amber); }
+.uw-art__line--ref { stroke: var(--uw-fig-ref); }
+.uw-art__line--axis { stroke: var(--uw-outline-variant); stroke-width: 1; }
+.uw-art__band { fill: var(--uw-fig-blue); opacity: .16; }
+.uw-art__dot { fill: var(--uw-fig-obs); }
+.uw-art__dot--b { fill: var(--uw-fig-amber); }
+
+/* ---- Getting-started map (docs_hooks/site_visuals.py) ---- */
+.md-typeset .uw-map { margin: 1.4rem 0; display: grid; gap: .6rem; }
+.md-typeset .uw-map p { margin: 0; }
+.md-typeset .uw-map__stage {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font: 600 .8rem/1.3 var(--uw-font);
+  color: var(--uw-on-surface);
+  padding-top: .5rem;
+}
+.uw-map__stage .uw-icon { color: var(--uw-primary); width: 1.3em; height: 1.3em; }
+.uw-map__row { display: grid; gap: .6rem; }
+/* The three starting points are stacked, each with its buttons in one line,
+   so the buttons share one spacing. */
+.uw-map__row--3 { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.uw-map__row--3 .uw-map__card { padding: .65rem .9rem .75rem; }
+.uw-map__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.uw-map__lanes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; align-items: start; }
+.uw-map__lane { display: grid; gap: .6rem; grid-template-rows: auto auto 1fr; }
+.uw-map__card {
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-m);
+  padding: .8rem .9rem;
+  background: var(--uw-surface-c-low);
+  transition: border-color .2s var(--uw-effects), background-color .2s var(--uw-effects), opacity .2s var(--uw-effects);
+}
+.md-typeset .uw-map__title { display: flex; align-items: center; gap: .4rem; font: 600 .74rem/1.3 var(--uw-font); color: var(--uw-on-surface); margin-bottom: .5rem; }
+.uw-map__title .uw-icon { color: var(--uw-primary); width: 1.3em; height: 1.3em; }
+.md-typeset .uw-map__text { font-size: .68rem; line-height: 1.45; color: var(--uw-on-surface-variant); }
+.uw-map__question { text-align: center; }
+.uw-map__question .uw-map__title { justify-content: center; }
+.uw-map__arts { display: flex; justify-content: center; gap: .2rem; margin: .1rem 0 .3rem; }
+.uw-map__arts .uw-art { width: 4.2rem; height: 4.2rem; }
+.md-typeset a.uw-map__model {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .5rem .8rem;
+  border-radius: var(--uw-shape-s);
+  background: var(--uw-secondary-container);
+  color: var(--uw-on-secondary-container);
+  font: 600 .74rem/1.3 var(--uw-font);
+  text-decoration: none;
+  border: 0;
+  transition: background-color .2s var(--uw-effects), opacity .2s var(--uw-effects);
+}
+.md-typeset a.uw-map__model:hover { background: color-mix(in srgb, var(--uw-secondary-container) 85%, var(--uw-on-surface)); }
+.md-typeset .uw-map__examples { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: .15rem; }
+.md-typeset .uw-map .uw-map__examples li {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+  flex-wrap: wrap;
+  padding: .45rem .7rem;
+  border: 1px solid transparent;
+  border-radius: var(--uw-shape-s);
+  font-size: .72rem;
+  transition: opacity .2s var(--uw-effects), background-color .2s var(--uw-effects), border-color .2s var(--uw-effects);
+}
+.uw-map__kind { display: block; font-size: .64rem; color: var(--uw-on-surface-variant); }
+/* Pointing at a question outlines it and the examples that answer it and
+   dims the rest. Pointing at an example does the same from the other side:
+   it outlines that example and the question or questions it answers. */
+.uw-map__question:hover,
+.uw-map:has(.uw-map__example[data-q~="treatment"]:hover) .uw-map__question[data-q="treatment"],
+.uw-map:has(.uw-map__example[data-q~="continuous"]:hover) .uw-map__question[data-q="continuous"],
+.uw-map:has(.uw-map__example[data-q~="mixture"]:hover) .uw-map__question[data-q="mixture"] { border-color: var(--uw-primary); background: var(--uw-surface); }
+.uw-map:has(.uw-map__question[data-q="treatment"]:hover) .uw-map__example[data-q~="treatment"],
+.uw-map:has(.uw-map__question[data-q="continuous"]:hover) .uw-map__example[data-q~="continuous"],
+.uw-map:has(.uw-map__question[data-q="mixture"]:hover) .uw-map__example[data-q~="mixture"],
+.uw-map .uw-map__example:hover { border-color: var(--uw-primary); }
+.uw-map:has(.uw-map__question[data-q="treatment"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="treatment"]),
+.uw-map:has(.uw-map__question[data-q="continuous"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="continuous"]),
+.uw-map:has(.uw-map__question[data-q="mixture"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="mixture"]),
+.uw-map__lanes:has(.uw-map__example:hover) .uw-map__example:not(:hover),
+.uw-map:has(.uw-map__example[data-q="treatment"]:hover) .uw-map__question:not([data-q="treatment"]),
+.uw-map:has(.uw-map__example[data-q="continuous"]:hover) .uw-map__question:not([data-q="continuous"]),
+.uw-map:has(.uw-map__example[data-q="mixture"]:hover) .uw-map__question:not([data-q="mixture"]),
+.uw-map:has(.uw-map__example[data-q="treatment continuous"]:hover) .uw-map__question[data-q="mixture"] { opacity: .4; }
+.uw-map__lanes:has([data-lane="glm"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="mixture"] .uw-map__model,
+.uw-map__lanes:has([data-lane="mixture"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="glm"] .uw-map__model { opacity: .4; }
+@media screen and (max-width: 44.9375em) {
+  .uw-map__lanes { grid-template-columns: minmax(0, 1fr); }
+  .md-typeset .uw-map .uw-map__examples li { flex-direction: column; align-items: flex-start; }
+}
+@media screen and (max-width: 30em) {
+  .uw-map__row--2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Example cards (docs_hooks/site_visuals.py) ---- */
+.md-typeset .uw-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .7rem; margin: 1.4rem 0 2rem; }
+.uw-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-m);
+  background: var(--uw-surface-c-low);
+  overflow: hidden;
+  transition: border-color .2s var(--uw-effects), transform .45s var(--uw-spring-fast);
+}
+.uw-card:hover { border-color: var(--uw-primary); transform: translateY(-2px); }
+.md-typeset a.uw-card__art {
+  display: grid;
+  place-items: center;
+  padding: .6rem;
+  background: var(--uw-surface-c);
+  text-decoration: none;
+}
+.uw-card__art .uw-art { width: 6.4rem; height: 6.4rem; transition: transform .6s var(--uw-spring-fast); }
+.uw-card:hover .uw-card__art .uw-art { transform: scale(1.08); }
+.uw-card__body { display: flex; flex-direction: column; gap: .4rem; padding: .8rem .9rem .9rem; flex: 1; }
+.md-typeset .uw-card__title { margin: 0; font: 600 .82rem/1.3 var(--uw-font); color: var(--uw-on-surface); }
+.md-typeset .uw-card__text { margin: 0; font-size: .7rem; line-height: 1.45; color: var(--uw-on-surface-variant); flex: 1; }
+.md-typeset .uw-card__tag { margin: 0; display: flex; align-items: center; gap: .35rem; font: 500 .64rem/1.3 var(--uw-font); color: var(--uw-on-surface-variant); }
+.uw-card__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; margin-top: .2rem; }
+.md-typeset a.uw-card__more { font-size: .64rem; }
+@media (prefers-reduced-motion: reduce) {
+  .uw-card, .uw-card__art .uw-art, .md-typeset a.uw-btn { transition: none; }
+  .uw-card:hover, .uw-card:hover .uw-card__art .uw-art { transform: none; }
+}
+
+/* Python and R buttons under each example heading (markup shared with the
+   published site): the same look as the icon buttons above. */
+.md-typeset .unwrap-lang-row { gap: .35rem; margin: -.4rem 0 1rem; }
+.md-typeset a.unwrap-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  padding: .28rem .7rem .28rem .55rem;
+  border: 1px solid var(--uw-outline-variant);
+  background: var(--uw-surface);
+  color: var(--uw-primary);
+  font: 600 .66rem/1.3 var(--uw-font);
+  filter: none;
+}
+.md-typeset a.unwrap-lang:hover { background: var(--uw-secondary-container); border-color: transparent; color: var(--uw-on-secondary-container); filter: none; }
+.unwrap-lang::before {
+  content: "";
+  width: 1.15em;
+  height: 1.15em;
+  background: currentColor;
+  -webkit-mask: var(--uw-lang-icon) center / contain no-repeat;
+  mask: var(--uw-lang-icon) center / contain no-repeat;
+}
+.unwrap-lang-py { --uw-lang-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.14 7.5A2.86 2.86 0 0 1 22 10.36v3.78A2.86 2.86 0 0 1 19.14 17H12c0 .39.32.96.71.96H17v1.68a2.86 2.86 0 0 1-2.86 2.86H9.86A2.86 2.86 0 0 1 7 19.64v-3.75a2.85 2.85 0 0 1 2.86-2.85h5.25a2.85 2.85 0 0 0 2.85-2.86V7.5zm-4.28 11.79c-.4 0-.72.3-.72.89s.32.71.72.71a.71.71 0 0 0 .71-.71c0-.59-.32-.89-.71-.89m-10-1.79A2.86 2.86 0 0 1 2 14.64v-3.78A2.86 2.86 0 0 1 4.86 8H12c0-.39-.32-.96-.71-.96H7V5.36A2.86 2.86 0 0 1 9.86 2.5h4.28A2.86 2.86 0 0 1 17 5.36v3.75a2.85 2.85 0 0 1-2.86 2.85H8.89a2.85 2.85 0 0 0-2.85 2.86v2.68zM9.14 5.71c.4 0 .72-.3.72-.89s-.32-.71-.72-.71c-.39 0-.71.12-.71.71s.32.89.71.89'/%3E%3C/svg%3E"); }
+.unwrap-lang-r { --uw-lang-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.29c-5.5 0-10 3-10 6.71 0 3.28 3.56 6 8.24 6.58v2.13h3.41v-2.12c.85-.09 1.64-.25 2.39-.48l1.38 2.6h3.86l-2.32-3.91C20.83 14.58 22 12.87 22 11c0-3.71-4.5-6.71-10-6.71m1.53 2.62c4.2 0 7.3 1.4 7.3 4.59 0 1.71-.92 2.91-2.42 3.65-.09-.05-.17-.1-.22-.15-.36-.16-.96-.34-.96-.34s2.98-.22 2.98-3.19-3.12-3.02-3.12-3.02h-6.85v7.16c-2.55-.74-4.31-2.31-4.31-4.11 0-2.54 3.4-4.59 7.6-4.59m.15 3.98h2.07s.95-.05.95.94c0 .97-.95.97-.95.97h-2.07zm-.03 4.41h.92c.18 0 .27.05.43.2.13.1.27.29.39.46-.55.07-1.13.1-1.74.1z'/%3E%3C/svg%3E"); }
+
+/* Example cards show a figure from the notebook's saved outputs. The figures
+   are drawn on white: the light scheme multiplies them onto the card, and
+   the dark scheme inverts lightness (keeping hues) and screens them on. */
+.md-typeset .uw-cards { grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); }
+.md-typeset a.uw-card__art--figure { padding: .7rem; height: 9.5rem; }
+.md-typeset .uw-card__art--figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform .6s var(--uw-spring-fast);
+}
+[data-md-color-scheme="slate"] .md-typeset .uw-card__art--figure img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+.uw-card:hover .uw-card__art--figure img { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .uw-card__art--figure img { transition: none; }
+  .uw-card:hover .uw-card__art--figure img { transform: none; }
+}
+
+/* ---- Section overview tiles (docs_hooks/site_visuals.py) ---- */
+.uw-only-dark { display: none; }
+[data-md-color-scheme="slate"] .uw-only-light { display: none; }
+[data-md-color-scheme="slate"] .uw-only-dark { display: block; }
+.md-typeset .uw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; margin: 1.4rem 0 2rem; }
+.md-typeset a.uw-tile {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-m);
+  background: var(--uw-surface-c-low);
+  color: var(--uw-on-surface);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color .2s var(--uw-effects), transform .45s var(--uw-spring-fast);
+}
+.md-typeset a.uw-tile:hover { border-color: var(--uw-primary); transform: translateY(-2px); }
+.uw-tile__art { display: grid; place-items: center; height: 8.5rem; padding: .6rem; background: var(--uw-surface); border-bottom: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-tile__art img { max-width: 100%; max-height: 100%; width: auto; height: 7.3rem; object-fit: contain; }
+[data-md-color-scheme="slate"] .md-typeset .uw-tile__art--white img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+.uw-tile__art--icon { background: var(--uw-surface-c); color: var(--uw-primary); }
+.uw-tile__art--icon .uw-icon { width: 3.2rem; height: 3.2rem; transition: transform .6s var(--uw-spring-fast); }
+.md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: scale(1.12) rotate(-4deg); }
+.uw-tile__body { display: flex; flex-direction: column; gap: .25rem; padding: .7rem .9rem .85rem; }
+.uw-tile__title { font: 600 .8rem/1.3 var(--uw-font); }
+.uw-tile__text { font-size: .7rem; line-height: 1.45; color: var(--uw-on-surface-variant); }
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset a.uw-tile, .uw-tile__art--icon .uw-icon { transition: none; }
+  .md-typeset a.uw-tile:hover, .md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: none; }
+}
+
+/* Figures that exist only on white (the simulated heading examples): in the
+   dark scheme, invert lightness, keep hues, and screen onto the page. */
+[data-md-color-scheme="slate"] .md-typeset img[src*="heading-examples/"] { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }

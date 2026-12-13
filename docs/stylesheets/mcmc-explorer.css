@@ -1,0 +1,100 @@
+/* The MCMC explorer (docs/assets/mcmc/explorer.html) in the site's colors,
+   type and shapes. docs_hooks/site_visuals.py links
+   this file into the built explorer page. Colors follow docs/stylesheets/expressive.css. */
+
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("../assets/fonts/google-sans-flex-v5-web.woff2") format("woff2-variations"),
+       url("../assets/fonts/google-sans-flex-v5-web.woff2") format("woff2");
+  font-weight: 350 700;
+  font-stretch: 95% 108%;
+  font-display: swap;
+}
+
+:root {
+  --font: "Google Sans Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ink: #161d1c;
+  --muted: #3f4948;
+  --line: #bec9c7;
+  --surface: #f4fbf9;
+  --tint: #e8efed;
+  --accent: #006a67;
+  --container: #cce8e5;
+  --on-container: #051f1e;
+  --circ-blue: #2f64ad;
+  --circ-teal: #00857f;
+  --circ-orange: #c26a00;
+  --ease: cubic-bezier(.3, 0, 0, 1);
+}
+:root[data-theme="dark"] {
+  --ink: #dde4e2;
+  --muted: #bec9c7;
+  --line: #3f4948;
+  --surface: #0e1514;
+  --tint: #1a2120;
+  --accent: #82d5d0;
+  --container: #324b49;
+  --on-container: #cce8e5;
+  --circ-blue: #6f9be0;
+  --circ-teal: #69c9b4;
+  --circ-orange: #f4a300;
+}
+
+body { font-size: 15px; }
+main { padding: 4px 2px 12px; max-width: none; }
+h1 { display: none; } /* the documentation page already has the title */
+h2 { font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+h3 { font-weight: 600; }
+
+button, select {
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: 500;
+  background: var(--surface);
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+}
+select { padding-right: 12px; }
+button:hover:not(:disabled), select:hover { background: var(--container); border-color: transparent; color: var(--on-container); }
+button:active:not(:disabled) { transform: scale(.95); }
+.circ-icon-button { min-width: 46px; min-height: 46px; padding: 0; }
+.circ-primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.circ-primary:hover:not(:disabled) { background: var(--accent); color: var(--surface); filter: brightness(1.12); }
+.circ-examples label, .circ-speed { font-weight: 500; }
+
+.circ-panel, .circ-data-controls, .circ-effects {
+  border-radius: 18px;
+  padding: 14px 16px;
+  transition: border-color .2s var(--ease);
+}
+.circ-panel { background: var(--surface); }
+.circ-data-controls, .circ-effects { background: var(--tint); border-color: transparent; }
+.circ-diagnostics p { border-radius: 12px; padding: 10px 12px; }
+.circ-diagnostics span { font-size: .8rem; color: var(--muted); }
+.circ-method { border-top-color: var(--line); }
+.circ-method summary { font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 28px;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 28%, transparent); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 28%, transparent); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 6px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--tint);
+  transition: width .2s var(--ease);
+}
+input[type="range"]:active::-webkit-slider-thumb { width: 3px; }
+input[type="range"]::-moz-range-thumb { width: 6px; height: 22px; border: 0; border-radius: 999px; background: var(--accent); }
+output { font-weight: 600; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  button, select, input[type="range"]::-webkit-slider-thumb { transition: none; }
+}

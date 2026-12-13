@@ -81,11 +81,15 @@ hooks:
   - docs_hooks/notebook_css.py
   - docs_hooks/notebook_links.py
   - docs_hooks/notebook_titles.py
+  - docs_hooks/figure_paper.py
+  - docs_hooks/instant_notebooks.py
+  - docs_hooks/site_visuals.py
 edit_uri: blob/main/docs/
 theme:
   name: material
-  logo: assets/unwrap-mark.svg
-  favicon: assets/unwrap-mark.svg
+  # The mark without its tile; the stylesheet swaps in the dark variant.
+  logo: assets/unwrap-mark-plain.svg
+  favicon: assets/unwrap-favicon.svg
   icon:
     repo: fontawesome/brands/github
   font: false
@@ -107,6 +111,11 @@ theme:
   features:
     - navigation.top
     - navigation.footer
+    # Pages load in place, so the header and sidebar are not redrawn.
+    - navigation.instant
+    # Main sections in the top bar, their pages on the left.
+    - navigation.tabs
+    - navigation.tabs.sticky
     - search.suggest
     - search.highlight
     - content.code.copy
@@ -119,13 +128,19 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
+# Six top-level sections for the tab bar; each opens on an overview page.
 nav:
   - Overview: index.md
-  - Choose a circular model: choose-a-model.md
-  - Coming from classical tests: classical-tests.md
-  - Report your analysis: reporting.md
-  - Use a coding agent: coding-agents.md
+  - Get started:
+      - Overview: sections/get-started.md
+      - Choose a circular model: choose-a-model.md
+      - Python setup: getting-started.md
+      - R setup: getting-started-r.md
+      - Coming from classical tests: classical-tests.md
+      - Report your analysis: reporting.md
+      - Use a coding agent: coding-agents.md
   - Foundations:
+      - Overview: sections/foundations.md
       - Angle basics: angle-basics.md
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
@@ -133,33 +148,32 @@ nav:
       - Which headings reach a target?: heading-windows.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
-      - Mathematical guide:
-          - 1. Von Mises distribution: math/von-mises.md
-          - 2. Circular GLMs: math/glms.md
-          - 3. Multilevel circular GLMs: math/glmms.md
-          - 4. Mixture extensions: math/mixtures.md
-          - 5. Convergence checks for angles: math/diagnostics.md
-          - 6. Links and wrapping: links.md
-  - Python setup: getting-started.md
-  - R setup: getting-started-r.md
+  - Mathematical guide:
+      - Overview: sections/math.md
+      - 1. Von Mises distribution: math/von-mises.md
+      - 2. Circular GLMs: math/glms.md
+      - 3. Multilevel circular GLMs: math/glmms.md
+      - 4. Mixture extensions: math/mixtures.md
+      - 5. Convergence checks for angles: math/diagnostics.md
+      - 6. Links and wrapping: links.md
   - Examples:
       - Overview: examples.md
-      - Circular regression tutorial:
+      - Regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
-      - "Grevy's zebra: moving with the group during an escape response":
+      - Zebra group escape:
           - Python: notebooks/zebra_group_escape.ipynb
           - R: notebooks_r/zebra_group_escape.ipynb
-      - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:
+      - Bat homing:
           - Python: notebooks/bat_homing.ipynb
           - R: notebooks_r/bat_homing.ipynb
-      - Order and density shape locust directional alignment in virtual reality:
+      - Locust alignment:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb
-      - Testing optic-flow vs. vectorial encoding in marching locusts:
+      - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb
-      - Artificial light reorients nocturnal dung beetles:
+      - Beetle light pollution:
           - Python: notebooks/beetle_light_pollution.ipynb
           - R: notebooks_r/beetle_light_pollution.ipynb
       - Serial dependence between steps:
@@ -170,10 +184,12 @@ nav:
       - Von Mises navigation policy:
           - Python: notebooks/von_mises_policy.ipynb
           - R: notebooks_r/von_mises_policy.ipynb
-  - Python API guide: api.md
-  - R API guide: api-r.md
-  - MATLAB guide: api-matlab.md
-  - Development: development.md
+  - Reference:
+      - Overview: sections/reference.md
+      - Python API: api.md
+      - R API: api-r.md
+      - MATLAB: api-matlab.md
+      - Development: development.md
 validation:
   nav:
     not_found: warn
@@ -184,8 +200,12 @@ validation:
 
 extra_css:
   - stylesheets/brand.css
+  - stylesheets/expressive.css
 
 extra_javascript:
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+  - javascripts/mathjax-instant.js
+  - javascripts/motion.js
+  - javascripts/lab/circle-lab.js
 
