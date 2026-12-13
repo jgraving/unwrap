@@ -14,6 +14,14 @@ from the same model. The [Python setup page](getting-started.md) and the
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
 lists all examples, their inputs, and what each validated run covers.
 
+## Simulated headings
+
+[Which headings reach a target?](heading-windows.md) uses simulated ants,
+sandhoppers, bees and birds to separate a turn from a change in spread.
+Try the Python or R script to calculate the probability of the next heading
+falling within 5° of a target. Both scripts use the same observations and
+known parameters, so you can run them without fitting a model.
+
 ## The tutorial
 
 <p class="unwrap-lang-row">
