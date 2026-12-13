@@ -19,8 +19,8 @@ plugins:
       redirect_maps:
         models.md: api.md#model-formulas-with-bambi
         # renamed examples (one name per example: notebook, study folder, loader)
-        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision_making.ipynb
-        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision_making.ipynb
+        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
+        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -140,8 +140,8 @@ nav:
           - Python: notebooks/locust_density_order.ipynb
           - R: notebooks_r/locust_density_order.ipynb
       - Testing optic-flow vs. vectorial encoding in marching locusts:
-          - Python: notebooks/locust_decision_making.ipynb
-          - R: notebooks_r/locust_decision_making.ipynb
+          - Python: notebooks/locust_decision.ipynb
+          - R: notebooks_r/locust_decision.ipynb
       - Artificial light reorients nocturnal dung beetles:
           - Python: notebooks/beetles.ipynb
           - R: notebooks_r/beetles.ipynb
