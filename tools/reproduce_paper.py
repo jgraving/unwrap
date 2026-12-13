@@ -77,6 +77,11 @@ LOCUST_DECISION_PIN = {
     },
 }
 
+#: Cache folder of the pinned checkout. The name predates the locust study's
+#: rename to ``locust_decision`` and is kept so a cache filled by an earlier
+#: run (including ``--offline`` runs) is still found.
+CHECKOUT_CACHE_KEY = "locust-direction"
+
 #: Fixed date (2026-01-01 UTC) for the metadata of every rendered file.
 SOURCE_DATE_EPOCH = "1767225600"
 
@@ -112,7 +117,7 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     its ``unwrap-data`` child, the layout ``unwrap.datasets`` expects).
     """
     pin = LOCUST_DECISION_PIN
-    data_root = cache / "locust-decision" / pin["revision"]
+    data_root = cache / CHECKOUT_CACHE_KEY / pin["revision"]
     checkout = data_root / "unwrap-data"
     if not (checkout / ".git").is_dir():
         if offline:

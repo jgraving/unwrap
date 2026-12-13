@@ -52,6 +52,20 @@ PIN_SHA256 = {
     "fit_cache/beetles_fit.nc":
         "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
 }
+#: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
+#: the pinned fits, whose metadata record none: the modelling table
+#: (:func:`data.load_beetle_model_table`, 196 rows) built from
+#: ``beetle_security_light/SecurityLightBergsig.txt`` at :data:`PIN_REVISION`
+#: (SHA-256 5a3acd57...), restricted to each model's columns.
+PIN_DATA_SHA256 = {
+    "beetles_fit":  # HeadingRadians, Light, Individual
+        "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
+    "beetles_baseline_fit":  # HeadingRadians, Individual
+        "abc1e71bcab361be69462db714362b396a7b19ccc9c8ee9fd4e9a028810fb259",
+}
+#: Columns of the modelling table each model depends on.
+TREATMENT_COLUMNS = ["HeadingRadians", "Light", "Individual"]
+BASELINE_COLUMNS = ["HeadingRadians", "Individual"]
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
@@ -86,11 +100,19 @@ def _pinned_root() -> Path:
     return PIN_CACHE
 
 
-def load_pinned(name, *, meta, label=None, root=None):
+def load_pinned(name, *, meta, data, label=None, root=None):
     """The pinned snapshot ``name``; never refits.
 
-    Its files are checked against :data:`PIN_SHA256` and its fit metadata
-    against ``meta``."""
+    Its files are checked against :data:`PIN_SHA256`, its fit metadata
+    against ``meta`` and the model's input ``data`` against
+    :data:`PIN_DATA_SHA256`. A mismatch raises ``ValueError``."""
+    expected = PIN_DATA_SHA256[name]
+    found = fit_cache.data_fingerprint(data)
+    if found != expected:
+        raise ValueError(
+            f"{name}: the model's input data (sha256 {found[:12]}) differ from "
+            f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
+            f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
     root = Path(root) if root is not None else _pinned_root()
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
     pinned.fetch(root, files, PIN_REVISION, download=True)
@@ -99,18 +121,18 @@ def load_pinned(name, *, meta, label=None, root=None):
     return obj
 
 
-def load_or_fit(name, fit_fn, *, meta, label=None):
+def load_or_fit(name, fit_fn, *, meta, data, label=None):
     """The pinned snapshot by default, or the development fit cache (which
     may call ``fit_fn`` and save the result) with ``UNWRAP_PY_FIT_CACHE=1``."""
     if not fit_cache.enabled():
-        return load_pinned(name, meta=meta, label=label)
-    return fit_cache.load_or_fit(name, fit_fn, meta=meta, label=label)
+        return load_pinned(name, meta=meta, data=data, label=label)
+    return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def _load_or_fit_model(model, name, sampler, meta, label, seed):
+def _load_or_fit_model(model, name, sampler, meta, label, seed, columns):
     idata = load_or_fit(
         name, lambda: model.fit(**sampler, random_seed=seed, progressbar=False),
-        meta=meta, label=label)
+        meta=meta, data=model.data[columns], label=label)
     if model.backend is None:
         model.build()  # loaded: make the built PyMC graph available without sampling
     return idata
@@ -119,13 +141,13 @@ def _load_or_fit_model(model, name, sampler, meta, label, seed):
 def load_or_fit_treatment(model, seed=SEED):
     """The treatment fit of ``model`` (:func:`models.treatment_model`)."""
     return _load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
-                              f"treatment fit ({TREATMENT})", seed)
+                              f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS)
 
 
 def load_or_fit_baseline(model, seed=SEED):
     """The baseline fit of ``model`` (:func:`models.baseline_model`)."""
     return _load_or_fit_model(model, BASELINE, BASELINE_SAMPLER, baseline_meta(seed),
-                              f"baseline fit ({BASELINE})", seed)
+                              f"baseline fit ({BASELINE})", seed, BASELINE_COLUMNS)
 
 
 def main(argv=None) -> int:
@@ -138,6 +160,8 @@ def main(argv=None) -> int:
                         default=["treatment", "baseline"])
     args = parser.parse_args(argv)
 
+    if not args.dry_run:
+        fit_cache.enable_for_refit()  # before any work
     df = data.load_beetle_model_table(data_root=args.data_root)
     plan = []
     if "treatment" in args.only:
@@ -153,7 +177,6 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    os.environ.setdefault(fit_cache.ENV_ENABLE, "1")
     for name, model, meta, fit_fn in plan:
         fit_fn(model)
     return 0
