@@ -328,12 +328,12 @@ button {
 
 /* Reserve the interactive figures' space before their script draws them,
    and keep untypeset math out of sight, so the page does not jump. */
-.uw-lab-mount[data-lab="hero"] { min-height: 25rem; }
+.uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
 .uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
-  .uw-lab-mount[data-lab="hero"] { min-height: 44rem; }
+  .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
   .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
 }
@@ -498,32 +498,7 @@ button {
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
 .uw-hero__svg { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; overflow: visible; }
-.uw-hero__models { position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: .1rem .2rem; margin-top: .4rem; }
-.uw-hero__model {
-  position: relative;
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--uw-on-surface-variant);
-  font: 500 .62rem/1 var(--uw-font);
-  white-space: nowrap;
-  padding: .5rem .5rem;
-  border-radius: var(--uw-shape-full);
-  cursor: pointer;
-  transition: color .2s var(--uw-effects);
-}
-.uw-hero__model:hover { color: var(--uw-on-surface); }
-.uw-hero__model[aria-pressed="true"] { color: var(--uw-on-secondary-container); }
-.uw-hero__model:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 1px; }
-/* One indicator that slides to the model on show (positioned by the script). */
-.uw-hero__models-pill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-radius: var(--uw-shape-full);
-  background: var(--uw-secondary-container);
-  pointer-events: none;
-}
+
 
 /* The interactive hero carries the wordmark's role on the overview. */
 .uw-hero .unwrap-brand { margin: 0 0 .7rem; text-align: left; }

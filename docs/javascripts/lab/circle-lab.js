@@ -294,12 +294,12 @@
     const IND = [[-34, 5], [-12, 9], [6, 3.5], [24, 7], [47, 4.5]];
     // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
     const MODELS = [
-      { name: "One direction", href: "math/von-mises/", main: C(20, 4) },
-      { name: "Shifted mean", href: "math/glms/", main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
-      { name: "Concentration", href: "math/glms/", main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
-      { name: "Individuals", href: "math/glmms/", main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
-      { name: "Two directions", href: "math/mixtures/", main: C(-55, 7, 1, 0.58, 125, 7) },
-      { name: "Partly uniform", href: "math/mixtures/", main: C(30, 9, 1, 1, 30, 9, 0.5) },
+      { main: C(20, 4) },
+      { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
+      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
+      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
+      { main: C(-55, 7, 1, 0.58, 125, 7) },
+      { main: C(30, 9, 1, 1, 30, 9, 0.5) },
     ];
     const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o"];
     const slotsOf = (M_) => {
@@ -345,16 +345,6 @@
     const dotsG = el("g", {}, g);
     const dots = us.map(() => el("circle", { r: 4, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
     right.appendChild(svg);
-    const tabs = h("div", { class: "uw-hero__models", role: "group", "aria-label": "Model shown" });
-    const ind = h("span", { class: "uw-hero__models-pill", "aria-hidden": "true" });
-    tabs.appendChild(ind);
-    const btns = MODELS.map((M_, i) => {
-      const b = h("button", { type: "button", class: "uw-hero__model", "aria-pressed": "false" }, M_.name);
-      b.addEventListener("click", () => { auto = false; show(i); });
-      tabs.appendChild(b);
-      return b;
-    });
-    right.appendChild(tabs);
     root.append(left, right);
     mount.replaceWith(root);
 
@@ -366,14 +356,8 @@
       return o;
     });
     const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
-    const pill = { x: new Spring(0), y: new Spring(0), w: new Spring(0), h: new Spring(0) };
-    let current = -1, auto = !reduced(), pillSet = false;
+    let current = -1;
 
-    function placePill(jump) {
-      const b = btns[current], r = b.getBoundingClientRect(), p = tabs.getBoundingClientRect();
-      const t = { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height };
-      Object.keys(t).forEach((k) => (jump ? pill[k].jump(t[k]) : pill[k].set(t[k])));
-    }
     function show(i, jump) {
       if (i === current) return;
       current = i;
@@ -383,9 +367,6 @@
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
       }));
       quantiles(dataOf(M_)).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
-      btns.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-      placePill(jump || !pillSet);
-      pillSet = true;
       lp.kick();
     }
     function draw() {
@@ -398,32 +379,25 @@
         if (j === 0) { band.setAttribute("d", ringArea(fn, R0, SCALE, 180)); band.setAttribute("fill-opacity", (0.14 * o).toFixed(3)); }
       });
       dots.forEach((d, i) => { const [x, y] = P(dotS[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
-      ind.style.transform = `translate(${pill.x.value.toFixed(1)}px, ${pill.y.value.toFixed(1)}px)`;
-      ind.style.width = `${Math.max(0, pill.w.value).toFixed(1)}px`;
-      ind.style.height = `${Math.max(0, pill.h.value).toFixed(1)}px`;
     }
     const lp = loop((dt) => {
       let busy = false;
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
-      Object.values(pill).forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
       return busy;
     });
 
     show(0, true);
     draw();
-    window.addEventListener("resize", () => { if (root.isConnected) { placePill(true); lp.kick(); } });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root.isConnected) { placePill(true); lp.kick(); } });
-
-    // Advance on its own while on screen, until a model is chosen.
-    if (auto && "IntersectionObserver" in window) {
+    // Move on to the next model while on screen (not with reduced motion).
+    if (!reduced() && "IntersectionObserver" in window) {
       let visible = false;
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
       const timer = setInterval(() => {
-        if (!root.isConnected || !auto) { clearInterval(timer); return; }
+        if (!root.isConnected) { clearInterval(timer); return; }
         if (visible && !document.hidden) show((current + 1) % MODELS.length);
-      }, 3400);
+      }, 3000);
     }
   }
 
