@@ -513,10 +513,10 @@ loader takes `data_root=` to read from another location instead.
 | `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
 | `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
-| `load_bats_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
-| `load_bats_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
-| `load_bats_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
-| `bats_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
+| `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
+| `load_bat_homing_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
+| `load_bat_homing_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
+| `bat_homing_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
 | `load_locust_decision(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
 | `load_locust_alignment(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
 

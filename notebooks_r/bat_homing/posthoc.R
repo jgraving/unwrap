@@ -1,11 +1,11 @@
 # Bats (Goldshtein): post-fit computation.
 #
-# Sourced by notebooks_r/goldshtein_bats.ipynb (no standalone output). R
+# Sourced by notebooks_r/bat_homing/bat_homing.ipynb (no standalone output). R
 # twin of the Python notebook's local posthoc code: the KDE and kappa
 # helpers, the response/likelihood matrices, the summary tables, the PPC
 # simulation helpers and the curve-smoothing machinery. The notebook
 # keeps the data, both fits, the seeds and printed diagnostics, and
-# calls the figure builders from goldshtein_bats_plots.R.
+# calls the figure builders from plots.R.
 
 theta_grid <- seq(0, 2 * pi, length.out = 360)
 KAPPA_UNIFORM <- 1e-6
@@ -160,13 +160,13 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
-# Panel settings as distances, matching goldshtein_bats_figure_core.py.
+# Panel settings as distances, matching notebooks/bat_homing/figure_core.py.
 STEP_LENGTH_M <- 20
 LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
 RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
 
 # Recency-weighted trailing directedness smoother (issue #142).
-# R twin of smooth_directedness() in notebooks/goldshtein_bats_posthoc.py.
+# R twin of smooth_directedness() in notebooks/bat_homing/posthoc.py.
 #
 # scores: [steps x draws] matrix for ONE animal in recorded-step order.
 # valid: per-step logical, FALSE = missing/unusable heading (the row keeps

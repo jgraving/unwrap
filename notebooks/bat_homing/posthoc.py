@@ -1,4 +1,4 @@
-"""Post-hoc statistics for notebooks/goldshtein_bats.ipynb.
+"""Post-hoc statistics for notebooks/bat_homing/bat_homing.ipynb.
 
 Everything the thin notebook calls in one line: the full-trajectory
 modeling table; the descriptive per-tag circular summaries; the PSIS-LOO
@@ -1921,7 +1921,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     Subsamples the vMU posterior to ``MAX_DRAWS`` draws and evaluates
     every tag in parallel (threads; the von Mises draws run in numpy).
     Returns a dict consumed by
-    ``goldshtein_bats_plots.plot_individual_ppc_grid``: ``results``
+    ``plots.plot_individual_ppc_grid``: ``results``
     (one row per tag with the band arrays), ``angles``, ``to_r``
     (density -> polar radius), ``RMAX``, the treatment labels/colors and
     the tag ordering.

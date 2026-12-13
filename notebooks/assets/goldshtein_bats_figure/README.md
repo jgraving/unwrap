@@ -1,8 +1,8 @@
 # Goldshtein bat figure materials
 
 Shared materials for the bat homing figure pipeline:
-`goldshtein_bats_figure_core.py` (pinned inputs, artwork loading, font
-resolution) and `goldshtein_bats_layout_review.py` (the publication
+`bat_homing/figure_core.py` (pinned inputs, artwork loading, font
+resolution) and `bat_homing/figures.py` (the publication
 composite renderer, written up in
 [`assets/goldshtein-bats-layout-review/README.md`](../../../assets/goldshtein-bats-layout-review/README.md)).
 
@@ -29,7 +29,7 @@ OpenStreetMap extract. The supporting materials are:
 * `basemap_osm.geojson.gz` — the pinned vector basemap: water, roads and
   buildings clipped to the map extents from the Geofabrik
   israel-and-palestine free-shp extract (retrieved 2026-11-22), written
-  by `notebooks/build_bats_vector_basemap.py`. The renderer draws this
+  by `notebooks/bat_homing/build_basemap.py`. The renderer draws this
   file directly — no map service or download at render time. Features
   are © OpenStreetMap contributors (ODbL), so the figure caption should
   credit "Basemap © OpenStreetMap contributors".
@@ -49,7 +49,7 @@ objects, and `artwork.json` still lists all of them as extraction
 provenance.
 
 The renderer verifies every file above against its SHA-256
-(`ASSET_SHA256` in `goldshtein_bats_figure_core.py`) before drawing and
+(`ASSET_SHA256` in `bat_homing/figure_core.py`) before drawing and
 never overwrites or re-downloads them.
 
 ## Pinned data and fits

@@ -1,0 +1,74 @@
+# Coming from classical circular tests
+
+If you already analyse headings with the Rayleigh test, the V test or the
+Watson-Williams test, you already ask the questions that a circular GLM
+answers. This page maps each test to the part of the model that answers the
+same question.
+
+## From a test to a model term
+
+Each classical test asks one question of one sample or one pair of samples.
+In a von Mises GLM the same questions are parameters, so one fit answers all
+of them and gives an estimate with an interval for each.
+
+| Classical test | Question | In the model | What the model adds |
+| --- | --- | --- | --- |
+| Rayleigh test | Are the headings directed at all? | Concentration: `kappa ~ 1`, reported as mean resultant length | How concentrated the headings are, with an interval, separately within animals and between animals |
+| V test | Are the headings directed toward an expected direction? | Mean direction `heading ~ 1` compared with the target, or the predicted probability of a heading near the target | How far the mean direction is from the target and how much probability falls near the target |
+| Watson-Williams test | Do two or more groups share a mean direction? | A treatment effect on mean direction: `heading ~ treatment` | The size of the angular difference with an interval. Adding `kappa ~ treatment` removes the assumption of equal concentration across groups |
+| Wallraff test, or a test of equal concentration | Are two groups equally dispersed? | A treatment effect on concentration: `kappa ~ treatment` | The size of the change, estimated together with the change in direction |
+| Second-order tests on animal means (Moore, Hotelling) | Do animals agree with each other? | Animal-specific effects: `(1 | animal)` | Every trial is used. Animals with few trials are pooled toward the population, and between-animal agreement is estimated directly |
+| Circular-linear correlation | Does direction change with a continuous variable? | A slope: `heading ~ x`, `kappa ~ x` | Separate slopes for direction and concentration, and predictions at any value of `x` |
+| Tests of unimodality, or fitting a mixture to pooled headings | Is there more than one preferred direction, or an undirected fraction? | A [mixture GLM](math/mixtures.md) | Component directions and weights that can vary with predictors and among animals |
+
+The model for a two-group repeated-measures experiment covers the first five
+rows in one fit:
+
+In Python:
+
+```python
+import bambi as bmb
+from unwrap.link.bambi import LINKS
+
+formula = bmb.Formula(
+    "heading ~ treatment + (1 + treatment | animal)",
+    "kappa ~ treatment + (1 + treatment | animal)",
+)
+model = bmb.Model(
+    formula, data, family="vonmises",
+    link={"mu": "identity", "kappa": LINKS["softplus"]},
+)
+```
+
+In R:
+
+```r
+form <- bf(
+  heading ~ treatment + (1 + treatment | animal),
+  kappa ~ treatment + (1 + treatment | animal),
+  family = unwrap_von_mises
+)
+```
+
+Both examples stop before fitting, because the model needs priors first.
+With brms defaults in particular, treatment effects get a flat prior, and a
+flat prior on a mean-direction effect is improper: the von Mises likelihood
+repeats every full turn, so the posterior would not be a proper
+distribution. [Choosing priors](priors.md) gives priors for each term. The
+[Python API guide](api.md#model-formulas-with-bambi) and the
+[R API guide](api-r.md#the-von-mises-family) show complete calls.
+
+## When a classical test is enough
+
+A standalone test is a reasonable choice when you have one independent
+heading per animal, one question, and no predictors beyond a single
+grouping. A model becomes worth the extra work when any of these holds:
+
+- Animals were measured more than once.
+- You want to know how large an effect is, and not only whether one exists.
+- A treatment could change direction, concentration, or both.
+- You have a continuous predictor, or more than one predictor.
+- Headings may have more than one mode, or an undirected fraction.
+
+Next, [choose a model](choose-a-model.md) for your design, or see
+[how to report a fitted model](reporting.md).

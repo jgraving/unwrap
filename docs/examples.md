@@ -72,8 +72,8 @@ context of group-living animals using drones and computer vision,"
 ### Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/goldshtein_bats.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/goldshtein_bats.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/bat_homing.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/bat_homing.ipynb">R</a>
 </p>
 
 Bats released inside their home range fly kilometers back to a known goal,

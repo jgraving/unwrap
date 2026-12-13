@@ -14,8 +14,8 @@ from scipy.integrate import quad, trapezoid
 from scipy.stats import vonmises
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
-import goldshtein_bats_layout_data as layout
-import goldshtein_bats_posthoc as posthoc
+from bat_homing import layout_data as layout  # noqa: E402
+from bat_homing import posthoc  # noqa: E402
 
 
 # The first state alone contains the 90% HDI. A 95% interval must include both.

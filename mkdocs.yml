@@ -27,6 +27,8 @@ plugins:
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
         notebooks_r/zebra_escape.md: notebooks_r/zebra_group_escape.ipynb
+        notebooks/goldshtein_bats.md: notebooks/bat_homing.ipynb
+        notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -46,6 +48,8 @@ plugins:
         Start here:
           - index.md: What the models estimate and how to read a fitted model
           - choose-a-model.md: Pick a model and worked example from the data and question
+          - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
+          - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
           - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
@@ -114,6 +118,8 @@ markdown_extensions:
 nav:
   - Overview: index.md
   - Choose a circular model: choose-a-model.md
+  - Coming from classical tests: classical-tests.md
+  - Report your analysis: reporting.md
   - Use a coding agent: coding-agents.md
   - Foundations:
       - Angle basics: angle-basics.md
@@ -140,8 +146,8 @@ nav:
           - Python: notebooks/zebra_group_escape.ipynb
           - R: notebooks_r/zebra_group_escape.ipynb
       - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:
-          - Python: notebooks/goldshtein_bats.ipynb
-          - R: notebooks_r/goldshtein_bats.ipynb
+          - Python: notebooks/bat_homing.ipynb
+          - R: notebooks_r/bat_homing.ipynb
       - Order and density shape locust directional alignment in virtual reality:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb
