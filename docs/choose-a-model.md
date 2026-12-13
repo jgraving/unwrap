@@ -39,7 +39,7 @@ checks to decide whether another component is warranted.
 - **I know regression and GLMs.** Start with [Angle basics](angle-basics.md).
   The [visual regression guide](regression-basics.md) shows the separate effects on direction and concentration. See how [circular and positive links](links.md) map linear predictors
   to mean direction and concentration.
-- **I know circular statistics.** Start with [Bayesian basics](bayes-basics.md)
+- **I know circular statistics.** See [which model term replaces each classical test](classical-tests.md). Then start with [Bayesian basics](bayes-basics.md)
   to see what changes after you observe headings. Then read the
   [visual regression guide](regression-basics.md#two-equations-one-set-of-headings) to see
   where predictors enter the model.

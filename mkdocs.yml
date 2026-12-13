@@ -40,6 +40,8 @@ plugins:
         Start here:
           - index.md: What the models estimate and how to read a fitted model
           - choose-a-model.md: Pick a model and worked example from the data and question
+          - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
+          - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
           - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
@@ -108,6 +110,8 @@ markdown_extensions:
 nav:
   - Overview: index.md
   - Choose a circular model: choose-a-model.md
+  - Coming from classical tests: classical-tests.md
+  - Report your analysis: reporting.md
   - Use a coding agent: coding-agents.md
   - Foundations:
       - Angle basics: angle-basics.md
