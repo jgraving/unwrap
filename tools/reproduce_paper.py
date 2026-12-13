@@ -11,7 +11,7 @@ Each script reads model fits from ``jgraving/unwrap-data`` at a pinned
 revision and checks them against SHA-256 checksums: the scripts that pin
 their inputs fetch them with ``--download``, and this driver pins the rest
 (a full unwrap-data checkout and the zebra group fits) in
-:data:`LOCUST_DECISION_MAKING_PIN` and :func:`zebra_group_fits`. Nothing is
+:data:`LOCUST_DECISION_PIN` and :func:`zebra_group_fits`. Nothing is
 sampled or refit; posterior-predictive draws use fixed seeds. A missing
 file, a checksum mismatch, a failing script, a missing output, or a
 non-Arial font in a PDF fails that figure, and the run exits non-zero.
@@ -58,12 +58,12 @@ NB = REPO / "notebooks"
 DATA_REPO = "jgraving/unwrap-data"
 
 #: Locust direction fits (bimodal and unimodal) read by
-#: ``locust_decision_making/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
+#: ``locust_decision/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
 #: the whole checkout is pinned to this commit (unwrap-data ``main`` on
 #: 2026-12-12) and the fit files are checked against these hashes.
-LOCUST_DECISION_MAKING_PIN = {
+LOCUST_DECISION_PIN = {
     "revision": "93d80967f2f9f2ec030bc8e480fb0c7b075e154d",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
@@ -105,14 +105,14 @@ def module_constants(path: Path, *names: str) -> dict:
 # ---------------------------------------------------------------------------
 # inputs this driver pins itself
 # ---------------------------------------------------------------------------
-def locust_decision_making_checkout(cache: Path, offline: bool) -> Path:
-    """A checkout of unwrap-data at :data:`LOCUST_DECISION_MAKING_PIN`.
+def locust_decision_checkout(cache: Path, offline: bool) -> Path:
+    """A checkout of unwrap-data at :data:`LOCUST_DECISION_PIN`.
 
     Returns the directory to use as ``UNWRAP_DATA_ROOT`` (the checkout is
     its ``unwrap-data`` child, the layout ``unwrap.datasets`` expects).
     """
-    pin = LOCUST_DECISION_MAKING_PIN
-    data_root = cache / "locust-decision-making" / pin["revision"]
+    pin = LOCUST_DECISION_PIN
+    data_root = cache / "locust-decision" / pin["revision"]
     checkout = data_root / "unwrap-data"
     if not (checkout / ".git").is_dir():
         if offline:
@@ -211,9 +211,9 @@ NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
     "stored anywhere, and the periwinkles data are fetched unpinned")
 
 TARGET_NAMES = ("graphical-abstract", "beetles", "zebra", "locust-alignment",
-                "locust-decision-making", "bats", "bats-goalward-sweep", "simulation-recovery",
+                "locust-decision", "bats", "bats-goalward-sweep", "simulation-recovery",
                 "beetle-zebra-supplements", "locust-alignment-supplements",
-                "locust-decision-making-supplements", "model-figures", "example-figures")
+                "locust-decision-supplements", "model-figures", "example-figures")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
 LOCUST_DENSITY_SUPPLEMENTS = (
@@ -221,7 +221,7 @@ LOCUST_DENSITY_SUPPLEMENTS = (
     "mean_vectors_order_by_density_grid.pdf", "order_density_polar_pdfs_grid.pdf",
     "order_density_alignment_ppc_bootstrap.pdf", "order_density_cell_ppc_dots.pdf",
     "order_density_individual_cell_ppc.pdf")
-LOCUST_DECISION_MAKING_SUPPLEMENTS = (
+LOCUST_DECISION_SUPPLEMENTS = (
     "locust_directional_individual_ppc.pdf", "locust_elpd_by_individual_ab.pdf",
     "locust_directional_hypothesis_individual_ab.pdf")
 
@@ -241,7 +241,7 @@ class Target:
     extra_args: list = field(default_factory=list)
     env: dict = field(default_factory=dict)
     #: the script's subcommand, passed before its options (a study script
-    #: such as ``locust_decision_making/figures.py`` draws several figures)
+    #: such as ``locust_decision/figures.py`` draws several figures)
     subcommand: str | None = None
 
 
@@ -270,7 +270,7 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download,
                subcommand="composite"),
-        Target("locust-decision-making", "locust_decision_making/figures.py",
+        Target("locust-decision", "locust_decision/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
                snapshot_to_export=True, subcommand="composite"),
@@ -298,8 +298,8 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
                numbers=("locust_density_supplement_figures.json",),
                subcommand="supplements"),
-        Target("locust-decision-making-supplements", "locust_decision_making/figures.py",
-               {n: n for n in LOCUST_DECISION_MAKING_SUPPLEMENTS},
+        Target("locust-decision-supplements", "locust_decision/figures.py",
+               {n: n for n in LOCUST_DECISION_SUPPLEMENTS},
                numbers=("locust_direction_supplement_figures.json",),
                subcommand="supplements"),
         Target("model-figures", "paper_model_figures.py",
@@ -318,16 +318,16 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
             # observation, more than the script's --download pins, so it
             # reads the same pinned unwrap-data checkout as the locust
             # figure (its INPUT_HASHES all match there and are checked)
-            checkout = locust_decision_making_checkout(cache, offline) / "unwrap-data"
+            checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout),
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
-        elif t.name in ("locust-decision-making", "locust-decision-making-supplements"):
-            t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_making_checkout(cache, offline))
+        elif t.name in ("locust-decision", "locust-decision-supplements"):
+            t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
         elif t.name in ("locust-alignment-supplements", "model-figures"):
-            checkout = locust_decision_making_checkout(cache, offline) / "unwrap-data"
+            checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout)]
         elif t.name == "beetle-zebra-supplements":
-            checkout = locust_decision_making_checkout(cache, offline) / "unwrap-data"
+            checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args += ["--data-root", str(checkout),
                              "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "simulation-recovery":
@@ -440,7 +440,7 @@ def main(argv=None) -> int:
             text=True).strip()),
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "driver_pins": {"locust_decision_making": LOCUST_DECISION_MAKING_PIN,
+        "driver_pins": {"locust_decision": LOCUST_DECISION_PIN,
                         "simulation_runs_sha256": sha256(SIMULATION_RUNS)},
         "static_artwork": STATIC_ARTWORK,
         "not_reproduced": NOT_REPRODUCED,

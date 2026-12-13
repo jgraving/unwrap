@@ -1,7 +1,7 @@
 # Locust direction/mixture: post-fit computation.
 #
-# Sourced by notebooks_r/locust_decision_making/locust_decision_making.ipynb
-# (no standalone output). R twin of notebooks/locust_decision_making/posthoc.py: the von
+# Sourced by notebooks_r/locust_decision/locust_decision.ipynb
+# (no standalone output). R twin of notebooks/locust_decision/posthoc.py: the von
 # Mises mixture math and KDE helpers, the posterior state extraction
 # and convergence diagnostics, the PSIS-LOO helper, the hypothesis and
 # alignment summary builders, and the PSOCK posterior-predictive

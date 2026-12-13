@@ -1,7 +1,7 @@
-"""Paper figures of the locust decision-making study, one CLI::
+"""Paper figures of the locust decision study, one CLI::
 
-    python notebooks/locust_decision_making/figures.py [composite] [--output-dir DIR] ...
-    python notebooks/locust_decision_making/figures.py supplements --output-dir DIR ...
+    python notebooks/locust_decision/figures.py [composite] [--output-dir DIR] ...
+    python notebooks/locust_decision/figures.py supplements --output-dir DIR ...
 
 ``composite`` (the default) draws ``locust_circ_stats_figure`` and
 ``supplements`` the three supplementary figures (see the section of that
@@ -43,7 +43,7 @@ Panels:
      twin is ``plot_hypothesis_density_swarm``.
 
 Data and fits: trajectories from ``unwrap-data`` through
-``unwrap.datasets.load_locust_decision_making`` + ``rediscretize_parallel``; the
+``unwrap.datasets.load_locust_decision`` + ``rediscretize_parallel``; the
 bimodal and unimodal fits load from the pinned fit cache in the same
 repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
 models are rebuilt only to attach the per-observation log-likelihood the
@@ -100,7 +100,7 @@ import arviz as az
 import PIL.Image
 import PIL.ImageChops
 
-HERE = pathlib.Path(__file__).resolve().parent   # notebooks/locust_decision_making
+HERE = pathlib.Path(__file__).resolve().parent   # notebooks/locust_decision
 NB = HERE.parent                                 # notebooks/
 REPO = NB.parent
 sys.path.insert(0, str(NB))
@@ -108,8 +108,8 @@ sys.path.insert(0, str(NB))
 import unwrap  # noqa: E402
 from unwrap import fit_cache  # noqa: E402
 
-from locust_decision_making import fit, models  # noqa: E402
-from locust_decision_making import plots, posthoc  # noqa: E402
+from locust_decision import fit, models  # noqa: E402
+from locust_decision import plots, posthoc  # noqa: E402
 
 ASSETS = NB / "assets" / "locust_circ_stats"
 PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
@@ -1437,7 +1437,7 @@ def write_outputs(fig, plotted, output_dir, snapshot_dir=None):
         target.mkdir(parents=True, exist_ok=True)
         stem = target / STEM
         # the Creator names the script this figure came from before the study
-        # moved into locust_decision_making/; kept so the outputs stay byte-identical
+        # moved into locust_decision/; kept so the outputs stay byte-identical
         fig.savefig(stem.with_suffix(".pdf"),
                     metadata={"Creator": "unwrap locust_circ_stats_figure.py",
                               "CreationDate": None})
@@ -1508,7 +1508,7 @@ def main_composite(argv=None):
 # Supplementary locust direction-mixture figures from the pinned fits.
 #
 # Redraws three figures of the circstats paper's supplement from the
-# ``locust_decision_making`` notebook, calling the notebook's own
+# ``locust_decision`` notebook, calling the notebook's own
 # plotting functions (``plots``) with the notebook's
 # arguments:
 #
@@ -1538,13 +1538,13 @@ def main_composite(argv=None):
 # Usage::
 #
 #     UNWRAP_DATA_ROOT=<dir holding the unwrap-data checkout> MPLBACKEND=Agg \\
-#         python notebooks/locust_decision_making/figures.py supplements \\
+#         python notebooks/locust_decision/figures.py supplements \\
 #         --output-dir OUT --font-dir FONTS [--only NAME[,NAME...]]
 
 SUPP_STEM = "locust_direction_supplement_figures"
 
 #: unwrap-data revision the fits and trajectories come from (the driver's
-#: LOCUST_DECISION_MAKING_PIN in tools/reproduce_paper.py).
+#: LOCUST_DECISION_PIN in tools/reproduce_paper.py).
 DATA_REVISION = fit.PIN_REVISION
 
 #: Every file this script reads from the unwrap-data checkout.
@@ -1654,7 +1654,7 @@ def data_checkout() -> pathlib.Path:
 
 def verify_inputs(checkout: pathlib.Path) -> None:
     """Hash every pinned input; also refuse unpinned files in directional/
-    (``load_locust_decision_making`` reads every parquet file there)."""
+    (``load_locust_decision`` reads every parquet file there)."""
     problems = []
     for rel, expected in INPUT_SHA256.items():
         path = checkout / rel
@@ -1708,10 +1708,10 @@ def apply_style(plots):
 
 def supp_load_data(checkout):
     import pandas as pd
-    from unwrap.datasets import load_locust_decision_making
+    from unwrap.datasets import load_locust_decision
     from unwrap.preprocess import rediscretize_parallel
 
-    raw = load_locust_decision_making(data_root=checkout)
+    raw = load_locust_decision(data_root=checkout)
     df = rediscretize_parallel(raw)
     # notebook cell 3: dense animal ids (two recordings yield no steps)
     df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
@@ -1819,7 +1819,7 @@ def main_supplements(argv=None):
         path = render(name, fits, df, plots, out_dir)
         outputs[name] = {"sha256": sha256(path),
                          "notebook_cell": FIGURES[name][0],
-                         "function": f"locust_decision_making.plots.{FIGURES[name][1]}",
+                         "function": f"locust_decision.plots.{FIGURES[name][1]}",
                          "fits": [f"locust_direction_{f}" for f in FIGURES[name][2]],
                          "pdf_fonts": check_pdf_fonts(path)}
         print(f"saved {path}", flush=True)
@@ -1828,8 +1828,8 @@ def main_supplements(argv=None):
     packages = ("numpy", "scipy", "pandas", "matplotlib", "arviz", "pymc",
                 "pytensor", "xarray", "joblib")
     info = {
-        "script": "notebooks/locust_decision_making/figures.py supplements",
-        "notebook": "notebooks/locust_decision_making/locust_decision_making.ipynb",
+        "script": "notebooks/locust_decision/figures.py supplements",
+        "notebook": "notebooks/locust_decision/locust_decision.ipynb",
         "code_revision": revision,
         "code_dirty": dirty,
         "data_repository": "jgraving/unwrap-data",
@@ -1838,7 +1838,7 @@ def main_supplements(argv=None):
         "n_observations": int(len(df)),
         "n_individuals": int(df["animal_id"].nunique()),
         "log_likelihood": ("pm.compute_log_likelihood on the rebuilt PyMC graphs "
-                           "(notebook cells 10/14, locust_decision_making.models.build_models) "
+                           "(notebook cells 10/14, locust_decision.models.build_models) "
                            "for the ELPD figure; no sampling or refitting"),
         "seeds": {"individual_kde_base_seed": posthoc.BASE_SEED,
                   "individual_kde_bootstraps": posthoc.N_BOOT_KDE},

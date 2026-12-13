@@ -517,7 +517,7 @@ loader takes `data_root=` to read from another location instead.
 | `load_bats_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bats_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
 | `bats_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
-| `load_locust_decision_making(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
+| `load_locust_decision(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
 | `load_locust_alignment(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
 
 The former loader names (`load_directional`, `load_density_order`) still work as aliases that
@@ -578,7 +578,7 @@ headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
 `rediscretize_parallel(df, step_length=STEP_LENGTH, n_jobs=-1)` applies
-this to every animal of `load_locust_decision_making()` in parallel and returns
+this to every animal of `load_locust_decision()` in parallel and returns
 columns `X, Y, dX, dY, fname, direction, animal_id, file_path`, where
 `direction` is the heading of each step. Tracks too short for two points
 are dropped. `BODY_LENGTH = 0.04` and `STEP_LENGTH = 6 * BODY_LENGTH` are

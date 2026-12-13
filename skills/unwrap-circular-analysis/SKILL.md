@@ -78,10 +78,10 @@ type, and anything odd in the plots.
   multilevel by individual), `locust_alignment`
   (continuous predictors, multilevel, model comparison with LOO),
   `goldshtein_bats` (von Mises plus uniform mixture),
-  `locust_decision_making` (two-direction mixture),
+  `locust_decision` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).
   Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`;
-  a study with its own folder (`locust_decision_making/`) keeps the notebook and
+  a study with its own folder (`locust_decision/`) keeps the notebook and
   its scripts there.
 - Decide what each predictor should affect: `mu` (does the preferred
   direction change?), `kappa` (does consistency change?), or both.
