@@ -1189,8 +1189,8 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
 
     The two-predictor version of :func:`predictor_density_curves`: for a
     new zebra (zebra terms at zero) before and after the approach, the
-    posterior-mean density at the group direction (``_window_density``,
-    per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
+    posterior-mean density at the group direction (heading 0,
+    ``_window_density``, per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
     to each point of a ``grid_size`` x ``grid_size`` grid over the period's
     ``range_q`` range of each (log-spaced for speed and distance), and
     every other predictor at the observed values of up to ``n_steps`` steps
@@ -1457,20 +1457,29 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
 
 
 #: Half-width of the window around the group direction over which the
-#: predictive and observed densities at the group direction are averaged.
+#: *observed* density at the group direction is measured (the share of steps
+#: in the window per radian, :func:`observed_alignment_bins_boot`): a point
+#: has no observed density.
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
+#: The predictive density is read at the group direction itself (heading 0):
+#: a window of half-width 0 with one node. (It was averaged over the
+#: observed bins' +/-15 deg window before; set PREDICTIVE_HALF_WIDTH to
+#: DENSITY_HALF_WIDTH and PREDICTIVE_NODES to 11 for that.)
+PREDICTIVE_HALF_WIDTH = 0.0
+PREDICTIVE_NODES = 1
 
 
-def _window_offsets(half_width=DENSITY_HALF_WIDTH, n=11):
-    """The ``n`` midpoints of ``[-half_width, half_width]``."""
+def _window_offsets(half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
+    """The ``n`` midpoints of ``[-half_width, half_width]`` (``[0.0]`` by default)."""
     return (np.arange(n) + 0.5) / n * 2 * half_width - half_width
 
 
-def _window_density(mu, kappa, half_width=DENSITY_HALF_WIDTH, n=11):
-    """Von Mises density averaged over ``[-half_width, half_width]`` (per radian).
+def _window_density(mu, kappa, half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
+    """Von Mises density at heading 0 (per radian), or averaged over a window.
 
-    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule, so
-    it is on the scale of the observed share of steps in that window.
+    By default the density at 0 itself. With ``half_width > 0`` it is
+    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule with
+    ``n`` nodes, on the scale of the observed share of steps in that window.
     """
     from scipy.special import i0e
 
@@ -1550,8 +1559,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     effects.sort(key=lambda e: -e[1])
     out = {"curves": curves, "ratio": ratio, "effects": effects}
 
-    # Predictive density at the group direction (averaged over the
-    # +/- DENSITY_HALF_WIDTH window of the observed bins), per radian,
+    # Predictive density at the group direction (heading 0), per radian,
     # averaged over flights (their direction and concentration terms) and
     # the period's observed speeds; and the paired post - pre difference.
     b0m = _draws(idata, "Intercept")
@@ -1911,7 +1919,7 @@ def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
     """Each zebra's predictive density at the group direction against alignment.
 
     Posterior-mean curves (``n_draws`` draws) of the von Mises density around
-    heading 0 (averaged over the DENSITY_HALF_WIDTH window, per radian) for each zebra, with its direction and
+    heading 0 (per radian) for each zebra, with its direction and
     concentration offsets and its flight's terms, averaged over its own
     observed speeds in the period, over the alignment range it experienced
     there (``range_q``). ``diff`` is its paired post - pre difference over
@@ -2306,9 +2314,8 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
-    headings at the group direction (averaged over the +/-
-    ``DENSITY_HALF_WIDTH`` window, per radian, as in the main figure's
-    panels g-j) or, with ``stat="mrl"``, the mean resultant length around
+    headings at the group direction (heading 0, per radian, as in the
+    main figure's panels g-j) or, with ``stat="mrl"``, the mean resultant length around
     the group direction, for a new zebra (its direction offset and
     concentration intercept and slopes drawn from their population
     distributions) on a randomly drawn step. Each step state has four

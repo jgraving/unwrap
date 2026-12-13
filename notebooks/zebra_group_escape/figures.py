@@ -490,7 +490,7 @@ GROUP_CAPTION = (
     'individual\'s speed (with its square), the neighbors\' speed, the '
     'neighbor distance and the neighbor alignment.'
     ' (f) What drives the approach response: the predictive density at the '
-    'neighbor direction (averaged over ±15° of it) for a new individual before '
+    'neighbor direction (heading 0) for a new individual before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
     'it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together '
@@ -523,7 +523,7 @@ GROUP_CAPTION = (
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-i) Predictive density at the '
-    'neighbor direction (averaged over ±15° of it, rad^-1) for a new individual '
+    'neighbor direction (heading 0, rad^-1) for a new individual '
     'against speed (g; the individual\'s and its neighbors\' speed set '
     'together), neighbor distance (h) and neighbor alignment (i), log axes for '
     'g and h; each period over the range of the predictor seen in it (2nd to '
@@ -1270,8 +1270,8 @@ def _draw_group_panels(fig, g, sizes):
     ax_e.set_xlabel("ELPD difference", fontsize=sizes["axis"],
                     labelpad=4)
 
-    # g, h, i: predictive density at the neighbor direction (averaged over
-    # the +/-15 degree window, per radian) for a new individual against
+    # g, h, i: predictive density at the neighbor direction (heading 0,
+    # per radian) for a new individual against
     # neighbor alignment, speed (the individual's and its neighbors') and
     # neighbor distance (log axes), each period over its own range, the other
     # predictors at their observed values; posterior mean and 90% HDI band.

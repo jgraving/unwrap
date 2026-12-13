@@ -57,8 +57,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   like the total of an invoice. The standardized log-κ coefficients
   moved to the supplement (`plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
-- g, h, i: population predictive density at the neighbor direction, averaged
-  over ±15° (`DENSITY_HALF_WIDTH`), in the order of d and f: against speed
+- g, h, i: population predictive density at the neighbor direction (heading
+  0, `posthoc.PREDICTIVE_HALF_WIDTH`), in the order of d and f: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis;
   `posthoc.speed_density_curves`), neighbor distance (log axis;
   `posthoc.predictor_density_curves`) and neighbor alignment

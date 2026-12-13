@@ -698,15 +698,21 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
   list(population = pop, individual = indiv)
 }
 
-# Half-width of the window around the neighbor direction for the predictive
-# density (twin of Python's DENSITY_HALF_WIDTH).
+# Half-width of the window around the neighbor direction over which the
+# observed density is measured (twin of Python's DENSITY_HALF_WIDTH).
 ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
+# The predictive density is read at the neighbor direction itself (heading
+# 0): half-width 0, one node (twins of PREDICTIVE_HALF_WIDTH and
+# PREDICTIVE_NODES).
+ZEBRA_PREDICTIVE_HALF_WIDTH <- 0
+ZEBRA_PREDICTIVE_NODES <- 1L
 
-# Von Mises density averaged over [-half_width, half_width] (per radian) by
-# the midpoint rule: P(|theta| < half_width) / (2 half_width), on the scale
-# of the observed share of steps in that window (twin of _window_density).
-zebra_window_density <- function(mu, kappa, half_width = ZEBRA_DENSITY_HALF_WIDTH,
-                                 n = 11L) {
+# Von Mises density at heading 0 (per radian), or with half_width > 0 averaged
+# over [-half_width, half_width] by the midpoint rule: P(|theta| < half_width)
+# / (2 half_width), on the scale of the observed share of steps in that
+# window (twin of _window_density).
+zebra_window_density <- function(mu, kappa, half_width = ZEBRA_PREDICTIVE_HALF_WIDTH,
+                                 n = ZEBRA_PREDICTIVE_NODES) {
   x <- (seq_len(n) - 0.5) / n * 2 * half_width - half_width
   acc <- 0
   for (xi in x) acc <- acc + exp(kappa * (cos(xi - mu) - 1))
@@ -742,8 +748,8 @@ ZEBRA_DECOMPOSITION_FACTORS <- list(Direct = NULL,
 #   (z-scored). Each mediator's share is its Shapley value within the
 #   block, averaged over the approach off and on (Owen values), so the three
 #   add up to Indirect.
-# stat = "density" is the predictive density of headings over +/-15 deg of
-# the neighbor direction for a new zebra (direction offset and
+# stat = "density" is the predictive density of headings at the neighbor
+# direction for a new zebra (direction offset and
 # concentration intercept and slopes drawn from their population
 # distributions); "mrl" is the mean resultant length around it. Returns
 # list(R = data.frame of the pre/direct/post levels, contrib = data.frame,
