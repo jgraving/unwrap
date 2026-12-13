@@ -47,9 +47,12 @@ import numpy as np
 #: leave-one-zebra-out prefers the quadratic modestly, by +15.8 +/- 9.0 ELPD
 #: for "+ neighbor alignment" (37 of 59 zebras; +8.6 +/- 5.6 without
 #: 083-3), +20 +/- 13 for "Self" and +40 +/- 17 for "+ others' motion".
-#: The total approach effect is the same under both forms (+0.325); the
-#: quadratic gives a direct effect of -0.157 [-0.236, -0.067] and speed
-#: +0.187, the straight line -0.252 [-0.314, -0.188] and speed +0.293.
+#: The total approach effect on the predictive density at the neighbor
+#: direction (heading 0, posthoc.approach_decomposition) is the same under
+#: both forms (+0.433 and +0.437 per radian); the quadratic gives a direct
+#: effect of -0.261 [-0.437, -0.103] and speed +0.278 [0.114, 0.417], the
+#: straight line -0.585 [-0.799, -0.348] and speed +0.564 [0.341, 0.732]
+#: (90% HDIs; assets/zebra-group/linear_speed_decomposition.json).
 _BASE = []
 _SELF = ["SpeedZ"]
 _NSPEED = ["SpeedZ", "NeighborSpeedZ"]
