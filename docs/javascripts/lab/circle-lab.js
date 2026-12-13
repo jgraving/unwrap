@@ -1,0 +1,702 @@
+/* Interactive circular-statistics figures for the unwrap docs.
+
+   Mount points are plain HTML in the Markdown pages:
+     <div class="uw-lab-mount" data-lab="hero"></div>
+     <div class="uw-lab-mount" data-lab="resultant"></div>
+     <div class="uw-lab-mount" data-lab="vonmises"></div>
+
+   Conventions follow the static figures: compass bearings in degrees, zero
+   at the top, clockwise; ring plots draw density outward from a ring at
+   radius 1; observations sit as dots on an outer rim. Colours come from the
+   figure roles in expressive.css. The maths is exact von Mises (Bessel
+   ratios from series/asymptotic forms), not an approximation of the shape. */
+(() => {
+  const M = () => window.uwMotion;
+  const TAU = Math.PI * 2;
+  const NS = "http://www.w3.org/2000/svg";
+  const deg = (r) => (r * 180) / Math.PI;
+  const rad = (d) => (d * Math.PI) / 180;
+  const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const bearing = (a) => ((deg(a) % 360) + 360) % 360; // 0..360 compass
+  const fmtDeg = (a) => `${Math.round(bearing(a)) % 360}°`;
+  const fmtSigned = (a) => { const d = Math.round(deg(wrapPi(a))); return `${d === -180 ? 180 : d}°`; };
+
+  // ---------- von Mises maths ----------
+  // log I0 and the ratio A1 = I1/I0 (mean resultant length of a von Mises).
+  function logI0(k) {
+    if (k < 15) { // power series
+      let s = 1, t = 1;
+      for (let j = 1; j < 60; j++) { t *= (k * k) / (4 * j * j); s += t; if (t < 1e-16 * s) break; }
+      return Math.log(s);
+    }
+    const x = 1 / (8 * k); // asymptotic expansion
+    return k - 0.5 * Math.log(TAU * k) + Math.log(1 + x + (9 / 2) * x * x + (225 / 6) * x * x * x);
+  }
+  function A1(k) {
+    if (k < 1e-8) return k / 2;
+    if (k < 15) {
+      let s0 = 1, s1 = k / 2, t0 = 1, t1 = k / 2;
+      for (let j = 1; j < 60; j++) {
+        t0 *= (k * k) / (4 * j * j); s0 += t0;
+        t1 *= (k * k) / (4 * j * (j + 1)); s1 += t1;
+        if (t0 < 1e-16 * s0) break;
+      }
+      return s1 / s0;
+    }
+    const x = 1 / (8 * k); // I1/I0 asymptotic ratio
+    return (1 - 3 * x - (15 / 2) * x * x) / (1 + x + (9 / 2) * x * x);
+  }
+  const vmDensity = (theta, mu, k) => Math.exp(k * Math.cos(theta - mu) - logI0(k)) / TAU;
+
+  // Inverse CDF table for quantile-placed dots (centred on 0).
+  function vmQuantiles(k, us) {
+    const N = 1440, cdf = new Float64Array(N + 1);
+    const lc = logI0(k);
+    let acc = 0; cdf[0] = 0;
+    for (let i = 1; i <= N; i++) {
+      const a = -Math.PI + (TAU * (i - 0.5)) / N;
+      acc += Math.exp(k * Math.cos(a) - lc) / N;
+      cdf[i] = acc;
+    }
+    for (let i = 0; i <= N; i++) cdf[i] /= acc;
+    return us.map((u) => {
+      let lo = 0, hi = N;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cdf[m] < u) lo = m; else hi = m; }
+      const f = (u - cdf[lo]) / Math.max(1e-12, cdf[hi] - cdf[lo]);
+      return -Math.PI + (TAU * (lo + f)) / N;
+    });
+  }
+
+  // Best & Fisher (1979) von Mises sampler.
+  function vmSample(mu, k, rng) {
+    if (k < 1e-6) return rng() * TAU - Math.PI;
+    const tau = 1 + Math.sqrt(1 + 4 * k * k), rho = (tau - Math.sqrt(2 * tau)) / (2 * k), r = (1 + rho * rho) / (2 * rho);
+    for (;;) {
+      const u1 = rng(), z = Math.cos(Math.PI * u1), f = (1 + r * z) / (r + z), c = k * (r - f), u2 = rng();
+      if (c * (2 - c) - u2 > 0 || Math.log(c / u2) + 1 - c >= 0) {
+        const th = Math.sign(rng() - 0.5) * Math.acos(f);
+        return wrapPi(mu + th);
+      }
+    }
+  }
+  function mulberry(seed) {
+    return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function resultant(angles) {
+    if (!angles.length) return { C: 0, S: 0, R: 0, mean: NaN };
+    let C = 0, S = 0;
+    angles.forEach((a) => { C += Math.cos(a); S += Math.sin(a); });
+    C /= angles.length; S /= angles.length;
+    // compass: x = sin, y = cos
+    return { C, S, R: Math.hypot(C, S), mean: Math.atan2(S, C) };
+  }
+
+  // ---------- SVG helpers ----------
+  const P = (a, r, s = 100) => [r * s * Math.sin(a), -r * s * Math.cos(a)];
+  function el(name, attrs = {}, parent) {
+    const n = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(tag, attrs = {}, html = "") {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (html) n.innerHTML = html;
+    return n;
+  }
+  function ringPath(fn, r0, scale, n = 240) {
+    let d = "";
+    for (let i = 0; i <= n; i++) {
+      const a = (TAU * i) / n, [x, y] = P(a, r0 + scale * fn(a));
+      d += (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    return d + "Z";
+  }
+  function ringArea(fn, r0, scale, n = 240) {
+    // band between the base ring and the density curve
+    let outer = "", inner = "";
+    for (let i = 0; i <= n; i++) {
+      const a = (TAU * i) / n, [x, y] = P(a, r0 + scale * fn(a));
+      outer += (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    for (let i = n; i >= 0; i--) {
+      const a = (TAU * i) / n, [x, y] = P(a, r0);
+      inner += "L" + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    return outer + inner + "Z";
+  }
+  function compass(g, r, labels = true, fs = 11) {
+    el("circle", { r: r * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.9 }, g);
+    for (let d = 0; d < 360; d += 30) {
+      const a = rad(d), big = d % 90 === 0;
+      const [x1, y1] = P(a, r), [x2, y2] = P(a, r - (big ? 0.07 : 0.04));
+      el("line", { x1, y1, x2, y2, stroke: "var(--uw-fig-axis)", "stroke-width": big ? 1 : 0.6 }, g);
+    }
+    if (labels) {
+      [[0, "0°"], [90, "90°"], [180, "180°"], [270, "270°"]].forEach(([d, t]) => {
+        const [x, y] = P(rad(d), r - 0.08 - fs / 100);
+        const tx = el("text", { x, y, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": fs, fill: "var(--uw-on-surface-variant)" }, g);
+        tx.textContent = t;
+      });
+    }
+  }
+  function svgPoint(svg, evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: p.x / 100, y: -p.y / 100, angle: Math.atan2(p.x, -p.y), r: Math.hypot(p.x, p.y) / 100 };
+  }
+  function readouts(defs) {
+    const wrap = h("div", { class: "uw-readouts", "aria-live": "polite" });
+    const out = {};
+    defs.forEach(([key, label, cls]) => {
+      const box = h("div", { class: "uw-readout" + (cls ? " uw-readout--" + cls : "") });
+      box.appendChild(h("div", { class: "uw-readout__label" }, label));
+      out[key] = h("div", { class: "uw-readout__value" }, "–");
+      box.appendChild(out[key]);
+      out[key + "Box"] = box;
+      wrap.appendChild(box);
+    });
+    return { wrap, out };
+  }
+  function shell(mount, { tag, title, hint, wide }) {
+    const lab = h("figure", { class: "uw-lab" + (wide ? " uw-lab--wide" : "") });
+    const head = h("div", { class: "uw-lab__head" });
+    head.appendChild(h("span", { class: "uw-lab__title" }, title));
+    lab.appendChild(head);
+    if (hint) lab.appendChild(h("p", { class: "uw-lab__hint" }, hint));
+    const body = h("div", { class: "uw-lab__body" });
+    lab.appendChild(body);
+    mount.replaceWith(lab);
+    return { lab, body };
+  }
+  function slider({ label, min, max, step, value, fmt, onInput }) {
+    const id = "uw-s-" + Math.random().toString(36).slice(2, 8);
+    const box = h("div", { class: "uw-slider" });
+    const row = h("div", { class: "uw-slider__row" });
+    row.appendChild(h("label", { for: id }, label));
+    const out = h("output", { for: id });
+    row.appendChild(out);
+    const input = h("input", { type: "range", id, min, max, step, value });
+    box.append(row, input);
+    const sync = () => {
+      const v = parseFloat(input.value);
+      input.style.setProperty("--p", ((v - min) / (max - min)) * 100 + "%");
+      out.textContent = fmt(v);
+      onInput(v);
+    };
+    input.addEventListener("input", sync);
+    return { box, input, sync, set(v) { input.value = v; sync(); } };
+  }
+
+  // =====================================================================
+  // Wordmark: the two strokes of the mark wind on and unwrap into their
+  // tails, and the letters spring out from the mark into place. Clicking
+  // the logo replays it. With reduced motion the static logo is kept.
+  // =====================================================================
+  function animateBrand(brand) {
+    const { Spring, loop, reduced } = M();
+    const img = brand.querySelector("img");
+    if (!img || reduced() || !window.fetch) return;
+    const fontReady = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    Promise.all([fetch(img.getAttribute("src")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))), fontReady]).then(([txt]) => {
+      const src = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+      if (!src || src.nodeName !== "svg") return;
+      const svg = document.importNode(src, true);
+      svg.removeAttribute("width"); svg.removeAttribute("height");
+      svg.setAttribute("class", "uw-brand-svg");
+      svg.setAttribute("aria-label", "unwrap");
+      svg.removeAttribute("aria-labelledby");
+      svg.querySelectorAll("title, desc").forEach((n) => n.remove());
+      const clip = svg.querySelector("clipPath");
+      if (clip) { clip.id = "uw-brand-cut"; svg.querySelectorAll("[clip-path]").forEach((n) => n.setAttribute("clip-path", "url(#uw-brand-cut)")); }
+      const strokes = [...svg.querySelectorAll("path[stroke]")];
+      const word = svg.querySelector("path[fill]");
+      const markG = strokes[0] && strokes[0].closest("g[transform^='translate']");
+      if (strokes.length < 2 || !word || !markG) return;
+      strokes[0].setAttribute("stroke", "var(--uw-brand-a)");
+      strokes[1].setAttribute("stroke", "var(--uw-brand-b)");
+      brand.replaceChildren(svg);
+
+      // Set the wordmark in the site typeface, one letter at a time, so
+      // each letter can move on its own spring.
+      const wordG = el("g", {}, svg);
+      const attrs = { x: 228, y: 139, class: "uw-brand-word" };
+      const whole = el("text", attrs, wordG);
+      whole.textContent = "unwrap";
+      const letters = [...whole.textContent].map((ch, i) => ({ ch, off: i ? whole.getSubStringLength(0, i) : 0 }));
+      whole.remove();
+      word.remove();
+      const markBase = markG.getAttribute("transform");
+      const markX = 113;
+      letters.forEach((L) => {
+        L.g = el("g", {}, wordG);
+        const tx = el("text", { ...attrs, x: attrs.x + L.off }, L.g);
+        tx.textContent = L.ch;
+        L.from = -(attrs.x + L.off - markX) * 0.75;
+        L.x = new Spring(L.from, { damping: 0.62, stiffness: 150 });
+        L.y = new Spring(0, { damping: 0.45, stiffness: 240 });
+        L.o = new Spring(0, { token: "defaultEffects", stiffness: 300 });
+      });
+      const lens = strokes.map((p) => p.getTotalLength());
+      strokes.forEach((p, i) => p.setAttribute("stroke-dasharray", `${lens[i]} ${lens[i]}`));
+      const drawS = strokes.map((_, i) => new Spring(0, { damping: 1, stiffness: i ? 70 : 48 }));
+      const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
+      let t = 0;
+      const paint = () => {
+        strokes.forEach((p, i) => p.setAttribute("stroke-dashoffset", lens[i] * (1 - Math.max(0, Math.min(1, drawS[i].value)))));
+        markG.setAttribute("transform", `${markBase} rotate(${rot.value.toFixed(2)})`);
+        letters.forEach((L) => {
+          L.g.setAttribute("transform", `translate(${L.x.value.toFixed(2)} ${L.y.value.toFixed(2)})`);
+          L.g.setAttribute("opacity", Math.max(0, Math.min(1, L.o.value)).toFixed(3));
+        });
+      };
+      const lp = loop((dt) => {
+        t += dt;
+        let busy = rot.step(dt);
+        drawS.forEach((sp) => { busy = sp.step(dt) || busy; });
+        letters.forEach((L, i) => {
+          if (t < 0.28 + i * 0.06) { busy = true; return; }
+          if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -160; L.o.set(1); }
+          busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
+        });
+        paint();
+        return busy;
+      });
+      const play = () => {
+        t = 0;
+        rot.jump(-300); rot.set(0);
+        drawS.forEach((sp) => { sp.jump(0); sp.set(1); });
+        letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); });
+        paint(); lp.kick();
+      };
+      svg.style.cursor = "pointer";
+      svg.addEventListener("click", play);
+      play();
+    }).catch(() => {});
+  }
+
+  // =====================================================================
+  // Hero: steer a swarm of headings. Pointer angle sets the mean direction,
+  // distance from the centre sets the concentration.
+  // =====================================================================
+  function hero(mount) {
+    const { Spring, loop, reduced } = M();
+    const N = 56;
+    const KMAX = 10;
+    const R0 = 1, SCALE = 0.8, RIM = 2.15;
+    const us = Array.from({ length: N }, (_, i) => (i + 0.5) / N);
+
+    const root = h("div", { class: "uw-hero" });
+    const left = h("div");
+    // The page's own wordmark (light and dark variants) moves into the hero.
+    const brand = document.querySelector(".md-typeset .unwrap-brand");
+    if (brand) { left.appendChild(brand); animateBrand(brand); }
+    left.appendChild(h("p", { class: "uw-hero__lede" }, "Bayesian circular regression in Python and R"));
+    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"]]);
+    left.appendChild(ro.wrap);
+    const cta = h("div", { class: "uw-hero__cta" });
+    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
+    left.appendChild(cta);
+
+    const svg = el("svg", { class: "uw-stage", viewBox: "-232 -232 464 464", role: "img", "aria-label": "A von Mises distribution on a ring. The angle of the handle sets the mean direction and its distance from the center sets the concentration.", tabindex: 0 });
+    const g = el("g", {}, svg);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.16, stroke: "none" }, g);
+    compass(g, R0, false);
+    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 2.2, "stroke-linejoin": "round" }, g);
+    el("circle", { r: RIM * 100, fill: "none", stroke: "var(--uw-outline-variant)", "stroke-width": 0.6, "stroke-dasharray": "2 4" }, g);
+    const arrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-blue)", "stroke-width": 3, "stroke-linecap": "round" }, g);
+    const head = el("path", { fill: "var(--uw-fig-blue)" }, g);
+    el("circle", { r: 3.2, fill: "var(--uw-fig-blue)" }, g);
+    const dotsG = el("g", {}, g);
+    const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
+    const knob = el("circle", { r: 12, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2.5 }, g);
+    root.append(left, svg);
+    mount.replaceWith(root);
+
+    const mu = new Spring(rad(40), { token: "slowSpatial", angular: true });
+    const lk = new Spring(Math.log(4), { token: "slowSpatial" });
+    const kr = new Spring(0.62, { token: "fastSpatial" }); // knob radius
+    const ka = new Spring(rad(40), { token: "fastSpatial", angular: true });
+    const dotSprings = us.map((_, i) => new Spring(0, { angular: true, damping: 0.55 + 0.25 * ((i * 37) % N) / N, stiffness: 90 + 140 * ((i * 53) % N) / N }));
+    let targetMu = rad(40), targetK = 4;
+
+    const kFromR = (r) => Math.min(KMAX, Math.max(0, Math.expm1(3.0 * Math.max(0, r - 0.08) / (RIM - 0.08)) * (KMAX / Math.expm1(3.0))));
+    const rFromK = (k) => 0.08 + ((RIM - 0.08) * Math.log1p((k * Math.expm1(3.0)) / KMAX)) / 3.0;
+
+    function retarget() {
+      const qs = vmQuantiles(targetK, us);
+      dotSprings.forEach((s, i) => s.set(targetMu + qs[i]));
+      ro.out.mu.textContent = fmtDeg(targetMu);
+      ro.out.k.textContent = targetK < 0.05 ? "≈ 0" : targetK.toFixed(targetK < 10 ? 2 : 1);
+      ro.out.R.textContent = A1(targetK).toFixed(2);
+    }
+    function draw() {
+      const m = mu.value, k = Math.exp(lk.value) - 1e-3;
+      const fn = (a) => vmDensity(a, m, Math.max(0, k));
+      band.setAttribute("d", ringArea(fn, R0, SCALE, 180));
+      curve.setAttribute("d", ringPath(fn, R0, SCALE, 180));
+      const R = A1(Math.max(0, k)), [ax, ay] = P(m, R * 0.98);
+      arrow.setAttribute("x2", ax); arrow.setAttribute("y2", ay);
+      const L = R * 98, ux = Math.sin(m), uy = -Math.cos(m), x = ux * L, y = uy * L, b = 14, w = 7.5;
+      head.setAttribute("d", L > 18 ? `M${x + ux * 6} ${y + uy * 6}L${x - ux * b - uy * w} ${y - uy * b + ux * w}L${x - ux * b + uy * w} ${y - uy * b - ux * w}Z` : "");
+      dots.forEach((d, i) => { const [x, y] = P(dotSprings[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
+      const [kx, ky] = P(ka.value, kr.value);
+      knob.setAttribute("cx", kx); knob.setAttribute("cy", ky);
+    }
+    const lp = loop((dt) => {
+      let busy = false;
+      [mu, lk, kr, ka, ...dotSprings].forEach((s) => { busy = s.step(dt) || busy; });
+      draw();
+      return busy;
+    });
+    function setFromPolar(angle, r) {
+      targetMu = angle; targetK = kFromR(r);
+      mu.set(angle); lk.set(Math.log(targetK + 1e-3));
+      ka.set(angle); kr.set(Math.min(RIM, r));
+      retarget(); lp.kick();
+    }
+
+    // initial state: dots start bunched at the top and fan out
+    dotSprings.forEach((s) => s.jump(0));
+    mu.jump(targetMu); lk.jump(Math.log(targetK)); ka.jump(targetMu); kr.jump(rFromK(targetK));
+    retarget(); draw(); lp.kick();
+
+    let dragging = false, idle = true, idleT = 0;
+    svg.addEventListener("pointerdown", (e) => { dragging = true; idle = false; svg.setPointerCapture(e.pointerId); const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
+    svg.addEventListener("pointermove", (e) => { if (!dragging) return; const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
+    const end = () => { dragging = false; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    svg.addEventListener("keydown", (e) => {
+      const r = rFromK(targetK);
+      const map = { ArrowLeft: [-rad(5), 0], ArrowRight: [rad(5), 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] };
+      if (!map[e.key]) return;
+      e.preventDefault(); idle = false;
+      setFromPolar(targetMu + map[e.key][0], Math.max(0, Math.min(RIM, r + map[e.key][1])));
+    });
+
+    // Gentle idle drift so the page is alive before anyone touches it.
+    if (!reduced()) {
+      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.2 });
+      let visible = true; io.observe(svg);
+      const tick = () => {
+        if (!idle) return;
+        idleT += 1;
+        if (visible && idleT % 150 === 1) {
+          const a = targetMu + rad(55 + 40 * Math.sin(idleT / 400));
+          const k = [3, 8, 0.6, 1.6, 10, 0.15][(idleT / 150 | 0) % 6];
+          setFromPolar(a, rFromK(k));
+        }
+        requestAnimationFrame(tick);
+      };
+      setTimeout(() => requestAnimationFrame(tick), 900);
+    }
+  }
+
+  // =====================================================================
+  // Mean resultant vector playground.
+  // =====================================================================
+  function resultantLab(mount) {
+    const { Spring, loop } = M();
+    const { body } = shell(mount, {
+      title: "Mean resultant vector",
+      hint: "A click on the circle adds a heading. Headings can be dragged, and a double-click removes one.",
+    });
+    const SVGR = 1;
+    const svg = el("svg", { class: "uw-stage", viewBox: "-150 -150 300 300", role: "application", "aria-label": "Headings on a compass circle. The arrow is their mean resultant vector." });
+    const g = el("g", {}, svg);
+    compass(g, SVGR);
+    const spokes = el("g", {}, g);
+    const arithTick = el("g", {}, g);
+    const arithLine = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-amber)", "stroke-width": 2, "stroke-dasharray": "5 4" }, arithTick);
+    const arithLbl = el("text", { "font-size": 10, fill: "var(--uw-fig-amber)", "text-anchor": "middle", "dominant-baseline": "middle" }, arithTick);
+    const arrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-blue)", "stroke-width": 3.4, "stroke-linecap": "round" }, g);
+    const head = el("path", { fill: "var(--uw-fig-blue)" }, g);
+    el("circle", { r: 3, fill: "var(--uw-fig-blue)" }, g);
+    const dotsG = el("g", {}, g);
+
+    const right = h("div");
+    const ro = readouts([["n", "Headings"], ["mean", "Circular mean", "key"], ["R", "Mean resultant length R̄"], ["arith", "Arithmetic mean", "warn"]]);
+    right.appendChild(ro.wrap);
+    const note = h("p", { class: "uw-lab__hint" });
+    right.appendChild(note);
+    const ctr = h("div", { class: "uw-controls", role: "group", "aria-label": "Presets" });
+    const presets = {
+      "350° and 10°": [350, 10],
+      "±60°": [-60, 60],
+      "Opposite clusters": [-8, 2, 9, 172, 181, 190],
+      "One cluster": [-25, -14, -6, 0, 5, 12, 21, 33],
+      Scattered: [12, 75, 140, 200, 262, 318],
+    };
+    Object.keys(presets).forEach((name) => {
+      const b = h("button", { class: "uw-btn", type: "button", "aria-pressed": "false" }, name);
+      b.addEventListener("click", () => { load(presets[name]); ctr.querySelectorAll(".uw-btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+      ctr.appendChild(b);
+    });
+    const clear = h("button", { class: "uw-btn", type: "button" }, "Clear");
+    clear.addEventListener("click", () => { load([]); ctr.querySelectorAll(".uw-btn").forEach((x) => x.setAttribute("aria-pressed", "false")); });
+    ctr.appendChild(clear);
+    right.appendChild(ctr);
+    body.append(svg, right);
+
+    let items = []; // {angle, spring(angle), node, spoke}
+    let sel = -1;
+    const ax = new Spring(0, { token: "defaultSpatial" }), ay = new Spring(0, { token: "defaultSpatial" });
+    const am = new Spring(0, { token: "defaultSpatial", angular: true });
+
+    function add(angle, fromCentre = false) {
+      const node = el("g", { class: "uw-handle", tabindex: 0, role: "slider", "aria-valuemin": 0, "aria-valuemax": 359 }, dotsG);
+      el("circle", { r: 13, fill: "transparent" }, node);
+      el("circle", { class: "uw-handle-ring", r: 6.5, fill: "var(--uw-fig-obs)", stroke: "var(--uw-surface-c-low)", "stroke-width": 1.5 }, node);
+      const spoke = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-ref)", "stroke-width": 0.8, "stroke-opacity": 0.7 }, spokes);
+      const it = { angle, s: new Spring(fromCentre ? angle - 0.6 : angle, { token: "fastSpatial", angular: true }), r: new Spring(fromCentre ? 0 : 1, { token: "fastSpatial" }), node, spoke };
+      it.s.set(angle); it.r.set(1);
+      items.push(it);
+      node.addEventListener("pointerdown", (e) => { e.stopPropagation(); startDrag(it, e); });
+      node.addEventListener("dblclick", (e) => { e.stopPropagation(); remove(it); });
+      node.addEventListener("focus", () => { sel = items.indexOf(it); });
+      node.addEventListener("keydown", (e) => {
+        const step = e.shiftKey ? 15 : 5;
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); move(it, it.angle - rad(step)); }
+        else if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); move(it, it.angle + rad(step)); }
+        else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(it); }
+      });
+      return it;
+    }
+    function remove(it) {
+      it.node.remove(); it.spoke.remove();
+      items = items.filter((x) => x !== it);
+      update();
+    }
+    function move(it, angle) { it.angle = wrapPi(angle); it.s.set(it.angle); update(); }
+    function load(list) {
+      items.forEach((it) => { it.node.remove(); it.spoke.remove(); });
+      items = [];
+      list.forEach((d, i) => setTimeout(() => { add(rad(d), true); update(); }, i * 45));
+      update();
+    }
+    function update() {
+      const angles = items.map((it) => it.angle);
+      const res = resultant(angles);
+      // compass coordinates: x = mean of sin, y = mean of cos
+      ax.set(res.S); ay.set(res.C);
+      if (angles.length && res.R > 1e-6) am.set(res.mean);
+      ro.out.n.textContent = angles.length;
+      ro.out.R.textContent = angles.length ? res.R.toFixed(2) : "–";
+      ro.out.mean.textContent = angles.length && res.R > 1e-3 ? fmtDeg(Math.atan2(res.S, res.C)) : angles.length ? "undefined" : "–";
+      const arith = angles.length ? angles.reduce((s, a) => s + bearing(a), 0) / angles.length : NaN;
+      ro.out.arith.textContent = angles.length ? `${Math.round(arith)}°` : "–";
+      const off = angles.length && res.R > 1e-3 ? Math.abs(deg(wrapPi(rad(arith) - Math.atan2(res.S, res.C)))) : 0;
+      ro.out.arithBox.style.opacity = off > 3 ? 1 : 0.55;
+      if (angles.length && off > 3) {
+        const [x, y] = P(rad(arith), 0.88), [lx, ly] = P(rad(arith), 1.22);
+        arithLine.setAttribute("x2", x); arithLine.setAttribute("y2", y);
+        arithLbl.setAttribute("x", lx); arithLbl.setAttribute("y", ly); arithLbl.textContent = "arithmetic";
+        arithTick.style.display = "";
+      } else arithTick.style.display = "none";
+      note.innerHTML = !angles.length ? "No headings." :
+        res.R < 0.05 ? "The vectors nearly cancel. A mean resultant length near zero can come from scattered headings or from opposite clusters." :
+        off > 3 ? `The arithmetic mean of the 0–360° values is ${Math.round(off)}° from the circular mean. It changes with where the circle is cut, and the circular mean does not.` :
+        "The arrow's direction is the circular mean and its length is the mean resultant length.";
+      items.forEach((it) => it.node.setAttribute("aria-valuenow", Math.round(bearing(it.angle))));
+      items.forEach((it) => it.node.setAttribute("aria-label", `Heading at ${fmtDeg(it.angle)}`));
+      lp.kick();
+    }
+    function draw() {
+      items.forEach((it) => {
+        const [x, y] = P(it.s.value, it.r.value);
+        it.node.setAttribute("transform", `translate(${x} ${y})`);
+        it.spoke.setAttribute("x2", x); it.spoke.setAttribute("y2", y);
+      });
+      const x = ax.value * 100, y = -ay.value * 100, L = Math.hypot(x, y);
+      arrow.setAttribute("x2", x); arrow.setAttribute("y2", y);
+      if (L > 8) {
+        const ux = x / L, uy = y / L, b = 9, w = 5;
+        head.setAttribute("d", `M${x + ux * 4} ${y + uy * 4}L${x - ux * b - uy * w} ${y - uy * b + ux * w}L${x - ux * b + uy * w} ${y - uy * b - ux * w}Z`);
+      } else head.setAttribute("d", "");
+    }
+    const lp = loop((dt) => {
+      let busy = false;
+      [ax, ay, am].forEach((s) => { busy = s.step(dt) || busy; });
+      items.forEach((it) => { busy = it.s.step(dt) || busy; busy = it.r.step(dt) || busy; });
+      draw();
+      return busy;
+    });
+
+    let drag = null;
+    function startDrag(it, e) { drag = it; svg.setPointerCapture(e.pointerId); it.node.focus({ preventScroll: true }); }
+    svg.addEventListener("pointerdown", (e) => {
+      const p = svgPoint(svg, e);
+      if (p.r < 0.55 || p.r > 1.45) return;
+      const it = add(p.angle, true);
+      update();
+      startDrag(it, e);
+    });
+    svg.addEventListener("pointermove", (e) => { if (!drag) return; move(drag, svgPoint(svg, e).angle); });
+    const end = () => { drag = null; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+
+    load(presets["350° and 10°"]);
+    ctr.querySelector(".uw-btn").setAttribute("aria-pressed", "true");
+  }
+
+  // =====================================================================
+  // Von Mises explorer: drag the peak, set kappa, draw samples.
+  // =====================================================================
+  function vonMisesLab(mount) {
+    const { Spring, loop } = M();
+    const { body } = shell(mount, {
+      title: "Mean direction and concentration",
+      hint: "The handle on the peak sets μ, and the sliders set κ and the sample size n.",
+    });
+    const R0 = 1, SCALE = 0.9, RIM = 2.42;
+    let NS_ = 20;
+    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with sampled headings on an outer rim" });
+    const g = el("g", {}, svg);
+    const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.16 }, g);
+    compass(g, R0, true, 15);
+    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 3 }, g);
+    const sArrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-obs)", "stroke-width": 2, "stroke-linecap": "round", "stroke-opacity": 0.75 }, g);
+    const pArrow = el("line", { x1: 0, y1: 0, stroke: "var(--uw-fig-blue)", "stroke-width": 3, "stroke-linecap": "round" }, g);
+    el("circle", { r: 3, fill: "var(--uw-fig-blue)" }, g);
+    const dotsG = el("g", {}, g);
+    const handle = el("g", { class: "uw-handle", tabindex: 0, role: "slider", "aria-label": "Mean direction", "aria-valuemin": 0, "aria-valuemax": 359 }, g);
+    el("circle", { r: 22, fill: "transparent" }, handle);
+    el("circle", { class: "uw-handle-ring", r: 11, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, handle);
+    const legend = el("text", { x: -250, y: 250, "font-size": 14, fill: "var(--uw-on-surface-variant)" }, g);
+    legend.textContent = "dashed: uniform (κ = 0)";
+
+    // R(kappa) inset on ordinary axes
+    const right = h("div");
+    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"], ["sd", "Circular SD √(−2 ln R)"]]);
+    right.appendChild(ro.wrap);
+    const W = 260, H = 150, pad = { l: 34, r: 10, t: 10, b: 30 };
+    const plot = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Mean resultant length as a function of concentration, with the current value marked" });
+    const KMIN = 0.05, KMAX = 12;
+    const kx = (k) => pad.l + ((Math.log(k) - Math.log(KMIN)) / (Math.log(KMAX) - Math.log(KMIN))) * (W - pad.l - pad.r);
+    const ry = (r) => H - pad.b - r * (H - pad.t - pad.b);
+    el("line", { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: "var(--uw-fig-axis)", "stroke-width": 0.6 }, plot);
+    el("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: "var(--uw-fig-axis)", "stroke-width": 0.6 }, plot);
+    [0.1, 1, 10].forEach((k) => {
+      el("line", { x1: kx(k), x2: kx(k), y1: H - pad.b, y2: H - pad.b + 4, stroke: "var(--uw-fig-axis)", "stroke-width": 0.6 }, plot);
+      const t = el("text", { x: kx(k), y: H - pad.b + 13, "font-size": 9, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)" }, plot); t.textContent = k;
+    });
+    [0, 0.5, 1].forEach((r) => {
+      el("line", { x1: pad.l - 4, x2: pad.l, y1: ry(r), y2: ry(r), stroke: "var(--uw-fig-axis)", "stroke-width": 0.6 }, plot);
+      const t = el("text", { x: pad.l - 7, y: ry(r) + 3, "font-size": 9, "text-anchor": "end", fill: "var(--uw-on-surface-variant)" }, plot); t.textContent = r;
+    });
+    const xl = el("text", { x: (pad.l + W - pad.r) / 2, y: H - 2, "font-size": 9.5, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)" }, plot); xl.textContent = "concentration κ (log scale)";
+    const yl = el("text", { x: 9, y: (pad.t + H - pad.b) / 2, "font-size": 9.5, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)", transform: `rotate(-90 9 ${(pad.t + H - pad.b) / 2})` }, plot); yl.textContent = "R(κ)";
+    let d = "";
+    for (let i = 0; i <= 120; i++) { const k = Math.exp(Math.log(KMIN) + (i / 120) * (Math.log(KMAX) - Math.log(KMIN))); d += (i ? "L" : "M") + kx(k).toFixed(1) + " " + ry(A1(k)).toFixed(1); }
+    el("path", { d, fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6 }, plot);
+    const sampleMarks = el("g", {}, plot);
+    const guideV = el("line", { stroke: "var(--uw-fig-ref)", "stroke-width": 0.8, "stroke-dasharray": "3 3" }, plot);
+    const guideH = el("line", { stroke: "var(--uw-fig-ref)", "stroke-width": 0.8, "stroke-dasharray": "3 3" }, plot);
+    const pt = el("circle", { r: 5, fill: "var(--uw-fig-blue)", stroke: "var(--uw-surface-c-low)", "stroke-width": 1.5 }, plot);
+    right.appendChild(plot);
+
+    const sl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(2), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => { setK(Math.exp(v)); } });
+    right.appendChild(sl.box);
+    const ctr = h("div", { class: "uw-controls" });
+    const nsl = slider({ label: "Sample size n", min: 5, max: 200, step: 5, value: NS_, fmt: (v) => String(v), onInput: (v) => { NS_ = v; } });
+    right.appendChild(nsl.box);
+    const draw40 = h("button", { class: "uw-btn uw-btn--filled", type: "button" }, "Draw a sample");
+    const clearB = h("button", { class: "uw-btn", type: "button" }, "Clear sample");
+    ctr.append(draw40, clearB);
+    right.appendChild(ctr);
+    right.appendChild(h("p", { class: "uw-lab__hint" }, "Each sample adds its mean resultant length R̄ to the plot as a grey dot. Larger samples fall closer to R(κ)."));
+    body.append(svg, right);
+
+    const mu = new Spring(0, { token: "defaultSpatial", angular: true });
+    const lk = new Spring(Math.log(2), { token: "defaultSpatial" });
+    let tMu = 0, tK = 2, sample = [], seed = 7;
+
+    function setK(k) { tK = k; lk.set(Math.log(k)); refreshText(); lp.kick(); }
+    function setMu(a) { tMu = wrapPi(a); mu.set(tMu); refreshText(); lp.kick(); }
+    function refreshText() {
+      ro.out.mu.textContent = fmtDeg(tMu);
+      ro.out.k.textContent = tK.toFixed(tK < 1 ? 2 : 1);
+      const R = A1(tK);
+      ro.out.R.textContent = R.toFixed(2);
+      ro.out.sd.textContent = `${Math.round(deg(Math.sqrt(-2 * Math.log(Math.max(R, 1e-9)))))}°`;
+      handle.setAttribute("aria-valuenow", Math.round(bearing(tMu)));
+      handle.setAttribute("aria-valuetext", fmtDeg(tMu));
+    }
+    function draw() {
+      const m = mu.value, k = Math.exp(lk.value);
+      const fn = (a) => vmDensity(a, m, k);
+      band.setAttribute("d", ringArea(fn, R0, SCALE));
+      curve.setAttribute("d", ringPath(fn, R0, SCALE));
+      ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
+      const [hx, hy] = P(m, R0 + SCALE * vmDensity(m, m, k));
+      handle.setAttribute("transform", `translate(${hx} ${hy})`);
+      const R = A1(k), [px, py] = P(m, R);
+      pArrow.setAttribute("x2", px); pArrow.setAttribute("y2", py);
+      pt.setAttribute("cx", kx(k)); pt.setAttribute("cy", ry(R));
+      guideV.setAttribute("x1", kx(k)); guideV.setAttribute("x2", kx(k)); guideV.setAttribute("y1", ry(R)); guideV.setAttribute("y2", H - pad.b);
+      guideH.setAttribute("x1", pad.l); guideH.setAttribute("x2", kx(k)); guideH.setAttribute("y1", ry(R)); guideH.setAttribute("y2", ry(R));
+      sample.forEach((s) => { const [x, y] = P(s.a, s.r.value); s.n.setAttribute("cx", x); s.n.setAttribute("cy", y); });
+      if (sample.length) {
+        const res = resultant(sample.map((s) => s.a));
+        const [sx, sy] = P(res.mean, res.R);
+        sArrow.setAttribute("x2", sx); sArrow.setAttribute("y2", sy); sArrow.style.display = "";
+      } else sArrow.style.display = "none";
+    }
+    const lp = loop((dt) => {
+      let busy = mu.step(dt);
+      busy = lk.step(dt) || busy;
+      sample.forEach((s) => { busy = s.r.step(dt) || busy; });
+      draw();
+      return busy;
+    });
+
+    function drawSample() {
+      sample.forEach((s) => s.n.remove());
+      const rng = mulberry(seed++);
+      sample = Array.from({ length: NS_ }, (_, i) => {
+        const a = vmSample(tMu, tK, rng);
+        const n = el("circle", { r: 5.5, fill: "var(--uw-fig-obs)", "fill-opacity": 0.8 }, dotsG);
+        const r = new (M().Spring)(R0 * 0.3, { token: "fastSpatial", stiffness: 300 + (i * 240) / NS_ });
+        r.set(RIM);
+        return { a, n, r };
+      });
+      const res = resultant(sample.map((s) => s.a));
+      const mark = el("circle", { cx: kx(tK), cy: ry(res.R), r: 2.6, fill: "var(--uw-fig-obs)", "fill-opacity": 0.45 }, sampleMarks);
+      mark.setAttribute("aria-hidden", "true");
+      if (sampleMarks.childNodes.length > 60) sampleMarks.firstChild.remove();
+      lp.kick();
+    }
+    draw40.addEventListener("click", drawSample);
+    clearB.addEventListener("click", () => { sample.forEach((s) => s.n.remove()); sample = []; sampleMarks.innerHTML = ""; lp.kick(); });
+
+    let dragging = false;
+    handle.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); handle.focus({ preventScroll: true }); e.stopPropagation(); });
+    svg.addEventListener("pointerdown", (e) => { const p = svgPoint(svg, e); if (p.r > 0.4) { dragging = true; svg.setPointerCapture(e.pointerId); setMu(p.angle); } });
+    svg.addEventListener("pointermove", (e) => { if (dragging) setMu(svgPoint(svg, e).angle); });
+    const end = () => { dragging = false; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const step = rad(e.shiftKey ? 15 : 5);
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setMu(tMu - step); }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setMu(tMu + step); }
+    });
+
+    sl.sync(); nsl.sync();
+    refreshText(); draw();
+  }
+
+  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab };
+  function mountAll() {
+    if (!M()) return;
+    document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
+      const fn = LABS[m.dataset.lab];
+      if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
+    });
+  }
+  if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);
+  else mountAll();
+})();

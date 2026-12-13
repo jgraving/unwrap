@@ -6,8 +6,10 @@
 <script>
   // The unwrap docs used to live at the root of circularstats.org, so send
   // old links such as /getting-started/ on to /unwrap/getting-started/.
+  // The /new-docs/ redesign preview is left alone.
   var path = location.pathname;
-  if (path.indexOf("/unwrap/") !== 0 && path !== "/unwrap") {
+  if (path.indexOf("/unwrap/") !== 0 && path !== "/unwrap" &&
+      path.indexOf("/new-docs/") !== 0 && path !== "/new-docs") {
     location.replace("/unwrap" + path + location.search + location.hash);
   }
 </script>
