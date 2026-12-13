@@ -6,7 +6,11 @@ examples page and the MCMC explorer.
   same drawing as the README and the paper). The preview replaces that embed
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.
+  Each card shows a figure taken from the Python notebook's saved outputs.
+- The section overview pages (docs/sections/) get a tile per page.
 - The MCMC explorer page (an iframe) gets the preview's stylesheet.
+- Links to the site's own stylesheets and scripts carry a content hash, and
+  the tab title puts the site name first.
 
 Icons are the Material Design icons shipped with the theme. The small
 drawings are generated here and take their colors from the page, so they
@@ -15,6 +19,9 @@ follow the light and dark schemes. The published site is not affected.
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
 import logging
 import math
 import re
@@ -32,10 +39,14 @@ MAP_EMBED = re.compile(
     re.S,
 )
 
+# href or src of a file under stylesheets/ or javascripts/, relative to the page.
+STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
+
 
 def icon(name: str) -> str:
     svg = (ICON_DIR / f"{name}.svg").read_text(encoding="utf-8")
-    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" ', 1)
+    # The size attributes hold if the stylesheet is missing or out of date.
+    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" width="18" height="18" ', 1)
 
 
 # ---- small drawings -------------------------------------------------------
@@ -72,7 +83,7 @@ def _line(points, cls="a") -> str:
 
 def _art(*parts: str, ring: bool = True) -> str:
     ring_svg = f'<circle class="uw-art__ring" cx="32" cy="32" r="{R0}"/>' if ring else ""
-    return f'<svg class="uw-art" viewBox="0 0 64 64" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
+    return f'<svg class="uw-art" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
 
 
 def _arrow(x, y, deg, length=11.0, cls="obs") -> str:
@@ -225,7 +236,7 @@ def model_map(base: str) -> str:
       <a class="uw-map__model" href="{b}math/mixtures/#add-animal-differences-to-a-mixture">{icon("function-variant")}Multilevel mixture GLM</a>
       <ul class="uw-map__examples">
         {_example(b, "mixture", "Bat homing", "Directed and uniform", "bat_homing")}
-        {_example(b, "mixture", "Locust decisions", "Two preferred directions", "locust_decision")}
+        {_example(b, "mixture", "Locust decision-making", "Two preferred directions", "locust_decision")}
       </ul>
     </div>
   </div>
@@ -235,32 +246,138 @@ def model_map(base: str) -> str:
 
 # ---- example cards --------------------------------------------------------
 
-# (drawing, title, question, model, model icon, notebook stem, anchor, has R)
+# (drawing, title, question, model, model icon, notebook stem, anchor, has R,
+#  figure). The figure is (code cell index, image index within that cell) in
+# the Python notebook's saved outputs, with a description for alt text. If the
+# notebook no longer has an image there, the card falls back to the drawing.
 EXAMPLES = [
-    ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True),
-    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True),
-    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True),
-    ("sharper", "Locust alignment", "Do locusts align because neighbors move coherently or because they are close?", "Multilevel GLM", "function-variant", "locust_alignment", "order-and-density-shape-locust-directional-alignment-in-virtual-reality", True),
-    ("two", "Locust decisions", "Does a locust between two swarms go straight on or commit to one side?", "Two-direction mixture", "call-split", "locust_decision", "testing-optic-flow-vs-vectorial-encoding-in-marching-locusts", True),
-    ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True),
-    ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", False),
-    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True),
-    ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True),
+    ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True,
+     (13, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
+    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
+     (26, 2, "Heading densities before and after the approach, and the approach effect split into direct and mediated parts.")),
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True,
+     (62, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
+    ("sharper", "Locust alignment", "Do locusts align because neighbors move coherently or because they are close?", "Multilevel GLM", "function-variant", "locust_alignment", "order-and-density-shape-locust-directional-alignment-in-virtual-reality", True,
+     (20, 0, "Directional alignment against order for each density, and against density for each order.")),
+    ("two", "Locust decision-making", "Does a locust between two swarms go straight on or commit to one side?", "Two-direction mixture", "call-split", "locust_decision", "testing-optic-flow-vs-vectorial-encoding-in-marching-locusts", True,
+     (26, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
+    ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
+     (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
+    ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", False,
+     (9, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
+    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
+     (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),
+    ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
+     (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
 
+_FIGURES: dict[str, bytes] = {}
 
-def example_cards() -> str:
+
+def _notebook_figures(config) -> dict[str, bytes]:
+    """The chosen output image of each example's Python notebook, as PNG bytes."""
+    if _FIGURES:
+        return _FIGURES
+    root = Path(config["docs_dir"]).parent / "notebooks"
+    for *_, stem, _anchor, _has_r, (cell, index, _alt) in EXAMPLES:
+        paths = [root / f"{stem}.ipynb", root / stem / f"{stem}.ipynb"]
+        path = next((p for p in paths if p.is_file()), None)
+        if path is None:
+            continue
+        try:
+            cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+            images = [o["data"]["image/png"] for o in cells[cell].get("outputs", []) if "image/png" in o.get("data", {})]
+            data = images[index]
+            _FIGURES[stem] = base64.b64decode("".join(data) if isinstance(data, list) else data)
+        except (IndexError, KeyError, ValueError):
+            log.info("preview_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
+    return _FIGURES
+
+
+def example_cards(config) -> str:
+    figures = _notebook_figures(config)
     cards = []
-    for art, title, question, model, model_icon, stem, anchor, has_r in EXAMPLES:
+    for art, title, question, model, model_icon, stem, anchor, has_r, (_cell, _index, alt) in EXAMPLES:
         more = f'<a class="uw-card__more" href="#{anchor}">About this example</a>' if anchor else ""
+        if stem in figures:
+            visual = (
+                f'<a class="uw-card__art uw-card__art--figure" href="../notebooks/{stem}/" tabindex="-1">'
+                f'<img src="../assets/example-cards/{stem}.png" alt="{alt}" loading="lazy"></a>'
+            )
+        else:
+            visual = f'<a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
         cards.append(
-            f'<article class="uw-card"><a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
+            f'<article class="uw-card">{visual}'
             f'<div class="uw-card__body"><h3 class="uw-card__title">{title}</h3>'
             f'<p class="uw-card__text">{question}</p>'
             f'<p class="uw-card__tag">{icon(model_icon)}{model}</p>'
             f'<div class="uw-card__foot">{_lang("../", stem, has_r)}{more}</div></div></article>'
         )
     return f'<div class="uw-cards" role="group" aria-label="Examples">{"".join(cards)}</div>'
+
+
+# ---- section overview pages -----------------------------------------------
+
+# Per section: (title, link from the site root, description, visual). The
+# visual is an icon name, or "fig:<name>" for docs/assets/<name>.svg with its
+# -dark twin, or "png:<path>" for a figure drawn on white.
+SECTIONS = {
+    "get-started": [
+        ("Choose a circular model", "choose-a-model/", "Match your data and question to a model and a worked example.", "compass-outline"),
+        ("Python setup", "getting-started/", "Install the package and fit a first model with PyMC or Bambi.", "language-python"),
+        ("R setup", "getting-started-r/", "Install the R package and fit a first model with brms.", "language-r"),
+        ("Coming from classical tests", "classical-tests/", "Find the model term that replaces each classical circular test.", "swap-horizontal"),
+        ("Report your analysis", "reporting/", "What to state about the model, the fit and the results.", "text-box-outline"),
+        ("Use a coding agent", "coding-agents/", "An Agent Skill and a prompt for analysing your own data.", "robot-outline"),
+    ],
+    "foundations": [
+        ("Angle basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
+        ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
+        ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
+        ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
+        ("Which headings reach a target?", "heading-windows/", "From direction and concentration to the probability of heading near a target.", "png:heading-examples/heading_window.png"),
+        ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
+        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "chart-scatter-plot"),
+    ],
+    "math": [
+        ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
+        ("2. Circular GLMs", "math/glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
+        ("3. Multilevel circular GLMs", "math/glmms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
+        ("4. Mixture extensions", "math/mixtures/", "Directed and undirected headings, or two preferred directions.", "fig:mixture-vmu"),
+        ("5. Convergence checks for angles", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "chart-timeline-variant"),
+        ("6. Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),
+    ],
+    "reference": [
+        ("Python API", "api/", "Functions in the Python package.", "language-python"),
+        ("R API", "api-r/", "Functions in the R package.", "language-r"),
+        ("MATLAB", "api-matlab/", "The MATLAB examples.", "code-braces"),
+        ("Development", "development/", "Set up the repository, run the tests and build the docs.", "wrench-outline"),
+    ],
+}
+
+
+def section_index(key: str, base: str) -> str:
+    tiles = []
+    for title, href, text, visual in SECTIONS[key]:
+        kind, _, name = visual.partition(":")
+        if kind == "fig":
+            art = (
+                f'<span class="uw-tile__art"><img class="uw-only-light" src="{base}assets/{name}.svg" alt="" loading="lazy">'
+                f'<img class="uw-only-dark" src="{base}assets/{name}-dark.svg" alt="" loading="lazy"></span>'
+            )
+        elif kind == "png":
+            art = f'<span class="uw-tile__art uw-tile__art--white"><img src="{base}assets/{name}" alt="" loading="lazy"></span>'
+        else:
+            art = f'<span class="uw-tile__art uw-tile__art--icon">{icon(visual)}</span>'
+        tiles.append(
+            f'<a class="uw-tile" href="{base}{href}">{art}'
+            f'<span class="uw-tile__body"><span class="uw-tile__title">{title}</span>'
+            f'<span class="uw-tile__text">{text}</span></span></a>'
+        )
+    return f'<div class="uw-tiles">{"".join(tiles)}</div>'
+
+
+SECTION_MOUNT = re.compile(r'<div class="uw-section-index" data-section="([a-z-]+)"></div>')
 
 
 # ---- hooks ----------------------------------------------------------------
@@ -273,18 +390,52 @@ def on_page_content(html, page, config, files):
         html, count = MAP_EMBED.subn(lambda _: model_map(base), html)
         if count != 1:
             log.warning("preview_visuals: the map embed was not found in %s.", src)
+    elif src.startswith("sections/"):
+        html, count = SECTION_MOUNT.subn(lambda m: section_index(m.group(1), "../../"), html)
+        if count != 1:
+            log.warning("preview_visuals: no section index mount in %s.", src)
     elif src == "examples.md":
-        html, count = re.subn(r'(?=<h2 id="the-tutorial")', lambda _: example_cards(), html, count=1)
+        html, count = re.subn(r'(?=<h2 id="the-tutorial")', lambda _: example_cards(config), html, count=1)
         if count != 1:
             log.warning("preview_visuals: the tutorial heading was not found in examples.md.")
-        for *_, anchor, _has_r in EXAMPLES:
+        for *_, anchor, _has_r, _figure in EXAMPLES:
             if anchor and f'id="{anchor}"' not in html:
                 log.warning("preview_visuals: examples.md has no heading #%s.", anchor)
     return html
 
 
+def on_post_page(output, page, config):
+    """Put the site name first in the tab title, and stamp the preview's own
+    stylesheets and scripts with a hash of their contents, so a browser never
+    pairs a new page with a cached old file."""
+    docs = Path(config["docs_dir"])
+
+    def stamp(match):
+        path = docs / match.group(2)
+        if not path.is_file():
+            return match.group(0)
+        digest = hashlib.sha1(path.read_bytes()).hexdigest()[:8]
+        return f"{match.group(1)}{match.group(2)}?v={digest}{match.group(3)}"
+
+    # Browser tab title: the site name first, then the page.
+    name = config["site_name"]
+    output = re.sub(
+        rf"<title>(.*?) - {re.escape(name)}</title>",
+        lambda m: f"<title>{name} · {m.group(1)}</title>",
+        output,
+        count=1,
+        flags=re.S,
+    )
+    return STAMPED.sub(stamp, output)
+
+
 def on_post_build(config, **kwargs):
-    """Give the MCMC explorer (a page of its own, shown in an iframe) the preview's style."""
+    """Write the example-card figures, and give the MCMC explorer (a page of
+    its own, shown in an iframe) the preview's style."""
+    cards = Path(config["site_dir"]) / "assets" / "example-cards"
+    cards.mkdir(parents=True, exist_ok=True)
+    for stem, data in _notebook_figures(config).items():
+        (cards / f"{stem}.png").write_bytes(data)
     page = Path(config["site_dir"]) / "assets" / "mcmc" / "explorer.html"
     text = page.read_text(encoding="utf-8")
     link = '<link rel="stylesheet" href="explorer.css">'

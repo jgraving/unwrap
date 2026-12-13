@@ -12,6 +12,9 @@ site_url: https://circularstats.org/new-docs/
 # load in place, so the header and sidebar are never redrawn between pages)
 # and navigation.tabs (main sections in the top bar, their pages on the left).
 theme:
+  # The mark without its tile; the stylesheet swaps in the dark variant.
+  logo: assets/unwrap-mark-plain.svg
+  favicon: assets/unwrap-favicon.svg
   features:
     - navigation.top
     - navigation.footer
@@ -22,6 +25,9 @@ theme:
     - search.highlight
     - content.code.copy
     - content.tabs.link
+
+# The section overview pages are built here only.
+exclude_docs: ""
 
 hooks:
   - docs_hooks/notebook_css.py
@@ -47,6 +53,7 @@ extra_javascript:
 nav:
   - Overview: index.md
   - Get started:
+      - Overview: sections/get-started.md
       - Choose a circular model: choose-a-model.md
       - Python setup: getting-started.md
       - R setup: getting-started-r.md
@@ -54,6 +61,7 @@ nav:
       - Report your analysis: reporting.md
       - Use a coding agent: coding-agents.md
   - Foundations:
+      - Overview: sections/foundations.md
       - Angle basics: angle-basics.md
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
@@ -62,6 +70,7 @@ nav:
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
   - Mathematical guide:
+      - Overview: sections/math.md
       - 1. Von Mises distribution: math/von-mises.md
       - 2. Circular GLMs: math/glms.md
       - 3. Multilevel circular GLMs: math/glmms.md
@@ -69,7 +78,7 @@ nav:
       - 5. Convergence checks for angles: math/diagnostics.md
       - 6. Links and wrapping: links.md
   - Examples:
-      - All examples: examples.md
+      - Overview: examples.md
       - Regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
@@ -82,7 +91,7 @@ nav:
       - Locust alignment:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb
-      - Locust decisions:
+      - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb
       - Beetle light pollution:
@@ -97,6 +106,7 @@ nav:
           - Python: notebooks/von_mises_policy.ipynb
           - R: notebooks_r/von_mises_policy.ipynb
   - Reference:
+      - Overview: sections/reference.md
       - Python API: api.md
       - R API: api-r.md
       - MATLAB: api-matlab.md

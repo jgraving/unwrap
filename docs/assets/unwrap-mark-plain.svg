@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="140" viewBox="-70 -70 196 140" role="img" aria-labelledby="title">
+  <title id="title">unwrap</title>
+  <defs><clipPath id="unwrap-cut"><path d="M-899.74 -66.5 L1100.26 -66.5 L1100.26 933.5 L-899.74 933.5Z"/></clipPath></defs>
+  <g fill="none" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" clip-path="url(#unwrap-cut)"><path class="a" d="M-0 -58 A58 58 0 1 0 58 0 A44 44 0 0 1 70.89 -31.11 L180.26 -140.49" stroke="#087f7c"/><path class="b" d="M-0 -27 A27 27 0 1 0 27 0 A75 75 0 0 1 48.97 -53.03 L136.42 -140.49" stroke="#46bda5"/></g>
+</svg>
