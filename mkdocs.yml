@@ -145,7 +145,7 @@ nav:
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
-      - Which headings reach a target?: heading-windows.md
+      - How often do animals head toward a target?: heading-windows.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
   - Mathematical guide:

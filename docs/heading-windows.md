@@ -1,9 +1,10 @@
-# Which headings reach a target?
+# How often do animals head toward a target?
 
 A fitted model reports a mean direction $\mu$ and a concentration
-$\kappa$. The biological question is often more direct: how often does an
-animal head close enough to a target, such as its nest, a food source or a
-release bearing? This page turns the two parameters into that probability.
+$\kappa$. A value of $\kappa$ is hard to interpret on its own. The
+probability that an animal heads within a few degrees of a target, such as
+its nest, a food source or a release bearing, is easier to interpret and to
+report. This page calculates that probability from the two parameters.
 It follows the [visual guide to circular regression](regression-basics.md),
 and the same calculation appears when you
 [report an analysis](reporting.md).
@@ -44,9 +45,13 @@ the repository root.
 Python needs SciPy. The R script uses base R. A standalone copy downloads
 the same CSVs at the pinned revision if the local files are absent.
 
-## A density is a height and probability is an area
+## From the density to a probability
 
 [![The density at zero is 1.245 per radian, but only 21.46% of headings fall in the shaded window. Four parameter settings and five paired birds show how the probability changes.](assets/heading-examples/heading_window.png)](assets/heading-examples/heading_window.png)
+
+The von Mises density is a function over angles, normalized so that it
+integrates to 1 around the circle. The probability of heading within a window
+is the integral of the density over that window.
 
 Hold the target $a$ fixed across conditions. Let $h$ denote the **half-width**
 of the window. For a von Mises distribution with parameters $\mu,\kappa$,
