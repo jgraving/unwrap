@@ -230,3 +230,12 @@ def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
                         lambda **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         zebra_fit.main([])
+
+
+def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
+    from locust_decision import fit as decision_fit
+
+    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setattr(decision_fit, "load_steps", lambda *a, **k: pytest.fail("loaded data"))
+    with pytest.raises(SystemExit, match="turns the fit cache off"):
+        decision_fit.main([])
