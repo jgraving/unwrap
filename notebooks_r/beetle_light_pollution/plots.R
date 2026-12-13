@@ -529,8 +529,8 @@ loio_comparison_plot <- function(table, results) {
   tab$is_light <- tab$model == light
   p_a <- ggplot(tab, aes(delta_elpd, model_label, colour = is_light, shape = is_light)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
-    geom_errorbarh(aes(xmin = delta_elpd - se_delta, xmax = delta_elpd + se_delta),
-      height = 0.15, linewidth = 0.4) +
+    geom_errorbar(orientation = "y", aes(xmin = delta_elpd - se_delta, xmax = delta_elpd + se_delta),
+      width = 0.15, linewidth = 0.4) +
     geom_point(size = 2) +
     scale_colour_manual(values = c(`TRUE` = on, `FALSE` = off), guide = "none") +
     scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 15), guide = "none") +

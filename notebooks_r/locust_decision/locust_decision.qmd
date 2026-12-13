@@ -91,6 +91,11 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
+
 ```
 
 ```{r}
@@ -456,7 +461,9 @@ stopifnot(!grepl("uniform_lpdf", mix_stan, fixed = TRUE),
           grepl("target\\+=locust_mix_lpdf\\([^;]+,first_component\\);", compact_mix_stan),
           grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact_mix_stan, fixed = TRUE),
           grepl("unwrap_von_mises_vect_lpdf(b_devtwo|0,kmu_two)", compact_mix_stan, fixed = TRUE))
-cat(mix_stan)
+# The brms formula; the generated Stan program (mix_stan) is checked above
+# and can be printed with cat(mix_stan).
+print(mix_form)
 ```
 
 ### Fitting the two-component model
@@ -538,7 +545,9 @@ stopifnot(!grepl("uniform_lpdf", uni_stan, fixed = TRUE),
           grepl("target+=locust_vm_lpdf", compact_uni_stan, fixed = TRUE),
           grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact_uni_stan, fixed = TRUE),
           grepl("lognormal_lpdf(kmu_one|log(30),0.1)", compact_uni_stan, fixed = TRUE))
-cat(uni_stan)
+# The brms formula; the generated Stan program (uni_stan) is checked above
+# and can be printed with cat(uni_stan).
+print(uni_form)
 ```
 
 ### Sampling diagnostics
@@ -608,7 +617,11 @@ elpd_individual <- do.call(rbind, lapply(seq_len(num_individuals), function(i) {
     unimodal = sum(loo_unimodal$pointwise[ii, "elpd_loo"]),
     delta = sum(delta_pointwise[ii]), se = 0)
 }))
-print(elpd_individual)
+# One row per locust is drawn in the figure below; summarise it here
+# (delta is bimodal minus unimodal ELPD).
+cat(sum(elpd_individual$delta > 0), "of", nrow(elpd_individual),
+    "locusts have higher ELPD under the bimodal model; summed difference",
+    sprintf("%.1f", sum(elpd_individual$delta)), "\n")
 individual_levels <- rev(as.character(seq_len(num_individuals)))
 elpd_long <- rbind(data.frame(individual = elpd_individual$individual,
                              value = elpd_individual$bimodal, model = "Bimodal"),
@@ -880,7 +893,12 @@ save_figure(population_dots(pop_elpd_table, "Mean log predictive density at hypo
 ```{r}
 #| cell-id: "locust-r-041"
 individual_density_table <- make_hyp_table(hyp_ind, "density", pooled = TRUE)
-print(individual_density_table)
+# The per-locust intervals are drawn in the figure below. Print the
+# pooled rows and how many locusts favour vector encoding.
+print(individual_density_table[individual_density_table$individual == "Pooled", ], row.names = FALSE)
+per_locust <- unique(individual_density_table[individual_density_table$individual != "Pooled", c("individual", "probability")])
+cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
+    "locusts have P(vector encoding > optic flow) > 0.5\n")
 save_figure(individual_dots(individual_density_table, "Predictive density", 1 / (2 * pi)),
   "locust_directional_hypothesis_individual_ab", 10, 13)
 
@@ -889,7 +907,12 @@ save_figure(individual_dots(individual_density_table, "Predictive density", 1 / 
 ```{r}
 #| cell-id: "locust-r-042"
 individual_elpd_table <- make_hyp_table(hyp_ind, "elpd", pooled = TRUE)
-print(individual_elpd_table)
+# The per-locust intervals are drawn in the figure below. Print the
+# pooled rows and how many locusts favour vector encoding.
+print(individual_elpd_table[individual_elpd_table$individual == "Pooled", ], row.names = FALSE)
+per_locust <- unique(individual_elpd_table[individual_elpd_table$individual != "Pooled", c("individual", "probability")])
+cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
+    "locusts have P(vector encoding > optic flow) > 0.5\n")
 save_figure(individual_dots(individual_elpd_table, "Mean log predictive density at hypothesis", -log(2 * pi)),
   "locust_directional_hypothesis_individual_elpd_ab", 10, 13)
 
@@ -919,7 +942,11 @@ save_figure(population_dots(pop_alignment_table, "Posterior mean alignment", 0,
 ```{r}
 #| cell-id: "locust-r-044"
 individual_alignment_table <- make_hyp_table(align_ind, "alignment")
-print(individual_alignment_table)
+# The per-locust intervals are drawn in the figure below. Print how
+# many locusts favour vector encoding.
+per_locust <- unique(individual_alignment_table[individual_alignment_table$individual != "Pooled", c("individual", "probability")])
+cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
+    "locusts have P(vector encoding > optic flow) > 0.5\n")
 save_figure(individual_dots(individual_alignment_table, "Posterior mean alignment", 0,
                             limits = c(-1, 1)),
   "locust_directional_alignment_individual_ab", 10, 13)

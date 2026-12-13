@@ -29,7 +29,8 @@ ZEBRA_ALIGN_CLIP <- c(1e-3, 0.99)
 ZEBRA_DISTANCE_CLIP_M <- 0.1
 
 zebra_read_parquet <- function(path, columns) {
-  as.data.frame(arrow::read_parquet(path, col_select = columns))
+  # all_of(): columns is an external character vector (tidyselect).
+  as.data.frame(arrow::read_parquet(path, col_select = tidyselect::all_of(columns)))
 }
 
 # Centered rolling median over rows within one track (pandas
