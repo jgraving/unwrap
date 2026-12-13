@@ -163,7 +163,6 @@
   function shell(mount, { tag, title, hint, wide }) {
     const lab = h("figure", { class: "uw-lab" + (wide ? " uw-lab--wide" : "") });
     const head = h("div", { class: "uw-lab__head" });
-    head.appendChild(h("span", { class: "uw-lab__tag" }, tag || "Interactive figure"));
     head.appendChild(h("span", { class: "uw-lab__title" }, title));
     lab.appendChild(head);
     if (hint) lab.appendChild(h("p", { class: "uw-lab__hint" }, hint));
@@ -205,8 +204,8 @@
     const root = h("div", { class: "uw-hero" });
     const left = h("div");
     left.innerHTML = `
-      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. Drag in the figure to change them. The angle sets μ and the distance from the center sets κ. The dots are headings that follow the distribution, and the arrow is the mean resultant vector.</p>`;
-    const ro = readouts([["mu", "Direction μ", "key"], ["k", "Concentration"], ["R", "Resultant R̄"]]);
+      <p class="uw-hero__lede">A von Mises distribution has a mean direction μ and a concentration κ. The angle of the handle sets μ, and its distance from the center sets κ. The dots are headings that follow the distribution, and the arrow is the mean resultant vector.</p>`;
+    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"]]);
     left.appendChild(ro.wrap);
     const cta = h("div", { class: "uw-hero__cta" });
     cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
@@ -223,7 +222,7 @@
     el("circle", { r: 3.2, fill: "var(--uw-fig-blue)" }, g);
     const dotsG = el("g", {}, g);
     const dots = us.map(() => el("circle", { r: 4.2, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
-    const knob = el("circle", { r: 9, fill: "var(--uw-primary)", "fill-opacity": 0.18, stroke: "var(--uw-primary)", "stroke-width": 1.6 }, g);
+    const knob = el("circle", { r: 12, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2.5 }, g);
     const title = h("h2", { class: "uw-hero__title", id: "uw-hero-title" }, "<span>Bayesian circular regression</span> <span>in Python and R</span>");
     root.append(title, left, svg);
     mount.replaceWith(root);
@@ -314,7 +313,7 @@
     const { Spring, loop } = M();
     const { body } = shell(mount, {
       title: "Mean resultant vector",
-      hint: "Tap the circle to add a heading, drag a heading to move it, double-tap to remove it. Arrow keys move the selected heading.",
+      hint: "A click on the circle adds a heading. Headings can be dragged, and a double-click removes one.",
     });
     const SVGR = 1;
     const svg = el("svg", { class: "uw-stage", viewBox: "-150 -150 300 300", role: "application", "aria-label": "Headings on a compass circle. The arrow is their mean resultant vector." });
@@ -330,7 +329,7 @@
     const dotsG = el("g", {}, g);
 
     const right = h("div");
-    const ro = readouts([["n", "Headings"], ["mean", "Circular mean", "key"], ["R", "Mean resultant length"], ["arith", "Arithmetic mean of 0–360°", "warn"]]);
+    const ro = readouts([["n", "Headings"], ["mean", "Circular mean", "key"], ["R", "Mean resultant length R̄"], ["arith", "Arithmetic mean", "warn"]]);
     right.appendChild(ro.wrap);
     const note = h("p", { class: "uw-lab__hint" });
     right.appendChild(note);
@@ -461,9 +460,10 @@
     const { Spring, loop } = M();
     const { body } = shell(mount, {
       title: "Mean direction and concentration",
-      hint: "Drag the peak to change the mean direction μ, and use the slider to change the concentration κ. Each sample of 40 headings adds its mean resultant length to the plot as a grey dot, next to the population value R(κ).",
+      hint: "The handle on the peak sets μ, and the sliders set κ and the sample size n.",
     });
-    const R0 = 1, SCALE = 0.9, RIM = 2.42, NS_ = 40;
+    const R0 = 1, SCALE = 0.9, RIM = 2.42;
+    let NS_ = 20;
     const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with sampled headings on an outer rim" });
     const g = el("g", {}, svg);
     const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
@@ -478,11 +478,11 @@
     el("circle", { r: 22, fill: "transparent" }, handle);
     el("circle", { class: "uw-handle-ring", r: 11, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, handle);
     const legend = el("text", { x: -250, y: 250, "font-size": 14, fill: "var(--uw-on-surface-variant)" }, g);
-    legend.textContent = "dashed: κ = 1 at the same μ";
+    legend.textContent = "dashed: uniform (κ = 0)";
 
     // R(kappa) inset on ordinary axes
     const right = h("div");
-    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Population MRL R(κ)"], ["sd", "Circular SD"]]);
+    const ro = readouts([["mu", "Mean direction μ", "key"], ["k", "Concentration κ"], ["R", "Mean resultant length R(κ)"], ["sd", "Circular variance V"]]);
     right.appendChild(ro.wrap);
     const W = 260, H = 150, pad = { l: 34, r: 10, t: 10, b: 30 };
     const plot = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Mean resultant length as a function of concentration, with the current value marked" });
@@ -500,7 +500,7 @@
       const t = el("text", { x: pad.l - 7, y: ry(r) + 3, "font-size": 9, "text-anchor": "end", fill: "var(--uw-on-surface-variant)" }, plot); t.textContent = r;
     });
     const xl = el("text", { x: (pad.l + W - pad.r) / 2, y: H - 2, "font-size": 9.5, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)" }, plot); xl.textContent = "concentration κ (log scale)";
-    const yl = el("text", { x: 9, y: (pad.t + H - pad.b) / 2, "font-size": 9.5, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)", transform: `rotate(-90 9 ${(pad.t + H - pad.b) / 2})` }, plot); yl.textContent = "MRL";
+    const yl = el("text", { x: 9, y: (pad.t + H - pad.b) / 2, "font-size": 9.5, "text-anchor": "middle", fill: "var(--uw-on-surface-variant)", transform: `rotate(-90 9 ${(pad.t + H - pad.b) / 2})` }, plot); yl.textContent = "R(κ)";
     let d = "";
     for (let i = 0; i <= 120; i++) { const k = Math.exp(Math.log(KMIN) + (i / 120) * (Math.log(KMAX) - Math.log(KMIN))); d += (i ? "L" : "M") + kx(k).toFixed(1) + " " + ry(A1(k)).toFixed(1); }
     el("path", { d, fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6 }, plot);
@@ -513,10 +513,13 @@
     const sl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(2), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => { setK(Math.exp(v)); } });
     right.appendChild(sl.box);
     const ctr = h("div", { class: "uw-controls" });
-    const draw40 = h("button", { class: "uw-btn uw-btn--filled", type: "button" }, `Draw ${NS_} headings`);
+    const nsl = slider({ label: "Sample size n", min: 5, max: 200, step: 5, value: NS_, fmt: (v) => String(v), onInput: (v) => { NS_ = v; } });
+    right.appendChild(nsl.box);
+    const draw40 = h("button", { class: "uw-btn uw-btn--filled", type: "button" }, "Draw a sample");
     const clearB = h("button", { class: "uw-btn", type: "button" }, "Clear sample");
     ctr.append(draw40, clearB);
     right.appendChild(ctr);
+    right.appendChild(h("p", { class: "uw-lab__hint" }, "Each sample adds its mean resultant length R̄ to the plot as a grey dot. Larger samples fall closer to R(κ)."));
     body.append(svg, right);
 
     const mu = new Spring(0, { token: "defaultSpatial", angular: true });
@@ -530,7 +533,7 @@
       ro.out.k.textContent = tK.toFixed(tK < 1 ? 2 : 1);
       const R = A1(tK);
       ro.out.R.textContent = R.toFixed(2);
-      ro.out.sd.textContent = `${Math.round(deg(Math.sqrt(-2 * Math.log(Math.max(R, 1e-9)))))}°`;
+      ro.out.sd.textContent = (1 - R).toFixed(2);
       handle.setAttribute("aria-valuenow", Math.round(bearing(tMu)));
       handle.setAttribute("aria-valuetext", fmtDeg(tMu));
     }
@@ -539,7 +542,7 @@
       const fn = (a) => vmDensity(a, m, k);
       band.setAttribute("d", ringArea(fn, R0, SCALE));
       curve.setAttribute("d", ringPath(fn, R0, SCALE));
-      ref.setAttribute("d", ringPath((a) => vmDensity(a, m, 1), R0, SCALE));
+      ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
       const [hx, hy] = P(m, R0 + SCALE * vmDensity(m, m, k));
       handle.setAttribute("transform", `translate(${hx} ${hy})`);
       const R = A1(k), [px, py] = P(m, R);
@@ -568,7 +571,7 @@
       sample = Array.from({ length: NS_ }, (_, i) => {
         const a = vmSample(tMu, tK, rng);
         const n = el("circle", { r: 5.5, fill: "var(--uw-fig-obs)", "fill-opacity": 0.8 }, dotsG);
-        const r = new (M().Spring)(R0 * 0.3, { token: "fastSpatial", stiffness: 300 + i * 6 });
+        const r = new (M().Spring)(R0 * 0.3, { token: "fastSpatial", stiffness: 300 + (i * 240) / NS_ });
         r.set(RIM);
         return { a, n, r };
       });
@@ -593,7 +596,7 @@
       if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setMu(tMu + step); }
     });
 
-    sl.sync();
+    sl.sync(); nsl.sync();
     refreshText(); draw();
   }
 
