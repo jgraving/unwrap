@@ -8,13 +8,20 @@ Use the same simulated bearings in [Python](assets/heading-examples/heading_exam
 or [R](assets/heading-examples/heading_examples.R). Both scripts read the
 [exported data](https://github.com/jgraving/unwrap/tree/ee333f577fa5cb3350d242963b694b5ad10d3bb6/Matlab/circular_datasets),
 summarize the observations, and calculate predictions from the known
-simulation parameters. Neither script fits a model. From the repository
-root, run either command.
+simulation parameters. Neither script fits a model. Run your script from
+the repository root.
 
-```bash
-python docs/assets/heading-examples/heading_examples.py
-Rscript --vanilla docs/assets/heading-examples/heading_examples.R
-```
+=== "Python"
+
+    ```bash
+    python docs/assets/heading-examples/heading_examples.py
+    ```
+
+=== "R"
+
+    ```bash
+    Rscript --vanilla docs/assets/heading-examples/heading_examples.R
+    ```
 
 Python needs SciPy. The R script uses base R. A standalone copy downloads
 the same CSVs at the pinned revision if the local files are absent.
@@ -62,24 +69,26 @@ of the circle covered, here $10/360=2.78\%$.
 
 ### Try a different target
 
-Save your chosen script beside your working file. In Python, move the target
-to 180° and predict a heading from a distribution centered at 210°.
+Save your chosen script beside your working file. Move the target to 180°
+and predict a heading from a distribution centered at 210°.
 
-```python
-from math import radians
-from heading_examples import prediction
+=== "Python"
 
-density, mass = prediction(radians(210), 3, target=radians(180), half=radians(5))
-print(density, mass)  # 0.438187... per radian, 0.076444... probability
-```
+    ```python
+    from math import radians
+    from heading_examples import prediction
 
-Use the same angles in R.
+    density, mass = prediction(radians(210), 3, target=radians(180), half=radians(5))
+    print(density, mass)  # 0.438187... per radian, 0.076444... probability
+    ```
 
-```r
-source("heading_examples.R")
-prediction(rad(210), 3, target = rad(180), half = rad(5))
-# density 0.4381875, mass 0.0764438
-```
+=== "R"
+
+    ```r
+    source("heading_examples.R")
+    prediction(rad(210), 3, target = rad(180), half = rad(5))
+    # density 0.4381875, mass 0.0764438
+    ```
 
 Now move the target to 210°. The mass rises to 11.39% because the window
 follows the mean. Keeping the target fixed asks about a destination.
@@ -164,25 +173,29 @@ uniformly distributed. The last two inputs give the uniform fractions
 in the control and treatment. Use the inverse of softplus to choose
 predictors that yield exactly $\kappa=3$ and $\kappa=0.5$.
 
-```python
-from math import expm1, log, radians
-from heading_examples import paired_predictions
+=== "Python"
 
-eta0 = log(expm1(3))
-slope = log(expm1(0.5)) - eta0
-rows = [(0, radians(30), eta0, slope, 0, 0.2)]
-d0, p0, d1, p1, change = paired_predictions(rows)
-print(p0, p1, change)
-```
+    ```python
+    from math import expm1, log, radians
+    from heading_examples import paired_predictions
 
-```r
-source("heading_examples.R")
-eta0 <- log(expm1(3))
-rows <- data.frame(mu0 = 0, turn = rad(30), eta0 = eta0,
-                   slope = log(expm1(0.5)) - eta0,
-                   uniform_control = 0, uniform_treatment = 0.2)
-print(paired_predictions(rows)[c(2, 4, 5)])
-```
+    eta0 = log(expm1(3))
+    slope = log(expm1(0.5)) - eta0
+    rows = [(0, radians(30), eta0, slope, 0, 0.2)]
+    d0, p0, d1, p1, change = paired_predictions(rows)
+    print(p0, p1, change)
+    ```
+
+=== "R"
+
+    ```r
+    source("heading_examples.R")
+    eta0 <- log(expm1(3))
+    rows <- data.frame(mu0 = 0, turn = rad(30), eta0 = eta0,
+                       slope = log(expm1(0.5)) - eta0,
+                       uniform_control = 0, uniform_treatment = 0.2)
+    print(paired_predictions(rows)[c(2, 4, 5)])
+    ```
 
 With this extra source of variation the treatment probability falls from
 4.03% to 3.78%. Compared with the control probability of 11.39%, the
@@ -220,7 +233,7 @@ has the same probability. At high concentration the expected length
 changes very little even when the chance of hitting a narrow target
 increases substantially.
 
-## Continue with the examples
+## Sources and next steps
 
 The [simulation report](https://github.com/jgraving/unwrap/blob/ee333f577fa5cb3350d242963b694b5ad10d3bb6/R/Circular-Dataset-Structures.pdf)
 and [R source](https://github.com/jgraving/unwrap/blob/ee333f577fa5cb3350d242963b694b5ad10d3bb6/R/Circular%20Dataset%20Structures.Rmd)
