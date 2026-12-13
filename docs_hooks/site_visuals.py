@@ -235,7 +235,7 @@ def model_map(base: str) -> str:
       {_question("mixture", "Mixtures", "Directed and undirected travel, or two preferred directions?", ART["uniform"] + ART["two"])}
       <a class="uw-map__model" href="{b}math/mixtures/#add-animal-differences-to-a-mixture">{icon("function-variant")}Multilevel mixture GLM</a>
       <ul class="uw-map__examples">
-        {_example(b, "mixture treatment", "Bat homing", "Directed and uniform", "bat_homing")}
+        {_example(b, "mixture treatment", "Bat homing", "Treatment groups, directed and uniform", "bat_homing")}
         {_example(b, "mixture", "Locust decision-making", "Two preferred directions", "locust_decision")}
       </ul>
     </div>
