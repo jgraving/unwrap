@@ -9,9 +9,10 @@ see the priors appendices of the [unwrap paper](index.md#citation).
 
 ## Mean direction and angular change
 
-When any baseline direction is plausible, use a circular-uniform intercept.
-The package's `CircularUniformPrior()` implements this with a von Mises
-distribution whose concentration is machine epsilon. If an earlier experiment
+When any baseline direction is plausible, use a prior that is flat around
+the circle. The package provides this as `CircularUniformPrior()`. It is a
+von Mises distribution with a concentration so close to zero that every
+direction is equally likely. If an earlier experiment
 instead locates a cue at 45°, a von Mises prior centered there can encode
 that information. Its concentration describes your uncertainty about the
 **population mean direction**. Animals can still scatter widely around it.
@@ -73,7 +74,8 @@ heading reliably even if the animals move in different directions.
 how far a new animal's baseline direction could sit from the population
 direction (0°).*
 
-To set a LogNormal hyperprior on $\kappa_\mu$, pick the central 95%
+A prior on a parameter of another prior, such as $\kappa_\mu$ here, is
+called a hyperprior. To set a LogNormal hyperprior on $\kappa_\mu$, pick the central 95%
 interval $[L,U]$ you find plausible. On the natural-log scale, the mean is
 $(\log L+\log U)/2$ and the standard deviation is
 $(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
@@ -82,14 +84,16 @@ $(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
 animals are pooled. If your conclusion depends on that assumption, refit
 with a broader hyperprior and compare.
 
-For a **Gaussian** animal-specific slope or pre-softplus offset, model
+For a **Gaussian** animal-specific slope, or an animal-specific offset
+added to the concentration predictor before the softplus, model
 the offset as $\mathrm{Normal}(0,\tau^2)$ and give its standard deviation
 $\tau$ a half-Normal or half-Student-$t$ prior. Here *small* $\tau$ pools
 animals together. For angular offsets, *large* $\kappa_\mu$ pools them.
 The half-Normal example in the figure illustrates what happens if a scale
 prior favoring small numbers is applied to a concentration. When several
-Gaussian offsets vary together, give their correlation matrix an LKJ prior
-and their scales separate priors.
+Gaussian offsets vary together, for example an animal's intercept and its
+slope, give each offset its own scale prior and give the correlations between
+them an LKJ prior, the standard prior on a correlation matrix in PyMC and Stan.
 
 ## Mixture weights for individual animals
 

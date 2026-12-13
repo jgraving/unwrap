@@ -162,8 +162,9 @@ smooth, bounded gradients matter for sampling.
 ## Prior helpers: `unwrap.prior`
 
 `CircularUniformPrior()` returns a Bambi prior that is a von Mises
-distribution with `mu=0` and concentration at machine epsilon, which is
-uniform on the circle for practical purposes. Use it for a mean-direction
+distribution with `mu=0` and a concentration so close to zero (machine
+epsilon, about $2.2\times10^{-16}$) that it is uniform on the circle for
+practical purposes. Use it for a mean-direction
 intercept when any direction is plausible. Bambi's automatic prior scaling
 is switched off for it.
 
@@ -189,8 +190,8 @@ See [Choosing priors](priors.md) for how to pick values.
 ## Distributions: `unwrap.distributions`
 
 `CircularUniform(name, *args, dims=None, **kwargs)` creates a PyMC
-`VonMises` variable with `mu=0` and concentration at machine epsilon,
-inside a model context. Extra arguments go to `pm.VonMises`.
+`VonMises` variable with `mu=0` and the same near-zero concentration, which
+is uniform on the circle for practical purposes, inside a model context. Extra arguments go to `pm.VonMises`.
 
 `VonMisesMixture(name, w, mu, kappa, **kwargs)` creates a PyMC mixture of
 von Mises components. `w` holds the weights (each in `[0, 1]`, summing to
