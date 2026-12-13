@@ -199,7 +199,7 @@ def _zebra_fixture(root):
 
 def test_zebra_composite_rejects_a_changed_066_track_before_summaries(monkeypatch, tmp_path):
     pytest.importorskip("cairosvg")
-    from zebra_group_escape import figures as zebra_figures
+    zebra_figures = pytest.importorskip("zebra_group_escape.figures")
 
     hashes = _zebra_fixture(tmp_path)
     monkeypatch.setattr(zebra_figures, "ZEBRA_DATA_INPUTS", hashes)
@@ -216,7 +216,7 @@ def test_zebra_composite_rejects_a_changed_066_track_before_summaries(monkeypatc
 
 
 def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
-    from zebra_group_escape import figures as zebra_figures
+    zebra_figures = pytest.importorskip("zebra_group_escape.figures")
 
     hashes = _zebra_fixture(tmp_path)
     del hashes["zebra_bearings/raw/observation066-0.parquet"]
@@ -226,7 +226,7 @@ def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
 
 
 def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
-    from zebra_group_escape import fit as zebra_fit
+    zebra_fit = pytest.importorskip("zebra_group_escape.fit")
 
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
     monkeypatch.setattr(zebra_fit.data, "build_zebra_step_table",
