@@ -80,7 +80,7 @@
 <text x="251.5" y="880" text-anchor="start" font-size="14.5" fill="#455655">·</text>
 <a id="zebra_group_escape-r" href="../notebooks_r/zebra_group_escape/" xlink:href="../notebooks_r/zebra_group_escape/" target="_top"><text x="261.5" y="880" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
 <path d="M44 892H272.0" stroke="#c6d3d0" stroke-width="1"/>
-<text x="44" y="916" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Locust alignment</text>
+<text x="44" y="916" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Locust marching</text>
 <text x="44" y="936" text-anchor="start" font-size="13.2" fill="#455655">Continuous predictors</text>
 <a id="locust_alignment-python" href="../notebooks/locust_alignment/" xlink:href="../notebooks/locust_alignment/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">Python</text></a>
 <text x="251.5" y="936" text-anchor="start" font-size="14.5" fill="#455655">·</text>

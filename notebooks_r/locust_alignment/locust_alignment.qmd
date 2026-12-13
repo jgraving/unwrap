@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "How stimulus order and density relate to locust alignment"
+title: "How stimulus order and density relate to locust marching"
 format: html
 ---
 
@@ -21,7 +21,7 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# How stimulus order and density relate to locust alignment
+# How stimulus order and density relate to locust marching
 
 When a locust moves among others, two features of its surroundings can vary independently: how densely its neighbors are distributed and how consistently they move in the same direction. This example asks how those two features relate to the focal locust's own movement. Does a coherent virtual group elicit more consistent movement along its reference direction? Does that response depend on the group's spatial density?
 

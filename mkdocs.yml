@@ -167,7 +167,7 @@ nav:
       - Bat homing:
           - Python: notebooks/bat_homing.ipynb
           - R: notebooks_r/bat_homing.ipynb
-      - Locust alignment:
+      - Locust marching:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb
       - Locust decision-making:

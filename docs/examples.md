@@ -92,7 +92,7 @@ Data: A. Goldshtein et al., "Acoustic cognitive map-based navigation in
 echolocating bats," *Science* **386**(6721), 561-567 (2024);
 [doi:10.1126/science.adn6269](https://doi.org/10.1126/science.adn6269).
 
-### Order and density shape locust directional alignment in virtual reality
+### Order and density shape locust marching in virtual reality
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_alignment.ipynb">Python</a>
