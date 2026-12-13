@@ -22,7 +22,7 @@ NOTEBOOK = ROOT / "notebooks" / "bat_homing" / "bat_homing.ipynb"
 
 
 def _code_cells():
-    cells = json.loads(NOTEBOOK.read_text())["cells"]
+    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
     return ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
 
 
