@@ -211,7 +211,12 @@ def data_summary(frame) -> dict:
     the sum, the sum of absolute values, the sum of squares, a
     position-weighted sum (which a reordering changes), and the minimum
     and maximum. Compare two summaries with :func:`compare_data_summary`.
+    Integer columns are compared as int64 and text columns as Python
+    strings, so the summary does not depend on the pandas version's
+    string dtype either.
     """
+    import pandas as pd
+
     columns = {}
     for col in frame.columns:
         series = frame[col]
@@ -229,9 +234,17 @@ def data_summary(frame) -> dict:
                 "min": float(np.nanmin(x)) if x.size else None,
                 "max": float(np.nanmax(x)) if x.size else None,
             }
-        else:
-            columns[str(col)] = {"dtype": str(dtype),
+        elif isinstance(dtype, pd.CategoricalDtype):
+            columns[str(col)] = {"dtype": "category",
                                  "sha256": data_fingerprint(series)}
+        elif isinstance(dtype, np.dtype) and dtype.kind in "biu":
+            columns[str(col)] = {"dtype": "integer",
+                                 "sha256": data_fingerprint(series.to_numpy(np.int64))}
+        else:
+            # text: pandas 2 stores it as ``object``, pandas 3 as ``str``
+            values = [None if v is None or v is pd.NA or (isinstance(v, float) and v != v)
+                      else v for v in series.astype(object).tolist()]
+            columns[str(col)] = {"dtype": "text", "sha256": data_fingerprint(values)}
     return {"rows": int(len(frame)), "columns": columns}
 
 

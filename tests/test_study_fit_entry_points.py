@@ -256,3 +256,28 @@ def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     monkeypatch.setattr(decision_fit, "load_steps", lambda *a, **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         decision_fit.main([])
+
+
+def test_zebra_pinned_fit_checks_the_step_table_summary(monkeypatch, tmp_path):
+    zebra_fit = pytest.importorskip("zebra_group_escape.fit")
+
+    table = pd.DataFrame({"Track": ["a-1", "a-1", "b-2"],
+                          "Step": np.array([0, 1, 0]),
+                          "RelHeading": [0.3, -1.2, 2.9]})
+    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SUMMARY", fit_cache.data_summary(table))
+    reached = []
+    monkeypatch.setattr(zebra_fit.pinned, "fetch", lambda *a, **k: reached.append(1))
+    monkeypatch.setattr(zebra_fit.fit_cache, "load_snapshot",
+                        lambda *a, **k: k["data_sha256"] is None and "idata")
+    name = zebra_fit.fit_name(next(iter(zebra_fit.models.MODELS)))
+
+    changed = table.copy()
+    changed.loc[1, "RelHeading"] += 1e-4
+    with pytest.raises(ValueError, match="differ from the step table"):
+        zebra_fit.load_pinned(name, meta={}, data=changed, root=tmp_path)
+    assert not reached  # rejected before any download
+
+    # last-bit drift in the bearings, and pandas 2's object text column, still load
+    drifted = table.assign(RelHeading=np.nextafter(table["RelHeading"].to_numpy(), np.inf),
+                           Track=table["Track"].astype(object))
+    assert zebra_fit.load_pinned(name, meta={}, data=drifted, root=tmp_path) == "idata"
