@@ -16,7 +16,7 @@ from pathlib import Path
 # Keep in step with --uw-surface in docs/stylesheets/expressive.css.
 # The light figures keep their white background: the stylesheet multiplies
 # light-scheme images onto the page, which turns white into the page color.
-PAPER = {"dark": ("#1e2129", "#0e1514")}
+PAPER = {"dark": ("#1e2129", "#121413")}
 SKIP = ("unwrap-logo", "unwrap-mark", "unwrap-model-map")
 
 
