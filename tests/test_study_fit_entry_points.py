@@ -110,6 +110,62 @@ def test_refit_enables_cache(monkeypatch):
     assert fit_cache.enabled()
 
 
+# --- beetle light pollution -----------------------------------------------
+
+from beetle_light_pollution import fit as beetle_fit  # noqa: E402
+
+
+def _beetle_table(seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame({"HeadingRadians": rng.uniform(-np.pi, np.pi, 20),
+                         "Light": np.tile([0, 1], 10),
+                         "Individual": pd.Categorical(np.repeat(np.arange(1, 11), 2))})
+
+
+@pytest.mark.parametrize("loader,name", [("load_or_fit_treatment", "beetles_fit"),
+                                         ("load_or_fit_baseline", "beetles_baseline_fit")])
+def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name):
+    table = _beetle_table()
+    columns = (beetle_fit.TREATMENT_COLUMNS if name == "beetles_fit"
+               else beetle_fit.BASELINE_COLUMNS)
+    monkeypatch.setitem(beetle_fit.PIN_DATA_SHA256, name,
+                        fit_cache.data_fingerprint(table[columns]))
+    monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
+    monkeypatch.setattr(beetle_fit, "_pinned_root", lambda: Path("/nowhere"))
+    monkeypatch.setattr(beetle_fit.pinned, "fetch", lambda *a, **k: None)
+    monkeypatch.setattr(beetle_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
+
+    assert getattr(beetle_fit, loader)(StandIn(table)) == "idata"
+    changed = table.copy()
+    changed.loc[3, "HeadingRadians"] += 0.1  # same individuals, seed and shape
+    model = StandIn(changed)
+    with pytest.raises(ValueError, match="differ from the data the pinned fit"):
+        getattr(beetle_fit, loader)(model)
+    assert model.fits == 0
+
+
+def test_beetle_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
+    monkeypatch.setenv(fit_cache.ENV_ENABLE, "1")
+    monkeypatch.setenv(fit_cache.ENV_DIR, str(tmp_path))
+    table = _beetle_table()
+    first, same = StandIn(table), StandIn(table)
+    beetle_fit.load_or_fit_treatment(first)
+    beetle_fit.load_or_fit_treatment(same)
+    changed = table.copy()
+    changed.loc[3, "HeadingRadians"] += 0.1
+    again = StandIn(changed)
+    beetle_fit.load_or_fit_treatment(again)
+    assert (first.fits, same.fits, again.fits) == (1, 0, 1)
+
+
+def test_beetle_refit_cli_rejects_disabled_cache(monkeypatch):
+    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setattr(beetle_fit.data, "load_beetle_model_table",
+                        lambda data_root=None: pytest.fail("loaded data"))
+    with pytest.raises(SystemExit, match="turns the fit cache off"):
+        beetle_fit.main(["--only", "baseline"])
+
+
 def test_alignment_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
     monkeypatch.setattr(alignment_fit, "load_locust_alignment",
