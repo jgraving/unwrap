@@ -235,12 +235,91 @@ def build_tables(out, data_root=None, ks=K_GRID):
 
 
 def load_table(out, k):
-    df = pd.read_parquet(Path(out) / f"table_{'all' if k == 'all' else f'k{k}'}.parquet")
+    name = k if isinstance(k, str) and not k.isdigit() else f"k{k}"
+    df = pd.read_parquet(Path(out) / f"table_{name}.parquet")
     df["Observation"] = pd.Categorical(df["Observation"].astype(str),
                                        categories=list(data.OBSERVATIONS))
     df["Condition"] = pd.Categorical(df["Condition"].astype(str),
                                      categories=["pre-approach", "post-approach"], ordered=True)
     return df
+
+
+def build_hybrids(out, k=3):
+    """Tables that take the group heading and the concentration predictors
+    from different neighbor sets, to split the gain of ``k`` between them:
+    ``table_head<k>.parquet`` (heading from the ``k`` nearest, alignment,
+    distance and speed from all neighbors) and ``table_conc<k>.parquet``
+    (the reverse)."""
+    out = Path(out)
+    paper, knn = load_table(out, "all"), load_table(out, k)
+    conc = ["GroupAlignment", "GroupDistance", "NeighborSpeed"]
+    head = paper.copy()
+    head["GroupHeading"] = knn["GroupHeading"]
+    derive_columns(head).to_parquet(out / f"table_head{k}.parquet")
+    c = paper.copy()
+    c[conc] = knn[conc]
+    derive_columns(c).to_parquet(out / f"table_conc{k}.parquet")
+    print(f"wrote table_head{k}.parquet and table_conc{k}.parquet")
+
+
+def duplicate_check(out, data_root=None, close_m=1.0):
+    """Is the nearest neighbor sometimes the focal zebra itself (a duplicate
+    or swapped track)? Writes ``duplicates.json``.
+
+    Per flight, for every pair of Grevy's tracks: frames where both are
+    tracked, the median distance and the share of those frames closer than
+    ``close_m``. Per step: the distance to its nearest neighbor (mean over
+    the step's frames) and, over the step's window, the mean resultant
+    length of the focal animal's own body orientation minus that
+    neighbor's (1 = they turn in lockstep, as a duplicate would).
+    """
+    out = Path(out)
+    paper = load_table(out, "all")
+    report = {"close_m": close_m, "pairs": [], "steps": {}}
+    nn_dist, nn_lock = [], []
+    for obs in data.OBSERVATIONS:
+        tracks, positions, bearings, _, _ = _flight_arrays(obs, data_root)
+        T = len(tracks)
+        for i in range(T):
+            for j in range(i + 1, T):
+                d = np.hypot(*(positions[i] - positions[j]).T)
+                d = d[np.isfinite(d)]
+                if d.size < 30:
+                    continue
+                report["pairs"].append({
+                    "observation": obs, "a": tracks[i], "b": tracks[j],
+                    "overlap_frames": int(d.size), "median_m": float(np.median(d)),
+                    "min_m": float(d.min()), "share_below": float((d < close_m).mean())})
+        steps = paper[paper["Observation"].astype(str) == obs]
+        index = {t: n for n, t in enumerate(tracks)}
+        for _, r in steps.iterrows():
+            t, a, b = index[str(r["Track"])], int(r["FrameStart"]), int(r["FrameEnd"])
+            others = np.array([j for j in range(T) if j != t])
+            dd = np.hypot(*(positions[others, a:b + 1] - positions[t, a:b + 1][None]).transpose(2, 0, 1))
+            with np.errstate(invalid="ignore"):
+                m = np.nanmean(dd, axis=1)
+            if not np.isfinite(m).any():
+                nn_dist.append(np.nan); nn_lock.append(np.nan); continue
+            j = others[int(np.nanargmin(m))]
+            nn_dist.append(float(np.nanmin(m)))
+            diff = bearings[t, a:b + 1] - bearings[j, a:b + 1]
+            diff = diff[np.isfinite(diff)]
+            nn_lock.append(float(np.abs(np.exp(1j * diff).mean())) if diff.size >= 5 else np.nan)
+    nn_dist, nn_lock = np.array(nn_dist), np.array(nn_lock)
+    pairs = pd.DataFrame(report["pairs"]).sort_values("median_m")
+    pairs.to_csv(out / "duplicate_pairs.csv", index=False)
+    report["pairs"] = pairs.head(15).to_dict("records")
+    report["steps"] = {
+        "nearest_m_quantiles": {q: float(np.nanquantile(nn_dist, q))
+                                for q in (0.0, 0.01, 0.05, 0.25, 0.5)},
+        "share_nearest_below_close_m": float(np.nanmean(nn_dist < close_m)),
+        "share_nearest_below_2m": float(np.nanmean(nn_dist < 2.0)),
+        "lockstep_R_quantiles": {q: float(np.nanquantile(nn_lock, q))
+                                 for q in (0.5, 0.9, 0.99)},
+        "share_close_and_lockstep": float(np.nanmean((nn_dist < close_m) & (nn_lock > 0.99))),
+    }
+    (out / "duplicates.json").write_text(json.dumps(report, indent=2))
+    print(json.dumps(report, indent=2))
 
 
 # ----------------------------------------------------------------------
@@ -286,7 +365,7 @@ def loio(out, ks=None, backend=None):
     from zebra_group_escape import posthoc
 
     out = Path(out)
-    ks = ks or [k for k in ["all", *K_GRID] if (out / f"fit_{k}.nc").exists()]
+    ks = ks or [k for k in ["all", *K_GRID, "head3", "conc3"] if (out / f"fit_{k}.nc").exists()]
     elpd_i, rows = {}, []
     for k in ks:
         df = load_table(out, k)
@@ -334,7 +413,7 @@ def figure(out):
                          "axes.linewidth": 0.6, "xtick.major.width": 0.6,
                          "ytick.major.width": 0.6, "xtick.direction": "out",
                          "ytick.direction": "out", "pdf.fonttype": 42})
-    ks = res[res["k"] != "all"].copy()
+    ks = res[res["k"].astype(str).str.isdigit()].copy()
     ks["kn"] = ks["k"].astype(int)
     ks = ks.sort_values("kn")
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
@@ -360,7 +439,7 @@ def figure(out):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("stage", choices=("tables", "fit", "loio", "figure"))
+    p.add_argument("stage", choices=("tables", "hybrids", "duplicates", "fit", "loio", "figure"))
     p.add_argument("--out", required=True)
     p.add_argument("--k", default=None, help="neighbor count, or 'all'")
     p.add_argument("--sampler", choices=("numpyro", "pymc"), default="numpyro")
@@ -368,8 +447,12 @@ def main(argv=None):
     p.add_argument("--data-root", default=None)
     p.add_argument("--backend", default=None, help="loo_group_marginal backend")
     a = p.parse_args(argv)
-    k = None if a.k is None else (a.k if a.k == "all" else int(a.k))
-    if a.stage == "tables":
+    k = None if a.k is None else (int(a.k) if a.k.isdigit() else a.k)
+    if a.stage == "hybrids":
+        build_hybrids(a.out)
+    elif a.stage == "duplicates":
+        duplicate_check(a.out, None if a.data_root is None else Path(a.data_root))
+    elif a.stage == "tables":
         build_tables(a.out, None if a.data_root is None else Path(a.data_root))
     elif a.stage == "fit":
         fit_one(a.out, k, a.sampler, a.chain_method)
