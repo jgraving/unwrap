@@ -481,8 +481,7 @@ alignment, so they are hard to read directly. Instead, compute the mean
 resultant length $A(\kappa)$ that the full model predicts at two typical
 group alignments, 0.6 and 0.8, before and after the approach.
 Zebra-specific terms are set to zero, so these are predictions for a
-typical zebra (one whose own effects equal the population average),
-averaged over the speeds, neighbor speeds and neighbor distances zebras
+reference zebra, averaged over the speeds, neighbor speeds and neighbor distances zebras
 actually had in each period. Because concentration enters through a
 nonlinear link, this is not the same as the average over new zebras, whose
 own effects are drawn from their population distributions; the approach
