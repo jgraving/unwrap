@@ -1,7 +1,8 @@
 /* circularstats.org visual identity: Material Design 3 Expressive on top of
-   MkDocs Material. Tonal palette seeded from the unwrap mark (#087f7c) with
-   the figure-role amber (#f4a300) as tertiary. UI chrome uses Google Sans
-   Flex; scientific figures, including the interactive ones, stay in Arial. */
+   MkDocs Material. Neutral surfaces with the unwrap mark's teal (#087f7c)
+   as primary and the figure-role amber (#f4a300) as tertiary. UI chrome uses
+   Google Sans Flex; scientific figures, including the interactive ones,
+   stay in Arial. */
 
 @font-face {
   font-family: "Google Sans Flex";
@@ -48,25 +49,25 @@
 }
 
 [data-md-color-scheme="default"] {
-  --uw-primary: #006a67;
+  --uw-primary: #087f7c;
   --uw-on-primary: #ffffff;
-  --uw-primary-container: #9ef2ec;
-  --uw-on-primary-container: #00201f;
-  --uw-secondary-container: #cce8e5;
-  --uw-on-secondary-container: #051f1e;
+  --uw-primary-container: #cfeee4;
+  --uw-on-primary-container: #06231f;
+  --uw-secondary-container: #dfe9e4;
+  --uw-on-secondary-container: #12211d;
   --uw-tertiary: #7d5800;
   --uw-tertiary-container: #ffdea6;
   --uw-on-tertiary-container: #271900;
-  --uw-surface: #f4fbf9;
+  --uw-surface: #fbfbf9;
   --uw-surface-c-lowest: #ffffff;
-  --uw-surface-c-low: #eef5f3;
-  --uw-surface-c: #e8efed;
-  --uw-surface-c-high: #e3eae8;
-  --uw-surface-c-highest: #dde4e2;
-  --uw-on-surface: #161d1c;
-  --uw-on-surface-variant: #3f4948;
-  --uw-outline: #6f7978;
-  --uw-outline-variant: #bec9c7;
+  --uw-surface-c-low: #f5f6f3;
+  --uw-surface-c: #eff0ed;
+  --uw-surface-c-high: #e9eae7;
+  --uw-surface-c-highest: #e3e4e1;
+  --uw-on-surface: #191c1b;
+  --uw-on-surface-variant: #434846;
+  --uw-outline: #737874;
+  --uw-outline-variant: #c9ccc7;
   --uw-ink: #182f3b;
   --uw-brand-a: #087f7c;
   --uw-brand-b: #46bda5;
@@ -80,25 +81,25 @@
 }
 
 [data-md-color-scheme="slate"] {
-  --uw-primary: #82d5d0;
-  --uw-on-primary: #003735;
-  --uw-primary-container: #00504d;
-  --uw-on-primary-container: #9ef2ec;
-  --uw-secondary-container: #324b49;
-  --uw-on-secondary-container: #cce8e5;
+  --uw-primary: #6cc7b8;
+  --uw-on-primary: #00382f;
+  --uw-primary-container: #12433c;
+  --uw-on-primary-container: #cfeee4;
+  --uw-secondary-container: #2c3835;
+  --uw-on-secondary-container: #d9e6e1;
   --uw-tertiary: #f6bd4f;
   --uw-tertiary-container: #5e4200;
   --uw-on-tertiary-container: #ffdea6;
-  --uw-surface: #0e1514;
-  --uw-surface-c-lowest: #090f0f;
-  --uw-surface-c-low: #161d1c;
-  --uw-surface-c: #1a2120;
-  --uw-surface-c-high: #252b2a;
-  --uw-surface-c-highest: #2f3635;
-  --uw-on-surface: #dde4e2;
-  --uw-on-surface-variant: #bec9c7;
-  --uw-outline: #889391;
-  --uw-outline-variant: #3f4948;
+  --uw-surface: #121413;
+  --uw-surface-c-lowest: #0c0e0d;
+  --uw-surface-c-low: #1a1c1b;
+  --uw-surface-c: #1e2120;
+  --uw-surface-c-high: #282b2a;
+  --uw-surface-c-highest: #333635;
+  --uw-on-surface: #e1e3e0;
+  --uw-on-surface-variant: #c1c8c4;
+  --uw-outline: #8b928e;
+  --uw-outline-variant: #414644;
   --uw-ink: #edf6f7;
   --uw-brand-a: #40bcae;
   --uw-brand-b: #83dec9;
@@ -113,8 +114,10 @@
   --md-code-bg-color: var(--uw-surface-c);
 }
 
-/* Map the M3 roles onto Material for MkDocs' own variables. */
-[data-md-color-scheme] {
+/* Map the M3 roles onto Material for MkDocs' own variables. The selector
+   repeats the attribute so it outranks the theme's own palette rules, which
+   otherwise set a brighter link color in the dark scheme. */
+[data-md-color-scheme][data-md-color-scheme][data-md-color-scheme] {
   --md-primary-fg-color: var(--uw-primary);
   --md-primary-fg-color--light: var(--uw-primary-container);
   --md-primary-fg-color--dark: var(--uw-on-primary-container);
