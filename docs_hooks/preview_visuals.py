@@ -7,8 +7,10 @@ examples page and the MCMC explorer.
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.
   Each card shows a figure taken from the Python notebook's saved outputs.
+- The section overview pages (docs/sections/) get a tile per page.
 - The MCMC explorer page (an iframe) gets the preview's stylesheet.
-- Links to the site's own stylesheets and scripts carry a content hash.
+- Links to the site's own stylesheets and scripts carry a content hash, and
+  the tab title puts the site name first.
 
 Icons are the Material Design icons shipped with the theme. The small
 drawings are generated here and take their colors from the page, so they
@@ -314,6 +316,70 @@ def example_cards(config) -> str:
     return f'<div class="uw-cards" role="group" aria-label="Examples">{"".join(cards)}</div>'
 
 
+# ---- section overview pages -----------------------------------------------
+
+# Per section: (title, link from the site root, description, visual). The
+# visual is an icon name, or "fig:<name>" for docs/assets/<name>.svg with its
+# -dark twin, or "png:<path>" for a figure drawn on white.
+SECTIONS = {
+    "get-started": [
+        ("Choose a circular model", "choose-a-model/", "Match your data and question to a model and a worked example.", "compass-outline"),
+        ("Python setup", "getting-started/", "Install the package and fit a first model with PyMC or Bambi.", "language-python"),
+        ("R setup", "getting-started-r/", "Install the R package and fit a first model with brms.", "language-r"),
+        ("Coming from classical tests", "classical-tests/", "Find the model term that replaces each classical circular test.", "swap-horizontal"),
+        ("Report your analysis", "reporting/", "What to state about the model, the fit and the results.", "text-box-outline"),
+        ("Use a coding agent", "coding-agents/", "An Agent Skill and a prompt for analysing your own data.", "robot-outline"),
+    ],
+    "foundations": [
+        ("Angle basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
+        ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
+        ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
+        ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
+        ("Which headings reach a target?", "heading-windows/", "From direction and concentration to the probability of heading near a target.", "png:heading-examples/heading_window.png"),
+        ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
+        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "chart-scatter-plot"),
+    ],
+    "math": [
+        ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
+        ("2. Circular GLMs", "math/glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
+        ("3. Multilevel circular GLMs", "math/glmms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
+        ("4. Mixture extensions", "math/mixtures/", "Directed and undirected headings, or two preferred directions.", "fig:mixture-vmu"),
+        ("5. Convergence checks for angles", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "chart-timeline-variant"),
+        ("6. Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),
+    ],
+    "reference": [
+        ("Python API", "api/", "Functions in the Python package.", "language-python"),
+        ("R API", "api-r/", "Functions in the R package.", "language-r"),
+        ("MATLAB", "api-matlab/", "The MATLAB examples.", "code-braces"),
+        ("Development", "development/", "Set up the repository, run the tests and build the docs.", "wrench-outline"),
+    ],
+}
+
+
+def section_index(key: str, base: str) -> str:
+    tiles = []
+    for title, href, text, visual in SECTIONS[key]:
+        kind, _, name = visual.partition(":")
+        if kind == "fig":
+            art = (
+                f'<span class="uw-tile__art"><img class="uw-only-light" src="{base}assets/{name}.svg" alt="" loading="lazy">'
+                f'<img class="uw-only-dark" src="{base}assets/{name}-dark.svg" alt="" loading="lazy"></span>'
+            )
+        elif kind == "png":
+            art = f'<span class="uw-tile__art uw-tile__art--white"><img src="{base}assets/{name}" alt="" loading="lazy"></span>'
+        else:
+            art = f'<span class="uw-tile__art uw-tile__art--icon">{icon(visual)}</span>'
+        tiles.append(
+            f'<a class="uw-tile" href="{base}{href}">{art}'
+            f'<span class="uw-tile__body"><span class="uw-tile__title">{title}</span>'
+            f'<span class="uw-tile__text">{text}</span></span></a>'
+        )
+    return f'<div class="uw-tiles">{"".join(tiles)}</div>'
+
+
+SECTION_MOUNT = re.compile(r'<div class="uw-section-index" data-section="([a-z-]+)"></div>')
+
+
 # ---- hooks ----------------------------------------------------------------
 
 
@@ -324,6 +390,10 @@ def on_page_content(html, page, config, files):
         html, count = MAP_EMBED.subn(lambda _: model_map(base), html)
         if count != 1:
             log.warning("preview_visuals: the map embed was not found in %s.", src)
+    elif src.startswith("sections/"):
+        html, count = SECTION_MOUNT.subn(lambda m: section_index(m.group(1), "../../"), html)
+        if count != 1:
+            log.warning("preview_visuals: no section index mount in %s.", src)
     elif src == "examples.md":
         html, count = re.subn(r'(?=<h2 id="the-tutorial")', lambda _: example_cards(config), html, count=1)
         if count != 1:
@@ -335,8 +405,9 @@ def on_page_content(html, page, config, files):
 
 
 def on_post_page(output, page, config):
-    """Stamp the preview's own stylesheets and scripts with a hash of their
-    contents, so a browser never pairs a new page with a cached old file."""
+    """Put the site name first in the tab title, and stamp the preview's own
+    stylesheets and scripts with a hash of their contents, so a browser never
+    pairs a new page with a cached old file."""
     docs = Path(config["docs_dir"])
 
     def stamp(match):
@@ -346,6 +417,15 @@ def on_post_page(output, page, config):
         digest = hashlib.sha1(path.read_bytes()).hexdigest()[:8]
         return f"{match.group(1)}{match.group(2)}?v={digest}{match.group(3)}"
 
+    # Browser tab title: the site name first, then the page.
+    name = config["site_name"]
+    output = re.sub(
+        rf"<title>(.*?) - {re.escape(name)}</title>",
+        lambda m: f"<title>{name} · {m.group(1)}</title>",
+        output,
+        count=1,
+        flags=re.S,
+    )
     return STAMPED.sub(stamp, output)
 
 

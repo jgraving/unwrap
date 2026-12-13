@@ -5,6 +5,10 @@ repo_url: https://github.com/jgraving/unwrap
 # Study notebooks render from their committed outputs (never executed at
 # build time; see .github/workflows/docs.yml and sync_docs_notebooks.py).
 # The custom template adds the "Open in Google Colab" button.
+# Section overview pages for the redesign preview (mkdocs.preview.yml).
+exclude_docs: |
+  sections/
+
 plugins:
   - mkdocs-jupyter:
       execute: false

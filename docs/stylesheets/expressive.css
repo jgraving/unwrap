@@ -178,7 +178,11 @@ button {
   box-shadow: none;
   border-bottom-color: var(--uw-outline-variant);
 }
-.md-header__button.md-logo img { height: 1.6rem; border-radius: 8px; }
+.md-header__button.md-logo { padding: .1rem .2rem; margin: .1rem .2rem; }
+.md-header__button.md-logo img { height: 2.1rem; width: auto; }
+[data-md-color-scheme="slate"] .md-header__button.md-logo img,
+.md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
+.md-nav__title .md-nav__button.md-logo img { height: 2.4rem; width: auto; }
 .md-header__title {
   font-weight: 650;
   font-stretch: 103%;
@@ -288,14 +292,14 @@ button {
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -744,7 +748,7 @@ button {
    are drawn on white: the light scheme multiplies them onto the card, and
    the dark scheme inverts lightness (keeping hues) and screens them on. */
 .md-typeset .uw-cards { grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); }
-.md-typeset a.uw-card__art--figure { padding: .7rem; aspect-ratio: 2 / 1; }
+.md-typeset a.uw-card__art--figure { padding: .7rem; height: 9.5rem; }
 .md-typeset .uw-card__art--figure img {
   width: 100%;
   height: 100%;
@@ -757,4 +761,35 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .md-typeset .uw-card__art--figure img { transition: none; }
   .uw-card:hover .uw-card__art--figure img { transform: none; }
+}
+
+/* ---- Section overview tiles (docs_hooks/preview_visuals.py) ---- */
+.uw-only-dark { display: none; }
+[data-md-color-scheme="slate"] .uw-only-light { display: none; }
+[data-md-color-scheme="slate"] .uw-only-dark { display: block; }
+.md-typeset .uw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; margin: 1.4rem 0 2rem; }
+.md-typeset a.uw-tile {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-m);
+  background: var(--uw-surface-c-low);
+  color: var(--uw-on-surface);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color .2s var(--uw-effects), transform .45s var(--uw-spring-fast);
+}
+.md-typeset a.uw-tile:hover { border-color: var(--uw-primary); transform: translateY(-2px); }
+.uw-tile__art { display: grid; place-items: center; height: 8.5rem; padding: .6rem; background: var(--uw-surface); border-bottom: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-tile__art img { max-width: 100%; max-height: 100%; width: auto; height: 7.3rem; object-fit: contain; }
+[data-md-color-scheme="slate"] .md-typeset .uw-tile__art--white img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+.uw-tile__art--icon { background: var(--uw-surface-c); color: var(--uw-primary); }
+.uw-tile__art--icon .uw-icon { width: 3.2rem; height: 3.2rem; transition: transform .6s var(--uw-spring-fast); }
+.md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: scale(1.12) rotate(-4deg); }
+.uw-tile__body { display: flex; flex-direction: column; gap: .25rem; padding: .7rem .9rem .85rem; }
+.uw-tile__title { font: 600 .8rem/1.3 var(--uw-font); }
+.uw-tile__text { font-size: .7rem; line-height: 1.45; color: var(--uw-on-surface-variant); }
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset a.uw-tile, .uw-tile__art--icon .uw-icon { transition: none; }
+  .md-typeset a.uw-tile:hover, .md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: none; }
 }
