@@ -7,6 +7,7 @@ examples page and the MCMC explorer.
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.
 - The MCMC explorer page (an iframe) gets the preview's stylesheet.
+- Links to the site's own stylesheets and scripts carry a content hash.
 
 Icons are the Material Design icons shipped with the theme. The small
 drawings are generated here and take their colors from the page, so they
@@ -15,6 +16,7 @@ follow the light and dark schemes. The published site is not affected.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import re
@@ -32,10 +34,14 @@ MAP_EMBED = re.compile(
     re.S,
 )
 
+# href or src of a file under stylesheets/ or javascripts/, relative to the page.
+STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
+
 
 def icon(name: str) -> str:
     svg = (ICON_DIR / f"{name}.svg").read_text(encoding="utf-8")
-    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" ', 1)
+    # The size attributes hold if the stylesheet is missing or out of date.
+    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" width="18" height="18" ', 1)
 
 
 # ---- small drawings -------------------------------------------------------
@@ -72,7 +78,7 @@ def _line(points, cls="a") -> str:
 
 def _art(*parts: str, ring: bool = True) -> str:
     ring_svg = f'<circle class="uw-art__ring" cx="32" cy="32" r="{R0}"/>' if ring else ""
-    return f'<svg class="uw-art" viewBox="0 0 64 64" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
+    return f'<svg class="uw-art" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
 
 
 def _arrow(x, y, deg, length=11.0, cls="obs") -> str:
@@ -281,6 +287,21 @@ def on_page_content(html, page, config, files):
             if anchor and f'id="{anchor}"' not in html:
                 log.warning("preview_visuals: examples.md has no heading #%s.", anchor)
     return html
+
+
+def on_post_page(output, page, config):
+    """Stamp the preview's own stylesheets and scripts with a hash of their
+    contents, so a browser never pairs a new page with a cached old file."""
+    docs = Path(config["docs_dir"])
+
+    def stamp(match):
+        path = docs / match.group(2)
+        if not path.is_file():
+            return match.group(0)
+        digest = hashlib.sha1(path.read_bytes()).hexdigest()[:8]
+        return f"{match.group(1)}{match.group(2)}?v={digest}{match.group(3)}"
+
+    return STAMPED.sub(stamp, output)
 
 
 def on_post_build(config, **kwargs):
