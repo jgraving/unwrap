@@ -82,7 +82,7 @@ nav:
       - Locust alignment:
           - Python: notebooks/locust_alignment.ipynb
           - R: notebooks_r/locust_alignment.ipynb
-      - Locust decisions:
+      - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb
       - Beetle light pollution:
