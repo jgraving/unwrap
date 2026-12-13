@@ -180,7 +180,10 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
     # Bump the version suffix whenever a formula, prior or sampling
     # setting changes (the cache keys on name, seed, iter, warmup and a
     # hash of the input data).
-    cache_name <- paste0("zebra_masked5m_", ZEBRA_MODELS[[name]]$code, "_v1")
+    # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
+    cache_name <- paste0("zebra_masked5m_",
+                         if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
+                         ZEBRA_MODELS[[name]]$code, "_v1")
     fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
