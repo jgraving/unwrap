@@ -53,20 +53,27 @@ OBSERVATIONS = ("observation066", "observation074", "observation083",
 #: about the group. (Every observation088 step has 17.)
 MIN_NEIGHBORS = 3
 
-#: Experimental: build the group predictors (``GroupHeading``,
-#: ``GroupAlignment``, ``GroupDistance``, ``NeighborSpeed``) from each step's
-#: k nearest neighbors instead of every tracked group mate
-#: (:func:`build_zebra_step_table`, ``neighbor_k``; ``knn_sweep.py``). Set by
-#: the ``UNWRAP_ZEBRA_NEIGHBOR_K`` environment variable; unset (the default)
-#: keeps the paper's all-neighbor predictors.
-NEIGHBOR_K = (int(os.environ["UNWRAP_ZEBRA_NEIGHBOR_K"])
-              if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K") else None)
+#: The group predictors (``GroupHeading``, ``GroupAlignment``,
+#: ``GroupDistance``, ``NeighborSpeed``) come from each step's ``NEIGHBOR_K``
+#: nearest neighbors (ranked by mean log distance over the step's frames;
+#: a step with fewer uses all it has), not from every tracked group mate.
+#: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
+#: (``knn_sweep.py``, ``assets/zebra_knn/``; seed 42, 4 x 2,000 draws,
+#: target_accept 0.95, the final model): k = 3 gained +1,014 +/- 108 ELPD over
+#: all neighbors (56 of 59 zebras better) and tied k = 2 (-20 +/- 45), and
+#: most of the gain is in the group heading (heading alone from the 3
+#: nearest: +696 +/- 99). The environment variable
+#: ``UNWRAP_ZEBRA_NEIGHBOR_K`` overrides it; ``all`` gives the former
+#: all-neighbor predictors (the sensitivity analysis).
+_ENV_K = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower()
+NEIGHBOR_K = None if _ENV_K == "all" else (int(_ENV_K) if _ENV_K else 3)
 
 
-def neighbor_suffix(k=None):
-    """Fit-cache suffix of the neighbor setting: ``""`` for all neighbors, ``"_k3"`` ..."""
-    k = NEIGHBOR_K if k is None else k
-    return "" if k is None else f"_k{int(k)}"
+def neighbor_suffix(k="default"):
+    """Fit-cache suffix of a neighbor setting: ``"_k3"`` for 3 nearest
+    neighbors, ``""`` for all neighbors (``k=None`` or ``"all"``)."""
+    k = NEIGHBOR_K if k == "default" else k
+    return "" if k in (None, "all") else f"_k{int(k)}"
 
 
 #: Range group alignment is clipped to before it is turned into the group's
@@ -400,7 +407,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
                            min_neighbors=MIN_NEIGHBORS, data_root=None,
-                           neighbor_k=None):
+                           neighbor_k="default"):
     """Build the notebook's step table from the raw ``unwrap-data`` files.
 
     For each observation, loads the Grevy's zebra centres (posture
@@ -415,13 +422,16 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     every tracked frame. ``AlignmentZ`` is standardized over the pooled
     table.
 
-    ``neighbor_k`` (default :data:`NEIGHBOR_K`, i.e. all neighbors) takes
-    the four group predictors from each step's ``neighbor_k`` nearest
-    neighbors (by mean log distance over the step's frames), or from all of
-    them when a step has fewer (``knn_sweep.knn_features``). The steps are
-    the same either way.
+    The four group predictors come from each step's ``neighbor_k`` nearest
+    neighbors (default :data:`NEIGHBOR_K`, 3; by mean log distance over the
+    step's frames, or all of them when a step has fewer;
+    ``knn_sweep.knn_features``); ``neighbor_k=None`` or ``"all"`` uses every
+    tracked group mate, as :func:`build_step_table_from_arrays` does. The
+    steps are the same either way.
     """
-    neighbor_k = NEIGHBOR_K if neighbor_k is None else neighbor_k
+    neighbor_k = NEIGHBOR_K if neighbor_k == "default" else neighbor_k
+    if neighbor_k == "all":
+        neighbor_k = None
     if isinstance(observations, str):
         observations = (observations,)
     scare = load_scare_frames(data_root)
