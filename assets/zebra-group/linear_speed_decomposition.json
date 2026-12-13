@@ -1,0 +1,207 @@
+{
+  "description": "Approach decomposition of the zebra heading concentration, quadratic vs linear own speed. Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' (population predictive density of headings at the neighbor direction, heading 0, per radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, within='interventional'. Intervals are 90% HDIs. direct.mediators_at_pre = approach effect with all three mediators at the pre-approach step's values; direct.mediators_at_post = the same with them at the post-approach step's values; direct is their average.",
+  "unwrap_commit": "814f6b68ddbad8a8bff8e1b3acc509019dfcccef",
+  "fits": {
+    "+ neighbor alignment": {
+      "model": "+ neighbor alignment",
+      "fit": "zebra_masked5m_M2",
+      "levels": {
+        "pre": {
+          "mean": 0.7139313380850314,
+          "hdi90": [
+            0.5938128741613344,
+            0.8039386092206189
+          ]
+        },
+        "post": {
+          "mean": 1.1472663915381227,
+          "hdi90": [
+            0.8912623784559797,
+            1.323125433898101
+          ]
+        },
+        "approach_on_mediators_pre": {
+          "mean": 0.5926460899642375,
+          "hdi90": [
+            0.48435411965095243,
+            0.6939658212718627
+          ]
+        },
+        "approach_off_mediators_post": {
+          "mean": 1.5485441352466405,
+          "hdi90": [
+            1.2294445388069122,
+            1.9437672192431281
+          ]
+        }
+      },
+      "total": {
+        "mean": 0.43333505345309126,
+        "hdi90": [
+          0.249339561623931,
+          0.6146772745096377
+        ],
+        "share_of_total": 1.0
+      },
+      "direct": {
+        "mean": -0.2612814959146557,
+        "hdi90": [
+          -0.4365657906458903,
+          -0.10285660516406431
+        ],
+        "share_of_total": -0.6029549048307941,
+        "mediators_at_pre": {
+          "mean": -0.12128524812079391,
+          "hdi90": [
+            -0.19053992792882368,
+            -0.06321187566207798
+          ]
+        },
+        "mediators_at_post": {
+          "mean": -0.40127774370851754,
+          "hdi90": [
+            -0.7044717980444319,
+            -0.10719114849762335
+          ]
+        }
+      },
+      "indirect": {
+        "mean": 0.6946165493677471,
+        "hdi90": [
+          0.475428527118794,
+          0.9138179528660624
+        ],
+        "share_of_total": 1.6029549048307943
+      },
+      "speed": {
+        "mean": 0.27788667512220827,
+        "hdi90": [
+          0.11419600461959929,
+          0.4165565918675111
+        ],
+        "share_of_total": 0.6412743970464176
+      },
+      "neighbor_distance": {
+        "mean": 0.1610046321390777,
+        "hdi90": [
+          0.08222642188619046,
+          0.23407181465532295
+        ],
+        "share_of_total": 0.371547676229028
+      },
+      "neighbor_alignment": {
+        "mean": 0.255725242106461,
+        "hdi90": [
+          0.1862583044897562,
+          0.32506676947833973
+        ],
+        "share_of_total": 0.5901328315553485
+      },
+      "source": "pinned snapshot, unwrap-data 93d80967 (fit.PIN_SHA256)"
+    },
+    "+ neighbor alignment (linear speed)": {
+      "model": "+ neighbor alignment (linear speed)",
+      "fit": "zebra_masked5m_L2",
+      "levels": {
+        "pre": {
+          "mean": 0.7124239703988485,
+          "hdi90": [
+            0.5765319253892071,
+            0.8099091577990413
+          ]
+        },
+        "post": {
+          "mean": 1.1495517128499606,
+          "hdi90": [
+            0.9399474744033727,
+            1.36926668239435
+          ]
+        },
+        "approach_on_mediators_pre": {
+          "mean": 0.5962512476663541,
+          "hdi90": [
+            0.478695155726066,
+            0.6988972523982543
+          ]
+        },
+        "approach_off_mediators_post": {
+          "mean": 2.203169330841676,
+          "hdi90": [
+            1.7231387160194356,
+            2.67883914589406
+          ]
+        }
+      },
+      "total": {
+        "mean": 0.4371277424511119,
+        "hdi90": [
+          0.27277771334406875,
+          0.6081778857417423
+        ],
+        "share_of_total": 1.0
+      },
+      "direct": {
+        "mean": -0.5848951703621051,
+        "hdi90": [
+          -0.7993171545724871,
+          -0.3483634566239602
+        ],
+        "share_of_total": -1.3380417520114716,
+        "mediators_at_pre": {
+          "mean": -0.11617272273249447,
+          "hdi90": [
+            -0.18343802346430416,
+            -0.05293791295111183
+          ]
+        },
+        "mediators_at_post": {
+          "mean": -1.0536176179917158,
+          "hdi90": [
+            -1.4530790293802818,
+            -0.6160300457791286
+          ]
+        }
+      },
+      "indirect": {
+        "mean": 1.022022912813217,
+        "hdi90": [
+          0.7494007318873613,
+          1.2783894459135388
+        ],
+        "share_of_total": 2.3380417520114714
+      },
+      "speed": {
+        "mean": 0.5640478649780082,
+        "hdi90": [
+          0.3407849311814836,
+          0.732469348084309
+        ],
+        "share_of_total": 1.2903501887462359
+      },
+      "neighbor_distance": {
+        "mean": 0.16446759740208047,
+        "hdi90": [
+          0.08446699328997129,
+          0.2438494076157017
+        ],
+        "share_of_total": 0.3762460750714636
+      },
+      "neighbor_alignment": {
+        "mean": 0.2935074504331284,
+        "hdi90": [
+          0.20971224085141543,
+          0.37857956418049477
+        ],
+        "share_of_total": 0.6714454881937724
+      },
+      "source": "refit on kn-cgpu01 2026-12-13 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS)",
+      "gates": {
+        "divergences": 0,
+        "max_r_hat": 1.0067,
+        "max_r_hat_parameter": "kappa_SpeedZ|Track_sigma",
+        "min_ess_bulk": 1018,
+        "min_ess_bulk_parameter": "kappa_SpeedZ|Track_sigma"
+      }
+    }
+  }
+}

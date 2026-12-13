@@ -355,11 +355,13 @@ def fit_candidates(df, seed=SEED):
     return fits, pd.DataFrame(rows)
 
 
-def load_steps(data_root=None):
+def load_steps(data_root=None, step_length=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
-    rediscretized, then ``posthoc.fit_table``)."""
+    rediscretized, then ``posthoc.fit_table``), at 6 body lengths unless
+    ``step_length`` (in the trajectories' units) is given."""
+    kw = {} if step_length is None else {"step_length": float(step_length)}
     return posthoc.fit_table(data.rediscretize_locust_alignment(
-        load_locust_alignment(data_root=data_root)))
+        load_locust_alignment(data_root=data_root), **kw))
 
 
 def main(argv=None) -> int:

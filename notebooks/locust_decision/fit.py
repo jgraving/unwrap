@@ -88,13 +88,15 @@ def label(kind: str) -> str:
     return f"direction {kind} fit ({FITS[kind]})"
 
 
-def load_steps(data_root=None) -> pd.DataFrame:
+def load_steps(data_root=None, step_length=None) -> pd.DataFrame:
     """The modelling table: the directional trajectories from unwrap-data,
-    rediscretized into fixed steps, animals numbered densely from 0."""
+    rediscretized into fixed steps (6 body lengths unless ``step_length``,
+    in the trajectories' units, is given), animals numbered densely from 0."""
     if data_root is None:
         data_root = os.environ.get("UNWRAP_DATA_ROOT")
     checkout = ensure_clone(data_root=data_root).root
-    df = rediscretize_parallel(load_locust_decision(data_root=checkout))
+    kw = {} if step_length is None else {"step_length": float(step_length)}
+    df = rediscretize_parallel(load_locust_decision(data_root=checkout), **kw)
     df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
     return df
 

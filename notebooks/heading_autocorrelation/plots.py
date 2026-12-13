@@ -22,7 +22,7 @@ import numpy as np
 
 from unwrap import plots as _plots
 
-from heading_autocorrelation import data
+from heading_autocorrelation import data, posthoc
 
 BLUE = "#2f64ad"
 AMBER = "#f4a300"
@@ -161,4 +161,159 @@ def plot_thinning(effects, loio=None, fits=("All steps", "Every 2nd step")):
         ax.legend(frameon=False, loc="upper left")
         ax.text(-0.2, 1.08, "e.", transform=ax.transAxes, fontweight="bold", fontsize=10,
                 va="bottom")
+    return fig
+
+
+# ----------------------------------------------------------------------
+# Choosing the step length
+# ----------------------------------------------------------------------
+LIGHT_BLUE = "#8fb0de"
+#: The step lengths used in the paper, in each study's unit.
+CHOSEN = {"locust": 6.0, "zebra_group_escape": 5.0, "bat_homing": 20.0}
+
+
+def _chosen_line(ax, x, label, *, text=True):
+    ax.axvline(x, color=AMBER, ls="--", lw=1.0, zorder=1)
+    if text:
+        ax.text(x, 0.97, f" chosen\n {label}", transform=ax.get_xaxis_transform(),
+                color=AMBER, va="top", ha="left", fontsize=8)
+
+
+def _series(ax, t, color, *, open_marker=False, label=None, band=None, x="step_length",
+            y="turning", lo="turning_lo", hi="turning_hi"):
+    ax.fill_between(t[x], t[lo], t[hi], color=band or color, alpha=0.3 if band else 0.18, lw=0)
+    ax.plot(t[x], t[y], color=color, lw=1.2, marker="o", ms=3.5,
+            mfc="white" if open_marker else color, mew=0.9, label=label)
+
+
+def plot_step_length_choice(sweeps):
+    """Turning-angle correlation against step length (``supp_step_length_choice``).
+    ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.15), constrained_layout=True)
+    ax = axes[0]
+    _series(ax, sweeps["locust_alignment"], BLUE, label="Density–order")
+    _series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
+    _chosen_line(ax, CHOSEN["locust"], "6 BL")
+    ax.set_xlabel("Step length (body lengths)")
+    ax.set_xticks(range(2, 13, 2))
+    ax.set_title("Locusts")
+    ax.legend(frameon=False, loc="lower left")
+    for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
+                                  (axes[2], "bat_homing", "20 m", "Bats")):
+        _series(ax, sweeps[key], BLUE)
+        _chosen_line(ax, CHOSEN[key], label)
+        ax.set_xlabel("Step length (m)")
+        ax.set_title(title)
+        ax.set_xlim(0, None)
+    lo = min(float(t["turning_lo"].min()) for t in sweeps.values())
+    hi = max(float(t["turning_hi"].max()) for t in sweeps.values())
+    pad = 0.05 * (hi - lo)
+    for letter, ax in zip("abc", axes):
+        ax.axhline(0, color=GREY, lw=0.6, zorder=0)
+        ax.set_ylim(lo - pad, hi + pad)
+        ax.text(-0.18, 1.04, f"{letter}.", transform=ax.transAxes, fontweight="bold",
+                fontsize=10, va="bottom")
+    axes[0].set_ylabel("Turning-angle correlation")
+    return fig
+
+
+#: Colours of the fits in ``supp_zebra_step_length``, in order (2 m, 5 m,
+#: every second 5 m step).
+ZEBRA_FIT_COLORS = (AMBER, BLUE, LIGHT_BLUE)
+
+
+def _dodged(ax, table, fits, effects):
+    colors = dict(zip(fits, ZEBRA_FIT_COLORS))
+    n = len(fits)
+    for i, effect in enumerate(effects):
+        for j, fit in enumerate(fits):
+            r = table[(table["effect"] == effect) & (table["fit"] == fit)].iloc[0]
+            x = i + (j - (n - 1) / 2) * 0.27
+            ax.plot([x, x], [r["lo"], r["hi"]], color=colors[fit], lw=1.4,
+                    solid_capstyle="butt")
+            ax.plot(x, r["mean"], "o", color=colors[fit], ms=3.5,
+                    label=fit if i == 0 else None)
+    ax.axhline(0, color=GREY, lw=0.6, zorder=0)
+    ax.set_xticks(range(len(effects)), effects, rotation=25, ha="right",
+                  rotation_mode="anchor")
+    ax.set_xlim(-0.6, len(effects) - 0.4)
+    ax.tick_params(axis="x", length=0)
+
+
+def plot_zebra_step_length(sweep, residual_lag1, effects,
+                           fits=("2 m", "5 m (paper)", "5 m, every 2nd step")):
+    """The zebra step-length figure (``supp_zebra_step_length``).
+
+    ``sweep`` is the zebra :func:`posthoc.step_length_sweep` table,
+    ``residual_lag1`` maps a step length (m) to the lag-1 residual
+    autocorrelation of the model fitted at that length (a row of
+    :func:`posthoc.residual_acf`), and ``effects`` is the effect table
+    (``effect``, ``kind``, ``fit``, ``mean``, ``lo``, ``hi``) of the fits
+    labelled ``fits`` (2 m, 5 m and every second 5 m step, in that order)."""
+    fig = plt.figure(figsize=(7.2, 4.9))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1, 1.25], hspace=0.62, left=0.09,
+                          right=0.93, top=0.93, bottom=0.17)
+    top = gs[0].subgridspec(1, 3, wspace=0.62)
+    bottom = gs[1].subgridspec(1, 2, width_ratios=[5.2, 1], wspace=0.25)
+    x = sweep["step_length"]
+    # a. lag-1 autocorrelation
+    ax = fig.add_subplot(top[0])
+    _series(ax, sweep, DARK, open_marker=True, band=GREY, y="heading_lag1",
+            lo="heading_lag1_lo", hi="heading_lag1_hi")
+    _series(ax, sweep, AMBER, y="relative_heading_lag1", lo="relative_heading_lag1_lo",
+            hi="relative_heading_lag1_hi")
+    for length, r in sorted(residual_lag1.items()):
+        ax.plot(length, r["mean"], "D", color=BLUE, ms=6, zorder=5)
+        ax.plot([length, length], [r["lo"], r["hi"]], color=BLUE, lw=1.2, zorder=5)
+    ax.text(0.98, 0.97, "Heading,\ncentred per animal", transform=ax.transAxes,
+            color=DARK, ha="right", va="top", fontsize=7)
+    ax.text(0.04, 0.04, "Heading relative\nto neighbors", transform=ax.transAxes,
+            color=AMBER, ha="left", va="bottom", fontsize=7)
+    five = residual_lag1[max(residual_lag1)]
+    ax.text(max(residual_lag1) + 0.6, five["mean"], "Residual", color=BLUE, va="center",
+            fontsize=7)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Lag-1 autocorrelation")
+    ax.set_title("Lag-1 autocorrelation")
+    # b. turning-angle correlation
+    bx = fig.add_subplot(top[1])
+    _series(bx, sweep, DARK, band=GREY)
+    bx.axhline(0, color=GREY, lw=0.6, zorder=0)
+    bx.set_ylabel("Turning-angle correlation")
+    bx.set_title("Turning-angle correlation")
+    # c. post-approach steps per zebra and step duration
+    cx = fig.add_subplot(top[2])
+    cx.plot(x, sweep["median_post_steps"], color=DARK, marker="o", ms=3.5, lw=1.2)
+    cx.set_yscale("log")
+    cx.set_ylabel("Steps per zebra")
+    cx2 = cx.twinx()
+    cx2.plot(x, sweep["median_step_s"], color=AMBER, marker="s", ms=3.5, lw=1.2)
+    cx2.set_ylabel("Median step duration (s)", color=AMBER)
+    cx2.tick_params(axis="y", colors=AMBER)
+    cx2.spines["right"].set_visible(True)
+    cx2.spines["right"].set_color(AMBER)
+    cx2.spines["top"].set_visible(False)
+    cx2.set_ylim(0, None)
+    cx.set_title("Data per zebra and covariate window")
+    for letter, a in zip("abc", (ax, bx, cx)):
+        a.axvline(CHOSEN["zebra_group_escape"], color=GREY, ls="--", lw=0.8, zorder=0)
+        a.set_xlabel("Step length (m)")
+        a.set_xlim(0, float(x.max()) + 1)
+        a.text(-0.34, 1.06, f"{letter}.", transform=a.transAxes, fontweight="bold",
+               fontsize=10, va="bottom")
+    # d. concentration effects, e. mean direction
+    fits = list(fits)
+    dx = fig.add_subplot(bottom[0])
+    kap = effects[effects["kind"] == "kappa"]
+    _dodged(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
+    dx.set_ylabel("Concentration\n(log link, per SD)")
+    dx.set_title("Concentration effects by step length (posterior mean, 90% interval)")
+    dx.legend(frameon=False, loc="upper right", handletextpad=0.2)
+    ex = fig.add_subplot(bottom[1])
+    _dodged(ex, effects[effects["kind"] == "mu"], fits, ["Approach"])
+    ex.set_ylabel("Mean direction (°)")
+    ex.set_title("Mean direction")
+    for letter, a in (("d", dx), ("e", ex)):
+        a.text(-0.08 if letter == "d" else -0.55, 1.06, f"{letter}.", transform=a.transAxes,
+               fontweight="bold", fontsize=10, va="bottom")
     return fig

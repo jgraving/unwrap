@@ -71,35 +71,45 @@ def _with_runs(df, animal, run, pos):
     return out
 
 
-def locust_alignment_steps(data_root=None):
-    """The density--order steps (``locust_alignment.fit.load_steps``). Each
-    locust is one rediscretized track, so the run is the animal and the
-    position is the row's order within it."""
+def _locust_length(step_length):
+    """A step length in body lengths, in the trajectories' units (``None``
+    keeps the study's 6 body lengths)."""
+    from unwrap.preprocess import BODY_LENGTH
+
+    return None if step_length is None else float(step_length) * BODY_LENGTH
+
+
+def locust_alignment_steps(data_root=None, step_length=None):
+    """The density--order steps (``locust_alignment.fit.load_steps``), at
+    ``step_length`` body lengths when given. Each locust is one
+    rediscretized track, so the run is the animal and the position is the
+    row's order within it."""
     from locust_alignment import fit as la_fit
 
-    df = la_fit.load_steps(data_root=data_root)
+    df = la_fit.load_steps(data_root=data_root, step_length=_locust_length(step_length))
     animal = df["animal_id"].to_numpy()
     return _with_runs(df, animal, np.zeros(len(df), int),
                       df.groupby("animal_id", sort=False).cumcount())
 
 
-def locust_decision_steps(data_root=None):
+def locust_decision_steps(data_root=None, step_length=None):
     """The direction-choice steps (``locust_decision.fit.load_steps``), one
-    track per locust."""
+    track per locust, at ``step_length`` body lengths when given."""
     from locust_decision import fit as ld_fit
 
     # ``locust_decision.fit.load_steps`` takes the directory holding the
     # checkout (the ``UNWRAP_DATA_ROOT`` layout), the other loaders the checkout
-    df = ld_fit.load_steps(data_root=None if data_root is None else Path(data_root).parent)
+    df = ld_fit.load_steps(data_root=None if data_root is None else Path(data_root).parent,
+                           step_length=_locust_length(step_length))
     animal = df["animal_id"].to_numpy()
     return _with_runs(df, animal, np.zeros(len(df), int),
                       df.groupby("animal_id", sort=False).cumcount())
 
 
-def bat_steps(data_root=None):
+def bat_steps(data_root=None, step_length=None):
     """The bat modelling table (``bat_homing.posthoc.build_modeling_table``)
     with each row's tracking segment and its position in the resampled
-    track. The table drops rows without a usable bearing (the first point
+    track, at ``step_length`` m (default :data:`BAT_STEP_M`). The table drops rows without a usable bearing (the first point
     of each segment), so positions come from the resampled rows, not the
     kept ones."""
     import contextlib
@@ -116,7 +126,8 @@ def bat_steps(data_root=None):
         meta = load_bat_homing_info(data_root=data_root)
         raw = load_bat_homing_tracks(data_root=data_root)
         steps = bat_data.rediscretize_latlon_parallel(
-            raw, spacing_m=BAT_STEP_M, n_workers=16, include_last=False,
+            raw, spacing_m=BAT_STEP_M if step_length is None else float(step_length),
+            n_workers=16, include_last=False,
             gap_factor=10.0, gap_time_s=120.0, time_unit="days", method="chord",
             progress=False)
         steps["resampled_row"] = np.arange(len(steps))
@@ -134,17 +145,19 @@ def bat_steps(data_root=None):
                       df["resampled_row"].to_numpy())
 
 
-def zebra_steps(data_root=None):
-    """The 5 m zebra step table (``zebra_group_escape.data.build_zebra_step_table``).
-    A step continues the previous one when it starts at the frame where the
+def zebra_steps(data_root=None, step_length=None):
+    """The zebra step table (``zebra_group_escape.data.build_zebra_step_table``),
+    at the study's 5 m steps unless ``step_length`` (m) is given. A step
+    continues the previous one when it starts at the frame where the
     previous one ended; tracking breaks and the dropped steps across the
     approach onset start a new run."""
     from pathlib import Path
 
     from zebra_group_escape import data as zebra_data
 
+    kw = {} if step_length is None else {"step_length": float(step_length)}
     df = zebra_data.build_zebra_step_table(
-        data_root=None if data_root is None else Path(data_root))
+        data_root=None if data_root is None else Path(data_root), **kw)
     df = df.reset_index(drop=True)
     track = df["Track"].astype(str).to_numpy()
     new_run = np.ones(len(df), bool)
@@ -179,9 +192,15 @@ LOADERS = {
 }
 
 
-def load_steps(key, data_root=None):
-    """The step table of study ``key`` (see :data:`STUDIES`)."""
-    return LOADERS[key](data_root=data_root)
+def load_steps(key, data_root=None, step_length=None):
+    """The step table of study ``key`` (see :data:`STUDIES`), rediscretized
+    at ``step_length`` (in the study's unit) by the study's own code when
+    given; the beetle trials have no step length."""
+    if step_length is None:
+        return LOADERS[key](data_root=data_root)
+    if key == "beetle_light_pollution":
+        raise ValueError("the beetle trials have no step length")
+    return LOADERS[key](data_root=data_root, step_length=step_length)
 
 
 def thin(df, every, offset=0):

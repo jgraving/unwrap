@@ -9,7 +9,8 @@ settings and seed:
   chain instead of 1,000 (see ``models.REFITS``), seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
   seed 123 (the notebook's cell 49);
-* zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42.
+* zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42 (also for a
+  refit on a table rediscretized at another step length, ``Refit.step_length``).
 
 By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
 (:data:`PIN_REVISION`, :data:`PIN_SHA256`), checked against its SHA-256, its
@@ -126,6 +127,7 @@ def sampler_of(refit):
 def meta(name):
     refit = models.REFITS[name]
     return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
+            **({"step_length": refit.step_length} if refit.step_length else {}),
             "every": refit.every, "offset": refit.offset,
             "seed": seed_of(refit.study), **sampler_of(refit)}
 
@@ -142,7 +144,9 @@ def model_columns(refit, df):
 
 def thinned_table(name, full=None, data_root=None):
     refit = models.REFITS[name]
-    full = data.load_steps(refit.study, data_root=data_root) if full is None else full
+    if full is None:
+        full = data.load_steps(refit.study, data_root=data_root,
+                               step_length=refit.step_length)
     return data.thin(full, refit.every, refit.offset)
 
 
@@ -353,10 +357,12 @@ def main(argv=None) -> int:
     full = {}
     for name in args.only:
         refit = models.REFITS[name]
-        if refit.study not in full:
-            full[refit.study] = data.load_steps(refit.study, data_root=args.data_root)
-        df = data.thin(full[refit.study], refit.every, refit.offset)
-        print(f"{name}: {len(df)} of {len(full[refit.study])} steps; meta {meta(name)}",
+        table = (refit.study, refit.step_length)
+        if table not in full:
+            full[table] = data.load_steps(refit.study, data_root=args.data_root,
+                                          step_length=refit.step_length)
+        df = data.thin(full[table], refit.every, refit.offset)
+        print(f"{name}: {len(df)} of {len(full[table])} steps; meta {meta(name)}",
               flush=True)
         if args.dry_run:
             models.build(refit, df)

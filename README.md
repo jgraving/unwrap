@@ -438,10 +438,9 @@ Not every figure in the paper comes from this command:
   `locust_vr_schematic.pdf`, `Interpretability-Population.png`,
   `Interpretability-Individuals.png`, `kappa_reference_points.png` and the
   TikZ diagram `unwrap-model-map.tex`.
-- Not reproduced yet: the serial-dependence appendix figures
-  (`supp_step_length_choice`, `supp_zebra_step_length`,
-  `supp_autocorrelation`, `supp_thinning_robustness`), drawn from results of
-  thinned refits that are not committed.
+- Not reproduced yet: the zebra step-length figure of the serial-dependence
+  appendix (`supp_zebra_step_length`), waiting for the 2 m refit of the
+  paper's zebra model with group predictors from the 3 nearest neighbors.
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
