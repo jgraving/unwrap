@@ -315,10 +315,10 @@ zebra_decomposition_plot <- function(dec) {
                  colour = "grey65", linewidth = 0.3) +
     geom_rect(data = bars, aes(xmin = xmin, xmax = xmax, ymin = y - 0.28, ymax = y + 0.28),
               fill = "#2f64ad") +
-    geom_errorbarh(data = bars, aes(xmin = lo, xmax = hi, y = y), height = 0,
+    geom_errorbar(orientation = "y", data = bars, aes(xmin = lo, xmax = hi, y = y), width = 0,
                    linewidth = 0.5, colour = "black") +
-    geom_errorbarh(data = ends, aes(xmin = lo, xmax = hi, y = y, colour = state),
-                   height = 0, linewidth = 0.5) +
+    geom_errorbar(orientation = "y", data = ends, aes(xmin = lo, xmax = hi, y = y, colour = state),
+                   width = 0, linewidth = 0.5) +
     geom_point(data = ends, aes(x, y, colour = state), size = 2) +
     scale_colour_manual(values = zebra_condition_colors, guide = "none") +
     annotate("text", x = Inf, y = Inf, label = label, hjust = 1, vjust = 1,

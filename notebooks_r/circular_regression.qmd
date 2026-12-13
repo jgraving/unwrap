@@ -76,6 +76,10 @@ suppressPackageStartupMessages({
     library(ggplot2)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.

@@ -178,6 +178,7 @@ nav:
           - R: notebooks_r/beetle_light_pollution.ipynb
       - Serial dependence between steps:
           - Python: notebooks/heading_autocorrelation.ipynb
+          - R: notebooks_r/heading_autocorrelation.ipynb
       - Periodic but not circular:
           - Python: notebooks/periodic_not_circular.ipynb
           - R: notebooks_r/periodic_not_circular.ipynb

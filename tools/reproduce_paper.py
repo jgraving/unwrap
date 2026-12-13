@@ -204,6 +204,7 @@ STATIC_ARTWORK = {
 NOT_REPRODUCED = {
     # redrawn as Arial vectors in circstats #72 from the archived simulation
     # report and Matlab/circular_datasets; the drawing code is not committed
+    # (pending from James, #259)
     **{name: ("simulation appendices (circstats #72): vector redraw of the archived "
               "simulation figures; the code that drew it is not committed")
        for name in ("Interpretability-Population.pdf", "Interpretability-Individuals.pdf",

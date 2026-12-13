@@ -82,6 +82,11 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
+
 ```
 
 ```{r}
@@ -225,7 +230,7 @@ $$
 
 At a fixed mean, larger precision gives less variation. Across the day, both mean and precision change, so both contribute to changes in the spread of activity. Estimating these two patterns separately lets mean activity and precision peak at different times.
 
-The coefficient summaries and trace panels help inspect the sampled estimates. The saved fit reports that divergence information was not retained, so these outputs do not provide a complete convergence assessment.
+The coefficient summaries and trace panels help inspect the sampled estimates. The fit has no divergent transitions, and its R-hat and effective sample sizes are in the table above.
 
 The following two curve panels separate the fitted mean activity from the fitted precision. Black lines are posterior averages of each underlying curve, and orange ribbons are 95% highest-density intervals for that curve at each time. Dashed blue lines show the values used to simulate the observations. These ribbons describe uncertainty in the underlying mean or precision, not the range of possible individual activity observations.
 

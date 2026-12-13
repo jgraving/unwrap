@@ -104,6 +104,10 @@ suppressPackageStartupMessages({
     library(arrow)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
 # The repository's R helpers live next to the notebook; make them
 # reachable regardless of the working directory. unwrap_family.R
 # defines the brms custom family, unwrap_functions.R holds the base-R
@@ -409,12 +413,12 @@ new herd.
 Each addition helps, each by more than three standard errors of the paired
 difference across zebras: the focal speed gains 309 ELPD points over the
 approach alone (SE 47; 51 of 59 zebras predicted better), the neighbors'
-speed another 226 (SE 68; 39 zebras), the neighbor distance another 150
-(SE 31; 42 zebras) and the neighbors' alignment another 367 (SE 58; 49
+speed another 227 (SE 69; 39 zebras), the neighbor distance another 149
+(SE 31; 42 zebras) and the neighbors' alignment another 368 (SE 58; 51
 zebras), so neighbor alignment clearly predicts how closely a new zebra
 follows the group, beyond the group's motion and spacing. "Approach only"
-is 1,052 points (SE 144) behind the full model. These agree with the
-Python twin to within about 2 ELPD points per model.
+is 1,052 points (SE 143) behind the full model. These agree with the
+Python twin to within about 1 ELPD point per model.
 
 ```{r}
 #| cell-id: "2ae19bd3"
@@ -466,13 +470,15 @@ cat("left out:", if (length(high_k)) paste(high_k, collapse = ", ") else "none",
 zebra_loio_steps(loo_table, exclude = high_k)
 ```
 
-Two zebras have Pareto $k$ above 0.7: observation066-9 in "+ neighbor
-speed" (1.02, as in the Python twin) and observation088-1 in "+ neighbor
-distance" and "+ neighbor alignment" (0.74 and 0.93; below 0.7 in the
-Python twin's fits, so this one depends on the posterior draws). Leaving
-both out changes no conclusion: every step stays positive and more than
-three standard errors from zero (the neighbors' speed still gains about
-177 points, SE 46).
+Two zebras have Pareto $k$ above 0.7, both from flight 083:
+observation083-8 in "Approach only" (0.76) and "+ neighbor alignment",
+and observation083-3 in "+ neighbor distance" (0.86) and "+ neighbor
+alignment" (largest 0.75). Neither is above 0.7 in the Python twin's fits,
+and the Python twin's observation066-9 is below 0.7 here (largest $k$ in
+"+ neighbor speed" 0.66), so which zebras are flagged depends on the
+posterior draws. Leaving both out changes no conclusion: every step stays
+positive and more than two standard errors from zero (the neighbor
+distance, the smallest, still gains about 117 points, SE 22).
 
 ## Read the effects as mean resultant length
 
@@ -487,10 +493,10 @@ nonlinear link, this is not the same as the average over new zebras, whose
 own effects are drawn from their population distributions; the approach
 decomposition below uses that average.
 
-The fitted curves rise from 0.653 [0.613, 0.696] at alignment 0.6 to
-0.728 [0.692, 0.763] at 0.8 before the approach, and from 0.721
-[0.673, 0.769] to 0.821 [0.793, 0.850] after it, the same as the Python
-twin to the third decimal. At the same alignment, with speed and neighbor
+The fitted curves rise from 0.654 [0.612, 0.698] at alignment 0.6 to
+0.728 [0.693, 0.765] at 0.8 before the approach, and from 0.722
+[0.675, 0.771] to 0.822 [0.792, 0.850] after it, the same as the Python
+twin's means to the third decimal. At the same alignment, with speed and neighbor
 distance as they were in each period, zebras follow the neighbor
 direction more closely after the approach, by about 0.07 to 0.09 in mean
 resultant length.
@@ -554,15 +560,15 @@ attribution, not a path-specific effect, because we do not know how the
 mediators affect each other (twin of the Python notebook's decomposition,
 with the same function in `zebra_group_escape/posthoc.R`).
 
-The total effect is +0.37 [0.25, 0.48] (density per radian, 90% HDI).
-Speed (+0.19), neighbor alignment (+0.22) and neighbor distance (+0.11)
-together give an indirect effect of +0.52 [0.42, 0.63], more than the
-total, and the direct effect is negative, −0.15 [−0.25, −0.07]: at the
+The total effect is +0.51 [0.32, 0.71] (density per radian, 90% HDI).
+Speed (+0.29), neighbor alignment (+0.31) and neighbor distance (+0.17)
+together give an indirect effect of +0.77 [0.56, 1.01], more than the
+total, and the direct effect is negative, −0.26 [−0.44, −0.08]: at the
 same speed, neighbor distance and neighbor alignment, zebras' headings
 were less concentrated around the neighbor direction after the approach
 than before. The approach's effect on heading concentration therefore
 runs through the mediators. The Python twin gives the same picture
-(total +0.33 [0.22, 0.44], direct −0.16); the split uses random step pairs
+(total +0.43 [0.25, 0.62], direct −0.26); the split uses random step pairs
 and new zebras, which the twins draw differently.
 
 Limitations: the focal zebra and its neighbors influence each other, and

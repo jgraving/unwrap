@@ -87,6 +87,10 @@ suppressPackageStartupMessages({
     library(arrow)
 })
 
+# brms loads rstan to read the saved fits; load it quietly here so its
+# startup note does not appear under the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
+
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
@@ -428,20 +432,8 @@ head(screen_df)
 ```{r}
 #| cell-id: "locust-density-order-14"
 diagnose_fit <- function(fit, circular_parameters = character()) {
-  # NUTS divergences. Not every brms/cmdstanr combination keeps the
-  # per-iteration divergence flag in the fit object, so probe for it and
-  # report what the fit object actually carries (the R-hat and ESS values
-  # below are the primary convergence checks either way).
-  divergences <- tryCatch({
-    div_flags <- lapply(fit$fit@sim$samples, function(ch) ch[["divergent"]])
-    if (any(vapply(div_flags, is.null, logical(1)))) NA_real_
-    else sum(unlist(div_flags))
-  }, error = function(e) NA_real_)
-  if (is.na(divergences)) {
-      cat("Divergences: not retained in this fit object (see R-hat/ESS below).\n")
-  } else {
-      cat("Divergences:", divergences, "\n")
-  }
+  # NUTS divergences, from the sampler parameters (count_divergences).
+  cat("Divergences:", count_divergences(fit), "\n")
   available <- posterior::variables(posterior::as_draws_array(fit))
   parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
   draws_array <- posterior::subset_draws(posterior::as_draws_array(fit),
@@ -628,7 +620,14 @@ Leave-one-individual-out prediction scores a new individual from the same popula
 #| cell-id: "locust-density-order-23"
 circular_parameters <- "b_Intercept"
 summary_frame <- diagnose_fit(fit, circular_parameters)
-summary_frame
+# The 444 per-locust concentration offsets: their sampling diagnostics,
+# worst case (the offsets themselves are summarised by sd_animal_id).
+# The population-level rows follow in full.
+per_locust <- grepl("^r_animal_id__", summary_frame$parameter)
+print(data.frame(term = "r_animal_id__kappa[, Intercept]",
+  n = sum(per_locust), max_rhat = max(summary_frame$rhat[per_locust]),
+  min_ess_bulk = min(summary_frame$ess_bulk[per_locust])), row.names = FALSE)
+summary_frame[!per_locust, ]
 
 ```
 
