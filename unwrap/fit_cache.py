@@ -59,6 +59,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -67,7 +68,8 @@ import numpy as np
 import xarray
 
 __all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
-           "data_fingerprint", "stamp_data_hash", "load_or_fit"]
+           "data_fingerprint", "data_summary", "compare_data_summary",
+           "stamp_data_hash", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
 ENV_DIR = "UNWRAP_PY_FIT_CACHE_DIR"
@@ -195,6 +197,80 @@ def data_fingerprint(data) -> str:
     h = hashlib.sha256()
     _feed(h, data)
     return h.hexdigest()
+
+
+def data_summary(frame) -> dict:
+    """A machine-independent summary of a DataFrame, for pinned-input checks.
+
+    :func:`data_fingerprint` hashes every bit, so a table derived with
+    floating-point maths (``arctan2``, ``log2``, interpolation) can hash
+    differently on another CPU or NumPy build although no value differs by
+    more than an ulp or two. This summary keeps the exact fingerprint for
+    the columns that are not floating point (categories, integers,
+    strings) and replaces each float column with exactly summed moments:
+    the sum, the sum of absolute values, the sum of squares, a
+    position-weighted sum (which a reordering changes), and the minimum
+    and maximum. Compare two summaries with :func:`compare_data_summary`.
+    """
+    columns = {}
+    for col in frame.columns:
+        series = frame[col]
+        dtype = series.dtype
+        if isinstance(dtype, np.dtype) and dtype.kind == "f":
+            x = series.to_numpy(dtype=np.float64)
+            w = np.arange(1, x.size + 1, dtype=np.float64) / max(x.size, 1)
+            columns[str(col)] = {
+                "dtype": str(dtype),
+                "nan": int(np.isnan(x).sum()),
+                "sum": math.fsum(np.nan_to_num(x).tolist()),
+                "abs_sum": math.fsum(np.abs(np.nan_to_num(x)).tolist()),
+                "sum_sq": math.fsum((np.nan_to_num(x) ** 2).tolist()),
+                "weighted_sum": math.fsum((np.nan_to_num(x) * w).tolist()),
+                "min": float(np.nanmin(x)) if x.size else None,
+                "max": float(np.nanmax(x)) if x.size else None,
+            }
+        else:
+            columns[str(col)] = {"dtype": str(dtype),
+                                 "sha256": data_fingerprint(series)}
+    return {"rows": int(len(frame)), "columns": columns}
+
+
+def compare_data_summary(found: dict, expected: dict, *, rtol: float = 1e-9) -> list:
+    """Differences between two :func:`data_summary` results.
+
+    Non-float columns must match exactly. Float moments must agree to
+    ``rtol`` relative to the column's scale (its sum of absolute values,
+    or its sum of squares for that moment), which absorbs last-bit drift
+    between machines and still catches a changed value well below the
+    data's precision. Returns a list of messages, empty when they agree.
+    """
+    problems = []
+    if found["rows"] != expected["rows"]:
+        problems.append(f"rows: {found['rows']} != {expected['rows']}")
+    if list(found["columns"]) != list(expected["columns"]):
+        problems.append(f"columns: {list(found['columns'])} != {list(expected['columns'])}")
+        return problems
+    for col, exp in expected["columns"].items():
+        got = found["columns"][col]
+        if "sha256" in exp or "sha256" in got:
+            if got.get("sha256") != exp.get("sha256") or got["dtype"] != exp["dtype"]:
+                problems.append(f"{col}: values differ")
+            continue
+        if got["nan"] != exp["nan"]:
+            problems.append(f"{col}: {got['nan']} missing values, expected {exp['nan']}")
+        scale = max(abs(exp["abs_sum"]), 1.0)
+        for key in ("sum", "abs_sum", "weighted_sum", "sum_sq", "min", "max"):
+            a, b = got[key], exp[key]
+            if a is None or b is None:
+                if a is not b:
+                    problems.append(f"{col}.{key}: {a} != {b}")
+                continue
+            tol = rtol * (max(abs(exp["sum_sq"]), 1.0) if key == "sum_sq"
+                          else scale if key in ("sum", "abs_sum", "weighted_sum")
+                          else max(abs(b), 1.0))
+            if abs(a - b) > tol:
+                problems.append(f"{col}.{key}: {a!r} != {b!r}")
+    return problems
 
 
 def _describe(idata) -> dict:

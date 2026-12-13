@@ -65,8 +65,8 @@ def test_alignment_dry_run_lets_the_loader_resolve_the_checkout(monkeypatch):
 
 def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch):
     table = _table()
-    monkeypatch.setitem(alignment_fit.PIN_DATA_SHA256, "toy",
-                        fit_cache.data_fingerprint(table[alignment_fit.FIT_COLUMNS]))
+    monkeypatch.setitem(alignment_fit.PIN_DATA_SUMMARY, "toy",
+                        fit_cache.data_summary(table[alignment_fit.FIT_COLUMNS]))
     reached = []
     monkeypatch.setattr(alignment_fit.pinned, "fetch", lambda *a, **k: reached.append(1))
     monkeypatch.setattr(alignment_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
@@ -82,6 +82,20 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch):
 
     assert alignment_fit.load_pinned("toy", meta={}, data=table[alignment_fit.FIT_COLUMNS],
                                      root="/nowhere") == "idata"
+
+    # last-bit drift in the headings (another CPU or NumPy build) still loads
+    drifted = table.copy()
+    drifted["y"] = np.nextafter(drifted["y"].to_numpy(), np.inf)
+    assert alignment_fit.load_pinned("toy", meta={}, data=drifted[alignment_fit.FIT_COLUMNS],
+                                     root="/nowhere") == "idata"
+
+
+def test_alignment_pins_every_fit_it_loads():
+    names = {alignment_fit.SCREEN, alignment_fit.FINAL}
+    names |= {alignment_fit.candidate_name(rhs) for _, rhs in alignment_fit.models.MODELS}
+    assert set(alignment_fit.PIN_DATA_SUMMARY) == names
+    for name in names:
+        assert any(k.startswith(f"fit_cache/{name}.") for k in alignment_fit.PIN_SHA256)
 
 
 def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path):

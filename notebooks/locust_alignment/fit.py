@@ -78,18 +78,69 @@ PIN_SHA256 = {
     "fit_cache/locust_density_screen.nc":
         "492d192222cb212bcd6fdc2a97e859d7485070b49a75b95541bd2ec8e33e8023",
 }
-#: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
-#: the pinned fits whose metadata do not record one. Both were computed from
-#: the ``density_order/`` parts at :data:`PIN_REVISION` with this study's
-#: preprocessing. The final fit's equals the ``data_sha256`` recorded by the
-#: candidate with the same terms (``locust_density_hier_t_densityxt_order``),
-#: which was fit to the same table.
-PIN_DATA_SHA256 = {
-    "locust_density_screen":  # screen_df[["y", "t_density", "t_order"]], 444 rows
-        "57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95",
-    "locust_density_hier":  # df[["animal_id", "y", "t_density", "t_order"]], 23,740 rows
-        "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1",
-}
+#: Summaries (:func:`unwrap.fit_cache.data_summary`) of the tables the pinned
+#: fits were sampled on, built from the ``density_order/`` parts at
+#: :data:`PIN_REVISION` with this study's preprocessing. The headings come
+#: from ``arctan2`` on interpolated positions, so their last bits, and with
+#: them an exact :func:`~unwrap.fit_cache.data_fingerprint`, vary between
+#: CPUs and NumPy builds (the same table hashes to ``80445e42`` in one
+#: environment and ``f7f26915`` on an older Xeon). The summaries hold the
+#: non-float columns exactly and the float columns to ``rtol=1e-9``.
+#: ``screen_df[["y", "t_density", "t_order"]]``, 444 rows:
+SCREEN_DATA_SUMMARY = {'rows': 444,
+ 'columns': {'y': {'dtype': 'float64',
+                   'nan': 0,
+                   'sum': 3.7582400100036004,
+                   'abs_sum': 380.54054949677305,
+                   'sum_sq': 619.2906718237293,
+                   'weighted_sum': 7.427527249471594,
+                   'min': -3.117096000427366,
+                   'max': 3.073059473854001},
+             't_density': {'dtype': 'float64',
+                           'nan': 0,
+                           'sum': 66.33333333333333,
+                           'abs_sum': 251.66666666666666,
+                           'sum_sq': 204.77777777777777,
+                           'weighted_sum': 51.682432432432435,
+                           'min': -1.0,
+                           'max': 1.0},
+             't_order': {'dtype': 'float64',
+                         'nan': 0,
+                         'sum': 4.800000000000008,
+                         'abs_sum': 274.4,
+                         'sum_sq': 217.76,
+                         'weighted_sum': 90.87117117117117,
+                         'min': -1.0,
+                         'max': 1.0}}}
+#: ``df[["animal_id", "y", "t_density", "t_order"]]``, 23,740 rows (the final
+#: fit and all five candidates):
+HIER_DATA_SUMMARY = {'rows': 23740,
+ 'columns': {'animal_id': {'dtype': 'category',
+                           'sha256': '0834cb4480fd5219f5996c74cb2fd8e92a71950237f2c9560270cfd0f0248c5c'},
+             'y': {'dtype': 'float64',
+                   'nan': 0,
+                   'sum': 632.6253310498413,
+                   'abs_sum': 21798.56469477245,
+                   'sum_sq': 34588.25121813575,
+                   'weighted_sum': 600.9337240180017,
+                   'min': -3.140873360506776,
+                   'max': 3.141235254475328},
+             't_density': {'dtype': 'float64',
+                           'nan': 0,
+                           'sum': 3485.0,
+                           'abs_sum': 12691.0,
+                           'sum_sq': 10215.888888888889,
+                           'weighted_sum': 2208.429261443415,
+                           'min': -1.0,
+                           'max': 1.0},
+             't_order': {'dtype': 'float64',
+                         'nan': 0,
+                         'sum': 4712.0,
+                         'abs_sum': 14576.0,
+                         'sum_sq': 11543.84,
+                         'weighted_sum': 2721.1776411120472,
+                         'min': -1.0,
+                         'max': 1.0}}}
 #: Columns of each model's data that the fit depends on.
 SCREEN_COLUMNS = ["y", "t_density", "t_order"]
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
@@ -121,6 +172,15 @@ def candidate_name(rhs):
     """Fit-cache name of the candidate with right-hand side ``rhs``."""
     tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
     return f"{FINAL}_{tag}"
+
+
+#: The data summary each pinned fit is checked against (see
+#: :data:`HIER_DATA_SUMMARY`).
+PIN_DATA_SUMMARY = {
+    SCREEN: SCREEN_DATA_SUMMARY,
+    FINAL: HIER_DATA_SUMMARY,
+    **{candidate_name(rhs): HIER_DATA_SUMMARY for _, rhs in models.MODELS},
+}
 
 
 def candidate_meta(rhs, seed=SEED):
@@ -173,26 +233,27 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     """The pinned snapshot ``name``; never refits.
 
     Its files are checked against :data:`PIN_SHA256`, its fit metadata
-    against ``meta`` and its input data against ``data``: against the
-    fingerprint the snapshot records or, for the fits that record none,
-    against :data:`PIN_DATA_SHA256`. A mismatch raises ``ValueError``."""
-    expected = PIN_DATA_SHA256.get(name)
+    against ``meta`` and its input data against :data:`PIN_DATA_SUMMARY`
+    (or, for a name without a summary, against the fingerprint the
+    snapshot records). A mismatch raises ``ValueError``."""
+    expected = PIN_DATA_SUMMARY.get(name)
     if expected is not None:
         if data is None:
             raise ValueError(f"{name}: pass the model's input data to check it "
                              "against the pinned fit")
-        found = fit_cache.data_fingerprint(data)
-        if found != expected:
+        problems = fit_cache.compare_data_summary(fit_cache.data_summary(data), expected)
+        if problems:
             raise ValueError(
-                f"{name}: the model's input data (sha256 {found[:12]}) differ from "
-                f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
-                f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
+                f"{name}: the model's input data differ from the data the pinned fit "
+                f"was sampled on ({'; '.join(problems[:3])}). Restore unwrap-data "
+                f"{PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
     root = Path(root) if root is not None else _pinned_root()
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
     pinned.fetch(root, files, PIN_REVISION, download=True)
     obj = fit_cache.load_snapshot(
         name, expect=meta, directory=root / "fit_cache",
-        # checked above against PIN_DATA_SHA256 when the snapshot records none
+        # a recorded fingerprint is exact to the bit and so machine-specific;
+        # the summary above stands in for it
         data_sha256=None if data is None or expected is not None
         else fit_cache.data_fingerprint(data))
     print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
