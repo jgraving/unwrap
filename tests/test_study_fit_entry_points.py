@@ -108,3 +108,11 @@ def test_refit_enables_cache(monkeypatch):
     monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
     fit_cache.enable_for_refit()
     assert fit_cache.enabled()
+
+
+def test_alignment_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
+    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setattr(alignment_fit, "load_locust_alignment",
+                        lambda data_root=None: pytest.fail("loaded data"))
+    with pytest.raises(SystemExit, match="turns the fit cache off"):
+        alignment_fit.main([])

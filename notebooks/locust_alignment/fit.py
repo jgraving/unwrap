@@ -311,6 +311,8 @@ def main(argv=None) -> int:
                         default=["screen", "candidates", "final"])
     args = parser.parse_args(argv)
 
+    if not args.dry_run:
+        fit_cache.enable_for_refit()  # before any work
     # None lets the loader clone unwrap-data and use its root
     merged_df = data.rediscretize_locust_alignment(load_locust_alignment(
         data_root=args.data_root))
@@ -332,7 +334,6 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    fit_cache.enable_for_refit()
     if "screen" in args.only:
         load_or_fit_screen(plan[0][1])
     if "candidates" in args.only:
