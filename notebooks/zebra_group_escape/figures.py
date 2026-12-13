@@ -360,12 +360,12 @@ G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
-#: d: each individual's neighbor alignment (thin lines) is that of its
-#: nearest few neighbors (display only; the models' predictor is the
-#: alignment of the 3 nearest over each step). Five rather than three: the
-#: resultant length of k random headings is about 0.5 for k = 3 and 0.4
-#: for k = 5, so k = 3 sits near 1 much of the time.
-G_TS_NEIGHBOR_K = 5
+#: d: neighbor distance, neighbor alignment and the neighbor direction of
+#: heading alignment come from each individual's 3 nearest neighbors, the
+#: neighbors the models' group predictors use (``data.NEIGHBOR_K``). Per
+#: frame here rather than per step, so the alignment of 3 sits near 1 much of
+#: the time (3 random headings already give about 0.5).
+G_TS_NEIGHBOR_K = 3
 G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading alignment axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
@@ -498,14 +498,14 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (d) One approach: speed and neighbor '
-    'distance (geometric-mean distance to the other tracked individuals) of '
-    'each individual (thin lines; thick, the median), neighbor alignment '
-    '(thin, of each individual\'s 5 nearest neighbors; thick, of all '
-    'tracked individuals) in 5 s bins, in '
+    'adjust for them. (d) One approach: speed, neighbor '
+    'distance (geometric-mean distance to the 3 nearest neighbors) and '
+    'neighbor alignment (resultant length of the 3 nearest neighbors\' '
+    'orientations) of each individual (thin lines; thick, the median) in '
+    '5 s bins, in '
     'minutes from the approach (dashed line), and in blue heading alignment: the '
     'mean cosine of relative headings (each step\'s heading minus the '
-    'neighbor direction; 1 when every step follows the neighbors, 0 when '
+    'direction of its 3 nearest neighbors; 1 when every step follows the neighbors, 0 when '
     'headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the '
     'spatial steps are (by steps per second), over centred 30 s windows, per '
     'individual (thin) and pooled (thick); for illustration, the models use '
@@ -1236,8 +1236,8 @@ def _draw_group_panels(fig, g, sizes):
     def line_axes(rect):
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        # The predictor is the alignment of the other zebras (the focal
-        # zebra left out), unlike panel d's whole-neighbor alignment.
+        # The predictor is the alignment of each step's 3 nearest
+        # neighbors over the step, panel d's per frame.
         ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
 

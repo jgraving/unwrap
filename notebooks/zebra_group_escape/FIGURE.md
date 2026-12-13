@@ -27,10 +27,9 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   response, heading concentration, is blue as in d.
 - d: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`):
-  speed and neighbor distance of each individual, neighbor alignment of each
-  individual's 5 nearest neighbors (`neighbor_k`; display only, the models
-  use the alignment of each step's 3 nearest neighbors; thick, all tracked
-  individuals),
+  speed, neighbor distance and neighbor alignment of each individual, the
+  last two from its 3 nearest neighbors per frame (`neighbor_k`, the
+  neighbors the models' group predictors use; thick, the median),
   and heading alignment in blue: the mean cosine of relative headings
   (heading minus the neighbor direction; 1 when every step follows the
   neighbors, 0 when unrelated, negative when they point away) of 5 m steps started every second, weighted
