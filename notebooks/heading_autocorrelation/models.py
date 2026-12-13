@@ -58,7 +58,16 @@ REFITS = {
     "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0,
                                                  draws=3000),
     "hac_bats_vmu_every2": Refit("bat_homing", "vmu", 2, 0),
-    "hac_zebra_masked5m_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment", 2, 0),
+    # The zebra model has group predictors from the 3 nearest neighbors
+    # (zebra_group_escape.data.NEIGHBOR_K); the all-neighbor every-second-step
+    # refit (hac_zebra_masked5m_M2_every2 in unwrap-data) is superseded.
+    "hac_zebra_masked5m_k3_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment",
+                                             2, 0),
+    # The same model on all steps of the 2 m table (step-length appendix):
+    # same formulas, priors, sampler settings and seed as the 5 m fit, with
+    # the predictors standardized within the 2 m table.
+    "hac_zebra_masked2m_k3_M2": Refit("zebra_group_escape", "+ neighbor alignment", 1, 0,
+                                      step_length=2.0),
 }
 
 

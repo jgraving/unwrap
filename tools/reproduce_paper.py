@@ -204,12 +204,7 @@ STATIC_ARTWORK = {
 
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
-NOT_REPRODUCED = {
-    "supp_zebra_step_length.pdf": (
-        "serial-dependence appendix, zebra step length: waiting for the k = 3 zebra "
-        "fits (the 2 m refit of the paper's zebra model is not pinned yet; "
-        "heading_autocorrelation/figures.py zebra-step-length draws it once it is)"),
-}
+NOT_REPRODUCED: dict = {}
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
@@ -298,8 +293,9 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                numbers=("heading_autocorrelation.json",), extra_args=download),
         Target("heading-autocorrelation-step-length", "heading_autocorrelation/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
-                for stem in ("supp_step_length_choice",) for ext in ("pdf", "png")},
-               numbers=("step_length.json",), extra_args=download,
+                for stem in ("supp_step_length_choice", "supp_zebra_step_length")
+                for ext in ("pdf", "png")},
+               numbers=("step_length.json", "zebra_step_length.json"), extra_args=download,
                subcommand="step-length"),
         Target("simulation-recovery", "simulation_recovery_figure.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
