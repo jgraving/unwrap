@@ -441,8 +441,7 @@ Not every figure in the paper comes from this command:
 - Not reproduced yet: the serial-dependence appendix figures
   (`supp_step_length_choice`, `supp_zebra_step_length`,
   `supp_autocorrelation`, `supp_thinning_robustness`), drawn from results of
-  thinned refits that are not committed, and `periwinkles_multipanel.pdf`,
-  whose six example fits are not stored.
+  thinned refits that are not committed.
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of

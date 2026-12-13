@@ -10,11 +10,10 @@
   600 dpi PNG of the link figure is not written (the paper's PNG copy is a
   different render, 1584 x 1181 px).
 
-* ``periwinkles_multipanel.pdf`` (``examples/periwinkles_rotation_example.ipynb``)
-  is NOT drawn here: every panel needs the notebook's six Bambi fits
-  (3 link/likelihood specifications x 2 angular frames), and no stored copy
-  of them exists at a pinned revision. Asking for it with ``--only`` exits
-  with an error that says so.
+* ``periwinkles_multipanel.pdf`` is NOT drawn here: it comes from the
+  pinned fits of the periwinkle study,
+  ``python notebooks/periwinkle_rotation/figures.py``. Asking for it with
+  ``--only`` exits with an error that says so.
 
 Usage::
 
@@ -47,11 +46,8 @@ REPO = Path(__file__).resolve().parents[1]
 FIGURES = ("vonmises_gaussian", "link-functions-and-gradients")
 NOT_COVERED = {
     "periwinkles_multipanel": (
-        "needs the six Bambi fits of examples/periwinkles_rotation_example.ipynb "
-        "(vm_identity, vm_tan2, gaussian x original/rotated frame; formula "
-        "'direction_* ~ log_distance', seed 42, 4 chains x 1000 tune + 1000 draws, "
-        "include_response_params, log_likelihood), which are not stored at any "
-        "pinned revision; this script never fits a model"),
+        "drawn from pinned fits by notebooks/periwinkle_rotation/figures.py "
+        "(tools/reproduce_paper.py target periwinkle-rotation)"),
 }
 
 PDF_METADATA = {"CreationDate": None, "ModDate": None, "Creator": None,

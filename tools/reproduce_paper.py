@@ -211,13 +211,10 @@ NOT_REPRODUCED = {
     for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf",
                  "supp_autocorrelation.pdf", "supp_thinning_robustness.pdf")
 }
-NOT_REPRODUCED["periwinkles_multipanel.pdf"] = (
-    "examples/periwinkles_rotation_example.ipynb: its six Bambi fits are not "
-    "stored anywhere, and the periwinkles data are fetched unpinned")
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
-                "simulation-recovery",
+                "periwinkle-rotation", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-alignment-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
@@ -291,6 +288,9 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
                numbers=("bat_goalward_sweep.json",),
                extra_args=["--data-root",
                            str(REPO / ".cache/goldshtein-bats-figure" / bats_rev), *download]),
+        Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
+               {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
+               numbers=("periwinkles_multipanel.json",), extra_args=download),
         Target("simulation-recovery", "simulation_recovery_figure.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
