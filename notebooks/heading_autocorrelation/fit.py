@@ -43,7 +43,7 @@ from unwrap import fit_cache, pinned
 from heading_autocorrelation import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
-PIN_REVISION = "46a77dc8826020e99b6f7c5fbb80f1912b213780"
+PIN_REVISION = "bc51a49fd0db9dfd3aae4c9a825eabdad22fa1e5"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
         "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
@@ -81,10 +81,14 @@ PIN_SHA256 = {
         "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
     "fit_cache/hac_bats_vmu_every2.nc":
         "a659bf947bdafe2e90b789c0fc497ae976373e7d124eae9cb8b85c32611c2ad8",
-    "fit_cache/hac_zebra_masked5m_M2_every2.meta.json":
-        "4c72d6617ac83f907013b443ccd19495a5317a7b4cc709bd1e0b4e0100969f82",
-    "fit_cache/hac_zebra_masked5m_M2_every2.nc":
-        "604112354bde32fbd396c7c7102844e8d5f7b876f9e688b7bb629636ae5caa28",
+    "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json":
+        "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
+    "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc":
+        "9fc867e6d74235bce2a205d88ae41f04c667d137cda4805bcf9a373b58ac4526",
+    "fit_cache/hac_zebra_masked2m_k3_M2.meta.json":
+        "d10a33db18480e03a392996729a5191fe1baadbe6cf280a2436c4f5a057c1c31",
+    "fit_cache/hac_zebra_masked2m_k3_M2.nc":
+        "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e",
 }
 #: :func:`unwrap.fit_cache.data_summary` of the columns each refit read
 #: (:func:`model_columns` of its thinned table), checked with
@@ -128,8 +132,18 @@ def meta(name):
     refit = models.REFITS[name]
     return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
+            **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
+               else {}),
             "every": refit.every, "offset": refit.offset,
             "seed": seed_of(refit.study), **sampler_of(refit)}
+
+
+def _zebra_neighbor_k():
+    """The zebra group predictors' neighbor setting (``zebra_group_escape.data.NEIGHBOR_K``):
+    the number of nearest neighbors, or "all"."""
+    from zebra_group_escape import data as zebra_data
+
+    return "all" if zebra_data.NEIGHBOR_K is None else int(zebra_data.NEIGHBOR_K)
 
 
 def model_columns(refit, df):

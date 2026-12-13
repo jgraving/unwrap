@@ -18,22 +18,24 @@ output::
     python notebooks/heading_autocorrelation/figures.py [autocorrelation] \\
         --output-dir build/hac [--font-dir /path/to/arial] [--data-root DIR]
 
-The ``step-length`` subcommand draws ``supp_step_length_choice.pdf``/``.png``,
-the turning-angle correlation against step length for the locusts, zebras
-and bats (:func:`posthoc.step_length_sweep`; no model), and writes the
-descriptive numbers of the appendix section "Choosing a step length" (with
-the zebra lag-1 heading autocorrelation, step durations and post-approach
-steps per zebra) to ``step_length.json``::
+The ``step-length`` subcommand draws the two figures of the appendix
+section "Choosing a step length":
+
+* ``supp_step_length_choice.pdf``/``.png``: the turning-angle correlation
+  against step length for the locusts, zebras and bats
+  (:func:`posthoc.step_length_sweep`; no model), with the descriptive
+  numbers (and the zebra lag-1 heading autocorrelation, step durations and
+  post-approach steps per zebra) in ``step_length.json``;
+* ``supp_zebra_step_length.pdf``/``.png``: the zebra worked example, from the
+  fits of :data:`ZEBRA_STEP_FITS` (the "+ neighbor alignment" model with
+  3-nearest-neighbor predictors at 2 m, the study's pinned 5 m fit and every
+  second 5 m step), with its numbers in ``zebra_step_length.json``::
 
     python notebooks/heading_autocorrelation/figures.py step-length \\
         --output-dir build/hac-step [--font-dir /path/to/arial] [--data-root DIR]
 
-The ``zebra-step-length`` subcommand draws ``supp_zebra_step_length.pdf``/``.png``,
-the zebra worked example, from the fits of :data:`ZEBRA_STEP_FITS` (2 m, the
-study's 5 m fit and every second 5 m step; ``--fit LABEL=NAME`` swaps one
-for another refit of ``models.REFITS``) and writes its numbers to
-``zebra_step_length.json``. It is not part of the paper reproduction yet:
-the 2 m fit of the paper's zebra model is not pinned.
+``zebra-step-length`` draws only the zebra figure, and ``--fit LABEL=NAME``
+swaps one of its fits for another refit of ``models.REFITS``.
 """
 from __future__ import annotations
 
@@ -65,14 +67,12 @@ ZEBRA_STEP_STEM = "zebra_step_length"
 ZEBRA = "zebra_group_escape"
 #: The fits compared in ``supp_zebra_step_length``: figure label ->
 #: ``(step length in m, refit name in models.REFITS)``, where ``None`` is
-#: the study's own pinned 5 m fit (``fit.load_full``). The 2 m fit has no
-#: pinned snapshot yet: the paper's zebra model is moving to group
-#: predictors from the 3 nearest neighbors, and the 2 m and every-second-step
-#: refits of that model are added to ``models.REFITS`` and ``fit.PIN_SHA256``
-#: when they exist. ``--fit LABEL=NAME`` overrides an entry.
-ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_M2"),
+#: the study's own pinned 5 m fit (``fit.load_full``). All three use group
+#: predictors from the 3 nearest neighbors. ``--fit LABEL=NAME`` overrides
+#: an entry in the ``zebra-step-length`` subcommand.
+ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_M2"),
                    "5 m (paper)": (5.0, None),
-                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_M2_every2")}
+                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_k3_M2_every2")}
 #: the lags that are 10 m apart at 2 m and at 5 m
 LAG_10M = {2.0: 5, 5.0: 2}
 SWEEP_STUDIES = ("locust_alignment", "locust_decision", ZEBRA, "bat_homing")
@@ -80,7 +80,7 @@ TRAJECTORY = ("locust_alignment", "locust_decision", "bat_homing", "zebra_group_
 EVERY2 = {"locust_alignment": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_M2_every2"}
+          "zebra_group_escape": "hac_zebra_masked5m_k3_M2_every2"}
 
 
 def compute(data_root=None, *, loio=True, log=print):
@@ -348,11 +348,23 @@ def _write_record(args, fonts, written, stem, numbers, pins):
     print(f"wrote {', '.join(p.name for p in written)} and {stem}.json")
 
 
+def _zebra_pins(fits):
+    names = {n for _, n in fits.values() if n}
+    return {k: v for k, v in fit.PIN_SHA256.items()
+            if any(Path(k).name.startswith(n + ".") for n in names)}
+
+
 def main_step_length(argv=None) -> int:
+    """Both step-length figures: the turning-angle sweep and the zebra
+    worked example (from :data:`ZEBRA_STEP_FITS`, reusing the zebra sweep)."""
     args, fonts = _setup(argv)
     out = compute_step_length(args.data_root)
     written = render_step_length(out, args.output_dir)
     _write_record(args, fonts, written, STEP_STEM, step_length_numbers(out), {})
+    zebra = compute_zebra_step_length(args.data_root, sweep=out["sweeps"][ZEBRA])
+    written = render_zebra_step_length(zebra, args.output_dir)
+    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(zebra),
+                  _zebra_pins(ZEBRA_STEP_FITS))
     return 0
 
 
@@ -370,10 +382,8 @@ def main_zebra_step_length(argv=None) -> int:
     args, fonts = _setup(rest)
     out = compute_zebra_step_length(args.data_root, fits)
     written = render_zebra_step_length(out, args.output_dir)
-    names = {n for _, n in fits.values() if n}
-    pins = {k: v for k, v in fit.PIN_SHA256.items()
-            if any(Path(k).name.startswith(n + ".") for n in names)}
-    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(out), pins)
+    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(out),
+                  _zebra_pins(fits))
     return 0
 
 

@@ -436,12 +436,11 @@ Not every figure in the paper comes from this command:
 
 - Static artwork with no code, kept as is in the paper repository:
   `locust_vr_schematic.pdf` and the TikZ diagram `unwrap-model-map.tex`.
-- Not reproduced yet: the zebra step-length figure of the serial-dependence
-  appendix (`supp_zebra_step_length`), waiting for the 2 m refit of the
-  paper's zebra model with group predictors from the 3 nearest neighbors,
-  and the simulation-appendix figures (`Interpretability-Population`,
-  `Interpretability-Individuals`, `kappa_reference_points`,
-  `heading_window`), redrawn as vectors without committed drawing code.
+- Not reproduced yet: the simulation-appendix figures
+  (`Interpretability-Population`, `Interpretability-Individuals`,
+  `kappa_reference_points`, `heading_window`), redrawn as vectors without
+  committed drawing code. All four serial-dependence figures are reproduced
+  (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
 
 With `--paper-repo`, the run fails if the manuscript includes a figure that
 is none of these, so a new figure cannot drop out of the reproduction.
