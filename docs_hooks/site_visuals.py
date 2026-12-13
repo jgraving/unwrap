@@ -274,25 +274,21 @@ EXAMPLES = [
 # What each example's model contains, shown as tags on its card and used by
 # the filter above the cards. Keep these in step with the notebooks.
 TAG_NAMES = {
-    "simulated": "Simulated data",
-    "one": "One predictor",
-    "several": "Several predictors",
     "groups": "Treatment groups",
-    "kappa": "Predictors on concentration",
+    "continuous": "Continuous predictors",
     "random": "Random effects",
     "mixture": "Mixture",
-    "comparison": "Model comparison",
 }
 TAGS = {
-    "circular_regression": "simulated one kappa",
-    "zebra_group_escape": "groups several kappa random comparison",
-    "bat_homing": "groups kappa random mixture comparison",
-    "locust_alignment": "several kappa random comparison",
-    "locust_decision": "random mixture comparison",
-    "beetle_light_pollution": "groups kappa random",
+    "circular_regression": "continuous",
+    "zebra_group_escape": "groups continuous random",
+    "bat_homing": "groups random mixture",
+    "locust_alignment": "continuous random",
+    "locust_decision": "random mixture",
+    "beetle_light_pollution": "groups random",
     "heading_autocorrelation": "",
-    "periodic_not_circular": "simulated one",
-    "von_mises_policy": "simulated",
+    "periodic_not_circular": "continuous",
+    "von_mises_policy": "",
 }
 
 _FIGURES: dict[str, bytes] = {}
