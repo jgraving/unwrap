@@ -1,10 +1,28 @@
 # Which headings reach a target?
 
-An ant can aim very precisely and still miss its nest. A treatment can
-turn an animal away from a target, make its headings more variable, or
-do both. How often will the **next heading** land within 5° of the target?
+A fitted model reports a mean direction $\mu$ and a concentration
+$\kappa$. The biological question is often more direct: how often does an
+animal head close enough to a target, such as its nest, a food source or a
+release bearing? This page turns the two parameters into that probability.
+It follows the [visual guide to circular regression](regression-basics.md),
+and the same calculation appears when you
+[report an analysis](reporting.md).
 
-Use the same simulated bearings in [Python](assets/heading-examples/heading_examples.py)
+The question throughout is this. With a target at a fixed direction, what
+share of headings falls within a window around it, for example within 5° on
+either side?
+
+<!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
+<div class="uw-lab-mount" data-lab="window"></div>
+
+An animal can aim precisely and still miss: a small bias in $\mu$ moves
+the peak off the target. It can also aim at the target on average and
+rarely hit it, because a low $\kappa$ spreads its headings around the
+circle. The probability depends on both parameters together.
+
+## Get the scripts
+
+Every number on this page comes from one short script, in [Python](assets/heading-examples/heading_examples.py)
 or [R](assets/heading-examples/heading_examples.R). Both scripts read the
 [exported data](https://github.com/jgraving/unwrap/tree/ee333f577fa5cb3350d242963b694b5ad10d3bb6/Matlab/circular_datasets),
 summarize the observations, and calculate predictions from the known
@@ -25,27 +43,6 @@ the repository root.
 
 Python needs SciPy. The R script uses base R. A standalone copy downloads
 the same CSVs at the pinned revision if the local files are absent.
-
-## Read the three experiments
-
-[![Ant homing, sandhopper turns and bee dance precision. Dots show simulated bearings. An open red arrow marks the fitted mean vector.](assets/heading-examples/Interpretability-Population.png)](assets/heading-examples/Interpretability-Population.png)
-
-Each circle shows 20 headings. Zero is at the top and angles increase
-clockwise. Arrow direction gives the mean bearing. A longer arrow means
-greater consistency. The shading and red arrows approximate the original
-posterior plots. Compare those summaries with the known generating values.
-
-| Experiment | What changed in the simulation? | What to check in the observations |
-| --- | --- | --- |
-| Ant | The true mean is 15° counterclockwise from home, with $\kappa=10$. | The 20 headings have a circular mean of −13.0°. Strong orientation can coexist with a bias. |
-| Sandhopper | The mean turns from 180° to 210° at $\kappa=3$. | The two sample means are 179.4° and −151.4°. Wrap the difference to recover a clockwise turn of 29.2°. |
-| Bee | The mean stays at 0° while $\kappa$ falls from 3 to 0.5. | The sample mean resultant length drops from 0.85 to 0.55. A change in spread can occur without a turn. |
-
-A posterior probability about a parameter answers a different question
-from a prediction about one new heading. For example, 99.9% of the
-archived ant mean-direction estimates lie counterclockwise of home.
-With the generating mean of −15° and $\kappa=10$, the probability of one
-new heading within 5° of home is **15.40%**.
 
 ## A density is a height and probability is an area
 
@@ -115,6 +112,30 @@ each setting. If a fraction $w$ of the observations is uniform, use
 $(1-w)f(a)+w/(2\pi)$ for the density and $(1-w)p+w h/\pi$ for the
 window probability. Both scripts accept the uniform fraction as
 `uniform`, with default zero.
+
+## Three simulated experiments
+
+The same reading applies to data. These three simulated experiments each
+change one thing: a bias, a turn, or a loss of concentration.
+
+[![Ant homing, sandhopper turns and bee dance precision. Dots show simulated bearings. An open red arrow marks the fitted mean vector.](assets/heading-examples/Interpretability-Population.png)](assets/heading-examples/Interpretability-Population.png)
+
+Each circle shows 20 headings. Zero is at the top and angles increase
+clockwise. Arrow direction gives the mean bearing. A longer arrow means
+greater consistency. The shading and red arrows approximate the original
+posterior plots. Compare those summaries with the known generating values.
+
+| Experiment | What changed in the simulation? | What to check in the observations |
+| --- | --- | --- |
+| Ant | The true mean is 15° counterclockwise from home, with $\kappa=10$. | The 20 headings have a circular mean of −13.0°. Strong orientation can coexist with a bias. |
+| Sandhopper | The mean turns from 180° to 210° at $\kappa=3$. | The two sample means are 179.4° and −151.4°. Wrap the difference to recover a clockwise turn of 29.2°. |
+| Bee | The mean stays at 0° while $\kappa$ falls from 3 to 0.5. | The sample mean resultant length drops from 0.85 to 0.55. A change in spread can occur without a turn. |
+
+A posterior probability about a parameter answers a different question
+from a prediction about one new heading. For example, 99.9% of the
+archived ant mean-direction estimates lie counterclockwise of home.
+With the generating mean of −15° and $\kappa=10$, the probability of one
+new heading within 5° of home is **15.40%**.
 
 ## Keep the five birds paired
 

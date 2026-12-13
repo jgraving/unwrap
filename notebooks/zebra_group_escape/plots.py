@@ -2149,8 +2149,8 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
                                    save_path="figures/zebra/zebra_density_curves.pdf"):
     """Predictive density at the neighbor direction against each predictor.
 
-    The supplement to panels g-i of the main figure. Top row: a new zebra
-    (population; posterior mean and 90% HDI band), before (orange) and after
+    The supplement to panels g-i of the main figure. Top row: a reference zebra
+    (every zebra-level term at zero; posterior mean and 90% HDI band), before (orange) and after
     (purple) the approach, against neighbor alignment
     (:func:`posthoc.approach_effects`), speed (the zebra's and its
     neighbors' together) and neighbor distance
@@ -2217,7 +2217,7 @@ def plot_joint_density_curves(joint, *, save=True,
     ``joint`` maps ``(x, by)`` to :func:`posthoc.joint_density_curves`.
     Columns are the pairs; rows are before (orange) and after (purple) the
     approach. Each panel is the predictive density at the neighbor direction
-    of a new zebra against ``x``, one curve per level of ``by`` (darker is
+    of a reference zebra (zebra terms at zero) against ``x``, one curve per level of ``by`` (darker is
     higher), with 90% HDI bands; the dashed line is the uniform density.
     """
     pairs = list(joint)
