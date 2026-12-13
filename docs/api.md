@@ -553,11 +553,12 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   that the cache records. `data_summary(frame)` and
   `compare_data_summary(found, expected, rtol=1e-9)` check a pinned table
   in a way that tolerates last-bit floating-point drift between machines.
-  Non-float columns are compared exactly. Each float column is reduced to
+  Non-float columns are compared exactly, with integers as int64 and text
+  as Python strings, so pandas 2's `object` and pandas 3's `str` agree. Each float column is reduced to
   exactly summed moments (sum, absolute sum, sum of squares, a
   position-weighted sum) plus its minimum and maximum. Use them when the
   table is derived with trigonometry or interpolation, as the locust
-  headings are.
+  headings and zebra bearings are.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 
