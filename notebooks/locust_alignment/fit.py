@@ -301,17 +301,6 @@ def load_steps(data_root=None):
         load_locust_alignment(data_root=data_root)))
 
 
-def _select_refit():
-    """Refit mode goes through the development fit cache: reject an explicit
-    ``UNWRAP_PY_FIT_CACHE`` that turns it off instead of silently loading
-    the pinned fits."""
-    value = os.environ.get(fit_cache.ENV_ENABLE)
-    if value is not None and not fit_cache.enabled():
-        raise SystemExit(f"{fit_cache.ENV_ENABLE}={value!r} turns the fit cache off, "
-                         "but refitting saves through it: unset it or set it to 1")
-    os.environ[fit_cache.ENV_ENABLE] = "1"
-
-
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Refit the locust alignment models and save the snapshots.")
@@ -343,7 +332,7 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    _select_refit()
+    fit_cache.enable_for_refit()
     if "screen" in args.only:
         load_or_fit_screen(plan[0][1])
     if "candidates" in args.only:
