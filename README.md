@@ -435,13 +435,17 @@ checksums, and which figures differ from the copies in `--paper-repo` (whose
 Not every figure in the paper comes from this command:
 
 - Static artwork with no code, kept as is in the paper repository:
-  `locust_vr_schematic.pdf`, `Interpretability-Population.png`,
-  `Interpretability-Individuals.png`, `kappa_reference_points.png` and the
-  TikZ diagram `unwrap-model-map.tex`.
-- Not reproduced yet: the serial-dependence appendix figures
-  (`supp_step_length_choice`, `supp_zebra_step_length`,
-  `supp_autocorrelation`, `supp_thinning_robustness`), drawn from results of
-  thinned refits that are not committed.
+  `locust_vr_schematic.pdf` and the TikZ diagram `unwrap-model-map.tex`.
+- Not reproduced yet: the step-length figures of the serial-dependence
+  appendix (`supp_step_length_choice`, `supp_zebra_step_length`), drawn from
+  results that are not committed, and the simulation-appendix figures
+  (`Interpretability-Population`, `Interpretability-Individuals`,
+  `kappa_reference_points`, `heading_window`), redrawn as vectors without
+  committed drawing code. The serial-dependence figures `supp_autocorrelation`
+  and `supp_thinning_robustness` are reproduced (`heading-autocorrelation`).
+
+With `--paper-repo`, the run fails if the manuscript includes a figure that
+is none of these, so a new figure cannot drop out of the reproduction.
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of

@@ -196,19 +196,46 @@ def simulation_runs(cache: Path) -> Path:
 #: static artwork in the paper repository and never regenerated here.
 STATIC_ARTWORK = {
     "locust_vr_schematic.pdf": "schematic of the locust virtual-reality setup",
-    "Interpretability-Population.png": "conceptual illustration",
-    "Interpretability-Individuals.png": "conceptual illustration",
-    "kappa_reference_points.png": "conceptual illustration",
     "unwrap-model-map.tex": "TikZ diagram, compiled with the paper",
 }
 
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
 NOT_REPRODUCED = {
-    name: ("serial-dependence appendix, step-length choice (circstats #62, #66): "
-           "drawn from results CSVs that are not committed anywhere")
-    for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf")
+    **{name: ("serial-dependence appendix, step-length choice (circstats #62, #66): "
+              "drawn from results CSVs that are not committed anywhere")
+       for name in ("supp_step_length_choice.pdf", "supp_zebra_step_length.pdf")},
+    # redrawn as Arial vectors in circstats #72 from the archived simulation
+    # report and Matlab/circular_datasets; the drawing code is not committed
+    **{name: ("simulation appendices (circstats #72): vector redraw of the archived "
+              "simulation figures; the code that drew it is not committed")
+       for name in ("Interpretability-Population.pdf", "Interpretability-Individuals.pdf",
+                    "kappa_reference_points.pdf", "heading_window.pdf")},
 }
+
+
+def paper_figure_files(paper_repo: Path) -> set[str]:
+    """Files under ``figures/`` that the manuscript includes.
+
+    Reads every ``\\includegraphics`` outside a comment in the paper's
+    top-level ``.tex`` files.
+    """
+    import re
+    names = set()
+    pattern = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{figures/([^}]+)\}")
+    for tex in sorted(paper_repo.glob("*.tex")):
+        for line in tex.read_text(encoding="utf-8", errors="replace").splitlines():
+            code = re.split(r"(?<!\\)%", line, maxsplit=1)[0]
+            names.update(pattern.findall(code))
+    return names
+
+
+def unaccounted_figures(paper_repo: Path, plan: list) -> list[str]:
+    """Figures the manuscript includes that no target, static artwork or
+    :data:`NOT_REPRODUCED` entry accounts for."""
+    known = {dst for t in plan for dst in t.figures.values()}
+    known |= set(STATIC_ARTWORK) | set(NOT_REPRODUCED)
+    return sorted(paper_figure_files(paper_repo) - known)
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
@@ -247,7 +274,9 @@ class Target:
     subcommand: str | None = None
 
 
-def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
+def targets(cache: Path, offline: bool, only: set | None,
+            prepare: bool = True) -> list[Target]:
+    """The figure targets; ``prepare=False`` skips fetching their pinned inputs."""
     download = [] if offline else ["--download"]
     bats_rev = module_constants(NB / "bat_homing" / "figure_core.py",
                                 "DATA_REVISION")["DATA_REVISION"]
@@ -325,6 +354,8 @@ def targets(cache: Path, offline: bool, only: set | None) -> list[Target]:
     ]
     assert tuple(t.name for t in out) == TARGET_NAMES
     out = [t for t in out if want(t.name)]
+    if not prepare:
+        return out
     # inputs the driver pins itself; prepared only for the targets that run
     for t in out:
         if t.name == "zebra-group-escape":
@@ -445,6 +476,14 @@ def main(argv=None) -> int:
         paper_figures = args.paper_repo.resolve() / "figures"
         if not paper_figures.is_dir():
             raise ReproductionError(f"{paper_figures} is not a directory")
+        # every figure the manuscript includes must have a source here, so a
+        # newly added figure cannot silently fall outside the reproduction
+        missing = unaccounted_figures(args.paper_repo.resolve(),
+                                      targets(args.cache, True, None, prepare=False))
+        if missing:
+            raise ReproductionError(
+                "the manuscript includes figures this driver does not account for "
+                f"(add a target, STATIC_ARTWORK or NOT_REPRODUCED entry): {missing}")
 
     manifest = {
         "code_repository": "jgraving/unwrap",
