@@ -71,7 +71,7 @@ plugins:
           - math/glms.md: Circular GLMs
           - math/glmms.md: Multilevel circular GLMs
           - math/mixtures.md: Mixture extensions
-          - math/diagnostics.md: Convergence checks for angles (circular R-hat and ESS) and which parameters need them
+          - math/diagnostics.md: Circular diagnostics (R-hat and ESS for angles) and which parameters need them
           - links.md: Identity and positive inverse links, wrapping for reporting, their gradients, and why they matter for HMC/NUTS
         Examples:
           - examples.md: All worked examples and what each demonstrates
@@ -154,7 +154,7 @@ nav:
       - 2. Circular GLMs: math/glms.md
       - 3. Multilevel circular GLMs: math/glmms.md
       - 4. Mixture extensions: math/mixtures.md
-      - 5. Convergence checks for angles: math/diagnostics.md
+      - 5. Circular diagnostics: math/diagnostics.md
       - 6. Links and wrapping: links.md
   - Examples:
       - Overview: examples.md

@@ -32,7 +32,7 @@ and example results sentences.
   and seed.
 - R-hat and bulk and tail effective sample size, with the circular
   versions for every angular parameter
-  ([Convergence checks for angles](math/diagnostics.md)).
+  ([Circular diagnostics](math/diagnostics.md)).
 - The number of divergent transitions. A divergent transition is a step
   where the sampler's numerical approximation broke down, which warns that
   part of the posterior may not have been explored.

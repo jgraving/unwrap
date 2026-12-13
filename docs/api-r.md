@@ -198,7 +198,7 @@ every angle: mean-direction intercepts, contrasts on the mean direction
 (e.g. angular differences between treatment groups), group-level direction
 offsets (e.g. an animal's angular deviation from the population mean
 direction) and mixture means. Python's `circular_summary` uses the same
-convention. [Convergence checks for angles](math/diagnostics.md) explains
+convention. [Circular diagnostics](math/diagnostics.md) explains
 why. The divergence count is also kept in the result's `"divergences"`
 attribute, and `count_divergences(fit)` returns it on its own (`NA` when
 the fit carries no sampler parameters).

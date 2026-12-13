@@ -1,8 +1,8 @@
 ---
-title: Convergence checks for angles
+title: Circular diagnostics
 ---
 
-# Convergence checks for angles
+# Circular diagnostics
 
 Before reading anything from a fitted model, check that the chains agree:
 R-hat below 1.01, bulk and tail effective sample size (ESS) of at least 400,
@@ -23,6 +23,14 @@ describe the same direction and fit the data equally well. Every
 coefficient that moves the mean direction inherits this. Two chains can
 settle on the same direction a whole turn apart, and each mixes well where
 it is.
+
+![Two panels show the same four chains of draws of a mean direction. Plotted as stored, two chains vary around 43° and two around 403°, one full turn higher, and the ordinary R-hat is 1.73. Centred on the pooled circular mean and wrapped, all four chains overlap around zero, and the circular R-hat is 1.00.](../assets/diagnostics-rhat.svg#only-light)
+![Two panels show the same four chains of draws of a mean direction. Plotted as stored, two chains vary around 43° and two around 403°, one full turn higher, and the ordinary R-hat is 1.73. Centred on the pooled circular mean and wrapped, all four chains overlap around zero, and the circular R-hat is 1.00.](../assets/diagnostics-rhat-dark.svg#only-dark)
+
+*Four simulated chains sample one direction, 43°. Two of them sit a full
+turn higher, at 403°. The ordinary R-hat on the stored draws is 1.73. The
+circular R-hat, on the same draws centred and wrapped as described below, is
+1.00.*
 
 The ordinary (linear) R-hat compares the chains' raw draws. It sees two
 groups of chains about $2\pi$ apart and reports that they disagree. In

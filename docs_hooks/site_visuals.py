@@ -371,7 +371,7 @@ SECTIONS = {
         ("2. Circular GLMs", "math/glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
         ("3. Multilevel circular GLMs", "math/glmms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
         ("4. Mixture extensions", "math/mixtures/", "Directed and undirected headings, or two preferred directions.", "fig:mixture-vmu"),
-        ("5. Convergence checks for angles", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "chart-timeline-variant"),
+        ("5. Circular diagnostics", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "fig:diagnostics-rhat"),
         ("6. Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),
     ],
     "reference": [
