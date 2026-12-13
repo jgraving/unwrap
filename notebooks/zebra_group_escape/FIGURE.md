@@ -161,7 +161,11 @@ python notebooks/zebra_group_escape/figures.py supplements \
     --font-dir /path/to/arial-fonts --output-dir figures/zebra
 ```
 
-The PDFs are rasterized at 150 dpi with poppler's `pdftoppm`;
+The PDFs are rasterized at 150 dpi with poppler's `pdftoppm`. For
+`zebra_ppc.png`, the paper export reduces gaps wider than 14 pt to 8 pt
+by removing only completely white rows. The manuscript sets the caption
+beside the plot. The notebook and its PDF keep the original spacing.
+
 `zebra_group_escape_supplements.json` records the input hashes, seeds, code
 revision and output hashes. `tools/reproduce_paper.py` runs both
 subcommands, as the targets `zebra-group-escape` and

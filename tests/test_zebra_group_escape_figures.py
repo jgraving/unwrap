@@ -209,3 +209,24 @@ def test_committed_assets_match_manifest():
     assert "zebra_photo.jpg" in manifest["images"]
     assert figure.sha256(figure.ASSETS / "reference.pdf") == \
         manifest["source_sha256"]
+
+
+def test_compact_ppc_png_preserves_panels_and_short_gaps(tmp_path):
+    from PIL import Image
+
+    png = tmp_path / "zebra_ppc.png"
+    pixels = np.full((100, 8, 3), 255, dtype=np.uint8)
+    pixels[2, 0] = 0
+    pixels[28, 2, 0] = 254  # even a faint mark ends a gap
+    pixels[90, 7] = (87, 30, 95)
+    Image.fromarray(pixels).save(png)
+    figure.compact_ppc_png(png)
+
+    # Keep both exterior margins, the 25-row gap, and 8 pt of the 61-row gap.
+    stop = 29 + round(8 * figure.PNG_DPI / 72)
+    expected = np.concatenate((pixels[:stop], pixels[90:]))
+    with Image.open(png) as result:
+        np.testing.assert_array_equal(np.asarray(result), expected)
+    before = png.read_bytes()
+    figure.compact_ppc_png(png)
+    assert png.read_bytes() == before

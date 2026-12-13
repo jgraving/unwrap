@@ -2452,6 +2452,27 @@ def pdffonts(path):
     return names
 
 
+def compact_ppc_png(path):
+    """Tighten the wide gaps between sections of the paper's zebra check.
+
+    The 7 pt labels and the grid of individual zebras need their usual
+    spacing. Only shorten fully white gaps wider than two lines of type,
+    leaving 8 pt of separation. Never resample a panel or reconstruct text.
+    """
+    from PIL import Image
+
+    with Image.open(path) as image:
+        rgb = np.asarray(image.convert("RGB"))
+    ink = np.flatnonzero(np.any(rgb != 255, axis=(1, 2)))
+    keep = np.ones(len(rgb), dtype=bool)
+    pixels_per_pt = PNG_DPI / 72
+    for last, first in zip(ink[:-1], ink[1:]):
+        if first - last - 1 > 14 * pixels_per_pt:
+            keep[last + 1 + round(8 * pixels_per_pt):first] = False
+    if not keep.all():
+        Image.fromarray(rgb[keep]).save(path, dpi=(PNG_DPI, PNG_DPI))
+
+
 def rasterize(pdf, png):
     """150 dpi PNG of a one-page PDF (poppler), as assets/zebra-group/*.png."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -2495,7 +2516,9 @@ def render_zebra(data_root, fit_dir, out_dir, only):
                                      save_path="figures/zebra/zebra_group_ppc.pdf")
             plt.close(fig)
             results["zebra_ppc.png"] = {"pdf_fonts": pdffonts(pdf)}
-            rasterize(pdf, Path(out_dir) / "zebra_ppc.png")
+            png = Path(out_dir) / "zebra_ppc.png"
+            rasterize(pdf, png)
+            compact_ppc_png(png)
         if "zebra_density_curves.png" in only:
             # The inputs load_group_context computes.
             effects = posthoc.approach_effects(best, df)
