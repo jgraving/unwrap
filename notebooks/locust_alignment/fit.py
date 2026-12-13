@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap import fit_cache, pinned
-from unwrap.datasets import ensure_clone, load_locust_alignment
+from unwrap.datasets import load_locust_alignment
 
 from locust_alignment import data, models, posthoc
 
@@ -78,6 +78,21 @@ PIN_SHA256 = {
     "fit_cache/locust_density_screen.nc":
         "492d192222cb212bcd6fdc2a97e859d7485070b49a75b95541bd2ec8e33e8023",
 }
+#: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
+#: the pinned fits whose metadata do not record one. Both were computed from
+#: the ``density_order/`` parts at :data:`PIN_REVISION` with this study's
+#: preprocessing. The final fit's equals the ``data_sha256`` recorded by the
+#: candidate with the same terms (``locust_density_hier_t_densityxt_order``),
+#: which was fit to the same table.
+PIN_DATA_SHA256 = {
+    "locust_density_screen":  # screen_df[["y", "t_density", "t_order"]], 444 rows
+        "57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95",
+    "locust_density_hier":  # df[["animal_id", "y", "t_density", "t_order"]], 23,740 rows
+        "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1",
+}
+#: Columns of each model's data that the fit depends on.
+SCREEN_COLUMNS = ["y", "t_density", "t_order"]
+FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
@@ -158,14 +173,28 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     """The pinned snapshot ``name``; never refits.
 
     Its files are checked against :data:`PIN_SHA256`, its fit metadata
-    against ``meta`` and, when the snapshot records one, its input-data
-    hash against ``data``."""
+    against ``meta`` and its input data against ``data``: against the
+    fingerprint the snapshot records or, for the fits that record none,
+    against :data:`PIN_DATA_SHA256`. A mismatch raises ``ValueError``."""
+    expected = PIN_DATA_SHA256.get(name)
+    if expected is not None:
+        if data is None:
+            raise ValueError(f"{name}: pass the model's input data to check it "
+                             "against the pinned fit")
+        found = fit_cache.data_fingerprint(data)
+        if found != expected:
+            raise ValueError(
+                f"{name}: the model's input data (sha256 {found[:12]}) differ from "
+                f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
+                f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
     root = Path(root) if root is not None else _pinned_root()
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
     pinned.fetch(root, files, PIN_REVISION, download=True)
     obj = fit_cache.load_snapshot(
         name, expect=meta, directory=root / "fit_cache",
-        data_sha256=None if data is None else fit_cache.data_fingerprint(data))
+        # checked above against PIN_DATA_SHA256 when the snapshot records none
+        data_sha256=None if data is None or expected is not None
+        else fit_cache.data_fingerprint(data))
     print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
     return obj
 
@@ -183,7 +212,8 @@ def load_or_fit_screen(model, seed=SEED):
     idata = load_or_fit(
         SCREEN,
         lambda: model.fit(**SCREEN_SAMPLER, random_seed=seed, progressbar=False),
-        meta=screen_meta(seed), label=f"density screen fit ({SCREEN})")
+        meta=screen_meta(seed), data=model.data[SCREEN_COLUMNS],
+        label=f"density screen fit ({SCREEN})")
     if model.backend is None:
         model.build()  # loaded: make the built PyMC graph available without sampling
     return idata
@@ -195,7 +225,8 @@ def load_or_fit_final(model, seed=SEED):
     return load_or_fit(
         FINAL,
         lambda: model.fit(**FINAL_SAMPLER, random_seed=seed, progressbar=False),
-        meta=final_meta(seed), label=f"density hierarchical fit ({FINAL})")
+        meta=final_meta(seed), data=model.data[FIT_COLUMNS],
+        label=f"density hierarchical fit ({FINAL})")
 
 
 def uncentre_intercepts(model, idata):
@@ -239,7 +270,7 @@ def fit_candidates(df, seed=SEED):
         idata = load_or_fit(
             candidate_name(rhs), lambda model=model: fit_hierarchical(model, seed=seed),
             meta=candidate_meta(rhs, seed),
-            data=df[["animal_id", "y", "t_density", "t_order"]],
+            data=df[FIT_COLUMNS],
             label=f"hierarchical fit {name}")
         # The fit and its cached snapshot both hold the graph's centred
         # intercepts; convert them once, after the cache.
@@ -266,9 +297,19 @@ def fit_candidates(df, seed=SEED):
 def load_steps(data_root=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
     rediscretized, then ``posthoc.fit_table``)."""
-    checkout = ensure_clone() if data_root is None else Path(data_root)
     return posthoc.fit_table(data.rediscretize_locust_alignment(
-        load_locust_alignment(data_root=checkout)))
+        load_locust_alignment(data_root=data_root)))
+
+
+def _select_refit():
+    """Refit mode goes through the development fit cache: reject an explicit
+    ``UNWRAP_PY_FIT_CACHE`` that turns it off instead of silently loading
+    the pinned fits."""
+    value = os.environ.get(fit_cache.ENV_ENABLE)
+    if value is not None and not fit_cache.enabled():
+        raise SystemExit(f"{fit_cache.ENV_ENABLE}={value!r} turns the fit cache off, "
+                         "but refitting saves through it: unset it or set it to 1")
+    os.environ[fit_cache.ENV_ENABLE] = "1"
 
 
 def main(argv=None) -> int:
@@ -281,8 +322,9 @@ def main(argv=None) -> int:
                         default=["screen", "candidates", "final"])
     args = parser.parse_args(argv)
 
+    # None lets the loader clone unwrap-data and use its root
     merged_df = data.rediscretize_locust_alignment(load_locust_alignment(
-        data_root=ensure_clone() if args.data_root is None else Path(args.data_root)))
+        data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
     if "screen" in args.only:
@@ -301,7 +343,7 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    os.environ.setdefault(fit_cache.ENV_ENABLE, "1")
+    _select_refit()
     if "screen" in args.only:
         load_or_fit_screen(plan[0][1])
     if "candidates" in args.only:
