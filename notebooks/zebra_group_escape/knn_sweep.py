@@ -404,33 +404,49 @@ def loio(out, ks=None, backend=None):
 # Figure
 # ----------------------------------------------------------------------
 def figure(out):
-    """ELPD difference from the paper's all-neighbor model against k."""
+    """ELPD difference from the paper's all-neighbor model against k, and the
+    k = 3 heading/concentration split, with SEs of the paired per-zebra
+    differences."""
     import matplotlib.pyplot as plt
 
     out = Path(out)
-    res = pd.read_csv(out / "loio_summary.csv")
+    res = pd.read_csv(out / "loio_summary.csv", dtype={"k": str}).set_index("k")
     plt.rcParams.update({"font.family": "Arial", "font.size": 8,
                          "axes.linewidth": 0.6, "xtick.major.width": 0.6,
                          "ytick.major.width": 0.6, "xtick.direction": "out",
                          "ytick.direction": "out", "pdf.fonttype": 42})
-    ks = res[res["k"].astype(str).str.isdigit()].copy()
-    ks["kn"] = ks["k"].astype(int)
-    ks = ks.sort_values("kn")
-    fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    ax.axhline(0, color="#9e9e9e", lw=0.8, zorder=0)
-    ax.errorbar(ks["kn"], ks["delta_vs_all"], yerr=ks["se_delta_vs_all"], fmt="o",
-                color="#2f64ad", ms=4, lw=1, capsize=2)
-    ax.plot(ks["kn"], ks["delta_vs_all"], color="#2f64ad", lw=0.8)
+    blue, grey, dark = "#2f64ad", "#9e9e9e", "#3a3a3a"
+    ks = sorted((k for k in res.index if k.isdigit()), key=int)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(5.4, 2.5), sharey=True,
+                                 gridspec_kw={"width_ratios": [2.2, 1.2]})
+    x = np.array([int(k) for k in ks])
+    y, e = res.loc[ks, "delta_vs_all"].to_numpy(), res.loc[ks, "se_delta_vs_all"].to_numpy()
+    for a_ in (ax, bx):
+        a_.axhline(0, color=grey, lw=0.8, zorder=0)
+        for side in ("top", "right"):
+            a_.spines[side].set_visible(False)
+    ax.plot(x, y, color=blue, lw=0.8)
+    ax.errorbar(x, y, yerr=e, fmt="o", color=blue, ms=4, lw=1, capsize=2)
     ax.set_xscale("log", base=2)
-    ax.set_xticks(ks["kn"])
-    ax.set_xticklabels(ks["kn"])
+    ax.set_xticks(x)
+    ax.set_xticklabels(ks)
     ax.minorticks_off()
-    ax.set_xlabel("Nearest neighbors used for group predictors (k)")
+    ax.set_xlabel("Nearest neighbors used (k)")
     ax.set_ylabel("ELPD difference from all neighbors\n(leave one zebra out)")
-    ax.text(0.98, 0.04, "0 = all tracked neighbors (paper)", transform=ax.transAxes,
-            ha="right", va="bottom", color="#9e9e9e", fontsize=7)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    ax.text(x[-1], 25, "all neighbors (paper)", ha="right", va="bottom",
+            color=grey, fontsize=7)
+    hyb = [("3", "both"), ("head3", "heading\nonly"), ("conc3", "κ terms\nonly")]
+    hyb = [(k, lab) for k, lab in hyb if k in res.index]
+    xs = np.arange(len(hyb))
+    for i, (k, lab) in enumerate(hyb):
+        bx.errorbar(i, res.loc[k, "delta_vs_all"], yerr=res.loc[k, "se_delta_vs_all"],
+                    fmt="o", color=blue if k == "3" else dark, ms=4, lw=1, capsize=2)
+    bx.set_xticks(xs)
+    bx.set_xticklabels([lab for _, lab in hyb])
+    bx.set_xlim(-0.5, len(hyb) - 0.5)
+    bx.set_xlabel("From the 3 nearest (k = 3)")
+    bx.tick_params(axis="y", left=False)
+    bx.spines["left"].set_visible(False)
     fig.tight_layout()
     for ext in ("png", "pdf"):
         fig.savefig(out / f"zebra_knn_elpd.{ext}", dpi=300)
