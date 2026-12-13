@@ -527,7 +527,7 @@ lets it level off and dip slightly at faster speeds.
 The approach changes the state of the group as well as the zebras: they
 move faster, bunch up and line up. The last figure splits the approach's
 total effect on the predictive density at the neighbor direction
-(averaged over ±15°, for a new zebra) into a direct effect of the
+(heading 0, for a new zebra) into a direct effect of the
 approach and an indirect effect through the mediators, and attributes the
 indirect effect to speed, neighbor distance and neighbor alignment. The
 split follows causal Shapley values (Heskes et al. 2020, NeurIPS) under the
