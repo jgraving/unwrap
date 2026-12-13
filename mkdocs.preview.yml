@@ -8,6 +8,15 @@
 INHERIT: mkdocs.yml
 site_url: https://circularstats.org/new-docs/
 
+theme:
+  custom_dir: docs_overrides_preview
+
+hooks:
+  - docs_hooks/notebook_css.py
+  - docs_hooks/notebook_links.py
+  - docs_hooks/notebook_titles.py
+  - docs_hooks/preview_figure_paper.py
+
 extra_css:
   - stylesheets/brand.css
   - stylesheets/expressive.css

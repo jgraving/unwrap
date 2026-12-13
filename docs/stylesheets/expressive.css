@@ -216,11 +216,21 @@ button {
   .md-sidebar--primary .md-nav__link:hover {
     background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent);
   }
-  .md-sidebar--primary .md-nav__link--active,
-  .md-sidebar--primary .md-nav__item--active > .md-nav__link:not(.md-nav__container) {
-    background: var(--uw-secondary-container);
+  .md-sidebar--primary a.md-nav__link--active {
+    position: relative;
+    isolation: isolate;
     color: var(--uw-on-secondary-container);
     font-weight: 600;
+  }
+  /* The highlight is one object. A script in the page head adds it to the current
+     page's link at the previous page's position, and motion.js lets it
+     travel to its new place. */
+  .uw-nav-pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--uw-shape-full);
+    background: var(--uw-secondary-container);
   }
 }
 .md-nav__link--active { color: var(--uw-primary); }
@@ -287,28 +297,27 @@ button {
 .md-footer__link { color: var(--uw-on-surface); }
 .md-footer-meta { background: var(--uw-surface-c-high); }
 
-/* ---------- Page and scroll motion ---------- */
-/* Cross-document view transitions (Chromium): the article springs up while
-   the header and sidebars stay put. */
+/* ---------- Page-to-page continuity ---------- */
+/* Cross-document view transitions. The header, the navigation and the
+   contents list are the same objects on every page, so they hold still.
+   The navigation highlight travels to the new page's link on a spring
+   (motion.js).
+   Only the article changes, with a short cross-fade and no movement. */
 @view-transition { navigation: auto; }
 .md-header { view-transition-name: uw-header; }
-.md-content { view-transition-name: uw-content; }
-::view-transition-old(uw-content) { animation: uw-fade-out .18s var(--uw-effects) both; }
-::view-transition-new(uw-content) { animation: uw-rise-in .62s var(--uw-spring-expressive) both; }
-@keyframes uw-fade-out { to { opacity: 0; transform: translateY(-8px); } }
-@keyframes uw-rise-in { from { opacity: 0; transform: translateY(28px) scale(.985); } }
-
-.uw-reveal { opacity: 0; transform: translateY(24px) scale(.98); }
-.uw-reveal.uw-in {
-  opacity: 1;
-  transform: none;
-  transition: opacity .3s var(--uw-effects), transform .68s var(--uw-spring-expressive);
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { view-transition-name: uw-nav; }
 }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .16s; animation-timing-function: var(--uw-effects); }
+::view-transition-group(uw-nav) { animation: none; }
+::view-transition-old(uw-nav) { display: none; }
+::view-transition-new(uw-nav) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(uw-content),
-  ::view-transition-new(uw-content) { animation: none; }
-  .uw-reveal { opacity: 1; transform: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
   .md-typeset .md-button:active, .uw-btn:active, .unwrap-lang:active { transform: none; }
 }
 
@@ -397,12 +406,6 @@ button {
   cursor: pointer;
 }
 .uw-btn:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); }
-.uw-btn[aria-pressed="true"] {
-  background: var(--uw-secondary-container);
-  color: var(--uw-on-secondary-container);
-  border-color: transparent;
-  border-radius: var(--uw-shape-s);
-}
 .uw-btn--filled { background: var(--uw-primary); color: var(--uw-on-primary); border-color: transparent; }
 .uw-btn--filled:hover { background: color-mix(in srgb, var(--uw-primary) 88%, var(--uw-on-primary)); }
 .uw-btn:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }

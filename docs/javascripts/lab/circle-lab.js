@@ -363,8 +363,8 @@
     mu.jump(targetMu); lk.jump(Math.log(targetK)); ka.jump(targetMu); kr.jump(rFromK(targetK));
     retarget(); draw(); lp.kick();
 
-    let dragging = false, idle = true, idleT = 0;
-    svg.addEventListener("pointerdown", (e) => { dragging = true; idle = false; svg.setPointerCapture(e.pointerId); const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
+    let dragging = false;
+    svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
     svg.addEventListener("pointermove", (e) => { if (!dragging) return; const p = svgPoint(svg, e); setFromPolar(p.angle, p.r); });
     const end = () => { dragging = false; };
     svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
@@ -372,26 +372,9 @@
       const r = rFromK(targetK);
       const map = { ArrowLeft: [-rad(5), 0], ArrowRight: [rad(5), 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] };
       if (!map[e.key]) return;
-      e.preventDefault(); idle = false;
+      e.preventDefault();
       setFromPolar(targetMu + map[e.key][0], Math.max(0, Math.min(RIM, r + map[e.key][1])));
     });
-
-    // Gentle idle drift so the page is alive before anyone touches it.
-    if (!reduced()) {
-      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.2 });
-      let visible = true; io.observe(svg);
-      const tick = () => {
-        if (!idle) return;
-        idleT += 1;
-        if (visible && idleT % 150 === 1) {
-          const a = targetMu + rad(55 + 40 * Math.sin(idleT / 400));
-          const k = [3, 8, 0.6, 1.6, 10, 0.15][(idleT / 150 | 0) % 6];
-          setFromPolar(a, rFromK(k));
-        }
-        requestAnimationFrame(tick);
-      };
-      setTimeout(() => requestAnimationFrame(tick), 900);
-    }
   }
 
   // =====================================================================
@@ -430,17 +413,18 @@
       Scattered: [12, 75, 140, 200, 262, 318],
     };
     Object.keys(presets).forEach((name) => {
-      const b = h("button", { class: "uw-btn", type: "button", "aria-pressed": "false" }, name);
-      b.addEventListener("click", () => { load(presets[name]); ctr.querySelectorAll(".uw-btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+      const b = h("button", { class: "uw-btn", type: "button" }, name);
+      b.addEventListener("click", () => load(presets[name]));
       ctr.appendChild(b);
     });
     const clear = h("button", { class: "uw-btn", type: "button" }, "Clear");
-    clear.addEventListener("click", () => { load([]); ctr.querySelectorAll(".uw-btn").forEach((x) => x.setAttribute("aria-pressed", "false")); });
+    clear.addEventListener("click", () => load([]));
     ctr.appendChild(clear);
     right.appendChild(ctr);
     body.append(svg, right);
 
     let items = []; // {angle, spring(angle), node, spoke}
+    let leaving = []; // headings retracting to the center before removal
     let sel = -1;
     const ax = new Spring(0, { token: "defaultSpatial" }), ay = new Spring(0, { token: "defaultSpatial" });
     const am = new Spring(0, { token: "defaultSpatial", angular: true });
@@ -465,15 +449,30 @@
       return it;
     }
     function remove(it) {
-      it.node.remove(); it.spoke.remove();
       items = items.filter((x) => x !== it);
+      leaving.push(it);
+      it.r.damping = 1; it.r.set(0);
+      it.node.style.pointerEvents = "none";
       update();
     }
     function move(it, angle) { it.angle = wrapPi(angle); it.s.set(it.angle); update(); }
+    // Headings already on the circle travel to the new set. Extra ones
+    // split off from a neighbour, and surplus ones retract to the center.
     function load(list) {
-      items.forEach((it) => { it.node.remove(); it.spoke.remove(); });
-      items = [];
-      list.forEach((d, i) => setTimeout(() => { add(rad(d), true); update(); }, i * 45));
+      const targets = list.map(rad);
+      const keep = items.slice(0, targets.length), drop = items.slice(targets.length);
+      keep.forEach((it, i) => move(it, targets[i]));
+      for (let i = keep.length; i < targets.length; i++) {
+        const seed = keep.length ? keep[keep.length - 1] : null;
+        const it = add(targets[i], !seed);
+        if (seed) { it.s.jump(seed.s.value); it.s.set(targets[i]); }
+      }
+      drop.forEach((it) => {
+        items = items.filter((x) => x !== it);
+        leaving.push(it);
+        it.r.damping = 1; it.r.set(0);
+        it.node.style.pointerEvents = "none";
+      });
       update();
     }
     function update() {
@@ -504,8 +503,8 @@
       lp.kick();
     }
     function draw() {
-      items.forEach((it) => {
-        const [x, y] = P(it.s.value, it.r.value);
+      [...items, ...leaving].forEach((it) => {
+        const [x, y] = P(it.s.value, Math.max(0, it.r.value));
         it.node.setAttribute("transform", `translate(${x} ${y})`);
         it.spoke.setAttribute("x2", x); it.spoke.setAttribute("y2", y);
       });
@@ -520,6 +519,12 @@
       let busy = false;
       [ax, ay, am].forEach((s) => { busy = s.step(dt) || busy; });
       items.forEach((it) => { busy = it.s.step(dt) || busy; busy = it.r.step(dt) || busy; });
+      leaving = leaving.filter((it) => {
+        it.s.step(dt);
+        if (it.r.step(dt) && it.r.value > 0.03) { busy = true; return true; }
+        it.node.remove(); it.spoke.remove();
+        return false;
+      });
       draw();
       return busy;
     });
@@ -538,7 +543,6 @@
     svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
 
     load(presets["350° and 10°"]);
-    ctr.querySelector(".uw-btn").setAttribute("aria-pressed", "true");
   }
 
   // =====================================================================
@@ -612,7 +616,7 @@
 
     const mu = new Spring(0, { token: "defaultSpatial", angular: true });
     const lk = new Spring(Math.log(2), { token: "defaultSpatial" });
-    let tMu = 0, tK = 2, sample = [], seed = 7;
+    let tMu = 0, tK = 2, sample = [], old = [], seed = 7;
 
     function setK(k) { tK = k; lk.set(Math.log(k)); refreshText(); lp.kick(); }
     function setMu(a) { tMu = wrapPi(a); mu.set(tMu); refreshText(); lp.kick(); }
@@ -638,7 +642,7 @@
       pt.setAttribute("cx", kx(k)); pt.setAttribute("cy", ry(R));
       guideV.setAttribute("x1", kx(k)); guideV.setAttribute("x2", kx(k)); guideV.setAttribute("y1", ry(R)); guideV.setAttribute("y2", H - pad.b);
       guideH.setAttribute("x1", pad.l); guideH.setAttribute("x2", kx(k)); guideH.setAttribute("y1", ry(R)); guideH.setAttribute("y2", ry(R));
-      sample.forEach((s) => { const [x, y] = P(s.a, s.r.value); s.n.setAttribute("cx", x); s.n.setAttribute("cy", y); });
+      [...sample, ...old].forEach((s) => { const [x, y] = P(s.a, s.r.value); s.n.setAttribute("cx", x); s.n.setAttribute("cy", y); });
       if (sample.length) {
         const res = resultant(sample.map((s) => s.a));
         const [sx, sy] = P(res.mean, res.R);
@@ -649,17 +653,27 @@
       let busy = mu.step(dt);
       busy = lk.step(dt) || busy;
       sample.forEach((s) => { busy = s.r.step(dt) || busy; });
+      old = old.filter((s) => {
+        if (s.r.step(dt) && s.r.value > R0 + 0.06) { busy = true; return true; }
+        s.n.remove();
+        return false;
+      });
       draw();
       return busy;
     });
 
+    // A sample leaves the way it arrived: back onto the density ring.
+    function retire() {
+      sample.forEach((s) => { s.r.damping = 1; s.r.set(R0); old.push(s); });
+      sample = [];
+    }
     function drawSample() {
-      sample.forEach((s) => s.n.remove());
+      retire();
       const rng = mulberry(seed++);
       sample = Array.from({ length: NS_ }, (_, i) => {
         const a = vmSample(tMu, tK, rng);
         const n = el("circle", { r: 5.5, fill: "var(--uw-fig-obs)", "fill-opacity": 0.8 }, dotsG);
-        const r = new (M().Spring)(R0 * 0.3, { token: "fastSpatial", stiffness: 300 + (i * 240) / NS_ });
+        const r = new (M().Spring)(R0, { token: "fastSpatial", stiffness: 300 + (i * 240) / NS_ });
         r.set(RIM);
         return { a, n, r };
       });
@@ -670,7 +684,7 @@
       lp.kick();
     }
     draw40.addEventListener("click", drawSample);
-    clearB.addEventListener("click", () => { sample.forEach((s) => s.n.remove()); sample = []; sampleMarks.innerHTML = ""; lp.kick(); });
+    clearB.addEventListener("click", () => { retire(); sampleMarks.innerHTML = ""; lp.kick(); });
 
     let dragging = false;
     handle.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); handle.focus({ preventScroll: true }); e.stopPropagation(); });
