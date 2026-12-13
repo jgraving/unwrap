@@ -221,6 +221,33 @@ def test_data_fingerprint_is_stable_and_sensitive():
             != fc.data_fingerprint({**arrs, "g": np.array([0, 1, 1, 1])}))
 
 
+
+def test_data_summary_absorbs_last_bit_drift_only():
+    import pandas as pd
+
+    df = _frame()
+    ref = fc.data_summary(df)
+    assert fc.compare_data_summary(fc.data_summary(_frame()), ref) == []
+    # one ulp on every heading, as another CPU's arctan2 might give
+    drift = df.assign(heading=np.nextafter(df["heading"].to_numpy(), np.inf))
+    assert fc.data_fingerprint(drift) != fc.data_fingerprint(df)
+    assert fc.compare_data_summary(fc.data_summary(drift), ref) == []
+
+    def differs(other):
+        return fc.compare_data_summary(fc.data_summary(other), ref) != []
+
+    changed = df.copy()
+    changed.loc[2, "heading"] = 3.0001
+    assert differs(changed)
+    assert differs(df.iloc[[1, 0, 2, 3]])                 # row order
+    assert differs(df.iloc[:3])                           # dropped row
+    assert differs(df.rename(columns={"n": "m"}))
+    assert differs(df.assign(animal=["x", "y", "x", None]))
+    assert differs(df.assign(treat=pd.Categorical(["a", "b", "a", "b"],
+                                                  categories=["b", "a"])))
+    assert differs(df.assign(heading=[0.1, -2.0, 3.0, np.nan]))
+
+
 def test_load_or_fit_refits_when_data_changes(tmp_path, monkeypatch, capsys):
     _cache_env(tmp_path, monkeypatch)
     calls = {"n": 0}

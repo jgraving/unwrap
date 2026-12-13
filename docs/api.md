@@ -549,6 +549,15 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
 - `enable_for_refit()` turns the cache on for a study's refit command
   (`notebooks/<study>/fit.py`) and stops with an error when
   `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.
+- `data_fingerprint(data)` is the exact sha256 of a model's input data
+  that the cache records. `data_summary(frame)` and
+  `compare_data_summary(found, expected, rtol=1e-9)` check a pinned table
+  in a way that tolerates last-bit floating-point drift between machines.
+  Non-float columns are compared exactly. Each float column is reduced to
+  exactly summed moments (sum, absolute sum, sum of squares, a
+  position-weighted sum) plus its minimum and maximum. Use them when the
+  table is derived with trigonometry or interpolation, as the locust
+  headings are.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 
