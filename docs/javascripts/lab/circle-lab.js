@@ -281,13 +281,16 @@
   // =====================================================================
   // Hero: one figure that morphs between the kinds of model the package
   // fits. Every curve is a spring-driven mixture density, so a curve that
-  // is not part of the next model merges back into the main one, and the
-  // headings on the rim flow to their new places. It advances on its own
-  // until a model is chosen, and holds still with reduced motion.
+  // is not part of the next model merges back into the main one. Each main
+  // curve is drawn with a soft fill and two inner contours of the same
+  // density at one and two thirds of its height. The headings are a rug of
+  // fine rays on an outer rim, which flow to their new places. It advances
+  // on its own, and holds still with reduced motion.
   // =====================================================================
   function hero(mount) {
     const { Spring, loop, reduced } = M();
-    const N = 60, R0 = 1, SCALE = 0.62, RIM = 2.05;
+    const N = 96, R0 = 1, SCALE = 0.62, RIM = 1.98;
+    const ECHO = [1 / 3, 2 / 3];
     const us = Array.from({ length: N }, (_, i) => (i + 0.5) / N);
     const d2r = rad;
     // A curve: (1 - u) * [w * vM(m1, k1) + (1 - w) * vM(m2, k2)] + u / (2 pi), shown at opacity o.
@@ -336,15 +339,21 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
     const g = el("g", {}, svg);
-    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.14, stroke: "none" }, g);
-    compass(g, R0, false);
     const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
-    const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.4 : 1.2, "stroke-linejoin": "round" }, g));
+    // Fills and inner contours for the three main curves, under every line.
+    const bands = stroke.map((c) => el("path", { fill: c, "fill-opacity": 0, stroke: "none" }, g));
+    const echoes = stroke.map((c) => ECHO.map(() => el("path", { fill: "none", stroke: c, "stroke-width": 0.9, "stroke-linejoin": "round" }, g)));
+    el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
+    const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
-    const dotsG = el("g", {}, g);
-    const dots = us.map(() => el("circle", { r: 4, fill: "var(--uw-fig-obs)", "fill-opacity": 0.85 }, dotsG));
+    const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
+    // Ray lengths and weights vary in a fixed pattern, so the rug reads as texture.
+    const rays = us.map((_, i) => {
+      const t = ((i * 37) % N) / N;
+      return { len: 0.07 + 0.11 * t, node: el("line", { "stroke-width": (0.8 + 0.7 * (1 - t)).toFixed(2), "stroke-opacity": (0.3 + 0.45 * t).toFixed(2) }, raysG) };
+    });
     right.appendChild(svg);
     root.append(left, right);
     mount.replaceWith(root);
@@ -377,9 +386,20 @@
         const fn = (a) => dens(c, a);
         paths[j].setAttribute("d", ringPath(fn, R0, SCALE, 180));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
-        if (j === 0) { band.setAttribute("d", ringArea(fn, R0, SCALE, 180)); band.setAttribute("fill-opacity", (0.14 * o).toFixed(3)); }
+        if (j < 3) {
+          bands[j].setAttribute("d", ringArea(fn, R0, SCALE, 180));
+          bands[j].setAttribute("fill-opacity", (0.1 * o).toFixed(3));
+          ECHO.forEach((f, e) => {
+            echoes[j][e].setAttribute("d", ringPath(fn, R0, SCALE * f, 180));
+            echoes[j][e].setAttribute("stroke-opacity", (0.38 * o).toFixed(3));
+          });
+        }
       });
-      dots.forEach((d, i) => { const [x, y] = P(dotS[i].value, RIM); d.setAttribute("cx", x); d.setAttribute("cy", y); });
+      rays.forEach((ray, i) => {
+        const a = dotS[i].value, [x1, y1] = P(a, RIM), [x2, y2] = P(a, RIM + ray.len);
+        ray.node.setAttribute("x1", x1.toFixed(2)); ray.node.setAttribute("y1", y1.toFixed(2));
+        ray.node.setAttribute("x2", x2.toFixed(2)); ray.node.setAttribute("y2", y2.toFixed(2));
+      });
     }
     const lp = loop((dt) => {
       let busy = false;
