@@ -186,6 +186,31 @@ button {
   letter-spacing: -.02em;
 }
 .md-tabs { background: transparent; color: var(--uw-on-surface); }
+/* Top bar sections: a tonal highlight on the current one (placed and moved
+   by motion.js, like the sidebar highlight). */
+.md-tabs__list { gap: .15rem; }
+.md-tabs__item { height: auto; padding: 0; display: flex; align-items: center; }
+.md-tabs__link {
+  position: relative;
+  isolation: isolate;
+  margin: .35rem 0 .45rem;
+  padding: .32rem .8rem;
+  border-radius: var(--uw-shape-full);
+  font-size: .72rem;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--uw-on-surface-variant);
+  transition: color .2s var(--uw-effects), background-color .2s var(--uw-effects);
+}
+.md-tabs__link:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
+.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); font-weight: 600; }
+.uw-tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--uw-shape-full);
+  background: var(--uw-secondary-container);
+}
 
 /* Search as an M3 search bar (full-pill). */
 .md-search__form {
@@ -204,7 +229,7 @@ button {
 
 /* ---------- Navigation: active item as a tonal pill ---------- */
 .md-nav__link {
-  border-radius: var(--uw-shape-full);
+  border-radius: var(--uw-shape-s);
   transition: background-color .2s var(--uw-effects), color .2s var(--uw-effects);
 }
 @media screen and (min-width: 76.25em) {
@@ -222,14 +247,13 @@ button {
     color: var(--uw-on-secondary-container);
     font-weight: 600;
   }
-  /* The highlight is one object. A script in the page head adds it to the current
-     page's link at the previous page's position, and motion.js lets it
-     travel to its new place. */
+  /* The highlight is one object. motion.js adds it to the current page's link at the
+     previous page's position and lets it travel to its new place. */
   .uw-nav-pill {
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: var(--uw-shape-full);
+    border-radius: var(--uw-shape-s);
     background: var(--uw-secondary-container);
   }
 }
@@ -264,14 +288,14 @@ button {
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -298,26 +322,23 @@ button {
 .md-footer-meta { background: var(--uw-surface-c-high); }
 
 /* ---------- Page-to-page continuity ---------- */
-/* Cross-document view transitions. The header, the navigation and the
-   contents list are the same objects on every page, so they hold still.
-   The navigation highlight travels to the new page's link on a spring
-   (motion.js).
-   Only the article changes, with a short cross-fade and no movement. */
-@view-transition { navigation: auto; }
-.md-header { view-transition-name: uw-header; }
-@media screen and (min-width: 76.25em) {
-  .md-sidebar--primary { view-transition-name: uw-nav; }
+/* Pages load in place (navigation.instant in mkdocs.preview.yml), so the
+   header and the sidebar are never redrawn. motion.js moves the navigation
+   highlight to the new link and fades the article in. */
+
+/* Reserve the interactive figures' space before their script draws them,
+   and keep untypeset math out of sight, so the page does not jump. */
+.uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
+.uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
+.uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
+.uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
+@media (max-width: 44em) {
+  .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
+  .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
+  .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
 }
-::view-transition-old(root),
-::view-transition-new(root) { animation-duration: .16s; animation-timing-function: var(--uw-effects); }
-::view-transition-group(uw-nav) { animation: none; }
-::view-transition-old(uw-nav) { display: none; }
-::view-transition-new(uw-nav) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) { animation: none !important; }
   .md-typeset .md-button:active, .uw-btn:active, .unwrap-lang:active { transform: none; }
 }
 
@@ -471,20 +492,19 @@ button {
 }
 @media (max-width: 44em) {
   .uw-hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
-  .uw-hero .uw-stage { max-width: 20rem; }
+  .uw-hero__svg { max-width: 19rem; }
 }
 .md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
-.uw-hero .uw-stage { max-width: 30rem; margin: 0 auto; cursor: grab; }
-.uw-hero .uw-stage:active { cursor: grabbing; }
+.uw-hero__svg { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; overflow: visible; }
+
 
 /* The interactive hero carries the wordmark's role on the overview. */
 .uw-hero .unwrap-brand { margin: 0 0 .7rem; text-align: left; }
 .uw-hero .unwrap-brand img,
 .uw-hero .unwrap-brand svg { width: min(100%, 13rem); height: auto; display: block; overflow: visible; }
 .uw-hero .unwrap-brand { aspect-ratio: auto; }
-.uw-lab-mount:empty { display: none; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }
 .uw-stage:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 4px; border-radius: var(--uw-shape-l); }
@@ -500,4 +520,94 @@ button {
   font-variation-settings: "ROND" 45;
   letter-spacing: -.025em;
   fill: var(--uw-ink);
+}
+
+/* Light scheme: figures drawn on white (PNG figures, notebook outputs, the
+   getting-started map, the MCMC explorer) take the page's tinted surface.
+   Multiplying white by the surface color gives the surface color and leaves
+   dark marks as they are. */
+[data-md-color-scheme="default"] .md-typeset img:not(.unwrap-colab-button img),
+[data-md-color-scheme="default"] .md-typeset object,
+[data-md-color-scheme="default"] .md-typeset iframe {
+  mix-blend-mode: multiply;
+}
+
+/* A top-level page has no subsections: on wide screens the tab bar already
+   shows where it is, so its lone sidebar entry is hidden. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary:has(.md-nav--primary > .md-nav__list > .md-nav__item--active:not(.md-nav__item--nested)) { visibility: hidden; }
+}
+
+/* ---- Getting-started map (HTML version, docs_hooks/preview_model_map.py) ---- */
+.md-typeset .uw-map { margin: 1.4rem 0; display: grid; gap: .6rem; }
+.md-typeset .uw-map p { margin: 0; }
+.md-typeset .uw-map__stage {
+  font: 600 .8rem/1.3 var(--uw-font);
+  color: var(--uw-on-surface);
+  padding-top: .5rem;
+}
+.uw-map__row { display: grid; gap: .6rem; }
+.uw-map__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.uw-map__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.uw-map__lanes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; align-items: start; }
+.uw-map__lane { display: grid; gap: .6rem; grid-template-rows: auto auto 1fr; }
+.uw-map__card {
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-m);
+  padding: .8rem .9rem;
+  background: var(--uw-surface-container-low, transparent);
+  transition: border-color .2s var(--uw-effects), background-color .2s var(--uw-effects);
+}
+.md-typeset .uw-map__title { font: 600 .74rem/1.3 var(--uw-font); color: var(--uw-on-surface); margin-bottom: .35rem; }
+.md-typeset .uw-map__text { font-size: .68rem; line-height: 1.45; color: var(--uw-on-surface-variant); }
+.uw-map__links { display: flex; flex-wrap: wrap; gap: .1rem .7rem; font-size: .7rem; font-weight: 500; }
+.uw-map__question { text-align: center; }
+.uw-map__glyphs { display: flex; justify-content: center; gap: .2rem; margin: .1rem 0 .3rem; }
+.uw-map__glyph { width: 4.2rem; height: 4.2rem; }
+.uw-map__ring { fill: none; stroke: var(--uw-outline-variant); stroke-width: 1; }
+.uw-map__curve { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.uw-map__curve--a { stroke: var(--uw-fig-blue); }
+.uw-map__curve--a1 { stroke: var(--uw-fig-blue); opacity: .35; }
+.uw-map__curve--a2 { stroke: var(--uw-fig-blue); opacity: .6; }
+.uw-map__curve--b { stroke: var(--uw-fig-amber); }
+.uw-map__curve--ref { stroke: var(--uw-fig-ref); }
+.md-typeset a.uw-map__model {
+  display: block;
+  text-align: center;
+  padding: .5rem .8rem;
+  border-radius: var(--uw-shape-s);
+  background: var(--uw-secondary-container);
+  color: var(--uw-on-secondary-container);
+  font: 600 .74rem/1.3 var(--uw-font);
+  text-decoration: none;
+  border: 0;
+}
+.md-typeset a.uw-map__model:hover { background: color-mix(in srgb, var(--uw-secondary-container) 85%, var(--uw-on-surface)); }
+.md-typeset .uw-map__examples { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
+.md-typeset .uw-map .uw-map__examples li {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+  flex-wrap: wrap;
+  padding: .5rem .9rem;
+  border-radius: var(--uw-shape-s);
+  font-size: .72rem;
+  transition: opacity .2s var(--uw-effects), background-color .2s var(--uw-effects);
+}
+.uw-map__kind { display: block; font-size: .64rem; color: var(--uw-on-surface-variant); }
+/* Pointing at a question shows which examples answer it. */
+.uw-map:has([data-q="treatment"]:hover) .uw-map__example[data-q~="treatment"],
+.uw-map:has([data-q="continuous"]:hover) .uw-map__example[data-q~="continuous"],
+.uw-map:has([data-q="mixture"]:hover) .uw-map__example[data-q~="mixture"] { background: var(--uw-secondary-container); }
+.uw-map:has(.uw-map__question[data-q="treatment"]:hover) .uw-map__example:not([data-q~="treatment"]),
+.uw-map:has(.uw-map__question[data-q="continuous"]:hover) .uw-map__example:not([data-q~="continuous"]),
+.uw-map:has(.uw-map__question[data-q="mixture"]:hover) .uw-map__example:not([data-q~="mixture"]) { opacity: .45; }
+.uw-map__question:hover { border-color: var(--uw-primary); }
+@media screen and (max-width: 44.9375em) {
+  .uw-map__row--3, .uw-map__lanes { grid-template-columns: minmax(0, 1fr); }
+  }
+@media screen and (max-width: 30em) {
+  .uw-map__row--2 { grid-template-columns: minmax(0, 1fr); }
 }
