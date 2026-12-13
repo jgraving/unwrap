@@ -65,7 +65,7 @@ the shift, for example `bmb.Prior("VonMises", mu=0, kappa=2.0)`.
 
 ## Multilevel circular GLM (repeated measures)
 
-From `notebooks/beetles.ipynb` (treatment within individuals):
+From `notebooks/beetle_light_pollution/beetle_light_pollution.ipynb` (treatment within individuals):
 
 ```python
 formula = bmb.Formula(

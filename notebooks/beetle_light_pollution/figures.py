@@ -1,7 +1,14 @@
-"""Rebuild the six-panel beetle figure from observed bearings and a saved fit.
+"""Paper figures of the beetle light-pollution study, one CLI::
 
-Run ``python notebooks/beetles_figure.py --help`` from the repository root.
-No sampling, notebook execution, browser, or manuscript checkout is needed.
+    python notebooks/beetle_light_pollution/figures.py [composite] [--download] ...
+    python notebooks/beetle_light_pollution/figures.py supplements --output-dir DIR ...
+
+``composite`` (the default) rebuilds the six-panel beetle figure and the
+floodlight-density supplement from observed bearings and a saved fit (see
+FIGURE.md in this folder). ``supplements`` draws the posterior predictive
+check ``beetle_ppc_OFF_ON.pdf`` (see the section of that name below). No
+sampling, notebook execution, browser, or manuscript checkout is needed:
+both read pinned inputs and never refit.
 """
 from __future__ import annotations
 
@@ -13,6 +20,8 @@ import json
 from pathlib import Path
 import platform
 import subprocess
+import sys
+import time
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
@@ -22,19 +31,24 @@ from matplotlib.lines import Line2D
 import numpy as np
 import xarray as xr
 
-from beetles_plots import (
+HERE = Path(__file__).resolve().parent
+NB = HERE.parent
+REPO = NB.parent
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))  # the study package and notebooks/stable_pdf.py
+
+from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
     _mean_hdi, _vonmises_interval_mass, floodlight_estimands,
 )
-from beetles_preprocess import load_beetle_model_table
+from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
 from unwrap.pinned import sha256
 from unwrap.plots import resolve_fonts
 
-REPO = Path(__file__).resolve().parents[1]
-ASSET = Path(__file__).parent / "assets" / "beetle_arena.svg"
+ASSET = NB / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
 DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
 INPUT_HASHES = {
@@ -95,7 +109,7 @@ def prepare_inputs(root, *, download=False):
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
-    """The estimands used by beetles_plots.plot_concentration, unchanged.
+    """The estimands used by plots.plot_concentration, unchanged.
 
     Use named dimensions so chain/draw storage order cannot change the result.
     This intentionally uses fixed effects for within-individual concentration
@@ -620,8 +634,8 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main_composite(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-root", type=Path, default=REPO / ".cache" / "beetle-figure" / DATA_REVISION)
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
@@ -651,8 +665,8 @@ def main(argv=None):
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "inputs_sha256": INPUT_HASHES, "code_revision": code_revision,
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
-                          (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, Path(__file__).with_name("beetles_plots.py"),
-                           Path(__file__).with_name("beetles_preprocess.py"),
+                          (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
+                           HERE / "data.py",
                            REPO / "unwrap" / "circular.py", REPO / "unwrap" / "bessel.py",
                            REPO / "unwrap" / "link" / "numpy.py")},
         "python": platform.python_version(),
@@ -669,5 +683,233 @@ def main(argv=None):
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 
+# ---------------------------------------------------------------------------
+# Supplements
+# ---------------------------------------------------------------------------
+SUPPLEMENTS_DOC = """Render the beetle supplementary figure from a pinned, stored fit.
+
+Nothing is refitted: the model is read from a stored posterior whose SHA-256
+is pinned below, and every other input file (observations, fonts) is pinned
+the same way. The command stops before any work if a pinned file is missing
+or differs.
+
+* ``beetle_ppc_OFF_ON.pdf`` (file name as in the circstats paper repository,
+  ``figures/``): ``plots.plot_ppc(idata_treat, model_treat, df)``, called as
+  in ``beetle_light_pollution.ipynb``. The Bambi model is
+  ``models.treatment_model`` (built, never fitted) and the posterior is the
+  notebook's ``beetles_fit`` fit cache. The log-likelihood that ``plot_ppc``
+  cross-checks against is attached with
+  ``unwrap.inference.graph_log_likelihood`` (Bambi's own
+  ``compute_log_likelihood``), not by evaluating the PyMC graph directly.
+
+``plot_ppc`` writes through ``plots._save``; this command replaces that hook
+(for the duration of the call) with one that writes to ``--output-dir`` with
+fixed PDF metadata, so two runs give identical bytes. A provenance file
+``beetle_light_pollution_supplements.json`` records the input hashes, seeds,
+code revision and output hashes.
+"""
+
+#: jgraving/unwrap-data revision every supplement input comes from.
+SUPP_DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+SUPP_STEM = "beetle_light_pollution_supplements"
+SUPP_FIGURES = ("beetle_ppc_OFF_ON.pdf",)
+#: Seed of the notebook (the fit's seed; ``plot_ppc``'s bootstraps use their
+#: own fixed seeds 123, 1000 + j and 2000 + j).
+SUPP_SEED = 42
+#: Files under --data-root (an unwrap-data checkout at SUPP_DATA_REVISION).
+SUPP_INPUTS = {
+    "beetle_security_light/SecurityLightBergsig.txt":
+        "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
+    "fit_cache/beetles_fit.nc":
+        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
+    "fit_cache/beetles_fit.meta.json":
+        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
+}
+#: Files under --font-dir.
+FONT_INPUTS = {
+    "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
+    "arialbd.ttf": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+    "arialbi.ttf": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
+    "ariali.ttf": "70ade233175a6a6675e4501461af9326e6f78b1ffdf787ca0da5ab0fc8c9cfd6",
+}
+SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
+                "notebooks/beetle_light_pollution/models.py",
+                "notebooks/beetle_light_pollution/plots.py",
+                "notebooks/beetle_light_pollution/posthoc.py",
+                "notebooks/beetle_light_pollution/data.py",
+                "notebooks/beetle_light_pollution/study.json",
+                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py")
+
+
+def check_inputs(root, pinned_files, label):
+    """Hash every pinned file under ``root``; raise on a missing or changed file."""
+    root = Path(root)
+    bad = []
+    for rel, expected in pinned_files.items():
+        path = root / rel
+        if not path.is_file():
+            bad.append(f"missing {path}")
+        elif sha256(path) != expected:
+            bad.append(f"checksum mismatch {path}")
+    if bad:
+        raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
+    return {rel: pinned_files[rel] for rel in sorted(pinned_files)}
+
+
+def register_fonts(font_dir):
+    """Register the pinned Arial files and require that Arial resolves to them."""
+    from matplotlib import font_manager
+
+    font_dir = Path(font_dir)
+    pinned_fonts = check_inputs(font_dir, FONT_INPUTS, "fonts")
+    for name in FONT_INPUTS:
+        font_manager.fontManager.addfont(str(font_dir / name))
+    resolved = {}
+    for weight in ("normal", "bold"):
+        path = Path(font_manager.findfont(
+            font_manager.FontProperties(family="Arial", weight=weight),
+            fallback_to_default=False))
+        # matplotlib may pick an installed copy over the registered one; it
+        # must be byte-identical to a pinned file.
+        digest = sha256(path)
+        if digest not in FONT_INPUTS.values():
+            raise SystemExit(f"Arial ({weight}) resolved to {path}, which is not a pinned file")
+        resolved[weight] = {"file": path.name, "sha256": digest}
+    return {"font_family": "Arial", "files_sha256": pinned_fonts, "resolved": resolved}
+
+
+def save_pdf(fig, path):
+    """``unwrap.plots.save_figure``'s PDF call without the creation date
+    (matplotlib's default Creator and Producer are kept), so the bytes
+    depend only on the content and the matplotlib version."""
+    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.01, transparent=False,
+                metadata={"CreationDate": None})
+
+
+class redirect_save:
+    """Temporarily route a plots module's ``_save`` to ``path``."""
+
+    def __init__(self, module, path):
+        self.module, self.path, self.calls = module, Path(path), 0
+
+    def __enter__(self):
+        self.original = self.module._save
+
+        def _save(fig, save, save_path):
+            if save:
+                save_pdf(fig, self.path)
+                self.calls += 1
+        self.module._save = _save
+        return self
+
+    def __exit__(self, *exc):
+        self.module._save = self.original
+        if exc[0] is None and self.calls != 1:
+            raise RuntimeError(f"expected one save, got {self.calls}")
+
+
+def pdffonts(path):
+    """Font names ``pdffonts`` lists; raise if any is not an Arial face."""
+    out = subprocess.run(["pdffonts", str(path)], check=True, capture_output=True,
+                         text=True).stdout.splitlines()[2:]
+    names = sorted({line.split()[0].split("+", 1)[-1] for line in out if line.strip()})
+    other = [n for n in names if not n.startswith("Arial")]
+    if other:
+        raise SystemExit(f"{path.name}: non-Arial fonts {other}")
+    return names
+
+
+def render_ppc(data_root, out_dir):
+    """``beetle_ppc_OFF_ON.pdf`` from the pinned treatment fit."""
+    import arviz as az
+
+    from beetle_light_pollution import models, plots
+    from unwrap.inference import graph_log_likelihood
+
+    df = load_beetle_model_table(data_root=data_root)
+    model_treat = models.treatment_model(df)
+    model_treat.build()  # the PyMC graph, without sampling
+    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / "beetles_fit.nc")
+    divergences = int(idata_treat.sample_stats.diverging.sum())
+    # The pointwise log-likelihood plot_ppc cross-checks the response
+    # parameters against (Bambi's compute_log_likelihood, by chunks of draws).
+    idata_treat = graph_log_likelihood(idata_treat, model_treat)
+    plots.set_style()
+    path = Path(out_dir) / "beetle_ppc_OFF_ON.pdf"
+    with redirect_save(plots, path):
+        fig = plots.plot_ppc(idata_treat, model_treat, df,
+                             save_path="figures/beetles/beetle_posterior_predictive_check.pdf")
+    plt.close(fig)
+    return {"path": path, "divergences": divergences,
+            "posterior": {"chains": int(idata_treat.posterior.sizes["chain"]),
+                          "draws": int(idata_treat.posterior.sizes["draw"])},
+            "fit_meta": json.loads((Path(data_root) / "fit_cache" / "beetles_fit.meta.json")
+                                   .read_text())["extra"]}
+
+
+def supp_code_revision():
+    """HEAD and whether the supplement's own sources differ from it (other
+    files are ignored, so unrelated work in the checkout does not change the
+    record)."""
+    try:
+        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
+                                        cwd=REPO, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "sources_differ_from_commit": None}
+    return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
+
+
+def main_supplements(argv=None):
+    parser = argparse.ArgumentParser(description=SUPPLEMENTS_DOC.split("\n\n")[0])
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--data-root", type=Path, required=True,
+                        help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
+    parser.add_argument("--font-dir", type=Path, required=True,
+                        help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
+    args = parser.parse_args(argv)
+
+    # Every pinned input is checked before any work.
+    fonts = register_fonts(args.font_dir)
+    inputs = {"fonts": fonts["files_sha256"],
+              "data_root": check_inputs(args.data_root, SUPP_INPUTS, "beetle inputs")}
+    out_dir = args.output_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    record = {"script": "notebooks/beetle_light_pollution/figures.py supplements",
+              "data_repository": "jgraving/unwrap-data",
+              "data_revision": SUPP_DATA_REVISION, "code_revision": supp_code_revision(),
+              "figures": list(SUPP_FIGURES), "inputs_sha256": inputs, "fonts": fonts}
+    t = time.perf_counter()
+    info = render_ppc(args.data_root, out_dir)
+    seconds = time.perf_counter() - t
+    record["seeds"] = {"notebook_seed": SUPP_SEED, "group_bootstrap": 123,
+                       "individual_bootstraps": "1000 + j (off), 2000 + j (on)"}
+    record["details"] = {"beetle_ppc_OFF_ON.pdf": {
+        "divergences": info["divergences"], "posterior": info["posterior"],
+        "fit_meta": info["fit_meta"], "pdf_fonts": pdffonts(info["path"])}}
+    record["outputs_sha256"] = {f: sha256(out_dir / f) for f in SUPP_FIGURES}
+    record["source_sha256"] = {rel: sha256(REPO / rel) for rel in SUPP_SOURCES}
+    record["python"] = platform.python_version()
+    record["packages"] = {name: importlib.metadata.version(name) for name in (
+        "numpy", "scipy", "pandas", "matplotlib", "arviz", "xarray", "bambi", "pymc",
+        "pytensor")}
+    (out_dir / f"{SUPP_STEM}.json").write_text(json.dumps(record, indent=2) + "\n",
+                                               encoding="utf-8")
+    print(f"beetle_ppc_OFF_ON.pdf: {seconds:.1f} s")
+    print(f"wrote {out_dir / 'beetle_ppc_OFF_ON.pdf'}")
+    return 0
+
+
+SUBCOMMANDS = ("composite", "supplements")
+
+
+def main(argv=None):
+    """``figures.py [composite|supplements] ...``; without a subcommand the
+    composite is drawn (the former ``beetles_figure.py``)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command = argv.pop(0) if argv and argv[0] in SUBCOMMANDS else "composite"
+    return (main_supplements if command == "supplements" else main_composite)(argv)
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

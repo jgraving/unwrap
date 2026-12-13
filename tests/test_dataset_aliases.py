@@ -8,6 +8,7 @@ from unwrap import datasets
 ALIASES = {
     "load_directional": "load_locust_decision",
     "load_density_order": "load_locust_alignment",
+    "load_beetle_security_light": "load_beetle_light_pollution",
 }
 
 

@@ -31,7 +31,7 @@ uv pip install -e ".[notebook]"  # nbclient/nbformat + notebook stack
 # everything (takes hours, since research notebooks download data and fit full models):
 UNWRAP_TEST_NOTEBOOKS=1 uv run --no-project python -m pytest tests/test_notebooks.py -v
 # a subset, by notebook stem:
-UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetles \
+UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetle_light_pollution \
     uv run --no-project python -m pytest tests/test_notebooks.py -v
 ```
 

@@ -76,7 +76,7 @@ The same links are here:
 | Set up to run a notebook | [Python setup](docs/getting-started.md) · [R setup](docs/getting-started-r.md) · simulated regression in [Python](notebooks/circular_regression.ipynb) or [R](notebooks_r/circular_regression.ipynb) |
 | Use a coding agent | [Agent Skill](docs/coding-agents.md#install-the-skill) · [Prompt](docs/coding-agents.md#copyable-prompt) |
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
-| Treatment groups | Beetle light pollution ([Python](notebooks/beetles.ipynb) · [R](notebooks_r/beetles.ipynb)) |
+| Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra escape ([Python](notebooks/zebra_escape.ipynb) · [R](notebooks_r/zebra_escape.ipynb)) |
 | Continuous predictors | Locust alignment ([Python](notebooks/locust_alignment/locust_alignment.ipynb) · [R](notebooks_r/locust_alignment/locust_alignment.ipynb)) |
 | Mixtures | Bat homing ([Python](notebooks/goldshtein_bats.ipynb) · [R](notebooks_r/goldshtein_bats.ipynb)) · Locust decision ([Python](notebooks/locust_decision/locust_decision.ipynb) · [R](notebooks_r/locust_decision/locust_decision.ipynb)) |

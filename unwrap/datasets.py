@@ -6,7 +6,7 @@ so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
 experiments: the two locust studies (:func:`load_locust_decision`,
 :func:`load_locust_alignment`), the beetle security-light trials
-(:func:`load_beetle_security_light`), the zebra escape bearings
+(:func:`load_beetle_light_pollution`), the zebra escape bearings
 (:func:`load_zebra_bearings`, plus :func:`load_zebra_bearings_raw` for the
 full per-frame raw source and :func:`load_zebra_postures` /
 :func:`load_zebra_mosaic` for the escape-map figure's posture positions
@@ -282,7 +282,7 @@ def _resolve_file(kind: str, filename: str, data_root: Path | None) -> Path:
     return f
 
 
-def load_beetle_security_light(
+def load_beetle_light_pollution(
     data_root: Path | None = None,
     *,
     sep: str = "\t",
@@ -290,8 +290,9 @@ def load_beetle_security_light(
     """Load the 2019 security-light beetle experiment.
 
     Returns the raw per-trial table (``Experiment``, ``Beetle``, ``Trial``,
-    ``Heading`` in degrees). The ``beetles.ipynb`` notebook applies its own
-    Light/HeadingRadians transforms on top, so this returns the data as-is.
+    ``Heading`` in degrees). The ``beetle_light_pollution.ipynb`` notebook
+    applies its own Light/HeadingRadians transforms on top, so this returns
+    the data as-is.
     """
     f = _resolve_file(
         "beetle_security_light", "SecurityLightBergsig.txt", data_root
@@ -568,3 +569,5 @@ def _deprecated_alias(new, old_name: str):
 
 load_directional = _deprecated_alias(load_locust_decision, "load_directional")
 load_density_order = _deprecated_alias(load_locust_alignment, "load_density_order")
+load_beetle_security_light = _deprecated_alias(load_beetle_light_pollution,
+                                               "load_beetle_security_light")

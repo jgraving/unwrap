@@ -13,7 +13,7 @@ not a CI coverage target.
 
 Select a subset by notebook stem (comma separated)::
 
-    UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetles \
+    UNWRAP_TEST_NOTEBOOKS=1 UNWRAP_NOTEBOOKS=circular_regression,beetle_light_pollution \
         python -m pytest tests/test_notebooks.py -v
 
 Python notebooks run on the ``python3`` kernel and the R notebooks on
@@ -60,8 +60,8 @@ def _selected(path):
     names = {part.strip() for part in wanted.split(",") if part.strip()}
     # A plain stem matches BOTH its Python twin and its R port (they
     # share the file name), so directory-qualified forms are accepted
-    # to select one side only: notebooks_r/beetles or
-    # notebooks_r/beetles.ipynb.
+    # to select one side only: notebooks_r/beetle_light_pollution or
+    # notebooks_r/beetle_light_pollution.ipynb.
     rel = path.relative_to(REPO_ROOT).as_posix()
     # notebooks/locust_decision/x.ipynb is also selected as notebooks/x
     side = f"{rel.split('/')[0]}/{path.stem}"

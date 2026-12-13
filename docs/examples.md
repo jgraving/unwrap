@@ -129,8 +129,8 @@ accounts apart.
 ### Artificial light reorients nocturnal dung beetles
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/beetles.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/beetles.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/beetle_light_pollution.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/beetle_light_pollution.ipynb">R</a>
 </p>
 
 Nocturnal dung beetles (*Escarabaeus satyrus*) roll their balls in a
@@ -187,7 +187,7 @@ at zero concentration the policy is uniform and the walk is a
 constant-step random walk with no net progress, while rising concentration
 progressively aligns the trajectories with the goal. It shows the
 behavior that the fitted mean direction and concentration describe in the
-[beetle](../notebooks/beetles.ipynb) and
+[beetle](../notebooks/beetle_light_pollution.ipynb) and
 [zebra](../notebooks/zebra_escape.ipynb) analyses.
 
 ## Before running one of these notebooks

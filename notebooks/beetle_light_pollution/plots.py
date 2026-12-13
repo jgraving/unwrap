@@ -1,11 +1,11 @@
-"""Figure helpers for the beetles example notebook.
+"""Figure helpers for the beetle light-pollution notebook.
 
 The notebook keeps the statistical work (loading the data, fitting the von Mises
 GLM with ``bambi``/``unwrap``, and the post-hoc computations in
-``beetles_posthoc``). This module holds the matplotlib "how": the palette,
+``posthoc``). This module holds the matplotlib "how": the palette,
 polar grids, KDE rings, error bars, layout, and the export of the figures.
 ``plot_ppc`` additionally runs the PPC post-hoc statistics (via
-``beetles_posthoc.ppc_bootstrap_stats``) internally, so its cell is a single
+``posthoc.ppc_bootstrap_stats``) internally, so its cell is a single
 call.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
@@ -39,12 +39,12 @@ from unwrap.circular import (
     von_mises_kde,
 )
 
-from beetles_posthoc import ppc_bootstrap_stats
+from .posthoc import ppc_bootstrap_stats
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
 #: on this file's location so the output does not depend on the kernel cwd
 #: (the notebook may run from notebooks/ or from the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "beetles"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "beetles"
 
 # Light OFF is grey, light ON is gold (matches the paper figures).
 OFF = "#9e9e9e"
@@ -53,7 +53,7 @@ ON = "#f4a300"
 # Shared by the Python/R notebooks and publication figure. The paper reports
 # south-southwest, not a surveyed azimuth: 202.5 degrees is its nominal compass
 # bearing. Do not substitute the paper's 210-degree mean *beetle* heading.
-STUDY_PATH = Path(__file__).with_name("beetles_study.json")
+STUDY_PATH = Path(__file__).with_name("study.json")
 STUDY = json.loads(STUDY_PATH.read_text(encoding="utf-8"))
 FLOOD_DIR = np.deg2rad(STUDY["sector_center_degrees"])
 FLOOD_HALFWIDTH = np.deg2rad(STUDY["sector_halfwidth_degrees"])
@@ -549,7 +549,7 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     The post-hoc statistics are computed here (the bootstrap resampling, the
     per-draw per-group posterior directions and concentrations, and the
     log-likelihood cross-check of the PyMC-graph response parameters, via
-    ``beetles_posthoc.ppc_bootstrap_stats``); the notebook cell is a single
+    ``posthoc.ppc_bootstrap_stats``); the notebook cell is a single
     call.
     """
     ppc = ppc_bootstrap_stats(idata_treat, model_treat, df)
@@ -755,7 +755,7 @@ def plot_loio_comparison(table, results, *, save=True,
     """(a) ELPD difference of each model from the best, +/- 1 SE paired
     across beetles; (b) each beetle's ELPD difference, light minus
     baseline. ``table`` and ``results`` are
-    ``beetles_posthoc.loio_comparison``'s outputs (light model first in
+    ``posthoc.loio_comparison``'s outputs (light model first in
     ``results``)."""
     _ensure_style()
     names = list(results)

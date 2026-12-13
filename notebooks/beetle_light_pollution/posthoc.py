@@ -1,4 +1,4 @@
-"""Post-hoc computations for notebooks/beetles.ipynb.
+"""Post-hoc computations for the beetle light-pollution notebook.
 
 The change-in-dispersion ($\\kappa_\\mu$) analysis and the supplemental
 posterior-predictive check are heavy post-hoc passes over the fitted model's
@@ -9,7 +9,7 @@ for each draw"), and the bootstrap (data) vs posterior (model) PPC statistics
 (bootstrap resampling, per-draw per-group directions and concentrations from
 the posterior, and a cross-check of the graph response parameters against the
 log-likelihood bambi stored during fitting). The notebook calls these
-functions as one-liners; figure construction is in ``beetles_plots.py``.
+functions as one-liners; figure construction is in ``plots.py``.
 
 The computations are transcribed verbatim from the notebook's former inline
 cells, including their upstream quirks (e.g. the intercept's failed-draw
@@ -314,7 +314,7 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     directions and concentrations from the posterior (graph response
     parameters, cross-checked against the stored log-likelihood).
 
-    Returns a dict of every array ``beetles_plots.plot_ppc`` needs. The
+    Returns a dict of every array ``plots.plot_ppc`` needs. The
     original cell also computed 95% HDI tables (``mu_tbl``/``R_tbl``) that
     were never displayed or used - the figure recomputes them - so they are
     not returned here.

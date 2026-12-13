@@ -1,5 +1,5 @@
 """Leave-one-beetle-out integral of the beetle light model
-(``notebooks/beetles_posthoc.light_group_log_likelihood``)."""
+(``notebooks/beetle_light_pollution/posthoc.light_group_log_likelihood``)."""
 from pathlib import Path
 import sys
 
@@ -10,7 +10,7 @@ import xarray as xr
 from scipy.special import i0e, logsumexp
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
-import beetles_posthoc as posthoc  # noqa: E402
+from beetle_light_pollution import posthoc  # noqa: E402
 
 from unwrap.inference import group_marginal_log_likelihood  # noqa: E402
 

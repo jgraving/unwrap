@@ -1,9 +1,10 @@
-"""Data loading and preprocessing for notebooks/beetles.ipynb.
+"""Data loading and preprocessing for the beetle light-pollution notebook
+(notebooks/beetle_light_pollution/beetle_light_pollution.ipynb).
 
 The study fits von Mises hierarchy models to beetle heading angles from the
 2019 security-light experiment. The raw per-trial table lives in the
 ``jgraving/unwrap-data`` repository; :func:`load_beetle_model_table` pulls
-it via :func:`unwrap.datasets.load_beetle_security_light` (first use
+it via :func:`unwrap.datasets.load_beetle_light_pollution` (first use
 shallow-clones the data repo to ``~/.cache/unwrap-data``) and applies the
 notebook's original transforms: a binary light indicator, a
 degrees-to-radians conversion of ``Heading``, wrapping to $(-\\pi, \\pi]$
@@ -14,7 +15,7 @@ categorisation the models expect.
 import numpy as np
 import pandas as pd
 
-from unwrap.datasets import load_beetle_security_light
+from unwrap.datasets import load_beetle_light_pollution
 from unwrap.link.numpy import circular_modulo
 
 
@@ -32,7 +33,7 @@ def load_beetle_model_table(data_root=None):
         with non-numeric or missing headings are dropped. Bit-identical to
         the notebook's former inline data cell.
     """
-    df = load_beetle_security_light(data_root=data_root)
+    df = load_beetle_light_pollution(data_root=data_root)
 
     # Create a binary indicator for the Light (1 for 'ON', 0 for 'OFF')
     df['Light'] = df['Experiment'].apply(lambda x: 1 if 'ON' in x else 0)

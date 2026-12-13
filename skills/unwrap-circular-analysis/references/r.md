@@ -64,7 +64,7 @@ brms's ordinary `(1 + treat | animal)` term on `mu` would give Gaussian
 angular effects. To match the Python von Mises group effects, the
 notebooks write `mu` as a nonlinear formula with per-animal coefficient
 vectors that get von Mises priors with a pooled concentration. The full
-pattern is in `notebooks_r/beetles.qmd`:
+pattern is in `notebooks_r/beetle_light_pollution/beetle_light_pollution.qmd`:
 
 ```r
 form <- bf(heading ~ mu,

@@ -15,8 +15,8 @@ from unwrap import pinned
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
-import beetles_figure as figure
-import beetles_plots
+from beetle_light_pollution import figures as figure
+from beetle_light_pollution import plots as beetles_plots
 
 
 @pytest.fixture
