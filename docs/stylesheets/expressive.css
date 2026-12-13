@@ -335,11 +335,13 @@ button {
 .uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
+.uw-lab-mount[data-lab="window"] { min-height: 30rem; }
 .uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
   .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
   .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
+  .uw-lab-mount[data-lab="window"] { min-height: 50rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -793,3 +795,7 @@ button {
   .md-typeset a.uw-tile, .uw-tile__art--icon .uw-icon { transition: none; }
   .md-typeset a.uw-tile:hover, .md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: none; }
 }
+
+/* Figures that exist only on white (the simulated heading examples): in the
+   dark scheme, invert lightness, keep hues, and screen onto the page. */
+[data-md-color-scheme="slate"] .md-typeset img[src*="heading-examples/"] { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }

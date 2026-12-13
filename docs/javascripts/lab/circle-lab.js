@@ -4,6 +4,7 @@
      <div class="uw-lab-mount" data-lab="hero"></div>
      <div class="uw-lab-mount" data-lab="resultant"></div>
      <div class="uw-lab-mount" data-lab="vonmises"></div>
+     <div class="uw-lab-mount" data-lab="window"></div>
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -726,7 +727,114 @@
     refreshText(); draw();
   }
 
-  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab };
+  /* Window probability: the share of headings within ±h of a fixed target. */
+  function windowLab(mount) {
+    const { Spring, loop } = M();
+    const { body } = shell(mount, {
+      title: "Probability of heading near a target",
+      hint: "The target stays at the top. The handle on the peak sets μ, and the sliders set κ and the half-width of the window.",
+    });
+    const R0 = 1, SCALE = 0.9;
+    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the window around the target shaded" });
+    const g = el("g", {}, svg);
+    const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
+    const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.12 }, g);
+    const win = el("path", { fill: "var(--uw-fig-amber)", "fill-opacity": 0.55, stroke: "var(--uw-fig-amber)", "stroke-width": 1.2, "stroke-linejoin": "round" }, g);
+    compass(g, R0, true, 15);
+    const curve = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 3 }, g);
+    const tick = el("line", { stroke: "var(--uw-fig-amber)", "stroke-width": 2.5, "stroke-linecap": "round" }, g);
+    const [tx1, ty1] = P(0, R0 - 0.12), [tx2, ty2] = P(0, R0);
+    tick.setAttribute("x1", tx1); tick.setAttribute("y1", ty1); tick.setAttribute("x2", tx2); tick.setAttribute("y2", ty2);
+    const handle = el("g", { class: "uw-handle", tabindex: 0, role: "slider", "aria-label": "Mean direction", "aria-valuemin": -180, "aria-valuemax": 180 }, g);
+    el("circle", { r: 22, fill: "transparent" }, handle);
+    el("circle", { class: "uw-handle-ring", r: 11, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, handle);
+    const legend = el("text", { x: -250, y: 250, "font-size": 14, fill: "var(--uw-on-surface-variant)" }, g);
+    legend.textContent = "dashed: uniform (κ = 0)";
+
+    const right = h("div");
+    const ro = readouts([["p", "Probability within the window", "key"], ["u", "Same window under uniform headings"], ["f", "Density at the target, per radian"], ["mu", "Mean direction μ from the target"], ["k", "Concentration κ"]]);
+    right.appendChild(ro.wrap);
+    const KMIN = 0.05, KMAX = 100;
+    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(3), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
+    const hsl = slider({ label: "Half-width of the window", min: 1, max: 45, step: 1, value: 5, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
+    right.append(ksl.box, hsl.box);
+    const ctr = h("div", { class: "uw-controls" });
+    const PRESETS = [["Control", 0, 3], ["Turn only", 30, 3], ["More spread only", 0, 0.5], ["Both", 30, 0.5]];
+    PRESETS.forEach(([name, m, k]) => {
+      const b = h("button", { class: "uw-btn", type: "button" }, name);
+      b.addEventListener("click", () => { set({ mu: rad(m), k }); ksl.set(Math.log(k)); });
+      ctr.appendChild(b);
+    });
+    right.appendChild(ctr);
+    body.append(svg, right);
+
+    const mu = new Spring(0, { token: "defaultSpatial", angular: true });
+    const lk = new Spring(Math.log(3), { token: "defaultSpatial" });
+    const hw = new Spring(rad(5), { token: "defaultSpatial", damping: 1 });
+    const T = { mu: 0, k: 3, half: rad(5) };
+
+    // Simpson's rule over offsets from the target, so a window across ±180° needs no special case.
+    function mass(m, k, half) {
+      const n = 64, dx = (2 * half) / n;
+      let sum = vmDensity(-half, m, k) + vmDensity(half, m, k);
+      for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * vmDensity(-half + i * dx, m, k);
+      return (sum * dx) / 3;
+    }
+    function set(v) {
+      Object.assign(T, v);
+      T.mu = wrapPi(T.mu);
+      mu.set(T.mu); lk.set(Math.log(T.k)); hw.set(T.half);
+      refreshText(); lp.kick();
+    }
+    function refreshText() {
+      ro.out.p.textContent = `${(100 * mass(T.mu, T.k, T.half)).toFixed(1)}%`;
+      ro.out.u.textContent = `${(100 * T.half / Math.PI).toFixed(1)}%`;
+      ro.out.f.textContent = vmDensity(0, T.mu, T.k).toFixed(3);
+      ro.out.mu.textContent = fmtSigned(T.mu);
+      ro.out.k.textContent = T.k.toFixed(T.k < 1 ? 2 : 1);
+      handle.setAttribute("aria-valuenow", Math.round(deg(T.mu)));
+      handle.setAttribute("aria-valuetext", fmtSigned(T.mu));
+    }
+    function draw() {
+      const m = mu.value, k = Math.exp(lk.value), half = Math.max(rad(0.5), hw.value);
+      const fn = (a) => vmDensity(a, m, k);
+      band.setAttribute("d", ringArea(fn, R0, SCALE));
+      curve.setAttribute("d", ringPath(fn, R0, SCALE));
+      ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
+      // the window: from the ring out to the curve, between −h and +h
+      let d = "";
+      const n = 40;
+      for (let i = 0; i <= n; i++) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0 + SCALE * fn(a)); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+      for (let i = n; i >= 0; i--) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0); d += "L" + x.toFixed(1) + " " + y.toFixed(1); }
+      win.setAttribute("d", d + "Z");
+      const [hx, hy] = P(m, R0 + SCALE * fn(m));
+      handle.setAttribute("transform", `translate(${hx} ${hy})`);
+    }
+    const lp = loop((dt) => {
+      let busy = mu.step(dt);
+      busy = lk.step(dt) || busy;
+      busy = hw.step(dt) || busy;
+      draw();
+      return busy;
+    });
+
+    let dragging = false;
+    handle.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); handle.focus({ preventScroll: true }); e.stopPropagation(); });
+    svg.addEventListener("pointerdown", (e) => { const p = svgPoint(svg, e); if (p.r > 0.4) { dragging = true; svg.setPointerCapture(e.pointerId); set({ mu: p.angle }); } });
+    svg.addEventListener("pointermove", (e) => { if (dragging) set({ mu: svgPoint(svg, e).angle }); });
+    const end = () => { dragging = false; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const step = rad(e.shiftKey ? 15 : 5);
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); set({ mu: T.mu - step }); }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); set({ mu: T.mu + step }); }
+    });
+
+    ksl.sync(); hsl.sync();
+    refreshText(); draw();
+  }
+
+  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab };
   function mountAll() {
     if (!M()) return;
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
