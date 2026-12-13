@@ -27,14 +27,39 @@ hac_angular_parameters <- function(fit, study) {
 # Divergences, max R-hat and min bulk ESS over every b_, sd_, r_ and kmu_
 # parameter (the studies' gates: R-hat <= 1.01, bulk ESS >= 400, no
 # divergences), with the worst parameters named.
-hac_gates <- function(fit, study) {
-  s <- diagnose_fit(fit, hac_angular_parameters(fit, study))
+hac_gates <- function(fit, study, df = NULL) {
+  s <- if (study == "locust_decision") hac_mixture_gate_table(fit, df) else
+    diagnose_fit(fit, hac_angular_parameters(fit, study))
   data.frame(divergences = attr(s, "divergences"),
              max_rhat = max(s$rhat), max_rhat_param = s$parameter[which.max(s$rhat)],
              min_ess_bulk = min(s$ess_bulk),
              min_ess_bulk_param = s$parameter[which.min(s$ess_bulk)],
              passed = attr(s, "divergences") == 0 && max(s$rhat) <= 1.01 &&
                min(s$ess_bulk) >= 400)
+}
+
+# The mixture's own gate (locust_decision/posthoc.R diagnose_fit): its raw
+# per-animal parameters follow each draw's component labels, so it gates the
+# label-ordered quantities of extract_state() instead (population modes,
+# concentrations and weights, and every animal's modes, concentrations and
+# weight).
+hac_mixture_gate_table <- function(fit, df) {
+  env <- hac_study_env(file.path(repo_root, "notebooks_r", "locust_decision", "posthoc.R"))
+  env$animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
+  env$num_individuals <- nlevels(df$animal)
+  state <- env$extract_state(fit)
+  angular <- function(p) grepl("^mu(\\[|_pop($|\\[))", p)
+  out <- do.call(rbind, lapply(names(state$quantities), function(p) {
+    x <- env$chain_matrix(state$quantities[[p]], state$draws)
+    z <- if (angular(p)) wrap(x - circ_mean(x)) else x
+    data.frame(parameter = p,
+               rhat = if (angular(p)) circular_rhat(x) else posterior::rhat(x),
+               ess_bulk = posterior::ess_bulk(z))
+  }))
+  out$rhat <- round(out$rhat, 4)
+  out$ess_bulk <- round(out$ess_bulk, 1)
+  attr(out, "divergences") <- count_divergences(fit)
+  out
 }
 
 # The refit `name` on its thinned table, from the fit cache or sampled.
@@ -109,7 +134,8 @@ hac_main <- function(names) {
     }
     t0 <- Sys.time()
     fit <- hac_load_or_fit(name, tables[[study]])
-    g <- hac_gates(fit, study)
+    g <- hac_gates(fit, study, hac_thin(tables[[study]], HAC_REFITS[[name]]$every,
+                                        HAC_REFITS[[name]]$offset))
     cat(name, ": ", format(Sys.time() - t0), "\n", sep = "")
     print(g)
   }
@@ -126,7 +152,8 @@ if (sys.nframe() == 0L) {
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/heading_autocorrelation/data.R",
-              "notebooks_r/heading_autocorrelation/models.R"))
+              "notebooks_r/heading_autocorrelation/models.R",
+              "notebooks_r/heading_autocorrelation/posthoc.R"))
     source(file.path(repo_root, f))
   data_root <- Sys.getenv("UNWRAP_DATA_ROOT", unset = file.path(repo_root, "unwrap-data"))
   hac_main(args)

@@ -34,12 +34,25 @@ hac_candidate_tag <- function(rhs) {
 # `hac_r_` prefix on the fit-cache names).
 HAC_REFITS <- c(
   list(
+    # init = 0: at the study's default random inits (seed 123), chain 3 of
+    # this refit stayed in a mode with the mean-direction coefficients near
+    # 5 pi (b_Intercept 15.7, b_t_density 18.7, b_t_order 15.7 against
+    # -0.004, -0.18, -0.02 in chains 1, 2 and 4; lp__ -17303 against -17176):
+    # R-hat 1.5283 (b_t_order), bulk ESS 7.1 (b_t_density), 0 divergences.
+    # Starting every chain at zero on the unconstrained scale is the one
+    # change tested; see the PR for its gates.
     hac_r_locust_density_hier_every2 = list(study = "locust_alignment",
-      model = "t_density * t_order", every = 2L, offset = 0L),
+      model = "t_density * t_order", every = 2L, offset = 0L, init = 0),
     hac_r_locust_density_hier_every2_other = list(study = "locust_alignment",
       model = "t_density * t_order", every = 2L, offset = 1L)),
-  setNames(lapply(HAC_CANDIDATES, function(rhs) list(study = "locust_alignment",
-      model = rhs, every = 3L, offset = 0L)),
+  # init = 0 for "Density + Order" on every third step, for the same reason:
+  # at the default inits chain 1 stayed in a mode with b_Intercept -17.3,
+  # b_t_density -9.5, b_t_order -7.9 and b_kappa_Intercept -1.6 (0.01,
+  # -0.07, -0.007 and 0.47 in chains 2-4; lp__ -13523 against -11904):
+  # R-hat 1.5286 (b_kappa_t_order), bulk ESS 7, 0 divergences.
+  setNames(lapply(HAC_CANDIDATES, function(rhs) c(list(study = "locust_alignment",
+      model = rhs, every = 3L, offset = 0L),
+      if (rhs == "t_density + t_order") list(init = 0))),
     paste0("hac_r_locust_density_hier_", vapply(HAC_CANDIDATES, hac_candidate_tag,
                                                 character(1)), "_every3")),
   list(
@@ -196,6 +209,7 @@ hac_model_args <- function(name, df, chains = 4L) {
            init = lapply(seq_len(chains), function(k)
              zebra_init(zname, nlevels(df$Track), s$seed + k)))
     })
+  if (!is.null(r$init)) spec$init <- r$init
   c(spec, common)
 }
 
