@@ -1336,7 +1336,7 @@ def _draw_group_panels(fig, g, sizes):
     # curves and bands under it.
     lay = _group_layout(g)
     top, bottom_y = lay["top"], lay["gi_bottom"]
-    yticks = [t for t in (0.0, 0.5, 1.0, 1.5, 2.0) if t <= top]
+    yticks = list(np.arange(0.0, top + 1e-9, 0.5))
     ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
     strip_y = (bottom_y + 6.0, bottom_y + 38.0)
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
@@ -1364,8 +1364,10 @@ def _draw_group_panels(fig, g, sizes):
             ax.set_xticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
         ax.set_ylim(0.0, ytop)
         ax.set_yticks(yticks, [f"{t:.1f}" for t in yticks])
-        # The y axis stops at the last tick, below the polars.
-        ax.spines["left"].set_bounds(0.0, yticks[-1])
+        # The y axis runs to the top of the highest curve or band (the
+        # polars sit above it), not only to the last tick: stopping at the
+        # last tick left the post-approach curves of g and h above the axis.
+        ax.spines["left"].set_bounds(0.0, top)
         ax.tick_params(axis="x", which="both", labelbottom=False)
         if i_p > 0:
             # Shared y scale: tick labels on g only.
