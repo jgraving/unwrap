@@ -335,7 +335,7 @@ G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading alignment axes
 G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
 G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 #: e: the leave-one-individual-out model comparison.
-G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its height
+G_LOO_RECT = (500.0, 500.0, 630.0, 650.0)   # same bottom as f, nearly its height
 #: Polars between the step-density strip and the curves of g-i, in two
 #: staggered rows: row centres and largest half-width (pt).
 #: The period whose curve is higher (at the top of the range both periods
@@ -343,13 +343,13 @@ G_LOO_RECT = (500.0, 500.0, 630.0, 628.0)   # same bottom as f, nearly its heigh
 #: the curve axes, in the empty space above the curves (the y scale leaves
 #: room for them). The curve axes are as short as they can be with every
 #: polar clear of the curves and bands below it (:func:`_compact_curve_bottom`).
-#: The upper row's top is 18 pt under the g-i letters (y 694), the gap e and
+#: The upper row's top is 18 pt under the g-i letters (y 716), the gap e and
 #: f leave under theirs.
-G_MINI_ROWS = (725.0, 753.0)   # centres (pt) of the upper and lower rows of polars
-G_MINI_CLEAR = 4.0             # gap (pt) between a polar and the band under it
-#: Height (pt) of the highest band above 0, as in the layout with the polars
-#: in a band of their own above the axes (190 pt axes, 5% headroom).
-G_CURVE_DATA_H = 181.0
+G_MINI_ROWS = (747.0, 775.0)   # centres (pt) of the upper and lower rows of polars
+G_MINI_CLEAR = 1.0             # gap (pt) between a polar and the band under it
+#: Height (pt) of the highest band above 0 (181 pt before e and f were made
+#: taller and g-i shorter).
+G_CURVE_DATA_H = 135.0
 G_MINI_EDGE = 26.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
@@ -357,12 +357,12 @@ G_POLAR_D = G_POLARS_E[0]
 G_POLAR_EDGE_PT = 36.0
 G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
-G_FOREST = (748.0, 496.0, 880.0, 628.0)      # f: log-kappa effects
+G_FOREST = (748.0, 496.0, 880.0, 650.0)      # f: log-kappa effects
 #: g, h, i: predictive density against neighbor alignment, speed and
 #: neighbor distance (curve axes), with a step-density strip under each.
 #: (The bottom, 964, is replaced when drawn: :func:`_compact_curve_bottom`.)
-G_CURVES = ((434.0, 712.0, 572.0, 964.0), (588.0, 712.0, 726.0, 964.0),
-            (742.0, 712.0, 880.0, 964.0))
+G_CURVES = ((434.0, 734.0, 572.0, 964.0), (588.0, 734.0, 726.0, 964.0),
+            (742.0, 734.0, 880.0, 964.0))
 #: The step-density strips sit 6-38 pt under the curve axes (whose bottom
 #: is set by :func:`_compact_curve_bottom`).
 #: j-l: predictive density over pairs of predictors, a full-width row under
@@ -388,8 +388,8 @@ G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
-             ("g", 390.6, 694.0, "black"), ("h", 580.0, 694.0, "black"),
-             ("i", 734.0, 694.0, "black")]
+             ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
+             ("i", 734.0, 716.0, "black")]
 
 #: The figure is wider than the published page: the right-hand column
 #: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
