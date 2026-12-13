@@ -28,7 +28,7 @@ def driver():
 def plan(driver, tmp_path_factory, monkeypatch_module):
     # the pinned-input helpers would download or check files: stub them
     cache = tmp_path_factory.mktemp("cache")
-    monkeypatch_module.setattr(driver, "locust_decision_making_checkout",
+    monkeypatch_module.setattr(driver, "locust_decision_checkout",
                                lambda c, o: cache / "checkout")
     monkeypatch_module.setattr(driver, "zebra_group_fits", lambda c, o: cache / "fits")
     monkeypatch_module.setattr(driver, "simulation_runs", lambda c: cache / "runs")

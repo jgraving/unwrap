@@ -12,9 +12,9 @@ describes their inputs and the checks used in their saved runs.
 | --- | --- | --- |
 | [Circular regression](circular_regression.ipynb) | How does a predictor affect mean direction and directional consistency? | Simulated data generated locally in [Python](circular_regression.ipynb) or [R](../notebooks_r/circular_regression.ipynb) |
 | [Grevy's zebra: moving with the group during an escape response](zebra_group_escape/zebra_group_escape.ipynb) | Do zebras move the way the rest of the group faces, and does that change after an approach? | Raw positions and per-frame bearings pulled from `unwrap-data` (`load_zebra_postures`, `load_zebra_bearings_raw`), with tracking glitches masked (`zebra_preprocess.mask_glitches`) and rediscretized into 5 m steps; the neighbor direction and alignment are the circular mean and resultant length of the other zebras' body orientations over each step's frames (`zebra_preprocess.build_zebra_step_table`). Four flights pooled, with no flight term. Every model takes the neighbor direction as an offset in the mean direction; the concentration has the approach and, each with its approach interaction and a per-zebra slope, own speed (with its square), then neighbors' speed and neighbor distance, then neighbor alignment: three models compared with PSIS leave-one-individual-out. **Validated end to end:** all three fits passed (zero divergences, max R-hat 1.005, min bulk ESS 1,026). The R twin (`notebooks_r/zebra_escape.ipynb`) fits the same five models in brms (all five: zero divergences, max R-hat 1.0034, min bulk ESS 962; leave-one-zebra-out ELPDs within about 2 points of the Python twin's). |
-| [Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing](bat_sensory_homing/bat_sensory_homing.ipynb) | Do kilometer-scale bat flights align with the destination (goal-homing), and how strongly? | Tracks, metadata and the Agamon–Hula lake outline pulled from `unwrap-data` (`load_bats_tracks`, `load_bats_info`, `load_bats_lake_outline`). Fully rerun and validated from this checkout. Tracks are re-discretized at a fixed 20 m with gap segmentation, and each flight is assigned to the roost or the lake from the harmonic lake field and the radial-to-roost bearing. A von Mises–uniform mixture (vMU) is compared with the von Mises baseline on the goal-relative bearings by PSIS-LOO in total, by treatment and per animal, and the mixture is the best model. The notebook summarises the mixture weight, goal-directed concentration, directed-component density at the goal and the ±45° mass around it, at the population and tag level. It also runs a hierarchical-bootstrap predictive check by treatment, a per-animal bootstrap-vs-posterior grid, and per-step goal-component responsibility with kernel-smoothed approach curves. The von Mises per-observation log-likelihood is taken from the PyMC graph to work around the Bambi kappa link bug (bambinos/bambi#1084). |
-| [Order and density shape locust directional alignment in virtual reality](locust_density_order/locust_density_order.ipynb) | How do the density and alignment of virtual neighbours relate to movement direction? | Raw tracking parts pulled from `unwrap-data` (`load_locust_density_order`). Fully rerun and validated from this checkout, and MCMC diagnostics pass. An individual-level PSIS-LOO sweep selects the Density × Order specification. The final random-intercept fit is checked with alignment and predictive-density statistics and with cell- and individual-level predictive checks. The per-observation log-likelihood comes from the PyMC graph via `compute_deterministics`, which works around the Bambi `predict(kind="response_params")` kappa bug (bambinos/bambi#1084). |
-| [Testing optic-flow vs. vectorial encoding in marching locusts](locust_decision_making/locust_decision_making.ipynb) | Do locust headings support forward alignment or two preferred directions in virtual reality? | Raw trajectories pulled from `unwrap-data` (`load_locust_decision_making` + `rediscretize_parallel`). Fully rerun and validated from this checkout, and MCMC diagnostics pass. Animal ids are renumbered densely because the file-derived ids are sparse. The bimodal mixture is compared with the unimodal baseline by PSIS-LOO, followed by population and individual predictive checks and the tests of optic flow against vectorial encoding. |
+| [Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing](bat_homing/bat_homing.ipynb) | Do kilometer-scale bat flights align with the destination (goal-homing), and how strongly? | Tracks, metadata and the Agamon–Hula lake outline pulled from `unwrap-data` (`load_bats_tracks`, `load_bats_info`, `load_bats_lake_outline`). Fully rerun and validated from this checkout. Tracks are re-discretized at a fixed 20 m with gap segmentation, and each flight is assigned to the roost or the lake from the harmonic lake field and the radial-to-roost bearing. A von Mises–uniform mixture (vMU) is compared with the von Mises baseline on the goal-relative bearings by PSIS-LOO in total, by treatment and per animal, and the mixture is the best model. The notebook summarises the mixture weight, goal-directed concentration, directed-component density at the goal and the ±45° mass around it, at the population and tag level. It also runs a hierarchical-bootstrap predictive check by treatment, a per-animal bootstrap-vs-posterior grid, and per-step goal-component responsibility with kernel-smoothed approach curves. The von Mises per-observation log-likelihood is taken from the PyMC graph to work around the Bambi kappa link bug (bambinos/bambi#1084). |
+| [Order and density shape locust directional alignment in virtual reality](locust_alignment/locust_alignment.ipynb) | How do the density and alignment of virtual neighbours relate to movement direction? | Raw tracking parts pulled from `unwrap-data` (`load_locust_alignment`). Fully rerun and validated from this checkout, and MCMC diagnostics pass. An individual-level PSIS-LOO sweep selects the Density × Order specification. The final random-intercept fit is checked with alignment and predictive-density statistics and with cell- and individual-level predictive checks. The per-observation log-likelihood comes from the PyMC graph via `compute_deterministics`, which works around the Bambi `predict(kind="response_params")` kappa bug (bambinos/bambi#1084). |
+| [Testing optic-flow vs. vectorial encoding in marching locusts](locust_decision/locust_decision.ipynb) | Do locust headings support forward alignment or two preferred directions in virtual reality? | Raw trajectories pulled from `unwrap-data` (`load_locust_decision` + `rediscretize_parallel`). Fully rerun and validated from this checkout, and MCMC diagnostics pass. Animal ids are renumbered densely because the file-derived ids are sparse. The bimodal mixture is compared with the unimodal baseline by PSIS-LOO, followed by population and individual predictive checks and the tests of optic flow against vectorial encoding. |
 | [Artificial light reorients nocturnal dung beetles](beetle_light_pollution/beetle_light_pollution.ipynb) | How do manipulated orientation cues affect heading? | Security-light trials pulled from `unwrap-data` (`load_beetle_light_pollution`). Fully rerun and validated from this checkout. A seeded 2000+2000 von Mises Bambi fit models heading with the light on and off, with non-centered per-individual concentration random effects and zero divergences. The notebook reports circular summaries of the mean and concentration parameters, per-individual mean directions, and the between-individual concentration kappa_mu of the individual means (intercept, light, and their difference). The per-observation log-likelihood behind the predictive check is cross-checked against the PyMC graph to work around the Bambi kappa link bug (bambinos/bambi#1084). A seeded 2000+2000 baseline fit without the light terms (zero divergences) is compared with the light model by PSIS leave-one-beetle-out, with each held-out beetle's direction and concentration offsets integrated out. |
 | [Periodic but not circular](periodic_not_circular.ipynb) | Illustrate the distinction between periodic functions and circular responses | Simulated 24-hour activity data (seeded). Fully rerun and validated from this checkout. A seeded 1000+1000 NUTS fit of the beta-process activity rhythm puts harmonic time-of-day predictors on the mean (logit link) and the concentration (softplus link), with zero divergences. The posterior-predictive median and 50% and 90% HDIs are shown over the simulated rhythm. |
 | [Von Mises navigation policy](von_mises_policy.ipynb) | Explore a von Mises directional policy | Simulated trajectories (seeded). Fully rerun and validated from this checkout. Exact von Mises densities are shown as radial modulations alongside seeded Monte Carlo trajectories of the steering policy, for concentrations of 0, 0.5, 2 and 5. |
@@ -27,7 +27,7 @@ without running the notebook or sampling again. See the
 
 The Goldshtein bat publication composite can be regenerated as PDF, PNG
 and a provenance JSON from the notebook's own code path, the pinned data
-and the pinned model fits (`python notebooks/bat_sensory_homing/figures.py
+and the pinned model fits (`python notebooks/bat_homing/figures.py
 --data-root …`). The flight maps use the bundled vector basemap from OpenStreetMap.
 See the [render instructions and caption](../assets/goldshtein-bats-layout-review/README.md)
 and the
@@ -35,7 +35,7 @@ and the
 
 ## Locust composite figure
 
-`locust_decision_making/figures.py` (`composite`, the default) rebuilds the locust circular-statistics composite
+`locust_decision/figures.py` (`composite`, the default) rebuilds the locust circular-statistics composite
 from the pinned fits and data in `unwrap-data` and adds a third row. The panels
 are relaid so the letters follow the flow of information. Panel a is the
 experimental design, b the model selection and c the predictive check. Panels
@@ -53,7 +53,7 @@ panel e the house `plot_hypothesis_density` panel. Panel d draws the hypothesis
 test in polar form, with the two hypothesis densities at their directions
 against the uniform reference.
 
-Each new panel has a standalone twin that `locust_decision_making/locust_decision_making.ipynb`
+Each new panel has a standalone twin that `locust_decision/locust_decision.ipynb`
 also calls. `plot_hypothesis_density_polar` is panel d on its own.
 `plot_predictive_models_polar` draws a pair of polar plots, one per model, each
 against the observed KDE drawn solid. `plot_hypothesis_density_swarm` shows one
@@ -90,19 +90,19 @@ The research notebooks still contain setup and path assumptions from the
 original analyses (including package version checks). Read those cells before
 running a notebook in an existing analysis environment.
 
-The locust decision-making study has its own folder, `locust_decision_making/`: the
+The locust decision study has its own folder, `locust_decision/`: the
 notebook and a package of its scripts (`models.py` builds the two PyMC models,
 `fit.py` fits them or loads the fits pinned in `unwrap-data`, `posthoc.py` and
 `plots.py` hold the post-fit computation and figures, `figures.py` the
 publication composite and the supplement figures). Its R version is in
-`../notebooks_r/locust_decision_making/`. The notebook loads the pinned fits by
-default; `python locust_decision_making/fit.py` refits them into the development fit
+`../notebooks_r/locust_decision/`. The notebook loads the pinned fits by
+default; `python locust_decision/fit.py` refits them into the development fit
 cache (`--dry-run` builds the models and prints the sampler settings only).
 
-The locust density-order study has the same layout in
-`locust_density_order/`: `data.py` (the rediscretization), `models.py` (the
+The locust alignment study has the same layout in
+`locust_alignment/`: `data.py` (the rediscretization), `models.py` (the
 screening model and the five hierarchical candidates), `fit.py` (the pinned
-fits, or refits with `python locust_density_order/fit.py`), `posthoc.py`,
+fits, or refits with `python locust_alignment/fit.py`), `posthoc.py`,
 `plots.py`, and `figures.py` (the publication composite and the
 supplementary figures, with `FIGURE.md`).
 
@@ -114,15 +114,15 @@ with `python zebra_group_escape/fit.py`), `posthoc.py`, `plots.py`,
 supplementary figures, with `FIGURE.md`). Its R version is in
 `../notebooks_r/zebra_group_escape/`.
 
-The bat sensory-homing study is in `bat_sensory_homing/`: `data.py` (the
+The bat homing study is in `bat_homing/`: `data.py` (the
 rediscretized tracks and the target bearings), `posthoc.py`, `plots.py`,
 and the paper figure's code: `figure_core.py` and `layout_data.py` (pinned
 inputs, fits and the numbers drawn), `figures.py` (the composite) and
 `goalward_sweep.py` (its supplement). Its R version is in
-`../notebooks_r/bat_sensory_homing/`.
+`../notebooks_r/bat_homing/`.
 
-The locust decision-making notebook runs its own trajectory rediscretization
-(`load_locust_decision_making` then `rediscretize_parallel`). The density notebook does
+The locust decision notebook runs its own trajectory rediscretization
+(`load_locust_decision` then `rediscretize_parallel`). The density notebook does
 the same preprocessing and adds a model sweep, which generates its comparison
 table. The zebra notebook rediscretizes the raw tracks the same way
 (`rediscretize_trajectory` with `method="first_crossing"` and
@@ -141,7 +141,7 @@ For the statistical framework and biological context, see the
 [visual regression guide](../docs/regression-basics.md) and
 [mathematical guide](../docs/math/von-mises.md).
 The locust density–order publication figure has a saved-fit
-renderer with original source images: [reproduction instructions](locust_density_order/FIGURE.md).
+renderer with original source images: [reproduction instructions](locust_alignment/FIGURE.md).
 
 The zebra group-escape paper figure is rebuilt from the pinned data and
 the five pinned group fits, without sampling:

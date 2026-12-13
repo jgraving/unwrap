@@ -19,14 +19,16 @@ plugins:
       redirect_maps:
         models.md: api.md#model-formulas-with-bambi
         # renamed examples (one name per example: notebook, study folder, loader)
-        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision_making.ipynb
-        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision_making.ipynb
+        notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
+        notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
+        notebooks/locust_density_order.md: notebooks/locust_alignment.ipynb
+        notebooks_r/locust_density_order.md: notebooks_r/locust_alignment.ipynb
         notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
         notebooks_r/zebra_escape.md: notebooks_r/zebra_group_escape.ipynb
-        notebooks/goldshtein_bats.md: notebooks/bat_sensory_homing.ipynb
-        notebooks_r/goldshtein_bats.md: notebooks_r/bat_sensory_homing.ipynb
+        notebooks/goldshtein_bats.md: notebooks/bat_homing.ipynb
+        notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -140,14 +142,14 @@ nav:
           - Python: notebooks/zebra_group_escape.ipynb
           - R: notebooks_r/zebra_group_escape.ipynb
       - Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing:
-          - Python: notebooks/bat_sensory_homing.ipynb
-          - R: notebooks_r/bat_sensory_homing.ipynb
+          - Python: notebooks/bat_homing.ipynb
+          - R: notebooks_r/bat_homing.ipynb
       - Order and density shape locust directional alignment in virtual reality:
-          - Python: notebooks/locust_density_order.ipynb
-          - R: notebooks_r/locust_density_order.ipynb
+          - Python: notebooks/locust_alignment.ipynb
+          - R: notebooks_r/locust_alignment.ipynb
       - Testing optic-flow vs. vectorial encoding in marching locusts:
-          - Python: notebooks/locust_decision_making.ipynb
-          - R: notebooks_r/locust_decision_making.ipynb
+          - Python: notebooks/locust_decision.ipynb
+          - R: notebooks_r/locust_decision.ipynb
       - Artificial light reorients nocturnal dung beetles:
           - Python: notebooks/beetle_light_pollution.ipynb
           - R: notebooks_r/beetle_light_pollution.ipynb

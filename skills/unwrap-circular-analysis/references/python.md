@@ -155,7 +155,7 @@ posterior predictive checks of circular mean and mean resultant length.
 Write mixtures directly in PyMC with `unwrap.distributions.VonMisesMixture`
 (weights sum to one, means in radians, concentrations positive), and use
 `unwrap.link.pymc` for links inside the graph. Follow
-`notebooks/bat_sensory_homing/bat_sensory_homing.ipynb` (von Mises plus uniform) or
-`notebooks/locust_decision_making/locust_decision_making.ipynb` (two directions),
+`notebooks/bat_homing/bat_homing.ipynb` (von Mises plus uniform) or
+`notebooks/locust_decision/locust_decision.ipynb` (two directions),
 including their label-switching guards and LOO comparison against the
 unimodal model.

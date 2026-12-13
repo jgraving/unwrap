@@ -4,17 +4,17 @@ Dataset access.
 The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
 so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
-experiments: the two locust studies (:func:`load_locust_decision_making`,
-:func:`load_locust_density_order`), the beetle security-light trials
+experiments: the two locust studies (:func:`load_locust_decision`,
+:func:`load_locust_alignment`), the beetle security-light trials
 (:func:`load_beetle_light_pollution`), the zebra escape bearings
 (:func:`load_zebra_group_escape`, plus :func:`load_zebra_group_escape_raw`
 for the full per-frame raw source and
 :func:`load_zebra_group_escape_postures` /
 :func:`load_zebra_group_escape_mosaic` for the escape-map figure's posture
 positions and aerial-imagery backdrop), and the bat homing-tracking tracks
-(:func:`load_bat_sensory_homing_tracks`,
-:func:`load_bat_sensory_homing_info`,
-:func:`load_bat_sensory_homing_lake_outline`).
+(:func:`load_bat_homing_tracks`,
+:func:`load_bat_homing_info`,
+:func:`load_bat_homing_lake_outline`).
 
 Layout inside ``unwrap-data``:
 
@@ -32,10 +32,10 @@ just in a format git can carry).
 
 Usage
 -----
-``load_locust_decision_making()`` returns a single per-animal DataFrame
+``load_locust_decision()`` returns a single per-animal DataFrame
 (columns ``X, Y, fname, animal_id``).
 
-``load_locust_density_order()`` returns the concatenated parts as one
+``load_locust_alignment()`` returns the concatenated parts as one
 DataFrame with the experiment's columns (``X, Y, fname, loss, order,
 density, groups``).
 
@@ -178,7 +178,7 @@ def _resolve_dir(kind: str, data_root: Path | None) -> Path:
     return d
 
 
-def load_locust_decision_making(
+def load_locust_decision(
     data_root: Path | None = None,
     *,
     subset: list[str] | None = None,
@@ -231,7 +231,7 @@ def load_locust_decision_making(
     return df
 
 
-def load_locust_density_order(
+def load_locust_alignment(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -487,7 +487,7 @@ def _read_bats_excel(filename: str, data_root: Path | None, *,
     return df
 
 
-def load_bat_sensory_homing_tracks(
+def load_bat_homing_tracks(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -499,14 +499,14 @@ def load_bat_sensory_homing_tracks(
     28,350 rows x 17 cols: ``tag, time, x, y, lon, lat, alt, si, distance,
     speed, flightAngle, turningAngle, distDeparture, distDest,
     flightAngDiffDest, afterLocalization, illumination``. This is the input
-    table ``bat_sensory_homing.ipynb`` starts from; the notebook does its own
+    table ``bat_homing.ipynb`` starts from; the notebook does its own
     coordinate transform to web-mercator on top.
     """
     return _read_bats_excel("dataAll_trackDest.xls", data_root,
                             columns_only=columns_only)
 
 
-def load_bat_sensory_homing_info(
+def load_bat_homing_info(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -515,13 +515,13 @@ def load_bat_sensory_homing_info(
 
     67 bats x 56 cols (``tag, year, month, treatment, translocationPoint,
     treatmentName, flyHome, flyAgamon, ...``). Join to
-    :func:`load_bat_sensory_homing_tracks` on ``tag``.
+    :func:`load_bat_homing_tracks` on ``tag``.
     """
     return _read_bats_excel("all_bats_info.xls", data_root,
                             columns_only=columns_only)
 
 
-def load_bat_sensory_homing_lake_outline(
+def load_bat_homing_lake_outline(
     data_root: Path | None = None,
 ) -> "object":
     """Load the Agamon (Hula) lake shoreline as a GeoDataFrame.
@@ -538,7 +538,7 @@ def load_bat_sensory_homing_lake_outline(
     return gpd.read_file(f)
 
 
-def bat_sensory_homing_lake_outline_path(
+def bat_homing_lake_outline_path(
     data_root: Path | None = None,
 ) -> Path:
     """Path to the Agamon (Hula) lake outline ``.geojson`` in ``unwrap-data``.
@@ -569,8 +569,8 @@ def _deprecated_alias(new, old_name: str):
     return alias
 
 
-load_directional = _deprecated_alias(load_locust_decision_making, "load_directional")
-load_density_order = _deprecated_alias(load_locust_density_order, "load_density_order")
+load_directional = _deprecated_alias(load_locust_decision, "load_directional")
+load_density_order = _deprecated_alias(load_locust_alignment, "load_density_order")
 load_beetle_security_light = _deprecated_alias(load_beetle_light_pollution,
                                                "load_beetle_security_light")
 load_zebra_bearings = _deprecated_alias(load_zebra_group_escape, "load_zebra_bearings")
@@ -579,9 +579,9 @@ load_zebra_bearings_raw = _deprecated_alias(load_zebra_group_escape_raw,
 load_zebra_postures = _deprecated_alias(load_zebra_group_escape_postures,
                                         "load_zebra_postures")
 load_zebra_mosaic = _deprecated_alias(load_zebra_group_escape_mosaic, "load_zebra_mosaic")
-load_bats_tracks = _deprecated_alias(load_bat_sensory_homing_tracks, "load_bats_tracks")
-load_bats_info = _deprecated_alias(load_bat_sensory_homing_info, "load_bats_info")
-load_bats_lake_outline = _deprecated_alias(load_bat_sensory_homing_lake_outline,
+load_bats_tracks = _deprecated_alias(load_bat_homing_tracks, "load_bats_tracks")
+load_bats_info = _deprecated_alias(load_bat_homing_info, "load_bats_info")
+load_bats_lake_outline = _deprecated_alias(load_bat_homing_lake_outline,
                                            "load_bats_lake_outline")
-bats_lake_outline_path = _deprecated_alias(bat_sensory_homing_lake_outline_path,
+bats_lake_outline_path = _deprecated_alias(bat_homing_lake_outline_path,
                                            "bats_lake_outline_path")

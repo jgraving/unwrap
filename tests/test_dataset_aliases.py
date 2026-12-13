@@ -6,17 +6,17 @@ from unwrap import datasets
 
 # old name -> current name
 ALIASES = {
-    "load_directional": "load_locust_decision_making",
-    "load_density_order": "load_locust_density_order",
+    "load_directional": "load_locust_decision",
+    "load_density_order": "load_locust_alignment",
     "load_beetle_security_light": "load_beetle_light_pollution",
     "load_zebra_bearings": "load_zebra_group_escape",
     "load_zebra_bearings_raw": "load_zebra_group_escape_raw",
     "load_zebra_postures": "load_zebra_group_escape_postures",
     "load_zebra_mosaic": "load_zebra_group_escape_mosaic",
-    "load_bats_tracks": "load_bat_sensory_homing_tracks",
-    "load_bats_info": "load_bat_sensory_homing_info",
-    "load_bats_lake_outline": "load_bat_sensory_homing_lake_outline",
-    "bats_lake_outline_path": "bat_sensory_homing_lake_outline_path",
+    "load_bats_tracks": "load_bat_homing_tracks",
+    "load_bats_info": "load_bat_homing_info",
+    "load_bats_lake_outline": "load_bat_homing_lake_outline",
+    "bats_lake_outline_path": "bat_homing_lake_outline_path",
 }
 
 

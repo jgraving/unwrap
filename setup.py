@@ -60,7 +60,7 @@ setup(
             "h5netcdf>=1.3",
             "h5py>=3.10",
             "pymupdf>=1.26.6,<2",
-            # bat figure (bat_sensory_homing/figures.py and the
+            # bat figure (bat_homing/figures.py and the
             # bats loaders it imports)
             "contextily>=1.6",
             "geopandas>=1.0",

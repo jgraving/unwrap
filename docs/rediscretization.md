@@ -93,7 +93,7 @@ A step of length $L$ can be measured in two ways.
 - **Straight-line separation** (a) is what `rediscretize_trajectory` does
   and what the two locust studies use. The bat study does the same on the
   sphere, with 20 m of geodesic distance between points
-  (`notebooks/bat_sensory_homing/data.py`). Every step has the same length, so
+  (`notebooks/bat_homing/data.py`). Every step has the same length, so
   every heading has the same precision. On a bend more path lies between
   the kept points, so a tight turn can be cut short.
 - **Distance along the path** (b) places a point after every $L$ of

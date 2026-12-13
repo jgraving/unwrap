@@ -14,8 +14,8 @@ from scipy.integrate import quad, trapezoid
 from scipy.stats import vonmises
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
-from bat_sensory_homing import layout_data as layout  # noqa: E402
-from bat_sensory_homing import posthoc  # noqa: E402
+from bat_homing import layout_data as layout  # noqa: E402
+from bat_homing import posthoc  # noqa: E402
 
 
 # The first state alone contains the 90% HDI. A 95% interval must include both.

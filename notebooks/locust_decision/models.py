@@ -1,0 +1,106 @@
+"""The two locust decision models of ``locust_decision.ipynb``.
+
+The notebook builds its models here and prints this source, and
+``figures.py`` rebuilds the same graphs to score the cached
+draws, so the paper figure and the notebook cannot drift apart.
+
+* ``build_bimodal``: a hierarchical two-component von Mises mixture per
+  animal, components sorted by the wrapped population means so the
+  labelling agrees across chains;
+* ``build_unimodal``: a hierarchical von Mises with one component per animal.
+
+Both use the identity mean link (``mu`` is stored wrapped to [-pi, pi) for
+reporting only) and the softplus concentration link.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pymc as pm
+import pytensor.tensor as pt
+
+from unwrap.link.pymc import circular_modulo
+
+__all__ = ["build_bimodal", "build_unimodal", "build_models"]
+
+
+def inverse_softplus(x):
+    return pt.log(pt.exp(x) - 1)
+
+
+def sort(x, sort_idx):
+    """Reorder the last (component) axis; works for shape (2,) or (..., 2)."""
+    return pt.take(x, sort_idx, axis=-1)
+
+
+def _observations(df):
+    directions = df["direction"].values
+    individuals = df["animal_id"].values.astype(np.int32)
+    return directions, individuals, df["animal_id"].nunique()
+
+
+def build_bimodal(df):
+    """Two von Mises components per animal (the notebook's cell 10 model)."""
+    directions, individuals, n_ind = _observations(df)
+    with pm.Model() as model:
+        # Population means; the sort index comes once from the wrapped means,
+        # so the component order is canonical on the circle even when chains
+        # settle in different 2*pi classes of the unwrapped means.
+        mu_pop_unsorted = pm.VonMises("mu_pop_unsorted", mu=0, kappa=1e-6, shape=(2,))
+        sort_idx = pt.argsort(circular_modulo(mu_pop_unsorted))
+        pm.Deterministic("mu_pop", sort(mu_pop_unsorted, sort_idx))
+        # Concentration of the individual means around each population mean.
+        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=0.1,
+                                         shape=(2,))
+        pm.Deterministic("mu_kappa", sort(mu_kappa_unsorted, sort_idx))
+        # Individual means (identity link: the sum needs no wrapping).
+        mu_unsorted = (pm.VonMises("mu_unsorted", mu=0, kappa=mu_kappa_unsorted,
+                                   shape=(n_ind, 2)) + mu_pop_unsorted)
+        eta_mu = sort(mu_unsorted, sort_idx)
+        pm.Deterministic("mu", circular_modulo(eta_mu))
+        # Population and individual concentration (softplus link).
+        kappa_log_pop_unsorted = pm.Normal("kappa_log_pop_unsorted", mu=inverse_softplus(2.0),
+                                           sigma=0.5, shape=(2,))
+        pm.Deterministic("kappa_pop", sort(pt.softplus(kappa_log_pop_unsorted), sort_idx))
+        kappa_sigma_unsorted = pm.HalfNormal("kappa_sigma_unsorted", sigma=1.5, shape=(2,))
+        pm.Deterministic("kappa_sigma", sort(kappa_sigma_unsorted, sort_idx))
+        kappa_log_unsorted = (pm.Normal("kappa_log_unsorted", mu=0, sigma=1.0, shape=(n_ind, 2))
+                              * kappa_sigma_unsorted + kappa_log_pop_unsorted)
+        kappa = pm.Deterministic("kappa", sort(pt.softplus(kappa_log_unsorted), sort_idx))
+        # Mixture weights, sorted with the components.
+        weights_logit_pop = pm.Normal("weights_logit_pop", mu=0, sigma=0.5)
+        weights_pop_unsorted = pm.math.sigmoid(pt.stack([weights_logit_pop, -weights_logit_pop]))
+        pm.Deterministic("weights_pop", sort(weights_pop_unsorted, sort_idx))
+        logit_sigma = pm.HalfNormal("logit_sigma", sigma=3.0)
+        weights_logit = (pm.Normal("weights_logit_unsorted", mu=0, sigma=1.0, shape=(n_ind,))
+                         * logit_sigma + weights_logit_pop)
+        weights_unsorted = pm.math.sigmoid(pt.stack([weights_logit, -weights_logit], axis=-1))
+        weights = pm.Deterministic("weights", sort(weights_unsorted, sort_idx))
+        # Likelihood.
+        components = pm.VonMises.dist(mu=eta_mu[individuals], kappa=kappa[individuals])
+        pm.Mixture("directions_obs", w=weights[individuals], comp_dists=components,
+                   observed=directions)
+    return model
+
+
+def build_unimodal(df):
+    """One von Mises per animal (the notebook's cell 14 model)."""
+    directions, individuals, n_ind = _observations(df)
+    with pm.Model() as model:
+        mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
+        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)
+        mu_raw = pm.VonMises("mu_raw", mu=0.0, kappa=mu_kappa, shape=n_ind)
+        eta_mu = mu_raw + mu_pop  # identity link; "mu" is wrapped for reporting
+        pm.Deterministic("mu", circular_modulo(eta_mu))
+        kappa_log_pop = pm.Normal("kappa_log_pop", mu=inverse_softplus(2.0), sigma=0.5)
+        kappa_sigma = pm.HalfNormal("kappa_sigma", sigma=1.5)
+        kappa_log = (pm.Normal("kappa_log", mu=0.0, sigma=1.0, shape=n_ind)
+                     * kappa_sigma + kappa_log_pop)
+        kappa = pm.Deterministic("kappa", pt.softplus(kappa_log))
+        pm.VonMises("directions_obs", mu=eta_mu[individuals], kappa=kappa[individuals],
+                    observed=directions)
+    return model
+
+
+def build_models(df):
+    """Both models, ``(bimodal, unimodal)``."""
+    return build_bimodal(df), build_unimodal(df)

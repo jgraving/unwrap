@@ -78,8 +78,8 @@ The same links are here:
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |
-| Continuous predictors | Locust alignment ([Python](notebooks/locust_density_order/locust_density_order.ipynb) · [R](notebooks_r/locust_density_order/locust_density_order.ipynb)) |
-| Mixtures | Bat sensory homing ([Python](notebooks/bat_sensory_homing/bat_sensory_homing.ipynb) · [R](notebooks_r/bat_sensory_homing/bat_sensory_homing.ipynb)) · Locust decision-making ([Python](notebooks/locust_decision_making/locust_decision_making.ipynb) · [R](notebooks_r/locust_decision_making/locust_decision_making.ipynb)) |
+| Continuous predictors | Locust alignment ([Python](notebooks/locust_alignment/locust_alignment.ipynb) · [R](notebooks_r/locust_alignment/locust_alignment.ipynb)) |
+| Mixtures | Bat homing ([Python](notebooks/bat_homing/bat_homing.ipynb) · [R](notebooks_r/bat_homing/bat_homing.ipynb)) · Locust decision ([Python](notebooks/locust_decision/locust_decision.ipynb) · [R](notebooks_r/locust_decision/locust_decision.ipynb)) |
 
 The [notebook guide](notebooks/README.md) describes every biological analysis.
 
@@ -446,7 +446,7 @@ Not every figure in the paper comes from this command:
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
 GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
-`unwrap-data` at the pinned commit, which the locust decision-making and zebra
+`unwrap-data` at the pinned commit, which the locust decision and zebra
 figures read, plus about 180 MB of other fits and data, cached under
 `.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
 Arial (see [AGENTS.md](AGENTS.md#figure-fonts-arial-only)). `--list` shows the
