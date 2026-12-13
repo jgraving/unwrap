@@ -1,6 +1,6 @@
 {
-  "code_revision": "8edb62f492e2e580470604e493c53f507f2675f7",
-  "fit_pin_revision": "3bc2482af683a9aa9a07831996f9ba69ee6dc5e1",
+  "code_revision": "f0c9790133de8c4e7a8ff1de781e9bff8454a46f",
+  "fit_pin_revision": "46a77dc8826020e99b6f7c5fbb80f1912b213780",
   "fit_pins": {
     "fit_cache/hac_locust_density_hier_every2.meta.json": "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
     "fit_cache/hac_locust_density_hier_every2.nc": "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
@@ -16,8 +16,8 @@
     "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.nc": "4dcc32654335b1f7cfd0c75e97823724d2781a700cef34d5bd5e809b366cda17",
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.meta.json": "52a9df33fc6133563ef1ade8393c594e673a2f5932f9873428dbca8001d6da38",
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc": "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
-    "fit_cache/hac_locust_direction_bimodal_every2.meta.json": "3b229001dada78551ce9711f56c3eb6eaef6c3f5e5daca892f617167605f1492",
-    "fit_cache/hac_locust_direction_bimodal_every2.nc": "42da595f099bb944dd891708cf2bdfd7f202d6ca4d47f484a77649773dad4126",
+    "fit_cache/hac_locust_direction_bimodal_every2.meta.json": "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
+    "fit_cache/hac_locust_direction_bimodal_every2.nc": "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_every2.meta.json": "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
     "fit_cache/hac_bats_vmu_every2.nc": "a659bf947bdafe2e90b789c0fc497ae976373e7d124eae9cb8b85c32611c2ad8",
     "fit_cache/hac_zebra_masked5m_M2_every2.meta.json": "4c72d6617ac83f907013b443ccd19495a5317a7b4cc709bd1e0b4e0100969f82",
@@ -383,60 +383,60 @@
         "fit": "Every 2nd step",
         "effect": "\u03ba, mode 1",
         "kind": "kappa",
-        "mean": 1.8784,
-        "lo": 1.2881,
-        "hi": 2.488,
-        "sd": 0.366
+        "mean": 1.8785,
+        "lo": 1.2698,
+        "hi": 2.4968,
+        "sd": 0.3742
       },
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
         "effect": "\u03ba, mode 2",
         "kind": "kappa",
-        "mean": 1.8365,
-        "lo": 1.3737,
-        "hi": 2.2872,
-        "sd": 0.278
+        "mean": 1.8219,
+        "lo": 1.3699,
+        "hi": 2.265,
+        "sd": 0.2711
       },
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
         "effect": "\u03ba SD, mode 1",
         "kind": "kappa",
-        "mean": 2.1629,
-        "lo": 1.3985,
-        "hi": 3.108,
-        "sd": 0.5285
+        "mean": 2.1762,
+        "lo": 1.3972,
+        "hi": 3.1132,
+        "sd": 0.5263
       },
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
         "effect": "\u03ba SD, mode 2",
         "kind": "kappa",
-        "mean": 0.9331,
-        "lo": 0.3999,
-        "hi": 1.6019,
-        "sd": 0.374
+        "mean": 0.9262,
+        "lo": 0.4024,
+        "hi": 1.5861,
+        "sd": 0.3684
       },
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
         "effect": "\u03bc, mode 1",
         "kind": "mu",
-        "mean": -86.3657,
-        "lo": -92.9501,
-        "hi": -79.8251,
-        "sd": 4.0199
+        "mean": -86.636,
+        "lo": -93.2922,
+        "hi": -79.9837,
+        "sd": 4.0487
       },
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
         "effect": "\u03bc, mode 2",
         "kind": "mu",
-        "mean": 74.6164,
-        "lo": 67.4028,
-        "hi": 81.7471,
-        "sd": 4.3747
+        "mean": 74.2481,
+        "lo": 67.5458,
+        "hi": 81.1721,
+        "sd": 4.1676
       },
       {
         "study": "bat_homing",
@@ -1078,7 +1078,7 @@
         "study": "locust_decision",
         "effect": "\u03ba SD, mode 1",
         "kind": "kappa",
-        "Every 2nd step": 0.988,
+        "Every 2nd step": 0.984,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1086,7 +1086,7 @@
         "study": "locust_decision",
         "effect": "\u03ba SD, mode 2",
         "kind": "kappa",
-        "Every 2nd step": 1.064,
+        "Every 2nd step": 1.048,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1094,7 +1094,7 @@
         "study": "locust_decision",
         "effect": "\u03ba, mode 1",
         "kind": "kappa",
-        "Every 2nd step": 0.964,
+        "Every 2nd step": 0.985,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1102,7 +1102,7 @@
         "study": "locust_decision",
         "effect": "\u03ba, mode 2",
         "kind": "kappa",
-        "Every 2nd step": 0.98,
+        "Every 2nd step": 0.956,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1110,7 +1110,7 @@
         "study": "locust_decision",
         "effect": "\u03bc, mode 1",
         "kind": "mu",
-        "Every 2nd step": 1.28,
+        "Every 2nd step": 1.29,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1118,7 +1118,7 @@
         "study": "locust_decision",
         "effect": "\u03bc, mode 2",
         "kind": "mu",
-        "Every 2nd step": 1.347,
+        "Every 2nd step": 1.284,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1310,9 +1310,9 @@
       },
       "locust_decision: Every 2nd step": {
         "divergences": 0,
-        "max_rhat": 1.0303,
-        "min_ess_bulk": 158,
-        "min_ess_tail": 265
+        "max_rhat": 1.0058,
+        "min_ess_bulk": 840,
+        "min_ess_tail": 842
       },
       "bat_homing: Every 2nd step": {
         "divergences": 0,
@@ -1427,7 +1427,7 @@
   "outputs": {
     "supp_autocorrelation.pdf": "e01633b0a7d46d725e003e5d635871d98941e0664d4b93b17a62a3ffabd1984b",
     "supp_autocorrelation.png": "42918d3589c4e6befe1c5b1978674fd42f600ff8ac59e2d6f9ae99fed00f90d2",
-    "supp_thinning_robustness.pdf": "1609acf0ae66d5a78b9fcd98320ab6402386ff1121e2502d851ae03ba5b3832f",
-    "supp_thinning_robustness.png": "76dce4625df60ea054b3f4e279a70c0f48a230a39761a07b9c87d596feb92d20"
+    "supp_thinning_robustness.pdf": "90b256aff036ffb1b4a5d9a371a497e3ba18a447b473653bdd518bc04862d5c5",
+    "supp_thinning_robustness.png": "c3b2a8ebb6dd92f778961d91ddbe7bdf67a865ea0ec4be0ccd90c48100975e02"
   }
 }

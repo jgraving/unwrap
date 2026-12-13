@@ -5,7 +5,8 @@ settings and seed:
 
 * density--order final fit: ``locust_alignment.fit.FINAL_SAMPLER``, seed 123;
 * density--order candidates: nutpie, ``locust_alignment.fit.SAMPLER``, seed 123;
-* direction-choice mixture: ``locust_decision.fit.SAMPLER``, seed 42;
+* direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
+  chain instead of 1,000 (see ``models.REFITS``), seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
   seed 123 (the notebook's cell 49);
 * zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42.
@@ -41,7 +42,7 @@ from unwrap import fit_cache, pinned
 from heading_autocorrelation import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
-PIN_REVISION = "3bc2482af683a9aa9a07831996f9ba69ee6dc5e1"
+PIN_REVISION = "46a77dc8826020e99b6f7c5fbb80f1912b213780"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
         "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
@@ -72,9 +73,9 @@ PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc":
         "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
-        "3b229001dada78551ce9711f56c3eb6eaef6c3f5e5daca892f617167605f1492",
+        "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
-        "42da595f099bb944dd891708cf2bdfd7f202d6ca4d47f484a77649773dad4126",
+        "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_every2.meta.json":
         "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
     "fit_cache/hac_bats_vmu_every2.nc":
@@ -113,7 +114,8 @@ def sampler_of(refit):
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit
 
-        return {"sampler": "pymc", **ld_fit.SAMPLER}
+        return {"sampler": "pymc", **ld_fit.SAMPLER,
+                **({"draws": refit.draws} if refit.draws else {})}
     if refit.study == "bat_homing":
         return {"sampler": "pymc", "tune": 2000, "draws": 2000, "target_accept": 0.9}
     from zebra_group_escape import models as zebra_models
@@ -158,7 +160,9 @@ def _sample(refit, model):
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit
 
-        return ld_fit.sample(model, seed=seed)
+        with model:
+            return pm.sample(s["draws"], tune=s["tune"], target_accept=s["target_accept"],
+                             random_seed=seed, progressbar=False)
     if refit.study == "bat_homing":
         with model:
             return pm.sample(tune=s["tune"], draws=s["draws"],

@@ -26,6 +26,9 @@ class Refit:
     #: keep every ``every``-th step of each run, starting at ``offset``
     every: int
     offset: int = 0
+    #: posterior draws per chain, when the study's own number fails the gates
+    #: on the thinned table (see :data:`REFITS`)
+    draws: int | None = None
 
 
 #: Density--order candidates in the order of ``locust_alignment.models.MODELS``.
@@ -45,7 +48,12 @@ REFITS = {
     **{f"hac_locust_density_hier_{_candidate_tag(rhs)}_every3":
        Refit("locust_alignment", rhs, 3, 0) for rhs in DENSITY_ORDER_CANDIDATES},
     # Locust direction-choice mixture, bats and zebras on every second step.
-    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0),
+    # The mixture with the study's 1,000 draws per chain missed the gates on
+    # one locust (35 thinned steps): max R-hat 1.030, min bulk ESS 158 on
+    # mu[32,1], kappa[32,0] and weights[32,*], 0 divergences. Only the draws
+    # are raised; tune, target_accept and seed are the study's.
+    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0,
+                                                 draws=3000),
     "hac_bats_vmu_every2": Refit("bat_homing", "vmu", 2, 0),
     "hac_zebra_masked5m_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment", 2, 0),
 }
