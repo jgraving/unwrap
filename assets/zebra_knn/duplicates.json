@@ -1,0 +1,30 @@
+{
+  "close_m": 1.0,
+  "steps": {
+    "nearest_m_quantiles": {
+      "0.0": 0.5047704740763668,
+      "0.01": 0.7749053838833677,
+      "0.05": 1.155462839065968,
+      "0.25": 2.0290238405501375,
+      "0.5": 3.0542274195953447
+    },
+    "share_nearest_below_close_m": 0.03002388263391334,
+    "share_nearest_below_2m": 0.2442852268850222,
+    "lockstep_R_quantiles": {
+      "0.5": 0.9857813706189222,
+      "0.9": 0.9985703596310972,
+      "0.99": 0.9995755557272927
+    },
+    "share_close_and_lockstep": 0.02064141931081542
+  },
+  "pairs_note": "All Grevy's track pairs with median distance < 3 m or share of frames < 1 m above 0.05 are in duplicate_pairs.csv.",
+  "frame_level_review": {
+    "observation074-3/observation074-11": "5th-percentile distance 0.57 m, <2% of frames within 0.5 m, bearing difference median 156 deg, movement R 0.22: two animals resting head to tail",
+    "observation074-9/observation074-11": "5th-percentile distance 0.63 m, bearing difference median 20 deg, movement R 0.18: two animals",
+    "observation074-2/observation074-10": "bearing difference median 141 deg, movement R 0.21: two animals",
+    "observation066-15/observation066-17": "median 2.2 m, bearing difference median 16 deg, movement R 0.66: move together, never overlap",
+    "observation074-3/observation074-9": "bearings 150 deg apart: two animals",
+    "observation088-0/observation088-6": "648 frames (0.7% of overlap, 28 runs, longest 207 frames) within 0.3 m with bearings 0.8 deg apart: tracker briefly holds both IDs on one animal; otherwise separate (bearing difference median 40 deg, movement R 0.23)",
+    "observation088-7/16, observation088-10/17": "near-zero minimum distance on only 2-3 frames"
+  }
+}

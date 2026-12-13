@@ -30,6 +30,8 @@ available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
 reproduced.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
 
@@ -50,6 +52,29 @@ OBSERVATIONS = ("observation066", "observation074", "observation083",
 #: window: with one or two, alignment is 1 or a coin flip and says little
 #: about the group. (Every observation088 step has 17.)
 MIN_NEIGHBORS = 3
+
+#: The group predictors (``GroupHeading``, ``GroupAlignment``,
+#: ``GroupDistance``, ``NeighborSpeed``) come from each step's ``NEIGHBOR_K``
+#: nearest neighbors (ranked by mean log distance over the step's frames;
+#: a step with fewer uses all it has), not from every tracked group mate.
+#: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
+#: (``knn_sweep.py``, ``assets/zebra_knn/``; seed 42, 4 x 2,000 draws,
+#: target_accept 0.95, the final model): k = 3 gained +1,014 +/- 108 ELPD over
+#: all neighbors (56 of 59 zebras better) and tied k = 2 (-20 +/- 45), and
+#: most of the gain is in the group heading (heading alone from the 3
+#: nearest: +696 +/- 99). The environment variable
+#: ``UNWRAP_ZEBRA_NEIGHBOR_K`` overrides it; ``all`` gives the former
+#: all-neighbor predictors (the sensitivity analysis).
+_ENV_K = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower()
+NEIGHBOR_K = None if _ENV_K == "all" else (int(_ENV_K) if _ENV_K else 3)
+
+
+def neighbor_suffix(k="default"):
+    """Fit-cache suffix of a neighbor setting: ``"_k3"`` for 3 nearest
+    neighbors, ``""`` for all neighbors (``k=None`` or ``"all"``)."""
+    k = NEIGHBOR_K if k == "default" else k
+    return "" if k in (None, "all") else f"_k{int(k)}"
+
 
 #: Range group alignment is clipped to before it is turned into the group's
 #: concentration (``LogGroupKappa``); 0.99 is a group kappa of about 50.
@@ -381,7 +406,8 @@ def grevys_tracks(observation, data_root=None):
 def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
-                           min_neighbors=MIN_NEIGHBORS, data_root=None):
+                           min_neighbors=MIN_NEIGHBORS, data_root=None,
+                           neighbor_k="default"):
     """Build the notebook's step table from the raw ``unwrap-data`` files.
 
     For each observation, loads the Grevy's zebra centres (posture
@@ -395,7 +421,17 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     of observation088 (default :data:`FRAME_MAX`); the other flights use
     every tracked frame. ``AlignmentZ`` is standardized over the pooled
     table.
+
+    The four group predictors come from each step's ``neighbor_k`` nearest
+    neighbors (default :data:`NEIGHBOR_K`, 3; by mean log distance over the
+    step's frames, or all of them when a step has fewer;
+    ``knn_sweep.knn_features``); ``neighbor_k=None`` or ``"all"`` uses every
+    tracked group mate, as :func:`build_step_table_from_arrays` does. The
+    steps are the same either way.
     """
+    neighbor_k = NEIGHBOR_K if neighbor_k == "default" else neighbor_k
+    if neighbor_k == "all":
+        neighbor_k = None
     if isinstance(observations, str):
         observations = (observations,)
     scare = load_scare_frames(data_root)
@@ -430,6 +466,11 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         part = part[part["NNeighbors"] >= min_neighbors]
         part = part.assign(GroupDistance=step_group_distance(tracks, positions, part),
                            NeighborSpeed=step_neighbor_speed(tracks, positions, part))
+        if neighbor_k is not None:
+            from zebra_group_escape.knn_sweep import FEATURES, knn_features
+            feats, _ = knn_features(tracks, positions, bearings, part, (int(neighbor_k),))
+            part = part.assign(**{c: feats[int(neighbor_k)][c] for c in FEATURES})
+            part["RelHeading"] = wrap_pi(part["Heading"] - part["GroupHeading"])
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))

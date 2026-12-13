@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import os
 import hashlib
 import importlib.metadata
 import io
@@ -276,21 +277,55 @@ SCARE_FRAME_NOTE = (
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
 #: approach interaction and a per-zebra slope, and focal speed also enters as
-#: a quadratic (``zebra_masked5m_M0..M4``; tracking glitches masked, see
-#: ``data.mask_glitches``). They are read from
-#: ``--group-fit-dir`` (default: ``<data-root>/fit_cache``); nothing is
-#: refit. The files are checked against these hashes. They come from the
-#: run of d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
+#: a quadratic (tracking glitches masked, see ``data.mask_glitches``). They
+#: are read from ``--group-fit-dir`` (default: ``<data-root>/fit_cache``);
+#: nothing is refit, and the files are checked against these hashes. The
+#: former all-neighbor fits (``zebra_masked5m_M0..M4``) come from the run of
+#: d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
 #: and were merged into unwrap-data in jgraving/unwrap-data#26
 #: (:data:`GROUP_FIT_REVISION`). M3 ("+ neighbor speed", the same spec and
 #: seed) was fitted later on kn-cgpu01 and added on the unwrap-data branch
-#: :data:`GROUP_FIT_M3_BRANCH` (:data:`GROUP_FIT_M3_REVISION`), and so was
+#: :data:`GROUP_FIT_M3_BRANCH_ALL` (:data:`GROUP_FIT_M3_REVISION_ALL`), and so was
 #: M4 ("Approach only": no concentration predictors but the approach) after it.
-GROUP_FIT_PREFIX = "zebra_masked5m"
-GROUP_FIT_REVISION = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
-GROUP_FIT_M3_BRANCH = "zebra-masked5m-m3"
-GROUP_FIT_M3_REVISION = "1fc058c43fc83ca9b7d50bceb52bb72ee34017bc"
+#: The default fits take their group predictors from each step's 3 nearest
+#: neighbors (``data.NEIGHBOR_K``; ``zebra_masked5m_k3_M0..M4``), sampled at
+#: unwrap 946c5da on jake-MS-7977 (seed 42, 4 x 2,000 draws, target_accept
+#: 0.95) and pinned on the unwrap-data branch fit-cache/zebra-k3
+#: (:data:`GROUP_FIT_REVISION`; all five, so ``GROUP_FIT_M3_REVISION`` is the
+#: same commit).
+GROUP_FIT_PREFIX = "zebra_masked5m_k3"
+GROUP_FIT_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
+GROUP_FIT_M3_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
+GROUP_FIT_M3_BRANCH = "fit-cache/zebra-k3"
 GROUP_FIT_HASHES = {
+    "zebra_masked5m_k3_M0.meta.json":
+        "0b716744e0ddea319fe5253582f701a253ff8129dd03dc45653fa67ab7c2d133",
+    "zebra_masked5m_k3_M0.nc":
+        "ac8bb40c7aca8bfe1890a83e3c817aa71fb5f1e13b03010f95723b34e33e2e21",
+    "zebra_masked5m_k3_M1.meta.json":
+        "d542d763882daa305ee29fc51f3c60b48d142d03e9535788b9b518ece5bad961",
+    "zebra_masked5m_k3_M1.nc":
+        "af56125c1c76fe404cd4b28d53aa79fcc2ed8d7444a42c3c3d6c0251e4e0dde1",
+    "zebra_masked5m_k3_M2.meta.json":
+        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
+    "zebra_masked5m_k3_M2.nc":
+        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
+    "zebra_masked5m_k3_M3.meta.json":
+        "cb10c244a0d1c8ae39455390f5012fddb7bdb165e83115d3ca57588733d2bbfa",
+    "zebra_masked5m_k3_M3.nc":
+        "8cf93468f55ccfef26f962374ed1c31b65dbf20bf490c0ec712d0e9c572ffad8",
+    "zebra_masked5m_k3_M4.meta.json":
+        "8e27e9acf4f6f5bcd06dbc2be8d0fc8d38133846f14422f32059b7b9cd0dafc0",
+    "zebra_masked5m_k3_M4.nc":
+        "57a8138dc6c7c0d8dfab73b6d085a2bd2f8fdf491d09c2ba6533292c6020a355",
+}
+#: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the
+#: sensitivity analysis), as published before the switch to 3 neighbors:
+GROUP_FIT_PREFIX_ALL = "zebra_masked5m"
+GROUP_FIT_REVISION_ALL = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
+GROUP_FIT_M3_BRANCH_ALL = "zebra-masked5m-m3"
+GROUP_FIT_M3_REVISION_ALL = "1fc058c43fc83ca9b7d50bceb52bb72ee34017bc"
+GROUP_FIT_HASHES_ALL = {
     "zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
     "zebra_masked5m_M0.nc":
@@ -312,6 +347,10 @@ GROUP_FIT_HASHES = {
     "zebra_masked5m_M4.nc":
         "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
 }
+if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
+    GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
+    GROUP_FIT_M3_REVISION, GROUP_FIT_HASHES = GROUP_FIT_M3_REVISION_ALL, GROUP_FIT_HASHES_ALL
+    GROUP_FIT_M3_BRANCH = GROUP_FIT_M3_BRANCH_ALL
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
@@ -323,7 +362,7 @@ G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
 #: d: each individual's neighbor alignment (thin lines) is that of its
 #: nearest few neighbors (display only; the models' predictor is the
-#: leave-one-out alignment of all others). Five rather than three: the
+#: alignment of the 3 nearest over each step). Five rather than three: the
 #: resultant length of k random headings is about 0.5 for k = 3 and 0.4
 #: for k = 5, so k = 3 sits near 1 much of the time.
 G_TS_NEIGHBOR_K = 5
@@ -473,13 +512,15 @@ GROUP_CAPTION = (
     'the spatial steps. '
     '(e-l) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
-    "direction and neighbor alignment are taken over that step's frames. "
+    "direction, neighbor alignment, neighbor distance and neighbors' speed are "
+    "taken over that step's frames from its 3 nearest neighbors (by mean "
+    "distance over those frames; all of them when fewer were tracked). "
     'The mean direction is the neighbor direction '
     'plus a shift for the approach and the individual (flights pooled). log '
     'kappa is linear in the approach, the standardised log(1 + speed) and its '
     "square, the standardised log(1 + neighbors' speed), the standardised "
-    'log(1 + neighbor distance) (the geometric-mean distance to the tracked '
-    'group mates) and the standardised log group concentration (the von '
+    'log(1 + neighbor distance) (the geometric-mean distance to the 3 '
+    'nearest neighbors) and the standardised log group concentration (the von '
     'Mises kappa whose mean resultant length is the neighbor alignment), each '
     'with its approach interaction, with a per-individual intercept and '
     'per-individual slopes on the approach and each predictor except the '
@@ -2102,10 +2143,10 @@ PNG_DPI = 150
 #: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
 #: only the best model is read).
 ZEBRA_FIT_INPUTS = {
-    "zebra_masked5m_M2.nc":
-        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
-    "zebra_masked5m_M2.meta.json":
-        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
+    "zebra_masked5m_k3_M2.nc":
+        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
+    "zebra_masked5m_k3_M2.meta.json":
+        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
 }
 #: Files under --font-dir.
 FONT_INPUTS = {
@@ -2494,7 +2535,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
     if code != "M2":
         raise SystemExit(f"{ZEBRA_BEST!r} maps to {code}, not the pinned M2 fit")
     df = preprocess.build_zebra_step_table(data_root=Path(data_root))
-    best = az.from_netcdf(Path(fit_dir) / f"zebra_masked5m_{code}.nc")
+    best = az.from_netcdf(Path(fit_dir) / f"{GROUP_FIT_PREFIX}_{code}.nc")
     gate = posthoc.fit_gate(best, model=ZEBRA_BEST)
     if gate["divergences"] or gate["flagged"]:
         raise SystemExit(f"{ZEBRA_BEST}: {gate['divergences']} divergences, "

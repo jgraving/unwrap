@@ -1,206 +1,206 @@
 {
   "description": "Approach decomposition of the zebra heading concentration, quadratic vs linear own speed. Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' (population predictive density of headings at the neighbor direction, heading 0, per radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, within='interventional'. Intervals are 90% HDIs. direct.mediators_at_pre = approach effect with all three mediators at the pre-approach step's values; direct.mediators_at_post = the same with them at the post-approach step's values; direct is their average.",
-  "unwrap_commit": "814f6b68ddbad8a8bff8e1b3acc509019dfcccef",
+  "unwrap_commit": "a2f7059f50966c25dce31d173efc3effc255600c",
   "fits": {
     "+ neighbor alignment": {
       "model": "+ neighbor alignment",
-      "fit": "zebra_masked5m_M2",
+      "fit": "zebra_masked5m_k3_M2",
       "levels": {
         "pre": {
-          "mean": 0.7139313380850314,
+          "mean": 0.7700924839641753,
           "hdi90": [
-            0.5938128741613344,
-            0.8039386092206189
+            0.6697130645543717,
+            0.8667837425531494
           ]
         },
         "post": {
-          "mean": 1.1472663915381227,
+          "mean": 1.6865453754411568,
           "hdi90": [
-            0.8912623784559797,
-            1.323125433898101
+            1.4515609748780633,
+            1.9442815864494662
           ]
         },
         "approach_on_mediators_pre": {
-          "mean": 0.5926460899642375,
+          "mean": 0.6392172327064553,
           "hdi90": [
-            0.48435411965095243,
-            0.6939658212718627
+            0.5516184845114609,
+            0.725869945929004
           ]
         },
         "approach_off_mediators_post": {
-          "mean": 1.5485441352466405,
+          "mean": 1.8035537751837247,
           "hdi90": [
-            1.2294445388069122,
-            1.9437672192431281
+            1.3896552783794862,
+            2.1481857239043674
           ]
         }
       },
       "total": {
-        "mean": 0.43333505345309126,
+        "mean": 0.9164528914769815,
         "hdi90": [
-          0.249339561623931,
-          0.6146772745096377
+          0.7342906878954861,
+          1.1317654056793778
         ],
         "share_of_total": 1.0
       },
       "direct": {
-        "mean": -0.2612814959146557,
+        "mean": -0.12394182550014397,
         "hdi90": [
-          -0.4365657906458903,
-          -0.10285660516406431
+          -0.2871080318704172,
+          0.041871559789203316
         ],
-        "share_of_total": -0.6029549048307941,
+        "share_of_total": -0.13524080359482069,
         "mediators_at_pre": {
-          "mean": -0.12128524812079391,
+          "mean": -0.13087525125772015,
           "hdi90": [
-            -0.19053992792882368,
-            -0.06321187566207798
+            -0.19123644645210247,
+            -0.07714196897746861
           ]
         },
         "mediators_at_post": {
-          "mean": -0.40127774370851754,
+          "mean": -0.1170083997425678,
           "hdi90": [
-            -0.7044717980444319,
-            -0.10719114849762335
+            -0.4073502624893537,
+            0.21455991801997243
           ]
         }
       },
       "indirect": {
-        "mean": 0.6946165493677471,
+        "mean": 1.0403947169771255,
         "hdi90": [
-          0.475428527118794,
-          0.9138179528660624
+          0.8082217477524074,
+          1.271342335603753
         ],
-        "share_of_total": 1.6029549048307943
+        "share_of_total": 1.1352408035948207
       },
       "speed": {
-        "mean": 0.27788667512220827,
+        "mean": 0.600692528056544,
         "hdi90": [
-          0.11419600461959929,
-          0.4165565918675111
+          0.4252428331128252,
+          0.7618518628191859
         ],
-        "share_of_total": 0.6412743970464176
+        "share_of_total": 0.6554537976179561
       },
       "neighbor_distance": {
-        "mean": 0.1610046321390777,
+        "mean": 0.20247238222784233,
         "hdi90": [
-          0.08222642188619046,
-          0.23407181465532295
+          0.1427243869972675,
+          0.2771316850331776
         ],
-        "share_of_total": 0.371547676229028
+        "share_of_total": 0.22093048547376187
       },
       "neighbor_alignment": {
-        "mean": 0.255725242106461,
+        "mean": 0.23722980669273908,
         "hdi90": [
-          0.1862583044897562,
-          0.32506676947833973
+          0.17642200968442934,
+          0.28512959675149774
         ],
-        "share_of_total": 0.5901328315553485
+        "share_of_total": 0.25885652050310276
       },
-      "source": "pinned snapshot, unwrap-data 93d80967 (fit.PIN_SHA256)"
+      "source": "pinned snapshot, unwrap-data 5caca459 (fit.PIN_SHA256), k = 3 nearest neighbors"
     },
     "+ neighbor alignment (linear speed)": {
       "model": "+ neighbor alignment (linear speed)",
-      "fit": "zebra_masked5m_L2",
+      "fit": "zebra_masked5m_k3_L2",
       "levels": {
         "pre": {
-          "mean": 0.7124239703988485,
+          "mean": 0.7625932185984123,
           "hdi90": [
-            0.5765319253892071,
-            0.8099091577990413
+            0.6604515136232888,
+            0.8728107065081848
           ]
         },
         "post": {
-          "mean": 1.1495517128499606,
+          "mean": 1.6944917786897202,
           "hdi90": [
-            0.9399474744033727,
-            1.36926668239435
+            1.4238513244509927,
+            1.949441552167661
           ]
         },
         "approach_on_mediators_pre": {
-          "mean": 0.5962512476663541,
+          "mean": 0.6333490447813518,
           "hdi90": [
-            0.478695155726066,
-            0.6988972523982543
+            0.5354789606628525,
+            0.7156923762510463
           ]
         },
         "approach_off_mediators_post": {
-          "mean": 2.203169330841676,
+          "mean": 2.5834250917834884,
           "hdi90": [
-            1.7231387160194356,
-            2.67883914589406
+            2.1045923030895795,
+            3.1270479075210096
           ]
         }
       },
       "total": {
-        "mean": 0.4371277424511119,
+        "mean": 0.9318985600913074,
         "hdi90": [
-          0.27277771334406875,
-          0.6081778857417423
+          0.7299224569910928,
+          1.1602941158976154
         ],
         "share_of_total": 1.0
       },
       "direct": {
-        "mean": -0.5848951703621051,
+        "mean": -0.5090887434554147,
         "hdi90": [
-          -0.7993171545724871,
-          -0.3483634566239602
+          -0.7020428344848086,
+          -0.31769689081436847
         ],
-        "share_of_total": -1.3380417520114716,
+        "share_of_total": -0.5462920163816265,
         "mediators_at_pre": {
-          "mean": -0.11617272273249447,
+          "mean": -0.12924417381706063,
           "hdi90": [
-            -0.18343802346430416,
-            -0.05293791295111183
+            -0.1820376234245662,
+            -0.07342707145266814
           ]
         },
         "mediators_at_post": {
-          "mean": -1.0536176179917158,
+          "mean": -0.8889333130937687,
           "hdi90": [
-            -1.4530790293802818,
-            -0.6160300457791286
+            -1.225545704787158,
+            -0.5047686638189559
           ]
         }
       },
       "indirect": {
-        "mean": 1.022022912813217,
+        "mean": 1.4409873035467222,
         "hdi90": [
-          0.7494007318873613,
-          1.2783894459135388
+          1.1430946048511657,
+          1.7423719996517297
         ],
-        "share_of_total": 2.3380417520114714
+        "share_of_total": 1.5462920163816265
       },
       "speed": {
-        "mean": 0.5640478649780082,
+        "mean": 0.967470240401425,
         "hdi90": [
-          0.3407849311814836,
-          0.732469348084309
+          0.7477053190808312,
+          1.1859803373477193
         ],
-        "share_of_total": 1.2903501887462359
+        "share_of_total": 1.0381711935541915
       },
       "neighbor_distance": {
-        "mean": 0.16446759740208047,
+        "mean": 0.20771419426199236,
         "hdi90": [
-          0.08446699328997129,
-          0.2438494076157017
+          0.13716631873965718,
+          0.27300915717397495
         ],
-        "share_of_total": 0.3762460750714636
+        "share_of_total": 0.22289356712992509
       },
       "neighbor_alignment": {
-        "mean": 0.2935074504331284,
+        "mean": 0.2658028688833046,
         "hdi90": [
-          0.20971224085141543,
-          0.37857956418049477
+          0.19809539353109312,
+          0.33585470665048767
         ],
-        "share_of_total": 0.6714454881937724
+        "share_of_total": 0.2852272556975099
       },
-      "source": "refit on kn-cgpu01 2026-12-13 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS)",
+      "source": "refit on jake-MS-7977 2026-12-13 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS), k = 3 nearest neighbors; not pinned",
       "gates": {
         "divergences": 0,
-        "max_r_hat": 1.0067,
-        "max_r_hat_parameter": "kappa_SpeedZ|Track_sigma",
-        "min_ess_bulk": 1018,
-        "min_ess_bulk_parameter": "kappa_SpeedZ|Track_sigma"
+        "max_r_hat": 1.0034,
+        "max_r_hat_parameter": "kappa_NeighborSpeedZ|Track_sigma",
+        "min_ess_bulk": 1058,
+        "min_ess_bulk_parameter": "kappa_Approach|Track_sigma"
       }
     }
   }

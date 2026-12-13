@@ -35,12 +35,42 @@ from unwrap import fit_cache, pinned
 from zebra_group_escape import data, models
 
 SEED = 42
-CACHE_PREFIX = "zebra_masked5m"
+#: ``zebra_masked5m_k3`` with the default 3-nearest-neighbor predictors
+#: (:data:`data.NEIGHBOR_K`), ``zebra_masked5m`` with all neighbors.
+CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix()
 
 #: unwrap-data commit holding the snapshots the notebook's and the paper's
-#: numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+#: numbers come from: the 3-nearest-neighbor fits (branch fit-cache/zebra-k3),
+#: sampled at unwrap 946c5da on jake-MS-7977 (seed 42, 4 x 2,000 draws, tune
+#: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0081, min bulk ESS
+#: 781), and the SHA-256 of each file.
+PIN_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
 PIN_SHA256 = {
+    "fit_cache/zebra_masked5m_k3_M0.meta.json":
+        "0b716744e0ddea319fe5253582f701a253ff8129dd03dc45653fa67ab7c2d133",
+    "fit_cache/zebra_masked5m_k3_M0.nc":
+        "ac8bb40c7aca8bfe1890a83e3c817aa71fb5f1e13b03010f95723b34e33e2e21",
+    "fit_cache/zebra_masked5m_k3_M1.meta.json":
+        "d542d763882daa305ee29fc51f3c60b48d142d03e9535788b9b518ece5bad961",
+    "fit_cache/zebra_masked5m_k3_M1.nc":
+        "af56125c1c76fe404cd4b28d53aa79fcc2ed8d7444a42c3c3d6c0251e4e0dde1",
+    "fit_cache/zebra_masked5m_k3_M2.meta.json":
+        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
+    "fit_cache/zebra_masked5m_k3_M2.nc":
+        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
+    "fit_cache/zebra_masked5m_k3_M3.meta.json":
+        "cb10c244a0d1c8ae39455390f5012fddb7bdb165e83115d3ca57588733d2bbfa",
+    "fit_cache/zebra_masked5m_k3_M3.nc":
+        "8cf93468f55ccfef26f962374ed1c31b65dbf20bf490c0ec712d0e9c572ffad8",
+    "fit_cache/zebra_masked5m_k3_M4.meta.json":
+        "8e27e9acf4f6f5bcd06dbc2be8d0fc8d38133846f14422f32059b7b9cd0dafc0",
+    "fit_cache/zebra_masked5m_k3_M4.nc":
+        "57a8138dc6c7c0d8dfab73b6d085a2bd2f8fdf491d09c2ba6533292c6020a355",
+}
+#: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``, the
+#: sensitivity analysis) and their files.
+PIN_REVISION_ALL = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_SHA256_ALL = {
     "fit_cache/zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
     "fit_cache/zebra_masked5m_M0.nc":
@@ -63,14 +93,15 @@ PIN_SHA256 = {
         "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
 }
 #: Summary (:func:`unwrap.fit_cache.data_summary`) of the step table
-#: (:func:`data.build_zebra_step_table` at :data:`PIN_REVISION`, 5,862 steps)
+#: (:func:`data.build_zebra_step_table` with all neighbors at
+#: :data:`PIN_REVISION_ALL`, 5,862 steps)
 #: that all five pinned fits were sampled on. The snapshots also record its
 #: exact fingerprint (``3a42a3998bca``), but the bearings and headings come
 #: from ``arctan2``, whose last bits differ between CPUs and NumPy builds (an
 #: older Xeon builds the same table as ``414f5657fe4e``). The pinned check
 #: compares this summary instead: non-float columns exactly, float columns
 #: to ``rtol=1e-9``.
-ZEBRA_STEP_TABLE_SUMMARY = {
+ZEBRA_STEP_TABLE_SUMMARY_ALL = {
     "rows": 5862,
     "columns": {
         "Track": {
@@ -267,7 +298,211 @@ ZEBRA_STEP_TABLE_SUMMARY = {
         },
     },
 }
+#: The same for the default 3-nearest-neighbor table (fingerprint
+#: ``6a9a5b86cea2``), which the pinned fits were sampled on.
+ZEBRA_STEP_TABLE_SUMMARY = {
+    "rows": 5862,
+    "columns": {
+        "Track": {
+            "dtype": "text",
+            "sha256": "28f482e9844ac6fbb97c6e8e63ce9384c919c4905417399fafd4f054dcb00659"
+        },
+        "Observation": {
+            "dtype": "category",
+            "sha256": "0ac90d1b51f3104b3bf1461860c07ab3ca4a28d346f42503c11061fb98614cb2"
+        },
+        "Step": {
+            "dtype": "integer",
+            "sha256": "d8f423b63bca77aec41c305e7c215def9bced98d60326cd2f6b51cb38c46761d"
+        },
+        "FrameStart": {
+            "dtype": "integer",
+            "sha256": "45a576dc882f673942c8b71946faa40cfdd3d38a45a723ea81f9a1dacc6c776a"
+        },
+        "FrameEnd": {
+            "dtype": "integer",
+            "sha256": "d92be301cc07056f7f3772a38802e232e1c4686d2f9866f795e3b6adbf4411cb"
+        },
+        "X": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 1561814565.5766556,
+            "abs_sum": 1561814565.5766556,
+            "sum_sq": 416123259446050.44,
+            "weighted_sum": 782710513.1120479,
+            "min": 264761.00559,
+            "max": 267672.575418861
+        },
+        "Y": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 215677441.3328012,
+            "abs_sum": 215677441.3328012,
+            "sum_sq": 7948316694428.062,
+            "weighted_sum": 109711493.17520815,
+            "min": 34553.64452464286,
+            "max": 39222.135083042594
+        },
+        "Approach": {
+            "dtype": "integer",
+            "sha256": "5125174d65d289903264f3d74396be5aa55b4107061a16bb20c72898a8ee5e9c"
+        },
+        "Heading": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -3197.196336398235,
+            "abs_sum": 11366.302976338913,
+            "sum_sq": 27188.12998335431,
+            "weighted_sum": -1281.2971021131677,
+            "min": -3.141592653589793,
+            "max": 3.1409894229799917
+        },
+        "GroupHeading": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -3259.6308931887756,
+            "abs_sum": 11017.123868829985,
+            "sum_sq": 25637.680343134798,
+            "weighted_sum": -1409.0986334971756,
+            "min": -3.1415109328592177,
+            "max": 3.140898874216152
+        },
+        "GroupAlignment": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 5276.165002006439,
+            "abs_sum": 5276.165002006439,
+            "sum_sq": 4932.8324098399635,
+            "weighted_sum": 2603.82539874498,
+            "min": 0.031208569238640804,
+            "max": 0.9999978466746665
+        },
+        "NNeighbors": {
+            "dtype": "integer",
+            "sha256": "10c3899adccc570ddd39e4cdfe43a2775fde259da2a7098ebfb6632189c48c62"
+        },
+        "Condition": {
+            "dtype": "category",
+            "sha256": "b912e07e13d0b03358e2edda1d7301988d68d659e8b8f5aaa7e07fc1aef11daa"
+        },
+        "RelHeading": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -258.00789387561827,
+            "abs_sum": 2443.198538815208,
+            "sum_sq": 2696.8565137640326,
+            "weighted_sum": -203.76029225667864,
+            "min": -3.1030847285233962,
+            "max": 3.1382142232453765
+        },
+        "StepSeconds": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 102599.8,
+            "abs_sum": 102599.8,
+            "sum_sq": 19041707.51777778,
+            "weighted_sum": 57567.551677470714,
+            "min": 0.5,
+            "max": 2008.2
+        },
+        "AlignmentZ": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -4.153025579684e-14,
+            "abs_sum": 4974.724192298261,
+            "sum_sq": 5861.000000000002,
+            "weighted_sum": -294.8899344272236,
+            "min": -4.014419437006187,
+            "max": 0.9024649503078276
+        },
+        "GroupDistance": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 41934.57968143493,
+            "abs_sum": 41934.57968143493,
+            "sum_sq": 570537.8217723609,
+            "weighted_sum": 19118.97399873745,
+            "min": 0.8061294067800922,
+            "max": 75.54665521245018
+        },
+        "NeighborSpeed": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 8967.779645962155,
+            "abs_sum": 8967.779645962155,
+            "sum_sq": 31869.62012833664,
+            "weighted_sum": 4148.959587769457,
+            "min": 0.0013683363926100505,
+            "max": 8.456160378961552
+        },
+        "LogGroupKappa": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 15763.403039510105,
+            "abs_sum": 16051.786552059693,
+            "sum_sq": 53241.12183131454,
+            "weighted_sum": 7481.782691403198,
+            "min": -2.7734281219524677,
+            "max": 3.9170871091826993
+        },
+        "Speed": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 10171.744567370253,
+            "abs_sum": 10171.744567370253,
+            "sum_sq": 36513.49602443084,
+            "weighted_sum": 4783.823324736487,
+            "min": 0.0024897918534010554,
+            "max": 10.0
+        },
+        "SpeedZ": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -9.68372951271057e-13,
+            "abs_sum": 4797.579033356307,
+            "sum_sq": 5861.000000000001,
+            "weighted_sum": -223.2219342792649,
+            "min": -1.4234051563503007,
+            "max": 2.713530921242916
+        },
+        "SpeedSq": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 1.655082321194712e-13,
+            "abs_sum": 4542.5764054142155,
+            "sum_sq": 5861.0,
+            "weighted_sum": 59.61205521466858,
+            "min": -0.8981057027570031,
+            "max": 5.716043435288474
+        },
+        "DistanceZ": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": 1.900040305755253e-12,
+            "abs_sum": 4818.560842076588,
+            "sum_sq": 5861.000000000001,
+            "weighted_sum": -314.8912160678531,
+            "min": -1.9899818995679153,
+            "max": 3.8566496056732325
+        },
+        "NeighborSpeedZ": {
+            "dtype": "float64",
+            "nan": 0,
+            "sum": -8.875474072594751e-13,
+            "abs_sum": 4911.153012590594,
+            "sum_sq": 5860.999999999998,
+            "weighted_sum": -253.15736415441282,
+            "min": -1.2223470071219746,
+            "max": 2.5346181015248788
+        }
+    }
+}
 
+
+if data.NEIGHBOR_K is None:
+    # UNWRAP_ZEBRA_NEIGHBOR_K=all: the former all-neighbor fits and table.
+    PIN_REVISION, PIN_SHA256 = PIN_REVISION_ALL, PIN_SHA256_ALL
+    ZEBRA_STEP_TABLE_SUMMARY = ZEBRA_STEP_TABLE_SUMMARY_ALL
 
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION

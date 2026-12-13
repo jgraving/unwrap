@@ -1,0 +1,101 @@
+{
+  "n_steps": 5862,
+  "available_neighbors": {
+    "overall": {
+      "count": 5862.0,
+      "mean": 11.64,
+      "std": 4.57,
+      "min": 3.0,
+      "25%": 8.0,
+      "50%": 11.0,
+      "75%": 17.0,
+      "max": 17.0
+    },
+    "by_flight": {
+      "observation066": {
+        "count": 1903.0,
+        "mean": 7.63,
+        "std": 0.75,
+        "min": 4.0,
+        "25%": 8.0,
+        "50%": 8.0,
+        "75%": 8.0,
+        "max": 9.0
+      },
+      "observation074": {
+        "count": 1042.0,
+        "mean": 11.0,
+        "std": 0.0,
+        "min": 11.0,
+        "25%": 11.0,
+        "50%": 11.0,
+        "75%": 11.0,
+        "max": 11.0
+      },
+      "observation083": {
+        "count": 655.0,
+        "mean": 5.79,
+        "std": 2.07,
+        "min": 3.0,
+        "25%": 3.0,
+        "50%": 7.0,
+        "75%": 8.0,
+        "max": 8.0
+      },
+      "observation088": {
+        "count": 2262.0,
+        "mean": 17.0,
+        "std": 0.02,
+        "min": 16.0,
+        "25%": 17.0,
+        "50%": 17.0,
+        "75%": 17.0,
+        "max": 17.0
+      }
+    }
+  },
+  "share_of_steps_with_fewer_than_k": {
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.03292391675196179,
+    "6": 0.049982940975776186,
+    "8": 0.15881951552371204,
+    "12": 0.6141248720573184
+  },
+  "k2_corr_with_all": {
+    "AlignmentZ": 0.509176258969728,
+    "DistanceZ": 0.828988692105487,
+    "NeighborSpeedZ": 0.9630768924107224
+  },
+  "k2_heading_mean_cos_with_all": 0.8741079529411333,
+  "k3_corr_with_all": {
+    "AlignmentZ": 0.6496055788915878,
+    "DistanceZ": 0.8573548353364897,
+    "NeighborSpeedZ": 0.9742502608954046
+  },
+  "k3_heading_mean_cos_with_all": 0.9098760322142454,
+  "k4_corr_with_all": {
+    "AlignmentZ": 0.7391796624663491,
+    "DistanceZ": 0.8801498452927942,
+    "NeighborSpeedZ": 0.9808984487766524
+  },
+  "k4_heading_mean_cos_with_all": 0.9272485355377331,
+  "k6_corr_with_all": {
+    "AlignmentZ": 0.8401993431571322,
+    "DistanceZ": 0.9042916187700277,
+    "NeighborSpeedZ": 0.9891475090671166
+  },
+  "k6_heading_mean_cos_with_all": 0.9596419331389202,
+  "k8_corr_with_all": {
+    "AlignmentZ": 0.89076066962364,
+    "DistanceZ": 0.9175857929651895,
+    "NeighborSpeedZ": 0.994184408389328
+  },
+  "k8_heading_mean_cos_with_all": 0.9741239772583271,
+  "k12_corr_with_all": {
+    "AlignmentZ": 0.9526384501765688,
+    "DistanceZ": 0.9724609076611379,
+    "NeighborSpeedZ": 0.9980395980741505
+  },
+  "k12_heading_mean_cos_with_all": 0.9887841142765296
+}
