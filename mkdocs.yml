@@ -64,6 +64,7 @@ plugins:
           - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
           - bayes-basics.md: Bayesian updating for headings
           - regression-basics.md: Visual guide to circular regression and partial pooling
+          - heading-windows.md: Simulated headings, predictive density and window probability in Python and R
           - mcmc.md: How MCMC explores a posterior
         Mathematical guide:
           - math/von-mises.md: The von Mises likelihood
@@ -74,7 +75,6 @@ plugins:
           - links.md: Identity and positive inverse links, wrapping for reporting, their gradients, and why they matter for HMC/NUTS
         Examples:
           - examples.md: All worked examples and what each demonstrates
-          - heading-windows.md: Simulated headings, predictive density and window probability in Python and R
         Optional:
           - development.md: Tests, notebook execution, docs build, R environment maintenance
 hooks:
@@ -110,12 +110,15 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+    - content.tabs.link
 markdown_extensions:
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
 nav:
   - Overview: index.md
   - Choose a circular model: choose-a-model.md
@@ -127,6 +130,7 @@ nav:
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
+      - Which headings reach a target?: heading-windows.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
       - Mathematical guide:
@@ -140,7 +144,6 @@ nav:
   - R setup: getting-started-r.md
   - Examples:
       - Overview: examples.md
-      - Which headings reach a target?: heading-windows.md
       - Circular regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
