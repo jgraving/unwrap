@@ -84,6 +84,7 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch):
 
 
 def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
+    pytest.importorskip("h5netcdf")  # the cache writes NetCDF snapshots
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "1")
     monkeypatch.setenv(fit_cache.ENV_DIR, str(tmp_path))
     table = _table()
