@@ -1,12 +1,12 @@
-"""Redesign preview only: keep notebook pages working with in-place page
+"""Keep notebook pages working with in-place page
 loads (``navigation.instant``).
 
 When Material swaps a page in, it re-creates every ``<script>`` in the new
 content as JavaScript. A notebook page carries its ipywidgets state as a
 ``<script type="application/vnd.jupyter.widget-state+json">`` data block,
 which is JSON, so re-creating it raises a syntax error in the page. The
-state only feeds progress-bar widgets saved in the outputs, so the preview
-drops the block. The /unwrap/ build is unchanged.
+state only feeds progress-bar widgets saved in the outputs, so the build
+drops the block.
 """
 
 import re

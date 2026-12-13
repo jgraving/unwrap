@@ -12,7 +12,7 @@ The question throughout is this. With a target at a fixed direction, what
 share of headings falls within a window around it, for example within 5° on
 either side?
 
-<!-- Interactive figure (redesign preview only; empty on /unwrap/). -->
+<!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="window"></div>
 
 An animal can aim precisely and still miss: a small bias in $\mu$ moves

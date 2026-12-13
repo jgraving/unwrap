@@ -1,4 +1,4 @@
-/* Redesign preview: with in-place page loads (navigation.instant) MathJax
+/* With in-place page loads (navigation.instant) MathJax
    has to typeset each page as it arrives. Until it has, untypeset math is
    kept out of sight (html.uw-math-pending in expressive.css) so raw TeX
    does not flash. The class always comes off, typeset or not. */
