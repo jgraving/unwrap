@@ -24,9 +24,14 @@
    template's inline script from the page's own URL. */
 .unwrap-nb-toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
   margin: -0.5rem 0 1rem;
+  padding: 0 .6rem;
 }
+.unwrap-nb-toolbar > .unwrap-colab-button { margin-left: auto; }
 .unwrap-colab-button {
   display: inline-block;
 }
