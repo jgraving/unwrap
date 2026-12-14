@@ -374,10 +374,8 @@
     // The stack: direction and concentration both change along the predictor.
     // Its nearest ring is the main curve and the rest take the individual slots.
     const K = IND.length + 1, DEPTH = 2.4, CAM = 9;
-    const STACK = Array.from({ length: K }, (_, k) => {
-      const t = k / (K - 1);
-      return C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6)));
-    });
+    const along = (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6)));
+    const STACK = Array.from({ length: K }, (_, k) => along(k / (K - 1)));
     // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
     const MODELS = [
       { main: C(20, 4) },
@@ -413,6 +411,12 @@
       });
     }
 
+    // The stack's headings: each one is observed at its own value of the
+    // predictor, with a direction drawn from the density there.
+    const RUG_T = us.map((_, i) => (((i * 37) % N) + 0.5) / N);
+    let stackRug = null;
+    const rugOfStack = () => stackRug || (stackRug = RUG_T.map((t, i) => quantiles([along(t)])[(i * 53) % N]));
+
     const root = h("div", { class: "uw-hero" });
     const left = h("div", { class: "uw-hero__text" });
     // The page's own wordmark (light and dark variants) moves into the hero.
@@ -438,6 +442,10 @@
     // base ring and the axis has no length.
     const g3 = el("g", { display: "none" }, g);
     const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6 }, g3);
+    // Between the rings, the surface the density sweeps out along the
+    // predictor: fine contours, lines along the predictor, and the mean direction.
+    const mesh3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
+    const ridge3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
     const rings3 = STACK.map(() => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
     const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
@@ -489,7 +497,7 @@
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
       }));
-      quantiles(dataOf(M_)).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      (M_.stack ? rugOfStack() : quantiles(dataOf(M_))).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
       lp.kick();
     }
     function draw() {
@@ -530,17 +538,36 @@
           });
         }
       });
-      // The stack's rings and axis, and the rug turning with the view.
+      // The stack's rings, surface and axis.
       if (flat) { g3.setAttribute("display", "none"); baseRing.removeAttribute("display"); }
       else {
         g3.removeAttribute("display"); baseRing.setAttribute("display", "none");
         rings3.forEach((ring, k) => ring.setAttribute("d", ring3(zero, 0, (k / (K - 1) - 0.5) * DEPTH * depth)));
+        // The surface appears as the stack opens, since closed it has no extent.
+        const zt = (t) => (t - 0.5) * DEPTH * depth;
+        let mesh = "", ridge = "";
+        const FINE = 4, T = (K - 1) * FINE;
+        for (let i = 1; i < T; i++) {
+          if (i % FINE === 0) continue;
+          const c = along(i / T);
+          mesh += ring3((a) => dens(c, a), SCALE, zt(i / T), 72);
+        }
+        const cs_ = Array.from({ length: T + 1 }, (_, i) => along(i / T));
+        for (let j = 0; j < 48; j++) {
+          const a = (TAU * j) / 48, sn = Math.sin(a), cn = -Math.cos(a);
+          cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / T)); });
+        }
+        cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / T)); });
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.22 * open).toFixed(3));
+        ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
       }
       rays.forEach((ray, i) => {
         const a = dotS[i].value, sn = Math.sin(a), cs = -Math.cos(a);
-        const [x1, y1] = proj(RIM * sn, RIM * cs, 0).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, 0).split(" ");
+        // Open, each heading moves to its place along the predictor.
+        const z = (RUG_T[i] - 0.5) * DEPTH * depth;
+        const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
         ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
         ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
       });
