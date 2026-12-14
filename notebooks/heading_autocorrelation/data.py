@@ -128,7 +128,7 @@ def bat_steps(data_root=None, step_length=None):
         steps = bat_data.rediscretize_latlon_parallel(
             raw, spacing_m=BAT_STEP_M if step_length is None else float(step_length),
             n_workers=16, include_last=False,
-            gap_factor=10.0, gap_time_s=120.0, time_unit="days", method="chord",
+            gap_factor=10.0, gap_time_s=120.0, time_unit="days",
             progress=False)
         steps["resampled_row"] = np.arange(len(steps))
         merged = bat_data.merge_tag_metadata(steps, meta)

@@ -83,7 +83,7 @@ HAC_FULL_FITS <- list(
   locust_decision_unimodal = list(name = "locust_mix_unimodal", seed = 42L, iter = 8000L,
                                   warmup = 4000L),
   bat_homing = list(name = "bats_fit_mix_h2", seed = 123, iter = 4000L, warmup = 2000L),
-  bat_homing_vm = list(name = "bats_fit_vm_h2", seed = 123, iter = 4000L, warmup = 2000L),
+  bat_homing_vm = list(name = "bats_fit_vm_h2_d4000", seed = 123, iter = 6000L, warmup = 2000L),
   zebra_group_escape = list(name = "zebra_masked5m_M2_v1", seed = 42, iter = 4000L,
                             warmup = 2000L),
   beetle_light_pollution = list(name = "beetles_fit_v2", seed = 42, iter = 4000L,
