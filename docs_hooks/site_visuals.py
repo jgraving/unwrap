@@ -213,7 +213,7 @@ def model_map(base: str) -> str:
 <div class="uw-map" role="group" aria-label="Getting started map">
   <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
   <div class="uw-map__row uw-map__row--3">
-    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "#start-with-a-biological-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
+    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
     {_step("robot-outline", "Use a coding agent", _buttons(b, ("Agent Skill", "coding-agents/#install-the-skill", "creation-outline"), ("Prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>

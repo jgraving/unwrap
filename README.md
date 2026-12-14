@@ -72,7 +72,7 @@ The same links are here:
 
 | Start here | Links |
 | --- | --- |
-| Learn the foundations | [Biological questions](docs/index.md#start-with-a-biological-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
+| Learn the foundations | [Biological questions](docs/choose-a-model.md#start-from-your-data-and-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
 | Set up to run a notebook | [Python setup](docs/getting-started.md) · [R setup](docs/getting-started-r.md) · simulated regression in [Python](notebooks/circular_regression.ipynb) or [R](notebooks_r/circular_regression.ipynb) |
 | Use a coding agent | [Agent Skill](docs/coding-agents.md#install-the-skill) · [Prompt](docs/coding-agents.md#copyable-prompt) |
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |

@@ -15,7 +15,7 @@
 <path d="M300.0 290V302" stroke="#738782" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
 <path d="M38 68H562Q572 68 572 78V120Q572 130 562 130H38Q28 130 28 120V78Q28 68 38 68Z" fill="white" stroke="#c6d3d0" stroke-width="1"/>
 <text x="46" y="93" text-anchor="start" font-size="16.5" fill="#1f2827" font-weight="bold">Learn the foundations</text>
-<a id="entry-biology" href="../#start-with-a-biological-question" xlink:href="../#start-with-a-biological-question" target="_top"><text x="46" y="116" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Biological questions</text></a>
+<a id="entry-biology" href="../choose-a-model/#start-from-your-data-and-question" xlink:href="../choose-a-model/#start-from-your-data-and-question" target="_top"><text x="46" y="116" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Biological questions</text></a>
 <text x="200.9" y="116" text-anchor="start" font-size="15" fill="#455655">·</text>
 <a id="entry-angles" href="../angle-basics/" xlink:href="../angle-basics/" target="_top"><text x="213.4" y="116" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Angles</text></a>
 <text x="271.6" y="116" text-anchor="start" font-size="15" fill="#455655">·</text>
