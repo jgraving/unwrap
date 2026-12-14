@@ -9,7 +9,12 @@ same question.
 
 Each classical test asks one question of one sample or one pair of samples.
 In a von Mises GLM the same questions are parameters, so one fit answers all
-of them and gives an estimate with an interval for each.
+of them and gives an estimate with an interval for each. Select a test to
+see the question it asks, the model term that answers it, and what the
+model adds.
+
+<!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The table is the source. -->
+<div class="uw-lab-mount" data-lab="pick" data-label="Classical tests" data-art="directed,target,groups,spread,animals,slope,modes"></div>
 
 | Classical test | Question | In the model | What the model adds |
 | --- | --- | --- | --- |
