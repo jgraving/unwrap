@@ -255,7 +255,7 @@ EXAMPLES = [
      (13, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
     ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
      (26, 2, "Heading densities before and after the approach, and the approach effect split into direct and mediated parts.")),
-    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True,
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,
      (62, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
     ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
      (20, 0, "Directional alignment against order for each density, and against density for each order.")),

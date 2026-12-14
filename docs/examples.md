@@ -69,7 +69,7 @@ context of group-living animals using drones and computer vision,"
 *Journal of Animal Ecology* **92**(6), 1415-1433 (2023);
 [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904).
 
-### Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
+### Decomposing homing in sensory-deprived bats
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/bat_homing.ipynb">Python</a>
