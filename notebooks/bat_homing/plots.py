@@ -3356,7 +3356,7 @@ def plot_ppc_by_treatment(
     observed goal-relative headings vs the posterior-predictive KDE bands."""
     EDGE_RADIUS = 0.55
     BAND_ALPHA = 0.25
-    HDI_PROB = 0.95
+    HDI_PROB = 0.90  # 90% bands, matching the paper
     k = len(treat_levels)
     fig, axes = plt.subplots(
         1, k,

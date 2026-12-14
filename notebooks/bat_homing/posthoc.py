@@ -1915,7 +1915,7 @@ RNG_SEED = 123
 EDGE_RADIUS = 0.55    # radial offset for the polar panels
 AMP = 1.00            # polar radial gain
 THETA_N = 360         # angles per panel
-HDI_PROB = 0.95
+HDI_PROB = 0.90  # PPC bands: 90%, matching the paper
 KAPPA_KDE = 15.0      # von Mises KDE concentration for the per-tag bands
 N_BOOT = 500          # observed-bootstrap resamples per tag
 MAX_DRAWS = 500       # posterior subsample size per tag
@@ -1926,7 +1926,7 @@ PREFER = "threads"
 def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     """Per-tag PPC: observed hierarchical-style bootstrap KDE vs the
     posterior-predictive KDE of each tag's goal-relative headings, with
-    per-tag median + 95% HDI bands rescaled to the polar radius.
+    per-tag median + 90% central bands rescaled to the polar radius.
 
     Subsamples the vMU posterior to ``MAX_DRAWS`` draws and evaluates
     every tag in parallel (threads; the von Mises draws run in numpy).
