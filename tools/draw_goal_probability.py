@@ -13,6 +13,10 @@ parameters, not a fit. They explain the ideas the worked examples rely on:
 * ``goal-sector-width``: the treatment difference in that probability is
   zero for an empty sector and for the whole circle, so it peaks at an
   intermediate half-width.
+* ``goal-point-density``: the density at the goal direction, as a ratio to
+  the uniform density, against concentration, next to the same ratio for
+  a narrow and a wide sector. Only the point density keeps growing with
+  concentration, and it punishes an aim error most.
 * ``goal-individuals``: consistent individuals can disagree with each other
   (low between-individual agreement) or agree (high agreement).
 
@@ -41,6 +45,7 @@ from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
 from unwrap.circular import sector_probability as unwrap_sector_probability
+from unwrap.circular import target_density
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
@@ -259,6 +264,60 @@ def sector_width():
 
 
 # --------------------------------------------------------------------------
+# Point density at the goal against sectors
+
+POINT_CASES = ((0, "Aimed at the goal"), (40, "Aimed 40° off"))
+POINT_SECTORS = ((30, AMBER, "±30° sector"), (90, GREY, "±90° sector"))
+
+
+def point_density_ratios(mu_deg, kappa):
+    """Point density and sector probabilities at ``kappa``, each over its uniform value."""
+    out = {"point": 2 * np.pi * target_density(np.deg2rad(mu_deg), kappa)}
+    for half, _, _ in POINT_SECTORS:
+        out[half] = sector_probability(mu_deg, kappa, half) / (half / 180)
+    return out
+
+
+def point_density():
+    kappa = np.geomspace(0.1, 50, 300)
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.1), sharey=True)
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.86, bottom=0.17, wspace=0.12)
+    rows = {}
+    for ax, (mu, title) in zip(axes, POINT_CASES):
+        r = {k: np.array([point_density_ratios(mu, k_)[key] for k_ in kappa]).ravel()
+             for key in ("point", 30, 90) for k in [key]}
+        ax.axhline(1, color=MUTED, lw=0.9, ls=(0, (3, 2)))
+        for half, color, name in POINT_SECTORS:
+            ax.plot(kappa, r[half], color=color, lw=2, label=name)
+        ax.plot(kappa, r["point"], color=BLUE, lw=2, label="Density at the goal")
+        ax.set_xscale("log")
+        ax.set_xlim(0.1, 50)
+        ax.set_xticks([0.1, 1, 10, 50], ["0.1", "1", "10", "50"])
+        ax.set_ylim(0, 18)
+        ax.set_xlabel("Concentration κ")
+        ax.set_title(title, size=9.5, weight="normal")
+        rows[mu] = {key: {k: float(np.interp(k, kappa, r[key])) for k in (2, 8, 32)}
+                    for key in ("point", 30, 90)}
+        rows[mu]["point_peak"] = (float(r["point"].max()), float(kappa[np.argmax(r["point"])]))
+    axes[0].set_ylabel("Times the uniform value")
+    axes[0].text(0.11, 1.25, "uniform", size=8, color=MUTED, va="bottom")
+    axes[0].legend(loc="upper left", fontsize=8.5, handlelength=1.2, frameon=False)
+    LETTERS.clear()
+    on, off = rows[0], rows[40]
+    save(fig, "goal-point-density", "The density at the goal against sector probabilities",
+         "Two line charts plot, against concentration on a log axis from 0.1 to 50, the density "
+         "at the goal and the probability within ±30° and ±90° sectors, each divided by its "
+         "value under uniform headings. Aimed at the goal, the density keeps rising "
+         f"({on['point'][8]:.1f} times uniform at κ = 8, {on['point'][32]:.1f} at κ = 32) while "
+         f"the ±30° sector levels off near 6 and the ±90° sector near 2. Aimed 40° off, the "
+         f"density peaks at {off['point_peak'][0]:.1f} times uniform near κ = "
+         f"{off['point_peak'][1]:.1f} and falls toward "
+         f"zero ({off['point'][32]:.2f} at κ = 32), the ±30° sector also falls, and the ±90° "
+         "sector keeps rising toward 2.")
+    return rows
+
+
+# --------------------------------------------------------------------------
 # Within and between individuals
 
 
@@ -395,6 +454,7 @@ def main():
             return
         print("aim/scatter probabilities", [round(p, 3) for p in aim_scatter()])
         print("sector width peak, depth, at 90", sector_width())
+        print("point density ratios", point_density())
         print("agreement", individuals())
         if not DARK:
             paper_figure()

@@ -6,13 +6,19 @@ nest? Is it drawn to the light? Does it follow its neighbours? An animal
 can aim at the goal and still scatter widely. It can also be very
 consistent and aim slightly off. A single number that combines the two is
 the **probability that a heading falls within a sector around the goal**.
+Its narrowest form, the **density at the goal direction**, needs no
+sector at all.
 
-This page shows how to compute that probability from a fit, how to choose
-the sector, and how to report it. It follows the
+This page shows how to compute both from a fit, how to choose between a
+sector and the density, and how to report them. It follows the
 [visual guide to circular regression](regression-basics.md), which reads
-$\mu$ and $\kappa$ one at a time. The examples come from the
+$\mu$ and $\kappa$ one at a time. The sector examples come from the
 [beetle](examples.md#artificial-light-reorients-nocturnal-dung-beetles)
 and [bat](examples.md#decomposing-homing-in-sensory-deprived-bats)
+studies, and the density examples from the
+[zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response)
+and locust ([marching](examples.md#how-density-and-order-drive-locust-marching),
+[mixture](examples.md#testing-mechanistic-hypotheses-for-locust-marching))
 studies.
 
 <!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
@@ -85,12 +91,9 @@ summarizing.
 
 Both functions accept `uniform_weight` for a mixture and keep the shape of
 the draws, so a draws × individuals matrix gives one probability per
-individual and draw. `target_density` gives the density at the goal
-direction itself, per radian, which the
-[zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response)
-and [locust](examples.md#how-density-and-order-drive-locust-marching)
-studies report instead of a sector. See the [Python API](api.md) and the
-[R API](api-r.md).
+individual and draw. `target_density` gives the
+[density at the goal](#the-density-at-the-goal) instead. See the
+[Python API](api.md) and the [R API](api-r.md).
 
 In the beetle study the goal is the floodlight at 202.5°, and the sector
 is ±45°. For a beetle at the population-level parameters, the probability
@@ -125,6 +128,84 @@ subtends. If the conclusion depends on the width, show the probability and
 the difference across half-widths, as the bat study does in its
 supplement.
 
+## The density at the goal
+
+The narrowest sector is a single direction. Divide the probability in a
+sector by its width and let the width shrink, and what remains is the
+density at the goal, per radian:
+
+$$
+f(a)=\frac{\exp\{\kappa\cos(a-\mu)\}}{2\pi I_0(\kappa)} .
+$$
+
+Uniform headings have the density $1/(2\pi)\approx 0.16$ in every
+direction, so $2\pi f(a)$ says how many times more often than chance a
+heading points straight at the goal. The figure compares that ratio with
+the same ratio for a ±30° and a ±90° sector.
+
+![Two line charts plot, against concentration on a log axis from 0.1 to 50, the density at the goal and the probability within ±30° and ±90° sectors, each divided by its value under uniform headings. Aimed at the goal, the density keeps rising (7.0 times uniform at κ = 8, 14.1 at κ = 32) while the ±30° sector levels off near 6 and the ±90° sector near 2. Aimed 40° off, the density peaks at 2.1 times uniform near κ = 2.5 and falls toward zero, the ±30° sector also falls, and the ±90° sector keeps rising toward 2.](assets/goal-point-density.svg#only-light)
+![Two line charts plot, against concentration on a log axis from 0.1 to 50, the density at the goal and the probability within ±30° and ±90° sectors, each divided by its value under uniform headings. Aimed at the goal, the density keeps rising (7.0 times uniform at κ = 8, 14.1 at κ = 32) while the ±30° sector levels off near 6 and the ±90° sector near 2. Aimed 40° off, the density peaks at 2.1 times uniform near κ = 2.5 and falls toward zero, the ±30° sector also falls, and the ±90° sector keeps rising toward 2.](assets/goal-point-density-dark.svg#only-dark)
+
+For broad headings the three measures agree. For concentrated headings
+they part ways:
+
+- **Aimed at the goal**, the density keeps rising with $\kappa$, roughly
+  as $\sqrt{2\pi\kappa}$ times uniform: 7.0 at $\kappa = 8$ and 14.1 at
+  $\kappa = 32$. A sector cannot hold more than every heading, so the ±30°
+  sector levels off at 6 times uniform and the ±90° sector at 2.
+- **Aimed 40° off**, the density peaks near $\kappa = 2.5$ and then falls
+  to almost nothing (0.008 times uniform at $\kappa = 32$). A precise
+  animal that aims beside the goal rarely heads straight at it, even
+  though the ±90° sector says it still heads goalward.
+
+The density at the goal is therefore the strictest measure. It keeps
+rewarding precision after any sector has saturated, and it punishes an
+error in aim more than any sector does. It suits a goal that is a
+direction with no natural width, where the question is how closely
+headings line up with it: the group's heading for an escaping
+[zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response),
+or the march direction for a
+[locust](examples.md#how-density-and-order-drive-locust-marching).
+Choose a sector instead when the goal has a size, such as a nest
+entrance, or when the result should read as a probability.
+
+The density can also weigh several candidate directions against each
+other. The [locust mixture model](examples.md#testing-mechanistic-hypotheses-for-locust-marching)
+compares the predicted density straight ahead with the density at ±90°,
+the directions two competing hypotheses predict. Under a mixture, the
+density is the weighted sum of its components' densities.
+
+=== "Python"
+
+    ```python
+    import numpy as np
+    from unwrap.circular import target_density
+
+    dens = target_density(mu, kappa, target=goal)   # per radian, per draw
+    log_ratio = np.log(2 * np.pi * dens)             # log times uniform
+    ```
+
+=== "R"
+
+    ```r
+    library(unwrap)
+
+    dens <- target_density(mu, kappa, target = goal)  # per radian, per draw
+    log_ratio <- log(2 * pi * dens)                   # log times uniform
+    ```
+
+Two things differ from a sector probability when you report it:
+
+- **It is a density, not a probability.** It is measured per radian and
+  can exceed 1. Compare it with the uniform value $1/(2\pi)$, not with
+  0.5 or 1. Its posterior is skewed, so the locust studies summarize the
+  draws on the log scale and report the exponentiated mean and HDI.
+- **Observed headings have no density at a point.** To set the
+  prediction beside the data, count the observed headings in a narrow
+  window around the goal and divide by its width. The zebra study uses a
+  ±15° window for the observed values and reads the prediction at the
+  goal itself.
+
 ## Say which animal the prediction is for
 
 ![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals.svg#only-light)
@@ -158,5 +239,7 @@ describes.
 > probability would be 0.25.
 
 Give the sector and the goal direction, say which animal the prediction is
-for, and give the uniform baseline for comparison. [Report your
+for, and give the uniform baseline for comparison. For the density at the
+goal, give the units (per radian) and the uniform density $1/(2\pi)$,
+or report the density as a multiple of it. [Report your
 analysis](reporting.md) has the full checklist.
