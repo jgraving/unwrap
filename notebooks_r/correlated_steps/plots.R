@@ -191,6 +191,10 @@ hac_null_layers <- function(x, mean, lo, hi, name) {
 
 HAC_NULL_FILLS <- c("Turns shuffled" = HAC_GREY, "Headings shuffled" = HAC_GREY)
 
+# The one legend of a figure: the null bands keyed with their own opacity.
+hac_null_guide <- function()
+  guides(fill = guide_legend(override.aes = list(alpha = HAC_NULL_STYLE$alpha)))
+
 hac_sweep_layers <- function(t, colour, open = FALSE) {
   list(geom_ribbon(data = t, aes(step_length, ymin = turning_lo, ymax = turning_hi),
                    fill = colour, alpha = 0.18),
@@ -233,6 +237,10 @@ hac_plot_step_length_choice <- function(sweeps) {
   c <- base(ggplot() + nulls(sweeps$bat_homing) + hac_sweep_layers(sweeps$bat_homing, HAC_BLUE) +
               chosen(HAC_CHOSEN[["bat_homing"]], "20 m") + xlim(0, NA),
             "Bats", "Step length (m)", "c")
+  # one legend, from the bats panel
+  a <- a + guides(fill = "none")
+  b <- b + guides(fill = "none")
+  c <- c + hac_null_guide()
   patchwork::wrap_plots(a, b, c, nrow = 1L, guides = "collect") &
     theme(legend.position = "bottom")
 }
@@ -258,11 +266,15 @@ hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
     if (key == "turning")
       p <- p + hac_null_layers(t$x, t$turns_null_mean, t$turns_null_lo, t$turns_null_hi,
                                "turns")
-    p + geom_linerange(data = t, aes(x, ymin = lo, ymax = hi), colour = HAC_BLUE,
+    last <- key == "turning"
+    p + geom_linerange(data = t, aes(x, ymin = lo, ymax = hi, colour = "Observed"),
                        linewidth = 0.6) +
-      geom_line(data = t, aes(x, value), colour = HAC_BLUE, linewidth = 0.5) +
-      geom_point(data = t, aes(x, value), colour = HAC_BLUE, size = 1.3) +
+      geom_line(data = t, aes(x, value, colour = "Observed"), linewidth = 0.5) +
+      geom_point(data = t, aes(x, value, colour = "Observed"), size = 1.3) +
+      scale_colour_manual(values = c(Observed = HAC_BLUE)) +
       scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
+      # one legend, from the turning-angle panel, which has both nulls
+      (if (last) hac_null_guide() else guides(fill = "none", colour = "none")) +
       coord_cartesian(ylim = if (key == "resultant") c(0, 1) else c(-0.6, 1)) +
       labs(title = titles[[key]], x = xlab, y = ylabs[[key]], tag = letters[i]) +
       hac_theme()
