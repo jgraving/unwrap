@@ -409,8 +409,8 @@ def build_context(data_root):
         ROOST_LAT=ROOST_LAT, ROOST_LON=ROOST_LON,
         lake_grid_res_m=20.0,
         lake_domain_margin_m=None,
-        lake_jacobi_tol=1e-5,
-        lake_field="harmonic",
+        lake_field="smoothed_distance",
+        lake_smooth_sigma_pix=3.0,
     ).copy()
     df_track = posthoc.build_modeling_table(track_w_treat)
     treatment_order = (
@@ -428,14 +428,14 @@ def build_context(data_root):
     # baseline von Mises (cell 41): the slim snapshot stores the draws
     # without the per-observation log-likelihood, which the notebook
     # recomputes from the rebuilt bambi graph against the stored draws.
-    idata_treatment = _load_snapshot(root, "bats_vm_v1", VM_SNAPSHOT_META)
+    idata_treatment = _load_snapshot(root, "bats_vm_sd_v1", VM_SNAPSHOT_META)
     idata_treatment = _restore_vm_log_likelihood(
         idata_treatment, df_track, plotmod=plots, posthoc=posthoc)
 
     # vMU mixture (cell 53): restore the stripped per-observation
     # deterministics from the latent draws, then recompute the
     # per-observation log-likelihood with the rebuilt model graph.
-    idata_mix = _load_snapshot(root, "bats_vmu_v1", VMU_SNAPSHOT_META)
+    idata_mix = _load_snapshot(root, "bats_vmu_sd_v1", VMU_SNAPSHOT_META)
     idata_mix = posthoc.restore_per_obs_deterministics(
         idata_mix, tag_idx, treat_idx)
     if getattr(idata_mix, "log_likelihood", None) is None:
@@ -538,8 +538,8 @@ def build_context(data_root):
     }
 
 
-_SNAPSHOT_NC = {"vm_baseline": "bats_vm_v1",
-                "vmu_mixture_full": "bats_vmu_v1"}
+_SNAPSHOT_NC = {"vm_baseline": "bats_vm_sd_v1",
+                "vmu_mixture_full": "bats_vmu_sd_v1"}
 
 
 def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):

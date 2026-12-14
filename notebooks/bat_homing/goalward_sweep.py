@@ -127,7 +127,7 @@ def main():
                          "axes.spines.top": False, "axes.spines.right": False,
                          "pdf.fonttype": 42})
     root = core.prepare_inputs(args.data_root, download=args.download)
-    fit = "fit_cache/bats_vmu_v1.nc"
+    fit = "fit_cache/bats_vmu_sd_v1.nc"
     result = sweep(*population_parameters(root / fit))
     contrasts = {k: np.asarray(v) for k, v in result["contrasts"].items()}
     result["provenance"] = {"fit": fit, "sha256": core.INPUT_HASHES[fit],

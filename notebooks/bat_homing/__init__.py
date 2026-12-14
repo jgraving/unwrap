@@ -7,7 +7,7 @@ The notebook ``bat_homing.ipynb`` and the paper-figure scripts
     from bat_homing import data, posthoc, plots
 
 * ``data``:           the tracks as homing steps (rediscretization, the
-                      harmonic-field target bearings);
+                      smoothed-distance target bearings);
 * ``posthoc``:        the mixture summaries, posterior predictive checks
                       and leave-one-bat-out;
 * ``plots``:          the notebook's figures;
