@@ -366,16 +366,18 @@ G_PHOTO_CROP = (0.15, 0.0, 0.95, 0.85)
 #: callout frame of a, the focal zebra's 5 m step through it, and four
 #: tiles zoomed on the focal zebra and its 3 nearest neighbors.
 G_STEP_FRAME = 13100
-G_STEP_POSE_RECT = (393.4, 44.0, 513.4, 164.0)   # pose data (page pt)
+G_STEP_POSE_RECT = (350.0, 40.0, 478.0, 168.0)   # pose data (page pt)
 G_STEP_POSE_HALF_M = 3.6                         # half the pose view (m)
-G_STEP_TILE = 66.0                               # feature tile side (pt)
-G_STEP_TILE_X = (536.0, 612.0)                   # tile columns' left edges
-G_STEP_TILE_Y = (26.0, 110.0)                    # tile rows' top edges
+G_STEP_TILE = 70.0                               # feature tile side (pt)
+G_STEP_TILE_X = (500.0, 580.0)                   # tile columns' left edges
+G_STEP_TILE_Y = (24.0, 110.0)                    # tile rows' top edges
 #: b's cartoon ground: excess-green threshold for vegetation, and colours.
 G_STEP_GREEN = 30
 G_STEP_GROUND, G_STEP_VEGETATION = "#f3eee4", "#dce9d0"
 #: Poses drawn through the step in b's pose view (first to last frame).
 G_STEP_GHOSTS = 5
+#: b: the focal zebra's 3 nearest (not orange, which marks pre-approach).
+G_STEP_NEIGHBOR_COLOR = "#3a3a3a"
 G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: Per-tile shifts (m, east and north) of the view centre: the zebras sit
 #: in the upper part, leaving a strip along the bottom for the value.
@@ -449,7 +451,7 @@ G_JOINT_CBAR = (842.0, 1093.0, 958.0, 1099.0)   # colour bars: pre, then post be
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
 G_COLUMN_TITLES = []
-G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 396.0, 24.0, "black"),
+G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
@@ -472,7 +474,7 @@ def _widen_rect(rect):
     return (_widen_x(x0), y0, _widen_x(x1), y1)
 
 
-G_DAG_RECT = (692.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+G_DAG_RECT = (670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
     _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
                              G_LOO_RECT, G_FOREST))
@@ -480,7 +482,7 @@ G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
 # Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
 # at 649.1 before widening).
 G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
-G_LETTERS = [(c, x if c in "ab" else 684.0 if c == "c" else _widen_x(x), y, col)
+G_LETTERS = [(c, x if c in "ab" else 662.0 if c == "c" else _widen_x(x), y, col)
              for c, x, y, col in G_LETTERS]
 G_LETTERS += [(c, x0 - 54.0, G_JOINT_LETTERS_Y, "black")
               for c, x0 in zip("jkl", G_JOINT_X0)]
@@ -516,14 +518,14 @@ GROUP_CAPTION = (
     "individual at the moment of the upper callout of a, drawn as an outline "
     "from its keypoints, the focal individual's 5 m step through it (blue "
     'arrow, start at the white dot, with its smoothed track) and its 3 nearest '
-    'neighbors (orange, by mean log distance over the step). The tiles, zoomed '
+    'neighbors (dark grey, by mean log distance over the step). The tiles, zoomed '
     'on these four, show the step and its values: speed (the focal '
     "individual's step, blue, and each neighbor's net displacement over the "
-    "same frames, orange, with the neighbors' mean speed), the neighbor "
+    "same frames, dark grey, with the neighbors' mean speed), the neighbor "
     'distance (geometric mean over the step), the neighbor alignment (each '
     "neighbor's mean body orientation over the step, and the resultant length "
     'R of the three) and the relative heading (the step, blue, against the '
-    'neighbor direction, orange, with the angle between them shaded), all on '
+    'neighbor direction, dark grey, with the angle between them shaded), all on '
     'a simplified map of vegetation (green) and bare ground from the frame. '
     "(c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
@@ -1191,10 +1193,11 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     zebra's step through it, with each zebra drawn as an outline from its
     keypoints (no photograph: a's callouts already show the frame). Blue is
     the focal zebra and its
-    step, orange its 3 nearest neighbors (:data:`plots.PRE_COLOR`)."""
+    step, dark grey its 3 nearest neighbors (:data:`G_STEP_NEIGHBOR_COLOR`)."""
     from zebra_group_escape import plots
 
-    blue, orange = plots.ESTIMATE_COLOR, plots.PRE_COLOR
+    # Neighbors in dark grey: orange and purple mean pre- and post-approach.
+    blue, orange = plots.ESTIMATE_COLOR, G_STEP_NEIGHBOR_COLOR
     kp, focal, nbs = sp["keypoints"], sp["focal"], sp["neighbors"]
     path = sp["path"]
     step_vec = path[-1] - path[0]

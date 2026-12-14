@@ -24,18 +24,18 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   and neck, the shoulders, hips and tail base, plus the tail). The left view shows the focal
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
-  neighbors in orange, ranked by mean log distance over the step as in
+  neighbors in dark grey (`G_STEP_NEIGHBOR_COLOR`; orange means pre-approach), ranked by mean log distance over the step as in
   `knn_sweep.knn_features`. Under the callout frame's poses, the focal
   zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
   from the step's first frame to its last are drawn faint.
   Four tiles show only these four animals, in
   grey:
   - speed: the 5 m step in blue and each neighbor's net displacement over
-    the same frames in orange, with the focal and neighbor speeds;
+    the same frames in dark grey, with the focal and neighbor speeds;
   - distance: the lines to the 3 nearest, with the geometric mean;
   - alignment: each neighbor's mean body orientation over the step as an
     arrow on its body, and R;
-  - heading: the step (blue) and the neighbor direction (orange) from one
+  - heading: the step (blue) and the neighbor direction (dark grey) from one
     origin, with the wedge between them shaded, and θ.
 
   Under every tile is a flat cartoon ground map of the frame: vegetation
