@@ -35,7 +35,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   - distance: the lines to the 3 nearest, with the geometric mean;
   - alignment: each neighbor's mean body orientation over the step as an
     arrow on its body, and R;
-  - heading: the step (blue) and the neighbor direction (dark grey) from one
+  - relative heading ("Rel. heading"): the step (blue) and the neighbor direction (dark grey) from one
     origin, with the wedge between them shaded, and θ.
 
   Under every tile is a flat cartoon ground map of the frame: vegetation

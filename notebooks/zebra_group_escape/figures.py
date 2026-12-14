@@ -458,15 +458,17 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
              ("i", 734.0, 716.0, "black")]
 
 #: The figure is wider than the published page: the right-hand column
-#: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
-#: room; the map (a) and the step panel (b) keep their size.
+#: (d-i) is stretched horizontally, its left edge (x = 390 pt as laid out)
+#: moved to _G_X1 so its letters line up with b's, beside the map; the map
+#: (a) and the step panel (b) keep their size.
 G_PAGE_W = 1060.0
 _G_X0 = 390.0
-_G_SCALE = (G_PAGE_W - 20.0 - _G_X0) / (880.0 - _G_X0)
+_G_X1 = 346.0
+_G_SCALE = (G_PAGE_W - 20.0 - _G_X1) / (880.0 - _G_X0)
 
 
 def _widen_x(x):
-    return _G_X0 + (x - _G_X0) * _G_SCALE
+    return _G_X1 + (x - _G_X0) * _G_SCALE
 
 
 def _widen_rect(rect):
@@ -1176,7 +1178,7 @@ def _step_tiles():
             ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
             ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
             ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
-            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Heading")]
+            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Rel. heading")]
 
 
 def _step_view(sp, key, half):
@@ -1602,7 +1604,7 @@ def _draw_group_panels(fig, g, sizes):
     # c: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
     plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
-                   response_color=plots.ESTIMATE_COLOR)
+                   response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
 
     # d: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
