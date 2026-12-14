@@ -14,7 +14,7 @@
 #   headings centred on each animal's mean resultant vector, with a
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
-#   density-order ranking (loio_comparison of locust_alignment/posthoc.R)
+#   density-order ranking (loio_comparison of locust_marching/posthoc.R)
 #   and the step-level PSIS-LOO SE recomputed with the animal as the unit.
 
 HAC_N_DRAWS <- 300L
@@ -22,7 +22,7 @@ HAC_N_PERMUTATIONS <- 200L
 HAC_N_BOOT <- 1000L
 HAC_PROB <- 0.90
 HAC_SEED <- 2026L
-HAC_LAGS <- list(locust_alignment = 1:10, locust_decision = 1:10, bat_homing = 1:30,
+HAC_LAGS <- list(locust_marching = 1:10, locust_decision = 1:10, bat_homing = 1:30,
                  zebra_group_escape = 1:10, beetle_light_pollution = 1:5)
 
 hac_A1 <- function(kappa) besselI(kappa, 1, expon.scaled = TRUE) /
@@ -151,7 +151,7 @@ hac_effects <- function(study, fit) {
   out <- list()
   add <- function(label, kind, x) out[[length(out) + 1L]] <<- list(label = label, kind = kind,
                                                                    draws = as.numeric(x))
-  if (study == "locust_alignment") {
+  if (study == "locust_marching") {
     for (t in list(c("order", "t_order"), c("density", "t_density"),
                    c("density × order", "t_density:t_order"))) {
       add(paste0("κ: ", t[1]), "kappa", d[[paste0("b_kappa_", t[2])]])

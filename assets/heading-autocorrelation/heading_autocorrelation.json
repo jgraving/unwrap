@@ -32,7 +32,7 @@
   },
   "numbers": {
     "lag1": {
-      "locust_alignment": {
+      "locust_marching": {
         "residual": 0.679,
         "residual_interval": [
           0.679,
@@ -111,7 +111,7 @@
     "zebra_last_lag_above_null": 6,
     "effects": [
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03ba: order",
         "kind": "kappa",
@@ -121,7 +121,7 @@
         "sd": 0.1573
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03bc: order",
         "kind": "mu",
@@ -131,7 +131,7 @@
         "sd": 0.9132
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03ba: density",
         "kind": "kappa",
@@ -141,7 +141,7 @@
         "sd": 0.1523
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03bc: density",
         "kind": "mu",
@@ -151,7 +151,7 @@
         "sd": 0.9655
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
@@ -161,7 +161,7 @@
         "sd": 0.2033
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03bc: density \u00d7 order",
         "kind": "mu",
@@ -171,7 +171,7 @@
         "sd": 1.4209
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
@@ -181,7 +181,7 @@
         "sd": 0.0848
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: order",
         "kind": "kappa",
@@ -191,7 +191,7 @@
         "sd": 0.15
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03bc: order",
         "kind": "mu",
@@ -201,7 +201,7 @@
         "sd": 1.2921
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: density",
         "kind": "kappa",
@@ -211,7 +211,7 @@
         "sd": 0.1482
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03bc: density",
         "kind": "mu",
@@ -221,7 +221,7 @@
         "sd": 1.3479
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
@@ -231,7 +231,7 @@
         "sd": 0.1978
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03bc: density \u00d7 order",
         "kind": "mu",
@@ -241,7 +241,7 @@
         "sd": 1.9854
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
@@ -251,7 +251,7 @@
         "sd": 0.0843
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: order",
         "kind": "kappa",
@@ -261,7 +261,7 @@
         "sd": 0.158
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03bc: order",
         "kind": "mu",
@@ -271,7 +271,7 @@
         "sd": 1.3238
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: density",
         "kind": "kappa",
@@ -281,7 +281,7 @@
         "sd": 0.1523
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03bc: density",
         "kind": "mu",
@@ -291,7 +291,7 @@
         "sd": 1.3843
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
@@ -301,7 +301,7 @@
         "sd": 0.21
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03bc: density \u00d7 order",
         "kind": "mu",
@@ -311,7 +311,7 @@
         "sd": 1.996
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
@@ -861,7 +861,7 @@
         "sd": 0.8649
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03ba: order",
         "kind": "kappa",
@@ -871,7 +871,7 @@
         "sd": 0.1532
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03bc: order",
         "kind": "mu",
@@ -881,7 +881,7 @@
         "sd": 1.6527
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03ba: density",
         "kind": "kappa",
@@ -891,7 +891,7 @@
         "sd": 0.1429
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03bc: density",
         "kind": "mu",
@@ -901,7 +901,7 @@
         "sd": 1.6398
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
@@ -911,7 +911,7 @@
         "sd": 0.205
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03bc: density \u00d7 order",
         "kind": "mu",
@@ -921,7 +921,7 @@
         "sd": 2.4452
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
@@ -1021,7 +1021,7 @@
         "Other half": null
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03ba: density",
         "kind": "kappa",
         "Every 2nd step": 0.973,
@@ -1029,7 +1029,7 @@
         "Other half": 1.0
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
         "Every 2nd step": 0.973,
@@ -1037,7 +1037,7 @@
         "Other half": 1.033
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03ba: order",
         "kind": "kappa",
         "Every 2nd step": 0.954,
@@ -1045,7 +1045,7 @@
         "Other half": 1.005
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03bc: density",
         "kind": "mu",
         "Every 2nd step": 1.396,
@@ -1053,7 +1053,7 @@
         "Other half": 1.434
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03bc: density \u00d7 order",
         "kind": "mu",
         "Every 2nd step": 1.397,
@@ -1061,7 +1061,7 @@
         "Other half": 1.405
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03bc: order",
         "kind": "mu",
         "Every 2nd step": 1.415,
@@ -1069,7 +1069,7 @@
         "Other half": 1.45
       },
       {
-        "study": "locust_alignment",
+        "study": "locust_marching",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
         "Every 2nd step": 0.995,
@@ -1298,13 +1298,13 @@
       }
     ],
     "diagnostics": {
-      "locust_alignment: Every 2nd step": {
+      "locust_marching: Every 2nd step": {
         "divergences": 0,
         "max_rhat": 1.0056,
         "min_ess_bulk": 962,
         "min_ess_tail": 1318
       },
-      "locust_alignment: Other half": {
+      "locust_marching: Other half": {
         "divergences": 0,
         "max_rhat": 1.0067,
         "min_ess_bulk": 858,
@@ -1328,31 +1328,31 @@
         "min_ess_bulk": 1135,
         "min_ess_tail": 1041
       },
-      "locust_alignment candidate Intercept-only: every 3rd step": {
+      "locust_marching candidate Intercept-only: every 3rd step": {
         "divergences": 0,
         "max_rhat": 1.0078,
         "min_ess_bulk": 1912,
         "min_ess_tail": 1269
       },
-      "locust_alignment candidate Density: every 3rd step": {
+      "locust_marching candidate Density: every 3rd step": {
         "divergences": 0,
         "max_rhat": 1.0068,
         "min_ess_bulk": 1468,
         "min_ess_tail": 1279
       },
-      "locust_alignment candidate Order: every 3rd step": {
+      "locust_marching candidate Order: every 3rd step": {
         "divergences": 0,
         "max_rhat": 1.0066,
         "min_ess_bulk": 1590,
         "min_ess_tail": 1434
       },
-      "locust_alignment candidate Density + Order: every 3rd step": {
+      "locust_marching candidate Density + Order: every 3rd step": {
         "divergences": 0,
         "max_rhat": 1.0093,
         "min_ess_bulk": 1524,
         "min_ess_tail": 1409
       },
-      "locust_alignment candidate Density \u00d7 Order: every 3rd step": {
+      "locust_marching candidate Density \u00d7 Order: every 3rd step": {
         "divergences": 0,
         "max_rhat": 1.0064,
         "min_ess_bulk": 1588,

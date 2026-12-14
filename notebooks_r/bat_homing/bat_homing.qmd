@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing"
+title: "Decomposing homing in sensory-deprived bats"
 format: html
 ---
 
@@ -21,7 +21,7 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
+# Decomposing homing in sensory-deprived bats
 
 Echolocating bats can return to familiar destinations after being displaced over kilometer distances. Which senses make this possible, and how does their navigation change when some of those senses are impaired? [Goldshtein et al. (2024)](https://doi.org/10.1126/science.adn6269) investigated these questions by translocating Kuhl's pipistrelles and tracking their flights under visual, magnetic, and olfactory manipulations. Bats generally homed successfully despite sensory deprivation, supporting the robustness of navigation with echolocation. Successful arrival nevertheless leaves open whether the bats traveled as directly and precisely as the controls.
 

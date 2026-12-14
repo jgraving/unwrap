@@ -16,7 +16,7 @@
 # notebooks_r/zebra_group_escape/data.R.
 
 HAC_STUDIES <- data.frame(
-  key = c("locust_alignment", "locust_decision", "bat_homing",
+  key = c("locust_marching", "locust_decision", "bat_homing",
           "zebra_group_escape", "beetle_light_pollution"),
   title = c("Locust density–order", "Locust mixture", "Bats",
             "Zebra, + neighbor alignment", "Beetles"),
@@ -70,9 +70,9 @@ hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
   data.frame(X = new_x, Y = new_y)
 }
 
-# Locust density-order steps: locust_alignment.ipynb cells 7, 8 and 20.
+# Locust density-order steps: locust_marching.ipynb cells 7, 8 and 20.
 # One run per locust.
-hac_locust_alignment_steps <- function() {
+hac_locust_marching_steps <- function() {
   data_dir <- ensure_data("density_order")
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   parts <- lapply(files, function(f) tryCatch(as.data.frame(arrow::read_parquet(f,
@@ -384,7 +384,7 @@ hac_beetle_steps <- function() {
 }
 
 HAC_LOADERS <- list(
-  locust_alignment = hac_locust_alignment_steps,
+  locust_marching = hac_locust_marching_steps,
   locust_decision = hac_locust_decision_steps,
   bat_homing = hac_bat_steps,
   zebra_group_escape = hac_zebra_steps,

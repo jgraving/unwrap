@@ -1,7 +1,7 @@
 # Locust density/order: figure construction.
 #
-# Sourced by notebooks_r/locust_alignment/locust_alignment.ipynb (no standalone
-# output). R twin of notebooks/locust_alignment/plots.py: the notebook
+# Sourced by notebooks_r/locust_marching/locust_marching.ipynb (no standalone
+# output). R twin of notebooks/locust_marching/plots.py: the notebook
 # keeps the data, the preprocessing, the fits and their fit-cache
 # names, the diagnostics and the post-hoc tables; only the figure
 # construction lives here (plus the colour and theme helpers the

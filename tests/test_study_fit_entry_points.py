@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
 from unwrap import fit_cache  # noqa: E402
-from locust_alignment import fit as alignment_fit  # noqa: E402
+from locust_marching import fit as alignment_fit  # noqa: E402
 
 
 def _table(n=6, seed=0):
@@ -43,7 +43,7 @@ class StandIn:
         return xarray.DataTree(children={"posterior": xarray.DataTree(name="posterior", dataset=post)})
 
 
-# --- locust alignment ---------------------------------------------------
+# --- locust marching ---------------------------------------------------
 
 def test_alignment_dry_run_lets_the_loader_resolve_the_checkout(monkeypatch):
     seen = []
@@ -52,7 +52,7 @@ def test_alignment_dry_run_lets_the_loader_resolve_the_checkout(monkeypatch):
         seen.append(data_root)
         raise RuntimeError("stop before preprocessing")
 
-    monkeypatch.setattr(alignment_fit, "load_locust_alignment", loader)
+    monkeypatch.setattr(alignment_fit, "load_locust_marching", loader)
     for argv, expected in ((["--dry-run"], None),
                            (["--dry-run", "--data-root", "/data"], "/data")):
         with pytest.raises(RuntimeError, match="stop before"):
@@ -185,7 +185,7 @@ def test_beetle_refit_cli_rejects_disabled_cache(monkeypatch):
 
 def test_alignment_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
-    monkeypatch.setattr(alignment_fit, "load_locust_alignment",
+    monkeypatch.setattr(alignment_fit, "load_locust_marching",
                         lambda data_root=None: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         alignment_fit.main([])
