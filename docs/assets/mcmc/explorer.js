@@ -12,7 +12,15 @@
   if (!canvases.data) return;
   const script = document.currentScript.src,
     worker = new Worker(new URL('worker.js', script));
-  const motion = matchMedia('(prefers-reduced-motion:reduce)');
+  // The site's motion button stores a choice that wins over the system setting.
+  const systemMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  const motion = {
+    get matches() {
+      try { const m = localStorage.getItem('uw-motion'); if (m) return m === 'reduce'; } catch (e) { /* no storage */ }
+      return systemMotion.matches;
+    },
+    addEventListener: (type, fn) => systemMotion.addEventListener(type, fn)
+  };
   const state = {
     predictor: 0,
     individual: 0,

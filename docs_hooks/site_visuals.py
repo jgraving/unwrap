@@ -40,6 +40,14 @@ MAP_EMBED = re.compile(
 )
 
 # href or src of a file under stylesheets/ or javascripts/, relative to the page.
+MOTION_HEAD = (
+    "<script>try{var m=localStorage.getItem('uw-motion');"
+    "if(m?m==='reduce':matchMedia('(prefers-reduced-motion: reduce)').matches)"
+    "document.documentElement.setAttribute('data-uw-motion','reduce')}catch(e){}</script>"
+    "<noscript><style>@media (prefers-reduced-motion: reduce){*,*::before,*::after"
+    "{animation:none!important;transition:none!important}}</style></noscript>"
+)
+
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
 
@@ -455,6 +463,9 @@ def on_post_page(output, page, config):
         count=1,
         flags=re.S,
     )
+    # Set reduced motion before the first paint: the header button's stored
+    # choice, or the system setting when there is none (see motion.js).
+    output = output.replace("<head>", "<head>" + MOTION_HEAD, 1)
     return STAMPED.sub(stamp, output)
 
 
