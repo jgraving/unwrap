@@ -10,9 +10,9 @@ sector around the goal, with the same pinned vMU fit and sector integral as the
 composite. Treatment-minus-control differences are computed within paired posterior
 draws. Curves are posterior means and bands are pointwise 90% highest-density intervals.
 
-The difference is largest at 34° (eye cover), 32° (+ magnet) and 36° (+ anosmia).
-Its 90% interval lies below zero for every half-width up to 63° (eye cover) and
-75° (+ magnet), and at every half-width up to 90° for + anosmia.
+The difference is largest at 42° (eye cover), 36° (+ magnet) and 40° (+ anosmia).
+Its 90% interval lies below zero at every half-width up to 89° for + magnet and
+up to 90° for + anosmia; for eye cover it includes zero at every half-width.
 The composite reports ±30° and ±90° (open and filled markers here).
 
 ## Rendering
