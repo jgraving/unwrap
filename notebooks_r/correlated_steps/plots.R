@@ -42,7 +42,7 @@ hac_theme <- function(base_size = 8) {
 }
 
 HAC_PANEL_TITLES <- c(
-  locust_alignment = "Locust density–order\n(6 BL steps)",
+  locust_marching = "Locust density–order\n(6 BL steps)",
   locust_decision = "Locust mixture\n(6 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
   zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
@@ -97,9 +97,9 @@ hac_plot_autocorrelation <- function(results, studies = names(HAC_PANEL_TITLES))
 
 HAC_THIN_PANELS <- data.frame(
   letter = c("a", "b", "c", "d"),
-  study = c("locust_alignment", "locust_decision", "bat_homing", "zebra_group_escape"),
+  study = c("locust_marching", "locust_decision", "bat_homing", "zebra_group_escape"),
   title = c("Locust density–order", "Locust mixture", "Bats", "Zebras (5 m)"))
-HAC_KAPPA_XLABEL <- c(locust_alignment = "Concentration (link scale)",
+HAC_KAPPA_XLABEL <- c(locust_marching = "Concentration (link scale)",
                       locust_decision = "Concentration (link scale)",
                       bat_homing = "Effect (link scale)",
                       zebra_group_escape = "Concentration (log link, per SD)")
@@ -219,7 +219,7 @@ hac_plot_step_length_choice <- function(sweeps) {
       scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
       coord_cartesian(ylim = ylim) +
       labs(title = title, x = xlab, y = NULL, tag = letter) + hac_theme()
-  la <- sweeps$locust_alignment
+  la <- sweeps$locust_marching
   ld <- sweeps$locust_decision
   a <- base(ggplot() + nulls(la) + nulls(ld) + hac_sweep_layers(ld, HAC_DARK, open = TRUE) +
               hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "6 BL") +

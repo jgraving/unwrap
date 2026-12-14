@@ -16,7 +16,7 @@
 hac_angular_parameters <- function(fit, study) {
   vars <- posterior::variables(posterior::as_draws_array(fit))
   pattern <- switch(study,
-    locust_alignment = "^b_Intercept$",
+    locust_marching = "^b_Intercept$",
     locust_decision = "^b_(popone|poptwo|devone|devtwo)_",
     bat_homing = "^b_(mu0|mutreat|mutag)_",
     zebra_group_escape = NULL)
@@ -78,7 +78,7 @@ hac_load_or_fit <- function(name, full) {
 # the bat vMU and von Mises models, the zebra "+ neighbor alignment" model
 # and the beetle treatment model.
 HAC_FULL_FITS <- list(
-  locust_alignment = list(name = "locust_d_final", seed = 123, iter = 9000L, warmup = 2000L),
+  locust_marching = list(name = "locust_d_final", seed = 123, iter = 9000L, warmup = 2000L),
   locust_decision = list(name = "locust_mix_bimodal", seed = 42L, iter = 8000L, warmup = 4000L),
   locust_decision_unimodal = list(name = "locust_mix_unimodal", seed = 42L, iter = 8000L,
                                   warmup = 4000L),
@@ -105,9 +105,9 @@ hac_load_full <- function(key) {
 # The four density-order candidates besides the final fit (pinned as
 # locust_d_hier_<name>), with the final fit as "Density x Order".
 hac_load_density_order_candidates <- function() {
-  s <- HAC_SAMPLERS$locust_alignment
+  s <- HAC_SAMPLERS$locust_marching
   fits <- lapply(names(HAC_CANDIDATES), function(name) {
-    if (name == "Density x Order") return(hac_load_full("locust_alignment"))
+    if (name == "Density x Order") return(hac_load_full("locust_marching"))
     hac_load_pinned(paste0("locust_d_hier_", gsub("[^A-Za-z]+", "_", name)), s$seed,
                     s$iter, s$warmup)
   })
@@ -148,7 +148,7 @@ if (sys.nframe() == 0L) {
   repo_root <- normalizePath(file.path(here, "..", ".."))
   suppressPackageStartupMessages(library(brms))
   for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
-              "notebooks_r/locust_alignment/posthoc.R",
+              "notebooks_r/locust_marching/posthoc.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/correlated_steps/data.R",

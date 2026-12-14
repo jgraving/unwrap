@@ -235,12 +235,13 @@ def unaccounted_figures(paper_repo: Path, plan: list) -> list[str]:
     known |= set(STATIC_ARTWORK) | set(NOT_REPRODUCED)
     return sorted(paper_figure_files(paper_repo) - known)
 
-TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-alignment",
+TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-marching",
                 "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
+                "bat-homing-individual-ppc",
                 "periwinkle-rotation", "heading-autocorrelation",
                 "heading-autocorrelation-step-length", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
-                "locust-alignment-supplements",
+                "locust-marching-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
@@ -295,7 +296,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
                numbers=("zebra_publication.json",), subcommand="composite"),
-        Target("locust-alignment", "locust_alignment/figures.py",
+        Target("locust-marching", "locust_marching/figures.py",
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download,
@@ -314,6 +315,10 @@ def targets(cache: Path, offline: bool, only: set | None,
                numbers=("bat_goalward_sweep.json",),
                extra_args=["--data-root",
                            str(REPO / ".cache/goldshtein-bats-figure" / bats_rev), *download]),
+        Target("bat-homing-individual-ppc", "bat_homing/individual_ppc.py",
+               {"bat_individual_ppc.pdf": "goldshtein_bat_individual_ppc.pdf",
+                "bat_individual_ppc.png": "goldshtein_bat_individual_ppc.png"},
+               numbers=("bat_individual_ppc.json",), extra_args=download),
         Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
                {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
                numbers=("periwinkles_multipanel.json",), extra_args=download),
@@ -342,7 +347,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png")},
                numbers=("zebra_group_escape_supplements.json",),
                subcommand="supplements"),
-        Target("locust-alignment-supplements", "locust_alignment/figures.py",
+        Target("locust-marching-supplements", "locust_marching/figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
                numbers=("locust_density_supplement_figures.json",),
                subcommand="supplements"),
@@ -373,7 +378,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
-        elif t.name in ("locust-alignment-supplements", "model-figures",
+        elif t.name in ("locust-marching-supplements", "model-figures",
                         "beetle-light-pollution-supplements", "heading-autocorrelation",
                         "heading-autocorrelation-step-length"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"

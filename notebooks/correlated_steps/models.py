@@ -34,7 +34,7 @@ class Refit:
     step_length: float | None = None
 
 
-#: Density--order candidates in the order of ``locust_alignment.models.MODELS``.
+#: Density--order candidates in the order of ``locust_marching.models.MODELS``.
 DENSITY_ORDER_CANDIDATES = ("", "t_density", "t_order", "t_density + t_order",
                             "t_density * t_order")
 
@@ -45,11 +45,11 @@ def _candidate_tag(rhs):
 
 REFITS = {
     # Locust density--order, the final fit on each half of the steps.
-    "hac_locust_density_hier_every2": Refit("locust_alignment", "final", 2, 0),
-    "hac_locust_density_hier_every2_other": Refit("locust_alignment", "final", 2, 1),
+    "hac_locust_density_hier_every2": Refit("locust_marching", "final", 2, 0),
+    "hac_locust_density_hier_every2_other": Refit("locust_marching", "final", 2, 1),
     # The five candidates on every third step (leave-one-locust-out ranking).
     **{f"hac_locust_density_hier_{_candidate_tag(rhs)}_every3":
-       Refit("locust_alignment", rhs, 3, 0) for rhs in DENSITY_ORDER_CANDIDATES},
+       Refit("locust_marching", rhs, 3, 0) for rhs in DENSITY_ORDER_CANDIDATES},
     # Locust direction-choice mixture, bats and zebras on every second step.
     # The mixture with the study's 1,000 draws per chain missed the gates on
     # one locust (35 thinned steps): max R-hat 1.030, min bulk ESS 158 on
@@ -82,8 +82,8 @@ def bat_vmu_model(df):
 
 def build(refit: Refit, df):
     """The unfitted model of ``refit`` on the (thinned) table ``df``."""
-    if refit.study == "locust_alignment":
-        from locust_alignment import models as la_models
+    if refit.study == "locust_marching":
+        from locust_marching import models as la_models
 
         rhs = "t_density * t_order" if refit.model == "final" else refit.model
         return la_models.hierarchical_model(df, rhs)

@@ -21,8 +21,10 @@ plugins:
         # renamed examples (one name per example: notebook, study folder, loader)
         notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
         notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
-        notebooks/locust_density_order.md: notebooks/locust_alignment.ipynb
-        notebooks_r/locust_density_order.md: notebooks_r/locust_alignment.ipynb
+        notebooks/locust_density_order.md: notebooks/locust_marching.ipynb
+        notebooks_r/locust_density_order.md: notebooks_r/locust_marching.ipynb
+        notebooks/locust_alignment.md: notebooks/locust_marching.ipynb
+        notebooks_r/locust_alignment.md: notebooks_r/locust_marching.ipynb
         notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
@@ -86,6 +88,7 @@ hooks:
   - docs_hooks/notebook_titles.py
   - docs_hooks/instant_notebooks.py
   - docs_hooks/site_visuals.py
+  - docs_hooks/example_languages.py
 edit_uri: blob/main/docs/
 theme:
   name: material
@@ -96,20 +99,28 @@ theme:
     repo: fontawesome/brands/github
   font: false
   palette:
+    # Follows the system's light or dark setting until the toggle is used.
+    # The toggle steps through system, light and dark, and is remembered.
+    - media: "(prefers-color-scheme)"
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-auto
+        name: Following the system setting. Switch to light mode
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: teal
       accent: teal
       toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
+        icon: material/weather-sunny
+        name: Light mode. Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: teal
       accent: teal
       toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+        icon: material/weather-night
+        name: Dark mode. Switch to the system setting
   features:
     - navigation.top
     - navigation.footer
@@ -171,8 +182,8 @@ nav:
           - Python: notebooks/bat_homing.ipynb
           - R: notebooks_r/bat_homing.ipynb
       - Locust marching:
-          - Python: notebooks/locust_alignment.ipynb
-          - R: notebooks_r/locust_alignment.ipynb
+          - Python: notebooks/locust_marching.ipynb
+          - R: notebooks_r/locust_marching.ipynb
       - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb

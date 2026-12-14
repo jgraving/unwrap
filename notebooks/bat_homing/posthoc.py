@@ -95,6 +95,18 @@ def circ_mean(x):
     return np.arctan2(np.mean(np.sin(x)), np.mean(np.cos(x)))
 
 
+def hdi_band(arr, prob=0.90):
+    """Pointwise median and HDI across axis=0 for arr shape (S, N); all-NaN
+    columns give NaN."""
+    arr = np.asarray(arr, float)
+    med = np.nanmedian(arr, axis=0) if np.isfinite(arr).any() else np.full(arr.shape[1], np.nan)
+    if not np.isfinite(arr).any():
+        nan = np.full(arr.shape[1], np.nan)
+        return med, nan, nan.copy()
+    lo, hi = hdi_along_samples(arr, prob=prob)
+    return med, lo, hi
+
+
 def quantile_band(arr, prob=0.95):
     arr = np.asarray(arr, float)
     qlo = (1.0 - prob) / 2.0
@@ -1915,7 +1927,7 @@ RNG_SEED = 123
 EDGE_RADIUS = 0.55    # radial offset for the polar panels
 AMP = 1.00            # polar radial gain
 THETA_N = 360         # angles per panel
-HDI_PROB = 0.95
+HDI_PROB = 0.90      # pointwise HDI of the per-tag KDE bands (paper convention)
 KAPPA_KDE = 15.0      # von Mises KDE concentration for the per-tag bands
 N_BOOT = 500          # observed-bootstrap resamples per tag
 MAX_DRAWS = 500       # posterior subsample size per tag
@@ -1926,7 +1938,7 @@ PREFER = "threads"
 def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     """Per-tag PPC: observed hierarchical-style bootstrap KDE vs the
     posterior-predictive KDE of each tag's goal-relative headings, with
-    per-tag median + 95% HDI bands rescaled to the polar radius.
+    per-tag median + pointwise 90% HDI bands rescaled to the polar radius.
 
     Subsamples the vMU posterior to ``MAX_DRAWS`` draws and evaluates
     every tag in parallel (threads; the von Mises draws run in numpy).
@@ -2046,8 +2058,8 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         if n_obs < 5:
             obs_mat = np.full((1, THETA_N), np.nan)
             ppc_mat = np.full((1, THETA_N), np.nan)
-            obs_med, obs_lo, obs_hi = quantile_band(obs_mat, prob=HDI_PROB)
-            ppc_med, ppc_lo, ppc_hi = quantile_band(ppc_mat, prob=HDI_PROB)
+            obs_med, obs_lo, obs_hi = hdi_band(obs_mat, prob=HDI_PROB)
+            ppc_med, ppc_lo, ppc_hi = hdi_band(ppc_mat, prob=HDI_PROB)
             return dict(
                 tag=tag_value, treat=treat,
                 obs_med=obs_med, obs_lo=obs_lo, obs_hi=obs_hi,
@@ -2081,7 +2093,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         for b in range(N_BOOT):
             boot = y_obs[rng.integers(0, n_obs, size=n_obs)]
             obs_kdes[b, :] = von_mises_kde(boot, angles, kappa=KAPPA_KDE)
-        obs_med, obs_lo, obs_hi = quantile_band(obs_kdes, prob=HDI_PROB)
+        obs_med, obs_lo, obs_hi = hdi_band(obs_kdes, prob=HDI_PROB)
 
         # Posterior predictive KDE
         ppc_kdes = np.empty((S, THETA_N), dtype=float)
@@ -2101,7 +2113,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
             sim = wrap_0_2pi(sim)
             ppc_kdes[s, :] = von_mises_kde(sim, angles, kappa=KAPPA_KDE)
 
-        ppc_med, ppc_lo, ppc_hi = quantile_band(ppc_kdes, prob=HDI_PROB)
+        ppc_med, ppc_lo, ppc_hi = hdi_band(ppc_kdes, prob=HDI_PROB)
         peak = float(np.nanmax([obs_hi.max(), ppc_hi.max()]))
 
         return dict(

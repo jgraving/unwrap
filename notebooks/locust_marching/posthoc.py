@@ -1,4 +1,4 @@
-"""Post-hoc computations for notebooks/locust_alignment/locust_alignment.ipynb.
+"""Post-hoc computations for notebooks/locust_marching/locust_marching.ipynb.
 
 Entry point per figure/evaluation block in the notebook (the matplotlib
 "how" lives in ``plots.py``, which calls into this module

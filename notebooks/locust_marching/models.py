@@ -1,6 +1,6 @@
-"""The models of the locust alignment study.
+"""The models of the locust marching study.
 
-``locust_alignment.ipynb``, ``fit.py`` and ``figures.py`` build the
+``locust_marching.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
 * :func:`screening_model`: one circular observation per animal (its mean

@@ -69,7 +69,7 @@ context of group-living animals using drones and computer vision,"
 *Journal of Animal Ecology* **92**(6), 1415-1433 (2023);
 [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904).
 
-### Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
+### Decomposing homing in sensory-deprived bats
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/bat_homing.ipynb">Python</a>
@@ -92,11 +92,11 @@ Data: A. Goldshtein et al., "Acoustic cognitive map-based navigation in
 echolocating bats," *Science* **386**(6721), 561-567 (2024);
 [doi:10.1126/science.adn6269](https://doi.org/10.1126/science.adn6269).
 
-### Order and density shape locust marching in virtual reality
+### How density and order drive locust marching
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_alignment.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_alignment.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_marching.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_marching.ipynb">R</a>
 </p>
 
 Marching locusts walk on a motion-compensating ball surrounded by a
@@ -111,7 +111,7 @@ Data: S. Sayin et al., "The behavioral mechanisms governing collective
 motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
 [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
 
-### Testing optic-flow vs. vectorial encoding in marching locusts
+### Testing mechanistic hypotheses for locust marching
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_decision.ipynb">Python</a>
@@ -168,7 +168,10 @@ the start of the next, but that is continuity in time, not two names for
 the same direction. So the model is a Beta GLM whose mean (logit link) and
 precision (softplus link) each vary sinusoidally across the day, not a von
 Mises model. The notebook simulates a 24-hour rhythm, fits the model, and
-recovers the daily mean and precision curves used to simulate it.
+recovers the daily mean and precision curves used to simulate it. It then
+fits real camera-trap detections of American black bears from Iannarilli
+et al. (2025), read from the authors' repository, with a binomial GLMM
+whose sine and cosine terms of the hour describe spring and fall activity.
 
 ### Von Mises navigation policy
 

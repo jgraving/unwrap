@@ -10,7 +10,7 @@ base64 payload and the ``width``/``height`` attributes of the seven photo
 to the manuscript/stored pixel ratio that re-anchors the larger raster
 inside the original box. Panel geometry, the calibrated 10 cm scale bar and
 its backing label therefore stay exactly where they were, verified by
-``tests/test_locust_alignment_figures.py``.
+``tests/test_locust_marching_figures.py``.
 
 The rasters are resized to at most ``--target-dpi`` effective pixels per
 display point (never upscaled beyond native), encoded as baseline JPEG at

@@ -15,7 +15,7 @@
 <path d="M300.0 290V302" stroke="#7f9591" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
 <path d="M38 68H562Q572 68 572 78V120Q572 130 562 130H38Q28 130 28 120V78Q28 68 38 68Z" fill="#ffffff08" stroke="#3e504d" stroke-width="1"/>
 <text x="46" y="93" text-anchor="start" font-size="16.5" fill="#e3ebe9" font-weight="bold">Learn the foundations</text>
-<a id="entry-biology" href="../#start-with-a-biological-question" xlink:href="../#start-with-a-biological-question" target="_top"><text x="46" y="116" text-anchor="start" font-size="15" fill="#5fcfbf" font-weight="bold">Biological questions</text></a>
+<a id="entry-biology" href="../choose-a-model/#start-from-your-data-and-question" xlink:href="../choose-a-model/#start-from-your-data-and-question" target="_top"><text x="46" y="116" text-anchor="start" font-size="15" fill="#5fcfbf" font-weight="bold">Biological questions</text></a>
 <text x="200.9" y="116" text-anchor="start" font-size="15" fill="#a9bab7">·</text>
 <a id="entry-angles" href="../angle-basics/" xlink:href="../angle-basics/" target="_top"><text x="213.4" y="116" text-anchor="start" font-size="15" fill="#5fcfbf" font-weight="bold">Angles</text></a>
 <text x="271.6" y="116" text-anchor="start" font-size="15" fill="#a9bab7">·</text>
@@ -82,9 +82,9 @@
 <path d="M44 892H272.0" stroke="#3e504d" stroke-width="1"/>
 <text x="44" y="916" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Locust marching</text>
 <text x="44" y="936" text-anchor="start" font-size="13.2" fill="#a9bab7">Continuous predictors</text>
-<a id="locust_alignment-python" href="../notebooks/locust_alignment/" xlink:href="../notebooks/locust_alignment/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
+<a id="locust_marching-python" href="../notebooks/locust_marching/" xlink:href="../notebooks/locust_marching/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
 <text x="251.5" y="936" text-anchor="start" font-size="14.5" fill="#a9bab7">·</text>
-<a id="locust_alignment-r" href="../notebooks_r/locust_alignment/" xlink:href="../notebooks_r/locust_alignment/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
+<a id="locust_marching-r" href="../notebooks_r/locust_marching/" xlink:href="../notebooks_r/locust_marching/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
 <path d="M322.0 776H562.0Q572.0 776 572.0 786V886Q572.0 896 562.0 896H322.0Q312.0 896 312.0 886V786Q312.0 776 322.0 776Z" fill="#ffffff08" stroke="#3e504d" stroke-width="1"/>
 <text x="328.0" y="804" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Bat homing</text>
 <text x="328.0" y="824" text-anchor="start" font-size="13.2" fill="#a9bab7">Directed + uniform</text>

@@ -75,7 +75,7 @@ type, and anything odd in the plots.
   `beetle_light_pollution` (treatment within individuals, multilevel), `zebra_group_escape`
   (a before/after treatment with a continuous predictor, the others'
   alignment, and their interaction; group direction as an offset;
-  multilevel by individual), `locust_alignment`
+  multilevel by individual), `locust_marching`
   (continuous predictors, multilevel, model comparison with LOO),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),

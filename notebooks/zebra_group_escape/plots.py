@@ -1058,7 +1058,7 @@ MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
 def plot_loo_comparison(table, *, save=True,
                         save_path="figures/zebra/zebra_group_loo.pdf"):
     """Delta-ELPD forest of the models, in the layout of the locust
-    density-order model-selection figure (``locust_alignment.plots.
+    density-order model-selection figure (``locust_marching.plots.
     plot_model_selection``) with the zebra palette.
 
     Models with the neighbor direction in the mean are purple circles and
@@ -1126,8 +1126,8 @@ def plot_alignment_response(idata, df, *, save=True,
         o = obs[obs["Condition"] == label]
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
-    ax.set_xlabel("Neighbor alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Heading concentration, A(κ)")
+    ax.set_xlabel("Neighbor alignment")
+    ax.set_ylabel("Heading concentration\n(resultant length)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
@@ -1242,7 +1242,7 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
                             fmt=marker, color=color, ecolor=color, capsize=2.5,
                             elinewidth=1, markersize=4)
         ax_loo.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
-        ax_loo.set_yticks(y, res["model"].tolist())
+        ax_loo.set_yticks(y, [MODEL_LABELS.get(str(n), str(n)) for n in res["model"]])
         ax_loo.set_ylim(len(res) - 0.5, -0.5)
         ax_loo.set_xlabel("ELPD difference")
         ax_loo.set_title("Model selection", fontsize=FONT_SZ + 1,
@@ -1524,34 +1524,47 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
 
 def plot_time_series(speeds, group, *, observation="observation088", save=True,
                      save_path="figures/zebra/zebra_time_series.pdf"):
-    """Speed, neighbor distance and neighbor alignment over one flight, before and after the approach.
+    """Speed, neighbor distance, neighbor alignment and heading alignment over one flight.
 
-    ``speeds`` and ``group`` come from
-    :func:`data.flight_time_series`. Top: each zebra's speed
-    (thin lines) and the median over zebras (thick). Middle: each zebra's
-    neighbor distance (geometric-mean distance to the other tracked zebras)
-    and the median. Bottom: the group
-    alignment, the resultant length of every tracked zebra's body
-    orientation. Time is in minutes from the approach (dashed line); orange
-    before and purple after.
+    The same four rows as panel d of the publication figure
+    (``figures.py``). ``speeds`` and ``group`` come from
+    :func:`data.flight_time_series`; with ``neighbor_k=data.NEIGHBOR_K``, as
+    in the notebook, the neighbor quantities come from each zebra's 3
+    nearest neighbors, as the models' predictors do. Thin lines are single
+    zebras and thick lines the median (speed, distance, neighbor alignment)
+    or the pooled heading alignment, the mean cosine of headings measured
+    from the neighbor direction. Time is in minutes from the approach
+    (dashed line); orange before and purple after.
     """
-    fig, (ax_s, ax_d, ax_a) = plt.subplots(3, 1, figsize=(7.2, 4.8), sharex=True,
-                                           gridspec_kw={"hspace": 0.2})
-    draw_time_series(ax_s, ax_a, speeds, group, ax_d=ax_d)
-    ax_s.set_title(f"Flight {observation.removeprefix('observation')}",
-                   fontweight="bold", pad=4)
+    fig, (ax_s, ax_d, ax_a, ax_f) = plt.subplots(
+        4, 1, figsize=(7.2, 5.4), sharex=True, gridspec_kw={"hspace": 0.25})
+    draw_time_series(ax_s, ax_a, speeds, group, ax_d=ax_d, ax_f=ax_f)
+    for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nalignment")):
+        ax.set_ylabel(label)
+    for x, text, color in ((-20.0, "Pre-approach", PRE_COLOR), (5.0, "Post-approach", POST_COLOR)):
+        ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom", weight="bold",
+                  transform=ax_s.get_xaxis_transform())
+    # Speed and distance: three ticks (0, a middle one and the top), like the
+    # alignment rows, at the largest round step that fits twice.
+    for ax in (ax_s, ax_d):
+        hi = ax.get_ylim()[1]
+        step = max(t for t in (0.5, 1.0, 2.0, 2.5, 5.0, 10.0, 20.0, 25.0, 50.0)
+                   if 2 * t <= hi or t == 0.5)
+        ax.set_yticks([0.0, step, 2 * step], [f"{v:g}" for v in (0.0, step, 2 * step)])
+    ax_a.set_ylim(0.0, 1.05)
+    ax_a.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
+    ax_f.set_ylim(-0.5, 1.05)
+    ax_f.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
                Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
                Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
-               Line2D([0], [0], color="0.4", lw=1.6, label="Median zebra")]
-    if "following" in group:
-        handles.append(Line2D([0], [0], color=ESTIMATE_COLOR, lw=1.3,
-                              label="Heading alignment (pooled)"))
+               Line2D([0], [0], color="0.4", lw=1.6, label="Median or pooled")]
     fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
-               bbox_to_anchor=(0.5, -0.02), handlelength=1.6, columnspacing=1.2)
-    fig.subplots_adjust(left=0.09, right=0.98, top=0.94, bottom=0.15)
-    fig.align_ylabels([ax_s, ax_d, ax_a])
-    for ax, letter in ((ax_s, "a."), (ax_d, "b."), (ax_a, "c.")):
+               bbox_to_anchor=(0.5, -0.01), handlelength=1.6, columnspacing=1.2)
+    fig.subplots_adjust(left=0.12, right=0.98, top=0.94, bottom=0.15)
+    fig.align_ylabels([ax_s, ax_d, ax_a, ax_f])
+    for ax, letter in ((ax_s, "a."), (ax_d, "b."), (ax_a, "c."), (ax_f, "d.")):
         p = ax.get_position()
         fig.text(0.015, p.y1 + 0.005, letter, fontsize=10, fontweight="bold",
                  ha="left", va="bottom")
@@ -1909,7 +1922,7 @@ def _shades(color, n, lo=0.45, hi=1.0):
 def plot_speed_alignment(resp, *, save=True,
                          save_path="figures/zebra/zebra_speed_alignment.pdf"):
     """Alignment and speed together, in the layout of the locust density x
-    order summary (``locust_alignment.plots``).
+    order summary (``locust_marching.plots``).
 
     ``resp`` is :func:`posthoc.speed_alignment_response`. Rows are
     before and after the approach. Left: mean resultant length against
