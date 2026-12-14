@@ -381,7 +381,7 @@
       { main: C(20, 4) },
       // A continuous predictor: the curves slide to their places along the
       // predictor, then the ring opens into a stack of rings, turns, and closes.
-      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3500 },
+      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3100 },
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
@@ -444,8 +444,21 @@
     const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6 }, g3);
     // Between the rings, the surface the density sweeps out along the
     // predictor: fine contours, lines along the predictor, and the mean direction.
-    const mesh3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
-    const ridge3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
+    // Colour runs along the predictor, from blue at the far end through teal
+    // to amber at the near end.
+    const RAMP = ["var(--uw-fig-blue)", "var(--uw-primary)", "var(--uw-fig-amber)"];
+    const ramp = (t) => (t < 0.5
+      ? `color-mix(in oklab, ${RAMP[1]} ${(200 * t).toFixed(1)}%, ${RAMP[0]})`
+      : `color-mix(in oklab, ${RAMP[2]} ${(200 * t - 100).toFixed(1)}%, ${RAMP[1]})`);
+    // A curve's colour when it has taken the fraction `f` of its predictor colour.
+    const tint = (base, t, f) => (f < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${(100 * f).toFixed(1)}%, ${base})`);
+    const gradId = "uw-hero-ramp-" + Math.random().toString(36).slice(2, 8);
+    const grad = el("linearGradient", { id: gradId, gradientUnits: "userSpaceOnUse" }, el("defs", {}, svg));
+    RAMP.forEach((c, i) => el("stop", { offset: i / 2, style: `stop-color: ${c}` }, grad));
+    const FINE = 4, T = (K - 1) * FINE;
+    const mesh3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
+    const contours3 = Array.from({ length: T + 1 }, (_, i) => (i % FINE ? el("path", { fill: "none", "stroke-width": 0.5, "stroke-linejoin": "round", style: `stroke: ${ramp(i / T)}` }, g3) : null));
+    const ridge3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
     const rings3 = STACK.map(() => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
     const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
@@ -472,7 +485,9 @@
     const depthS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const yawS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const tiltS = new Spring(0, { damping: 0.65, stiffness: 110 });
-    const VIEW = [depthS, yawS, tiltS];
+    // How far the curves and headings have taken the colours of the predictor.
+    const hueS = new Spring(0, { token: "slowSpatial", damping: 1 });
+    const VIEW = [depthS, yawS, tiltS, hueS];
     // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
     const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
     let current = -1, steps = [];
@@ -484,14 +499,12 @@
       current = i;
       steps.forEach(clearTimeout); steps = [];
       const M_ = MODELS[i], sl = slotsOf(M_);
-      depthS.set(0); yawS.set(0); tiltS.set(0);
+      depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
-        // The curves take their places first, then the stack opens, swings to
-        // the other side, and closes.
+        // The curves take their places first, then the stack opens and closes.
         later(550, () => { depthS.set(1); yawS.set(rad(58)); tiltS.set(rad(-13)); lp.kick(); });
-        later(1500, () => { yawS.set(rad(-42)); tiltS.set(rad(-9)); lp.kick(); });
-        later(2450, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
+        later(2100, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
       }
       sl.forEach((c, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
@@ -501,7 +514,7 @@
       lp.kick();
     }
     function draw() {
-      const depth = depthS.value, open = Math.min(1, Math.max(0, depth));
+      const depth = depthS.value, open = Math.min(1, Math.max(0, depth)), hue = Math.min(1, Math.max(0, hueS.value));
       const flat = Math.abs(depth) < 1e-3 && Math.abs(yawS.value) < 1e-3 && Math.abs(tiltS.value) < 1e-3;
       const cy = Math.cos(yawS.value), sy = Math.sin(yawS.value), ct = Math.cos(tiltS.value), st = Math.sin(tiltS.value);
       const zoom = 1 - 0.2 * open;
@@ -529,6 +542,10 @@
         const z = zOf(j) * DEPTH * depth;
         paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
+        // On the continuous slide the curves take the colour of their place along the predictor.
+        const base = stroke[j] || "var(--uw-fig-blue)", col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, hue);
+        paths[j].style.stroke = col;
+        if (j === 0) { bands[0].style.fill = col; echoes[0].forEach((e) => { e.style.stroke = col; }); }
         if (j < 3) {
           bands[j].setAttribute("d", flat ? ringArea(fn, R0, SCALE, 180) : ring3(fn, SCALE, z) + ring3(zero, 0, z));
           bands[j].setAttribute("fill-opacity", (0.1 * o).toFixed(3));
@@ -546,19 +563,21 @@
         // The surface appears as the stack opens, since closed it has no extent.
         const zt = (t) => (t - 0.5) * DEPTH * depth;
         let mesh = "", ridge = "";
-        const FINE = 4, T = (K - 1) * FINE;
-        for (let i = 1; i < T; i++) {
-          if (i % FINE === 0) continue;
+        contours3.forEach((node, i) => {
+          if (!node) return;
           const c = along(i / T);
-          mesh += ring3((a) => dens(c, a), SCALE, zt(i / T), 72);
-        }
+          node.setAttribute("d", ring3((a) => dens(c, a), SCALE, zt(i / T), 72));
+          node.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
+        });
+        const [gx1, gy1] = proj(0, 0, zt(0)).split(" "), [gx2, gy2] = proj(0, 0, zt(1)).split(" ");
+        grad.setAttribute("x1", gx1); grad.setAttribute("y1", gy1); grad.setAttribute("x2", gx2); grad.setAttribute("y2", gy2);
         const cs_ = Array.from({ length: T + 1 }, (_, i) => along(i / T));
         for (let j = 0; j < 48; j++) {
           const a = (TAU * j) / 48, sn = Math.sin(a), cn = -Math.cos(a);
           cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / T)); });
         }
         cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / T)); });
-        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.22 * open).toFixed(3));
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
         ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
@@ -570,6 +589,7 @@
         const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
         ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
         ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
+        ray.node.style.stroke = tint("var(--uw-fig-obs)", RUG_T[i], hue);
       });
     }
     const lp = loop((dt) => {
