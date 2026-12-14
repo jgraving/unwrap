@@ -110,16 +110,18 @@ MODELS = {
 #: nested in flights. Compass bearings differ between flights, so every
 #: model measures direction from the group (``offset(GroupHeading)``); an
 #: approach-only model on compass bearings would mostly measure that the
-#: flights fled different ways. Flights enter as fixed effects on both
-#: submodels: with four flights a flight-level variance is barely
-#: identified, and in a test fit a ``(1 | Observation)`` term traded off
-#: against the intercepts (bulk ESS about 170 of 1,600 draws on
-#: ``Intercept`` and ``1|Observation``; seed 42, 4 x 400 draws, tune 600).
-#: With fixed flight effects the same test ("+ alignment") gave 0
-#: divergences, max R-hat 1.01 and min bulk ESS 377 of 1,600
-#: (``kappa_Observation``; ``Intercept`` 446). ``Intercept`` is therefore
-#: flight 066's value and ``Observation`` the other flights' differences
-#: from it.
+#: flights fled different ways. The models have no flight terms: zebras
+#: are nested in flights, so each zebra's direction offset (``1|Track``)
+#: and its concentration intercept and approach effect (``1|Track`` and
+#: ``Approach|Track`` in the concentration) also carry its flight's
+#: differences, and the four flights give four approach events. ``Intercept`` is the population value over all flights.
+#: Earlier pooled models had flight terms. A ``(1 | Observation)`` term
+#: traded off against the intercepts in a test fit (bulk ESS about 170 of
+#: 1,600 draws on ``Intercept`` and ``1|Observation``; seed 42, 4 x 400
+#: draws, tune 600), and fixed flight effects on both submodels gave 0
+#: divergences, max R-hat 1.01 and min bulk ESS 377 of 1,600 in the same
+#: test ("+ alignment"). :func:`model_priors` still sets priors for
+#: ``Observation`` terms when a formula has them.
 
 #: Concentration link of the models (Bambi name) and its inverse.
 KAPPA_LINK = "log"
