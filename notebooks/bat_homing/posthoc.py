@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 from scipy.stats import norm
 
+from unwrap.circular import sector_probability
 from unwrap.link import circular_modulo, softplus
 from unwrap.bessel import log_i0 as _log_i0
 from unwrap.circular import (
@@ -117,41 +118,18 @@ def quantile_band(arr, prob=0.95):
     return med, lo, hi
 
 
-# --- Optional SciPy CDF for circular interval mass ---
-try:
-    from scipy.stats import vonmises as _sp_vonmises
-    _HAS_SCIPY_VONMISES_CDF = True
-except Exception:
-    _HAS_SCIPY_VONMISES_CDF = False
-
-
-def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa, *, grid_n=721):
+def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa):
     """
-    P(theta_lo <= Theta <= theta_hi) for Von Mises(mu, kappa).
+    P(theta_lo <= Theta <= theta_hi) for Von Mises(mu, kappa), going
+    counterclockwise from ``theta_lo`` to ``theta_hi``.
 
-    Uses SciPy CDF when available; falls back to vectorized numerical integration.
+    :func:`unwrap.circular.sector_probability` on the sector's centre and
+    half-width; ``mu`` and ``kappa`` are flattened to 1-D draws.
     """
     mu = np.asarray(mu, float).reshape(-1)
     kappa = np.asarray(kappa, float).reshape(-1)
-
-    if _HAS_SCIPY_VONMISES_CDF:
-        # SciPy's circular cdf can jump by 1 depending on branch; correct by wrapping.
-        c_hi = _sp_vonmises.cdf(theta_hi, kappa, loc=mu)
-        c_lo = _sp_vonmises.cdf(theta_lo, kappa, loc=mu)
-        mass = np.asarray(c_hi - c_lo, float)
-
-        # Bring to [0, 1] for interval length < 2π.
-        mass = np.where(mass < 0.0, mass + 1.0, mass)
-        mass = np.where(mass > 1.0, mass - 1.0, mass)
-        return np.clip(mass, 0.0, 1.0)
-
-    # Fallback: direct integration of pdf over the interval (vectorized across draws)
-    theta = np.linspace(theta_lo, theta_hi, int(grid_n), dtype=float)[:, None]  # (G,1)
-    mu2 = mu[None, :]       # (1,S)
-    k2  = kappa[None, :]    # (1,S)
-    pdf = np.exp(k2 * np.cos(theta - mu2)) / (2 * np.pi * np.i0(k2))
-    mass = np.trapz(pdf, theta[:, 0], axis=0)
-    return np.clip(np.asarray(mass, float), 0.0, 1.0)
+    half = 0.5 * float(np.mod(theta_hi - theta_lo, 2 * np.pi))
+    return sector_probability(mu, kappa, half, center=theta_lo + half)
 
 
 def format_treatment_nicely(name: str) -> str:
@@ -291,7 +269,8 @@ def _as_sample_obs(arr_da, n_obs, *, want_components=False):
 # Modeling table
 # ---------------------------------------------------------------------------
 
-def build_modeling_table(track_w_treat: pd.DataFrame) -> pd.DataFrame:
+def build_modeling_table(track_w_treat: pd.DataFrame, *,
+                         require_ray_distance: bool = False) -> pd.DataFrame:
     """Build the full-trajectory modeling table (the step-level rows used
     by every model).
 
@@ -316,7 +295,12 @@ def build_modeling_table(track_w_treat: pd.DataFrame) -> pd.DataFrame:
     # angle. The along-field distance is not required: it is NaN where the
     # field's ray misses the lake polygon, although the target bearing there
     # is defined, and no model uses it.
+    # ``require_ray_distance=True`` keeps the earlier filter, which also
+    # dropped those rows (13,406 at 20 m), for analyses whose pinned fits
+    # were made on that table.
     need = [tag_col, angle_col, "treatment"]
+    if require_ray_distance and dist_col in df_track.columns:
+        need.append(dist_col)
 
     df_track = df_track.dropna(subset=need).copy()
 
@@ -771,7 +755,6 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     max_draws=2000,
     kappa_uniform=KAPPA_UNIFORM,
     goalward_half_widths_deg=GOALWARD_HALF_WIDTHS_DEG,
-    mass_grid_n=721,
 ):
     """
     Summarize treatment-level posterior quantities for the full mixture model.
@@ -872,7 +855,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         goalward = {}
         for d in goalward_half_widths_deg:
             half = np.deg2rad(float(d))
-            g = vonmises_interval_mass(-half, half, mu, kappa, grid_n=mass_grid_n)
+            g = vonmises_interval_mass(-half, half, mu, kappa)
             goalward[f"goal{int(round(d))}"] = g
 
         # Alignment to 0 (full mixture)
@@ -1503,6 +1486,36 @@ def hdi_1d(x: np.ndarray, prob: float = 0.95) -> Tuple[float, float]:
     widths = x[m:] - x[: n - m]
     j = int(np.argmin(widths))
     return float(x[j]), float(x[j + m])
+
+def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dict]:
+    """Treatment-minus-control contrasts in the vMU directed component.
+
+    The directed-component concentration ``kappa_t = softplus(eta_kappa0 +
+    kappa_treat[t])`` and the directed-step weight ``omega_t =
+    expit(logit_p0 + beta_treat[t])``, with individual offsets set to zero,
+    are differenced against the reference (control) treatment within each
+    posterior draw. Returns, for ``"kappa"`` and ``"omega"``, the reference
+    level and each non-reference treatment's contrast as
+    ``(mean, hdi_low, hdi_high)`` at ``prob``; treatments are numbered
+    from 2 in the fit's order (the reference is 1).
+    """
+    def stacked(name):
+        return _stack_samples_first(posterior[name])
+
+    k0, kt = stacked("eta_kappa0").reshape(-1), stacked("kappa_treat")
+    p0, pt = stacked("logit_p0").reshape(-1), stacked("beta_treat")
+    levels = {"kappa": softplus(np.column_stack([k0, k0[:, None] + kt])),
+              "omega": expit(np.column_stack([p0, p0[:, None] + pt]))}
+    out = {}
+    for name, draws in levels.items():
+        ref = draws[:, 0]
+        out[name] = {"reference": (float(ref.mean()), *hdi_1d(ref, prob=prob)),
+                     "contrasts": {}}
+        for j in range(1, draws.shape[1]):
+            d = draws[:, j] - ref
+            out[name]["contrasts"][j + 1] = (float(d.mean()), *hdi_1d(d, prob=prob))
+    return out
+
 
 def hdi_along_samples(arr: np.ndarray, prob: float = 0.95) -> Tuple[np.ndarray, np.ndarray]:
     """

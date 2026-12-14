@@ -94,13 +94,9 @@ delta_row <- function(ii, label) {
     se_delta_elpd = if (length(ii) > 1L) sqrt(length(ii) * var(delta)) else NA_real_)
 }
 
-mass_vm <- function(mu, kappa, half_width, grid_n = 721L) {
-  theta <- seq(-half_width, half_width, length.out = grid_n)
-  weights <- c(0.5, rep(1, grid_n - 2L), 0.5) * diff(theta)[1]
-  value <- numeric(length(mu))
-  for (j in seq_along(theta)) value <- value + weights[j] * exp(vm_logpdf(theta[j], mu, kappa))
-  value
-}
+# Directed-component probability within +/- half_width of the goal (0):
+# the shared sector_probability() from R/unwrap_helpers.R.
+mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
 parameter_summary <- function(par, grid) {
   do.call(rbind, lapply(seq_len(nrow(grid)), function(j) {
