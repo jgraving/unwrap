@@ -23,13 +23,9 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Circular regression with unwrap (R)
 
-Suppose we vary the strength of a directional cue in an orientation experiment. The animals might change their preferred bearing, become more consistent in their bearings, or show both responses. Those possibilities have different biological meanings: reorientation changes where an animal heads, while increased consistency reduces variation around that direction.
+When the strength of a directional cue varies, animals might change their preferred bearing, become more consistent, or both. Circular regression lets both the mean direction and the concentration depend on a predictor. This example uses simulated data with one predictor $x$, so the fitted curves can be compared with the truth.
 
-Circular regression describes these responses by allowing both the mean direction and the concentration to depend on a predictor. Here we use simulated observations with one continuous predictor, $x$. Because we know how the observations were generated, we can examine how much a finite sample tells us about each relationship.
-
-Directions wrap around. Angles of $179^\circ$ and $-179^\circ$ are only two degrees apart, yet their arithmetic average is $0^\circ$. A Gaussian regression applied directly to angular coordinates inherits this artificial separation at the boundary. The von Mises likelihood measures differences around the circle, with a mean direction for where observations cluster and a concentration for how tightly they cluster.
-
-This is the starting R example, with all angles in **radians** and no external dataset to obtain. It uses `brms` with the repository's `unwrap_von_mises` family. A matching Python tutorial is available in `notebooks/circular_regression.ipynb`.
+Directions wrap around: $179^\circ$ and $-179^\circ$ are two degrees apart, but their arithmetic mean points the opposite way. A von Mises likelihood measures differences around the circle instead. All calculations are in **radians**. The model uses `brms` with the repository's `unwrap_von_mises` family; the Python version is `notebooks/circular_regression.ipynb`.
 
 
 ## Setup
@@ -114,7 +110,7 @@ c(R = as.character(getRversion()),
 
 ## Figure style
 
-The figures follow the analysis from parameter estimation to predicted directions and replicated data. They appear inline and are also saved as vector PDF files under `figures/circular_regression/`.
+Figures are saved as vector PDFs under `figures/circular_regression/`.
 
 
 ## 1. Simulate a turn and a change in precision
@@ -126,7 +122,7 @@ $$
 \kappa(x)=\log(1+\exp(2+2x)).
 $$
 
-At the weakest cue, $\kappa\approx0.69$ and headings can be far from their preferred bearing. At the strongest cue, $\kappa\approx4.02$. Repeating each cue level lets us check the spread of new headings at that strength. Python and R draw independent samples from this same experiment.
+At the weakest cue, $\kappa\approx0.69$ and headings can be far from their preferred bearing. At the strongest cue, $\kappa\approx4.02$. Python and R draw independent samples from this same experiment.
 
 ```{r}
 #| cell-id: "c06"
@@ -155,25 +151,15 @@ head(data)
 
 ## 2. Specify the model
 
-The von Mises likelihood describes the probability density of an angle at each predictor value:
-
 $$
-p(y\mid x)=\frac{\exp\{\kappa(x)\cos[y-\mu(x)]\}}{2\pi I_0(\kappa(x))}.
-$$
-
-Circular similarity, measured by the cosine, is greatest at the mean direction and unchanged by a full turn. Concentration determines how strongly nearby directions are favored. Near zero, the distribution approaches uniformity. The denominator normalizes the density.
-
-The formulas `y ~ x` and `kappa ~ x` give each parameter an additive predictor, transformed as
-
-$$
+p(y\mid x)=\frac{\exp\{\kappa(x)\cos[y-\mu(x)]\}}{2\pi I_0(\kappa(x))},
+\qquad
 \mu(x)=\bigl((\beta_0+\beta_1x+\pi)\bmod 2\pi\bigr)-\pi,
 \qquad
 \kappa(x)=\log\bigl(1+\exp(\alpha_0+\alpha_1x)\bigr).
 $$
 
-The intercept $\beta_0$ sets the mean direction at $x=0$, and $\beta_1$ sets its rotation in radians for a one-unit increase in $x$. The first transformation wraps those predictions onto the circle. The second, softplus, keeps concentration positive and grows approximately linearly for large positive inputs. Concentration coefficients describe change before softplus: $\alpha_0=2$ gives $\kappa(0)\approx2.13$, and $\alpha_1$ is not a constant change in concentration on its natural scale.
-
-Priors express plausible effects before observing the angles. The mean-intercept prior is approximately uniform around the circle, and slope priors are scaled for this predictor's range. Combining priors with the likelihood gives a posterior distribution over the four coefficients, carrying uncertainty into the predicted relationships. Prior predictive simulation helps check these choices for new data.
+$\beta_1$ is the rotation in radians per unit of $x$. Softplus keeps $\kappa$ positive, so $\alpha_1$ is a change before the transformation, not a constant change in $\kappa$ (for example $\alpha_0=2$ gives $\kappa(0)\approx2.13$). In brms this is `y ~ x` and `kappa ~ x`. The mean intercept prior is approximately uniform around the circle, and slope priors are scaled for $x\in[-1,1]$.
 
 
 ```{r}
@@ -247,9 +233,8 @@ show_figure(p_trace, "trace", 7, 3.5)
 
 ## 4. Recover the two generating curves
 
-The fit sees only $x$ and the observed heading. Compare each fitted curve (solid) and its pointwise 90% highest density interval (HDI) band with the known generating curve (dashed). For direction, we average the posterior unit vectors, then take the shortest interval holding 90% of the angular deviations about that mean (`circular_band`). For concentration, we apply softplus to **each draw** before computing the median and HDI.
+Fitted curves (solid, pointwise 90% HDI) against the generating curves (dashed). Direction bands come from `circular_band`; concentration summaries apply softplus to each draw first. The bearing axis spans one turn ($-90^\circ$ to $270^\circ$), and `wrapped_curve` carries curves across the edge. Grey points are individual headings, which spread much wider than the band for the mean.
 
-The bearing axis spans one turn, from $-90^\circ$ to $270^\circ$, so you can follow a continuous turn through $180^\circ$. Where a curve or band leaves the top of this window it re-enters at the bottom (`wrapped_curve`), since both edges are the same direction. The grey points are individual headings. Their spread can be much wider than the band for the mean bearing. The second panel estimates $\kappa$ from those same observations. The printed probabilities quantify the evidence for increasing rotation on the unwrapped predictor and increasing concentration across the cue range.
 
 ```{r}
 #| cell-id: "c13"
@@ -274,9 +259,8 @@ show_figure(p_pred, "predictions", 9, 4)
 
 ## 5. Would new animals behave like these?
 
-At each cue strength, draw 80 **new headings** for each of 400 posterior draws. Summarize each replicated group by its circular mean and its mean resultant length, $\bar R=|\sum_j e^{iy_j}/80|$. The bars enclose the middle 90% of these predictions for group summaries. Compare the observed group (diamond) with the predictive center (dot, circular mean for bearing and median for resultant length) and interval at the same cue.
+At each cue strength we draw 80 new headings for each of 400 posterior draws and summarize each group by its circular mean and mean resultant length $\bar R=|\sum_j e^{iy_j}/80|$. Compare the observed group (diamond) with the predictive centre (dot) and 90% interval. A mismatch in bearing means the fitted turn misses; a mismatch in $\bar R$ means the spread is wrong.
 
-A mismatch in bearing suggests that the fitted turn misses the preferred direction. A mismatch in $\bar R$ suggests that the model misses the group's spread. Pooling across cue strengths would mix the turn itself with scatter around each preferred direction. These predictive intervals include new-animal variability as well as uncertainty about the coefficients.
 
 ```{r}
 #| cell-id: "c15"
@@ -301,8 +285,6 @@ show_figure(p_ppc, "ppc", 9, 4)
 
 ## Next steps
 
-This example uses one generative model to learn the mean direction of the angles and how concentrated they are around it. Posterior draws connect uncertainty about the coefficients to uncertainty about those relationships and to new simulated observations.
+The beetle, locust, and zebra notebooks extend this to real studies with repeated observations, hierarchies and mixtures. For your own data, start from the directional reference, the independent unit of observation, and which effects answer the question.
 
-The beetle, zebra, and locust notebooks extend the approach to biological questions, repeated observations, treatments, and mixtures. For your study, define the directional reference, the independent observational unit, and the predictor effects that answer the question. These choices guide extensions beyond this independent-observation example.
-
-The functions this notebook uses come from the `unwrap` R package (`remotes::install_github("jgraving/unwrap")`, then `library(unwrap)`) and are documented in the [R API guide](https://circularstats.org/unwrap/api-r/).
+The functions used here come from the `unwrap` R package (`remotes::install_github("jgraving/unwrap")`), documented in the [R API guide](https://circularstats.org/unwrap/api-r/).
