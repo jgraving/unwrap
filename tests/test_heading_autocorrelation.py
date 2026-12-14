@@ -143,3 +143,67 @@ def test_turning_angle_correlation_positive_for_smooth_turning():
 def test_load_steps_step_length_only_for_trajectories():
     with pytest.raises(ValueError):
         data.load_steps("beetle_light_pollution", step_length=2.0)
+
+
+def _walk(n_animals=30, n_steps=150, kappa=4.0, seed=0, gap=False):
+    """Independent, directed headings, one run per animal (two if ``gap``)."""
+    rng = np.random.default_rng(seed)
+    pos = np.tile(np.arange(n_steps), n_animals)
+    run = np.repeat(np.arange(n_animals), n_steps) * 2
+    if gap:
+        run = run + (pos >= n_steps // 2)
+    return pd.DataFrame({"animal": np.repeat(np.arange(n_animals), n_steps), "run": run,
+                         "pos": pos, "direction": rng.vonmises(0.3, kappa, n_animals * n_steps)})
+
+
+def test_shuffle_headings_permutes_within_animals():
+    df = _walk(5, 40)
+    h = df["direction"].to_numpy()
+    out = posthoc.shuffle_headings(df, h, np.random.default_rng(1))
+    assert not np.allclose(out, h)
+    for a in df["animal"].unique():
+        m = (df["animal"] == a).to_numpy()
+        assert np.allclose(np.sort(out[m]), np.sort(h[m]))
+
+
+def test_shuffle_turns_keeps_each_animals_turns_and_chain_starts():
+    df = _walk(5, 40, gap=True)
+    h = df["direction"].to_numpy()
+    out = posthoc.shuffle_turns(df, h, np.random.default_rng(1))
+    i, j = data.lag_pairs(df, 1)
+    before = np.angle(np.exp(1j * (h[j] - h[i])))
+    after = np.angle(np.exp(1j * (out[j] - out[i])))
+    animal = df["animal"].to_numpy()[j]
+    assert not np.allclose(before, after)
+    for a in np.unique(animal):
+        assert np.allclose(np.sort(before[animal == a]), np.sort(after[animal == a]))
+    starts = df["pos"].isin([0, 20]).to_numpy()  # the first step of each run
+    assert np.allclose(out[starts], h[starts])
+
+
+def test_turning_nulls_for_independent_directed_headings():
+    # independent concentrated headings: successive turns share a heading,
+    # so their correlation is near -1/2, while shuffled turns are uncorrelated
+    df = _walk(kappa=20.0)
+    h = df["direction"].to_numpy()
+    nulls = posthoc.turning_nulls(df, h, n_perm=20)
+    assert abs(nulls["turns"][0]) < 0.05
+    assert -0.6 < nulls["headings"][0] < -0.4
+    r = posthoc.turning_angle_correlation(df, h, n_boot=20)[0]
+    assert nulls["headings"][1] - 0.05 < r < nulls["headings"][2] + 0.05
+
+
+def test_metric_comparison_separates_directedness_from_dependence():
+    df = pd.concat([_walk(kappa=k, seed=s).assign(order=o, animal=lambda d, o=o: d["animal"] + 100 * o)
+                    for o, (k, s) in enumerate([(0.5, 1), (8.0, 2)])], ignore_index=True)
+    df["run"] = df["animal"]
+    t = posthoc.metric_comparison(df, n_perm=20, n_boot=50).set_index(["order", "metric"])
+    # directedness raises the plain heading correlation and its null alike
+    assert t.loc[(1, "plain"), "value"] > t.loc[(0, "plain"), "value"] + 0.3
+    assert abs(t.loc[(1, "plain"), "value"] - t.loc[(1, "plain"), "null_mean"]) < 0.05
+    # the centred autocorrelation and its null stay near zero
+    for o in (0, 1):
+        assert abs(t.loc[(o, "centred"), "value"]) < 0.06
+        assert abs(t.loc[(o, "centred"), "null_mean"]) < 0.06
+        assert abs(t.loc[(o, "turning"), "turns_null_mean"]) < 0.06
+    assert t.loc[(1, "turning"), "null_mean"] < t.loc[(0, "turning"), "null_mean"] - 0.1
