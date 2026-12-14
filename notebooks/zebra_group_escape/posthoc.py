@@ -2315,8 +2315,10 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 #: speed); "Relative speed" moves only the zebra's speed relative to its
 #: neighbors. Own and neighbor speed are correlated about 0.9, so moving one
 #: without the other asks the model about combinations the data hardly
-#: contain; these two factors stay near the observed combinations. The two
-#: add up to the "Speed" factor of :data:`DECOMPOSITION_FACTORS`. Pass as
+#: contain; these two factors stay near the observed combinations. Their sum
+#: is the "Speed" factor of :data:`DECOMPOSITION_FACTORS` exactly with a
+#: straight-line speed term, and to about 1% of the total with the quadratic
+#: (with four mediators, Shapley shares interaction credit differently). Pass as
 #: ``factors=`` to :func:`approach_decomposition`.
 SPEED_SPLIT_FACTORS = (("Direct", None),
                        ("Group speed", ("NeighborSpeedZ",)),
@@ -2429,7 +2431,11 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     factors = [(n, None if c is None else ((c,) if isinstance(c, str) else tuple(c)))
                for n, c in (DECOMPOSITION_FACTORS if factors is None else factors)]
     factors = [(n, c) for n, c in factors if c is None or f"kappa_{c[0]}" in post]
-    terms = [t for _, c in factors if c for t in c if t in df]
+    # One fixed order (KAPPA_TERMS), so each term gets the same random draws
+    # whatever the factor set, and the total, direct and indirect effects
+    # agree across factor sets.
+    used = {t for _, c in factors if c for t in c if t in df}
+    terms = [t for t in KAPPA_TERMS if t in used]
     kb = {c: draws(f"kappa_{c}") for c in terms}                  # slopes
     kx = {c: draws(f"kappa_Approach:{c}") for c in terms}         # x approach
     # A new zebra's concentration intercept and slopes: n_zebras per draw.
