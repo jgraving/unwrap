@@ -2,12 +2,12 @@
   "figure": "zebra_circ_stats_figure",
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
-  "panel_a_revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
+  "panel_a_revision": "a6699ee1cbc8803891daca25c32461b73b7029d3",
   "inputs_sha256": {
     "zebra_panel_a/088-5_f13100.jpg": "1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e",
     "zebra_panel_a/088-5_f76470.jpg": "0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e",
     "zebra_panel_a/extents.json": "75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41",
-    "zebra_panel_a/postures_observation088.parquet": "6d40bbf0f1d816553e1a52fbbd01b0fd112ae39e99b62c899986263800a3a200",
+    "zebra_panel_a/postures_observation088.parquet": "7384ccb5ecc8b9b96498df917916867c07c9f9a182fd9c4f6b59f063daec5c64",
     "zebra_bearings/mosaic/manifest.json": "b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3",
     "zebra_bearings/mosaic/tile_000.png": "bebd6a8ce262377a130c90dc4f853e0109275ee6e07fea4ffdadc3ce3ef09bb8",
     "zebra_bearings/mosaic/tile_001.png": "d49774d1977608374b97ee123573705155c8963e4a1dc338937d1046ba55705e",
@@ -179,7 +179,7 @@
     "zebra_bearings/scare_frames.csv": "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
     "zebra_bearings/spp_ids.csv": "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df"
   },
-  "code_revision": "e0dd9e36a898675294bd22b289a448d4b01f6ba2",
+  "code_revision": "151dae8d43cba4c5784fc6615c765fa47f4aa145",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
@@ -2507,9 +2507,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "4d31ab225d6bdcfb2897dad2e353ee15d1f2b7294bd24cf0828335c5bd43de82",
-    ".pdf": "adf0ae211d21502d90839c93e517f29451c864d4fb9db7e49c6a220cdaaebac3",
-    ".png": "6c1a4769289555061e096ab7d8a37b6387b8d64c869cd668cae414875343e65a",
-    ".html": "0b39f32a2a6bae98a46dba41c99b4d4192ba8ecac350a500560aaae1c57f7d72"
+    ".svg": "2987878b45c7ab9e953e9d2a7873406955cd6665ce9f4165f8e29690a6629ce8",
+    ".pdf": "38cb246c590c43dc9543a39a74818ba080f637c5927edc07a52ffef3828f0615",
+    ".png": "b735fe9b213ed217d94cbbe6ccb572c377f8989f9742b9ef3b1f89c71aa0a8ae",
+    ".html": "cb5fd11f1cbaac4a538a237a87ce00795084d6a5f1bb20cf0faab9579c2fe52a"
   }
 }
