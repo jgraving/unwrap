@@ -71,7 +71,7 @@ animals differ.
 
 1. Read a heading on a circle and connect its mean vector to von Mises concentration. For tracked animals, turn trajectories into headings. Next: [Angle basics](angle-basics.md), [von Mises concentration](math/von-mises.md), [trajectories to headings](rediscretization.md).
 2. Update a prior on direction and concentration with ten beetle headings, and learn how to choose priors. Next: [Bayesian basics](bayes-basics.md), [choosing priors](priors.md).
-3. See what GLMs and multilevel GLMs estimate, then watch four MCMC chains fit circular models. Next: [visual guide to circular regression](regression-basics.md), [MCMC explorer](mcmc.md).
+3. See what GLMs and multilevel GLMs estimate, then watch MCMC chains fit circular models. Next: [visual guide to circular regression](regression-basics.md), [MCMC explorer](mcmc.md).
 
 ## Go further
 
