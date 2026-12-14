@@ -103,7 +103,7 @@ python notebooks/zebra_group_escape/figures.py composite \
 
 The figure builds its step table from every zebra observation, so
 `--data-root` is a full `jgraving/unwrap-data` checkout (the one
-`tools/reproduce_paper.py` pins, `93d80967f2f9f2ec030bc8e480fb0c7b075e154d`,
+`tools/reproduce_paper.py` pins, `d8b7d32845332c7293dec6ea54b0002516a18a0d`,
 holds the data and the five fits). The map's own inputs (the mosaic
 manifest and eight crop tiles, the 18 position and 18 raw-bearing parquets
 of `observation088`, the scare frames and the two callout frames) are

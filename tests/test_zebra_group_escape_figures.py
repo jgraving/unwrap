@@ -120,7 +120,7 @@ def test_stabilize_pdf_id_on_real_mupdf_output():
 # Pinned inputs and committed assets
 # ---------------------------------------------------------------------------
 def test_input_pins_cover_the_documented_inputs():
-    assert figure.DATA_REVISION == "86c41b5f43eb61191405b9bc85baf730a492a06f"
+    assert figure.DATA_REVISION == "d8b7d32845332c7293dec6ea54b0002516a18a0d"
     expected = (
         ["zebra_bearings/scare_frames.csv",
          "zebra_bearings/spp_ids.csv",
@@ -131,8 +131,9 @@ def test_input_pins_cover_the_documented_inputs():
         + [f"zebra_bearings/raw/observation088-{i}.parquet"
            for i in range(18)]
         + [f"zebra_panel_a/{name}" for name in
-           ("088-5_f13100.jpg", "088-5_f76470.jpg", "extents.json")])
-    assert figure.PANEL_A_REVISION == "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
+           ("088-5_f13100.jpg", "088-5_f76470.jpg", "extents.json",
+            "postures_observation088.parquet")])
+    assert figure.PANEL_A_REVISION == "d8b7d32845332c7293dec6ea54b0002516a18a0d"
     assert set(figure.INPUT_HASHES) == set(expected)
     assert all(len(h) == 64 for h in figure.INPUT_HASHES.values())
 
