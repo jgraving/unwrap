@@ -88,3 +88,48 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
     all(is.finite(summary_frame$ess_bulk)), all(summary_frame$ess_bulk > 400))
   summary_frame
 }
+
+# Black bear camera-trap occasions from Iannarilli, Gerber, Erb and Fieberg
+# (2025), read from the authors' repository (CC BY 4.0), pinned to one
+# commit and checked against its MD5 digest; nothing is copied into unwrap.
+# Twin of notebooks/periodic_not_circular_preprocess.py.
+BEAR_SOURCE_COMMIT <- "1757b82812a108eaf52616db95dc6ac32fe81069"
+BEAR_SOURCE_URL <- paste0(
+  "https://raw.githubusercontent.com/FabiolaIannarilli/HMs_Activity/",
+  BEAR_SOURCE_COMMIT,
+  "/data_output/occasions_cbind_Ursus_americanus_seasons.csv")
+BEAR_SOURCE_MD5 <- "640b6059f886cf394e68ecd5e90dc606"
+
+bear_harmonics <- function(time) {
+  data.frame(cos24 = cos(2 * pi * time / 24), sin24 = sin(2 * pi * time / 24),
+             cos12 = cos(2 * pi * time / 12), sin12 = sin(2 * pi * time / 12))
+}
+
+load_black_bear_occasions <- function(url = BEAR_SOURCE_URL, md5 = BEAR_SOURCE_MD5) {
+  file <- tempfile(fileext = ".csv")
+  on.exit(unlink(file))
+  utils::download.file(url, file, quiet = TRUE, mode = "wb")
+  digest <- unname(tools::md5sum(file))
+  if (!is.null(md5) && !identical(digest, md5))
+    stop("black bear table changed: MD5 ", digest, ", expected ", md5)
+  d <- utils::read.csv(file, row.names = 1)
+  labels <- c(S = "Spring", F = "Fall")
+  stopifnot(all(d$Season %in% names(labels)))
+  d$Site <- factor(d$Site)
+  d$Season <- factor(unname(labels[d$Season]), levels = c("Spring", "Fall"))
+  d$trials <- d$success + d$failure
+  cbind(d, bear_harmonics(d$Time))
+}
+
+# Posterior detection probability per one-hour occasion for a typical site
+# (random intercept zero: re_formula = NA), median and HDI per hour.
+black_bear_activity <- function(fit, hours = seq(0, 24, by = 0.1), prob = 0.9) {
+  grid <- expand.grid(Time = hours, Season = c("Spring", "Fall"))
+  grid$Season <- factor(grid$Season, levels = c("Spring", "Fall"))
+  grid <- cbind(grid, bear_harmonics(grid$Time))
+  grid$trials <- 1
+  p <- brms::posterior_epred(fit, newdata = grid, re_formula = NA)  # draws x rows
+  bounds <- t(apply(p, 2, hdi, prob = prob))
+  data.frame(grid[c("Season", "Time")], median = apply(p, 2, median),
+             low = bounds[, "low"], high = bounds[, "high"])
+}

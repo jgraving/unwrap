@@ -1126,8 +1126,8 @@ def plot_alignment_response(idata, df, *, save=True,
         o = obs[obs["Condition"] == label]
         ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
                    marker=mark, facecolor="none", edgecolor=color, lw=0.7)
-    ax.set_xlabel("Neighbor alignment (resultant length of neighbors' headings)")
-    ax.set_ylabel("Heading concentration, A(κ)")
+    ax.set_xlabel("Neighbor alignment")
+    ax.set_ylabel("Heading concentration\n(resultant length)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
@@ -1242,7 +1242,7 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
                             fmt=marker, color=color, ecolor=color, capsize=2.5,
                             elinewidth=1, markersize=4)
         ax_loo.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
-        ax_loo.set_yticks(y, res["model"].tolist())
+        ax_loo.set_yticks(y, [MODEL_LABELS.get(str(n), str(n)) for n in res["model"]])
         ax_loo.set_ylim(len(res) - 0.5, -0.5)
         ax_loo.set_xlabel("ELPD difference")
         ax_loo.set_title("Model selection", fontsize=FONT_SZ + 1,
@@ -1529,10 +1529,10 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
     ``speeds`` and ``group`` come from
     :func:`data.flight_time_series`. Top: each zebra's speed
     (thin lines) and the median over zebras (thick). Middle: each zebra's
-    neighbor distance (geometric-mean distance to the other tracked zebras)
-    and the median. Bottom: the group
-    alignment, the resultant length of every tracked zebra's body
-    orientation. Time is in minutes from the approach (dashed line); orange
+    neighbor distance and the median. Bottom: the neighbor alignment. With
+    ``data.flight_time_series(..., neighbor_k=data.NEIGHBOR_K)``, as in the
+    notebook, both come from each zebra's 3 nearest neighbors, as the
+    models' predictors do; without it, from every other tracked zebra. Time is in minutes from the approach (dashed line); orange
     before and purple after.
     """
     fig, (ax_s, ax_d, ax_a) = plt.subplots(3, 1, figsize=(7.2, 4.8), sharex=True,
