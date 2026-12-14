@@ -206,6 +206,7 @@ button {
   .md-nav--primary .md-nav__title { background: var(--uw-surface-c-low); color: var(--uw-on-surface-variant); }
   .md-nav--primary .md-nav__title .md-nav__icon { color: var(--uw-on-surface-variant); }
 }
+[dir] .md-header__title.md-header__title { margin-left: .25rem; font-size: 1.15rem; }
 .md-header__title {
   font-weight: 650;
   font-stretch: 103%;
@@ -509,7 +510,7 @@ button {
   position: relative;
   margin: .2rem 0 2rem;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: .6rem 1.6rem;
   align-items: center;
 }
@@ -526,7 +527,7 @@ button {
 /* The interactive hero carries the wordmark's role on the overview. */
 .uw-hero .unwrap-brand { margin: 0 0 .7rem; text-align: left; }
 .uw-hero .unwrap-brand img,
-.uw-hero .unwrap-brand svg { width: min(100%, 13rem); height: auto; display: block; overflow: visible; }
+.uw-hero .unwrap-brand svg { width: min(100%, 21rem); height: auto; display: block; overflow: visible; }
 .uw-hero .unwrap-brand { aspect-ratio: auto; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }

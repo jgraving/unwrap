@@ -192,9 +192,11 @@
   }
 
   // =====================================================================
-  // Wordmark: the two strokes of the mark wind on and unwrap into their
-  // tails, and the letters spring out from the mark into place. Clicking
-  // the logo replays it. With reduced motion the static logo is kept.
+  // Wordmark: the mark starts as two closed rings. Each ring then unbends
+  // along its length into the stroke of the logo, so the tails unwind from
+  // the circle, and the letters spring out from the mark into place as the
+  // tails let go. Clicking the logo replays it. With reduced motion the
+  // static logo is kept.
   // =====================================================================
   function animateBrand(brand) {
     const { Spring, loop, reduced } = M();
@@ -229,7 +231,6 @@
       const letters = [...whole.textContent].map((ch, i) => ({ ch, off: i ? whole.getSubStringLength(0, i) : 0 }));
       whole.remove();
       word.remove();
-      const markBase = markG.getAttribute("transform");
       const markX = 113;
       letters.forEach((L) => {
         L.g = el("g", {}, wordG);
@@ -240,14 +241,38 @@
         L.y = new Spring(0, { damping: 0.45, stiffness: 240 });
         L.o = new Spring(0, { token: "defaultEffects", stiffness: 300 });
       });
-      const lens = strokes.map((p) => p.getTotalLength());
-      strokes.forEach((p, i) => p.setAttribute("stroke-dasharray", `${lens[i]} ${lens[i]}`));
-      const drawS = strokes.map((_, i) => new Spring(0, { damping: 1, stiffness: i ? 70 : 48 }));
-      const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
+      // Each stroke as a chain of short segments with a heading at every
+      // point. Wound up, the heading keeps turning at the rate of the
+      // stroke's first arc, which closes it into a ring. Blending the
+      // headings toward those of the logo unbends the ring into the stroke.
+      const N = 260;
+      const chains = strokes.map((p) => {
+        const len = p.getTotalLength(), ds = len / N, th = [];
+        let prev = p.getPointAtLength(0), last = 0;
+        for (let i = 0; i < N; i++) {
+          const q = p.getPointAtLength((i + 1) * ds);
+          let a = Math.atan2(q.y - prev.y, q.x - prev.x);
+          if (i) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; }
+          th.push(a); last = a; prev = q;
+        }
+        const rate = (th[8] - th[0]) / 8;
+        const start = p.getPointAtLength(0);
+        return { p, d: p.getAttribute("d"), ds, th, wound: th.map((_, i) => th[0] + rate * i), x0: start.x, y0: start.y };
+      });
+      const shape = (c, u) => {
+        let x = c.x0, y = c.y0, d = `M${x.toFixed(2)} ${y.toFixed(2)}`;
+        for (let i = 0; i < N; i++) {
+          const a = c.wound[i] + u * (c.th[i] - c.wound[i]);
+          x += c.ds * Math.cos(a); y += c.ds * Math.sin(a);
+          d += `L${x.toFixed(2)} ${y.toFixed(2)}`;
+        }
+        return d;
+      };
+      const unwind = chains.map((_, i) => new Spring(0, { damping: 0.62, stiffness: i ? 34 : 26 }));
+      const HOLD = 0.45;
       let t = 0;
-      const paint = () => {
-        strokes.forEach((p, i) => p.setAttribute("stroke-dashoffset", lens[i] * (1 - Math.max(0, Math.min(1, drawS[i].value)))));
-        markG.setAttribute("transform", `${markBase} rotate(${rot.value.toFixed(2)})`);
+      const paint = (settled) => {
+        chains.forEach((c, i) => c.p.setAttribute("d", settled ? c.d : shape(c, unwind[i].value)));
         letters.forEach((L) => {
           L.g.setAttribute("transform", `translate(${L.x.value.toFixed(2)} ${L.y.value.toFixed(2)})`);
           L.g.setAttribute("opacity", Math.max(0, Math.min(1, L.o.value)).toFixed(3));
@@ -255,22 +280,24 @@
       };
       const lp = loop((dt) => {
         t += dt;
-        let busy = rot.step(dt);
-        drawS.forEach((sp) => { busy = sp.step(dt) || busy; });
+        let busy = t < HOLD;
+        if (!busy) unwind.forEach((sp, i) => {
+          if (t < HOLD + i * 0.12) { busy = true; return; }
+          sp.set(1); busy = sp.step(dt) || busy;
+        });
         letters.forEach((L, i) => {
-          if (t < 0.28 + i * 0.06) { busy = true; return; }
+          if (t < HOLD + 0.3 + i * 0.07) { busy = true; return; }
           if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -160; L.o.set(1); }
           busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
         });
-        paint();
+        paint(!busy);
         return busy;
       });
       const play = () => {
         t = 0;
-        rot.jump(-300); rot.set(0);
-        drawS.forEach((sp) => { sp.jump(0); sp.set(1); });
+        unwind.forEach((sp) => { sp.jump(0); });
         letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); });
-        paint(); lp.kick();
+        paint(false); lp.kick();
       };
       svg.style.cursor = "pointer";
       svg.addEventListener("click", play);
