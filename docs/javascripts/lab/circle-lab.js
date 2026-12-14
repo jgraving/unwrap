@@ -1184,15 +1184,21 @@
       // An open book: someone starting from the beginning.
       el("path", { d: "M0 -18C-12 -26 -30 -26 -42 -20V22C-30 16 -12 16 0 24C12 16 30 16 42 22V-20C30 -26 12 -26 0 -18Z", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2, "stroke-linejoin": "round" }, svg);
       el("path", { d: "M0 -18V24", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
-      [[-34, -10, -8, -14], [-34, 0, -8, -4], [8, -14, 34, -10], [8, -4, 34, 0]].forEach((q) => el("path", { d: `M${q[0]} ${q[1]}L${q[2]} ${q[3]}`, stroke: REF, "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" }, svg));
-      el("path", { d: "M8 6L26 9", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round", fill: "none" }, svg);
+      // Lines of text follow the curve of each page.
+      [-11, -2].forEach((y) => [-1, 1].forEach((sgn) => el("path", { d: `M${sgn * 35} ${y}Q${sgn * 21} ${y - 6} ${sgn * 7} ${y + 1}`, stroke: REF, "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" }, svg)));
+      el("path", { d: "M-35 7Q-21 1 -7 8", stroke: REF, "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" }, svg);
+      el("path", { d: "M7 8Q15 3.5 24 4.5", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round", fill: "none" }, svg);
     } else if (key === "agent") {
-      // A terminal window with a prompt.
-      el("rect", { x: -42, y: -26, width: 84, height: 54, rx: 7, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
-      el("path", { d: "M-42 -13H42", stroke: "var(--uw-fig-axis)", "stroke-width": 1, fill: "none" }, svg);
-      [-34, -27, -20].forEach((x) => el("circle", { cx: x, cy: -19.5, r: 1.8, fill: REF }, svg));
-      el("path", { d: "M-30 -2L-19 6L-30 14", fill: "none", stroke: BLUE, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
-      el("path", { d: "M-10 14H10", stroke: AMB, "stroke-width": 2, "stroke-linecap": "round", fill: "none" }, svg);
+      // A small robot: the coding agent.
+      const AX = "var(--uw-fig-axis)";
+      el("path", { d: "M0 -17V-26", stroke: AX, "stroke-width": 1.2, "stroke-linecap": "round", fill: "none" }, svg);
+      el("circle", { cx: 0, cy: -29, r: 2.8, fill: AMB }, svg);
+      el("rect", { x: -25, y: -17, width: 50, height: 38, rx: 10, fill: "none", stroke: AX, "stroke-width": 1.2 }, svg);
+      [-1, 1].forEach((sgn) => {
+        el("rect", { x: sgn > 0 ? 25 : -31, y: -4, width: 6, height: 13, rx: 2.5, fill: "none", stroke: AX, "stroke-width": 1.2 }, svg);
+        el("circle", { cx: sgn * 10, cy: -2, r: 3.8, fill: BLUE }, svg);
+      });
+      el("path", { d: "M-8 11H8", stroke: REF, "stroke-width": 2, "stroke-linecap": "round", fill: "none" }, svg);
     } else if (key === "modes") {
       ringAt(0); dots(0, [-20, -8, 4, 16], OBS); dots(0, [160, 172, 184, 196], OBS); dots(0, [80, 265], OBS);
     }
