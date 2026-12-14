@@ -185,6 +185,12 @@ button {
 .md-header__button.md-logo img { height: 1.5rem; width: auto; }
 [data-md-color-scheme="slate"] .md-header__button.md-logo img,
 [data-md-color-scheme="slate"] .md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
+/* Material hides the header mark on narrow screens, which leaves the name
+   without its logo. Keep the mark, after the menu button. */
+@media screen and (max-width: 76.234375em) {
+  .md-header__button[for="__drawer"] { order: -1; }
+  .md-header__button.md-logo { display: inline-block; margin-left: 0; padding-left: 0; padding-right: .1rem; }
+}
 /* Drawer on narrow screens: the mark and name in a row on the page surface,
    not on a filled block. */
 @media screen and (max-width: 76.1875em) {
@@ -367,13 +373,13 @@ button {
 
 /* Reserve the interactive figures' space before their script draws them,
    and keep untypeset math out of sight, so the page does not jump. */
-.uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
+.uw-lab-mount[data-lab="hero"] { min-height: 17.8rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
 .uw-lab-mount[data-lab="window"] { min-height: 30rem; }
 .uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
-  .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
+  .uw-lab-mount[data-lab="hero"] { min-height: 35.8rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
   .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
   .uw-lab-mount[data-lab="window"] { min-height: 50rem; }
@@ -539,6 +545,17 @@ button {
 .uw-hero .unwrap-brand img,
 .uw-hero .unwrap-brand svg { width: min(100%, 21rem); height: auto; display: block; overflow: visible; }
 .uw-hero .unwrap-brand { aspect-ratio: auto; }
+/* Only the variant for the current scheme; the rule above would show both. */
+.uw-hero .unwrap-brand img.unwrap-logo-dark,
+[data-md-color-scheme="slate"] .uw-hero .unwrap-brand img.unwrap-logo-light { display: none; }
+[data-md-color-scheme="slate"] .uw-hero .unwrap-brand img.unwrap-logo-dark { display: block; }
+/* On the overview the wordmark plays its animation inside the hero. Keep
+   the static logo out of sight until then, so it does not appear in the
+   page, jump into the hero and vanish before the animation starts. The
+   script clears the pending state when the animation is ready, or at once
+   with reduced motion or if the animation cannot run. */
+.md-typeset > .unwrap-brand:has(~ .uw-lab-mount[data-lab="hero"]) { display: none; }
+.uw-hero .unwrap-brand.uw-brand--pending { visibility: hidden; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }
 .uw-stage:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 4px; border-radius: var(--uw-shape-l); }

@@ -7,6 +7,9 @@ title: Bayesian circular regression in Python and R
   <img class="unwrap-logo-dark" src="assets/unwrap-logo-dark.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
 </div>
 
+<!-- Without scripts there is no hero, so show the static logo. -->
+<noscript><style>.md-typeset > .unwrap-brand { display: block !important; }</style></noscript>
+
 <!-- Interactive hero (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="hero"></div>
 
