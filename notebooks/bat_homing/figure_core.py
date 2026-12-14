@@ -38,16 +38,17 @@ ARTWORK_PATH = ASSET_DIR / "artwork.json"
 PAGE_W = 583.0          # points
 PAGE_H = 626.0          # points
 
-#: jgraving/unwrap-data revision carrying the bats data and the two
-#: cached fits (the same revision the zebra figure pins).
-DATA_REVISION = "86194d8b0cb7618ca672f4c33740fad8596960b9"
+#: jgraving/unwrap-data revision carrying the bats data and the cached
+#: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
+#: fields.
+DATA_REVISION = "9c36e65f7b1f8585396ff095e8bfca490015c028"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
-    'fit_cache/bats_vm_v1.meta.json': '45cbabfb392177ced6c7c2a13d433e5e9c2af49252362008acc7c0f15e38cbcd',
-    'fit_cache/bats_vm_v1.nc': '69683d1df7ed251546e424e07abc20fda4b14cd6721c82f8523d6df133a3ae9e',
-    'fit_cache/bats_vmu_v1.meta.json': '93bbdd882268e859fc949343701ede69b9779cd45be4703cd71564afe8a540c9',
-    'fit_cache/bats_vmu_v1.nc': 'cd6e8a6200d4ed1f3b40de1690015a119a47d855a19a84d871e7f3d38eb79e20',
+    'fit_cache/bats_vm_h2.meta.json': 'a08322b5e10fbcfc180477f717a09e190101dfd7839f4f628d20ddf532396501',
+    'fit_cache/bats_vm_h2.nc': 'd0fbbef8985d2434892c4ee26422f42df66b95df3a7e5beb1b8b0696cf9ac195',
+    'fit_cache/bats_vmu_h2.meta.json': 'bb29ef666f6c4676cb0aee2d13552b521c32930d5eb82820df667c44a7d66f35',
+    'fit_cache/bats_vmu_h2.nc': '0a458c6b7a2bd5b5dc56ef572559d625bfbbb6453648d4f4d66b62fd007c2ad0',
     'fit_cache/bats_vm_sd_v1.meta.json': 'e7b5a0c85c8b15c0513ad8470eb718c24e8a7647c81e0367c01fbcb28ba84a05',
     'fit_cache/bats_vm_sd_v1.nc': '24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4',
     'fit_cache/bats_vmu_sd_v1.meta.json': '8dee5fe0edc55047e2b66c2ca26d60262501269e3963b38db58aa10b65f7409f',
@@ -227,6 +228,10 @@ VMU_SNAPSHOT_META = {
     "stripped": ["log_likelihood", "mu", "kappa", "p_goal"],
 }
 
+#: The smoothed-distance (sensitivity) vMU snapshot passed its gates at the
+#: notebook's original 2,000 draws per chain; only the harmonic vMU was
+#: rerun at 4,000.
+SMOOTHED_VMU_DRAWS = 2000
 
 # ---------------------------------------------------------------------------
 # Input verification
@@ -440,7 +445,9 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     # vMU mixture (cell 36): restore the stripped per-observation
     # deterministics from the latent draws, then recompute the
     # per-observation log-likelihood with the rebuilt model graph.
-    idata_vmu = _load_snapshot(root, names["vmu"], VMU_SNAPSHOT_META, data)
+    vmu_meta = (VMU_SNAPSHOT_META if lake_field == "harmonic"
+                else {**VMU_SNAPSHOT_META, "draws": SMOOTHED_VMU_DRAWS})
+    idata_vmu = _load_snapshot(root, names["vmu"], vmu_meta, data)
     idata_vmu = posthoc.restore_per_obs_deterministics(idata_vmu, tag_idx, treat_idx)
     if getattr(idata_vmu, "log_likelihood", None) is None:
         model_full = _vmum_model_graph(df_track, sample=False)
