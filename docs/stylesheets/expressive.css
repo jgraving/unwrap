@@ -940,3 +940,12 @@ button {
 .md-typeset .uw-callout { margin: 1.2rem 0 1.6rem; padding: .8rem 1rem .9rem; border-radius: var(--uw-shape-l); background: var(--uw-primary-container); border: 1px solid var(--uw-primary); color: var(--uw-on-surface); }
 .md-typeset .uw-callout p { margin: 0; font-size: .8rem; line-height: 1.5; }
 .md-typeset .uw-callout .uw-callout__title { font-weight: 650; font-size: .9rem; margin-bottom: .25rem; }
+
+/* Home page: two cards that tell a circular outcome from a periodic predictor. */
+.uw-which { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0 1.8rem; font-family: var(--uw-font); }
+.uw-which__card { display: flex; flex-direction: column; padding: .8rem 1rem 1rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
+.uw-which__art { width: 100%; max-width: 9rem; height: auto; align-self: center; overflow: visible; }
+.md-typeset .uw-which__title { margin: .3rem 0 .15rem; font-weight: 650; font-size: .85rem; color: var(--uw-on-surface); }
+.md-typeset .uw-which__text { margin: 0 0 .7rem; font-size: .78rem; line-height: 1.45; color: var(--uw-on-surface-variant); flex: 1; }
+.md-typeset .uw-which .uw-btn-row { margin: 0; }
+@media (max-width: 44rem) { .uw-which { grid-template-columns: 1fr; } }
