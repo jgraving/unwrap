@@ -231,7 +231,7 @@ button {
   transition: color .2s var(--uw-effects), background-color .2s var(--uw-effects);
 }
 .md-tabs__link:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
-.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); font-weight: 600; }
+.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); }
 .uw-tab-pill {
   position: absolute;
   inset: 0;
@@ -272,8 +272,9 @@ button {
   .md-sidebar--primary a.md-nav__link--active {
     position: relative;
     isolation: isolate;
+    /* Colour and the highlight mark the current page. The weight stays the
+       same, so a long title does not rewrap and shift when it is selected. */
     color: var(--uw-on-secondary-container);
-    font-weight: 600;
   }
   /* The highlight is one object. motion.js adds it to the current page's link at the
      previous page's position and lets it travel to its new place. */
