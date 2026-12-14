@@ -159,8 +159,9 @@ hier_y <- function(ys) {
 
 band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   # draws are [grid x draws]; summarize each grid row independently.
-  # 90% bands (HDI, or equal-tailed for the per-animal grid), matching the paper.
-  bounds <- if (equal_tail) t(apply(draws, 1, quantile, probs = c(0.05, 0.95))) else t(apply(draws, 1, hdi, prob = 0.90))
+  # Pointwise 90% HDI bands, matching the paper. equal_tail is kept for the
+  # notebook's existing calls and no longer switches to quantile bands.
+  bounds <- t(apply(draws, 1, hdi, prob = 0.90))
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
