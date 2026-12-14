@@ -69,19 +69,18 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 ASSETS = NB / "assets" / "zebra_publication"
 
-#: jgraving/unwrap-data revision carrying the map data (PR #11) and the
-#: zebra fit cache. The zebra fit blobs in this revision are byte-identical
-#: to those of revision 31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc (the
-#: beetle/locust figures' data pin).
-DATA_REVISION = "86c41b5f43eb61191405b9bc85baf730a492a06f"
-#: The panel a callout frames (``zebra_panel_a/``: two single
-#: drone video frames, cropped, and their map extents) were added later, in
-#: this unwrap-data commit (jgraving/unwrap-data#27).
-PANEL_A_REVISION = "c8447a0d75b519ee0c0ce7ee15c3d52ee095b5aa"
+#: jgraving/unwrap-data revision carrying the map data, the zebra
+#: positions and the zebra fit cache (jgraving/unwrap-data#41). The zebra
+#: fit blobs are byte-identical to those of revision
+#: 31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc (the beetle/locust figures'
+#: data pin).
+DATA_REVISION = "d8b7d32845332c7293dec6ea54b0002516a18a0d"
+#: The panel a callout frames and postures (``zebra_panel_a/``: two single
+#: drone video frames, cropped, their map extents, and the keypoints drawn
+#: on them). Same revision as :data:`DATA_REVISION`.
+PANEL_A_REVISION = DATA_REVISION
 #: ``zebra_bearings/scare_frames.csv`` and ``spp_ids.csv`` (read by
-#: ``data.load_scare_frames``) are not in :data:`DATA_REVISION`
-#: either; they are fetched from :data:`PANEL_A_REVISION`, where they are
-#: identical to unwrap-data ``main``.
+#: ``data.load_scare_frames``) are fetched from :data:`PANEL_A_REVISION`.
 LATER_REVISION_FILES = ("zebra_bearings/scare_frames.csv",
                         "zebra_bearings/spp_ids.csv")
 
@@ -89,6 +88,7 @@ INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
     'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
     'zebra_panel_a/extents.json': '75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41',
+    'zebra_panel_a/postures_observation088.parquet': '6d40bbf0f1d816553e1a52fbbd01b0fd112ae39e99b62c899986263800a3a200',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
     'zebra_bearings/mosaic/tile_000.png': 'bebd6a8ce262377a130c90dc4f853e0109275ee6e07fea4ffdadc3ce3ef09bb8',
     'zebra_bearings/mosaic/tile_001.png': 'd49774d1977608374b97ee123573705155c8963e4a1dc338937d1046ba55705e',
@@ -98,24 +98,24 @@ INPUT_HASHES = {
     'zebra_bearings/mosaic/tile_005.png': 'ae3f1fc72c0e0019c5dc424f583386b86f7d9e48d97eae71b58ce8e9959100dc',
     'zebra_bearings/mosaic/tile_006.png': 'c471cc957edc439ba17a3288007e7bf10bcb4f91c92f6d6915b5e4fb03ccb507',
     'zebra_bearings/mosaic/tile_007.png': '9099290a363c3c379fb95a5a39b75302bf19a5a0b9bdb65a3f7c95c56f79ceeb',
-    'zebra_bearings/postures/observation088-0.parquet': '2c57928ab2d74c8b044ffcf3098488cd2a05e3188878c18175b9e79b7b28881d',
-    'zebra_bearings/postures/observation088-1.parquet': 'c118f5f35d7a71800c4bfc0bc29d86561e9f45c27b7f40ffc9fce10fc004af49',
-    'zebra_bearings/postures/observation088-10.parquet': '2a28a61d208e83a5d37081763510d9bffe660d437c6e29fa9d162dbaded46cd8',
-    'zebra_bearings/postures/observation088-11.parquet': 'd1a11113260e2302fcb35f549dfd2462d16c989d67478601f167bb28ff9b9ba3',
-    'zebra_bearings/postures/observation088-12.parquet': 'e49500ef46b085de061d2a59e3e79502866de6bf9b80f67bec6dcc473b9bafc5',
-    'zebra_bearings/postures/observation088-13.parquet': '6c9d9560e76ddfab2dd2bb7a2b18b9dee37c7157323a260a1c79e1b62af11b04',
-    'zebra_bearings/postures/observation088-14.parquet': '8a3b8a7f02f6284f9621c892e99292ede5a167da39b984ee6b6d0fc255e32a58',
-    'zebra_bearings/postures/observation088-15.parquet': '2bd1946e4e535d0f1c4e534a8c7be3d6b38c1359d97e3a4ac5011bb9757113a0',
-    'zebra_bearings/postures/observation088-16.parquet': '1f4827307b4ba14733ac5eba7af424d426e62a06f4b1a8c8ad7a87d56e30760b',
-    'zebra_bearings/postures/observation088-17.parquet': '774c47eb96726d0b57190c362476e69b745a4642e987be9a28e9388a2ca8d484',
-    'zebra_bearings/postures/observation088-2.parquet': 'ef0a78d89288abcfccbf1073ea72f766556adcbb30f9d657d21e7a9b1f48f5a3',
-    'zebra_bearings/postures/observation088-3.parquet': 'da6abd0a0b6c69e473901509e185b48fb44bb38df5b2b4a89588902a19cb2591',
-    'zebra_bearings/postures/observation088-4.parquet': 'b4b1533242ab8c6ade1a6e649910799106e5ae693f6323e9d38cf593645f7c0e',
-    'zebra_bearings/postures/observation088-5.parquet': '3655f9116b01d83262f7f29cdd83e112c0a104d5409a4ea44d9b08745e26487f',
-    'zebra_bearings/postures/observation088-6.parquet': '6f7d6653b6bd5824c9eee19db77e98c2c0e706f1937ea9503b838f02da851aac',
-    'zebra_bearings/postures/observation088-7.parquet': 'e213126655a389e9910ad9c7c5878dedff961cafeeb82477f562d237f2a075fe',
-    'zebra_bearings/postures/observation088-8.parquet': '098bb98ad180678c00b23f9643831c96a5e42985e8ec848663cccf79bfc693f9',
-    'zebra_bearings/postures/observation088-9.parquet': '8b3d2588ab80e2139fd47ef78f419428f35e9bbe20cd348fd36ee85abc36739b',
+    'zebra_bearings/postures/observation088-0.parquet': '009149fe37f1b6afeaa5c9749d391069d89363b877361f991526edfa9c7ea957',
+    'zebra_bearings/postures/observation088-1.parquet': '7b032e2901e431659f8f0b42dcb0fd690ecb3fa483dbb90c0090eb3434401314',
+    'zebra_bearings/postures/observation088-10.parquet': 'cccbfd4b5bc5ff226bbf3958a25761d9b18a934ed9d453d348043ba27ea45167',
+    'zebra_bearings/postures/observation088-11.parquet': 'eb604cc1491615632a89c30e9e85fcfb6d004eb7b6a5a2bf37c79794e94bc1b3',
+    'zebra_bearings/postures/observation088-12.parquet': '51c8dfdbbdb4b16a37bf044646ef9801e947efbbd162375fdc552a538d7ba639',
+    'zebra_bearings/postures/observation088-13.parquet': '141305b3a6542710c75307ada2096b149ca4ce3cce9ec548310aedabcc5c6fc9',
+    'zebra_bearings/postures/observation088-14.parquet': '8a0fc61d6bb3507326655e6772b333c3fe1628857525964a25dc677e72a7b369',
+    'zebra_bearings/postures/observation088-15.parquet': '26d5cf065467abb6cad5704eb1e06b1dee865ea926c1df263035e3b1985d1128',
+    'zebra_bearings/postures/observation088-16.parquet': '0024620d50a7960caa35d931f6274c34f0aa7d0cc45114cb92c32c35bc5fd6c0',
+    'zebra_bearings/postures/observation088-17.parquet': 'be6ff111288648352f268d58f1cc6147b140852de767183b2fdaa834a50e9b06',
+    'zebra_bearings/postures/observation088-2.parquet': '295ea4397fd83cd124d82c2650355689e1f381e19c5470317450570cbebcd538',
+    'zebra_bearings/postures/observation088-3.parquet': 'd71692102f92ca5a1d8df80362e9cec76c729fe58594cdcc62dc5d9f4840f177',
+    'zebra_bearings/postures/observation088-4.parquet': 'b930bad44b180bb182aa8702afad095ae5b6a640756c51d0d1d2879919e2194a',
+    'zebra_bearings/postures/observation088-5.parquet': '7c3e667c14577a4c77058d272fb53c0009e624f0455f072590f7f71d732275b2',
+    'zebra_bearings/postures/observation088-6.parquet': '36062e9bf66f22fb8f393090b35b1ba6c2250bf06e3b09588c858f56020e900e',
+    'zebra_bearings/postures/observation088-7.parquet': 'd34970dc380e95be1092e1d4b9c257ec663a19c259a9719a31703c60020ee9a9',
+    'zebra_bearings/postures/observation088-8.parquet': 'c19eff1aa35f61825ce3a44c3c0ae3e38b4ce3b047f7537666d285320efe9b99',
+    'zebra_bearings/postures/observation088-9.parquet': '863790c54009016827e74b1a7d90a9d478f51879b8a7eb3e06eb2763ba73d0ab',
     'zebra_bearings/raw/observation088-0.parquet': '852ccd30371ae568e5f25d9688b946c912ed35e62d0f1b3058c3b16d223e017e',
     'zebra_bearings/raw/observation088-1.parquet': '7dbcafada56e5a115f7faaed3fc7bac4df4571fb6f4ee0475b46168858f7b7cf',
     'zebra_bearings/raw/observation088-10.parquet': 'a38fa10ae36f52087cc633e5d448fd925e4958a7c5610e8cfdcb93758d15952b',
@@ -848,8 +848,9 @@ def load_frame_insets(root):
 
     Reads the two north-up crops and their extents from
     ``<root>/zebra_panel_a`` and, for each callout frame, every tracked
-    zebra's ten posture keypoints (``zebra_bearings/postures``) in the same
-    coordinates.
+    zebra's ten posture keypoints in the same coordinates
+    (``zebra_panel_a/postures_observation088.parquet``: the frames within
+    ``G_GHOST_N * G_GHOST_STEP`` of each callout frame).
     """
     import pandas as pd
     from PIL import Image
@@ -857,10 +858,7 @@ def load_frame_insets(root):
     root = Path(root)
     folder = root / G_INSET_DIR
     extents = json.loads((folder / "extents.json").read_text())
-    postures = pd.concat(
-        [pd.read_parquet(path) for path in
-         sorted((root / "zebra_bearings" / "postures").glob(f"{OBS}-*.parquet"))],
-        ignore_index=True)
+    postures = pd.read_parquet(folder / f"postures_{OBS}.parquet")
     out = {}
     for key, frame in G_INSET_FRAMES.items():
         file, entry = next((f, e) for f, e in extents.items()
@@ -2136,7 +2134,7 @@ code revision and output hashes.
 """
 
 #: jgraving/unwrap-data revision every data and fit file below comes from.
-SUPP_DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+SUPP_DATA_REVISION = "d8b7d32845332c7293dec6ea54b0002516a18a0d"
 SUPP_STEM = "zebra_group_escape_supplements"
 SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png")
 #: The zebra figures' draws and bootstraps use the posthoc functions'
@@ -2169,123 +2167,123 @@ FONT_INPUTS = {
 #: every Grevy's zebra track of the four flights.
 ZEBRA_DATA_INPUTS = {
     "zebra_bearings/postures/observation066-0.parquet":
-        "27e6cf09741a64388842711186e809506f60f4376d1689e3cb893638e3a33bfb",
+        "c1dcc099b9498fc475df78ed8de1084ada7fa4cf1ca8ad270e1f6354ffaabd87",
     "zebra_bearings/postures/observation066-1.parquet":
-        "80f0ec24c45f2f5fec8468e98b9240d3c957e8df9b4eef1a46e440139a9d8504",
+        "adcb496e415b00559dc169ccaed07072652185f7932ac25c717b7fae4a038ce4",
     "zebra_bearings/postures/observation066-10.parquet":
-        "3dd80a53eea6e16af51efae1cc81617d8b44517f84a5db783a00be847c7600e0",
+        "ff192b3e18ba8fea0295bb2363a2118866e32bcadba00a81a322026bbec9dbe2",
     "zebra_bearings/postures/observation066-11.parquet":
-        "5129063c1aed7dec4f0bf8f65d932051175a5fde607e299c83ff5ceefe20b707",
+        "db6be8f3ab2f3953afbfd392f649ea64bc554efdf09b47c98e0d273e9de05303",
     "zebra_bearings/postures/observation066-12.parquet":
-        "a1b75bbbd76b136cf8c3b495d876fc9240756e89454eac8414c628b4228b350f",
+        "6b627c52d0855b829b3bf8cf027ba63150b466da93c608567f31464111ab0030",
     "zebra_bearings/postures/observation066-13.parquet":
-        "804a46d1709cbb966374555cda6dbd9f54e4ca9642e52fabeea7a2d54c3b4274",
+        "7feee96155d6ce2906daeaec270077335dc7e61a43ebd58b6a984a997763a828",
     "zebra_bearings/postures/observation066-14.parquet":
-        "058f90e820262965f1eb2e9600bd94021748ba4f3effdf99fa95f608572ad8ae",
+        "88d24e4f221e12831e25a4393a020099523a17c6eadc83c7b2000e4e80aa5732",
     "zebra_bearings/postures/observation066-15.parquet":
-        "101f876838c17732ff340a4cea444fa803071ce3d5811d19f14bc6d9344cb321",
+        "6b1a33e64a95f8c26e0376f1b4f874896e36a1738f858c54be745b540b49deeb",
     "zebra_bearings/postures/observation066-16.parquet":
-        "a7b526b175d9c7cf8f7d96208e48c711de22f0ade6b02c92eba74fd7990716bf",
+        "258652f0657b1125d7db8c614c0a71de39d46e6cda7f20977d1757d35680b5ae",
     "zebra_bearings/postures/observation066-17.parquet":
-        "2978d8c22e35d225c8b5197e554fac136b28b2964639fa5494efd52e559b67ab",
+        "488f06257515333e507ffbfca81d72b76a32e3790910e43abda348beb8f3efb6",
     "zebra_bearings/postures/observation066-2.parquet":
-        "792ddf121235967d2e6f7d9196ed5a2199cb6411d7f4f8041fee9b24afac883a",
+        "d963362795505a3bcd320fcdf28dcfb909663c136d1064069883d1fd5610697c",
     "zebra_bearings/postures/observation066-3.parquet":
-        "757c1dd792f9740a34711b6e509291059077e7b5a56ac15f655bfff8c3ec489a",
+        "0c02431e809c9fe88ab9317a950ccb5f7e654ec11c94a72fa13162c577569b38",
     "zebra_bearings/postures/observation066-4.parquet":
-        "c2660bf4f938b9f789fa07d5690a57b48e81d78b4778358ef58d4d532eca1540",
+        "9c0992d5fbbafdcd53c589c388cdd8909893e260902fdd7f00b28a5e92abf450",
     "zebra_bearings/postures/observation066-5.parquet":
-        "a99787d1e87e40c29d9549b522915353fd21a99d162f9f1cfeb3527887418778",
+        "ffecb964d003cfa89846be62e7109913657961912f8ac079b2db2e692abce9c9",
     "zebra_bearings/postures/observation066-6.parquet":
-        "5bfebfe859e66be41cb3fd520eea61d74b0d011c72a3bc226e63ce51aadfcd12",
+        "c48a98b2ed29cfc57b513716f744eb6ca13d6c9752f24c925b58d9e4e3ecf790",
     "zebra_bearings/postures/observation066-7.parquet":
-        "4630d64ff071f87ef271405811ae82e65462296286bcf78a9fc3b928c955136e",
+        "c9f167af0a8b44ec743e5e5d440ddc5f559b8b9b872a92250831c4837b30d386",
     "zebra_bearings/postures/observation066-8.parquet":
-        "27359eac0773615b59b9988fd91fe3a35d03bff9fb564cd0225c72e996946dc0",
+        "1cde8a89ee77bb649d10da3889df54a94763b9b5d40810992632b1d03ce4a54c",
     "zebra_bearings/postures/observation066-9.parquet":
-        "e672401d17b81182a46d37b97cfd769c79d159aafa5765a6e37d1d2c96cd6fce",
+        "4726430c3f1e55479b01168fb5ecc3c716e07a90760f3bd19dc8104246fcadc0",
     "zebra_bearings/postures/observation074-0.parquet":
-        "8dd84606241ee6979f0aba33f9feb2fbda668c525406a1c03d893ff72691f017",
+        "031b2ab2b9cfdfd72476bd68d37716a1423645ab8acb4e9505b95e121e023f8d",
     "zebra_bearings/postures/observation074-1.parquet":
-        "f4a95bee3870eac97f51d5990dbfeafaf894684485f991e145038a093a59d662",
+        "6969a74919a93e8a8e3f863d3417115cb9985ac2ee6245cafa946a40e69ce643",
     "zebra_bearings/postures/observation074-10.parquet":
-        "d4e37c3725cc6be91a0b11fc5d5797a6bd7f61fc7a053c665dead9af6c7fdc93",
+        "985dc3880bae386b5d4d82bad613a411cd473211c1a90a03a666c8b7979f8093",
     "zebra_bearings/postures/observation074-11.parquet":
-        "d1745068a65e7c9bb7bfb0843c46754b8bc4e1c915b4d0c59c90897e82d8b7d7",
+        "cdcb15a5b8f6c9b04a24d5a68e74e73acca36971a252f44fac1be4f8bae3e12d",
     "zebra_bearings/postures/observation074-2.parquet":
-        "43a2a51cba6309dff92ee614866e33f2b25a60d8cba849b3ab99d8885e0e0ced",
+        "46f8e35ad6f41b1f551650270aa738c8c6f34765ea5c97c67f42b069362e58d9",
     "zebra_bearings/postures/observation074-3.parquet":
-        "2103bb4d9c96dd3359f288d18b368ea81fc932fa96c1d339cd0076aebea93597",
+        "572a645090f887f5f80ef00c800a7b55ca539756922b13451d60ddf1cd2df8a0",
     "zebra_bearings/postures/observation074-4.parquet":
-        "e4f75fc91dec0dd0106850844d51ce0f6338a72e7a4ffdd1e29c90b63bfc7c2d",
+        "2617c1eba140778be85eb8b1442e1c01c8240b14a0871223489acdfdfb3eefd5",
     "zebra_bearings/postures/observation074-5.parquet":
-        "f39cedfa66293c7b320a0ec85ad8fc124a1fc7faeeba29ff25e9662d95446491",
+        "83993117c0754a55f136601317eb2bce9810693c16c6a1e068110fc56e6f8347",
     "zebra_bearings/postures/observation074-6.parquet":
-        "695b58e143fca6e8f97636bbef622a3d850a0a132be86cabe0e4d4b5ae643af6",
+        "0fbb8a9752b0870eabe78b9f1877c327b8dcb2b26957a1f57dd3ca94ab00de72",
     "zebra_bearings/postures/observation074-7.parquet":
-        "f7108d3a46f589fc1a3048ca8e0673307c3e38d8b2d9f29e1a07b302f096065d",
+        "eacc989e0c9e6bb5dc21f5d6ed1a11f7d782b9eb7300998970c0bb05b4be26c5",
     "zebra_bearings/postures/observation074-8.parquet":
-        "291d36532b97f11eff2a7a35794c8f5a4a12ab434858a904d218615c043d5435",
+        "a382acde62dfee975069cf1a7a220acf34ff44c054f112cccca1491c0afd6db4",
     "zebra_bearings/postures/observation074-9.parquet":
-        "da89687df1f563e2f76e3ebe446a18250af51cd2f9ee471fa24fdad5cf382f4e",
+        "4da2b542d2ee4dddb58195135ee4ea933540ec03c5d4b3d2d79047d2d2580489",
     "zebra_bearings/postures/observation083-0.parquet":
-        "90f3adef6a3cece66c75b79b9fe66291dfdc111870718f5b9278b7de95a41038",
+        "f4166652bc5ce811fefc032d3109549b960e79f6ecce411fb65c31a854f1501b",
     "zebra_bearings/postures/observation083-1.parquet":
-        "57c8eead957bc0428bb73f8cc928440ba5bdf42a2c3b55661ff5e9aee849416e",
+        "d683c5cfcedf4ea4a5edfd9593d8f94db62a58e027d3e9e294df32e683b898a2",
     "zebra_bearings/postures/observation083-2.parquet":
-        "b2032a158daef5cd87c5c05d9365b2500a1a28b5ecb09a181749ad5f8b3e3b18",
+        "051581f28b263a741dffb3feba09bd521f63ce1134deafc7c60c4a1fb1a86cf9",
     "zebra_bearings/postures/observation083-3.parquet":
-        "eaaaf8e91df665620c4c2ca76661520e620e056bacd7431a5e49cdd9b2dbe677",
+        "534b8306e25d1bfa7b44ea1d4f51eaf654170796360753514bacef540e3688a1",
     "zebra_bearings/postures/observation083-4.parquet":
-        "b6db8db7de7ddc58f2ba3125a40d48e10a31a7b3c5d8b6e1defbdfe7951f1222",
+        "d58bf933276bc0ea6892083d9b5b152138b30b259c4daddced106befa0cd6d03",
     "zebra_bearings/postures/observation083-5.parquet":
-        "1430348c36c7a577fc8cca3cdfd7c743dc43fb8804abeb9f3a871d4bb88d97fe",
+        "fd2630a5c97973c06eae48539420aed0e499d041b7c60fb30573779d6de150cc",
     "zebra_bearings/postures/observation083-6.parquet":
-        "be09f1955fb5661558325e2bc9728f451c6652f53e49041cd599c5a71c04642d",
+        "6081a212eca5f49c20025e5775eb1e744fe95f9a4314d0a95134eebb3c861cf2",
     "zebra_bearings/postures/observation083-66.parquet":
-        "21b9390131df6f8a496a0b720a66780edd4f85e11b31d071fc55602be1ffbcc7",
+        "b403e22d5aa0a9713d060d5eca8d64181b66c907bfc95f03c4912b1bffa53fa7",
     "zebra_bearings/postures/observation083-7.parquet":
-        "11aec856d3e4af83c17ebb8e69b109337048487090bbfc03a9ca3d3011dbfbf6",
+        "9b0411bb623c261e06d098b76d704fb5a038f6d96964b5e49139edc8e3105878",
     "zebra_bearings/postures/observation083-8.parquet":
-        "a34cb122929d94d1f36cacc275fcde6ab425bd73257b69dfa78982804dafee56",
+        "78c455a4cb10fd005efbfe7c0ba7c11cc382daaa268db2cdbd63e213cd97adb0",
     "zebra_bearings/postures/observation083-9.parquet":
-        "fe6bdc49dfd0af96111a27c942e720df66cba959093d9b59669aee73dd73781f",
+        "f838bc81425b102e2f3198591cd868bde6723f5c9a3ff5215f6201abbf7630d8",
     "zebra_bearings/postures/observation088-0.parquet":
-        "2c57928ab2d74c8b044ffcf3098488cd2a05e3188878c18175b9e79b7b28881d",
+        "009149fe37f1b6afeaa5c9749d391069d89363b877361f991526edfa9c7ea957",
     "zebra_bearings/postures/observation088-1.parquet":
-        "c118f5f35d7a71800c4bfc0bc29d86561e9f45c27b7f40ffc9fce10fc004af49",
+        "7b032e2901e431659f8f0b42dcb0fd690ecb3fa483dbb90c0090eb3434401314",
     "zebra_bearings/postures/observation088-10.parquet":
-        "2a28a61d208e83a5d37081763510d9bffe660d437c6e29fa9d162dbaded46cd8",
+        "cccbfd4b5bc5ff226bbf3958a25761d9b18a934ed9d453d348043ba27ea45167",
     "zebra_bearings/postures/observation088-11.parquet":
-        "d1a11113260e2302fcb35f549dfd2462d16c989d67478601f167bb28ff9b9ba3",
+        "eb604cc1491615632a89c30e9e85fcfb6d004eb7b6a5a2bf37c79794e94bc1b3",
     "zebra_bearings/postures/observation088-12.parquet":
-        "e49500ef46b085de061d2a59e3e79502866de6bf9b80f67bec6dcc473b9bafc5",
+        "51c8dfdbbdb4b16a37bf044646ef9801e947efbbd162375fdc552a538d7ba639",
     "zebra_bearings/postures/observation088-13.parquet":
-        "6c9d9560e76ddfab2dd2bb7a2b18b9dee37c7157323a260a1c79e1b62af11b04",
+        "141305b3a6542710c75307ada2096b149ca4ce3cce9ec548310aedabcc5c6fc9",
     "zebra_bearings/postures/observation088-14.parquet":
-        "8a3b8a7f02f6284f9621c892e99292ede5a167da39b984ee6b6d0fc255e32a58",
+        "8a0fc61d6bb3507326655e6772b333c3fe1628857525964a25dc677e72a7b369",
     "zebra_bearings/postures/observation088-15.parquet":
-        "2bd1946e4e535d0f1c4e534a8c7be3d6b38c1359d97e3a4ac5011bb9757113a0",
+        "26d5cf065467abb6cad5704eb1e06b1dee865ea926c1df263035e3b1985d1128",
     "zebra_bearings/postures/observation088-16.parquet":
-        "1f4827307b4ba14733ac5eba7af424d426e62a06f4b1a8c8ad7a87d56e30760b",
+        "0024620d50a7960caa35d931f6274c34f0aa7d0cc45114cb92c32c35bc5fd6c0",
     "zebra_bearings/postures/observation088-17.parquet":
-        "774c47eb96726d0b57190c362476e69b745a4642e987be9a28e9388a2ca8d484",
+        "be6ff111288648352f268d58f1cc6147b140852de767183b2fdaa834a50e9b06",
     "zebra_bearings/postures/observation088-2.parquet":
-        "ef0a78d89288abcfccbf1073ea72f766556adcbb30f9d657d21e7a9b1f48f5a3",
+        "295ea4397fd83cd124d82c2650355689e1f381e19c5470317450570cbebcd538",
     "zebra_bearings/postures/observation088-3.parquet":
-        "da6abd0a0b6c69e473901509e185b48fb44bb38df5b2b4a89588902a19cb2591",
+        "d71692102f92ca5a1d8df80362e9cec76c729fe58594cdcc62dc5d9f4840f177",
     "zebra_bearings/postures/observation088-4.parquet":
-        "b4b1533242ab8c6ade1a6e649910799106e5ae693f6323e9d38cf593645f7c0e",
+        "b930bad44b180bb182aa8702afad095ae5b6a640756c51d0d1d2879919e2194a",
     "zebra_bearings/postures/observation088-5.parquet":
-        "3655f9116b01d83262f7f29cdd83e112c0a104d5409a4ea44d9b08745e26487f",
+        "7c3e667c14577a4c77058d272fb53c0009e624f0455f072590f7f71d732275b2",
     "zebra_bearings/postures/observation088-6.parquet":
-        "6f7d6653b6bd5824c9eee19db77e98c2c0e706f1937ea9503b838f02da851aac",
+        "36062e9bf66f22fb8f393090b35b1ba6c2250bf06e3b09588c858f56020e900e",
     "zebra_bearings/postures/observation088-7.parquet":
-        "e213126655a389e9910ad9c7c5878dedff961cafeeb82477f562d237f2a075fe",
+        "d34970dc380e95be1092e1d4b9c257ec663a19c259a9719a31703c60020ee9a9",
     "zebra_bearings/postures/observation088-8.parquet":
-        "098bb98ad180678c00b23f9643831c96a5e42985e8ec848663cccf79bfc693f9",
+        "c19eff1aa35f61825ce3a44c3c0ae3e38b4ce3b047f7537666d285320efe9b99",
     "zebra_bearings/postures/observation088-9.parquet":
-        "8b3d2588ab80e2139fd47ef78f419428f35e9bbe20cd348fd36ee85abc36739b",
+        "863790c54009016827e74b1a7d90a9d478f51879b8a7eb3e06eb2763ba73d0ab",
     "zebra_bearings/raw/observation066-0.parquet":
         "469c89cd8b622b01fcf1fc0bf0e389bcc2470c11219112a5d70807e8564127ec",
     "zebra_bearings/raw/observation066-1.parquet":

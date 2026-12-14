@@ -366,21 +366,15 @@ def load_zebra_group_escape_postures(
     observation: str = "observation088",
     tracks: list[int] | None = None,
 ) -> pd.DataFrame:
-    """Load zebra posture keypoint positions (the input to the escape-map figure).
+    """Load zebra positions (the animal centres, UTM 37N meters).
 
-    The original ``<observation>-postures.npy`` array
-    ``(tracks, frames, keypoints, 2)`` in UTM 37N meters was split per
-    tracked animal into wide float64 parquets
-    (``zebra_bearings/postures/<observation>-<track>.parquet``) so each
-    file stays within git's per-file limit; the split was verified
-    element-for-element against the npy (``tools/prepare_zebra_map_data.py``).
-
-    Returns ``frame`` (int, original frame index), ``track_number`` (str)
-    and one column per keypoint coordinate (``kp0_x, kp0_y, ..., kp9_y``,
-    float64, NaN where the keypoint was not detected). Keypoint 0 is the
-    animal's centre (its trajectory), and the per-frame body bearings from
-    keypoints 8 (rump) and 3 (shoulder) are already computed in
-    :func:`load_zebra_group_escape_raw`.
+    One parquet per tracked Grevy's zebra
+    (``zebra_bearings/postures/<observation>-<track>.parquet``) with
+    ``frame`` (int, original frame index), ``track_number`` (str) and the
+    centre ``kp0_x``, ``kp0_y`` (float64, NaN where it was not detected).
+    The per-frame body bearings are in :func:`load_zebra_group_escape_raw`.
+    The full posture keypoints are released only for the escape-map
+    figure's two callout frames (``zebra_panel_a/``).
 
     ``tracks`` selects track numbers (the part after the dash in
     ``track_number``); default loads every track of the observation.
