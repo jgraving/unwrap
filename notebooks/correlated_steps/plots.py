@@ -230,7 +230,7 @@ def plot_step_length_choice(sweeps):
     ax.set_xlabel("Step length (body lengths)")
     ax.set_xticks(range(2, 13, 2))
     ax.set_title("Locusts")
-    ax.legend(frameon=False, loc="upper right")
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1, 0.8), fontsize=6)
     for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
                                   (axes[2], "bat_homing", "20 m", "Bats")):
         _null_bands(ax, sweeps[key], label=key == "bat_homing")

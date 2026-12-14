@@ -128,9 +128,15 @@ def sampler_of(refit):
     return {"sampler": "pymc", **zebra_models.MODEL_SAMPLING}
 
 
+#: Study names as the pinned snapshots record them: the locust density-order
+#: refits were pinned before the study was renamed locust_marching.
+PINNED_STUDY_NAMES = {"locust_marching": "locust_alignment"}
+
+
 def meta(name):
     refit = models.REFITS[name]
-    return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
+    study = PINNED_STUDY_NAMES.get(refit.study, refit.study)
+    return {"model": f"{study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
             **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
                else {}),
