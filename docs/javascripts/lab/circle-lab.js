@@ -204,10 +204,15 @@
     const { Spring, loop, reduced } = M();
     const img = brand.querySelector("img");
     if (!img || reduced() || !window.fetch) return;
-    const fontReady = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    // The static logo stays hidden until the animated one replaces it.
+    brand.classList.add("uw-brand--pending");
+    const reveal = () => brand.classList.remove("uw-brand--pending");
+    // Wait for the site typeface, but not for long on a slow connection.
+    const fontLoad = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    const fontReady = Promise.race([fontLoad, new Promise((ok) => setTimeout(ok, 1500))]);
     Promise.all([fetch(img.getAttribute("src")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))), fontReady]).then(([txt]) => {
       const src = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
-      if (!src || src.nodeName !== "svg") return;
+      if (!src || src.nodeName !== "svg") return reveal();
       const svg = document.importNode(src, true);
       svg.removeAttribute("width"); svg.removeAttribute("height");
       svg.setAttribute("class", "uw-brand-svg");
@@ -219,7 +224,7 @@
       const strokes = [...svg.querySelectorAll("path[stroke]")];
       const word = svg.querySelector("path[fill]");
       const markG = strokes[0] && strokes[0].closest("g[transform^='translate']");
-      if (strokes.length < 2 || !word || !markG) return;
+      if (strokes.length < 2 || !word || !markG) return reveal();
       strokes[0].setAttribute("stroke", "var(--uw-brand-a)");
       strokes[1].setAttribute("stroke", "var(--uw-brand-b)");
       brand.replaceChildren(svg);
@@ -350,7 +355,8 @@
       svg.style.cursor = "pointer";
       svg.addEventListener("click", play);
       play();
-    }).catch(() => {});
+      reveal();
+    }).catch(reveal);
   }
 
   // =====================================================================
