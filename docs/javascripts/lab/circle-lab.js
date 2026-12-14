@@ -406,7 +406,10 @@
     // The page's own wordmark (light and dark variants) moves into the hero.
     const brand = document.querySelector(".md-typeset .unwrap-brand");
     if (brand) { left.appendChild(brand); animateBrand(brand); }
-    left.appendChild(h("p", { class: "uw-hero__lede" }, "Bayesian circular regression in Python and R"));
+    // Two fixed lines, so the break never falls inside "circular regression".
+    const lede = h("p", { class: "uw-hero__lede" });
+    lede.append(h("span", {}, "Bayesian circular regression"), " ", h("span", {}, "in Python and R"));
+    left.appendChild(lede);
     const cta = h("div", { class: "uw-hero__cta" });
     cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
     left.appendChild(cta);

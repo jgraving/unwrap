@@ -518,7 +518,8 @@ button {
   .uw-hero { grid-template-columns: minmax(0, 1fr); }
   .uw-hero__svg { max-width: 20rem; }
 }
-.md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
+.md-typeset .uw-hero__lede { color: var(--uw-on-surface); margin: 0 0 1rem; font-size: min(1.05rem, 5.4vw); font-weight: 500; line-height: 1.35; }
+.uw-hero__lede span { display: block; white-space: nowrap; }
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
 .uw-hero__svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; overflow: visible; }
