@@ -372,6 +372,8 @@ G_STEP_TILE_Y = (26.0, 110.0)                    # tile rows' top edges
 #: b's cartoon ground: excess-green threshold for vegetation, and colours.
 G_STEP_GREEN = 30
 G_STEP_GROUND, G_STEP_VEGETATION = "#f3eee4", "#dce9d0"
+#: Poses drawn through the step in b's pose view (first to last frame).
+G_STEP_GHOSTS = 5
 G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: Per-tile shifts (m, east and north) of the view centre: the zebras sit
 #: in the upper part, leaving a strip along the bottom for the value.
@@ -988,6 +990,17 @@ def load_step_panel(root):
     now = {str(r.track_number): np.array([[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")]
                                           for k in range(10)], float)
            for r in postures.loc[postures["frame"] == G_STEP_FRAME].itertuples()}
+    # Poses of the focal zebra and its 3 nearest through the step, from its
+    # first frame to its last (or the last stored pose, if sooner).
+    stored = postures["frame"].to_numpy()
+    last_pose = int(stored[(stored >= a) & (stored <= b)].max())
+    pose_frames = np.unique(np.round(np.linspace(a, last_pose, G_STEP_GHOSTS)).astype(int))
+    keep = {FOCAL_TRACK, *[tracks[j] for j in nb]}
+    ghosts = {}
+    for r in postures.loc[postures["frame"].isin(pose_frames)].itertuples():
+        if str(r.track_number) in keep:
+            ghosts.setdefault(str(r.track_number), []).append(np.array(
+                [[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)], float))
     # Neighbor speed: the mean net displacement of the 3 nearest over the
     # step's frames (knn_sweep.knn_features).
     move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
@@ -1012,6 +1025,7 @@ def load_step_panel(root):
     return {
         "frame": G_STEP_FRAME, "extent": [float(v) for v in entry["extent"]],
         "ground": buf.getvalue(), "keypoints": now,
+        "step_poses": ghosts, "pose_frames": pose_frames.tolist(),
         "focal": FOCAL_TRACK, "neighbors": nb_names,
         "path": xy[t, a:b + 1].copy(),
         "orientation": dict(zip(nb_names, orient.tolist())),
@@ -1202,7 +1216,7 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                 color=color, fontsize=sizes["tick"] * 0.75, weight="bold",
                 ha="right" if right else "left", va="bottom", zorder=10)
 
-    def outline(ax, k, edge, z=3):
+    def outline(ax, k, edge, z=3, alpha=1.0, fill="white"):
         """A zebra as a polygon through its keypoints: snout, the sides of
         the head and neck (offset from the midline), shoulders, hips and
         tail base, filled white with a coloured edge, plus the tail."""
@@ -1223,9 +1237,10 @@ def _draw_step_panel(fig, overlay, sp, sizes):
         left = [k[2] + 0.09 * n, k[3] + 0.14 * n, side(sh[0], 1), side(hp[0], 1)]
         right = [side(hp[1], -1), side(sh[1], -1), k[3] - 0.14 * n, k[2] - 0.09 * n]
         ring = np.array([k[1], *left, k[8], *right])
-        ax.add_patch(Polygon(ring, closed=True, fc="white", ec=edge, lw=1.0,
+        ax.add_patch(Polygon(ring, closed=True, fc=fill, ec=edge, lw=1.0, alpha=alpha,
                              joinstyle="round", zorder=z))
-        ax.plot(*k[[8, 9]].T, color=edge, lw=0.8, solid_capstyle="round", zorder=z)
+        ax.plot(*k[[8, 9]].T, color=edge, lw=0.8, alpha=alpha, solid_capstyle="round",
+                zorder=z)
 
     def outlines(ax, highlight=True):
         # The feature tiles show only the focal zebra and its 3 nearest.
@@ -1253,6 +1268,12 @@ def _draw_step_panel(fig, overlay, sp, sizes):
 
     # pose data: every skeleton, the 3 nearest in orange, and the step
     ax = axes["pose"]
+    # the focal zebra's and its neighbors' poses through the step, faint
+    # and under the callout frame's poses
+    for track, poses in sp.get("step_poses", {}).items():
+        color = blue if track == focal else orange
+        for k in poses:
+            outline(ax, k, color, z=2, alpha=0.35, fill="none")
     outlines(ax)
     ax.plot(*path.T, color=blue, lw=0.9, alpha=0.6, zorder=5)
     arrow(ax, path[0], path[-1], blue, z=6)

@@ -25,7 +25,10 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in orange, ranked by mean log distance over the step as in
-  `knn_sweep.knn_features`. Four tiles show only these four animals, in
+  `knn_sweep.knn_features`. Under the callout frame's poses, the focal
+  zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
+  from the step's first frame to its last are drawn faint.
+  Four tiles show only these four animals, in
   grey:
   - speed: the 5 m step in blue and each neighbor's net displacement over
     the same frames in orange, with the focal and neighbor speeds;
