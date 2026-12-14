@@ -633,6 +633,81 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
                     xytext=(0, 2), ha="center", fontsize=7, zorder=6)
 
 
+def goal_direction_field(data, tracks, xlim, ylim, spacing_m=550.0, *,
+                         lake_field="harmonic", lake_smooth_sigma_pix=3.0):
+    """Unit goal directions on a regular grid, as the analysis defines them.
+
+    The roost direction points straight at the roost.  The lake direction
+    is the ``lake_field`` of :func:`bat_homing.data.add_dist_and_angle_to_destination`
+    ("harmonic" or "smoothed_distance"; pass the value the analysis uses),
+    solved on the same domain: the grid is restricted to the tracks'
+    bounding box and its corners are passed along, so the domain bounds
+    (tracks plus lake) match the fit's.  Returns the grid ``x, y`` and the
+    roost and lake unit vectors; lake arrows inside the lake are NaN."""
+    from shapely import contains_xy
+
+    from bat_homing.data import (harmonic_target_vector_to_polygon,
+                                 smoothed_distance_target_vector_to_polygon)
+
+    tx, ty = tracks["x_m"].to_numpy(), tracks["y_m"].to_numpy()
+    x0, x1, y0, y1 = tx.min(), tx.max(), ty.min(), ty.max()
+    gx = np.arange(max(xlim[0], x0) + spacing_m / 2, min(xlim[1], x1), spacing_m)
+    gy = np.arange(max(ylim[0], y0) + spacing_m / 2, min(ylim[1], y1), spacing_m)
+    x, y = (a.ravel() for a in np.meshgrid(gx, gy))
+    corners_x, corners_y = np.array([x0, x1, x0, x1]), np.array([y0, y0, y1, y1])
+    qx, qy = np.concatenate([x, corners_x]), np.concatenate([y, corners_y])
+    field = str(lake_field).strip().lower()
+    if field in ("harmonic", "laplace", "potential"):
+        _, lake_u, lake_v, _ = harmonic_target_vector_to_polygon(qx, qy, data["lake"])
+    elif field in ("smoothed_distance", "smoothed", "edt", "distance"):
+        _, lake_u, lake_v, _ = smoothed_distance_target_vector_to_polygon(
+            qx, qy, data["lake"], smooth_sigma_pix=lake_smooth_sigma_pix)
+    else:
+        raise ValueError("lake_field must be one of {'harmonic','smoothed_distance'}")
+    lake_u, lake_v = lake_u[:x.size], lake_v[:x.size]
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+
+    parts = [data["lake"]] if data["lake"].geom_type == "Polygon" else data["lake"].geoms
+    filled = unary_union([Polygon(part.exterior) for part in parts]).buffer(spacing_m * .2)
+    inside = contains_xy(filled, x, y)
+    lake_u[inside] = lake_v[inside] = np.nan
+    rx, ry = data["roost"][0] - x, data["roost"][1] - y
+    norm = np.hypot(rx, ry)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        roost_u, roost_v = rx / norm, ry / norm
+    return x, y, (roost_u, roost_v), (lake_u, lake_v)
+
+
+def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.0,
+                               lake_field="harmonic", lake_smooth_sigma_pix=3.0):
+    """Two maps of the local goal direction (roost, lake) on the pinned
+    vector basemap, in the style of the route maps (panel a)."""
+    from bat_homing.plots import LAKE_EDGE, LAKE_FILL
+
+    x, y, roost, lake = goal_direction_field(
+        data, tracks, xlim, ylim, spacing_m, lake_field=lake_field,
+        lake_smooth_sigma_pix=lake_smooth_sigma_pix)
+    for ax, (u, v), title in zip(axes, (roost, lake), ("Roost", "Agamon Hula Lake"),
+                                 strict=True):
+        ax.set(xlim=xlim, ylim=ylim, xticks=[], yticks=[], facecolor=MAP_FACE, aspect="equal")
+        for spine in ax.spines.values():
+            spine.set_color(INK)
+            spine.set_linewidth(.65)
+        draw_vector_basemap(ax, xlim, ylim)
+        for polygon in ([data["lake"]] if data["lake"].geom_type == "Polygon"
+                        else data["lake"].geoms):
+            ax.add_patch(PathPatch(_polygon_path(polygon), facecolor=LAKE_FILL,
+                                   edgecolor=LAKE_EDGE, lw=.45, zorder=2))
+        ax.quiver(x, y, u, v, color="#4a4a4a", angles="xy", scale_units="xy",
+                  scale=1 / (.5 * spacing_m), width=.0045, headwidth=4.2,
+                  headlength=4.4, headaxislength=4.0, pivot="middle", zorder=4)
+        for site in data["sites"]:
+            ax.plot(*site, marker="X", ms=6, mew=.7, mec="black", mfc="white", zorder=5)
+        ax.plot(*data["roost"], marker="*", ms=9, mew=.65, mec="black", mfc="white", zorder=5)
+        ax.set_title(title, fontsize=9.1, weight="bold", pad=3)
+
+
 def draw_onsets(ax, onsets):
     """Mark each bout start's median and conditional 90% HDI."""
     for row, early, median, late, kind in onsets:
