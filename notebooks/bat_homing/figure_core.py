@@ -478,12 +478,11 @@ def build_context(data_root):
 
     # e (cell 70/73): population vMU summaries, mixture predictive
     # density at the goal direction by treatment
-    res_full = posthoc.summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
+    res_full = posthoc.summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         idata_mix_full=idata_mix, df_fit=df_track,
         treat_col="treatment", treat_name_col="treatmentName",
         hdi_prob=0.95, max_draws=2000,
         kappa_uniform=posthoc.KAPPA_UNIFORM,
-        mass_half_width_deg=45.0,
     )
     dens_xmax = float(max(res_full["dens0_mix_hi"].max(),
                           res_full["dens0_dir_hi"].max()) * 1.05)

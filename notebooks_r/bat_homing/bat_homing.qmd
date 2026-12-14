@@ -1259,8 +1259,10 @@ p_mix_density <- mean_hdi_plot(pop_summary, "dens0_mix",
   "Predictive density (mixture)", 1 / (2 * pi), dens_xlim)
 p_dir_density <- mean_hdi_plot(pop_summary, "dens0_dir",
   "Predictive density (directed component)", 1 / (2 * pi), dens_xlim)
-p_mass <- mean_hdi_plot(pop_summary, "mass45", "Predictive mass (\u00b145\u00b0)",
-  0.25, c(0, 1))
+p_goal30 <- mean_hdi_plot(pop_summary, "goal30",
+  "Goalward probability (\u00b130\u00b0)", 30 / 180, c(0, 1))
+p_goal90 <- mean_hdi_plot(pop_summary, "goal90",
+  "Goalward probability (\u00b190\u00b0)", 90 / 180, c(0, 1))
 p_align <- mean_hdi_plot(pop_summary, "align0", "Alignment", NULL, c(0, 1))
 p_mu_deg <- mean_hdi_plot(mudeg_pt, "mu_deg", "Mean angle (deg)", 0)
 p_mrl <- mean_hdi_plot(pop_summary, "mrl", "MRL (directed component)", 0, c(0, 1))
@@ -1396,14 +1398,7 @@ $$
 
 It leaves out $\omega$ and the uniform component, so it describes how closely directed travel follows the goal, separately from how often travel is directed. Under uniform headings $G(\delta)=\delta/180^\circ$. The paper reports two sectors: $\delta=30^\circ$ (uniform reference $1/6$), close to the half-width at which the treatment differences are largest in a sweep over every half-width from $0^\circ$ to $90^\circ$, and the goalward half-circle, $\delta=90^\circ$ (uniform reference 0.5). Both are computed within each posterior draw with individual offsets set to zero (`bat_homing/layout_data.py`, `bat_homing/goalward_sweep.py`), and they are drawn in panel c of the paper's bat figure, which the Python twin's composite section renders.
 
-The summary figure below shows a different sector quantity, the full mixture's probability of a bearing within $45^\circ$ of the goal:
-
-$$
-P(|\varepsilon|\le\pi/4)
-=\omega\int_{-\pi/4}^{\pi/4}\mathcal M(u\mid\mu,\kappa)\,du+(1-\omega)/4.
-$$
-
-Its uniform reference is 0.25, because that sector covers one quarter of the circle. It combines how often travel is directed with how precise directed travel is, so it is not the paper's goalward probability and should not be compared with it directly. These density and sector summaries concern a movement bearing, not the probability of eventually returning home.
+The summary figures below show the same two goalward probabilities by treatment, $G(30^\circ)$ and $G(90^\circ)$, as posterior means with 95% HDIs. The paper's bat figure shows them in panel c with 90% HDIs and adds the paired treatment-minus-control differences. These density and sector summaries concern a movement bearing, not the probability of eventually returning home.
 
 Finally, the full mixture's expected **alignment toward the goal** is
 
@@ -1440,7 +1435,8 @@ save_figure(p_dir_density, "fullmodel_predictive_density_at_0_directed_component
 
 ```{r}
 #| cell-id: "goldshtein-bats-068"
-save_figure(p_mass, "fullmodel_predictive_mass_pm45deg_by_treatment_mean_hdi", 3.0, 1.9)
+save_figure(p_goal30, "fullmodel_goalward_probability_pm30deg_by_treatment_mean_hdi", 3.0, 1.9)
+save_figure(p_goal90, "fullmodel_goalward_probability_pm90deg_by_treatment_mean_hdi", 3.0, 1.9)
 
 ```
 

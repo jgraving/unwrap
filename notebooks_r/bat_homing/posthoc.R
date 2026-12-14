@@ -94,7 +94,7 @@ delta_row <- function(ii, label) {
     se_delta_elpd = if (length(ii) > 1L) sqrt(length(ii) * var(delta)) else NA_real_)
 }
 
-mass_vm <- function(mu, kappa, half_width = pi / 4, grid_n = 721L) {
+mass_vm <- function(mu, kappa, half_width, grid_n = 721L) {
   theta <- seq(-half_width, half_width, length.out = grid_n)
   weights <- c(0.5, rep(1, grid_n - 2L), 0.5) * diff(theta)[1]
   value <- numeric(length(mu))
@@ -111,7 +111,10 @@ parameter_summary <- function(par, grid) {
     f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
     values <- list(mu = mu, p = p, kappa = k, mrl = A1_safe(k),
       dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-      mass45 = p * mass_vm(mu, k) + (1 - p) * 0.25,
+      # Goalward probability: the directed component's mass within
+      # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
+      goal30 = mass_vm(mu, k, half_width = pi / 6),
+      goal90 = mass_vm(mu, k, half_width = pi / 2),
       align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(grid[j, , drop = FALSE], quantity = q,
