@@ -83,7 +83,7 @@ length is called $L$.
    $\operatorname{atan2}(\Delta y, \Delta x)$ in the package's Cartesian
    convention (zero along $+x$, anticlockwise). The figures on this page
    show compass bearings instead, as described in
-   [Circular data basics](angle-basics.md).
+   [Angle basics](angle-basics.md).
 
 The step length is always a straight-line distance between consecutive
 kept points, not a distance measured along the recorded track. The
@@ -138,15 +138,71 @@ assumed noise and turning. For real data, a practical recipe is:
    alignments.
 4. Check that $L$ is well above the tracking error, for example several
    times the spread of positions recorded while an animal is stationary.
-5. Check the dependence. Benhamou (2004) suggests resampling at
-   increasing step lengths, starting near the average distance between
-   fixes, and using the shortest step at which successive turning angles
-   are no longer significantly correlated. Shorter steps keep more
-   headings, so the shortest adequate step is the most informative.
+5. Check the turning-angle correlation. Benhamou (2004) suggests
+   resampling at increasing step lengths, starting near the average
+   distance between fixes, and using the shortest step at which successive
+   turning angles are no longer correlated. Judge "no longer correlated"
+   against a null in which each animal's turns are shuffled among its own
+   steps, not against zero alone (see
+   [Measuring the correlation between steps](#measuring-the-correlation-between-steps)).
+   Shorter steps keep more headings, so the shortest adequate step is the
+   most informative.
 6. Look at how many headings each animal keeps. Tracks too short for one
    step are dropped, and a long step can remove many animals.
 7. Refit at about half and double the chosen $L$. If the conclusions
    change, report that sensitivity.
+
+## Measuring the correlation between steps
+
+Three numbers are often used for how strongly successive steps are
+correlated, and directed animals make them easy to misread. An animal that
+keeps heading the same way has successive headings that agree even when
+each step is drawn independently of the last, so a measure can read
+directedness as correlation. The way to tell them apart is to compare each
+measure with a **shuffled null**: permute each animal's headings (or its
+turns) among its own steps, many times, and see what the measure reads with
+the animal's directedness kept but the order of its steps removed. Report
+the null as a band, the range of the measure over the shuffles.
+
+- **Heading correlation**, the mean cosine of the difference between
+  successive headings. Its null rises with directedness, so for a directed
+  animal most of its value is directedness, not correlation between steps.
+- **Heading autocorrelation centred per animal**, the same correlation after
+  subtracting each animal's mean direction (its mean resultant vector), or
+  the residual autocorrelation after subtracting a fitted model's
+  expectation. Its null stays at zero however directed the animal is, so it
+  measures the correlation between steps that is left.
+- **Turning-angle correlation**, the correlation between the sines of
+  successive turns. Two successive turns share a heading, so when the
+  headings are independent and concentrated the correlation is negative,
+  close to −1/2, and its headings-shuffled null falls as animals become more
+  directed. Shuffling each animal's turns instead keeps the persistence of
+  its headings but makes successive turns independent, and that null sits at
+  zero. A turning-angle correlation above the turns-shuffled null means the
+  steps oversample the path, and that is the criterion for the step length.
+
+The density–order locusts at the highest density (64 per m², 6 body-length
+steps) show this, because the order of the virtual swarm changes how
+directed the locusts are while the density stays fixed:
+
+| Order | Directedness | Heading correlation (null) | Centred autocorrelation (null) | Turning-angle correlation (turns / headings shuffled) |
+| --- | --- | --- | --- | --- |
+| 0 | 0.57 | 0.59 (0.22) | 0.41 (−0.05) | −0.17 (0.00 / −0.18) |
+| 0.4 | 0.65 | 0.68 (0.39) | 0.46 (−0.02) | −0.13 (−0.02 / −0.31) |
+| 0.8 | 0.83 | 0.87 (0.74) | 0.47 (−0.02) | −0.18 (−0.02 / −0.46) |
+| 1 | 0.88 | 0.89 (0.77) | 0.48 (−0.01) | −0.25 (−0.01 / −0.45) |
+
+Directedness is the mean over locusts of each locust's mean resultant
+length. The nulls are means over 200 shuffles of each locust's headings or
+turns. So each measure has its own job: the turning-angle correlation
+against the turns-shuffled null chooses the step length, and the centred or
+residual autocorrelation against the headings-shuffled null measures how
+much correlation between steps the analysis still has to account for. At
+every step length the turning-angle correlation stays above the
+headings-shuffled null: a longer step never makes successive headings
+independent. The
+[serial dependence example](../notebooks/heading_autocorrelation.ipynb)
+checks what the remaining correlation does to the estimates.
 
 ## What it does not do
 
@@ -154,7 +210,9 @@ assumed noise and turning. For real data, a practical recipe is:
   reduces short-range repetition, but successive steps can still be
   related. The models in the examples treat an animal's headings as
   conditionally independent given its parameters and do not model the
-  remaining serial dependence. Multilevel models at least keep each
+  remaining correlation between steps; the
+  [serial dependence example](../notebooks/heading_autocorrelation.ipynb)
+  measures it and its effect on the estimates. Multilevel models at least keep each
   animal's headings together, so one long track cannot pass for many
   animals.
 - **It changes what a proportion means.** After resampling, the heading
