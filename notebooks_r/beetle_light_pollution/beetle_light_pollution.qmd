@@ -238,7 +238,7 @@ predictor for direction and for concentration.
 
 $$
 \begin{aligned}
-\mu_i(x) &= \operatorname{wrap}\bigl(\beta_0+\beta_1 x+b_{0,i}+b_{1,i}x\bigr),\\
+\mu_i(x) &= \beta_0+\beta_1 x+b_{0,i}+b_{1,i}x,\\
 \kappa_i(x) &= \operatorname{softplus}\bigl(\alpha_0+\alpha_1 x+a_{0,i}+a_{1,i}x\bigr).
 \end{aligned}
 $$
@@ -246,8 +246,9 @@ $$
 The population terms $\beta_0$ and $\beta_1$ give the baseline direction
 and the angular shift with the lamp on. The offsets $b_{0,i}$ and
 $b_{1,i}$ let beetle $i$ have its own starting bearing and its own
-response. Wrapping the sum treats bearings a full turn apart as the
-same direction. The concentration terms $\alpha$ and $a$ play the
+response. The sum needs no wrapping: the von Mises likelihood depends
+on $\mu$ only through $\cos(y-\mu)$, so bearings $2\pi$ apart are
+already the same direction. Reported bearings are wrapped to $[-\pi,\pi)$. The concentration terms $\alpha$ and $a$ play the
 same baseline and treatment roles on a different scale. Softplus maps
 their sum to a positive concentration. To interpret a change in
 $\kappa$, compare the transformed concentrations with the lamp on and
@@ -881,7 +882,15 @@ mean bearing by 70° or more when the lamp came on, and the light model
 scores each of them 11 to 26 higher. Beetles 4, 6, 7 and 8 were already
 heading roughly south-southwest with the lamp off and changed by 50° or
 less. For them the two models score within about 4 of each other, and the
-baseline scores slightly higher for beetles 4, 6 and 7 (by 4.0, 2.7 and
-0.5). No beetle has a
-Pareto $\hat k$ above 0.7, so every PSIS estimate is usable. The Python
-notebook reaches the same totals.
+baseline scores slightly higher for beetles 4, 6 and 7 (by 4.1, 2.6 and
+0.5). The Python notebook reaches the same totals.
+
+One beetle, beetle 6, has a Pareto $\hat k$ of 0.75 under the baseline,
+just above 0.7. Under the light model the highest $\hat k$ is 0.66
+(beetle 4). Values this close to 0.7 vary between runs, because each is
+estimated from a finite set of draws. The Python notebook puts beetle 6 at
+0.70 under the baseline and beetle 7 at 0.74 under the light model, and an
+exact refit there confirms the PSIS estimate for beetle 7. Beetle 6
+contributes −2.6 to a total difference of about 91, so the overall
+comparison does not depend on its baseline estimate. Whether the baseline
+really scores beetle 6 slightly higher does depend on that estimate.
