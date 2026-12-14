@@ -28,7 +28,7 @@ L 532.8 237.6
 L 532.8 0
 L 0 0
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
@@ -37,7 +37,7 @@ L 255.376552 194.832
 L 255.376552 33.264
 L 53.28 33.264
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
@@ -1353,12 +1353,12 @@ C -2.280877 -1.324674 -2.54951 -0.676138 -2.54951 0
 C -2.54951 0.676138 -2.280877 1.324674 -1.802776 1.802776
 C -1.324674 2.280877 -0.676138 2.54951 0 2.54951
 z
-" style="stroke: #1e2129; stroke-width: 0.6"/>
+" style="stroke: #121413; stroke-width: 0.6"/>
     </defs>
     <g clip-path="url(#p7af7bbaff6)">
-     <use xlink:href="#m2706775df4" x="98.190345" y="87.12" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
-     <use xlink:href="#m2706775df4" x="165.555862" y="87.12" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
-     <use xlink:href="#m2706775df4" x="232.921379" y="87.12" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="98.190345" y="87.12" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="165.555862" y="87.12" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="232.921379" y="87.12" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
   </g>
@@ -1369,7 +1369,7 @@ L 522.144 194.832
 L 522.144 33.264
 L 320.047448 33.264
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_8">
@@ -1792,9 +1792,9 @@ z
    </g>
    <g id="PathCollection_2">
     <g clip-path="url(#pe35cbfea70)">
-     <use xlink:href="#m2706775df4" x="364.957793" y="167.904" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
-     <use xlink:href="#m2706775df4" x="432.32331" y="167.904" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
-     <use xlink:href="#m2706775df4" x="499.688828" y="167.904" style="fill: #f4a300; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="364.957793" y="167.904" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="432.32331" y="167.904" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
+     <use xlink:href="#m2706775df4" x="499.688828" y="167.904" style="fill: #f4a300; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
   </g>

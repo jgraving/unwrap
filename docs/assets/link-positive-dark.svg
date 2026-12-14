@@ -28,7 +28,7 @@ L 532.8 237.6
 L 532.8 0
 L 0 0
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
@@ -37,7 +37,7 @@ L 254.122435 194.832
 L 254.122435 33.264
 L 47.952 33.264
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
@@ -1294,7 +1294,7 @@ L 522.144 194.832
 L 522.144 33.264
 L 315.973565 33.264
 z
-" style="fill: #1e2129"/>
+" style="fill: #121413"/>
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_6">
@@ -1714,25 +1714,25 @@ C -1.789267 -1.03916 -2 -0.530406 -2 0
 C -2 0.530406 -1.789267 1.03916 -1.414214 1.414214
 C -1.03916 1.789267 -0.530406 2 0 2
 z
-" style="stroke: #1e2129; stroke-width: 0.6"/>
+" style="stroke: #121413; stroke-width: 0.6"/>
     </defs>
     <g clip-path="url(#p084bfebef6)">
-     <use xlink:href="#m5a2df872ad" x="397.577662" y="122.709666" style="fill: #6f9de0; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m5a2df872ad" x="397.577662" y="122.709666" style="fill: #6f9de0; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="line2d_35">
     <g clip-path="url(#p084bfebef6)">
-     <use xlink:href="#m5a2df872ad" x="416.917357" y="82.093944" style="fill: #6f9de0; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m5a2df872ad" x="416.917357" y="82.093944" style="fill: #6f9de0; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="line2d_36">
     <g clip-path="url(#p084bfebef6)">
-     <use xlink:href="#m5a2df872ad" x="448.239477" y="55.314379" style="fill: #6f9de0; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m5a2df872ad" x="448.239477" y="55.314379" style="fill: #6f9de0; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="line2d_37">
     <g clip-path="url(#p084bfebef6)">
-     <use xlink:href="#m5a2df872ad" x="507.412599" y="43.727872" style="fill: #6f9de0; stroke: #1e2129; stroke-width: 0.6"/>
+     <use xlink:href="#m5a2df872ad" x="507.412599" y="43.727872" style="fill: #6f9de0; stroke: #121413; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="patch_6">
