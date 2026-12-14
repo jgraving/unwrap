@@ -30,6 +30,11 @@ Use it to answer questions such as:
 
 [Choose a circular model and worked example](choose-a-model.md), or follow the [visual lessons](#learn-the-foundations) in order.
 
+<div class="uw-callout">
+<p class="uw-callout__title">Is your outcome an angle?</p>
+<p>Circular regression is for an outcome that is an angle, such as a heading. If the periodic quantity is a predictor, such as time of day or season, and the outcome is a count or a rate, you need an ordinary regression with a periodic predictor instead. The daily activity example shows how, in <a href="notebooks/periodic_not_circular/">Python</a> and <a href="notebooks_r/periodic_not_circular/">R</a>.</p>
+</div>
+
 ## The analysis workflow
 
 An analysis goes through four stages. Select a stage to see what happens
