@@ -145,7 +145,7 @@ def main(argv=None):
         "inputs_sha256": core.INPUT_HASHES,
         "data_revision": core.DATA_REVISION,
         "fonts": fonts,
-        "fit": "fit_cache/bats_vmu_v1.nc",
+        "fit": "fit_cache/bats_vmu_sd_v1.nc",
         "interval": {"kind": "pointwise highest-density interval",
                      "probability": posthoc.HDI_PROB},
         "kde_kappa": posthoc.KAPPA_KDE,
