@@ -29,6 +29,8 @@ This distinction determines the model. A circular likelihood such as the von Mis
 
 There are two questions to answer: how does average activity change through the day, and how variable are observations made at the same time? We allow the Beta mean and precision to have separate daily patterns. The example uses simulated observations so that we know the patterns that generated them and can compare those patterns with the fitted model.
 
+The second part fits the same kind of model to real data: camera-trap detections of American black bears from Iannarilli et al. (2025). There the response is whether a bear was recorded in each camera-hour, so the likelihood is binomial rather than Beta, but the daily rhythm again enters only through sine and cosine predictors of the time of day.
+
 
 ## Setup
 
@@ -311,11 +313,7 @@ We use percentile intervals here rather than highest-density intervals. For much
 
 The model specifies the same activity distribution at 0 and 24 hours. Small differences between plotted summaries at these endpoints can arise from the finite set of predictive draws. The daily cycle joins at midnight, but activity stays on its ordinary bounded scale.
 
-This example shows how a periodic predictor can describe a changing distribution of a nonangular outcome. For an animal activity study, the sampling design would guide the choice of cycle length and the treatment of repeated measurements. Additional predictors or hierarchical effects could then describe differences among animals, sites, or days. The likelihood would still follow the type of response being measured. For an applied treatment of daily activity patterns using periodic predictors and hierarchical models, see [Iannarilli et al. (2025)](https://doi.org/10.1111/1365-2656.14213).
-
-**Reference**
-
-Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [https://doi.org/10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213).
+This example shows how a periodic predictor can describe a changing distribution of a nonangular outcome. For an animal activity study, the sampling design would guide the choice of cycle length and the treatment of repeated measurements. Additional predictors or hierarchical effects could then describe differences among animals, sites, or days. The likelihood would still follow the type of response being measured. The next section does this with real camera-trap data.
 
 
 ```{r}
@@ -325,3 +323,79 @@ p_ppc <- ppc_fit(time, data$activity, mu_draws, phi_draws, quick_run)
 save_figure(p_ppc, "periodic_beta_fit", 7, 4)
 
 ```
+
+## 4. A real rhythm: black bear activity
+
+The same reasoning applies to field data. Iannarilli et al. (2025) estimate the daily activity of American black bears (*Ursus americanus*) from camera traps at 100 sites in northern Minnesota, sampled in the springs and falls of 2016 to 2018. Each camera's deployment is cut into one-hour occasions, and an occasion is a success if the camera recorded a bear during it. The authors publish this table with their tutorial code under a [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licence. The notebook reads it directly from [their GitHub repository](https://github.com/FabiolaIannarilli/HMs_Activity), pinned to one commit and checked against its MD5 digest, so the data are not copied into unwrap.
+
+Each row of the table is one site, one hour of the day and one season, with the number of occasions with a detection (`success`) and without one (`failure`). Hour of day is the periodic predictor. The response is a count of detections out of a known number of occasions, which is neither an angle nor a continuous level, so the likelihood is binomial.
+
+```{r}
+#| cell-id: "16f409b9"
+# Read the authors' occasion table (pinned commit, MD5-checked) and add the
+# 24-hour and 12-hour harmonics of the hour of day.
+bears <- load_black_bear_occasions()
+cat(nrow(bears), "rows:", nlevels(bears$Site), "sites x 24 hours x 2 seasons\n")
+aggregate(cbind(success, trials) ~ Season, data = bears, FUN = sum)
+```
+
+## 5. A trigonometric binomial model
+
+We follow the random-intercept trigonometric model of Iannarilli et al. (2025, Tutorial 5). The probability $p$ that a camera records a bear in a one-hour occasion at hour $t$ is modelled on the logit scale with two harmonics, a 24-hour cycle and a 12-hour cycle, so the model can describe one or two activity peaks per day:
+
+$$
+\operatorname{logit} p_{s,j}(t)=\beta_{0,s}+\beta_{1,s}\cos\tfrac{2\pi t}{24}+\beta_{2,s}\sin\tfrac{2\pi t}{24}+\beta_{3,s}\cos\tfrac{2\pi t}{12}+\beta_{4,s}\sin\tfrac{2\pi t}{12}+u_j,
+\qquad
+u_j\sim\operatorname{Normal}(0,\sigma_{\text{site}}).
+$$
+
+Each season $s$ (spring or fall) has its own five coefficients, written in the brms formula as interactions with `Season`. The site effect $u_j$ absorbs differences in how often bears pass each camera, and the detections at site $j$, hour $t$ and season $s$ are binomial out of that row's number of occasions.
+
+The priors are weakly informative on the logit scale. The intercept prior, Normal(−6, 2), is centred near the logit of a detection rate of a few per 1,000 camera-hours, and every harmonic and season coefficient has a Normal(0, 1) prior. The site standard deviation has a HalfNormal(1) prior.
+
+The outcome is the only thing that differs from a regression on a linear predictor: hour of day enters through sine and cosine terms, and the model is an ordinary binomial GLMM.
+
+```{r}
+#| cell-id: "8f9304c8"
+bear_form <- bf(success | trials(trials) ~
+  (cos24 + sin24 + cos12 + sin12) * Season + (1 | Site))
+bear_priors <- (
+  prior("normal(-6, 2)", class = "Intercept") +
+  prior("normal(0, 1)", class = "b") +
+  prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
+)
+BEAR_ITER <- 2000L
+BEAR_WARMUP <- 1000L
+set.seed(42)
+bear_fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, BEAR_ITER,
+  BEAR_WARMUP, data = bears)
+if (is.null(bear_fit)) {
+  bear_fit <- brm(bear_form, data = bears, family = binomial(), prior = bear_priors,
+    backend = "cmdstanr", chains = CHAINS, iter = BEAR_ITER, warmup = BEAR_WARMUP,
+    cores = CHAINS, seed = 42)
+  unwrap_save_fit_cache("periodic_black_bear_fit", bear_fit, 42L, BEAR_ITER,
+    BEAR_WARMUP, data = bears)
+}
+# Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk ESS > 400.
+bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(bear_fit)),
+  value = TRUE)
+diagnose_fit(bear_fit, parameters = bear_parameters)
+```
+
+## 6. Black bear activity through the day
+
+The figure shows the fitted probability that a camera records a bear in a one-hour occasion, drawn per 1,000 camera-hours, for a typical site (a site whose random intercept is zero). Lines are posterior medians and bands are 90% highest-density intervals of that probability at each hour. These bands describe uncertainty about the curve, not variation among individual occasions. Its posterior at a fixed hour is unimodal, so the highest-density interval behaves well here, unlike the predictive bands in the simulated example.
+
+```{r}
+#| cell-id: "1b588628"
+bear_curves <- black_bear_activity(bear_fit)
+save_figure(black_bear_plot(bear_curves), "black_bear_activity", 7, 4)
+```
+
+INTERPRETATION_PLACEHOLDER
+
+The curves join at midnight because hour 0 and hour 24 give the same sine and cosine values. The response stays on its own scale: a detection probability near zero at night is a different outcome from a high one at dusk, and nothing about the model wraps it. If a study instead asked about the clock time of peak activity, that time would be a position on the daily cycle, and its posterior would be summarised with circular statistics. The activity level itself is not.
+
+**Reference**
+
+Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [https://doi.org/10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213). Data and code: [github.com/FabiolaIannarilli/HMs_Activity](https://github.com/FabiolaIannarilli/HMs_Activity) (CC BY 4.0).
