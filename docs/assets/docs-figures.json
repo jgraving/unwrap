@@ -130,6 +130,16 @@
         "docs/assets/goal-individuals-dark.png"
       ]
     },
+    "goal-point-density": {
+      "title": "The density at the goal against sector probabilities",
+      "script": "tools/draw_goal_probability.py",
+      "files": [
+        "docs/assets/goal-point-density.svg",
+        "docs/assets/goal-point-density.png",
+        "docs/assets/goal-point-density-dark.svg",
+        "docs/assets/goal-point-density-dark.png"
+      ]
+    },
     "goal-sector-width": {
       "title": "The sector width decides what the comparison asks",
       "script": "tools/draw_goal_probability.py",
