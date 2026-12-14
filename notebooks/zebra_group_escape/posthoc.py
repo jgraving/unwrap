@@ -1479,17 +1479,19 @@ def _window_offsets(half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
 def _window_density(mu, kappa, half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
     """Von Mises density at heading 0 (per radian), or averaged over a window.
 
-    By default the density at 0 itself. With ``half_width > 0`` it is
-    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule with
-    ``n`` nodes, on the scale of the observed share of steps in that window.
+    By default the density at 0 itself
+    (:func:`unwrap.circular.target_density`). With ``half_width > 0`` it is
+    ``P(|theta| < half_width) / (2 * half_width)``
+    (:func:`unwrap.circular.sector_probability`), on the scale of the
+    observed share of steps in that window. ``n`` is kept for callers that
+    pass it and no longer changes the result: the sector is integrated
+    exactly instead of by the midpoint rule.
     """
-    from scipy.special import i0e
+    from unwrap.circular import sector_probability, target_density
 
-    x = _window_offsets(half_width, n)
-    acc = 0.0
-    for xi in x:
-        acc = acc + np.exp(kappa * (np.cos(xi - mu) - 1.0))
-    return acc / n / (2 * np.pi * i0e(kappa))
+    if half_width == 0:
+        return target_density(mu, kappa)
+    return sector_probability(mu, kappa, half_width) / (2 * half_width)
 
 
 def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,

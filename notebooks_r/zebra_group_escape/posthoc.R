@@ -747,16 +747,15 @@ ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
 ZEBRA_PREDICTIVE_HALF_WIDTH <- 0
 ZEBRA_PREDICTIVE_NODES <- 1L
 
-# Von Mises density at heading 0 (per radian), or with half_width > 0 averaged
-# over [-half_width, half_width] by the midpoint rule: P(|theta| < half_width)
-# / (2 half_width), on the scale of the observed share of steps in that
-# window (twin of _window_density).
+# Von Mises density at heading 0 (per radian; the package's target_density),
+# or with half_width > 0 the window average P(|theta| < half_width) /
+# (2 half_width) from the package's sector_probability, on the scale of the
+# observed share of steps in that window (twin of _window_density). `n` is
+# kept for callers and no longer changes the result.
 zebra_window_density <- function(mu, kappa, half_width = ZEBRA_PREDICTIVE_HALF_WIDTH,
                                  n = ZEBRA_PREDICTIVE_NODES) {
-  x <- (seq_len(n) - 0.5) / n * 2 * half_width - half_width
-  acc <- 0
-  for (xi in x) acc <- acc + exp(kappa * (cos(xi - mu) - 1))
-  acc / n / (2 * pi * besselI(kappa, 0, expon.scaled = TRUE))
+  if (half_width == 0) return(target_density(mu, kappa))
+  sector_probability(mu, kappa, half_width) / (2 * half_width)
 }
 
 # The factors of zebra_approach_decomposition, in display order: the

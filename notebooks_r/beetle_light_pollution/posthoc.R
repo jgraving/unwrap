@@ -96,18 +96,12 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out
 }
 
-# Predictive mass within +/- halfwidth of flood_dir by trapezoid quadrature
-# over a fixed arc grid. Matrix inputs are draws x unit and the result keeps
-# that shape (twin of Python's _vonmises_interval_mass).
+# Predictive mass within +/- halfwidth of flood_dir, from the package's
+# sector_probability. Matrix inputs are draws x unit and the result keeps
+# that shape (twin of Python's _vonmises_interval_mass). `n` is kept for
+# callers and no longer changes the result.
 sector_mass <- function(mu, kappa, flood_dir, halfwidth, n = 181L) {
-  arc <- seq(flood_dir - halfwidth, flood_dir + halfwidth, length.out = n)
-  delta <- arc[2] - arc[1]
-  weights <- c(0.5, rep(1, n - 2L), 0.5)
-  mass <- matrix(0, nrow(mu), ncol(mu))
-  for (a in seq_along(arc)) {
-    mass <- mass + weights[a] * delta * exp(vm_logpdf(arc[a], mu, kappa))
-  }
-  mass
+  sector_probability(mu, kappa, halfwidth, center = flood_dir)
 }
 
 # Per-draw individual-condition direction posteriors: the mu/kappa draw
