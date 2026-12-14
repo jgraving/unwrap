@@ -110,3 +110,12 @@ Click a box to copy it.
     UR  - https://circularstats.org/unwrap/
     ER  - 
     ```
+
+### Citing the datasets
+
+The examples analyse published data. If you reanalyse one of these
+datasets, cite its original study and data deposit too. The
+[datasets page](datasets.md) has every citation in plain text and BibTeX,
+with each dataset's licence and provenance.
+
+<!-- dataset-citations-short -->
