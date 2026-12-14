@@ -588,12 +588,36 @@
     if ("IntersectionObserver" in window) {
       let visible = false;
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
-      const advance = () => {
-        if (!root.isConnected) return;
-        if (visible && !document.hidden) show((current + 1) % MODELS.length);
-        setTimeout(advance, MODELS[current].hold || 1900);
+      let advanceTimer, wasReduced = reduced();
+      const schedule = () => {
+        clearTimeout(advanceTimer);
+        advanceTimer = setTimeout(advance, MODELS[current].hold || 1900);
       };
-      setTimeout(advance, 1900);
+      const advance = () => {
+        if (!root.isConnected) { motionObserver.disconnect(); return; }
+        if (visible && !document.hidden) show((current + 1) % MODELS.length);
+        schedule();
+      };
+      const motionObserver = new MutationObserver(() => {
+        if (!root.isConnected) { motionObserver.disconnect(); return; }
+        const nowReduced = reduced();
+        if (nowReduced === wasReduced) return;
+        wasReduced = nowReduced;
+        if (nowReduced) {
+          steps.forEach(clearTimeout); steps = [];
+          [...VIEW, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
+        } else {
+          const i = current;
+          if (MODELS[i].stack) {
+            VIEW.forEach(spring => spring.jump(0));
+            current = -1;
+            show(i, false);
+          }
+          schedule();
+        }
+      });
+      motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-uw-motion"] });
+      schedule();
     }
   }
 
