@@ -3,8 +3,8 @@
 The thinned refits (:data:`models.REFITS`) use each study's own sampler
 settings and seed:
 
-* density--order final fit: ``locust_alignment.fit.FINAL_SAMPLER``, seed 123;
-* density--order candidates: nutpie, ``locust_alignment.fit.SAMPLER``, seed 123;
+* density--order final fit: ``locust_marching.fit.FINAL_SAMPLER``, seed 123;
+* density--order candidates: nutpie, ``locust_marching.fit.SAMPLER``, seed 123;
 * direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
   chain instead of 1,000 (see ``models.REFITS``), seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
@@ -104,13 +104,13 @@ VMU_STRIPPED = ("mu", "kappa", "p_goal")
 
 
 def seed_of(study):
-    return {"locust_alignment": 123, "locust_decision": 42, "bat_homing": 123,
+    return {"locust_marching": 123, "locust_decision": 42, "bat_homing": 123,
             "zebra_group_escape": 42}[study]
 
 
 def sampler_of(refit):
-    if refit.study == "locust_alignment":
-        from locust_alignment import fit as la_fit
+    if refit.study == "locust_marching":
+        from locust_marching import fit as la_fit
 
         if refit.model == "final":
             return {"sampler": "pymc", **{k: v for k, v in la_fit.FINAL_SAMPLER.items()
@@ -149,7 +149,7 @@ def _zebra_neighbor_k():
 def model_columns(refit, df):
     """The columns of the thinned table that the model reads (hashed into
     the snapshot, so a change in the thinning or the data is a mismatch)."""
-    return df[{"locust_alignment": ["animal_id", "y", "t_density", "t_order"],
+    return df[{"locust_marching": ["animal_id", "y", "t_density", "t_order"],
                "locust_decision": ["animal_id", "direction"],
                "bat_homing": ["tag", "treatment", "HeadingRadians"],
                "zebra_group_escape": list(df.columns.drop(["animal", "run", "pos"]))}
@@ -169,8 +169,8 @@ def _sample(refit, model):
 
     seed = seed_of(refit.study)
     s = sampler_of(refit)
-    if refit.study == "locust_alignment":
-        from locust_alignment import fit as la_fit
+    if refit.study == "locust_marching":
+        from locust_marching import fit as la_fit
 
         if refit.model == "final":
             return model.fit(**la_fit.FINAL_SAMPLER, random_seed=seed, progressbar=False)
@@ -251,8 +251,8 @@ def load_or_fit(name, df):
                                       data=columns, pick=_pick(refit), label=name)
     else:
         idata = load_pinned(name, columns=columns)
-    if refit.study == "locust_alignment":
-        from locust_alignment import fit as la_fit
+    if refit.study == "locust_marching":
+        from locust_marching import fit as la_fit
 
         if refit.model != "final":
             idata = la_fit.uncentre_intercepts(model, idata)
@@ -260,7 +260,7 @@ def load_or_fit(name, df):
         from bat_homing import posthoc as bat_posthoc
 
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
-    if refit.study in ("locust_alignment", "zebra_group_escape") and model.backend is None:
+    if refit.study in ("locust_marching", "zebra_group_escape") and model.backend is None:
         model.build()
     return model, idata
 
@@ -280,9 +280,9 @@ def load_full(study, df):
     ``(model, idata)``: the final density--order fit, the direction-choice
     bimodal mixture, the bat vMU, the zebra "+ neighbor alignment" model and
     the beetle treatment model."""
-    if study == "locust_alignment":
-        from locust_alignment import fit as la_fit
-        from locust_alignment import models as la_models
+    if study == "locust_marching":
+        from locust_marching import fit as la_fit
+        from locust_marching import models as la_models
 
         model = la_models.hierarchical_model(df, "t_density * t_order")
         return model, la_fit.load_or_fit_final(model)
@@ -324,7 +324,7 @@ def load_full(study, df):
 def load_density_order_candidates(df):
     """The five pinned density--order candidates on all steps, as
     ``{name: (model, idata)}`` with Bambi's uncentred intercepts."""
-    from locust_alignment import fit as la_fit
+    from locust_marching import fit as la_fit
 
     fits, _ = la_fit.fit_candidates(df)
     return fits
@@ -332,12 +332,12 @@ def load_density_order_candidates(df):
 
 def thinned_candidates(df3):
     """The five candidates refitted on every third step, as ``{name: (model, idata)}``."""
-    from locust_alignment import models as la_models
+    from locust_marching import models as la_models
 
     fits = {}
     for (label, rhs), name in zip(la_models.MODELS,
                                   [n for n, r in models.REFITS.items()
-                                   if r.study == "locust_alignment" and r.every == 3]):
+                                   if r.study == "locust_marching" and r.every == 3]):
         assert models.REFITS[name].model == rhs, (name, rhs)
         fits[label] = load_or_fit(name, df3)
     return fits

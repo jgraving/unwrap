@@ -45,7 +45,7 @@ class Study:
 
 
 STUDIES = {
-    "locust_alignment": Study("locust_alignment", "Locust density–order", 6.0,
+    "locust_marching": Study("locust_marching", "Locust density–order", 6.0,
                               "body lengths", "y"),
     "locust_decision": Study("locust_decision", "Locust mixture", 6.0,
                              "body lengths", "direction"),
@@ -79,12 +79,12 @@ def _locust_length(step_length):
     return None if step_length is None else float(step_length) * BODY_LENGTH
 
 
-def locust_alignment_steps(data_root=None, step_length=None):
-    """The density--order steps (``locust_alignment.fit.load_steps``), at
+def locust_marching_steps(data_root=None, step_length=None):
+    """The density--order steps (``locust_marching.fit.load_steps``), at
     ``step_length`` body lengths when given. Each locust is one
     rediscretized track, so the run is the animal and the position is the
     row's order within it."""
-    from locust_alignment import fit as la_fit
+    from locust_marching import fit as la_fit
 
     df = la_fit.load_steps(data_root=data_root, step_length=_locust_length(step_length))
     animal = df["animal_id"].to_numpy()
@@ -184,7 +184,7 @@ def beetle_steps(data_root=None):
 
 
 LOADERS = {
-    "locust_alignment": locust_alignment_steps,
+    "locust_marching": locust_marching_steps,
     "locust_decision": locust_decision_steps,
     "bat_homing": bat_steps,
     "zebra_group_escape": zebra_steps,

@@ -9,7 +9,7 @@
   },
   "numbers": {
     "turning_angle": {
-      "locust_alignment": [
+      "locust_marching": [
         {
           "step_length": 1.0,
           "r": 0.194,

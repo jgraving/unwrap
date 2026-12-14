@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "Testing optic-flow vs. vectorial encoding in marching locusts"
+title: "Testing mechanistic hypotheses for locust marching"
 format: html
 ---
 
@@ -21,7 +21,7 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# Testing optic-flow vs. vectorial encoding in marching locusts
+# Testing mechanistic hypotheses for locust marching
 
 How do locusts use the movements and positions of their neighbors to choose where to go? This notebook revisits the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832). Juvenile desert locusts walked on a motion-compensating ball while viewing virtual locusts arranged in groups on their left and right. The virtual groups marched in the same forward direction. This arrangement makes two proposed mechanisms of directional control predict different movements: continued forward marching in response to the groups' visual motion, or turns toward one of the groups.
 

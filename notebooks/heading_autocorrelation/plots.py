@@ -39,7 +39,7 @@ _EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width
 
 #: Panel titles (with the step that each lag is a multiple of).
 PANEL_TITLES = {
-    "locust_alignment": "Locust density–order\n(6 BL steps)",
+    "locust_marching": "Locust density–order\n(6 BL steps)",
     "locust_decision": "Locust mixture\n(6 BL steps)",
     "bat_homing": "Bats\n(20 m steps)",
     "zebra_group_escape": "Zebra, + neighbor alignment\n(5 m steps)",
@@ -86,11 +86,11 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
 
 
 #: Panel letters and titles of the thinning figure, by study.
-THIN_PANELS = (("a", "locust_alignment", "Locust density–order"),
+THIN_PANELS = (("a", "locust_marching", "Locust density–order"),
                ("b", "locust_decision", "Locust mixture"),
                ("c", "bat_homing", "Bats"),
                ("d", "zebra_group_escape", "Zebras (5 m)"))
-KAPPA_XLABEL = {"locust_alignment": "Concentration (link scale)",
+KAPPA_XLABEL = {"locust_marching": "Concentration (link scale)",
                 "locust_decision": "Concentration (link scale)",
                 "bat_homing": "Effect (link scale)",
                 "zebra_group_escape": "Concentration (log link, per SD)"}
@@ -191,7 +191,7 @@ def plot_step_length_choice(sweeps):
     ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table."""
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.15), constrained_layout=True)
     ax = axes[0]
-    _series(ax, sweeps["locust_alignment"], BLUE, label="Density–order")
+    _series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
     _series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
     _chosen_line(ax, CHOSEN["locust"], "6 BL")
     ax.set_xlabel("Step length (body lengths)")

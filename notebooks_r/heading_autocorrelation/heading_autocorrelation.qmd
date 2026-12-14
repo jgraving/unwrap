@@ -92,7 +92,7 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) fil
     if (file.exists(file.path("R", "unwrap_family.R"))) "." else
     stop("Run this notebook from notebooks_r/heading_autocorrelation/, notebooks_r/ or from the repository root.")
 for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
-            "notebooks_r/locust_alignment/posthoc.R",
+            "notebooks_r/locust_marching/posthoc.R",
             "notebooks_r/zebra_group_escape/data.R",
             "notebooks_r/zebra_group_escape/posthoc.R",
             "notebooks_r/heading_autocorrelation/data.R",
@@ -216,25 +216,25 @@ bulk ESS at least 400; the mixture on its label-ordered quantities, as in its ow
 
 ```{r}
 #| cell-id: "465cfae6"
-EVERY2 <- c(locust_alignment = "hac_r_locust_density_hier_every2",
+EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
             locust_decision = "hac_r_locust_direction_bimodal_every2",
             bat_homing = "hac_r_bats_vmu_every2",
             zebra_group_escape = "hac_r_zebra_masked5m_M2_every2")
 thinned <- lapply(setNames(nm = names(EVERY2)), function(k)
   hac_load_or_fit(EVERY2[[k]], tables[[k]]))
 other_half <- hac_load_or_fit("hac_r_locust_density_hier_every2_other",
-                              tables$locust_alignment)
+                              tables$locust_marching)
 do.call(rbind, c(lapply(names(thinned), function(k)
   cbind(fit = EVERY2[[k]], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
   list(cbind(fit = "hac_r_locust_density_hier_every2_other",
-             hac_gates(other_half, "locust_alignment")))))
+             hac_gates(other_half, "locust_marching")))))
 ```
 
 ```{r}
 #| cell-id: "38235a1b"
 effects <- do.call(rbind, lapply(names(EVERY2), function(k) {
   fits <- list("All steps" = full[[k]], "Every 2nd step" = thinned[[k]])
-  if (k == "locust_alignment") fits[["Other half"]] <- other_half
+  if (k == "locust_marching") fits[["Other half"]] <- other_half
   hac_effect_table(k, fits)
 }))
 ratios <- hac_sd_ratios(effects)
@@ -261,17 +261,17 @@ dependence between steps.
 
 ```{r}
 #| cell-id: "29c70716"
-df3 <- hac_thin(tables$locust_alignment, 3L)
-every3 <- hac_thinned_candidates(tables$locust_alignment)
+df3 <- hac_thin(tables$locust_marching, 3L)
+every3 <- hac_thinned_candidates(tables$locust_marching)
 do.call(rbind, lapply(names(every3), function(n)
-  cbind(model = n, hac_gates(every3[[n]], "locust_alignment"))))
+  cbind(model = n, hac_gates(every3[[n]], "locust_marching"))))
 ```
 
 ```{r}
 #| cell-id: "39d15d75"
 options(mc.cores = 4L)
 loio <- list("All steps" = loio_comparison(hac_load_density_order_candidates(),
-                                           tables$locust_alignment)$table,
+                                           tables$locust_marching)$table,
              "Every 3rd step" = loio_comparison(every3, df3)$table)
 merge(loio[[1]][, c("model", "delta_elpd", "se_delta_elpd")],
       loio[[2]][, c("model", "delta_elpd", "se_delta_elpd")],
@@ -280,7 +280,7 @@ merge(loio[[1]][, c("model", "delta_elpd", "se_delta_elpd")],
 
 ```{r}
 #| cell-id: "4f9e3aac"
-effects3 <- hac_effect_table("locust_alignment", list("Every 3rd step" = every3[["Density x Order"]]))
+effects3 <- hac_effect_table("locust_marching", list("Every 3rd step" = every3[["Density x Order"]]))
 save_figure(hac_plot_thinning(rbind(effects, effects3), loio), "supp_thinning_robustness",
             width = 7.2, height = 9.6)
 ```

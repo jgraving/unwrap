@@ -228,7 +228,7 @@ def model_map(base: str) -> str:
       <ul class="uw-map__examples">
         {_example(b, "treatment", "Beetle light pollution", "Treatment groups", "beetle_light_pollution")}
         {_example(b, "treatment continuous", "Zebra group escape", "Treatment and continuous", "zebra_group_escape")}
-        {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_alignment")}
+        {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_marching")}
       </ul>
     </div>
     <div class="uw-map__lane" data-lane="mixture">
@@ -257,9 +257,9 @@ EXAMPLES = [
      (26, 2, "Heading densities before and after the approach, and the approach effect split into direct and mediated parts.")),
     ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True,
      (62, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
-    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_alignment", "order-and-density-shape-locust-marching-in-virtual-reality", True,
+    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
      (20, 0, "Directional alignment against order for each density, and against density for each order.")),
-    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-optic-flow-vs-vectorial-encoding-in-marching-locusts", True,
+    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True,
      (26, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
@@ -283,7 +283,7 @@ TAGS = {
     "circular_regression": "continuous",
     "zebra_group_escape": "groups continuous random",
     "bat_homing": "groups random mixture",
-    "locust_alignment": "continuous random",
+    "locust_marching": "continuous random",
     "locust_decision": "random mixture",
     "beetle_light_pollution": "groups random",
     "heading_autocorrelation": "",

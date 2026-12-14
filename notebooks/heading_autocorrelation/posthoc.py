@@ -50,7 +50,7 @@ PROB = 0.90
 SEED = 2026
 
 #: lags shown for each study
-LAGS = {"locust_alignment": range(1, 11), "locust_decision": range(1, 11),
+LAGS = {"locust_marching": range(1, 11), "locust_decision": range(1, 11),
         "bat_homing": range(1, 31), "zebra_group_escape": range(1, 11),
         "beetle_light_pollution": range(1, 6)}
 
@@ -78,7 +78,7 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
     ``(model, idata)`` of ``study`` on table ``df`` (in the frame of the
     study's response: compass for the zebras, goal-relative for the bats)."""
     idx = _draw_index(idata, n_draws)
-    if study in ("locust_alignment", "zebra_group_escape", "beetle_light_pollution"):
+    if study in ("locust_marching", "zebra_group_escape", "beetle_light_pollution"):
         import xarray as xr
 
         post = _posterior(idata)
@@ -212,7 +212,7 @@ def effects(study, idata):
     """The effects shown in the thinning figure, as ``{(label, kind): draws}``."""
     post = idata.posterior
     out = {}
-    if study == "locust_alignment":
+    if study == "locust_marching":
         for label, mu_name, k_name in (("order", "t_order", "kappa_t_order"),
                                        ("density", "t_density", "kappa_t_density"),
                                        ("density × order", "t_density:t_order",
@@ -295,8 +295,8 @@ def sd_ratios(table, full="All steps"):
 # ----------------------------------------------------------------------
 def loio_ranking(fits, df):
     """Leave-one-locust-out of the five density--order candidates
-    (``locust_alignment.posthoc.loio_comparison``)."""
-    from locust_alignment import posthoc as la_posthoc
+    (``locust_marching.posthoc.loio_comparison``)."""
+    from locust_marching import posthoc as la_posthoc
 
     table, _ = la_posthoc.loio_comparison(fits, df)
     return table
@@ -400,7 +400,7 @@ def se_table(rows):
 # ----------------------------------------------------------------------
 #: Step lengths of the sweep, in each study's unit.
 STEP_LENGTHS = {
-    "locust_alignment": tuple(range(1, 13)),
+    "locust_marching": tuple(range(1, 13)),
     "locust_decision": tuple(range(1, 13)),
     "zebra_group_escape": (1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0),
     "bat_homing": (10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
@@ -415,7 +415,7 @@ def step_headings(study, df):
     zebras and the step bearing for the bats (their model response is
     goal-relative, which would add the change in the goal bearing to every
     turn)."""
-    if study in ("locust_alignment", "locust_decision"):
+    if study in ("locust_marching", "locust_decision"):
         return df["direction"].to_numpy(float)
     if study == "zebra_group_escape":
         return df["Heading"].to_numpy(float)
