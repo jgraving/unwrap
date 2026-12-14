@@ -373,7 +373,7 @@ SECTIONS = {
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
         ("Probability of heading toward a target", "heading-windows/", "From mean direction and concentration to the probability of heading within a window around a target.", "png:heading-examples/heading_window.png"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
-        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "pair:mcmc/card"),
+        ("MCMC explorer", "mcmc/", "Watch MCMC chains sample the posterior of circular models.", "pair:mcmc/card"),
     ],
     "math": [
         ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
