@@ -12,7 +12,7 @@ checksums. Nothing is sampled, refit, or downloaded outside those revisions.
 * a  the escape map (mosaic, trajectories, distance-placed orientation
      arrows) with two circular callouts of real drone frames and the
      postures on them, drawn by the ``draw_escape_map`` stack of ``plots``;
-* b  the species photograph (provided raster asset);
+* b  one step's predictors from the pose data (drone frame, poses, 3 nearest);
 * c-l  the step-level group models (see :data:`GROUP_CAPTION`), from
      summaries of the fits computed by ``posthoc`` (cached on disk, see
      ``summary_cache``; JAX is used when it is installed, on a GPU if there
@@ -354,8 +354,20 @@ if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
-#: b: the photograph, shrunk (same 3:2 aspect) to make room for the DAG.
-G_PHOTO_RECT = (393.4, 12.3, 633.4, 172.3)
+#: a: the species photograph, an inset in the map's top-right corner
+#: (unscaled map page coordinates, 3:2; scaled with the map).
+G_PHOTO_INSET = (252.0, 20.0, 357.0, 90.0)
+#: b: how one step's predictors come from the pose data. The pre-approach
+#: callout frame of a, the focal zebra's 5 m step through it, and four
+#: tiles zoomed on the focal zebra and its 3 nearest neighbors.
+G_STEP_FRAME = 13100
+G_STEP_POSE_RECT = (393.4, 44.0, 513.4, 164.0)   # pose data (page pt)
+G_STEP_POSE_HALF_M = 4.5                         # half the pose view (m)
+G_STEP_TILE = 66.0                               # feature tile side (pt)
+G_STEP_TILE_X = (536.0, 612.0)                   # tile columns' left edges
+G_STEP_TILE_Y = (26.0, 110.0)                    # tile rows' top edges
+G_STEP_TILE_HALF_M = 2.6                         # half a tile's view (m)
+G_STEP_ORIENT_EVERY = 6                          # per-frame orientations drawn
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
@@ -424,7 +436,7 @@ G_JOINT_CBAR = (842.0, 1093.0, 958.0, 1099.0)   # colour bars: pre, then post be
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
 G_COLUMN_TITLES = []
-G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
+G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 396.0, 24.0, "black"),
              ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
@@ -432,7 +444,7 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 404.0, 30.0, "white"),
 
 #: The figure is wider than the published page: the right-hand column
 #: (b-i) is stretched horizontally from x = 390 pt so panels d-i get more
-#: room; the map (a) and the photograph (b) keep their size.
+#: room; the map (a) and the step panel (b) keep their size.
 G_PAGE_W = 1060.0
 _G_X0 = 390.0
 _G_SCALE = (G_PAGE_W - 20.0 - _G_X0) / (880.0 - _G_X0)
@@ -447,7 +459,7 @@ def _widen_rect(rect):
     return (_widen_x(x0), y0, _widen_x(x1), y1)
 
 
-G_DAG_RECT = (650.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+G_DAG_RECT = (712.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
     _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
                              G_LOO_RECT, G_FOREST))
@@ -455,7 +467,7 @@ G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
 # Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
 # at 649.1 before widening).
 G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
-G_LETTERS = [(c, x if c in "ab" else 652.0 if c == "c" else _widen_x(x), y, col)
+G_LETTERS = [(c, x if c in "ab" else 702.0 if c == "c" else _widen_x(x), y, col)
              for c, x, y, col in G_LETTERS]
 G_LETTERS += [(c, x0 - 54.0, G_JOINT_LETTERS_Y, "black")
               for c, x0 in zip("jkl", G_JOINT_X0)]
@@ -485,8 +497,19 @@ GROUP_CAPTION = (
     'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
     'drawn on it, the focal individual in colour. Fading skeletons behind and ahead of '
     'the focal individual (and, after the approach, its neighbours) show '
-    'its earlier and later poses over 1.6 s either side. '
-    "(b) A Grevy's zebra. (c) The causal question. The approach "
+    'its earlier and later poses over 1.6 s either side. The photograph '
+    "(top right) shows a Grevy's zebra. "
+    "(b) How one step's predictors come from the pose data: the upper callout "
+    "frame of a with every posture, the focal individual's 5 m step through it "
+    '(blue arrow, start at the white dot, with its smoothed track) and its 3 '
+    'nearest neighbors (orange, by mean log distance over the step). The tiles, '
+    'zoomed on these four, show the step and its values: speed (the focal '
+    "individual's, blue, and the neighbors' mean, orange), the neighbor distance "
+    '(geometric mean over the step), the neighbor alignment (each neighbor\'s '
+    'mean body orientation over the step as an arrow, with its orientation in '
+    'every sixth frame faint, and the resultant length R of the three) and the '
+    'relative heading (the step against the neighbor direction, dashed). '
+    "(c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
     "two variables with shared causes that the data cannot separate, the focal individual's speed "
@@ -840,6 +863,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
         "photo": ASSETS / "zebra_photo.jpg",
         "group": load_group_context(root, group_fit_dir, cache_dir),
         "frame_insets": load_frame_insets(root),
+        "step_panel": load_step_panel(root),
     }
 
 
@@ -882,6 +906,95 @@ def load_frame_insets(root):
                     "file": file,
                     "jpeg": jpeg}
     return out
+
+
+def load_step_panel(root):
+    """The focal zebra's step through the pre-approach callout frame, for b.
+
+    Rebuilds flight 088's smoothed centres and per-frame bearings as
+    ``data.build_zebra_step_table`` does, takes the focal zebra's 5 m step
+    that spans :data:`G_STEP_FRAME`, and ranks the other zebras by mean log
+    distance over the step (``knn_sweep.knn_features``). The values drawn
+    are the step table's; the recomputed neighbor direction, alignment and
+    distance must match them.
+    """
+    import pandas as pd
+    from PIL import Image
+
+    from unwrap.datasets import (load_zebra_group_escape_postures,
+                                 load_zebra_group_escape_raw)
+    from zebra_group_escape import data
+
+    root = Path(root)
+    tracks = data.grevys_tracks(OBS, root)
+    idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
+    pos = load_zebra_group_escape_postures(root, observation=OBS, tracks=idx)
+    pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
+    pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
+    last = min(int(pos["frame"].max()), int(data.FRAME_MAX))
+    pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
+    pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
+    xy = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, last + 1)
+    raw = load_zebra_group_escape_raw(root, sort=False, tracks=tracks)
+    bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
+    raw = raw[~pd.MultiIndex.from_arrays(
+        [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
+    raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
+    bearings = data._frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
+
+    steps = data.build_zebra_step_table(observations=(OBS,), data_root=root)
+    step = steps[(steps["Track"] == FOCAL_TRACK) & (steps["FrameStart"] <= G_STEP_FRAME)
+                 & (steps["FrameEnd"] >= G_STEP_FRAME)].iloc[0]
+    a, b = int(step["FrameStart"]), int(step["FrameEnd"])
+    t = tracks.index(FOCAL_TRACK)
+    others = np.array([j for j in range(len(tracks)) if j != t])
+    d = np.sqrt(((xy[others, a:b + 1] - xy[t, a:b + 1][None]) ** 2).sum(-1))
+    ok = np.isfinite(d)
+    logd = np.where(ok, np.log(np.maximum(d, data.DISTANCE_CLIP_M)), 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean_logd = np.where(ok.sum(1) > 0, logd.sum(1) / ok.sum(1), np.inf)
+    rank = np.argsort(mean_logd, kind="stable")[:data.NEIGHBOR_K]
+    nb = others[rank]
+    orient = np.array([np.arctan2(np.nansum(np.sin(bearings[j, a:b + 1])),
+                                  np.nansum(np.cos(bearings[j, a:b + 1]))) for j in nb])
+    mx, my = np.sin(orient).mean(), np.cos(orient).mean()
+    group_dir, align = float(np.arctan2(mx, my)), float(np.hypot(mx, my))
+    dist = float(np.exp((logd[rank].sum(0) / data.NEIGHBOR_K).mean()))
+    for name, value, ref in (("neighbor direction", group_dir, step["GroupHeading"]),
+                             ("alignment", align, step["GroupAlignment"]),
+                             ("distance", dist, step["GroupDistance"])):
+        if not np.isclose(value, float(ref), atol=1e-9):
+            raise ValueError(f"step panel {name} {value} != step table {ref}")
+
+    folder = root / G_INSET_DIR
+    extents = json.loads((folder / "extents.json").read_text())
+    file, entry = next((f, e) for f, e in extents.items()
+                       if int(e["frame"]) == G_STEP_FRAME)
+    jpeg = (folder / file).read_bytes()
+    postures = pd.read_parquet(folder / f"postures_{OBS}.parquet")
+    now = {str(r.track_number): np.array([[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")]
+                                          for k in range(10)], float)
+           for r in postures.loc[postures["frame"] == G_STEP_FRAME].itertuples()}
+    # The feature tiles show the frame faded towards white.
+    with Image.open(io.BytesIO(jpeg)) as im:
+        faded = Image.blend(im.convert("RGB"), Image.new("RGB", im.size, "white"), 0.55)
+    buf = io.BytesIO()
+    faded.save(buf, "JPEG", quality=92, subsampling=0)
+    nb_names = [tracks[j] for j in nb]
+    return {
+        "frame": G_STEP_FRAME, "extent": [float(v) for v in entry["extent"]],
+        "jpeg": jpeg, "jpeg_faded": buf.getvalue(), "keypoints": now,
+        "focal": FOCAL_TRACK, "neighbors": nb_names,
+        "path": xy[t, a:b + 1].copy(),
+        "orientation": dict(zip(nb_names, orient.tolist())),
+        "orientation_frames": {tracks[j]: bearings[j, a:b + 1:G_STEP_ORIENT_EVERY].copy()
+                               for j in nb},
+        "group_dir": group_dir, "speed": float(step["Speed"]),
+        "neighbor_speed": float(step["NeighborSpeed"]),
+        "distance": float(step["GroupDistance"]), "alignment": float(step["GroupAlignment"]),
+        "rel_heading": float(step["RelHeading"]), "heading": float(step["Heading"]),
+        "frames": (a, b),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1009,6 +1122,137 @@ def _frame_image_geometry(spec, inset):
             "y": f"{cy - r + (vy + side - y1) * scale:.4f}",
             "width": f"{(x1 - x0) * scale:.4f}",
             "height": f"{(y1 - y0) * scale:.4f}"}
+
+
+def _step_tiles():
+    """Page rects, half-widths (m) and titles of b's pose view and four tiles."""
+    (x0, x1), (y0, y1), side = G_STEP_TILE_X, G_STEP_TILE_Y, G_STEP_TILE
+    rect = lambda x, y: (x, y, x + side, y + side)
+    return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose data"),
+            ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
+            ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
+            ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
+            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Heading")]
+
+
+def _step_view(sp, key, half):
+    """Data limits of a b tile: the pose view centred on the focal zebra and
+    its 3 nearest, each feature tile on the same point."""
+    kp = sp["keypoints"]
+    centre = np.mean([kp[t][0] for t in [sp["focal"], *sp["neighbors"]]], axis=0)
+    return (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
+
+
+def _draw_step_panel(fig, overlay, sp, sizes):
+    """b: the pose data of one frame and the four predictors of the focal
+    zebra's step through it. Each tile's frame is placed as a JPEG by
+    :func:`_embed_artwork` (the pose view as recorded, the feature tiles
+    faded), under the marks drawn here. Blue is the focal zebra and its
+    step, orange its 3 nearest neighbors (:data:`plots.PRE_COLOR`)."""
+    import matplotlib.patheffects as pe
+    from zebra_group_escape import plots
+
+    blue, orange = plots.ESTIMATE_COLOR, plots.PRE_COLOR
+    kp, focal, nbs = sp["keypoints"], sp["focal"], sp["neighbors"]
+    path = sp["path"]
+    step_vec = path[-1] - path[0]
+    lw = 2.0                                   # mark width (pt)
+    halo = [pe.Stroke(linewidth=lw + 1.6, foreground=(0, 0, 0, 0.45)), pe.Normal()]
+
+    def compass(th):
+        return np.array([np.sin(th), np.cos(th)])
+
+    def mid(track):                            # body midpoint (shoulders, hips)
+        return kp[track][4:8].mean(axis=0)
+
+    def arrow(ax, p, q, color, *, ls="-", scale=15.0, width=lw, z=7):
+        ax.add_patch(FancyArrowPatch(tuple(p), tuple(q), arrowstyle="-|>",
+                                     mutation_scale=scale, color=color, lw=width,
+                                     ls=ls, shrinkA=0, shrinkB=0, zorder=z,
+                                     joinstyle="miter", capstyle="butt"))
+
+    def value(ax, text, color="white", row=0):
+        ax.text(0.05, 0.05 + 0.2 * row, text, transform=ax.transAxes, color=color,
+                fontsize=sizes["tick"] * 0.75, weight="bold", ha="left", va="bottom",
+                zorder=10, bbox=dict(boxstyle="round,pad=0.15", fc=(0, 0, 0, 0.5), lw=0))
+
+    axes = {}
+    for key, rect, half, title in _step_tiles():
+        ax = fig.add_axes(_figure_rect(rect), zorder=9)
+        ax.set_gid(f"step-{key}")
+        (x0, x1), (y0, y1) = _step_view(sp, key, half)
+        ax.set_xlim(x0, x1)
+        ax.set_ylim(y0, y1)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.patch.set_visible(False)
+        for spine in ax.spines.values():
+            spine.set_linewidth(0.8)
+            spine.set_zorder(11)
+        ax.set_title(title, fontsize=sizes["tick"] * 0.85, pad=3)
+        axes[key] = ax
+
+    # pose data: every skeleton, the 3 nearest in orange, and the step
+    ax = axes["pose"]
+    for track, k in kp.items():
+        color = "white" if track == focal else orange if track in nbs else "0.88"
+        width = 1.5 if track == focal else 1.1
+        for i, j in G_SKELETON + ((3, 8),):
+            ax.plot(*k[[i, j]].T, color=color, lw=width, solid_capstyle="round", zorder=4,
+                    path_effects=[pe.Stroke(linewidth=width + 1.4,
+                                            foreground=(0, 0, 0, 0.5)), pe.Normal()])
+    ax.plot(*path.T, color="white", lw=1.2, zorder=5, path_effects=halo)
+    arrow(ax, path[0], path[-1], blue, z=6)
+    ax.plot(*path[0], "o", ms=4.5, color="white", mec="black", mew=0.6, zorder=7)
+    value(ax, "3 nearest", orange)
+    (x0, x1), (y0, _) = _step_view(sp, "pose", G_STEP_POSE_HALF_M)
+    ax.plot([x1 - 2.6, x1 - 0.6], [y0 + 0.55] * 2, color="white", lw=2.4,
+            solid_capstyle="butt", zorder=9)
+    ax.text(x1 - 1.6, y0 + 0.85, "2 m", color="white", fontsize=sizes["tick"] * 0.7,
+            ha="center", va="bottom", zorder=9)
+
+    # speed: the focal zebra's 5 m step; the neighbors' mean speed in orange
+    ax = axes["speed"]
+    arrow(ax, mid(focal) - 0.5 * step_vec, mid(focal) + 0.5 * step_vec, blue)
+    value(ax, f"{sp['speed']:.1f} m/s", "#56b4e9", row=1)
+    value(ax, f"{sp['neighbor_speed']:.1f} m/s", orange)
+
+    # distance: to each of the 3 nearest (the geometric mean over the step)
+    ax = axes["distance"]
+    for track in nbs:
+        ax.plot(*np.array([mid(focal), mid(track)]).T, color=orange, lw=lw,
+                ls=(0, (2.5, 1.2)), zorder=6)
+        ax.plot(*mid(track), "o", ms=4.5, color=orange, zorder=7)
+    ax.plot(*mid(focal), "o", ms=4.5, color="white", mec="black", mew=0.5, zorder=7)
+    value(ax, f"{sp['distance']:.1f} m")
+
+    # alignment: each neighbor's orientation in every few frames (faint) and
+    # its mean over the step (arrow), from its hips to its snout
+    ax = axes["alignment"]
+    for track in nbs:
+        hips = kp[track][[6, 7]].mean(axis=0)
+        length = float(np.hypot(*(kp[track][1] - hips)))
+        for th in sp["orientation_frames"][track]:
+            if np.isfinite(th):
+                ax.plot(*np.array([hips, hips + length * compass(th)]).T, color=orange,
+                        lw=0.8, alpha=0.4, solid_capstyle="round", zorder=6)
+        arrow(ax, hips, hips + length * compass(sp["orientation"][track]), orange)
+    value(ax, f"R = {sp['alignment']:.2f}")
+
+    # heading: the step against the neighbor direction (dashed)
+    ax = axes["heading"]
+    o = mid(focal) - 0.5 * step_vec
+    arrow(ax, o, o + 5.0 * compass(sp["group_dir"]), orange, ls=(0, (3.0, 1.5)), z=6.5)
+    arrow(ax, o, o + step_vec, blue)
+    value(ax, f"\u03b8 = {np.degrees(sp['rel_heading']):+.0f}\u00b0".replace("-", "\u2212"))
+
+    # from the data to the features
+    y = 0.5 * (G_STEP_POSE_RECT[1] + G_STEP_POSE_RECT[3])
+    overlay.add_patch(FancyArrowPatch((G_STEP_POSE_RECT[2] + 4.0, y),
+                                      (G_STEP_TILE_X[0] - 5.0, y), arrowstyle="-|>",
+                                      mutation_scale=14.0, color="0.3", lw=1.4, zorder=9))
+    return {key: dict(rect=rect, lims=_step_view(sp, key, half), faded=key != "pose")
+            for key, rect, half, _ in _step_tiles()}
 
 
 def _draw_frame_inset(fig, key, spec, inset, color):
@@ -1171,9 +1415,31 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     mosaic.attrib.pop("style", None)
 
     x0, y0, x1, y1 = photo_rect
-    jpeg(root.find(".//*[@id='page-background']"), ctx["photo"],
+    photo_parent = root.find(".//*[@id='photo-inset']")
+    if photo_parent is None:
+        photo_parent = root.find(".//*[@id='page-background']")
+    jpeg(photo_parent, ctx["photo"],
          x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
+    # b: each tile's drone frame, clipped to the tile, under its marks
+    sp = ctx.get("step_panel")
+    for key, tile in (ctx.get("_step_tiles") or {}).items():
+        tx0, ty0, tx1, ty1 = tile["rect"]
+        (lx0, lx1), (ly0, ly1) = tile["lims"]
+        ex0, ex1, ey0, ey1 = sp["extent"]
+        sx, sy = (tx1 - tx0) / (lx1 - lx0), (ty1 - ty0) / (ly1 - ly0)
+        clip_id = f"step-crop-{key}"
+        clip = ET.SubElement(defs, ns + "clipPath", id=clip_id)
+        ET.SubElement(clip, ns + "rect", x=str(tx0), y=str(ty0),
+                      width=str(tx1 - tx0), height=str(ty1 - ty0))
+        group = ET.Element(ns + "g", {"clip-path": f"url(#{clip_id})"})
+        root.find(f".//*[@id='step-{key}']").insert(0, group)
+        el = ET.SubElement(group, ns + "image", {
+            "x": str(tx0 + (ex0 - lx0) * sx), "y": str(ty0 + (ly1 - ey1) * sy),
+            "width": str((ex1 - ex0) * sx), "height": str((ey1 - ey0) * sy)})
+        el.set("preserveAspectRatio", "none")
+        el.set(XLINK, "data:image/jpeg;base64," + base64.b64encode(
+            sp["jpeg_faded"] if tile["faded"] else sp["jpeg"]).decode("ascii"))
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
         # Scaled with the map (as drawn in draw_figure).
@@ -1817,6 +2083,14 @@ def draw_figure(ctx, *, family="Arial"):
                         body_arrow=False, cone_lw=G_MAP["cone_lw"],
                         ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
             _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key], color)
+        ctx["_step_tiles"] = _draw_step_panel(fig, overlay, ctx["step_panel"], sizes)
+        # a: the photograph, an inset in the map (placed by _embed_artwork)
+        px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, ms)
+        photo_ax = fig.add_axes(_figure_rect((px0, py0, px1, py1)), zorder=9)
+        photo_ax.set_gid("photo-inset")
+        photo_ax.axis("off")
+        overlay.add_patch(Rectangle((px0, py0), px1 - px0, py1 - py0, facecolor="none",
+                                    edgecolor="white", linewidth=1.6, zorder=9))
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             # Scaled with the map, so the bar still spans 20 m.
@@ -1862,7 +2136,7 @@ def draw_figure(ctx, *, family="Arial"):
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
     return _embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
-                          map_scale=ms, photo_rect=G_PHOTO_RECT)
+                          map_scale=ms, photo_rect=_map_rect(G_PHOTO_INSET, ms))
 
 
 # ---------------------------------------------------------------------------

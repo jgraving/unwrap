@@ -194,6 +194,7 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     monkeypatch.setattr(figure, "load_group_context",
                         lambda root, group_fit_dir, cache_dir: {})
     monkeypatch.setattr(figure, "load_frame_insets", lambda root: {})
+    monkeypatch.setattr(figure, "load_step_panel", lambda root: {})
     monkeypatch.setattr(datasets, "load_zebra_group_escape_mosaic",
                         lambda **kwargs: (np.zeros((2, 2, 4)), (0, 1, 0, 1)))
 
