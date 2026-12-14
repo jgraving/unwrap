@@ -1,4 +1,4 @@
-# How often do animals head toward a target?
+# Probability of heading toward a target
 
 A fitted model reports a mean direction $\mu$ and a concentration
 $\kappa$. A value of $\kappa$ is hard to interpret on its own. The
@@ -12,6 +12,12 @@ and the same calculation appears when you
 The question throughout is this. With a target at a fixed direction, what
 share of headings falls within a window around it, for example within 5° on
 either side?
+
+The answer is a share of headings, one per observation. It is a share of
+time only if the headings were recorded at equal time intervals. For
+tracks resampled at a fixed step length, each heading is one step of
+movement, so the answer is a share of steps (see
+[Rediscretizing trajectories](rediscretization.md)).
 
 <!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="window"></div>
@@ -267,5 +273,6 @@ contain the original fits. Posterior graphics above are reconstructions
 of the archived plots. The numerical predictions in the tables use the
 known simulation parameters. See [visual regression](regression-basics.md)
 for partial pooling and [reporting an analysis](reporting.md) for a
-sector prediction in a real beetle experiment.
+sector prediction in the
+[dung beetle light pollution study](../notebooks/beetle_light_pollution.ipynb).
 
