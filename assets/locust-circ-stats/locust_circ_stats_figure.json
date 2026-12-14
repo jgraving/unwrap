@@ -4,7 +4,7 @@
     900.0,
     844.0
   ],
-  "code_revision": "e45e3287eac5260497038be94366f5c0aa06eefb",
+  "code_revision": "40c23b535c58dfbf27a6259fc12d3475e570fa0b",
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
   "font_family": "Arial",
@@ -181,8 +181,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "ee71faee552d2eac95ffa9f8465cfe8ad8db88b04eff31117a61bd6e4be9a722",
-    ".png": "9786471c87ee9925cb7cffbc772d321d63ca0b4e6943ee56a0446f9fac07d9ce",
-    ".svg": "9dbfe8cbf9a26fe97e8f1541760dc0024d04881fc08fe2157358db87a095f87d"
+    ".pdf": "eb059ce50edbd9fa7e44c4b3ccd90293888d7cd42277a7c7b8c284cb8229f4b8",
+    ".png": "6afb6fdeb8a07dfbc8df9e0e90b698738ed5e03cb1c6cf6cdcc839f05f0766b3",
+    ".svg": "183259c67d44c7020a661164c8f27627a0f06d7c0df9c65116cf18cbcd5c718d"
   }
 }
