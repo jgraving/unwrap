@@ -78,7 +78,14 @@ from .data import (
 #: or from the repository root).
 FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
-_EXTRA_RC = {}
+# Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
+# DejaVu; set it in Arial so every glyph in the figures is Arial.
+_EXTRA_RC = {
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic",
+    "mathtext.bf": "Arial:bold",
+}
 
 
 def set_style():
@@ -3356,7 +3363,7 @@ def plot_ppc_by_treatment(
     observed goal-relative headings vs the posterior-predictive KDE bands."""
     EDGE_RADIUS = 0.55
     BAND_ALPHA = 0.25
-    HDI_PROB = 0.95
+    HDI_PROB = 0.90  # 90% bands, matching the paper
     k = len(treat_levels)
     fig, axes = plt.subplots(
         1, k,

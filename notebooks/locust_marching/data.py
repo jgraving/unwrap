@@ -1,4 +1,4 @@
-"""Preprocessing for notebooks/locust_alignment/locust_alignment.ipynb.
+"""Preprocessing for notebooks/locust_marching/locust_marching.ipynb.
 
 The raw per-animal tracking parts (``unwrap.data/density_order``) are
 resampled into steps of equal straight-line length before any modelling:
@@ -11,7 +11,7 @@ consecutive pair of resampled positions defines a step heading
 
 The rediscretization primitives (``rediscretize_trajectory`` and friends) live
 in :mod:`unwrap.preprocess` (shared with the locust directional data
-set); this module keeps the locust-alignment-specific per-animal pipeline:
+set); this module keeps the locust-marching-specific per-animal pipeline:
 the ``order``/``density`` stimulus columns are carried through from the
 raw table, and ``animal_id`` numbers the surviving animals densely (one
 raw trajectory = one animal, under exactly one order-density condition).
@@ -47,7 +47,7 @@ def _process_one(x, y, fname, order, density, step_length):
     )
 
 
-def rediscretize_locust_alignment(
+def rediscretize_locust_marching(
     df: pd.DataFrame,
     step_length: float = STEP_LENGTH,
     n_jobs: int | None = -1,
@@ -58,7 +58,7 @@ def rediscretize_locust_alignment(
     ----------
     df:
         Raw per-animal table (see
-        :func:`unwrap.datasets.load_locust_alignment`); must contain
+        :func:`unwrap.datasets.load_locust_marching`); must contain
         ``X``, ``Y``, ``fname``, ``order`` and ``density``.
     step_length:
         Target separation between consecutive rediscretized points

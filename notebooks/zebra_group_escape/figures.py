@@ -1324,7 +1324,7 @@ def _draw_group_panels(fig, g, sizes):
     # Above each, how the steps are distributed over the predictor in each
     # period; along the top of each, small polars of the predicted relative
     # headings at both ends and the midpoint of each period's curve, tied to
-    # their points on the curve, as in the locust alignment summary.
+    # their points on the curve, as in the locust marching summary.
     from scipy.stats import gaussian_kde
 
     uniform = 1.0 / (2.0 * np.pi)

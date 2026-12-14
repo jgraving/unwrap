@@ -14,7 +14,7 @@
 #   headings centred on each animal's mean resultant vector, with a
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
-#   density-order ranking (loio_comparison of locust_alignment/posthoc.R)
+#   density-order ranking (loio_comparison of locust_marching/posthoc.R)
 #   and the step-level PSIS-LOO SE recomputed with the animal as the unit;
 # * turning-angle correlation (hac_turning_angle_correlation): the Pearson
 #   correlation between the sines of successive turns, against two
@@ -27,7 +27,7 @@ HAC_N_PERMUTATIONS <- 200L
 HAC_N_BOOT <- 1000L
 HAC_PROB <- 0.90
 HAC_SEED <- 2026L
-HAC_LAGS <- list(locust_alignment = 1:10, locust_decision = 1:10, bat_homing = 1:30,
+HAC_LAGS <- list(locust_marching = 1:10, locust_decision = 1:10, bat_homing = 1:30,
                  zebra_group_escape = 1:10, beetle_light_pollution = 1:5)
 
 hac_A1 <- function(kappa) besselI(kappa, 1, expon.scaled = TRUE) /
@@ -156,7 +156,7 @@ hac_effects <- function(study, fit) {
   out <- list()
   add <- function(label, kind, x) out[[length(out) + 1L]] <<- list(label = label, kind = kind,
                                                                    draws = as.numeric(x))
-  if (study == "locust_alignment") {
+  if (study == "locust_marching") {
     for (t in list(c("order", "t_order"), c("density", "t_density"),
                    c("density × order", "t_density:t_order"))) {
       add(paste0("κ: ", t[1]), "kappa", d[[paste0("b_kappa_", t[2])]])
@@ -294,10 +294,10 @@ hac_se_table <- function(rows) {
 
 # Step lengths of the sweep, in each study's unit.
 HAC_STEP_LENGTHS <- list(
-  locust_alignment = 1:12, locust_decision = 1:12,
+  locust_marching = 1:12, locust_decision = 1:12,
   zebra_group_escape = c(1, 2, 3, 5, 7.5, 10, 15),
   bat_homing = c(10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200))
-HAC_SWEEP_STUDIES <- c("locust_alignment", "locust_decision", "zebra_group_escape",
+HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape",
                        "bat_homing")
 # Density (animals per m^2) of the comparison across the order treatments.
 HAC_COMPARISON_DENSITY <- 64
@@ -312,7 +312,7 @@ HAC_METRICS <- c(resultant = "Directedness (mean resultant length)",
 # goal-relative, which would add the change in the goal bearing to every turn).
 hac_step_headings <- function(study, df) {
   switch(study,
-         locust_alignment = , locust_decision = df$direction,
+         locust_marching = , locust_decision = df$direction,
          zebra_group_escape = df$Heading,
          bat_homing = df$step_bearing,
          stop("no step headings for ", study))

@@ -322,8 +322,9 @@ EDGE_RADIUS = 0.5                       # density zero, on the reference circle
 #: limits only fix the scale the packing is measured on, so they are passed
 #: to the house function rather than set afterwards.  The limit left of 0
 #: clears the leftmost animal's dot (0.0025) off the axis edge; the labels
-#: run 0.1 to 0.5, the pitch they get at 260 pt wide.
-PANEL_F_XLIM = (-0.015, 0.545)
+#: run 0.1 to 0.5, the pitch they get at 260 pt wide. The right limit clears
+#: the rightmost animal's dot (0.548 on the pinned fits) by the same margin.
+PANEL_F_XLIM = (-0.015, 0.565)
 PANEL_F_XTICKS = [0.1, 0.2, 0.3, 0.4, 0.5]
 
 #: The reference page carries heavier type and lines than a standalone house
@@ -1031,9 +1032,9 @@ def unit_density_xlabel(fig, ax):
     """Swap the axis's "Predictive density" label for the density/order
     figure's compact "Predictive density (rad⁻¹)" label, at the same place.
 
-    The compact label is a vector path (``locust_alignment.figures``), so it
+    The compact label is a vector path (``locust_marching.figures``), so it
     is centred on the old label and set on the old label's baseline."""
-    from locust_alignment.figures import add_compact_unit_label
+    from locust_marching.figures import add_compact_unit_label
 
     label = ax.xaxis.label
     from matplotlib.backends.backend_agg import RendererAgg

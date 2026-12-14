@@ -23,23 +23,9 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Artificial light reorients nocturnal dung beetles
 
-A ball-rolling dung beetle has to get away from the dung pile before
-competitors take its ball. Holding a steady bearing helps it roll away
-along a straight path. Beetles can use the same sky cues to hold
-different bearings, so individuals leaving in different directions
-can each be well oriented. Nocturnal species can use the moon and its
-polarization pattern or, on moonless nights, the starry sky. Artificial
-light can obscure faint sky cues, and a bright local lamp can provide
-a bearing that many beetles follow.
+A ball-rolling dung beetle escapes competitors by rolling along a straight bearing set from sky cues (the moon, its polarization pattern, or the stars). Different beetles can hold different bearings and each be well oriented. A bright local lamp may obscure those cues and act as a beacon instead.
 
-We revisit a field experiment by
-[Foster et al. (2021)](https://doi.org/10.1016/j.cub.2021.06.038)
-with nocturnal dung beetles (*Scarabaeus satyrus*) in South Africa.
-The same beetles rolled their balls under natural nighttime illumination
-and with a floodlight to the south-southwest. If the lamp acts as a beacon,
-we expect bearings to shift toward it and different beetles to head
-in more similar directions. A separate question is whether the lamp
-changes how reliably each beetle repeats its own bearing.
+We revisit a field experiment by [Foster et al. (2021)](https://doi.org/10.1016/j.cub.2021.06.038) with *Scarabaeus satyrus* in South Africa: the same beetles rolled under natural night light and with a floodlight to the south-southwest. If the lamp is a beacon, bearings should shift toward it and beetles should agree more. Separately, we ask whether the lamp changes how reliably each beetle repeats its own bearing.
 
 
 ## Setup
@@ -130,15 +116,7 @@ c(R = as.character(getRversion()),
 
 ## Compare the lighting conditions
 
-Gray marks the natural-light control (floodlight off), and gold marks
-the floodlight treatment. Bearings increase clockwise from north, as seen
-from above. (Foster et al.'s sky photographs look upward, so east appears
-on the left in their figures.) Foster et al. place the lamp to the
-south-southwest, so its nominal compass bearing, 202.5°, serves as an
-approximate reference in both conditions. The 210° they report is the
-beetles' mean heading, not a measured lamp azimuth.
-`notebooks/beetle_light_pollution/study.json` stores this reference for the Python
-notebook, the R twin, and the publication figure.
+Grey is the natural-light control and gold the floodlight. Bearings increase clockwise from north. The lamp's nominal bearing, south-southwest (202.5°), is the reference in both conditions (`notebooks/beetle_light_pollution/study.json`); the 210° in Foster et al. is the beetles' mean heading, not a measured lamp azimuth.
 
 
 ```{r}
@@ -152,36 +130,13 @@ data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
 
 ```
 
-## Compare repeated exits from the arena
+## Repeated exits from the arena
 
-Each beetle starts with its ball at the center of a circular arena
-one meter across. After each exit it is returned to the center for
-another trial. The response is the bearing from the center to the
-point where the beetle reaches the boundary. The design called for ten
-exits in each lighting condition for each of ten beetles. Four
-floodlight-on bearings are missing, leaving 100 control and 96
-treatment bearings.
+Each beetle starts at the centre of a 1 m arena and the response is the bearing where it reaches the edge. Ten beetles were each tested ten times per condition; four floodlight bearings are missing, leaving 100 control and 96 treatment bearings. Pairing the conditions within beetle separates each beetle's response to the lamp from its own persistent bearing.
 
-The two conditions are paired within beetle. Repeated exits reveal how
-steadily each beetle follows its own bearing, and comparing conditions
-within the same beetle separates its response to the lamp from
-persistent differences in bearing among beetles.
+### The observed bearings
 
-### Read the observed bearings
-
-Each panel shows one beetle. The angle of a point gives the exit bearing,
-and its distance from the center gives the trial number. The solid and
-dashed spokes mark the circular mean and median. The shaded wedge shows
-one circular standard deviation to either side of the mean. Its width
-describes how spread out the exits were.
-
-Angles wrap around, so exits at 355° and 5° are both close to north and
-have a circular mean of 0°. To find that mean, treat each bearing as an
-arrow of length one and take the direction of the average arrow. In the
-plots, beetle 1 shifts from near north toward the southwest, whereas
-beetle 4 already tended toward the southwest with the lamp off. The
-different starting bearings and different shifts motivate a model with
-both a baseline and a treatment effect for each beetle.
+One panel per beetle: angle is the exit bearing and radius the trial number. Spokes mark the circular mean (solid) and median (dashed), and the wedge spans one circular SD. Beetle 1 shifts from near north toward the southwest, while beetle 4 was already heading southwest with the lamp off, so the model needs both a baseline and a treatment effect per beetle.
 
 
 ```{r}
@@ -224,17 +179,7 @@ save_figure(p_data, "data_individual_polar_grid", 10, 18)
 
 ## Model direction and consistency together
 
-For beetle $i$ in lighting condition $x$, a von Mises distribution
-describes the distribution of repeated exit bearings. Its mean direction
-$\mu_i(x)$ gives the beetle's preferred bearing, and its concentration
-$\kappa_i(x)$ describes how consistently the beetle returns to it.
-When $\kappa=0$, all bearings are equally likely. Larger $\kappa$ puts
-more probability close to $\mu$.
-
-### Give each beetle a baseline and a response to the light
-
-Let $x=0$ denote light off and $x=1$ light on. The model uses a separate
-predictor for direction and for concentration.
+For beetle $i$ in lighting condition $x$ (0 off, 1 on), exit bearings are von Mises with
 
 $$
 \begin{aligned}
@@ -243,31 +188,9 @@ $$
 \end{aligned}
 $$
 
-The population terms $\beta_0$ and $\beta_1$ give the baseline direction
-and the angular shift with the lamp on. The offsets $b_{0,i}$ and
-$b_{1,i}$ let beetle $i$ have its own starting bearing and its own
-response. The sum needs no wrapping: the von Mises likelihood depends
-on $\mu$ only through $\cos(y-\mu)$, so bearings $2\pi$ apart are
-already the same direction. Reported bearings are wrapped to $[-\pi,\pi)$. The concentration terms $\alpha$ and $a$ play the
-same baseline and treatment roles on a different scale. Softplus maps
-their sum to a positive concentration. To interpret a change in
-$\kappa$, compare the transformed concentrations with the lamp on and
-off.
+$\beta_0$ and $\beta_1$ are the population baseline direction and its shift with the lamp; $b_{0,i}$ and $b_{1,i}$ give each beetle its own baseline and response. The $\alpha$ and $a$ terms do the same for concentration, before softplus. The mean uses the identity link and is wrapped to $[-\pi,\pi)$ for reporting.
 
-### Share information across beetles
-
-The individual offsets are centered around zero. Their spread
-determines how much individual estimates are pulled toward the
-population baseline and treatment effect. With roughly ten exits per
-beetle per condition, this partial pooling helps distinguish persistent
-individual differences from trial-to-trial variation. A beetle with
-imprecise estimates can borrow information from the others.
-
-The prior gives nearly equal weight to all population baseline
-directions and favors smaller angular shifts. On the concentration
-scale it puts the typical baseline near $\kappa=5$. The prior for the
-treatment coefficient is centered at zero before the softplus
-transformation, allowing either an increase or a decrease.
+The beetle offsets are partially pooled, which matters with only about ten exits per beetle and condition. The priors are nearly uniform on the baseline direction, favor smaller shifts, put the typical baseline near $\kappa=5$, and centre the concentration treatment effect at zero.
 
 
 ```{r}
@@ -335,12 +258,7 @@ prior_vonmises
 
 ## Estimate the posterior
 
-Bayesian inference combines the priors with the likelihood of the
-observed exit bearings. Each posterior draw gives one plausible set of
-population and individual effects. Within that draw we can calculate
-both lighting conditions, take their difference, and then summarize the
-differences across draws. This keeps the uncertainty shared by the
-two conditions in the treatment contrast.
+Contrasts between conditions are computed within each posterior draw, so they keep the uncertainty the two conditions share.
 
 
 ```{r}
@@ -404,17 +322,7 @@ if (is.null(fit)) {
 
 ## Check the posterior estimates
 
-Before interpreting the treatment effects, check whether the sampling
-chains explore the same range of plausible values. $\hat R$ near 1
-indicates agreement between chains, and effective sample size estimates
-how many independent draws would provide comparable precision.
-Divergent transitions can indicate that the chains had difficulty
-exploring parts of the posterior. Read angular estimates on the circle,
-where an interval can cross the wrap point and its upper endpoint may
-appear numerically smaller than its lower endpoint.
-
-The saved fit has no entries in the flagged $\hat R$ and bulk effective
-sample size table. The cached fit has no recorded divergence count.
+No parameter is flagged by the $\hat R$ and bulk ESS screen. The cached fit has no recorded divergence count. Angular intervals can cross the wrap point.
 
 
 ```{r}
@@ -461,75 +369,18 @@ save_figure(p_trace, "trace", 9, 6)
 
 ### Which way did beetles reorient?
 
-The curves on the polar plot show the posterior distribution of the
-population mean direction $\mu$ in each condition. The points on the
-outer ring show the observed mean bearing of each beetle. With the
-light on, the gold curve moves toward the marked south-southwest sector and
-the individual means bunch near it. The estimated population shift is
-about 72° on average. The width of each curve describes uncertainty
-about the population mean direction. To see how tightly an individual
-beetle repeated its exits, look at the concentration panel.
+With the light on, the posterior of the population mean direction moves toward the south-southwest sector, and the individual beetle means (outer ring) bunch near it. The estimated population shift is about 72°.
 
 ### How much did consistency and agreement change?
 
-- **Within-individual concentration** asks how tightly a typical
-  beetle's exits cluster around its own preferred bearing. The panel
-  expresses the population-level $\kappa$ as the expected mean
-  resultant length $R(\kappa)=I_1(\kappa)/I_0(\kappa)$. On this
-  scale, values near zero indicate very dispersed bearings and values
-  near one indicate tightly clustered bearings. The fitted values are
-  high in both conditions, rising modestly from about 0.89 to 0.92.
-- **Between-individual concentration** asks how closely the ten
-  beetles' fitted preferred bearings agree. Give each beetle one unit
-  arrow pointing along its fitted mean and take the length of their
-  average. Arrows pointing in different directions cancel, while
-  similar directions produce a long resultant. This measure rises
-  from roughly 0.3 to 0.9 with the light on. Beetles can be consistent
-  even when their preferred directions are far apart, as in the control.
-  The same agreement written as the von Mises concentration of the ten
-  fitted individual means, $\kappa_\mu$ (the concentration whose
-  expected mean resultant length matches the arrow-length measure
-  above), rises from about 0.6 with the light off to about 5.3 with it
-  on. Converting each posterior draw separately, the increase averages
-  about 4.6, with a 95% highest-density interval of roughly 2.7 to 7.
-  In the field experiment, the same convergence toward the floodlight
-  was attributed to attraction toward the light, which increases
-  inter-individual competition and reduces dispersal efficiency
-  (Foster et al., 2021).
+- **Within-individual concentration**, as the mean resultant length $R(\kappa)=I_1(\kappa)/I_0(\kappa)$, is high in both conditions and rises modestly, from about 0.89 to 0.92.
+- **Between-individual agreement**, the resultant length of the ten beetles' fitted mean directions, rises from about 0.3 to 0.9. As a von Mises concentration $\kappa_\mu$ this is about 0.6 off and 5.3 on, an increase of about 4.6 (95% HDI roughly 2.7 to 7). Beetles were consistent in both conditions but only agreed with each other under the lamp, matching the attraction to the light that Foster et al. (2021) reported.
 
 ### How likely was an exit near the floodlight?
 
-For each posterior draw we calculate how much of the von Mises
-distribution falls within 45° of the approximate 202.5° lamp bearing
-on either side: the 157.5°–247.5° sector. The calculation uses the
-population direction and concentration, which
-describe a beetle whose individual offsets are zero. This probability
-combines direction and concentration. Tighter exits increase the
-probability when they cluster near the lamp and can decrease it when
-they cluster elsewhere.
+For each draw we compute the probability that a typical beetle (offsets at zero) exits within ±45° of the lamp bearing (157.5°–247.5°); uniform bearings give 25% (dashed line). Small points repeat this for each beetle. The pinned Python fit gives about 23% off, 78% on, an increase of 55 percentage points (90% HDI 7–94); the R fit's values are in the figure. The result depends on the assumed lamp bearing: see the [sector-centre sensitivity check](../../notebooks/beetle_light_pollution/FIGURE.md#sector-centre-sensitivity).
 
-The sector occupies $90^\circ/360^\circ=25\%$ of the circle, so the
-dashed line shows the prediction if all bearings were equally likely.
-The final panel subtracts off from on within each draw. The large points
-and bars are posterior means and 90% highest-density intervals,
-conditional on the chosen reference bearing. They do not include
-uncertainty in the lamp's actual position. The small points repeat the
-calculation for each beetle, using its own fitted direction and
-concentration (the population effects plus that beetle's offsets), and
-show its posterior mean. The model gives both levels from the same fit:
-the population estimate describes a typical beetle, and the individual
-estimates show how much beetles differ around it. The pinned Python fit
-used for the publication figure gives about 23% off, 78% on, and a 55
-percentage-point increase (90% interval: 7–94 points). These are
-Python-cache summaries, not
-precomputed results for the R fit. Recompute the summaries when rebaking.
-The sector centre matters: see the sensitivity check in
-[the figure notes](../../notebooks/beetle_light_pollution/FIGURE.md#sector-centre-sensitivity)
-before interpreting this as a precisely measured lamp-centred effect.
-
-The additional density plot shows the full posterior for the change.
-Values to the right of the zero line represent an increase in the
-probability of exiting toward the lamp.
+The density plot shows the full posterior of the change; values right of zero are an increase toward the lamp.
 
 
 ```{r}
@@ -634,13 +485,8 @@ save_figure(p_mass_delta, "floodlight_mass_change", 6, 3)
 
 ### The same comparison as density at the lamp bearing
 
-The sector probability integrates the predictive distribution over
-±45°. The predictive density at the lamp bearing itself summarizes the
-same prediction at a single direction, with no window width. Density is
-per radian, so the dashed line marks the uniform value $1/(2\pi)$. The
-two summaries agree here: both place about 0.94–0.95 posterior
-probability on an increase with the light on. This figure complements
-the floodlight panels above.
+The predictive density at the lamp bearing itself (uniform is $1/(2\pi)$ per radian) gives the same answer as the sector probability: about 0.94–0.95 posterior probability of an increase with the light on.
+
 
 ```{r}
 #| cell-id: "7c37790e"
@@ -663,26 +509,7 @@ save_figure(p_density, "floodlight_point_density", 4.4, 3.0)
 
 ## Check the circular summaries against the observations
 
-Do the main features inferred by the model also show up when we summarize
-the raw bearings? The open markers are bootstrap estimates from repeated
-resamples of the observed exits. For the group summaries we resample
-whole beetles, keeping their two lighting conditions paired, and then
-resample trials within each selected beetle and condition. Each selected
-beetle contributes one mean bearing to the group summary. For the
-individual panels we resample trials within each beetle and condition.
-
-The filled markers summarize the fitted posterior. The upper left
-panel compares the circular average of the resampled beetle means
-with the population direction estimated by the model. The upper
-right panel compares agreement among beetles. In the
-lower panels, compare each beetle's mean direction and its within-beetle
-resultant length. The 90% intervals describe uncertainty from resampling
-for the open markers and uncertainty under the fitted model for the
-filled markers. Both approaches show a tighter grouping of individual
-bearings with the lamp on. With the lamp off, the group direction is
-less precisely estimated, consistent with beetles heading in more
-varied directions. Differences between the markers help locate where
-the model and the raw-data summaries differ.
+Open markers are bootstrap estimates from the data (whole beetles resampled with their conditions paired, then trials within beetle); filled markers are the posterior, both with 90% intervals. Panels compare the group direction, the agreement among beetles, and each beetle's mean direction and resultant length. Both show tighter grouping with the lamp on and a less certain group direction with it off.
 
 
 ```{r}
@@ -719,19 +546,7 @@ save_figure(ppc_twin, "beetle_posterior_predictive_check", 8.8,
 
 ### Check concentration in replicated exits
 
-Would the fitted model generate sets of exits as tightly clustered as
-those we observed? For each sampled posterior draw, use each beetle's
-fitted direction and concentration to simulate the same number of exits
-recorded in that condition. Compute the sample resultant length
-for each simulated set, just as for the observed exits. The replicated
-values reflect both uncertainty in the fitted parameters and the
-trial-to-trial variation expected in a new set of exits.
-
-The open circles show observed resultant lengths. The filled circles
-and bars show the means and 90% highest-density intervals of the
-replicated lengths. Look for a pattern of observed points above or
-below the intervals. The saved figure shows no consistent mismatch
-across beetles or conditions in this measure of within-beetle spread.
+For each draw we simulate each beetle's exits with its fitted direction and concentration and the observed counts, and compute the sample resultant length. Open circles are observed, filled circles and bars the replicated means and 90% HDIs. There is no consistent mismatch across beetles or conditions.
 
 
 ```{r}
@@ -748,10 +563,7 @@ save_figure(p_replicates, "ppc_replicated", 10, 4)
 
 ## Compare with a baseline model without the light
 
-Does the light model predict exits better than a model in which the
-floodlight has no effect? The baseline model keeps each beetle's own
-preferred bearing and its own consistency, with the same priors, but drops
-every light term:
+The baseline keeps each beetle's own bearing and consistency, with the same priors, but drops every light term:
 
 $$
 \begin{aligned}
@@ -760,8 +572,6 @@ $$
 \end{aligned}
 $$
 
-A beetle's light-on exits are then drawn from the same von Mises
-distribution as its light-off exits.
 
 ```{r}
 #| cell-id: "1695a8f9"
@@ -825,31 +635,16 @@ base_summary[base_summary$parameter %in% c("b_beta0_Intercept",
 
 ### Leave one beetle out
 
-The question is how well each model predicts the exits of a **new
-beetle**. Leaving out one exit at a time does not answer it, because the
-beetle's other exits stay in the fit and inform its own offsets. Instead,
-each beetle is left out as a whole and its exits are scored with its
-offsets unknown: they are integrated over their population distributions,
+We score how well each model predicts a **new beetle**: each beetle is left out whole and its exits are scored with its offsets integrated over their population distributions,
 
 $$
-\mathrm{elpd}_i=\log p(\mathbf y_i\mid\mathbf y_{-i})
-=\log\int p(\mathbf y_i\mid\Theta,\mathbf b,\mathbf a)\,
+\mathrm{elpd}_i=\log\int p(\mathbf y_i\mid\Theta,\mathbf b,\mathbf a)\,
 p(\mathbf b,\mathbf a\mid\Theta)\,p(\Theta\mid\mathbf y_{-i})\,
 \mathrm d\mathbf b\,\mathrm d\mathbf a\,\mathrm d\Theta .
 $$
 
-Pareto smoothed importance sampling (PSIS) reweights the draws of each
-full-data fit towards the fit without beetle $i$, so no refits are
-needed. In the baseline model, `loo_group_marginal`
-integrates the direction offset in closed form and the concentration
-offset by adaptive quadrature. The light model has two more offsets. Its
-light-on direction offset $b_{1,i}$ acts only on the light-on exits, so it
-is integrated on an evenly spaced grid of 32 angles, and the library
-integrates the other three offsets at each angle
-(`light_group_log_lik` in `posthoc.R`). The ELPD is the sum over
-beetles, and the difference between the models is paired across beetles.
-A Pareto $\hat k$ above 0.7 would mark a beetle whose PSIS estimate is
-unreliable.
+PSIS reweights one full-data fit instead of refitting. In the baseline, `loo_group_marginal` integrates the direction offset in closed form and the concentration offset by adaptive quadrature. The light model's extra light-on direction offset is integrated on a grid of 32 angles (`light_group_log_lik` in `posthoc.R`). Differences are paired across beetles.
+
 
 ```{r}
 #| cell-id: "067ace52"
@@ -874,23 +669,6 @@ save_figure(p_loio, "loio_elpd", 7.4, 2.8)
 
 ### What the comparison shows
 
-The light model predicts the exits of a new beetle much better than the
-baseline. Its leave-one-beetle-out ELPD is higher by about 91, with a
-standard error of the paired difference of about 32. The gain is not
-spread evenly. Six beetles (1, 2, 3, 5, 9 and 10) shifted their observed
-mean bearing by 70° or more when the lamp came on, and the light model
-scores each of them 11 to 26 higher. Beetles 4, 6, 7 and 8 were already
-heading roughly south-southwest with the lamp off and changed by 50° or
-less. For them the two models score within about 4 of each other, and the
-baseline scores slightly higher for beetles 4, 6 and 7 (by 4.1, 2.6 and
-0.5). The Python notebook reaches the same totals.
+The light model predicts a new beetle much better: ELPD higher by about 91 (SE of the paired difference about 32), the same totals as Python. The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 26 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 4 under both models.
 
-One beetle, beetle 6, has a Pareto $\hat k$ of 0.75 under the baseline,
-just above 0.7. Under the light model the highest $\hat k$ is 0.66
-(beetle 4). Values this close to 0.7 vary between runs, because each is
-estimated from a finite set of draws. The Python notebook puts beetle 6 at
-0.70 under the baseline and beetle 7 at 0.74 under the light model, and an
-exact refit there confirms the PSIS estimate for beetle 7. Beetle 6
-contributes −2.6 to a total difference of about 91, so the overall
-comparison does not depend on its baseline estimate. Whether the baseline
-really scores beetle 6 slightly higher does depend on that estimate.
+Beetle 6 has Pareto $\hat k$ 0.75 under the baseline (0.70 in Python); under the light model the highest is 0.66. Beetle 6 contributes −2.6 to a total of about 91, so the comparison does not depend on it.

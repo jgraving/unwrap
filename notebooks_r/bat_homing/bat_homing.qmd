@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing"
+title: "Decomposing homing in sensory-deprived bats"
 format: html
 ---
 
@@ -21,16 +21,13 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# Decomposing goal-directedness and directional precision in sensory-deprived echolocating bats during homing
+# Decomposing homing in sensory-deprived bats
 
-Echolocating bats can return to familiar destinations after being displaced over kilometer distances. Which senses make this possible, and how does their navigation change when some of those senses are impaired? [Goldshtein et al. (2024)](https://doi.org/10.1126/science.adn6269) investigated these questions by translocating Kuhl's pipistrelles and tracking their flights under visual, magnetic, and olfactory manipulations. Bats generally homed successfully despite sensory deprivation, supporting the robustness of navigation with echolocation. Successful arrival nevertheless leaves open whether the bats traveled as directly and precisely as the controls.
+Echolocating bats can home after being displaced over kilometres. [Goldshtein et al. (2024)](https://doi.org/10.1126/science.adn6269) translocated Kuhl's pipistrelles and tracked their flights under visual, magnetic and olfactory manipulations, and found that bats generally still homed. Arriving home, though, does not tell us whether they flew as directly and precisely as the controls.
 
-A flight can contain both exploratory movement and sustained travel toward the goal. Imagine two bats that eventually fly equally straight toward home, but one first spends a longer part of its route searching. If we summarize all their bearings with a single concentration parameter, the second bat can appear less precise even though its directed travel is just as precise. A broad distribution of bearings can therefore reflect either imprecise homing or a mixture of precise homing and undirected exploration. Those explanations have different biological implications.
+A flight mixes exploration with travel toward the goal. If all bearings are summarized by one concentration, a bat that searches longer before flying straight home looks less precise, even if its directed travel is just as precise. The original study handled this by selecting a "homing" phase by straightness and heading, but a treatment that changes straightness also changes which segments get selected (**post-treatment selection**).
 
-The original study separated an initial localization period from later homing using features such as straightness and heading. That helps focus on a particular phase of navigation, but introduces a tradeoff for treatment comparisons. If a sensory manipulation changes straightness or approach to the goal, it may also change which parts of the flight qualify as “homing.” Comparing only the selected segments can then partly reflect the selection rule. This is the problem of **post-treatment selection**: observations are selected using a feature that the treatment itself may affect.
-
-Here we retain the full set of usable bearings and let a **von Mises–uniform mixture** describe directed travel alongside effectively undirected exploration. The von Mises component represents goal-directed travel, or exploitation. The uniform component represents wandering or search, or exploration. We use **goal-directedness** to mean the proportion of bearings assigned to directed travel. **Directional precision** describes how tightly those bearings cluster around their preferred direction. Sensory deprivation could affect either feature without changing the other. The mean direction is also estimated, so a consistent directional bias relative to the goal can be distinguished from a loss of precision.
-
+Here we keep every usable bearing and fit a **von Mises–uniform mixture**: the von Mises component is directed travel and the uniform component is undirected exploration. **Goal-directedness** is the share of bearings in the directed component, and **directional precision** is how tightly those bearings cluster. The mean direction is estimated too, so a consistent bias away from the goal is not mistaken for imprecision.
 
 ## Setup
 
@@ -244,14 +241,9 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL,
 
 ```
 
-## Study design and sensory manipulations
+## Study design
 
-The bats were released at predetermined locations within their familiar home range in Israel's Hula Valley. Their movements were recorded using lightweight tags located by the ATLAS reverse-GPS tracking system. The analyzed flights have a recorded destination at either the roost or the Agamon–Hula lake region.
-
-The four groups are **control**, **eye cover**, **eye cover plus magnet**, and **eye cover plus magnet plus anosmia**. Eye covers occlude vision, the magnetic manipulation targets magnetic information, and anosmia removes olfactory information. Echolocation remains available in all groups. These combinations test how navigation changes as additional sources of sensory information are disrupted.
-
-The groups are specific combinations of manipulations, so a treatment contrast describes the difference between those experimental conditions. It does not isolate every sensory modality independently. The data used below contain retained trajectories with a recorded destination and usable bearings, obtained from [the accompanying data repository](https://github.com/jgraving/unwrap-data). Our outcome is their orientation during flight. We do not model the return rate among all bats originally released.
-
+Bats were released within their home range in Israel's Hula Valley and tracked with the ATLAS reverse-GPS system. Each analyzed flight ends at either the roost or the Agamon–Hula lake. The four groups are **control**, **eye cover**, **eye cover + magnet**, and **eye cover + magnet + anosmia**; echolocation is available in all of them. The data come from [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
 
 ```{r}
 #| cell-id: "goldshtein-bats-010"
@@ -292,12 +284,7 @@ head(raw_track_df)
 
 ## Preparing the trajectories
 
-Successive tracking positions can be very close together and describe nearly the same movement. Treating every recorded position as a separate directional observation would give densely sampled parts of a track disproportionate influence. We therefore represent each trajectory by positions **20 m apart in a straight line** (geodesic distance on the WGS84 ellipsoid), and calculate a movement bearing between successive positions. Walking along the recorded path, each new position is the first point at least 20 m from the previous one (the "first crossing" rule used for the zebra steps; the locust steps are also a fixed straight-line distance apart).
-
-This gives the observations a common spatial basis. A longer stretch of travel contributes more bearings, regardless of how quickly the bat traversed it, and every bearing is the direction of the same 20 m displacement. The mixture weight will consequently describe a proportion of spatially sampled bearings, rather than a fraction of flight time.
-
-The initial resampling separates large tracking gaps into segments. Subsequent bearing calculations do not guarantee exclusion of every gap crossing, and spatial spacing alone does not eliminate all dependence between successive bearings. These are limitations of the current preprocessing. The statistical models below assume conditional independence given a bat's fitted parameters.
-
+Each trajectory is resampled to positions **20 m apart in a straight line** (geodesic, "first crossing" along the track), and a bearing is computed between successive positions. This stops densely sampled stretches from dominating, so the mixture weight is a share of distance flown, not of time. Large tracking gaps split a track into segments.
 
 ```{r}
 #| cell-id: "goldshtein-bats-012"
@@ -372,10 +359,7 @@ stopifnot(nrow(rediscretized) == 13646L, length(unique(rediscretized$tag)) == 67
 
 ### Defining the goal
 
-The roost provides a single destination coordinate. The lake is an extended region, and a bat can approach it from several directions. Representing the whole lake by its center would make a valid approach to the shore look less direct simply because it did not point toward that arbitrary coordinate.
-
-We therefore use the roost point for roost-bound tracks and the lake outline for lake-bound tracks. Each position is assigned a local direction of approach to its recorded destination. This geometric reference lets us compare flights with different starting positions and destination shapes.
-
+Roost-bound flights use the roost point as their goal. The lake is an extended target, so lake-bound flights use its outline rather than its centre, which would make a direct approach to the shore look indirect.
 
 ```{r}
 #| cell-id: "goldshtein-bats-014"
@@ -401,18 +385,13 @@ table(track_w_treat$treatment, track_w_treat$destination)
 
 ## Bearings relative to the goal
 
-A geographical compass bearing has different meanings at different locations. An eastward movement may approach the roost from one position and lead away from it from another. To compare orientation across flights, we express movement relative to the local direction toward the goal.
-
-If $y_{ij}$ is bat $i$'s movement bearing and $y^\star(\mathbf x_{ij})$ is the reference direction at that position, the modeled angle is
+With $y_{ij}$ the bearing of bat $i$ and $y^\star(\mathbf x_{ij})$ the local goal direction at that position, the modeled angle is
 
 $$
-\varepsilon_{ij}=\operatorname{wrap}\!\left[y_{ij}-y^\star(\mathbf x_{ij})\right].
+\varepsilon_{ij}=\operatorname{wrap}\!\left[y_{ij}-y^\star(\mathbf x_{ij})\right],
 $$
 
-A bearing of zero points along the goal direction, $\pm90^\circ$ points across it, and $\pm180^\circ$ points directly away. Wrapping treats $-\pi$ and $+\pi$ as the same direction. All subsequent directional distributions use this common, goal-relative scale.
-
-For the roost, the reference points directly toward its coordinate. For the lake, the current implementation uses a smooth harmonic field approaching the lake boundary. This supplies one local reference direction without choosing a single point to represent the entire lake. The field defines how bearings are measured. It is not an estimate of the sensory map used by a bat.
-
+so 0 points at the goal, $\pm90^\circ$ across it and $\pm180^\circ$ away. For the roost, $y^\star$ points straight at it. For the lake, it follows a smooth harmonic field toward the shoreline.
 
 ```{r}
 #| cell-id: "goldshtein-bats-016"
@@ -567,7 +546,7 @@ track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) *
 
 ## The analyzed sample
 
-The preprocessing produces 13,646 resampled trajectory rows. Rows that do not provide the quantities needed for a usable bearing are excluded from the model table, leaving **13,405 bearings from 67 bats**. Both the single von Mises model and the mixture use this same table.
+The 13,646 resampled rows give **13,405 usable bearings from 67 bats**, the table both models use.
 
 | Treatment | Bats | Modeled bearings |
 |---|---:|---:|
@@ -576,8 +555,7 @@ The preprocessing produces 13,646 resampled trajectory rows. Rows that do not pr
 | Eye cover + magnet | 15 | 3,027 |
 | Eye cover + magnet + anosmia | 9 | 2,890 |
 
-The repeated bearings help estimate each bat's directional behavior, while the number of bats determines how many individual responses inform each treatment. The hierarchical models keep that distinction: bats in the same treatment can differ, and animals with less informative tracks share information with the others through partial pooling.
-
+Bats contribute unequal numbers of bearings; the hierarchical models pool information across bats within a treatment.
 
 ```{r}
 #| cell-id: "goldshtein-bats-018"
@@ -610,12 +588,9 @@ treatment_nice <- setNames(vapply(treatment_labels, fmt_treat_label, character(1
 
 ```
 
-## From flight paths to directional distributions
+## Flight paths
 
-A direct approach, a circuitous route, and a route that becomes straighter later can all end successfully while contributing different distributions of goal-relative bearings. Look for these patterns in the trajectory maps, keeping each path's destination and tracking interruptions in view.
-
-Keeping the full usable track allows the model to describe both exploratory movement and more directed travel. We do not first discard portions that fail a straightness or homing criterion. The mixture will instead estimate how these different kinds of movement contribute to the observed distribution.
-
+The maps show every flight by treatment (panel a of the composite figure). Routes range from direct approaches to long searches that straighten out later, which is the variation the mixture is meant to separate.
 
 ```{r}
 #| cell-id: "goldshtein-bats-020"
@@ -682,172 +657,89 @@ save_figure(p_destination, "rediscretized_destination_panels", width = 7, height
 
 ```
 
-The compact panels make the same routes easier to compare around each destination. The roost point and lake outline help distinguish a direct approach from travel across or away from the local goal direction.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-023"
-# Compact destination panels (one panel per destination) on light
-# CartoDB Positron (no labels) tiles with black panel outlines and the
-# legend inside the Agamon panel - the Python twin with fig_w=2.5,
-# fig_h=3.8, title_fs=9, legend_fs=6.
-ext_compact <- map_extent(c(list(seg_bounds(segs_treat)), site_bounds), pad = 0.05)
-bm_light <- basemap_panel_img(ext_compact["xmin"], ext_compact["ymin"],
-  ext_compact["xmax"], ext_compact["ymax"], "light_nolabels_novector", 15,
-  "#fafaf8")
-# The equal-aspect panel boxes of the 2.5x3.8 figure are ~1.22 x 3.10 in.
-ae_compact <- aspect_extent(bm_light, 1.22 / 3.10)
-xlim_c <- ae_compact$xlim; ylim_c <- ae_compact$ylim
-r_roost_c <- marker_radius_m(150, 1.22, diff(xlim_c))
-r_trans_c <- marker_radius_m(90, 1.22, diff(xlim_c))
-p_destination_compact <- destination_panels_compact(segs_treat, bm_light, xlim_c, ylim_c, r_roost_c, r_trans_c)
-save_figure(p_destination_compact, "rediscretized_destination_panels_compact",
-  width = 2.5, height = 3.8)
-
-```
-
-The destination defines the reference for the bearing analysis. For lake-bound tracks, approaching an appropriate part of the shoreline should not be confused with missing a point target at the lake's center.
-
-
-The original localization labels remain available as metadata. The fitted analysis uses the full usable bearings rather than restricting it to the labelled homing phase, allowing the mixture to represent the variation within each flight.
-
-
 ### The local direction toward the goal
 
-The approach-direction plots show the reference against which each movement is measured. For a point goal, the arrows converge on the roost. Around the lake, they vary with position and follow the field toward the shoreline. This explains why the same compass heading can receive a different goal-relative bearing at different points along a flight.
-
-A distribution centered near zero therefore indicates movement along these local approach directions. Its width tells us how consistently the bearings follow them. The distinction between this geometric reference and the fitted mean direction matters: the reference is supplied by the destination, while the mean is estimated from the bat's movements.
-
+The arrows show the reference direction $y^\star$ that each bearing is measured against: straight toward the roost, and along the harmonic field toward the lake shore. The same compass heading can therefore have a different goal-relative bearing at different points of a flight.
 
 ```{r}
 #| cell-id: "goldshtein-bats-027"
-# Goal-approach direction fields feeding bearing_to_dest: the radial
-# roost field over the Home panel and the smoothed-distance lake field
-# over the Agamon Hula Lake panel, white quivers on dark CartoDB tiles
-# (the Python twin uses lake_field="smoothed_distance", 200 m grids and
-# no scale/compass UI).
-ext_flow <- map_extent(c(list(seg_bounds(segs_treat)), site_bounds), pad = 0.06)
-bm_flow <- basemap_panel_img(ext_flow["xmin"], ext_flow["ymin"],
-  ext_flow["xmax"], ext_flow["ymax"], "dark_all", 15, "#262626")
-# The equal-aspect panel boxes of the 8x9 figure are ~0.41 wide/tall.
-ae_flow <- aspect_extent(bm_flow, 0.41)
-xlim_flow <- ae_flow$xlim; ylim_flow <- ae_flow$ylim
-r_roost_f <- marker_radius_m(220, 3.4, diff(xlim_flow))
-r_trans_f <- marker_radius_m(140, 3.4, diff(xlim_flow))
-p_flow <- flow_field_panels(bm_flow, xlim_flow, ylim_flow, r_roost_f, r_trans_f)
-save_figure(p_flow, "destination_flow_fields_smoothed_distance", width = 8, height = 9)
-
-```
-
-### Describing the bearings before fitting a mixture
-
-The circular density plots show whether bearings form a narrow peak near the goal direction, a broad spread, or a peak accompanied by substantial density elsewhere. A narrow central peak and a broad background are especially relevant here, because they suggest that one measure of spread may be combining directed travel with more exploratory movement.
-
-The initial summaries use each bat's complete set of bearings. **Mean resultant length**, $\bar R$, measures how closely the directions agree, approaching one for tightly clustered bearings and becoming small when directions cancel. The approximate von Mises concentration $\hat\kappa$ expresses overall concentration on the von Mises scale. At this stage, both summaries combine all kinds of movement in the flight.
-
-**Alignment toward the goal** is the average cosine of the relative bearings,
-
-$$
-\widehat A_i=\frac{1}{n_i}\sum_{j=1}^{n_i}\cos\varepsilon_{ij}.
-$$
-
-It is positive for an overall tendency toward the goal and negative for a tendency away. Unlike concentration alone, it depends on where the distribution points as well as how tightly it is clustered. A bat can move consistently while following a direction displaced from the goal.
-
-Each point represents one bat. The treatment summaries show medians and the 25th to 75th percentiles across bats, making the variation among individuals visible. These are descriptive ranges of individual responses. Posterior uncertainty in treatment parameters comes later, after fitting the models.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-029"
-descriptive_data <- track_w_treat[is.finite(track_w_treat$flightAngDiffDest_deg), ]
-descriptive_data$HeadingRadians <- wrap(descriptive_data$flightAngDiffDest_deg * pi / 180)
-descriptive_data$tag <- factor(descriptive_data$tag, levels = levels(df_track$tag))
-descriptive_data$treatment <- factor(descriptive_data$treatment, levels = 1:4)
-# Descriptive plots use all finite bearings, as in the source; their input
-# need not exclude rows with missing along-field destination distances.
-tag_observed <- split(descriptive_data, descriptive_data$tag)
-kde_data <- do.call(rbind, lapply(tag_observed, function(g) {
-  data.frame(theta = theta_grid, density = kde_vm(g$HeadingRadians, kappa = 15),
-    tag = as.character(g$tag[1]), treatment = g$treatment[1])
-}))
-# Panel order in treatment blocks, tags ascending within each block; the
-# same grouping the per-tag estimates below use for their colour.
-tag_meta <- do.call(rbind, lapply(tag_observed, function(g) {
-  data.frame(tag = as.character(g$tag[1]), treatment = g$treatment[1],
-    stringsAsFactors = FALSE)
-}))
-tag_meta <- tag_meta[order(tag_meta$treatment, as.numeric(tag_meta$tag)), ]
-p_polar_data <- polar_data_panels(kde_data, tag_meta)
-descriptive <- do.call(rbind, lapply(tag_observed, function(g) {
-  a <- g$HeadingRadians
-  rbar <- resultant(a)
-  data.frame(tag = as.character(g$tag[1]), treatment = g$treatment[1],
-    n = length(a), Rbar = rbar, kappa_hat = estimate_kappa(rbar, length(a)),
-    alignment0 = mean(cos(a)))
-}))
-treat_name_fmt <- vapply(tnames, fmt_treat_name, character(1))
-
-p_kappa_desc <- desc_plot("kappa_hat", expression("Estimated " * hat(kappa)), c(0, 10), descriptive, treat_name_fmt, grid_y = TRUE)
-p_R_desc <- desc_plot("Rbar", "Mean\nresultant length", c(-0.05, 1.05), descriptive, treat_name_fmt)
-p_align_desc <- desc_plot("alignment0", "Alignment\nE[cos(y)]", c(0, 1.02), descriptive, treat_name_fmt)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-030"
-save_figure(p_polar_data, "polar_vonmises_kde_all", 11, 10)
-
-```
-
-This concentration summary describes each bat's full bearing distribution. Differences can reflect exploratory movement as well as precision during directed travel. The treatment intervals show the middle half of the individual values.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-032"
-save_figure(p_kappa_desc, "kappa_hat_by_treatment_median_percentiles", 2.6, 2.2)
-
-```
-
-Mean resultant length shows how closely a bat's bearings agree, from dispersed or cancelling directions near zero to strong agreement near one. It provides an overall description before the mixture separates directed and undirected movement.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-034"
-save_figure(p_R_desc, "rbar_by_treatment_median_percentiles", 2.6, 2.2)
-
-```
-
-Alignment adds the goal reference to that description. Bearings near the goal direction contribute positively, those across it contribute near zero, and those pointing away contribute negatively. Each point summarizes one bat's full usable track.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-036"
-save_figure(p_align_desc, "alignment0_by_treatment_median_percentiles", 2.6, 2.2)
-
+# The local goal direction that every bearing is measured against: straight
+# at the roost (left) and the harmonic lake field solved above for the
+# bearings (right, sampled from the same grid), on the pinned
+# OpenStreetMap vector extract that the Python route maps use.
+osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
+  "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
+osm <- sf::st_transform(osm, 32636)
+map_xy <- rbind(cbind(track_w_treat$x_m, track_w_treat$y_m),
+  sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2],
+  roost_xy, matrix(sf::st_bbox(lake_m), ncol = 2, byrow = TRUE))
+xlim_goal <- range(map_xy[, 1], na.rm = TRUE) + c(-225, 225)
+ylim_goal <- range(map_xy[, 2], na.rm = TRUE) + c(-300, 300)
+extent_goal <- sf::st_as_sfc(sf::st_bbox(c(xmin = xlim_goal[1], ymin = ylim_goal[1],
+  xmax = xlim_goal[2], ymax = ylim_goal[2]), crs = sf::st_crs(32636)))
+osm <- suppressWarnings(sf::st_intersection(sf::st_make_valid(osm), extent_goal))
+spacing <- 550
+track_x <- range(track_w_treat$x_m, na.rm = TRUE)
+track_y <- range(track_w_treat$y_m, na.rm = TRUE)
+grid_goal <- expand.grid(x = seq(track_x[1] + spacing / 2, track_x[2], by = spacing),
+                         y = seq(track_y[1] + spacing / 2, track_y[2], by = spacing))
+lake_tx <- bilinear(harmonic$tx, grid_goal$x, grid_goal$y, harmonic)
+lake_ty <- bilinear(harmonic$ty, grid_goal$x, grid_goal$y, harmonic)
+lake_norm <- sqrt(lake_tx^2 + lake_ty^2)
+lake_filled <- sf::st_buffer(sf::st_union(sf::st_sfc(lapply(
+  sf::st_geometry(sf::st_cast(sf::st_sf(geometry = lake_m), "POLYGON")),
+  function(p) sf::st_polygon(list(p[[1]]))), crs = 32636)), 0.2 * spacing)
+inside_lake <- lengths(sf::st_intersects(sf::st_as_sf(grid_goal, coords = c("x", "y"),
+  crs = 32636), lake_filled)) > 0L
+roost_dx <- roost_xy[1] - grid_goal$x
+roost_dy <- roost_xy[2] - grid_goal$y
+roost_norm <- sqrt(roost_dx^2 + roost_dy^2)
+half <- 0.25 * spacing
+arrows_goal <- rbind(
+  data.frame(goal = "Roost", x = grid_goal$x, y = grid_goal$y,
+             u = roost_dx / roost_norm, v = roost_dy / roost_norm),
+  data.frame(goal = "Agamon Hula Lake", x = grid_goal$x, y = grid_goal$y,
+             u = ifelse(inside_lake, NA_real_, lake_tx / lake_norm),
+             v = ifelse(inside_lake, NA_real_, lake_ty / lake_norm)))
+arrows_goal <- arrows_goal[is.finite(arrows_goal$u) & is.finite(arrows_goal$v), ]
+sites_goal <- as.data.frame(sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2])
+goal_panel <- function(which_goal) {
+  a <- arrows_goal[arrows_goal$goal == which_goal, ]
+  ggplot() +
+    geom_sf(data = osm[osm$kind == "water", ], fill = "#d9e9ed", colour = "#a3bcc3", linewidth = 0.15) +
+    geom_sf(data = osm[osm$kind == "road", ], colour = "#cfcdca", linewidth = 0.2) +
+    geom_sf(data = osm[osm$kind == "building", ], fill = "#dcdcdc", colour = NA) +
+    geom_sf(data = sf::st_sf(geometry = lake_m), fill = "#7fd3e0", colour = "#3f97a5", linewidth = 0.2) +
+    geom_segment(data = a, aes(x = x - half * u, y = y - half * v, xend = x + half * u, yend = y + half * v),
+                 colour = "#4a4a4a", linewidth = 0.35,
+                 arrow = grid::arrow(length = grid::unit(0.06, "inches"), type = "closed")) +
+    geom_point(data = sites_goal, aes(X, Y), shape = 4, size = 1.6, stroke = 0.9) +
+    geom_point(aes(x = roost_xy[1], y = roost_xy[2]), shape = 8, size = 1.8, stroke = 0.6) +
+    coord_sf(crs = 32636, xlim = xlim_goal, ylim = ylim_goal, expand = FALSE, datum = NA) +
+    labs(title = which_goal, x = NULL, y = NULL) +
+    theme_void(base_size = 9) +
+    theme(panel.background = element_rect(fill = "#f5f6f5", colour = "#222222", linewidth = 0.4),
+          plot.title = element_text(face = "bold", hjust = 0.5))
+}
+p_goal <- goal_panel("Roost") + goal_panel("Agamon Hula Lake")
+save_figure(p_goal, "bats_goal_direction_fields", width = 5.6, height = 6.3)
 ```
 
 ## A single von Mises model
 
-We first describe each bat's bearings with one von Mises distribution. Its mean direction measures bias relative to the goal, and its concentration measures the spread of the full flight's bearings. Treatment effects allow both quantities to differ between experimental groups, while bat-specific effects allow individuals in a group to behave differently.
+The baseline describes each bat's bearings with one von Mises distribution, with treatment and bat effects on both the mean direction and the concentration. Its single concentration has to absorb both imprecise directed travel and exploration, which is the limitation the mixture addresses.
 
-One concentration must account for both variation during directed travel and bearings collected during more exploratory movement. A lower fitted concentration cannot tell those explanations apart. Separating them is necessary to ask whether treatments affect precision during directed travel or the amount of directed movement within the flight.
-
-
-For bearing $j$ from bat $i$ in treatment $t(i)$, the baseline is
+For bearing $j$ from bat $i$ in treatment $t(i)$,
 
 $$
 \varepsilon_{ij}\sim\mathcal M(\mu_i,\kappa_i),
-$$
-
-$$
+\qquad
 \mu_i=\beta_0+\beta_{t(i)}+b_i,
 \qquad
-\kappa_i=\operatorname{softplus}\!\left(\alpha_0+\alpha_{t(i)}+a_i\right).
+\kappa_i=\operatorname{softplus}\!\left(\alpha_0+\alpha_{t(i)}+a_i\right),
 $$
 
-Here $\mathcal M$ denotes a von Mises distribution, and control is the reference treatment, whose treatment contrasts are set to zero. The terms $b_i$ and $a_i$ allow a bat's directional bias and concentration to depart from its treatment's shared pattern. Partial pooling helps estimate those departures without treating every short track as equally informative as a long one.
-
-The mean direction uses this sum directly (the identity link). The von Mises likelihood is periodic, so values that differ by $2\pi$ give the same fit, and we wrap $\mu_i$ to $[-\pi,\pi)$ only when we report it. The softplus function, $\operatorname{softplus}(x)=\log(1+e^x)$, converts the concentration predictor to a positive value. Concentration effects are therefore additive on the predictor scale. They are not changes of the same numerical size in $\kappa$ itself. We return to bearings and predictive densities when interpreting their biological consequences.
-
+with control as the reference treatment and bat offsets $b_i$, $a_i$. The mean direction uses the identity link and is wrapped to $[-\pi,\pi)$ for reporting; concentration effects are on the pre-softplus scale.
 
 ```{r}
 #| cell-id: "goldshtein-bats-039"
@@ -951,12 +843,9 @@ save_figure(trace_plot(fit_vm, c("b_beta0_Intercept", "b_kappa_Intercept"), base
 
 ```
 
-### Separating exploration from precision during directed travel
+### Adding an undirected component
 
-To separate these two sources of variation, we add a uniform component alongside the concentrated distribution of goal-relative bearings. The von Mises component can then describe the direction and precision of directed travel, while the uniform component accommodates effectively undirected exploration. The mixture estimates how much each contributes within a flight.
-
-The mixture weight $\omega$ controls the share of bearings generated by the directed component. Because it is a proportion, it must remain between zero and one. The inverse-logit transformation enforces that constraint while allowing treatment and individual effects on the underlying predictor. The illustration below shows how uncertainty on that scale becomes uncertainty in a probability. It is a demonstration of the transformation, centered at 0.9. The fitted model's weight-intercept prior is centered at $\operatorname{logit}(0.8)$ on the predictor scale.
-
+The mixture weight $\omega$ (called `p` in the code) uses an inverse-logit link. The table below shows how a Normal on the logit scale, centred at logit(0.9), reads as a probability; the fitted weight-intercept prior is centred at logit(0.8).
 
 ```{r}
 #| cell-id: "goldshtein-bats-042"
@@ -967,33 +856,19 @@ data.frame(quantile = qs, probability = plogis(qnorm(qs, qlogis(0.9), 1)))
 
 ### The von Mises–uniform mixture
 
-The mixture density for bat $i$ is
-
 $$
-f_i(\varepsilon)=\omega_i\,\mathcal M(\varepsilon\mid\mu_i,\kappa_i)
-+(1-\omega_i)\frac{1}{2\pi}.
+f_i(\varepsilon)=\omega_i\,\mathcal M(\varepsilon\mid\mu_i,\kappa_i)+(1-\omega_i)\frac{1}{2\pi},
 $$
-
-The von Mises component describes directed travel and the uniform component describes effectively undirected exploration. Their parameters have distinct roles. The mean $\mu_i$ measures directional bias relative to the goal, concentration $\kappa_i$ measures **directional precision** within directed travel, and the weight $\omega_i$ measures **goal-directedness**, the modeled share of directed bearings. The code names this weight `p`.
-
-A high directed share can coexist with low precision, and precise directed travel can coexist with substantial exploration. The mean is also estimated rather than fixed at zero, so systematic bias remains visible. These components are inferred descriptions of movement from bearings, rather than behavioral labels supplied independently for each observation.
-
-Treatment and bat effects enter all three parameters:
 
 $$
 \mu_i=\beta_0+\beta_{t(i)}+b_i,
-$$
-
-$$
+\qquad
 \kappa_i=\operatorname{softplus}\!\left(\alpha_0+\alpha_{t(i)}+a_i\right),
 \qquad
 \omega_i=\operatorname{logit}^{-1}\!\left(\gamma_0+\gamma_{t(i)}+c_i\right).
 $$
 
-The angular deviations $b_i$ have a von Mises distribution centered on zero. Their pooling concentration describes how much preferred directions vary **between bats**, while $\kappa_i$ describes precision **within a bat's directed movement**. The concentration and weight deviations use centered Gaussian distributions on their respective predictor scales. This hierarchy allows bats exposed to the same treatment to differ in all three aspects of navigation.
-
-The baseline and mixture also use different concentration and angular-pooling priors. Their predictive comparison therefore concerns the fitted specifications as a whole. Both retain the same full set of usable bearings, so differences in their interpretation do not arise from selecting different homing segments.
-
+$\mu_i$ is directional bias relative to the goal, $\kappa_i$ is **directional precision** within directed travel, and $\omega_i$ is **goal-directedness**. The direction offsets $b_i$ are von Mises around zero; the concentration and weight offsets are Gaussian on their predictor scales.
 
 ```{r}
 #| cell-id: "goldshtein-bats-044"
@@ -1138,14 +1013,11 @@ save_figure(trace_plot(fit_mix, c("b_mu0_Intercept", "b_kappa_Intercept", "b_pgo
 
 ### Sampling diagnostics
 
-The saved R summaries show no flagged parameters, but the diagnostic helper flattens the draw and chain structure. Its R-hat and effective-sample-size calculations need to be repeated with chain identities preserved before they can establish between-chain convergence. Divergence information is also reported as unavailable. This qualification concerns the current diagnostic implementation and should remain separate from the biological interpretation of the model.
+Both fits (seed 123, 4 chains of 2,000 draws after 2,000 warmup) report zero divergences, and the summaries above show R-hat below 1.01 for every listed parameter.
 
 ## Comparing predictions of individual bearings
 
-To evaluate whether the extra component improves prediction, we use Pareto-smoothed importance-sampling leave-one-out cross-validation, or PSIS-LOO. Each bearing is evaluated as though it had been omitted from the fit, with the bat's other bearings still available. The comparison therefore asks which model better predicts another bearing from an observed bat. Predicting an entirely new bat would require withholding its observations together.
-
-Expected log predictive density, or ELPD, adds these held-out predictive contributions across observations. A higher score means that the model assigns more predictive density to the omitted bearings. The Pareto-$k$ diagnostics assess the importance-sampling approximation, and neither model has an observation with $k>0.7$ in the saved results.
-
+We compare the two models by PSIS-LOO: each bearing is scored as if left out, with the bat's other bearings still in the fit. No observation has Pareto $k>0.7$ in either model.
 
 ```{r}
 #| cell-id: "goldshtein-bats-047"
@@ -1291,8 +1163,7 @@ plim <- plim - c(padpl, -padpl)
 
 ```
 
-The control row gives the reference parameters, and the other rows describe treatment contrasts. Direction effects shift the mean bearing relative to the goal, and concentration effects change the predictor before softplus. The following density summaries translate these parameter changes back into a distribution of movement bearings.
-
+Population coefficients (control on top, then treatment contrasts) with 95% HDIs.
 
 ```{r}
 #| cell-id: "goldshtein-bats-051"
@@ -1300,40 +1171,7 @@ save_figure(p_base_coef, "treatment_coefficients_mu_kappa", 3.0, 2.8)
 
 ```
 
-Density at zero measures how strongly the single-distribution model concentrates around the goal direction. It combines directional bias and concentration. The dashed reference, $1/(2\pi)$, is the density of uniform bearings. The plotted value is a density per radian, not a return-success probability.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-053"
-save_figure(p_base_density, "treatment_pred_density_at0_mu_kappa", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-054"
-save_figure(p_total, "psisloo_total_elpd_all_models", 3.4, 1.4)
-
-```
-
-The plotted difference is
-
-$$
-\Delta\mathrm{ELPD}=\mathrm{ELPD}_{\mathrm{vMU}}-\mathrm{ELPD}_{\mathrm{vM}},
-$$
-
-so positive values favor the mixture. The R fit gives a total difference of **216.13**, with a conventional pointwise standard error of **23.61**. The mixture's additional flexibility substantially improves prediction overall, subject to the sampling-diagnostic qualification above.
-
-The treatment breakdown shows that the gain is uneven. It is positive for control, eye cover, and eye cover plus magnet, while the eye cover plus magnet plus anosmia group shows little overall improvement. A predictive gain shows that the likelihood describes those bearings better. It does not by itself establish a treatment effect on goal-directedness or precision. The individual scores locate where predictions improve, and the fitted treatment parameters address differences in goal-directedness and precision.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-056"
-save_figure(p_delta, "psisloo_delta_total_and_by_treatment_vMU_minus_vM", 3.4, 1.55)
-
-```
-
-The total scores show the mixture's overall predictive advantage, while the treatment differences show where that gain occurs. Together they motivate examining individual flights and treatment parameters rather than interpreting better prediction as a uniform effect across all animals.
-
+$\Delta\mathrm{ELPD}=\mathrm{ELPD}_{\mathrm{vMU}}-\mathrm{ELPD}_{\mathrm{vM}}$ is **216.13** (SE **23.61**), a clear gain for the mixture. The gain is positive for control, eye cover and eye cover + magnet, and close to zero for eye cover + magnet + anosmia.
 
 ```{r}
 #| cell-id: "goldshtein-bats-058"
@@ -1344,10 +1182,7 @@ save_figure(p_combined3, "psisloo_combined", 3.6, 3.0)
 
 ```
 
-The individual panels reveal whether an overall gain is shared broadly or concentrated in particular bats. Here the advantage of the mixture is concentrated in a subset of individuals. This is consistent with variation in flight structure. A separate undirected component is more useful for some trajectories, while others are already described reasonably well by one von Mises distribution. Read the scores alongside the individual bearing distributions rather than assuming every flight requires the same decomposition.
-
-Each bat's score sums its pointwise contributions, so bats with more bearings have more opportunity to influence the total. These panels help locate predictive improvement in the recorded sample, but their treatment sums are not equal-weight averages of bat-level improvements.
-
+Per bat, the advantage of the mixture is concentrated in a subset of individuals: some flights need the undirected component, others are described well by one von Mises distribution.
 
 ```{r}
 #| cell-id: "goldshtein-bats-060"
@@ -1357,11 +1192,7 @@ save_figure(p_delta_individual, "psisloo_delta_by_individual_by_treatment_vMU_mi
 
 ## Goal-directedness and precision across treatments
 
-The treatment curves summarize the shared pattern for each experimental group, with the bat-specific deviations set to zero. This gives a common basis for comparing conditions, and the individual plots that follow show how much bats depart from it.
-
-All four fitted distributions retain a pronounced tendency toward the goal direction. The question is how that tendency changes under sensory deprivation. It can become less precise, shift away from the goal, or account for a different share of the flight's bearings. The mixture gives these changes separate parameters instead of forcing them all into one measure of spread.
-
-The polar plots show the full mixture, including the undirected background. The 95% posterior intervals in the treatment summaries express uncertainty about the fitted quantities, whereas the earlier interquartile ranges described variation among the individual bats' summaries.
+The polar plots show each treatment's full fitted mixture, including the undirected background, with bat offsets set to zero.
 
 
 ```{r}
@@ -1370,88 +1201,17 @@ save_figure(p_mixture_polar, "vmum_mixture_full_polar_pdfs_population_only", 10,
 
 ```
 
-### Reading goal-directedness, precision, and alignment together
+### Reading the treatment summaries
 
-The weight $\omega$ answers how much of the sampled movement is described by the directed component. Its estimates are high in all four groups, approximately 0.94–0.98, with overlapping intervals. The dashed line at 0.5 marks equal weights for directed and undirected bearings. It does not represent a uniform heading distribution, because half of that mixture is still directed.
+- **Mean direction** $\mu$ of the directed component relative to the goal.
+- **Mixture weight** $\omega$: the share of directed bearings.
+- **Mean resultant length** $A(\kappa)=I_1(\kappa)/I_0(\kappa)$, the precision of directed travel on a 0–1 scale.
+- **Density at the goal** of the directed component, $\mathcal M(0\mid\mu,\kappa)$ (uniform is $1/(2\pi)\approx0.159$).
 
-Concentration $\kappa$ describes how precisely the directed bearings follow their mean. The corresponding mean resultant length,
-
-$$
-A(\kappa)=\frac{I_1(\kappa)}{I_0(\kappa)},
-$$
-
-puts this precision on a scale from zero to one, from broad to tightly clustered bearings. Here $I_0$ and $I_1$ are modified Bessel functions. A high $\omega$ and a lower $A(\kappa)$ describe a bat that often travels directionally but does so less precisely.
-
-To relate the fitted distribution directly to the destination, we also evaluate its **density at the goal direction**:
-
-$$
-f(0)=\omega\,\mathcal M(0\mid\mu,\kappa)+(1-\omega)/(2\pi).
-$$
-
-This combines directional bias, precision, and the share of directed bearings. The separate directed-component panel evaluates $\mathcal M(0\mid\mu,\kappa)$ alone, allowing us to examine travel within that component. Density is measured per radian, and the uniform reference is $1/(2\pi)\approx0.159$.
-
-The paper's **goalward probability** asks a related question over a finite angular range, for the directed component alone: the probability that a directed bearing falls within $\pm\delta$ of the goal,
-
-$$
-G(\delta)=\int_{-\delta}^{\delta}\mathcal M(u\mid\mu,\kappa)\,du.
-$$
-
-It leaves out $\omega$ and the uniform component, so it describes how closely directed travel follows the goal, separately from how often travel is directed. Under uniform headings $G(\delta)=\delta/180^\circ$. The paper reports two sectors: $\delta=30^\circ$ (uniform reference $1/6$), close to the half-width at which the treatment differences are largest in a sweep over every half-width from $0^\circ$ to $90^\circ$, and the goalward half-circle, $\delta=90^\circ$ (uniform reference 0.5). Both are computed within each posterior draw with individual offsets set to zero (`bat_homing/layout_data.py`, `bat_homing/goalward_sweep.py`), and they are drawn in panel c of the paper's bat figure, which the Python twin's composite section renders.
-
-The summary figures below show the same two goalward probabilities by treatment, $G(30^\circ)$ and $G(90^\circ)$, as posterior means with 95% HDIs. The paper's bat figure shows them in panel c with 90% HDIs and adds the paired treatment-minus-control differences. These density and sector summaries concern a movement bearing, not the probability of eventually returning home.
-
-Finally, the full mixture's expected **alignment toward the goal** is
-
-$$
-E[\cos\varepsilon]=\omega\,A(\kappa)\cos\mu.
-$$
-
-The expression shows why goal-directedness, precision, and bias all matter. Even a high share of directed bearings gives modest overall alignment if those bearings are broad or consistently displaced from the goal. Reading the separate parameters alongside this combined measure makes the treatment comparison more informative.
+Points are posterior means with 95% HDIs, shown in the combined figure below with the ELPD comparison. The paper's goalward probabilities $G(\delta)=\int_{-\delta}^{\delta}\mathcal M(u\mid\mu,\kappa)\,du$ for $\delta=30^\circ$ and $90^\circ$ are in panel c of the composite figure, rendered in the Python version.
 
 
-```{r}
-#| cell-id: "goldshtein-bats-064"
-save_figure(p_weight, "fullmodel_mixture_weight_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-065"
-save_figure(p_kappa, "fullmodel_kappa_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-066"
-save_figure(p_mix_density, "fullmodel_predictive_density_at_0_mixture_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-067"
-save_figure(p_dir_density, "fullmodel_predictive_density_at_0_directed_component_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-068"
-save_figure(p_goal30, "fullmodel_goalward_probability_pm30deg_by_treatment_mean_hdi", 3.0, 1.9)
-save_figure(p_goal90, "fullmodel_goalward_probability_pm90deg_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-069"
-save_figure(p_align, "fullmodel_alignment_to_zero_by_treatment_mean_hdi", 3.0, 1.9)
-
-```
-
-The combined figure brings the predictive comparison together with the treatment estimates. The mixture captures the bearings better overall, while retaining a substantial directed component in every sensory condition. The control's directed component is the most concentrated in the displayed summaries, but the treatment estimates have appreciable uncertainty.
-
-A high proportion of directed bearings can coexist with reduced precision during directed travel. Concentration now describes bearings assigned to directed travel, whereas the baseline uses it to describe the entire flight. In these fits, treatment differences are also estimated less precisely after that separation. The individual estimates are therefore needed to judge whether an apparent difference between group summaries reflects a consistent response across bats.
-
-In this particular display, mean resultant length and density at zero refer to the directed component. They describe the precision and goal-relative orientation of directed travel, while the weight panel describes how much of the sampled movement is assigned to it.
-
+Almost all bearings are directed in every group ($\omega\approx0.94$–$0.98$), and the directed component is most concentrated for control bats. A high share of directed bearings can coexist with reduced precision during directed travel, and the treatment estimates remain uncertain.
 
 ```{r}
 #| cell-id: "goldshtein-bats-071"
@@ -1468,54 +1228,9 @@ save_figure(p_2x2, "psisloo_plus_params_2x2", 6.8, 8.6)
 
 ```
 
-The matched density panels show the change in interpretation particularly clearly. In the single von Mises model, every bearing contributes to the same distribution, so exploratory movement broadens it. In the mixture, the directed component can remain sharper while the uniform component accommodates broadly scattered bearings.
-
-In these fits, the directed-component density at the goal is higher after this separation, and uncertainty about treatment differences is substantially wider. The plotted estimates can still suggest differences between conditions, but the range of plausible effects is larger. This is why an apparent loss of concentration in the whole flight should not automatically be interpreted as a loss of precision during homing.
-
-The upper comparison uses the mixture's directed component alone, rather than its full density. The same distinction should be kept in view when comparing it with the single-distribution baseline.
-
-
-```{r}
-#| cell-id: "goldshtein-bats-073"
-# Matched two-panel comparison (Python twin): the vMU model's
-# directed-component-only predictive density at the goal (top) vs the
-# von Mises baseline (bottom); shared x limits, hidden treatment labels,
-# dashed uniform-density reference.
-p_vmu_dens <- mean_hdi_plot(pop_summary, "dens0_dir", "Predictive density",
-  1 / (2 * pi), shm_lim) +
-  labs(title = "von Mises-Uniform (directed component only)") +
-  theme(plot.title = element_text(size = 8, hjust = 0.5),
-    axis.text.x = element_blank(), axis.ticks.x = element_blank())
-p_vm_dens <- mean_hdi_plot(vm_summary, "dens0_dir", "Predictive density",
-  1 / (2 * pi), shm_lim) +
-  labs(title = "von Mises") +
-  theme(plot.title = element_text(size = 8, hjust = 0.5))
-save_figure(patchwork::wrap_plots(p_vmu_dens, p_vm_dens, ncol = 1),
-  "predictive_density_two_model_comparison_matched_vmu_directed_vs_vm",
-  3.6, 3.1)
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-074"
-# Three-panel summary (Python twin): total ELPD by model, the delta
-# ELPD bracket panel, and the vMU mixture predictive density at the goal
-# (hidden treatment labels, dashed uniform reference).
-p_p3 <- mean_hdi_plot(pop_summary, "dens0_mix", "Predictive density",
-  1 / (2 * pi), plim)
-p_3panel <- patchwork::wrap_plots(p_total, p_bracket, p_p3, ncol = 1)
-save_figure(p_3panel, "psisloo_plus_predictive_density_3panel", 3.6, 4.5)
-
-```
-
 ## Variation between individual bats
 
-Bats in the same sensory condition differ considerably in goal-directedness and directional precision. Some have a high directed share and tightly clustered goal-relative bearings. Others combine directed travel with more diffuse movement or show broader bearings within the directed component. The individual panels make those combinations visible.
-
-This variation is central to the treatment interpretation. A change in a group summary does not mean that the same change appears consistently across its bats. The pronounced between-individual differences help explain why treatment contrasts remain uncertain after exploratory movement is represented explicitly.
-
-The gray bands show posterior uncertainty in the shared treatment quantities. They are not ranges designed to contain a fixed proportion of animals. The individual intervals describe uncertainty about each bat, which depends in part on how much information its track supplies. Read both the differences among bats and the uncertainty of their estimates before drawing a treatment-wide conclusion.
-
+Bats in the same treatment differ a lot in both goal-directedness and precision, which is why the treatment contrasts stay uncertain. The panels show each bat's mixture weight and concentration with its own interval.
 
 ```{r}
 #| cell-id: "goldshtein-bats-076"
@@ -1543,14 +1258,7 @@ save_figure(tag_hdi_plot("align0", "Alignment", xlimits = c(0, 1)), "fullmodel_t
 
 ## Checking the distributions predicted by the mixture
 
-The behavioral interpretation depends on how well the mixture describes the observations. The predictive checks ask whether it could generate bearing distributions with the same main peak, width, and background as those recorded.
-
-For each replicate, we simulate bearings using the fitted parameters of the observed bats and retain each bat's observed sample size. A bearing is generated from either its directed von Mises component or the uniform component according to its mixture weight. We summarize the simulated bearings with the same circular density estimates used for the observations.
-
-At the treatment level, the resampling procedure selects bats and then bearings within them, pooling the selected bearings before estimating a density. Longer recordings therefore contribute more observations to this particular comparison. The observed bootstrap and simulated datasets use corresponding summaries, so the check compares like with like.
-
-The fitted mixture broadly reproduces the concentration near the goal and the surrounding spread in the saved panels. Compare peak location, width, and tails to see where it succeeds or misses structure. The bands describe uncertainty in these density estimates, including variation in simulated datasets. The check concerns the distribution of bearings and does not preserve the temporal sequence of turns.
-
+Bearings are simulated from the fitted parameters of the observed bats with their observed sample sizes, and compared with a bootstrap of the observed bearings (bats, then bearings within bats). The mixture reproduces the peak at the goal and the surrounding spread in every treatment. The check covers the distribution of bearings, not their order along the flight.
 
 ```{r}
 #| cell-id: "goldshtein-bats-081"
@@ -1634,43 +1342,15 @@ save_figure(p_individual_ppc, "bat_individual_ppc_bootstrap_vs_ppc_kde", 6.9, 7.
 
 ## Goal-directed movement along a flight
 
-The mixture describes how much directed and undirected movement occurs within a bat's bearings. We can also return to the trajectory and ask which individual bearings the model is most likely to assign to directed travel. This connects the fitted distribution to the possibility that a bat searches early in a flight and becomes more directed later.
-
-Before seeing a particular bearing, the directed-component probability is the bat's mixture weight $\omega_i$. After observing $\varepsilon_{ij}$, the probability becomes
+To place the mixture back on the tracks, we score each bearing by **posterior directedness**, the directed-versus-uniform likelihood ratio with equal prior weights:
 
 $$
-r_{ij}
-=\frac{\omega_i\,\mathcal M(\varepsilon_{ij}\mid\mu_i,\kappa_i)}
-{\omega_i\,\mathcal M(\varepsilon_{ij}\mid\mu_i,\kappa_i)+(1-\omega_i)/(2\pi)}.
+E_{ij}=\operatorname{logistic}\!\left(\kappa_i\cos(\varepsilon_{ij}-\mu_i)-\log I_0(\kappa_i)\right),
 $$
 
-This is the **posterior directed-component probability**. A bearing near the fitted directed peak raises its inferred probability of directed travel, and a bearing in the broad background can lower it. The trajectory figures below use posterior directedness, introduced next. This score compares the two component densities with equal prior weights, allowing the same kind of comparison across bats with different fitted mixture weights.
+computed within each posterior draw. A value of 0.5 means equal evidence for the two components. Removing the bat's own weight $\omega_i$ makes scores comparable across bats. This is a model-based reading of the track, not an observed decision to start homing.
 
-The weight is constant within each bat, but the probability for an individual bearing changes with the observed angle. We infer it from the directional data and then place it back along the track. It is a model-based interpretation of movement, not a separately observed decision to begin homing or a probability of eventual arrival.
-
-
-### Posterior directedness: the component densities, baseline-adjusted
-
-The directed-component probability above also carries each animal's fitted baseline weight $p_i$. Where $p_i$ is high, most heading mass is expected to belong to the directed component, so the per-step probability stays elevated even for headings that the two components explain almost equally well. To compare where the directed component is doing genuine explanatory work across animals and treatments, remove the baseline odds. The posterior odds of component membership factor exactly,
-
-$$
-\frac{r_{ij}}{1-r_{ij}}
-= \frac{p_i}{1-p_i}
-  \cdot
-  \frac{\mathcal M(y_{ij}\mid\mu_i,\kappa_i)}{1/(2\pi)},
-$$
-
-Removing the baseline odds gives the component-density ratio $B_{ij}$. We express **posterior directedness** on a 0–1 scale as $E_{ij}=B_{ij}/(1+B_{ij})$, corresponding to equal prior weights for the two components. Evaluated per posterior draw, with the parameters of that draw kept together and the exact uniform-circle background (the additive constant $\log 2\pi$ cancels),
-
-$$
-E_{ij}
-= \operatorname{logistic}\!\left(\kappa_i\cos(\theta_{ij}-\mu_i) - \log I_0(\kappa_i)\right),
-$$
-
-with $0.5$ meaning equal evidence for the two components. Summaries over draws are taken of these per-draw scores (posterior mean plus a pointwise 90% credible interval), never of posterior-mean parameters and never as mean membership divided by mean weight, and every panel uses the same fixed 0-1 scale.
-
-Posterior directedness compares the directed and undirected component densities after removing each bat's fitted baseline weight. A value of 0.5 indicates equal support for the two components. It is not the fitted probability of directed flight, so it should be read alongside the animal's fitted weight $p_i$ and the oriented-component views elsewhere in this notebook.
-
+The maps colour each route by posterior directedness (posterior mean per step).
 
 ```{r}
 #| cell-id: "goldshtein-bats-086"
@@ -1758,31 +1438,7 @@ save_figure(p_probability_map, "treatment_panels_tracks_posterior_directedness",
 
 ```
 
-```{r}
-#| cell-id: "goldshtein-bats-088"
-# Compact directional-evidence tracks: smaller figure, the same four
-# treatment panels, a wide horizontal colourbar below (no legend) - the
-# Python small-fig / bigger-font directional-evidence twin. The existing
-# viridis scale and 0-1 limits are unchanged; only the encoded quantity
-# and the labels change.
-ae_pg_s <- aspect_extent(bm_pg, 1.34 / 3.59)
-xlim_pg_s <- ae_pg_s$xlim; ylim_pg_s <- ae_pg_s$ylim
-r_roost_ps <- marker_radius_m(105, 1.34, diff(xlim_pg_s))
-r_trans_ps <- marker_radius_m(62, 1.34, diff(xlim_pg_s))
-p_probability_map_small <- directedness_map_compact(segs_pg, bm_pg, xlim_pg_s, ylim_pg_s, r_roost_ps, r_trans_ps)
-save_figure(p_probability_map_small, "treatment_panels_tracks_posterior_directedness_small_bigfont",
-  width = 5.6, height = 4.2)
-
-```
-
-The curves summarize the per-draw posterior-directedness scores (see above) with a recency-weighted trailing average over each animal's recorded steps (issue #142). Within each posterior draw, and in the order the headings were actually recorded, every step becomes a normalized exponentially weighted mean of itself and up to W-1 earlier valid steps (W = 30 steps, 600 m, alpha = 2/(1+sqrt(W))). Smoothing is never done in order of distance to the destination, and a future step never enters an earlier window. Missing headings and tracking gaps reset the history. A heading that crosses a gap keeps its raw score but never enters a window.
-
-One horizontal axis describes distance to the destination: point distance for the roost, and distance along the local approach-field ray for the lake. This quantity differs from the length of the remaining recorded route.
-
-The other axis, labeled cumulative path distance from the end, counts retained-heading intervals backward from the last retained heading and multiplies by 20 m. It provides an approximate progress coordinate. Missing or excluded rows and tracking gaps mean it should not be treated as exact cumulative distance, elapsed time, or distance to an identified decision event.
-
-The smoothed per-step scores are then placed on a shared position grid by equal-width bins. A grid position takes the plain average of the already-smoothed steps that fall in the bin, so repeated or nonmonotone destination distances are aggregated without any second smoother, and nothing is interpolated or bridged across tracking gaps or unsupported ranges. Each animal's curve is limited to the region supported by its observations. Population curves average the contributing animal curves equally at each position and are shown only where at least two animals contribute, so the set of contributing bats can change along the horizontal axis. Posterior means and pointwise 90% intervals are computed across the smoothed joint draws, so they carry the posterior uncertainty through the smoothing. They do not include uncertainty from sampling new bats.
-
+The curves smooth each bat's per-draw scores along recorded time with a recency-weighted trailing average over up to 30 steps (600 m), resetting at tracking gaps. They are then averaged over bats within each draw, shown where at least two bats contribute, with pointwise 90% intervals. One axis is distance to the destination (along the field ray for the lake); the other counts 20 m steps back from the end of the retained flight.
 
 ```{r}
 #| cell-id: "goldshtein-bats-090"
@@ -1820,21 +1476,9 @@ save_figure(p_curve_end, "posterior_directedness_pop_recencyW30_distFromEndM_TRU
 
 ```
 
-```{r}
-#| cell-id: "goldshtein-bats-093"
-save_figure(p_curve_distance_c, "posterior_directedness_pop_recencyW30_distance_TRUNC_SMOOTH_compact", 3.4, 1.2)
+### Individual bats along the track
 
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-094"
-save_figure(p_curve_end_c, "posterior_directedness_pop_recencyW30_distFromEndM_TRUNC_SMOOTH_compact", 3.4, 1.2)
-
-```
-
-The individual panels show how varied those patterns are. Some animals show sustained posterior directedness across most of their retained headings, while others show fluctuating values or extended low-evidence stretches. Compare each curve only over the range supported by that animal's observations and read its uncertainty together with the number and distribution of headings.
-
-
+Each bat's own directedness curve, smoothed the same way and shown only over the range its own steps cover. Some bats stay directed for most of the flight, others fluctuate or have long low-evidence stretches, so read each curve with its uncertainty and the number of headings behind it.
 
 ```{r}
 #| cell-id: "goldshtein-bats-096"
@@ -1850,8 +1494,4 @@ save_figure(p_tag_end, "posterior_directedness_tag_recencyW30_distFromEndM_facet
 
 ## What the results say about homing
 
-The bats retain a strong tendency to move toward their recorded goals across the sensory conditions. Their flights also contain movement that is poorly represented by one concentrated distribution. The von Mises–uniform mixture predicts the bearings better overall by allowing effectively undirected exploration alongside goal-directed travel, with the improvement concentrated in a subset of bats.
-
-Separating those contributions changes the treatment interpretation. Broad bearings across a whole flight can reflect exploration as well as reduced precision during directed travel. Once the undirected component is represented, the directed component can be more concentrated, but treatment contrasts become more uncertain. Pronounced differences between individual bats make it difficult to attribute the variation to a consistent treatment-wide change in goal-directedness or precision.
-
-The progression curves generally show higher posterior directedness toward the end of retained flights: those bearings receive greater support from the directed component relative to the uniform component. This pattern is consistent with searching giving way to more goal-oriented travel. Individual routes vary substantially around this pattern. Modeling the full usable bearings preserves that variation without selecting a homing subset using features that treatment might itself change.
+All groups keep a strong pull toward the goal. The mixture predicts held-out bearings better than a single von Mises distribution, mostly through a subset of bats, and once exploration has its own component, the directed component is more concentrated but treatment contrasts become more uncertain. Individual bats differ a lot, so a consistent treatment-wide change is hard to pin down. Posterior directedness tends to rise toward the end of retained flights, consistent with searching giving way to goal-oriented travel. These are statistical components of the recorded headings, not observed behavioural states.

@@ -72,13 +72,13 @@ The same links are here:
 
 | Start here | Links |
 | --- | --- |
-| Learn the foundations | [Biological questions](docs/index.md#start-with-a-biological-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
+| Learn the foundations | [Biological questions](docs/choose-a-model.md#start-from-your-data-and-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
 | Set up to run a notebook | [Python setup](docs/getting-started.md) · [R setup](docs/getting-started-r.md) · simulated regression in [Python](notebooks/circular_regression.ipynb) or [R](notebooks_r/circular_regression.ipynb) |
 | Use a coding agent | [Agent Skill](docs/coding-agents.md#install-the-skill) · [Prompt](docs/coding-agents.md#copyable-prompt) |
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |
-| Continuous predictors | Locust marching ([Python](notebooks/locust_alignment/locust_alignment.ipynb) · [R](notebooks_r/locust_alignment/locust_alignment.ipynb)) |
+| Continuous predictors | Locust marching ([Python](notebooks/locust_marching/locust_marching.ipynb) · [R](notebooks_r/locust_marching/locust_marching.ipynb)) |
 | Mixtures | Bat homing ([Python](notebooks/bat_homing/bat_homing.ipynb) · [R](notebooks_r/bat_homing/bat_homing.ipynb)) · Locust decision ([Python](notebooks/locust_decision/locust_decision.ipynb) · [R](notebooks_r/locust_decision/locust_decision.ipynb)) |
 
 The [notebook guide](notebooks/README.md) describes every biological analysis.

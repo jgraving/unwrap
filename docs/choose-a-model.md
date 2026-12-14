@@ -19,7 +19,7 @@ The case studies use repeated headings grouped by animal or recording.
 | Your data and question | Starting model | Worked examples |
 | --- | --- | --- |
 | **Treatment groups.** Does a treatment change the preferred heading or how consistently individuals orient? | [Multilevel circular GLM](math/glmms.md). Estimate treatment effects on mean direction, concentration, or both while accounting for repeated measurements. | Beetle light pollution ([Python](../notebooks/beetle_light_pollution.ipynb) · [R](../notebooks_r/beetle_light_pollution.ipynb)) tests how artificial light changes exit bearings. Zebra group escape ([Python](../notebooks/zebra_group_escape.ipynb) · [R](../notebooks_r/zebra_group_escape.ipynb)) combines a before/after factor with a continuous predictor (see the next row). |
-| **Continuous predictors.** Does directional alignment change along a gradient or with several continuous predictors? | [Multilevel circular GLM](math/glmms.md). Relate mean direction or concentration to continuous predictors, with group effects for repeated observations. | Locust marching ([Python](../notebooks/locust_alignment.ipynb) · [R](../notebooks_r/locust_alignment.ipynb)) asks whether a marching locust's heading depends more on how coherently neighbors move or on how closely the virtual neighbors are spaced. Zebra group escape ([Python](../notebooks/zebra_group_escape.ipynb) · [R](../notebooks_r/zebra_group_escape.ipynb)) measures headings from the group direction (an offset in the mean direction) and asks how concentration depends on the alignment of the others, adjusted for speed and neighbor distance, and how that changes after an approach (a treatment × alignment interaction). |
+| **Continuous predictors.** Does directional alignment change along a gradient or with several continuous predictors? | [Multilevel circular GLM](math/glmms.md). Relate mean direction or concentration to continuous predictors, with group effects for repeated observations. | Locust marching ([Python](../notebooks/locust_marching.ipynb) · [R](../notebooks_r/locust_marching.ipynb)) asks whether a marching locust's heading depends more on how coherently neighbors move or on how closely the virtual neighbors are spaced. Zebra group escape ([Python](../notebooks/zebra_group_escape.ipynb) · [R](../notebooks_r/zebra_group_escape.ipynb)) measures headings from the group direction (an offset in the mean direction) and asks how concentration depends on the alignment of the others, adjusted for speed and neighbor distance, and how that changes after an approach (a treatment × alignment interaction). |
 | **Mixtures.** Could headings reflect distinct movement processes or competing preferred directions? | [Multilevel mixture GLM](math/mixtures.md). Estimate separate heading components and their weights within a multilevel model. | Bat homing ([Python](../notebooks/bat_homing.ipynb) · [R](../notebooks_r/bat_homing.ipynb)) for directed and uniform components. Locust decision ([Python](../notebooks/locust_decision.ipynb) · [R](../notebooks_r/locust_decision.ipynb)) for optic flow versus vectorial encoding. |
 
 For a single set of headings with no predictors, start with a
@@ -36,19 +36,13 @@ checks to decide whether another component is warranted.
 
 ## Start from what you know
 
-- **I know regression and GLMs.** Start with [Angle basics](angle-basics.md).
-  The [visual regression guide](regression-basics.md) shows the separate effects on direction and concentration. See how [circular and positive links](links.md) map linear predictors
-  to mean direction and concentration.
-- **I know circular statistics.** See [which model term replaces each classical test](classical-tests.md). Then start with [Bayesian basics](bayes-basics.md)
-  to see what changes after you observe headings. Then read the
-  [visual regression guide](regression-basics.md#two-equations-one-set-of-headings) to see
-  where predictors enter the model.
-- **I’m new to statistical modeling.** Start with the
-  [biological questions](index.md#start-with-a-biological-question), then
-  work through [Angle basics](angle-basics.md) and
-  [Bayesian basics](bayes-basics.md).
-- **I’m using a coding agent.** Use the [copyable prompt](coding-agents.md#copyable-prompt)
-  to describe your question and data, find a relevant example, and check the fit.
+<!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
+<div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-art="slope,directed,book,agent" data-label="What you already know"></div>
+
+- **I know regression and GLMs.** Angle basics covers what is different about a response on a circle. The visual regression guide shows the separate effects on direction and concentration, and the links page shows how linear predictors map to mean direction and concentration. Next: [Angle basics](angle-basics.md), [visual regression guide](regression-basics.md), [circular and positive links](links.md).
+- **I know circular statistics.** Each classical test corresponds to a term in the model. Bayesian basics shows what changes after you observe headings, and the visual regression guide shows where predictors enter the model. Next: [which model term replaces each classical test](classical-tests.md), [Bayesian basics](bayes-basics.md), [where predictors enter](regression-basics.md#two-equations-one-set-of-headings).
+- **I’m new to statistical modeling.** Start with the biological questions that the models answer, then work through the first two lessons. Next: [biological questions](#start-from-your-data-and-question), [Angle basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
+- **I’m using a coding agent.** The prompt has fields for your question and your data, and asks the agent to find a relevant example and check the fit. Next: [copyable prompt](coding-agents.md#copyable-prompt), [Agent Skill](coding-agents.md).
 
 ## Fit a first model
 

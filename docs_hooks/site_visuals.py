@@ -40,6 +40,14 @@ MAP_EMBED = re.compile(
 )
 
 # href or src of a file under stylesheets/ or javascripts/, relative to the page.
+MOTION_HEAD = (
+    "<script>try{var m=localStorage.getItem('uw-motion');"
+    "if(m?m==='reduce':matchMedia('(prefers-reduced-motion: reduce)').matches)"
+    "document.documentElement.setAttribute('data-uw-motion','reduce')}catch(e){}</script>"
+    "<noscript><style>@media (prefers-reduced-motion: reduce){*,*::before,*::after"
+    "{animation:none!important;transition:none!important}}</style></noscript>"
+)
+
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
 
@@ -213,7 +221,7 @@ def model_map(base: str) -> str:
 <div class="uw-map" role="group" aria-label="Getting started map">
   <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
   <div class="uw-map__row uw-map__row--3">
-    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "#start-with-a-biological-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
+    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
     {_step("robot-outline", "Use a coding agent", _buttons(b, ("Agent Skill", "coding-agents/#install-the-skill", "creation-outline"), ("Prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>
@@ -228,7 +236,7 @@ def model_map(base: str) -> str:
       <ul class="uw-map__examples">
         {_example(b, "treatment", "Beetle light pollution", "Treatment groups", "beetle_light_pollution")}
         {_example(b, "treatment continuous", "Zebra group escape", "Treatment and continuous", "zebra_group_escape")}
-        {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_alignment")}
+        {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_marching")}
       </ul>
     </div>
     <div class="uw-map__lane" data-lane="mixture">
@@ -255,17 +263,17 @@ EXAMPLES = [
      (13, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
     ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
      (26, 2, "Heading densities before and after the approach, and the approach effect split into direct and mediated parts.")),
-    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-goal-directedness-and-directional-precision-in-sensory-deprived-echolocating-bats-during-homing", True,
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,
      (62, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
-    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_alignment", "order-and-density-shape-locust-marching-in-virtual-reality", True,
+    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
      (20, 0, "Directional alignment against order for each density, and against density for each order.")),
-    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-optic-flow-vs-vectorial-encoding-in-marching-locusts", True,
+    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True,
      (26, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
+    ("periodic", "Periodic but not circular", "Daily rhythms, simulated and in black bear detections, where time repeats but the outcome is not an angle.", "Beta and binomial GLMs", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
      (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),
     ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
@@ -283,7 +291,7 @@ TAGS = {
     "circular_regression": "continuous",
     "zebra_group_escape": "groups continuous random",
     "bat_homing": "groups random mixture",
-    "locust_alignment": "continuous random",
+    "locust_marching": "continuous random",
     "locust_decision": "random mixture",
     "beetle_light_pollution": "groups random",
     "correlated_steps": "",
@@ -365,7 +373,7 @@ SECTIONS = {
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
         ("Probability of heading toward a target", "heading-windows/", "From mean direction and concentration to the probability of heading within a window around a target.", "png:heading-examples/heading_window.png"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
-        ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "pair:mcmc/card"),
+        ("MCMC explorer", "mcmc/", "Watch MCMC chains sample the posterior of circular models.", "pair:mcmc/card"),
     ],
     "math": [
         ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
@@ -455,6 +463,9 @@ def on_post_page(output, page, config):
         count=1,
         flags=re.S,
     )
+    # Set reduced motion before the first paint: the header button's stored
+    # choice, or the system setting when there is none (see motion.js).
+    output = output.replace("<head>", "<head>" + MOTION_HEAD, 1)
     return STAMPED.sub(stamp, output)
 
 

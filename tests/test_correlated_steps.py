@@ -55,7 +55,7 @@ def test_heading_acf_near_zero_for_independent_headings(monkeypatch):
         "pos": np.tile(np.arange(n_steps), n_animals),
         "y": rng.vonmises(0.5, 2.0, n_animals * n_steps),
     })
-    res = posthoc.heading_acf("locust_alignment", df, lags=[1, 2], n_boot=50)
+    res = posthoc.heading_acf("locust_marching", df, lags=[1, 2], n_boot=50)
     assert np.all(np.abs(res["mean"]) < 0.05)
     assert np.all(res["lo"] <= res["mean"]) and np.all(res["mean"] <= res["hi"])
 
@@ -75,7 +75,7 @@ def test_heading_acf_detects_an_ar1_heading():
         "pos": np.tile(np.arange(n_steps), n_animals),
         "y": np.concatenate(ys),
     })
-    res = posthoc.heading_acf("locust_alignment", df, lags=[1, 2], n_boot=50)
+    res = posthoc.heading_acf("locust_marching", df, lags=[1, 2], n_boot=50)
     assert res["mean"].iloc[0] == pytest.approx(phi, abs=0.08)
     assert res["mean"].iloc[1] == pytest.approx(phi ** 2, abs=0.08)
 

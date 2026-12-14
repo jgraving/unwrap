@@ -1,7 +1,7 @@
-"""Paper figures of the locust alignment study, one CLI::
+"""Paper figures of the locust marching study, one CLI::
 
-    python notebooks/locust_alignment/figures.py [composite] [--download] ...
-    python notebooks/locust_alignment/figures.py supplements --output-dir DIR ...
+    python notebooks/locust_marching/figures.py [composite] [--download] ...
+    python notebooks/locust_marching/figures.py supplements --output-dir DIR ...
 
 ``composite`` (the default) rebuilds the publication figure without
 sampling (see FIGURE.md in this folder for provenance, the corrected
@@ -67,7 +67,7 @@ from unwrap.plots import resolve_fonts
 # The reference curves (panels e-h), the coefficient table and the
 # predictive-density rings are computed here from the stored posterior of
 # ``locust_density_hier`` (the notebook's ``t_density * t_order`` model). Both
-# ``locust_alignment.ipynb`` and the composite below call these
+# ``locust_marching.ipynb`` and the composite below call these
 # functions, so the figure and the notebook report the same numbers.
 #
 # Only NumPy, SciPy and unwrap are needed (no Bambi), so the figure script and
@@ -628,7 +628,7 @@ def main_composite(argv=None):
 SUPPLEMENTS_DOC = """Rebuild the locust density/order supplementary figures without sampling.
 
 Draws the seven supplementary figures of the circstats paper that
-``locust_alignment.ipynb`` makes, by calling the same
+``locust_marching.ipynb`` makes, by calling the same
 ``plots`` functions with the notebook's arguments:
 
 * ``order_density_pairwise_trajectories_only.pdf`` (synthetic, no data)
@@ -658,7 +658,7 @@ state the notebook draws it in, whichever subset ``--only`` selects.
 
 Example::
 
-    MPLBACKEND=Agg python notebooks/locust_alignment/figures.py supplements \\
+    MPLBACKEND=Agg python notebooks/locust_marching/figures.py supplements \\
         --data-root /path/to/unwrap-data --font-dir /path/to/arial \\
         --output-dir build/locust-density-supplement
 """
@@ -803,10 +803,10 @@ STEP_FILES = tuple(k for k in SUPP_INPUT_HASHES if k.startswith("density_order/"
 
 #: Notebook code files whose content determines the figures.
 CODE_FILES = (
-    "notebooks/locust_alignment/figures.py",
-    "notebooks/locust_alignment/plots.py",
-    "notebooks/locust_alignment/posthoc.py",
-    "notebooks/locust_alignment/data.py",
+    "notebooks/locust_marching/figures.py",
+    "notebooks/locust_marching/plots.py",
+    "notebooks/locust_marching/posthoc.py",
+    "notebooks/locust_marching/data.py",
     "unwrap/fit_cache.py",
     "unwrap/preprocess.py",
     "unwrap/plots.py",
@@ -923,7 +923,7 @@ def supp_sha256(path):
 
 def verify_inputs(data_root, needed):
     """Check every needed input against :data:`SUPP_INPUT_HASHES`; also refuse
-    unpinned parquet parts, which ``load_locust_alignment`` would read."""
+    unpinned parquet parts, which ``load_locust_marching`` would read."""
     data_root = Path(data_root)
     problems = []
     for rel in needed:
@@ -981,8 +981,8 @@ def step_cache_key():
     h = hashlib.sha256()
     for rel in STEP_FILES:
         h.update(f"{rel}={SUPP_INPUT_HASHES[rel]}\n".encode())
-    for rel in ("notebooks/locust_alignment/figures.py",
-                "notebooks/locust_alignment/data.py", "unwrap/preprocess.py"):
+    for rel in ("notebooks/locust_marching/figures.py",
+                "notebooks/locust_marching/data.py", "unwrap/preprocess.py"):
         h.update(f"{rel}={supp_sha256(ROOT / rel)}\n".encode())
     for pkg in ("numpy", "pandas", "pyarrow", "scipy"):
         h.update(f"{pkg}={importlib.metadata.version(pkg)}\n".encode())
@@ -990,20 +990,20 @@ def step_cache_key():
 
 
 def read_raw_tracks(data_root):
-    """The columns of ``unwrap.datasets.load_locust_alignment(data_root)`` that
-    ``rediscretize_locust_alignment`` reads (X, Y, fname, order, density), in
+    """The columns of ``unwrap.datasets.load_locust_marching(data_root)`` that
+    ``rediscretize_locust_marching`` reads (X, Y, fname, order, density), in
     the same row order (sorted parts, concatenated), with the repeated
     columns stored as categoricals. The full table peaks near 6 GB; this one
     near 4 GB. The re-discretized step table built from it is identical
     (``pandas.testing.assert_frame_equal(..., check_exact=True)``) to the one
-    built from ``load_locust_alignment`` (checked on unwrap-data 93d80967)."""
+    built from ``load_locust_marching`` (checked on unwrap-data 93d80967)."""
     import ctypes
     import pandas as pd
     from pandas.api.types import union_categoricals
     import pyarrow.parquet as pq
 
     cols = {"X": [], "Y": [], "fname": [], "order": [], "density": []}
-    for rel in STEP_FILES:  # sorted, like load_locust_alignment's glob
+    for rel in STEP_FILES:  # sorted, like load_locust_marching's glob
         part = pq.read_table(Path(data_root) / rel, columns=list(cols)).to_pandas()
         for c in ("X", "Y"):
             cols[c].append(part[c].to_numpy())
@@ -1023,18 +1023,18 @@ def read_raw_tracks(data_root):
 
 
 def load_steps(data_root, use_cache=True):
-    """The notebook's ``merged_df`` (``rediscretize_locust_alignment`` of the
+    """The notebook's ``merged_df`` (``rediscretize_locust_marching`` of the
     raw tracks, see :func:`read_raw_tracks`). Returns (merged_df, cache
     record)."""
     import pandas as pd
-    from locust_alignment.data import rediscretize_locust_alignment
+    from locust_marching.data import rediscretize_locust_marching
 
     cache_file = STEP_CACHE / f"merged_df_{step_cache_key()}.pkl"
     if use_cache and cache_file.is_file():
         merged_df = pd.read_pickle(cache_file)
         return merged_df, {"path": str(cache_file.relative_to(ROOT)), "hit": True}
     dfXY = read_raw_tracks(data_root)
-    merged_df = rediscretize_locust_alignment(dfXY, n_jobs=4)
+    merged_df = rediscretize_locust_marching(dfXY, n_jobs=4)
     del dfXY
     record = {"path": None, "hit": False}
     if use_cache:
@@ -1102,7 +1102,7 @@ def main_supplements(argv=None):
 
     fonts = supp_resolve_fonts(args.font_dir)
 
-    from locust_alignment import plots, posthoc
+    from locust_marching import plots, posthoc
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -1151,8 +1151,8 @@ def main_supplements(argv=None):
         print(f"{stem}: {timings[stem]:.1f} s")
 
     provenance = {
-        "script": "notebooks/locust_alignment/figures.py supplements",
-        "notebook": "notebooks/locust_alignment/locust_alignment.ipynb",
+        "script": "notebooks/locust_marching/figures.py supplements",
+        "notebook": "notebooks/locust_marching/locust_marching.ipynb",
         "data": {
             "repository": DATA_REPO,
             "revision": SUPP_DATA_REVISION,
@@ -1166,7 +1166,7 @@ def main_supplements(argv=None):
             "rows": int(len(inputs["merged_df"])),
             "animals": int(inputs["merged_df"]["animal_id"].nunique()),
         },
-        "figures": {stem: {"function": f"locust_alignment.plots.{FIGURES[stem][0]}",
+        "figures": {stem: {"function": f"locust_marching.plots.{FIGURES[stem][0]}",
                            "inputs": list(FIGURES[stem][1]),
                            "fit": FIT_NAME if "idata" in FIGURES[stem][1] else None,
                            "seeds": SEEDS.get(stem, {})} for stem in order},

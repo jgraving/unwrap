@@ -5,7 +5,7 @@ The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
 so that this repo stays small. This module fetches the parts you need and
 returns the same DataFrames the notebooks always saw. It serves five
 experiments: the two locust studies (:func:`load_locust_decision`,
-:func:`load_locust_alignment`), the beetle security-light trials
+:func:`load_locust_marching`), the beetle security-light trials
 (:func:`load_beetle_light_pollution`), the zebra escape bearings
 (:func:`load_zebra_group_escape`, plus :func:`load_zebra_group_escape_raw`
 for the full per-frame raw source and
@@ -35,7 +35,7 @@ Usage
 ``load_locust_decision()`` returns a single per-animal DataFrame
 (columns ``X, Y, fname, animal_id``).
 
-``load_locust_alignment()`` returns the concatenated parts as one
+``load_locust_marching()`` returns the concatenated parts as one
 DataFrame with the experiment's columns (``X, Y, fname, loss, order,
 density, groups``).
 
@@ -231,7 +231,7 @@ def load_locust_decision(
     return df
 
 
-def load_locust_alignment(
+def load_locust_marching(
     data_root: Path | None = None,
     *,
     columns_only: list[str] | None = None,
@@ -564,7 +564,8 @@ def _deprecated_alias(new, old_name: str):
 
 
 load_directional = _deprecated_alias(load_locust_decision, "load_directional")
-load_density_order = _deprecated_alias(load_locust_alignment, "load_density_order")
+load_density_order = _deprecated_alias(load_locust_marching, "load_density_order")
+load_locust_alignment = _deprecated_alias(load_locust_marching, "load_locust_alignment")
 load_beetle_security_light = _deprecated_alias(load_beetle_light_pollution,
                                                "load_beetle_security_light")
 load_zebra_bearings = _deprecated_alias(load_zebra_group_escape, "load_zebra_bearings")

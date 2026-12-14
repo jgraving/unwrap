@@ -179,7 +179,7 @@ mkdocs-material #}
 </div> <!-- jp-Notebook -->
 </div> <!-- jupyter-wrapper -->
 {# CHANGE: point the Colab button (Python notebook pages) at the
-     notebook's repository path; on other pages drop the toolbar #}
+     notebook's repository path; on other pages drop the button #}
 <script>
 (function () {
   var colab = document.getElementById("unwrap-colab");
@@ -190,13 +190,15 @@ mkdocs-material #}
   var studies = {"bat_homing": "bat_homing/",
                  "beetle_light_pollution": "beetle_light_pollution/",
                  "locust_decision": "locust_decision/",
-                 "locust_alignment": "locust_alignment/",
+                 "locust_marching": "locust_marching/",
                  "zebra_group_escape": "zebra_group_escape/"};
   if (py) {
     colab.href = "https://colab.research.google.com/github/jgraving/unwrap/blob/main/notebooks/"
       + (studies[py[1]] || "") + py[1] + ".ipynb";
-  } else if (bar) {
-    bar.remove();
+  } else if (colab) {
+    // R notebook pages keep the toolbar for the Python | R switch
+    // (docs_hooks/example_languages.py) and drop only the Colab button.
+    colab.remove();
   }
 })();
 </script>

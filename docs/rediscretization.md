@@ -1,7 +1,7 @@
 # Rediscretizing trajectories
 
 Most headings in the worked examples come from tracked trajectories, not
-from single observed bearings. The [locust marching](../notebooks/locust_alignment.ipynb),
+from single observed bearings. The [locust marching](../notebooks/locust_marching.ipynb),
 [locust decision-making](../notebooks/locust_decision.ipynb) and
 [bat homing](../notebooks/bat_homing.ipynb) studies turn each track
 into headings by **rediscretizing** it: resampling the track so that
@@ -87,7 +87,7 @@ length is called $L$.
 
 The step length is always a straight-line distance between consecutive
 kept points, not a distance measured along the recorded track. The
-[locust marching](../notebooks/locust_alignment.ipynb) and
+[locust marching](../notebooks/locust_marching.ipynb) and
 [locust decision-making](../notebooks/locust_decision.ipynb) studies use
 `rediscretize_trajectory` this way. The [bat homing study](../notebooks/bat_homing.ipynb)
 does the same on the sphere, with 20 m of geodesic distance between

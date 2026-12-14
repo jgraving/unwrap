@@ -197,7 +197,7 @@ def render(paper=False, theme="light"):
         card(255, 49, 216, 55),
         card(488, 49, 216, 55),
         text(130, 65, "Learn the foundations", size=12.5, bold=True, anchor="middle"),
-        link("entry-biology", 130, 81, "Biological questions", "#start-with-a-biological-question", size=11.65, anchor="middle"),
+        link("entry-biology", 130, 81, "Biological questions", "choose-a-model/#start-from-your-data-and-question", size=11.65, anchor="middle"),
         link("entry-angles", 41, 96, "Angles", "angle-basics/", size=11.65),
         text(85, 96, "·", size=11.65, color=MUTED),
         link("entry-glms", 95, 96, "GLMs", "regression-basics/", size=11.65),
@@ -247,7 +247,7 @@ def render(paper=False, theme="light"):
     glm_examples = (
         (93.5, "Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
         (246.5, "Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-        (399.5, "Locust marching", "Continuous predictors", "locust_alignment"),
+        (399.5, "Locust marching", "Continuous predictors", "locust_marching"),
     )
     for x, title, design, notebook in glm_examples:
         parts.extend([
@@ -355,7 +355,7 @@ def render_web(theme="light"):
     parts += pill(cx, 12, text_width(guide, 17, True) + 44, guide, "docs", "")
     entries = (
         ("Learn the foundations", [
-            ("entry-biology", "Biological questions", "#start-with-a-biological-question"),
+            ("entry-biology", "Biological questions", "choose-a-model/#start-from-your-data-and-question"),
             ("entry-angles", "Angles", "angle-basics/"),
             ("entry-glms", "GLMs", "regression-basics/"),
             ("entry-bayes", "Bayesian basics", "bayes-basics/")]),
@@ -428,7 +428,7 @@ def render_web(theme="light"):
     examples = (
         (left, (("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
                 ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-                ("Locust marching", "Continuous predictors", "locust_alignment"))),
+                ("Locust marching", "Continuous predictors", "locust_marching"))),
         (right - col, (("Bat homing", "Directed + uniform", "bat_homing"),
                        ("Locust decision", "Two preferred directions",
                         "locust_decision"))),

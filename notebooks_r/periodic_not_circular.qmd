@@ -23,11 +23,9 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Periodic but not circular: a 24-hour activity rhythm
 
-Suppose an activity sensor reports a continuous level between 0 and 1, with small values indicating little activity and large values indicating much more. We want to describe how that level changes over the day. Time of day repeats: midnight at the end of one day returns to the same position in the daily cycle. Activity does not wrap around in this way. An activity level near 0 is very different from one near 1.
+Time of day is periodic: midnight at the end of one day is the same phase as midnight at the start. Activity is not: a level near 0 is very different from one near 1. So the daily cycle belongs in the predictors, as sine and cosine terms, while the likelihood follows the response. A periodic predictor does not make the response circular.
 
-This distinction determines the model. A circular likelihood such as the von Mises describes an angular response, where a full turn returns to the same outcome. Here the response is a bounded activity level, so we use a Beta likelihood for values strictly between 0 and 1. The daily rhythm enters through the predictors. Using a periodic predictor does not require the response itself to be circular.
-
-There are two questions to answer: how does average activity change through the day, and how variable are observations made at the same time? We allow the Beta mean and precision to have separate daily patterns. The example uses simulated observations so that we know the patterns that generated them and can compare those patterns with the fitted model.
+The first part simulates a bounded activity level (0 to 1) and fits a Beta model whose mean and precision each follow their own daily pattern. The second fits the same kind of model to camera-trap detections of American black bears (Iannarilli et al. 2025), with a binomial likelihood.
 
 
 ## Setup
@@ -146,38 +144,28 @@ WARMUP <- if (quick_run) 1500L else 2000L
 
 ## Figure style
 
-Time runs from 0 to 24 hours along the horizontal axis. On an activity axis, vertical distance is an ordinary difference in activity: the top and bottom of that scale are distinct outcomes, even though the two ends of the time axis represent the same daily phase.
+Time runs from 0 to 24 hours. The two ends of the time axis are the same phase; the top and bottom of the activity axis are not.
 
 
 ## 1. Simulate the 24-hour rhythm
 
-We generate 1,000 independent observations at evenly spaced times across a day. Their underlying mean and precision change smoothly with time, and individual observations are drawn from the activity distribution at their respective times.
-
-Let $\theta(t)=2\pi t/24$, with $t$ measured in hours. Sine and cosine return to their starting values after 24 hours. Combining them lets a daily peak occur at a time determined by their coefficients, rather than fixing it at the peak of either basis function. For this example, the two predictors are
+We draw 1,000 observations at evenly spaced times. With $\theta(t)=2\pi t/24$,
 
 $$
 \eta_\mu(t)=0.5+2\sin\theta(t)+1.5\cos\theta(t),
 \qquad
-\eta_\phi(t)=2+\sin\theta(t)+0.5\cos\theta(t).
+\eta_\phi(t)=2+\sin\theta(t)+0.5\cos\theta(t),
 $$
 
-We turn these into a valid mean and a positive precision using
-
 $$
-\mu(t)=\frac{1}{1+\exp[-\eta_\mu(t)]},
+\mu(t)=\operatorname{logit}^{-1}\eta_\mu(t),
 \qquad
-\phi(t)=\log\!\left(1+\exp[\eta_\phi(t)]\right),
-$$
-
-then draw activity as
-
-$$
+\phi(t)=\operatorname{softplus}\eta_\phi(t),
+\qquad
 y_i\sim\operatorname{Beta}\!\left(\mu(t_i)\phi(t_i),\,[1-\mu(t_i)]\phi(t_i)\right).
 $$
 
-The first transformation keeps the mean between 0 and 1, and the second, called softplus, keeps precision positive. The predictors are sinusoidal, but the transformed mean and precision need not be sine waves. These chosen coefficients produce high mean activity early in the day and low mean activity in the afternoon.
-
-The cycle length is fixed at 24 hours. Within each curve, its coefficients and the resulting peak time remain constant. The mean activity changes because time advances through the cycle. The mean and precision can peak at different hours because they have different coefficients. Both curves agree at 0 and 24 hours. Two observations at those endpoints can still differ, just as two observations at any other shared time can differ.
+Combining sine and cosine lets the peak fall at any hour. These coefficients give high mean activity early in the day and low activity in the afternoon, and the mean and precision peak at different hours.
 
 
 ```{r}
@@ -212,7 +200,7 @@ head(data)
 
 ## 2. Fit the periodic model
 
-We now treat the six coefficients used to construct the two predictors as unknown. The fitted model has the same form as the simulation:
+The fitted model has the same form, with the six coefficients unknown:
 
 $$
 \eta_\mu(t)=\beta_0+\beta_s\sin\theta(t)+\beta_c\cos\theta(t),
@@ -220,21 +208,9 @@ $$
 \eta_\phi(t)=\alpha_0+\alpha_s\sin\theta(t)+\alpha_c\cos\theta(t).
 $$
 
-The observations inform the baseline level and the strength and timing of each daily pattern. The cycle length remains fixed at 24 hours. All six coefficients have independent Normal priors with standard deviation 1. In intercept, sine, cosine order, the prior means are $(0,2,2)$ for the mean predictor and $(1,1,0)$ for the precision predictor. These priors regularize the estimates. Several are centered above zero, so they favor some daily patterns over others before seeing the observations.
+The priors are independent Normals with SD 1, with means $(0,2,2)$ for the mean predictor and $(1,1,0)$ for the precision predictor (intercept, sine, cosine). Precision describes variation among observations, $\operatorname{Var}(y\mid t)=\mu(t)[1-\mu(t)]/(\phi(t)+1)$, not uncertainty about a coefficient.
 
-Precision describes variation among observations, not our uncertainty about a fitted coefficient. Its effect is easiest to see from
-
-$$
-\operatorname{Var}(y\mid t)=\frac{\mu(t)[1-\mu(t)]}{\phi(t)+1}.
-$$
-
-At a fixed mean, larger precision gives less variation. Across the day, both mean and precision change, so both contribute to changes in the spread of activity. Estimating these two patterns separately lets mean activity and precision peak at different times.
-
-The coefficient summaries and trace panels help inspect the sampled estimates. The fit has no divergent transitions, and its R-hat and effective sample sizes are in the table above.
-
-The following two curve panels separate the fitted mean activity from the fitted precision. Black lines are posterior averages of each underlying curve, and orange ribbons are 95% highest-density intervals for that curve at each time. Dashed blue lines show the values used to simulate the observations. These ribbons describe uncertainty in the underlying mean or precision, not the range of possible individual activity observations.
-
-The fitted curves reproduce the broad daily pattern, with some departures from the generating curves. In particular, the fitted precision peak is below the simulated peak. Compare both the locations of peaks and troughs and the differences in their heights.
+The fit has no divergences (R-hat and ESS in the table above). The curve panels show the fitted mean and precision (black, 95% HDI in orange) against the simulated truth (dashed blue). They recover the daily pattern, although the fitted precision peak is below the simulated one.
 
 
 ```{r}
@@ -301,19 +277,9 @@ save_figure(p_latent, "periodic_beta_latent_curves", 9, 4)
 
 ## 3. Reading the figure
 
-The points below are the simulated activity observations. The black line is the median of new activity values drawn from the fitted model at each time. The darker and lighter bands are 50% and 90% highest-density intervals, calculated separately at each time: compact intervals containing those proportions of the simulated predictive values.
+Points are the simulated observations. The line is the posterior predictive median and the bands are central 50% and 90% predictive intervals at each time. The median is not the mean $\mu(t)$, because the Beta distribution can be strongly skewed. The bands include variation among observations, so a wide band does not mean the average is poorly known.
 
-This line is a predictive median, not the fitted mean $\mu(t)$. The Beta distribution can be strongly asymmetric, so its median and mean can differ substantially. A predictive median close to 0 or 1 does not imply that the mean activity reaches either endpoint.
-
-Each predictive draw includes variation among observations as well as uncertainty about the fitted coefficients. Consequently, a broad predictive band need not mean that the average activity is poorly known. An afternoon with low average activity can still include occasional high values. Both the changing mean and changing precision affect this spread. Highest-density interval boundaries can also change abruptly as the shape of the distribution changes, even when the underlying mean and precision are smooth.
-
-The model specifies the same activity distribution at 0 and 24 hours. Small differences between plotted summaries at these endpoints can arise from the finite set of predictive draws. The daily cycle joins at midnight, but activity stays on its ordinary bounded scale.
-
-This example shows how a periodic predictor can describe a changing distribution of a nonangular outcome. For an animal activity study, the sampling design would guide the choice of cycle length and the treatment of repeated measurements. Additional predictors or hierarchical effects could then describe differences among animals, sites, or days. The likelihood would still follow the type of response being measured. For an applied treatment of daily activity patterns using periodic predictors and hierarchical models, see [Iannarilli et al. (2025)](https://doi.org/10.1111/1365-2656.14213).
-
-**Reference**
-
-Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [https://doi.org/10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213).
+We use percentile rather than highest-density intervals because for much of the day the predictive Beta piles up against 0 or 1. Near 10.5 and 20.7 hours the edge it piles against switches, and the shortest interval would jump from top to bottom between neighbouring times.
 
 
 ```{r}
@@ -323,3 +289,79 @@ p_ppc <- ppc_fit(time, data$activity, mu_draws, phi_draws, quick_run)
 save_figure(p_ppc, "periodic_beta_fit", 7, 4)
 
 ```
+
+## 4. A real rhythm: black bear activity
+
+Iannarilli et al. (2025) estimate the daily activity of American black bears (*Ursus americanus*) from camera traps at 100 sites in northern Minnesota, in the springs and falls of 2016 to 2018. Deployments are cut into one-hour occasions, each a success if a bear was recorded. The notebook reads their table ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) from [their GitHub repository](https://github.com/FabiolaIannarilli/HMs_Activity), pinned to one commit and checked by MD5. Each row is one site, hour and season, with counts of occasions with (`success`) and without (`failure`) a detection, so the likelihood is binomial.
+
+
+```{r}
+#| cell-id: "16f409b9"
+# Read the authors' occasion table (pinned commit, MD5-checked) and add the
+# 24-hour and 12-hour harmonics of the hour of day.
+bears <- load_black_bear_occasions()
+cat(nrow(bears), "rows:", nlevels(bears$Site), "sites x 24 hours x 2 seasons\n")
+aggregate(cbind(success, trials) ~ Season, data = bears, FUN = sum)
+```
+
+## 5. A trigonometric binomial model
+
+Following Iannarilli et al. (2025, Tutorial 5), the detection probability uses a 24-hour and a 12-hour harmonic, so it can have one or two daily peaks:
+
+$$
+\operatorname{logit} p_{s,j}(t)=\beta_{0,s}+\beta_{1,s}\cos\tfrac{2\pi t}{24}+\beta_{2,s}\sin\tfrac{2\pi t}{24}+\beta_{3,s}\cos\tfrac{2\pi t}{12}+\beta_{4,s}\sin\tfrac{2\pi t}{12}+u_j,
+\qquad
+u_j\sim\operatorname{Normal}(0,\sigma_{\text{site}}).
+$$
+
+Each season $s$ has its own five coefficients (interactions with `Season` in the brms formula), and the site effect $u_j$ absorbs differences in how often bears pass each camera.
+
+Priors: Normal(−6, 2) on the intercept (a few detections per 1,000 camera-hours), Normal(0, 1) on every harmonic and season coefficient, HalfNormal(1) on the site SD.
+
+```{r}
+#| cell-id: "8f9304c8"
+bear_form <- bf(success | trials(trials) ~
+  (cos24 + sin24 + cos12 + sin12) * Season + (1 | Site))
+bear_priors <- (
+  prior("normal(-6, 2)", class = "Intercept") +
+  prior("normal(0, 1)", class = "b") +
+  prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
+)
+# 4000 iterations with 2000 warmup (the notebook's default budget). At 2000/1000
+# (seed 42) b_Intercept failed the R-hat gate: 1.0116, bulk ESS 587, 0 divergences.
+BEAR_ITER <- 4000L
+BEAR_WARMUP <- 2000L
+set.seed(42)
+bear_fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, BEAR_ITER,
+  BEAR_WARMUP, data = bears)
+if (is.null(bear_fit)) {
+  bear_fit <- brm(bear_form, data = bears, family = binomial(), prior = bear_priors,
+    backend = "cmdstanr", chains = CHAINS, iter = BEAR_ITER, warmup = BEAR_WARMUP,
+    cores = CHAINS, seed = 42, refresh = 0)
+  unwrap_save_fit_cache("periodic_black_bear_fit", bear_fit, 42L, BEAR_ITER,
+    BEAR_WARMUP, data = bears)
+}
+# Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk ESS > 400.
+bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(bear_fit)),
+  value = TRUE)
+diagnose_fit(bear_fit, parameters = bear_parameters)
+```
+
+## 6. Black bear activity through the day
+
+Fitted detections per 1,000 camera-hours for a typical site (random intercept zero): posterior medians with 90% HDIs.
+
+
+```{r}
+#| cell-id: "1b588628"
+bear_curves <- black_bear_activity(bear_fit)
+save_figure(black_bear_plot(bear_curves), "black_bear_activity_r", 7, 4)
+```
+
+In spring, bears are recorded mostly around dawn and dusk. At a typical site the curve peaks at about 3 detections per 1,000 camera-hours near 08:00 and about 3.6 near 19:00, with a dip around midday and few detections in the middle of the night. In fall the morning peak is gone, and activity rises to a single evening peak of about 1.7 near 20:00. Iannarilli et al. (2025) report the same patterns by maximum likelihood. The site standard deviation is about 0.9 on the logit scale, so some cameras record bears several times as often as others.
+
+The curves join at midnight, but the detection probability is not wrapped. The clock time of peak activity, by contrast, would be a position on the cycle and would call for circular statistics.
+
+**Reference**
+
+Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [https://doi.org/10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213). Data and code: [github.com/FabiolaIannarilli/HMs_Activity](https://github.com/FabiolaIannarilli/HMs_Activity) (CC BY 4.0).
