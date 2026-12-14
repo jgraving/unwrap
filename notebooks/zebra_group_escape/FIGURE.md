@@ -24,7 +24,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in orange, ranked by mean log distance over the step as in
   `knn_sweep.knn_features`. Four tiles are zoomed on these four animals,
-  with the frame faded:
+  with the frame faded (40% towards white):
   - speed: the 5 m step in blue, with the focal and neighbor speeds in blue
     and orange;
   - distance: the lines to the 3 nearest, with the geometric mean;

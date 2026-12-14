@@ -366,7 +366,7 @@ G_STEP_POSE_HALF_M = 4.5                         # half the pose view (m)
 G_STEP_TILE = 66.0                               # feature tile side (pt)
 G_STEP_TILE_X = (536.0, 612.0)                   # tile columns' left edges
 G_STEP_TILE_Y = (26.0, 110.0)                    # tile rows' top edges
-G_STEP_TILE_HALF_M = 2.6                         # half a tile's view (m)
+G_STEP_TILE_HALF_M = 3.0                         # half a tile's view (m)
 G_STEP_ORIENT_EVERY = 6                          # per-frame orientations drawn
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
@@ -459,7 +459,7 @@ def _widen_rect(rect):
     return (_widen_x(x0), y0, _widen_x(x1), y1)
 
 
-G_DAG_RECT = (712.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+G_DAG_RECT = (692.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
     _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
                              G_LOO_RECT, G_FOREST))
@@ -467,7 +467,7 @@ G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
 # Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
 # at 649.1 before widening).
 G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
-G_LETTERS = [(c, x if c in "ab" else 702.0 if c == "c" else _widen_x(x), y, col)
+G_LETTERS = [(c, x if c in "ab" else 684.0 if c == "c" else _widen_x(x), y, col)
              for c, x, y, col in G_LETTERS]
 G_LETTERS += [(c, x0 - 54.0, G_JOINT_LETTERS_Y, "black")
               for c, x0 in zip("jkl", G_JOINT_X0)]
@@ -977,7 +977,7 @@ def load_step_panel(root):
            for r in postures.loc[postures["frame"] == G_STEP_FRAME].itertuples()}
     # The feature tiles show the frame faded towards white.
     with Image.open(io.BytesIO(jpeg)) as im:
-        faded = Image.blend(im.convert("RGB"), Image.new("RGB", im.size, "white"), 0.55)
+        faded = Image.blend(im.convert("RGB"), Image.new("RGB", im.size, "white"), 0.4)
     buf = io.BytesIO()
     faded.save(buf, "JPEG", quality=92, subsampling=0)
     nb_names = [tracks[j] for j in nb]
@@ -1171,9 +1171,10 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                                      ls=ls, shrinkA=0, shrinkB=0, zorder=z,
                                      joinstyle="miter", capstyle="butt"))
 
-    def value(ax, text, color="white", row=0):
-        ax.text(0.05, 0.05 + 0.2 * row, text, transform=ax.transAxes, color=color,
-                fontsize=sizes["tick"] * 0.75, weight="bold", ha="left", va="bottom",
+    def value(ax, text, color="white", row=0, top=False):
+        ax.text(0.05, 0.95 - 0.2 * row if top else 0.05 + 0.2 * row, text,
+                transform=ax.transAxes, color=color, fontsize=sizes["tick"] * 0.75,
+                weight="bold", ha="left", va="top" if top else "bottom",
                 zorder=10, bbox=dict(boxstyle="round,pad=0.15", fc=(0, 0, 0, 0.5), lw=0))
 
     axes = {}
@@ -1214,8 +1215,9 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     # speed: the focal zebra's 5 m step; the neighbors' mean speed in orange
     ax = axes["speed"]
     arrow(ax, mid(focal) - 0.5 * step_vec, mid(focal) + 0.5 * step_vec, blue)
-    value(ax, f"{sp['speed']:.1f} m/s", "#56b4e9", row=1)
-    value(ax, f"{sp['neighbor_speed']:.1f} m/s", orange)
+    # (top left: the step runs from bottom left to top right)
+    value(ax, f"{sp['speed']:.1f} m/s", "#56b4e9", top=True)
+    value(ax, f"{sp['neighbor_speed']:.1f} m/s", orange, row=1, top=True)
 
     # distance: to each of the 3 nearest (the geometric mean over the step)
     ax = axes["distance"]
@@ -1244,7 +1246,8 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     o = mid(focal) - 0.5 * step_vec
     arrow(ax, o, o + 5.0 * compass(sp["group_dir"]), orange, ls=(0, (3.0, 1.5)), z=6.5)
     arrow(ax, o, o + step_vec, blue)
-    value(ax, f"\u03b8 = {np.degrees(sp['rel_heading']):+.0f}\u00b0".replace("-", "\u2212"))
+    value(ax, f"\u03b8 = {np.degrees(sp['rel_heading']):+.0f}\u00b0".replace("-", "\u2212"),
+          top=True)
 
     # from the data to the features
     y = 0.5 * (G_STEP_POSE_RECT[1] + G_STEP_POSE_RECT[3])
