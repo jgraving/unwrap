@@ -379,7 +379,16 @@
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
       { main: C(-55, 7, 1, 0.58, 125, 7) },
       { main: C(30, 9, 1, 1, 30, 9, 0.5) },
+      // A continuous predictor: the ring opens into a stack of rings along the
+      // predictor, turns, and closes again.
+      { main: C(5, 3, 0), stack: true, hold: 5400 },
     ];
+    // The stack: direction and concentration both change along the predictor.
+    const K = 7, DEPTH = 2.4, CAM = 9;
+    const STACK = Array.from({ length: K }, (_, k) => {
+      const t = k / (K - 1);
+      return C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6)));
+    });
     const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o"];
     const slotsOf = (M_) => {
       const hide = { ...M_.main, o: 0 };
@@ -387,7 +396,7 @@
     };
     const dens = (c, a) => (1 - c.u) * (c.w * vmDensity(a, c.m1, c.k1) + (1 - c.w) * vmDensity(a, c.m2, c.k2)) + c.u / TAU;
     // Headings follow the model's data: both conditions, all individuals, or the single curve.
-    const dataOf = (M_) => (M_.ref ? [M_.ref, M_.trt] : M_.ind ? M_.ind : [M_.main]);
+    const dataOf = (M_) => (M_.stack ? STACK : M_.ref ? [M_.ref, M_.trt] : M_.ind ? M_.ind : [M_.main]);
     function quantiles(curves) {
       const n = 720, cdf = new Float64Array(n + 1);
       // cut the circle opposite the densest point so sorted headings stay together
@@ -417,13 +426,22 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, directed with undirected headings, and a continuous predictor drawn as a stack of rings that opens in depth and closes again. Fine rays on the outer rim mark the headings." });
     const g = el("g", {}, svg);
     const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
     // Fills and inner contours for the three main curves, under every line.
     const bands = stroke.map((c) => el("path", { fill: c, "fill-opacity": 0, stroke: "none" }, g));
     const echoes = stroke.map((c) => ECHO.map(() => el("path", { fill: "none", stroke: c, "stroke-width": 0.9, "stroke-linejoin": "round" }, g)));
-    el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
+    const baseRing = el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
+    // The stack of rings, far ring first so nearer rings draw over it.
+    const g3 = el("g", { display: "none" }, g);
+    const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round" }, g3);
+    const slices = STACK.map((c, k) => ({
+      c,
+      fill: el("path", { fill: "var(--uw-fig-blue)", stroke: "none" }, g3),
+      ring: el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7 }, g3),
+      line: el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.7, "stroke-linejoin": "round", "stroke-opacity": (0.5 + 0.5 * k / (K - 1)).toFixed(2) }, g3),
+    }));
     const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
     const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
@@ -444,13 +462,31 @@
       return o;
     });
     const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
-    let current = -1;
+    // The stack's own springs: how visible it is, how far it is opened along
+    // the predictor, and the two angles of the view.
+    const stackO = new Spring(0, { damping: 1, stiffness: 60 });
+    const depthS = new Spring(0, { damping: 0.62, stiffness: 46 });
+    const yawS = new Spring(0, { damping: 0.8, stiffness: 40 });
+    const tiltS = new Spring(0, { damping: 0.7, stiffness: 46 });
+    const VIEW = [stackO, depthS, yawS, tiltS];
+    let current = -1, steps = [];
+    const later = (ms, fn) => steps.push(setTimeout(fn, ms));
 
     function show(i, jump) {
       if (!jump && reduced()) return;
       if (i === current) return;
       current = i;
+      steps.forEach(clearTimeout); steps = [];
       const M_ = MODELS[i], sl = slotsOf(M_);
+      if (M_.stack && !jump) {
+        stackO.set(1);
+        later(700, () => { yawS.stiffness = 40; yawS.damping = 0.8; depthS.set(1); yawS.set(rad(60)); tiltS.set(rad(-13)); lp.kick(); });
+        later(1900, () => { yawS.stiffness = 5; yawS.damping = 1; yawS.set(rad(28)); lp.kick(); });
+        later(3900, () => { yawS.stiffness = 60; yawS.damping = 0.62; depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
+      } else {
+        stackO.set(0); depthS.set(0); yawS.stiffness = 60; yawS.set(0); tiltS.set(0);
+        if (jump) VIEW.forEach((v) => v.jump(0));
+      }
       sl.forEach((c, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
@@ -474,14 +510,55 @@
           });
         }
       });
+      draw3();
       rays.forEach((ray, i) => {
         const a = dotS[i].value, [x1, y1] = P(a, RIM), [x2, y2] = P(a, RIM + ray.len);
         ray.node.setAttribute("x1", x1.toFixed(2)); ray.node.setAttribute("y1", y1.toFixed(2));
         ray.node.setAttribute("x2", x2.toFixed(2)); ray.node.setAttribute("y2", y2.toFixed(2));
       });
     }
+    function draw3() {
+      const o = Math.min(1, Math.max(0, stackO.value));
+      if (o < 0.004) { g3.setAttribute("display", "none"); raysG.removeAttribute("opacity"); baseRing.setAttribute("stroke-opacity", 0.55); return; }
+      g3.removeAttribute("display");
+      const depth = depthS.value, open = Math.min(1, Math.max(0, depth));
+      const cy = Math.cos(yawS.value), sy = Math.sin(yawS.value), ct = Math.cos(tiltS.value), st = Math.sin(tiltS.value);
+      const zoom = 1 - 0.2 * open;
+      // A point of a ring plot at depth z, turned and seen in perspective.
+      const proj = (x, y, z) => {
+        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+        const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+        const f = (CAM / (CAM - z2)) * zoom * 100;
+        return (x1 * f).toFixed(2) + " " + (y2 * f).toFixed(2);
+      };
+      const n = 120;
+      slices.forEach((sl, k) => {
+        const z = (k / (K - 1) - 0.5) * DEPTH * depth;
+        let outer = "", inner = "";
+        for (let i = 0; i <= n; i++) {
+          const a = (TAU * i) / n, r = R0 + SCALE * dens(sl.c, a), sn = Math.sin(a), cs = -Math.cos(a);
+          outer += (i ? "L" : "M") + proj(r * sn, r * cs, z);
+          inner += (i ? "L" : "M") + proj(R0 * sn, R0 * cs, z);
+        }
+        sl.line.setAttribute("d", outer + "Z");
+        sl.ring.setAttribute("d", inner + "Z");
+        sl.fill.setAttribute("d", outer + "Z" + inner + "Z");
+        sl.fill.setAttribute("fill-rule", "evenodd");
+        sl.fill.setAttribute("fill-opacity", (0.05 + 0.07 * open).toFixed(3));
+        sl.ring.setAttribute("stroke-opacity", (0.2 + 0.3 * open).toFixed(3));
+      });
+      const half = (0.5 * DEPTH + 0.3) * depth;
+      axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
+      axis3.setAttribute("stroke-opacity", (0.6 * open).toFixed(3));
+      g3.setAttribute("opacity", o.toFixed(3));
+      // The flat rug and ring give way to the stack while it is open.
+      const flat = 1 - o * Math.min(1, open * 3);
+      raysG.setAttribute("opacity", flat.toFixed(3));
+      baseRing.setAttribute("stroke-opacity", (0.55 * flat).toFixed(3));
+    }
     const lp = loop((dt) => {
       let busy = false;
+      VIEW.forEach((v) => { busy = v.step(dt) || busy; });
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
@@ -495,10 +572,12 @@
     if ("IntersectionObserver" in window) {
       let visible = false;
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
-      const timer = setInterval(() => {
-        if (!root.isConnected) { clearInterval(timer); return; }
+      const advance = () => {
+        if (!root.isConnected) return;
         if (visible && !document.hidden) show((current + 1) % MODELS.length);
-      }, 1900);
+        setTimeout(advance, MODELS[current].hold || 1900);
+      };
+      setTimeout(advance, 1900);
     }
   }
 
