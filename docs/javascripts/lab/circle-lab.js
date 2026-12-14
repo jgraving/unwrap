@@ -946,15 +946,15 @@
     refreshText(); draw();
   }
 
-  /* Window probability: the share of headings within ±h of a fixed target. */
+  /* Sector probability: the share of headings within ±h of a fixed goal. */
   function windowLab(mount) {
     const { Spring, loop } = M();
     const { body } = shell(mount, {
-      title: "Probability of heading near a target",
-      hint: "The target stays at the top. The handle on the peak sets μ, and the sliders set κ and the half-width of the window.",
+      title: "Probability of heading toward a goal",
+      hint: "The goal stays at the top. The handle on the peak sets the aim μ, and the sliders set κ and the half-width of the sector.",
     });
     const R0 = 1, SCALE = 0.9;
-    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the window around the target shaded" });
+    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the sector around the goal shaded" });
     const g = el("g", {}, svg);
     const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
     const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.12 }, g);
@@ -971,14 +971,14 @@
     legend.textContent = "dashed: uniform (κ = 0)";
 
     const right = h("div");
-    const ro = readouts([["p", "Probability within the window", "key"], ["u", "Same window under uniform headings"], ["f", "Density at the target, per radian"], ["mu", "Mean direction μ from the target"], ["k", "Concentration κ"]]);
+    const ro = readouts([["p", "Probability within the sector", "key"], ["u", "Same sector under uniform headings"], ["f", "Density at the goal, per radian"], ["mu", "Aim μ from the goal"], ["k", "Concentration κ"]]);
     right.appendChild(ro.wrap);
     const KMIN = 0.05, KMAX = 100;
-    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(3), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
-    const hsl = slider({ label: "Half-width of the window", min: 1, max: 45, step: 1, value: 5, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
+    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(4), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
+    const hsl = slider({ label: "Half-width of the sector", min: 1, max: 90, step: 1, value: 30, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
     right.append(ksl.box, hsl.box);
     const ctr = h("div", { class: "uw-controls" });
-    const PRESETS = [["Control", 0, 3], ["Turn only", 30, 3], ["More spread only", 0, 0.5], ["Both", 30, 0.5]];
+    const PRESETS = [["On target, consistent", 0, 4], ["Aim 40° off", 40, 4], ["Scattered", 0, 1], ["Both", 40, 1]];
     PRESETS.forEach(([name, m, k]) => {
       const b = h("button", { class: "uw-btn", type: "button" }, name);
       b.addEventListener("click", () => { set({ mu: rad(m), k }); ksl.set(Math.log(k)); });
@@ -988,13 +988,13 @@
     body.append(svg, right);
 
     const mu = new Spring(0, { token: "defaultSpatial", angular: true });
-    const lk = new Spring(Math.log(3), { token: "defaultSpatial" });
-    const hw = new Spring(rad(5), { token: "defaultSpatial", damping: 1 });
-    const T = { mu: 0, k: 3, half: rad(5) };
+    const lk = new Spring(Math.log(4), { token: "defaultSpatial" });
+    const hw = new Spring(rad(30), { token: "defaultSpatial", damping: 1 });
+    const T = { mu: 0, k: 4, half: rad(30) };
 
     // Simpson's rule over offsets from the target, so a window across ±180° needs no special case.
     function mass(m, k, half) {
-      const n = 64, dx = (2 * half) / n;
+      const n = 128, dx = (2 * half) / n;
       let sum = vmDensity(-half, m, k) + vmDensity(half, m, k);
       for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * vmDensity(-half + i * dx, m, k);
       return (sum * dx) / 3;
@@ -1020,7 +1020,7 @@
       band.setAttribute("d", ringArea(fn, R0, SCALE));
       curve.setAttribute("d", ringPath(fn, R0, SCALE));
       ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
-      // the window: from the ring out to the curve, between −h and +h
+      // the sector: from the ring out to the curve, between −h and +h
       let d = "";
       const n = 40;
       for (let i = 0; i <= n; i++) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0 + SCALE * fn(a)); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
@@ -1071,7 +1071,7 @@
       links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/glmms/#leave-one-individual-out"]] },
     { id: "interpret", slug: "4-summarize-and-interpret", title: "Summarize and interpret",
       text: "Report effects on scales a reader can use: mean directions in degrees, concentration as mean resultant length, and predictions for the population and for individual animals, each with an interval. The results then suggest the next experiment.",
-      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a target", "heading-windows/"], ["Worked examples", "examples/"]] },
+      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-windows/"], ["Worked examples", "examples/"]] },
   ];
   function flowArt(i) {
     const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });

@@ -172,6 +172,8 @@ are not covered: the integral assumes independent Normal effects.
 | `A1_safe(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
 | `inverse_A1(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
 | `vm_logpdf(y, mu, kappa)` | Von Mises log density, stable for large `kappa` |
+| `target_density(mu, kappa, target = 0, uniform_weight = 0)` | Predictive density (per radian) of a heading at `target`, with an optional uniform component. Keeps the dimensions of `mu` |
+| `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-windows.md) |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
 | `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi]`. For posterior predictive checks |
 | `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |

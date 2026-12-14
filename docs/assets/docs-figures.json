@@ -110,6 +110,36 @@
         "docs/assets/glmm-prediction-levels-dark.png"
       ]
     },
+    "goal-aim-scatter": {
+      "title": "Aim and scatter together set the goal probability",
+      "script": "tools/draw_goal_probability.py",
+      "files": [
+        "docs/assets/goal-aim-scatter.svg",
+        "docs/assets/goal-aim-scatter.png",
+        "docs/assets/goal-aim-scatter-dark.svg",
+        "docs/assets/goal-aim-scatter-dark.png"
+      ]
+    },
+    "goal-individuals": {
+      "title": "Consistent individuals can disagree or agree",
+      "script": "tools/draw_goal_probability.py",
+      "files": [
+        "docs/assets/goal-individuals.svg",
+        "docs/assets/goal-individuals.png",
+        "docs/assets/goal-individuals-dark.svg",
+        "docs/assets/goal-individuals-dark.png"
+      ]
+    },
+    "goal-sector-width": {
+      "title": "The sector width decides what the comparison asks",
+      "script": "tools/draw_goal_probability.py",
+      "files": [
+        "docs/assets/goal-sector-width.svg",
+        "docs/assets/goal-sector-width.png",
+        "docs/assets/goal-sector-width-dark.svg",
+        "docs/assets/goal-sector-width-dark.png"
+      ]
+    },
     "link-circular": {
       "title": "Wrap functions report an unwrapped angle in −180° to 180°",
       "script": "tools/draw_math_guide.py",

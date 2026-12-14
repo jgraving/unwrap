@@ -37,6 +37,8 @@ __all__ = [
     "vonmises_pdf",
     "vonmises_logpdf",
     "von_mises_kde",
+    "target_density",
+    "sector_probability",
     "A_of_kappa",
     "vonmises_kappa_from_R",
     "linear_hdi",
@@ -137,6 +139,50 @@ def vonmises_logpdf(theta, mu, kappa):
     kappa = np.asarray(kappa, float)
     return (kappa * np.cos(theta - np.asarray(mu, float))
             - np.log(TWO_PI) - log_i0(kappa))
+
+
+def target_density(mu, kappa, target=0.0, *, uniform_weight=0.0):
+    """Predictive density (per radian) of a heading at ``target``.
+
+    For a von Mises heading with mean direction ``mu`` and concentration
+    ``kappa``, mixed with a uniform component of weight ``uniform_weight``:
+    ``(1 - w) * f(target | mu, kappa) + w / (2 pi)``. Uniform headings give
+    ``1 / (2 pi)``, about 0.159. All arguments broadcast, so pass posterior
+    draws as arrays and compute the density within each draw. Stable for
+    any ``kappa >= 0``.
+    """
+    w = np.asarray(uniform_weight, float)
+    dens = np.exp(vonmises_logpdf(target, mu, kappa))
+    return (1.0 - w) * dens + w / TWO_PI
+
+
+def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0):
+    """Probability that a heading falls within ``half_width`` of ``center``.
+
+    ``P(|wrap(Y - center)| <= half_width)`` for ``Y`` von Mises with mean
+    direction ``mu`` and concentration ``kappa``, mixed with a uniform
+    component of weight ``uniform_weight``. Angles are in radians and a
+    sector that crosses +/-pi needs no special handling. Uniform headings
+    give ``half_width / pi``. A ``half_width`` of ``pi`` or more covers the
+    whole circle and gives 1.
+
+    All arguments broadcast, so pass posterior draws of ``mu`` and
+    ``kappa`` (and of ``uniform_weight`` for a mixture) and compute the
+    probability within each draw; take treatment contrasts within draws
+    too, before summarizing.
+    """
+    mu = np.asarray(mu, float)
+    kappa = np.asarray(kappa, float)
+    half = np.clip(np.asarray(half_width, float), 0.0, np.pi)
+    w = np.asarray(uniform_weight, float)
+    # Offset of the mean from the sector centre, then the von Mises CDF
+    # centred at zero. SciPy's CDF increases continuously over the real
+    # line (one per turn), so the difference is the mass in the sector for
+    # any offset, including sectors that cross +/-pi.
+    d = wrap_pi(mu - np.asarray(center, float))
+    vm = scs.vonmises.cdf(half - d, kappa) - scs.vonmises.cdf(-half - d, kappa)
+    vm = np.where(half >= np.pi, 1.0, np.clip(vm, 0.0, 1.0))
+    return (1.0 - w) * vm + w * half / np.pi
 
 
 def von_mises_kde(data: np.ndarray, points: np.ndarray, kappa: float) -> np.ndarray:

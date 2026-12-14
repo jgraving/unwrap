@@ -436,10 +436,9 @@ Not every figure in the paper comes from this command:
 
 - Static artwork with no code, kept as is in the paper repository:
   `locust_vr_schematic.pdf` and the TikZ diagram `unwrap-model-map.tex`.
-- Not reproduced yet: the simulation-appendix figures
-  (`Interpretability-Population`, `Interpretability-Individuals`,
-  `kappa_reference_points`, `heading_window`), redrawn as vectors without
-  committed drawing code. All four serial-dependence figures are reproduced
+- Not reproduced yet: the simulation-appendix figure
+  `kappa_reference_points`, redrawn as vectors without committed drawing
+  code. All four serial-dependence figures are reproduced
   (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
 
 With `--paper-repo`, the run fails if the manuscript includes a figure that

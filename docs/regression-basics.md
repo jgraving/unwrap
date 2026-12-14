@@ -177,7 +177,7 @@ across beetles.
 ## Next steps
 
 See how direction, concentration and individual differences combine to
-change the [probability of a heading within a target window](heading-windows.md).
+change the [probability of heading toward a goal](heading-windows.md).
 
 Fit the simulated GLM in [Python](../notebooks/circular_regression.ipynb)
 or [R](../notebooks_r/circular_regression.ipynb). For repeated
