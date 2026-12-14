@@ -367,7 +367,7 @@ SECTIONS = {
         ("Use a coding agent", "coding-agents/", "An Agent Skill and a prompt for analysing your own data.", "robot-outline"),
     ],
     "foundations": [
-        ("Angle basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
+        ("Circular data basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
         ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
         ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
