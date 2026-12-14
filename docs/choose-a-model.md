@@ -37,21 +37,12 @@ checks to decide whether another component is warranted.
 ## Start from what you know
 
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
-<div class="uw-lab-mount" data-lab="pick" data-label="What you already know"></div>
+<div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-art="slope,directed,book,agent" data-label="What you already know"></div>
 
-- **I know regression and GLMs.** Start with [Angle basics](angle-basics.md).
-  The [visual regression guide](regression-basics.md) shows the separate effects on direction and concentration. See how [circular and positive links](links.md) map linear predictors
-  to mean direction and concentration.
-- **I know circular statistics.** See [which model term replaces each classical test](classical-tests.md). Then start with [Bayesian basics](bayes-basics.md)
-  to see what changes after you observe headings. Then read the
-  [visual regression guide](regression-basics.md#two-equations-one-set-of-headings) to see
-  where predictors enter the model.
-- **I’m new to statistical modeling.** Start with the
-  [biological questions](index.md#start-with-a-biological-question), then
-  work through [Angle basics](angle-basics.md) and
-  [Bayesian basics](bayes-basics.md).
-- **I’m using a coding agent.** Use the [copyable prompt](coding-agents.md#copyable-prompt)
-  to describe your question and data, find a relevant example, and check the fit.
+- **I know regression and GLMs.** Angle basics covers what is different about a response on a circle. The visual regression guide shows the separate effects on direction and concentration, and the links page shows how linear predictors map to mean direction and concentration. Next: [Angle basics](angle-basics.md), [visual regression guide](regression-basics.md), [circular and positive links](links.md).
+- **I know circular statistics.** Each classical test corresponds to a term in the model. Bayesian basics shows what changes after you observe headings, and the visual regression guide shows where predictors enter the model. Next: [which model term replaces each classical test](classical-tests.md), [Bayesian basics](bayes-basics.md), [where predictors enter](regression-basics.md#two-equations-one-set-of-headings).
+- **I’m new to statistical modeling.** Start with the biological questions that the models answer, then work through the first two lessons. Next: [biological questions](index.md#start-with-a-biological-question), [Angle basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
+- **I’m using a coding agent.** The prompt has fields for your question and your data, and asks the agent to find a relevant example and check the fit. Next: [copyable prompt](coding-agents.md#copyable-prompt), [Agent Skill](coding-agents.md).
 
 ## Fit a first model
 

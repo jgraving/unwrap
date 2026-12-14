@@ -47,12 +47,12 @@ page describes each stage in full.
 ## Start from what you know
 
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
-<div class="uw-lab-mount" data-lab="pick" data-label="What you already know"></div>
+<div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-art="slope,directed,book,agent" data-label="What you already know"></div>
 
-- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Begin with [Angle basics](angle-basics.md), then the [visual guide to circular regression](regression-basics.md).
-- **I know circular statistics.** Each classical test corresponds to a term in the model. See [which term replaces each test](classical-tests.md), then [Bayesian basics](bayes-basics.md).
-- **I’m new to statistical modeling.** Begin with [Angle basics](angle-basics.md) and [Bayesian basics](bayes-basics.md), which use ten beetle headings and no equations beyond the model itself.
-- **I’m using a coding agent.** Give it the [Agent Skill or the copyable prompt](coding-agents.md), with your question and data.
+- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Angle basics](angle-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
+- **I know circular statistics.** Each classical test corresponds to a term in the model. Next: [which term replaces each test](classical-tests.md), [Bayesian basics](bayes-basics.md).
+- **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Angle basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
+- **I’m using a coding agent.** Give the agent your question and your data, with the Agent Skill or the prompt. Next: [Agent Skill](coding-agents.md), [copyable prompt](coding-agents.md#copyable-prompt).
 
 [Choose a circular model](choose-a-model.md#start-from-what-you-know) has a longer reading path for each.
 
@@ -169,7 +169,7 @@ how to run and check the notebooks locally. The docs build displays their saved 
 
 ## Citation
 
-Choose a format, then use the copy button at the top right of the box.
+Choose a format, then click the box to copy it.
 
 === "Plain text"
 

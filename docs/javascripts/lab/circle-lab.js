@@ -1083,6 +1083,19 @@
       el("path", { d: "M-40 30V-30M-40 30H44", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, svg);
       el("path", { d: "M-34 20C-10 16 10 -8 40 -22", fill: "none", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round" }, svg);
       [[-30, 14], [-18, 22], [-8, 8], [4, 4], [14, -14], [26, -10], [36, -26]].forEach((q) => el("circle", { cx: q[0], cy: q[1], r: 2.2, fill: OBS }, svg));
+    } else if (key === "book") {
+      // An open book: someone starting from the beginning.
+      el("path", { d: "M0 -18C-12 -26 -30 -26 -42 -20V22C-30 16 -12 16 0 24C12 16 30 16 42 22V-20C30 -26 12 -26 0 -18Z", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2, "stroke-linejoin": "round" }, svg);
+      el("path", { d: "M0 -18V24", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
+      [[-34, -10, -8, -14], [-34, 0, -8, -4], [8, -14, 34, -10], [8, -4, 34, 0]].forEach((q) => el("path", { d: `M${q[0]} ${q[1]}L${q[2]} ${q[3]}`, stroke: REF, "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" }, svg));
+      el("path", { d: "M8 6L26 9", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round", fill: "none" }, svg);
+    } else if (key === "agent") {
+      // A terminal window with a prompt.
+      el("rect", { x: -42, y: -26, width: 84, height: 54, rx: 7, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
+      el("path", { d: "M-42 -13H42", stroke: "var(--uw-fig-axis)", "stroke-width": 1, fill: "none" }, svg);
+      [-34, -27, -20].forEach((x) => el("circle", { cx: x, cy: -19.5, r: 1.8, fill: REF }, svg));
+      el("path", { d: "M-30 -2L-19 6L-30 14", fill: "none", stroke: BLUE, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      el("path", { d: "M-10 14H10", stroke: AMB, "stroke-width": 2, "stroke-linecap": "round", fill: "none" }, svg);
     } else if (key === "modes") {
       ringAt(0); dots(0, [-20, -8, 4, 16], OBS); dots(0, [160, 172, 184, 196], OBS); dots(0, [80, 265], OBS);
     }
@@ -1098,6 +1111,7 @@
     const arts = (mount.dataset.art || "").split(",").map((v) => v.trim()).filter(Boolean);
     const titles = (mount.dataset.titles || "").split("|").map((v) => v.trim()).filter(Boolean);
     const ordered = "ordered" in mount.dataset;
+    const asButtons = mount.dataset.links === "buttons";
     let items;
     if (table) {
       const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
@@ -1113,6 +1127,22 @@
         const lead = copy.firstElementChild && copy.firstElementChild.matches("strong") ? copy.firstElementChild : null;
         let title = titles[k] || (lead ? lead.textContent.trim().replace(/\.$/, "") : `Step ${k + 1}`);
         if (lead && !titles[k]) lead.remove();
+        // data-links="buttons": the links of an item become a row of buttons
+        // under its text. The text ends where the first link starts, and a
+        // closing "Next:" label is dropped.
+        const first = asButtons ? copy.querySelector("a") : null;
+        if (first) {
+          const links = [...copy.querySelectorAll("a")];
+          let node = first;
+          while (node.parentNode !== copy) node = node.parentNode;
+          while (node) { const next = node.nextSibling; node.remove(); node = next; }
+          const body = h("div", {});
+          body.appendChild(h("p", { class: "uw-flow__text" }, copy.innerHTML.replace(/\s*Next:\s*$/, "").trim()));
+          const row = h("div", { class: "uw-btn-row" });
+          links.forEach((a2) => { const t = a2.textContent.trim(); row.appendChild(h("a", { class: "uw-btn", href: a2.getAttribute("href") }, t.charAt(0).toUpperCase() + t.slice(1))); });
+          body.appendChild(row);
+          return { title, body };
+        }
         return { title, body: h("p", { class: "uw-flow__text" }, copy.innerHTML.trim()) };
       });
     }
@@ -1129,21 +1159,20 @@
       steps.appendChild(b);
       return b;
     });
-    // data-panel="top" puts the answer above the choices. Every answer then
-    // shares one grid cell, so the panel keeps the height of the longest one
-    // and the choices below it do not move when the answer changes.
+    // Every answer shares one grid cell, so the panel keeps the height of the
+    // longest one and nothing moves when the answer changes.
+    // data-panel="top" puts the panel above the choices.
     const top = mount.dataset.panel === "top";
-    const heading = (i) => { const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + items[i].title; return head; };
-    let slides = null;
-    if (top) {
-      fig.classList.add("uw-pick--top");
-      slides = items.map((it, i) => { const d = h("div", { class: "uw-pick__slide" }); d.append(heading(i), it.body); panel.appendChild(d); return d; });
-    }
+    if (top) fig.classList.add("uw-pick--top");
+    if (items.length <= 4) steps.style.setProperty("--uw-pick-n", items.length);
+    const slides = items.map((it, i) => {
+      const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + it.title;
+      const d = h("div", { class: "uw-pick__slide" }); d.append(head, it.body); panel.appendChild(d); return d;
+    });
     const show = (i, focus) => {
       tabs.forEach((b, j) => { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
       panel.setAttribute("aria-labelledby", tabs[i].id);
-      if (slides) slides.forEach((d, j) => { d.classList.toggle("is-shown", j === i); d.setAttribute("aria-hidden", j === i ? "false" : "true"); });
-      else panel.replaceChildren(heading(i), items[i].body);
+      slides.forEach((d, j) => { d.classList.toggle("is-shown", j === i); d.setAttribute("aria-hidden", j === i ? "false" : "true"); });
       if (focus) tabs[i].focus();
     };
     tabs.forEach((b, i) => {
@@ -1162,6 +1191,49 @@
     show(0);
   }
 
+  // Citation boxes: a click anywhere on the box copies the entry, and a
+  // "Copied" label springs in and fades to confirm it.
+  function citationCopy() {
+    const head = document.getElementById("citation");
+    if (!head) return;
+    let set = head.nextElementSibling;
+    while (set && !set.classList.contains("tabbed-set")) set = set.nextElementSibling;
+    if (!set) return;
+    set.querySelectorAll("pre").forEach((pre) => {
+      if (pre.dataset.uwCopy) return;
+      pre.dataset.uwCopy = "1";
+      pre.classList.add("uw-cite");
+      pre.tabIndex = 0;
+      pre.setAttribute("role", "button");
+      pre.setAttribute("aria-label", "Copy this citation");
+      const badge = h("span", { class: "uw-cite__badge", "aria-live": "polite" });
+      pre.appendChild(badge);
+      let timer = 0;
+      const confirm = () => {
+        badge.textContent = "Copied";
+        pre.classList.remove("is-copied");
+        void pre.offsetWidth;
+        pre.classList.add("is-copied");
+        clearTimeout(timer);
+        timer = setTimeout(() => { pre.classList.remove("is-copied"); badge.textContent = ""; }, 1600);
+      };
+      const copy = () => {
+        const text = pre.querySelector("code").textContent.replace(/\n$/, "");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(confirm, () => {});
+      };
+      pre.addEventListener("click", (ev) => {
+        if (ev.target.closest(".md-clipboard")) { confirm(); return; }   // Material's own button copies
+        if (String(window.getSelection()) !== "") return;                // the reader is selecting text
+        copy();
+      });
+      pre.addEventListener("keydown", (ev) => {
+        if (ev.target !== pre || (ev.key !== "Enter" && ev.key !== " ")) return;
+        ev.preventDefault();
+        copy();
+      });
+    });
+  }
+
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
   function mountAll() {
     if (!M()) return;
@@ -1169,6 +1241,7 @@
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
     });
+    try { citationCopy(); } catch (err) { console.error("[unwrap lab]", err); }
   }
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);
