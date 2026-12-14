@@ -1,0 +1,171 @@
+"""Draft of the zebra figure panel b (pose data -> features); WIP, see the tracking issue.
+
+Usage: python notebooks/zebra_group_escape/step_panel_draft.py OUT [DATA_ROOT]
+"""
+import sys, json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch, Circle, Arc
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from zebra_group_escape import data, plots
+from unwrap.datasets import load_zebra_group_escape_postures, load_zebra_group_escape_raw
+
+plt.rcParams.update({"font.family": "Arial", "font.size": 6.5, "pdf.fonttype": 42})
+ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / ".cache" / "unwrap-data"
+OBS, FOCAL, FRAME, K = "observation088", "observation088-5", 13100, 3
+out = sys.argv[1]
+
+# --- the same arrays as data.build_zebra_step_table ------------------------
+tracks = data.grevys_tracks(OBS, ROOT)
+idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
+pos = load_zebra_group_escape_postures(ROOT, observation=OBS, tracks=idx)
+pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
+pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
+last = min(int(pos["frame"].max()), int(data.FRAME_MAX))
+pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
+pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
+n_frames = last + 1
+positions = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+raw = load_zebra_group_escape_raw(ROOT, sort=False, tracks=tracks)
+bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
+raw = raw[~pd.MultiIndex.from_arrays([raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
+raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
+bearings = data._frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
+
+steps = data.build_zebra_step_table(observations=(OBS,), data_root=ROOT)
+step = steps[(steps.Track == FOCAL) & (steps.FrameStart <= FRAME) & (steps.FrameEnd >= FRAME)].iloc[0]
+a, b = int(step.FrameStart), int(step.FrameEnd)
+t = tracks.index(FOCAL)
+others = np.array([j for j in range(len(tracks)) if j != t])
+d = np.sqrt(((positions[others, a:b + 1] - positions[t, a:b + 1][None]) ** 2).sum(-1))
+ok = np.isfinite(d)
+logd = np.where(ok, np.log(np.maximum(d, data.DISTANCE_CLIP_M)), 0.0)
+mean_logd = logd.sum(1) / np.maximum(ok.sum(1), 1)
+mean_logd[ok.sum(1) == 0] = np.inf
+order = others[np.argsort(mean_logd, kind="stable")]
+nb = order[:K]
+c = np.array([np.nansum(np.cos(bearings[j, a:b + 1])) for j in nb])
+s = np.array([np.nansum(np.sin(bearings[j, a:b + 1])) for j in nb])
+nb_dir = np.arctan2(s, c)                       # compass, each neighbor's mean orientation
+mx, my = np.mean(np.sin(nb_dir)), np.mean(np.cos(nb_dir))
+group_dir, align = np.arctan2(mx, my), np.hypot(mx, my)
+print("check", group_dir, step.GroupHeading, align, step.GroupAlignment)
+dist_k = np.exp((logd[np.argsort(mean_logd, kind="stable")[:K]].sum(0) / K).mean())
+print("dist", dist_k, step.GroupDistance)
+nb_names = [tracks[j] for j in nb]
+print(nb_names, [round(float(np.exp(mean_logd[np.searchsorted(others, j)])), 2) for j in nb])
+
+# --- image and postures -------------------------------------------------------
+folder = ROOT / "zebra_panel_a"
+ext = json.loads((folder / "extents.json").read_text())["088-5_f13100.jpg"]["extent"]
+img = np.asarray(Image.open(folder / "088-5_f13100.jpg"))
+post = pd.read_parquet(folder / "postures_observation088.parquet")
+now = {r.track_number: np.array([[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)])
+       for r in post[post.frame == FRAME].itertuples()}
+SK = ((1, 2), (2, 3), (3, 4), (3, 5), (8, 6), (8, 7), (8, 9), (3, 8))
+
+def compass_vec(th):
+    return np.array([np.sin(th), np.cos(th)])
+
+def arrow(ax, p, q, color, lw=1.0, ls="-", z=6, scale=6, style="-|>"):
+    ax.add_patch(FancyArrowPatch(tuple(p), tuple(q), arrowstyle=style, mutation_scale=scale,
+                                 color=color, lw=lw, ls=ls, shrinkA=0, shrinkB=0, zorder=z))
+
+NB_C = plots.PRE_COLOR
+BLUE = plots.ESTIMATE_COLOR
+W, H = 3.33, 2.0
+fig = plt.figure(figsize=(W, H))
+P = positions[:, FRAME]
+cx, cy = np.mean(P[np.r_[t, nb]], axis=0)
+
+
+def tile(rect, half, title):
+    ax = fig.add_axes(rect)
+    ax.imshow(img, extent=ext, origin="upper", interpolation="lanczos", zorder=0)
+    ax.set_xlim(cx - half, cx + half)
+    ax.set_ylim(cy - half, cy + half)
+    ax.set_aspect("equal")
+    ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_linewidth(0.5)
+    ax.set_title(title, fontsize=6, pad=2)
+    return ax
+
+
+def skeletons(ax, hi=True, lw=0.7):
+    for tr, kp in now.items():
+        col = "white" if tr == FOCAL else NB_C if (hi and tr in nb_names) else "0.85"
+        w = lw * (1.3 if tr == FOCAL else 1.0)
+        for i, j in SK:
+            ax.plot(*kp[[i, j]].T, color="black", lw=w + 0.8, alpha=0.5, solid_capstyle="round", zorder=3)
+            ax.plot(*kp[[i, j]].T, color=col, lw=w, solid_capstyle="round", zorder=3.1)
+
+
+def label(ax, text, color="white"):
+    ax.text(0.04, 0.05, text, transform=ax.transAxes, color=color, fontsize=5.5,
+            ha="left", va="bottom", weight="bold", zorder=10,
+            bbox=dict(boxstyle="round,pad=0.15", fc=(0, 0, 0, 0.45), lw=0))
+
+
+# left: pose data, the focal and its 3 nearest of 17
+big = 1.25  # inches
+axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data")
+skeletons(axp, hi=True, lw=0.6)
+for j in nb:
+    axp.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=0.6, ls=(0, (1.5, 1)), zorder=4)
+label(axp, "3 nearest of 17", NB_C)
+axp.plot([cx - 4.1, cx - 2.1], [cy + 3.9] * 2, color="white", lw=1.2, solid_capstyle="butt", zorder=9)
+axp.text(cx - 3.1, cy + 3.6, "2 m", color="white", fontsize=5, ha="center", va="top", zorder=9)
+
+# arrow from data to features
+fig.add_artist(FancyArrowPatch((big / W + 0.012, 0.47), (big / W + 0.075, 0.47), transform=fig.transFigure,
+                               arrowstyle="-|>", mutation_scale=7, color="0.3", lw=0.8))
+
+# right: four features, zoomed on the cluster
+sz = 0.82
+x0 = big / W + 0.09
+xs = [x0, x0 + (sz + 0.06) / W]
+ys = [(H - 0.12 - sz) / H, (H - 0.12 - 2 * sz - 0.17) / H]
+half = 2.6
+path = positions[t, a:b + 1]
+
+# speed: the 5 m step of the focal, the displacement of each neighbor over it
+ax = tile([xs[0], ys[0], sz / W, sz / H], half, "Speed")
+skeletons(ax, hi=False, lw=0.4)
+arrow(ax, path[0], path[-1], BLUE, lw=1.1, z=7, scale=5)
+for j in nb:
+    arrow(ax, positions[j, a], positions[j, b], NB_C, lw=0.9, z=7, scale=4)
+label(ax, f"{step.Speed:.1f} m/s")
+
+# distance: geometric mean to the 3 nearest
+ax = tile([xs[1], ys[0], sz / W, sz / H], half, "Neighbor distance")
+skeletons(ax, hi=False, lw=0.4)
+for j in nb:
+    ax.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=1.0, ls=(0, (2, 1)), zorder=6)
+    ax.plot(*P[j], "o", ms=2, color=NB_C, zorder=7)
+ax.plot(*P[t], "o", ms=2.2, color="white", zorder=7)
+label(ax, f"{step.GroupDistance:.1f} m")
+
+# alignment: each neighbor's mean orientation over the step
+ax = tile([xs[0], ys[1], sz / W, sz / H], half, "Neighbor alignment")
+skeletons(ax, hi=False, lw=0.4)
+for j, th in zip(nb, nb_dir):
+    arrow(ax, P[j] - 0.6 * compass_vec(th), P[j] + 0.9 * compass_vec(th), NB_C, lw=1.0, z=7, scale=4.5)
+label(ax, f"R = {step.GroupAlignment:.2f}")
+
+# heading: the step direction from the neighbor direction
+ax = tile([xs[1], ys[1], sz / W, sz / H], half, "Relative heading")
+skeletons(ax, hi=False, lw=0.4)
+o = path[0]
+arrow(ax, o, o + 4.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=4.5)
+arrow(ax, o, path[-1], BLUE, lw=1.1, z=7, scale=5)
+label(ax, f"θ = {np.degrees(step.RelHeading):+.0f}°".replace("-", "−"))
+
+fig.savefig(out + ".png", dpi=300)
+fig.savefig(out + ".pdf")
