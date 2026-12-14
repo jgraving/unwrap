@@ -56,7 +56,9 @@ from unwrap.inference import (
 #: von Mises concentration proxying a flat uniform circle (1/(2*pi) density).
 KAPPA_UNIFORM = 1e-6
 #: half-width of the "predictive mass around the destination" statistic, deg.
-MASS_HALF_WIDTH_DEG = 45.0
+# Goalward sectors reported in the paper: the directed component's probability
+# of a bearing within +/-30 deg and +/-90 deg of the goal.
+GOALWARD_HALF_WIDTHS_DEG = (30.0, 90.0)
 
 
 def tqdm(*args, **kwargs):
@@ -126,7 +128,7 @@ def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa, *, grid_n=721):
         c_lo = _sp_vonmises.cdf(theta_lo, kappa, loc=mu)
         mass = np.asarray(c_hi - c_lo, float)
 
-        # Bring to [0, 1] for interval length < 2π (our ±45° interval is π/2).
+        # Bring to [0, 1] for interval length < 2π.
         mass = np.where(mass < 0.0, mass + 1.0, mass)
         mass = np.where(mass > 1.0, mass - 1.0, mass)
         return np.clip(mass, 0.0, 1.0)
@@ -746,7 +748,7 @@ def delta_by_individual_treatment(
 # ---------------------------------------------------------------------------
 
 
-def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
+def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     idata_mix_full,
     df_fit,
     *,
@@ -755,7 +757,7 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
     hdi_prob=0.95,
     max_draws=2000,
     kappa_uniform=KAPPA_UNIFORM,
-    mass_half_width_deg=MASS_HALF_WIDTH_DEG,
+    goalward_half_widths_deg=GOALWARD_HALF_WIDTHS_DEG,
     mass_grid_n=721,
 ):
     """
@@ -767,7 +769,10 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
       - dens0_mix_*   : full mixture predictive density at theta=0
       - dens0_dir_*   : directed-component-only predictive density at theta=0
       - dens0_*       : backward-compatible alias to dens0_mix_*
-      - mass45_*      : full mixture predictive mass within ±mass_half_width_deg
+      - goal<d>_*     : goalward probability, the directed component's
+                        probability of a bearing within ±d degrees of the
+                        goal, for each d in goalward_half_widths_deg
+                        (no mixture weight, no uniform component)
       - align0_*      : full mixture E[cos(theta)]
     """
     post = idata_mix_full.posterior
@@ -816,12 +821,8 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
         if has_mt:   mt   = mt[idx, :]
         S = max_draws
 
-    theta_half = np.deg2rad(float(mass_half_width_deg))
-    theta_lo, theta_hi = -theta_half, theta_half
-
     f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))  # ~ 1/(2π)
     A_unif  = float(A_of_kappa(kappa_uniform))
-    mass_unif = float((theta_hi - theta_lo) / (2.0 * np.pi))        # exact uniform mass in interval
 
     rows = []
     for i, t in enumerate(treat_levels):
@@ -854,9 +855,12 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
         # Full mixture predictive density
         f0_mix = p * f0_dir + (1.0 - p) * f0_unif
 
-        # Predictive mass within ±mass_half_width_deg (full mixture)
-        mass_goal = vonmises_interval_mass(theta_lo, theta_hi, mu, kappa, grid_n=mass_grid_n)
-        mass_pm = p * mass_goal + (1.0 - p) * mass_unif
+        # Goalward probability within ±d of the goal (directed component)
+        goalward = {}
+        for d in goalward_half_widths_deg:
+            half = np.deg2rad(float(d))
+            g = vonmises_interval_mass(-half, half, mu, kappa, grid_n=mass_grid_n)
+            goalward[f"goal{int(round(d))}"] = g
 
         # Alignment to 0 (full mixture)
         A_goal = A_of_kappa(kappa)
@@ -869,8 +873,14 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
         f_mix_lo, f_mix_hi = hdi_1d(f0_mix, prob=hdi_prob)
         f_dir_lo, f_dir_hi = hdi_1d(f0_dir, prob=hdi_prob)
 
-        m_lo, m_hi = hdi_1d(mass_pm, prob=hdi_prob)
         a_lo, a_hi = hdi_1d(align0, prob=hdi_prob)
+
+        goalward_cols = {}
+        for name, g in goalward.items():
+            g_lo, g_hi = hdi_1d(g, prob=hdi_prob)
+            goalward_cols[f"{name}_mean"] = float(np.mean(g))
+            goalward_cols[f"{name}_lo"] = g_lo
+            goalward_cols[f"{name}_hi"] = g_hi
 
         rows.append({
             "treatment": t,
@@ -899,9 +909,7 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
             "dens0_lo": f_mix_lo,
             "dens0_hi": f_mix_hi,
 
-            "mass45_mean": float(np.mean(mass_pm)),
-            "mass45_lo": m_lo,
-            "mass45_hi": m_hi,
+            **goalward_cols,
 
             "align0_mean": float(np.mean(align0)),
             "align0_lo": a_lo,
@@ -910,8 +918,10 @@ def summarize_pop_p_kappa_mu_density0_mass45_alignment0_by_treatment(
 
     out = pd.DataFrame(rows)
     out.attrs["uniform_density_at_0"] = float(f0_unif)
-    out.attrs["uniform_mass_pm_deg"] = float(mass_unif)
-    out.attrs["mass_half_width_deg"] = float(mass_half_width_deg)
+    out.attrs["goalward_half_widths_deg"] = tuple(float(d) for d in goalward_half_widths_deg)
+    # Under uniform headings the goalward probability within ±d is d / 180.
+    out.attrs["uniform_goalward"] = {
+        f"goal{int(round(d))}": float(d) / 180.0 for d in goalward_half_widths_deg}
     return out
 
 
