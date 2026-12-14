@@ -1327,12 +1327,12 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     # origin, with the wedge between them shaded
     ax = axes["heading"]
     outlines(ax, highlight=False)
-    # the 3 neighbors' step-mean orientations (faint, on their bodies) whose
+    # the 3 neighbors' step-mean orientations (lighter, on their bodies) whose
     # mean is the neighbor direction
     for track in nbs:
         u = 0.8 * compass(sp["orientation"][track])
-        arrow(ax, mid(track) - u, mid(track) + u, orange, scale=9.0, width=1.0, z=5.5)
-        ax.patches[-1].set_alpha(0.45)
+        arrow(ax, mid(track) - u, mid(track) + u, orange, scale=10.0, width=1.3, z=5.5)
+        ax.patches[-1].set_alpha(0.75)
     o = mid(focal) - 0.5 * step_vec
     length = float(np.hypot(*step_vec))
     th_step = float(np.arctan2(step_vec[0], step_vec[1]))
