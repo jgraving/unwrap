@@ -43,7 +43,7 @@ from unwrap import fit_cache, pinned
 from heading_autocorrelation import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
-PIN_REVISION = "bc51a49fd0db9dfd3aae4c9a825eabdad22fa1e5"
+PIN_REVISION = "9675fa7a142b961a177dd319ad179386190beafd"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
         "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
@@ -77,10 +77,10 @@ PIN_SHA256 = {
         "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
         "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
-    "fit_cache/hac_bats_vmu_every2.meta.json":
-        "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
-    "fit_cache/hac_bats_vmu_every2.nc":
-        "a659bf947bdafe2e90b789c0fc497ae976373e7d124eae9cb8b85c32611c2ad8",
+    "fit_cache/hac_bats_vmu_h2_every2.meta.json":
+        "9a386942e37731b4cd4f22f8c9f7d119818f8aa55d05ea577db57fbde863b0ca",
+    "fit_cache/hac_bats_vmu_h2_every2.nc":
+        "9e43f25a406626068d087f483aa4037f65e281c4ceb20341ca490a0e3fabfc35",
     "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json":
         "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
     "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc":
