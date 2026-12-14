@@ -891,3 +891,28 @@ button {
   .uw-flow__arrow { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .uw-flow__step { transition: none; } .uw-flow__step:hover { transform: none; } }
+
+/* Picker: a table or list shown as choices with one detail panel. */
+.uw-pick .uw-flow__steps { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .45rem; }
+.uw-pick--plain .uw-flow__step { padding: .6rem .8rem; justify-content: center; }
+.uw-pick__img { display: block; height: 4.6rem; max-width: none; }
+.uw-pick__img img { height: 100%; width: 100%; object-fit: contain; }
+.md-typeset .uw-pick__facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .9rem; font-size: .8rem; line-height: 1.5; }
+.md-typeset .uw-pick__facts dt { margin: 0; font-weight: 600; color: var(--uw-on-surface-variant); }
+.md-typeset .uw-pick__facts dd { margin: 0; color: var(--uw-on-surface); }
+.md-typeset .uw-pick .uw-flow__text { margin-bottom: 0; }
+.md-typeset .uw-pick__source[hidden] { display: none; }
+@media (max-width: 44em) {
+  .uw-pick .uw-flow__steps { grid-template-columns: 1fr 1fr; }
+  .md-typeset .uw-pick__facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .md-typeset .uw-pick__facts dd { margin-bottom: .5rem; }
+}
+
+/* Citation formats: the copy button is always visible and in the primary colour. */
+.md-typeset #citation ~ .tabbed-set .md-clipboard { color: var(--uw-primary); }
+.md-typeset #citation ~ .tabbed-set pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Callout: one boxed note on a page. */
+.md-typeset .uw-callout { margin: 1.2rem 0 1.6rem; padding: .8rem 1rem .9rem; border-radius: var(--uw-shape-l); background: var(--uw-primary-container); border: 1px solid var(--uw-primary); color: var(--uw-on-surface); }
+.md-typeset .uw-callout p { margin: 0; font-size: .8rem; line-height: 1.5; }
+.md-typeset .uw-callout .uw-callout__title { font-weight: 650; font-size: .9rem; margin-bottom: .25rem; }

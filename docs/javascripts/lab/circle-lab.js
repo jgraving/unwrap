@@ -6,6 +6,7 @@
      <div class="uw-lab-mount" data-lab="vonmises"></div>
      <div class="uw-lab-mount" data-lab="window"></div>
      <div class="uw-lab-mount" data-lab="workflow"></div>
+     <div class="uw-lab-mount" data-lab="pick"></div>
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -1035,7 +1036,123 @@
     show(0);
   }
 
-  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab };
+  // =====================================================================
+  // Picker: turns the table or list that follows the mount into a row of
+  // choices with one detail panel. The text stays in the page's Markdown,
+  // so it is written once and is still there without JavaScript. A table
+  // gives one choice per row, named by its first cell. A list gives one
+  // choice per item, named by the item's bold lead or by data-titles.
+  // data-art names a small drawing per choice, and data-ordered numbers
+  // the choices.
+  // =====================================================================
+  function pickArt(key, root) {
+    if (key.startsWith("img:")) {
+      const box = h("span", { class: "uw-flow__art uw-pick__img" });
+      const name = key.slice(4);
+      box.appendChild(h("img", { src: `${root}assets/${name}.svg#only-light`, alt: "", loading: "lazy" }));
+      box.appendChild(h("img", { src: `${root}assets/${name}-dark.svg#only-dark`, alt: "", loading: "lazy" }));
+      return box;
+    }
+    const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });
+    const R = 24;
+    const ringAt = (cx) => el("circle", { cx, r: R, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, svg);
+    // Dots on the rim at compass angles (degrees, zero at the top).
+    const dots = (cx, degs, color, r = R + 6) => degs.forEach((d) => {
+      const a = (d * Math.PI) / 180;
+      el("circle", { cx: cx + r * Math.sin(a), cy: -r * Math.cos(a), r: 2.3, fill: color }, svg);
+    });
+    const arrow = (cx, deg, len, color, w = 1.8) => {
+      const a = (deg * Math.PI) / 180, x = cx + len * Math.sin(a), y = -len * Math.cos(a);
+      el("path", { d: `M${cx} 0L${x.toFixed(1)} ${y.toFixed(1)}`, stroke: color, "stroke-width": w, "stroke-linecap": "round", fill: "none" }, svg);
+      el("circle", { cx: x, cy: y, r: w * 1.1, fill: color }, svg);
+    };
+    const OBS = "var(--uw-fig-obs)", REF = "var(--uw-fig-ref)", AMB = "var(--uw-fig-amber)", BLUE = "var(--uw-fig-blue)";
+    if (key === "directed") {
+      ringAt(0); dots(0, [-38, -20, -8, 4, 15, 30, 52], OBS); arrow(0, 3, 17, BLUE);
+    } else if (key === "target") {
+      ringAt(0); dots(0, [5, 18, 28, 36, 47, 60], OBS); arrow(0, 32, 17, BLUE);
+      el("path", { d: `M0 ${-R - 13}L-4 ${-R - 20}H4Z`, fill: AMB }, svg);
+    } else if (key === "groups") {
+      ringAt(0); dots(0, [-70, -55, -45, -32, -20], REF); dots(0, [22, 35, 46, 58, 72], AMB);
+      arrow(0, -45, 16, REF); arrow(0, 46, 16, AMB);
+    } else if (key === "spread") {
+      ringAt(0); dots(0, [-75, -40, -10, 25, 60, 95], REF); dots(0, [-12, -4, 4, 12, 20], AMB, R + 12);
+    } else if (key === "animals") {
+      ringAt(0); [-48, -22, -6, 12, 30, 55].forEach((d, i) => arrow(0, d, 13 + (i % 3) * 3, BLUE, 1.3));
+    } else if (key === "slope") {
+      el("path", { d: "M-40 30V-30M-40 30H44", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, svg);
+      el("path", { d: "M-34 20C-10 16 10 -8 40 -22", fill: "none", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round" }, svg);
+      [[-30, 14], [-18, 22], [-8, 8], [4, 4], [14, -14], [26, -10], [36, -26]].forEach((q) => el("circle", { cx: q[0], cy: q[1], r: 2.2, fill: OBS }, svg));
+    } else if (key === "modes") {
+      ringAt(0); dots(0, [-20, -8, 4, 16], OBS); dots(0, [160, 172, 184, 196], OBS); dots(0, [80, 265], OBS);
+    }
+    return svg;
+  }
+  function pickLab(mount) {
+    let src = mount.nextElementSibling;
+    if (!src) return;
+    const table = src.matches("table") ? src : src.querySelector("table");
+    const list = src.matches("ul, ol") ? src : null;
+    if (!table && !list) return;
+    const root = mount.dataset.root || "";
+    const arts = (mount.dataset.art || "").split(",").map((v) => v.trim()).filter(Boolean);
+    const titles = (mount.dataset.titles || "").split("|").map((v) => v.trim()).filter(Boolean);
+    const ordered = "ordered" in mount.dataset;
+    let items;
+    if (table) {
+      const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      items = [...table.querySelectorAll("tbody tr")].map((tr) => {
+        const cells = [...tr.children];
+        const body = h("dl", { class: "uw-pick__facts" });
+        cells.slice(1).forEach((td, k) => { body.appendChild(h("dt", {}, heads[k + 1] || "")); body.appendChild(h("dd", {}, td.innerHTML)); });
+        return { title: cells[0].textContent.trim(), body };
+      });
+    } else {
+      items = [...list.children].map((li, k) => {
+        const copy = li.cloneNode(true);
+        const lead = copy.firstElementChild && copy.firstElementChild.matches("strong") ? copy.firstElementChild : null;
+        let title = titles[k] || (lead ? lead.textContent.trim().replace(/\.$/, "") : `Step ${k + 1}`);
+        if (lead && !titles[k]) lead.remove();
+        return { title, body: h("p", { class: "uw-flow__text" }, copy.innerHTML.trim()) };
+      });
+    }
+    if (items.length < 2) return;
+    const uid = "uw-pick-" + Math.random().toString(36).slice(2, 8);
+    const fig = h("figure", { class: "uw-flow uw-pick" + (arts.length ? "" : " uw-pick--plain") });
+    const steps = h("div", { class: "uw-flow__steps", role: "tablist", "aria-label": mount.dataset.label || "Choices" });
+    const panel = h("div", { class: "uw-flow__panel", role: "tabpanel", id: uid, "aria-live": "polite" });
+    const tabs = items.map((it, i) => {
+      const b = h("button", { class: "uw-flow__step", type: "button", role: "tab", id: `${uid}-${i}`, "aria-controls": uid });
+      if (arts[i]) b.appendChild(pickArt(arts[i], root));
+      if (ordered) b.appendChild(h("span", { class: "uw-flow__num" }, String(i + 1)));
+      const t = h("span", { class: "uw-flow__title" }); t.textContent = it.title; b.appendChild(t);
+      steps.appendChild(b);
+      return b;
+    });
+    const show = (i, focus) => {
+      tabs.forEach((b, j) => { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
+      panel.setAttribute("aria-labelledby", tabs[i].id);
+      const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + items[i].title;
+      panel.replaceChildren(head, items[i].body);
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => show(i));
+      b.addEventListener("keydown", (ev) => {
+        const step = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        show((i + step + items.length) % items.length, true);
+      });
+    });
+    fig.append(steps, panel);
+    src.hidden = true;
+    src.classList.add("uw-pick__source");
+    mount.replaceWith(fig);
+    show(0);
+  }
+
+  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
   function mountAll() {
     if (!M()) return;
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {

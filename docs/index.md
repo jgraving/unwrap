@@ -30,6 +30,11 @@ Use it to answer questions such as:
 
 [Choose a circular model and worked example](choose-a-model.md), or follow the [visual lessons](#learn-the-foundations) in order.
 
+<div class="uw-callout">
+<p class="uw-callout__title">Is your outcome an angle?</p>
+<p>Circular regression is for an outcome that is an angle, such as a heading. If the periodic quantity is a predictor, such as time of day or season, and the outcome is a count or a rate, you need an ordinary regression with a periodic predictor instead. The daily activity example shows how, in <a href="notebooks/periodic_not_circular/">Python</a> and <a href="notebooks_r/periodic_not_circular/">R</a>.</p>
+</div>
+
 ## The analysis workflow
 
 An analysis goes through four stages. Select a stage to see what happens
@@ -38,6 +43,18 @@ page describes each stage in full.
 
 <!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="workflow" data-more="workflow/"></div>
+
+## Start from what you know
+
+<!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
+<div class="uw-lab-mount" data-lab="pick" data-label="What you already know"></div>
+
+- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Begin with [Angle basics](angle-basics.md), then the [visual guide to circular regression](regression-basics.md).
+- **I know circular statistics.** Each classical test corresponds to a term in the model. See [which term replaces each test](classical-tests.md), then [Bayesian basics](bayes-basics.md).
+- **I’m new to statistical modeling.** Begin with [Angle basics](angle-basics.md) and [Bayesian basics](bayes-basics.md), which use ten beetle headings and no equations beyond the model itself.
+- **I’m using a coding agent.** Give it the [Agent Skill or the copyable prompt](coding-agents.md), with your question and data.
+
+[Choose a circular model](choose-a-model.md#start-from-what-you-know) has a longer reading path for each.
 
 ## Python and R
 
@@ -60,6 +77,12 @@ simulate their own data from the same design, so their numbers differ
 slightly.
 
 ## Learn the foundations
+
+Three lessons, in order. Each uses figures you can read without the
+equations.
+
+<!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
+<div class="uw-lab-mount" data-lab="pick" data-ordered data-label="Foundation lessons" data-titles="Headings on a circle|Priors and posteriors|Regression and sampling" data-art="img:angle-basics,img:bayes-update,img:regression-cue-effects"></div>
 
 1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md). For tracked animals, see [how trajectories become headings](rediscretization.md).
 2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
@@ -146,5 +169,34 @@ how to run and check the notebooks locally. The docs build displays their saved 
 
 ## Citation
 
-> Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J.
-> *Unwrapping Circular Statistics with Bayesian Multilevel Models.*
+Choose a format, then use the copy button at the top right of the box.
+
+=== "Plain text"
+
+    ```text
+    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J. Unwrapping Circular Statistics with Bayesian Multilevel Models.
+    ```
+
+=== "BibTeX"
+
+    ```bibtex
+    @misc{graving_unwrapping_circular_statistics,
+      author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+      title  = {Unwrapping Circular Statistics with {Bayesian} Multilevel Models},
+      url    = {https://circularstats.org/unwrap/}
+    }
+    ```
+
+=== "RIS"
+
+    ```text
+    TY  - GEN
+    AU  - Graving, J. M.
+    AU  - Sayin, S.
+    AU  - Costelloe, B. R.
+    AU  - Goldshtein, A.
+    AU  - Foster, J. J.
+    TI  - Unwrapping Circular Statistics with Bayesian Multilevel Models
+    UR  - https://circularstats.org/unwrap/
+    ER  - 
+    ```

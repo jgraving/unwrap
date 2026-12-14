@@ -36,6 +36,9 @@ checks to decide whether another component is warranted.
 
 ## Start from what you know
 
+<!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
+<div class="uw-lab-mount" data-lab="pick" data-label="What you already know"></div>
+
 - **I know regression and GLMs.** Start with [Angle basics](angle-basics.md).
   The [visual regression guide](regression-basics.md) shows the separate effects on direction and concentration. See how [circular and positive links](links.md) map linear predictors
   to mean direction and concentration.
