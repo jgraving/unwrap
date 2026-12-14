@@ -450,8 +450,8 @@
     const ramp = (t) => (t < 0.5
       ? `color-mix(in oklab, ${RAMP[1]} ${(200 * t).toFixed(1)}%, ${RAMP[0]})`
       : `color-mix(in oklab, ${RAMP[2]} ${(200 * t - 100).toFixed(1)}%, ${RAMP[1]})`);
-    // A curve's colour while the stack is open by the fraction `open`.
-    const tint = (base, t, open) => (open < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${(100 * open).toFixed(1)}%, ${base})`);
+    // A curve's colour when it has taken the fraction `f` of its predictor colour.
+    const tint = (base, t, f) => (f < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${(100 * f).toFixed(1)}%, ${base})`);
     const gradId = "uw-hero-ramp-" + Math.random().toString(36).slice(2, 8);
     const grad = el("linearGradient", { id: gradId, gradientUnits: "userSpaceOnUse" }, el("defs", {}, svg));
     RAMP.forEach((c, i) => el("stop", { offset: i / 2, style: `stop-color: ${c}` }, grad));
@@ -485,7 +485,9 @@
     const depthS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const yawS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const tiltS = new Spring(0, { damping: 0.65, stiffness: 110 });
-    const VIEW = [depthS, yawS, tiltS];
+    // How far the curves and headings have taken the colours of the predictor.
+    const hueS = new Spring(0, { token: "slowSpatial", damping: 1 });
+    const VIEW = [depthS, yawS, tiltS, hueS];
     // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
     const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
     let current = -1, steps = [];
@@ -497,7 +499,7 @@
       current = i;
       steps.forEach(clearTimeout); steps = [];
       const M_ = MODELS[i], sl = slotsOf(M_);
-      depthS.set(0); yawS.set(0); tiltS.set(0);
+      depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
         // The curves take their places first, then the stack opens and closes.
@@ -512,7 +514,7 @@
       lp.kick();
     }
     function draw() {
-      const depth = depthS.value, open = Math.min(1, Math.max(0, depth));
+      const depth = depthS.value, open = Math.min(1, Math.max(0, depth)), hue = Math.min(1, Math.max(0, hueS.value));
       const flat = Math.abs(depth) < 1e-3 && Math.abs(yawS.value) < 1e-3 && Math.abs(tiltS.value) < 1e-3;
       const cy = Math.cos(yawS.value), sy = Math.sin(yawS.value), ct = Math.cos(tiltS.value), st = Math.sin(tiltS.value);
       const zoom = 1 - 0.2 * open;
@@ -540,8 +542,8 @@
         const z = zOf(j) * DEPTH * depth;
         paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
-        // Open, the stack's curves take the colour of their place along the predictor.
-        const base = stroke[j] || "var(--uw-fig-blue)", col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, open);
+        // On the continuous slide the curves take the colour of their place along the predictor.
+        const base = stroke[j] || "var(--uw-fig-blue)", col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, hue);
         paths[j].style.stroke = col;
         if (j === 0) { bands[0].style.fill = col; echoes[0].forEach((e) => { e.style.stroke = col; }); }
         if (j < 3) {
@@ -587,7 +589,7 @@
         const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
         ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
         ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
-        ray.node.style.stroke = tint("var(--uw-fig-obs)", RUG_T[i], open);
+        ray.node.style.stroke = tint("var(--uw-fig-obs)", RUG_T[i], hue);
       });
     }
     const lp = loop((dt) => {
