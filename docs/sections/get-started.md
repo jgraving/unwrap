@@ -1,8 +1,8 @@
 ---
-title: Get started
+title: Getting started
 ---
 
-# Get started
+# Getting started
 
 Pick a model for your question, set up Python or R, and fit a first model.
 
