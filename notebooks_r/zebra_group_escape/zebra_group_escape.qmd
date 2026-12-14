@@ -440,7 +440,8 @@ Python twin to within about 1 ELPD point per model.
 #| cell-id: "2ae19bd3"
 # Model selection: PSIS leave-one-zebra-out (each zebra's own effects
 # integrated out).
-loo_table <- zebra_loio_comparison(fits, df_steps, cores = LOIO_CORES)
+# zebra_loio_comparison_cached reuses a saved result with UNWRAP_R_FIT_CACHE=1.
+loo_table <- zebra_loio_comparison_cached(fits, df_steps, cores = LOIO_CORES)
 loo_table[, c("label", "elpd", "se", "delta_elpd", "se_delta",
               "pareto_k_max", "n_k_over_0.7", "zebras_k_over_0.7")]
 ```
