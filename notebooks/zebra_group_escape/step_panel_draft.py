@@ -82,6 +82,10 @@ BLUE = plots.ESTIMATE_COLOR
 W, H = 3.33, 2.0
 fig = plt.figure(figsize=(W, H))
 P = positions[:, FRAME]
+# Drawn at each body's midpoint (shoulders and hips) in the frame, so the marks
+# sit on the animals; the tracked centre (kp0) the values use is within 0.3 m.
+MID = {j: (now[tracks[j]][4] + now[tracks[j]][5] + now[tracks[j]][6] + now[tracks[j]][7]) / 4
+       for j in list(nb) + [t]}
 cx, cy = np.mean(P[np.r_[t, nb]], axis=0)
 
 
@@ -117,8 +121,6 @@ def label(ax, text, color="white"):
 big = 1.25  # inches
 axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data")
 skeletons(axp, hi=True, lw=0.6)
-for j in nb:
-    axp.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=0.6, ls=(0, (1.5, 1)), zorder=4)
 # the focal trajectory over the step (white), from its start (dot)
 for j, col in [(t, "white")]:
     tr_ = positions[j, a:b + 1]
@@ -144,33 +146,35 @@ path = positions[t, a:b + 1]
 # speed: the 5 m step of the focal, the displacement of each neighbor over it
 ax = tile([xs[0], ys[0], sz / W, sz / H], half, "Speed")
 skeletons(ax, hi=False, lw=0.4)
-arrow(ax, path[0], path[-1], BLUE, lw=1.1, z=7, scale=9)
+step_vec = path[-1] - path[0]
+arrow(ax, MID[t] - 0.5 * step_vec, MID[t] + 0.5 * step_vec, BLUE, lw=1.1, z=7, scale=9)
 for j in nb:
-    arrow(ax, positions[j, a], positions[j, b], NB_C, lw=0.9, z=7, scale=8)
+    disp = positions[j, b] - positions[j, a]
+    arrow(ax, MID[j] - 0.5 * disp, MID[j] + 0.5 * disp, NB_C, lw=0.9, z=7, scale=8)
 label(ax, f"{step.Speed:.1f} m/s")
 
 # distance: geometric mean to the 3 nearest
 ax = tile([xs[1], ys[0], sz / W, sz / H], half, "Neighbor distance")
 skeletons(ax, hi=False, lw=0.4)
 for j in nb:
-    ax.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=1.0, ls=(0, (2, 1)), zorder=6)
-    ax.plot(*P[j], "o", ms=2, color=NB_C, zorder=7)
-ax.plot(*P[t], "o", ms=2.2, color="white", zorder=7)
+    ax.plot(*np.array([MID[t], MID[j]]).T, color=NB_C, lw=1.0, ls=(0, (2, 1)), zorder=6)
+    ax.plot(*MID[j], "o", ms=2, color=NB_C, zorder=7)
+ax.plot(*MID[t], "o", ms=2.2, color="white", zorder=7)
 label(ax, f"{step.GroupDistance:.1f} m")
 
 # alignment: each neighbor's mean orientation over the step
 ax = tile([xs[0], ys[1], sz / W, sz / H], half, "Neighbor alignment")
 skeletons(ax, hi=False, lw=0.4)
 for j, th in zip(nb, nb_dir):
-    arrow(ax, P[j] - 0.6 * compass_vec(th), P[j] + 0.9 * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
+    arrow(ax, MID[j] - 0.75 * compass_vec(th), MID[j] + 0.75 * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
 label(ax, f"R = {step.GroupAlignment:.2f}")
 
 # heading: the step direction from the neighbor direction
 ax = tile([xs[1], ys[1], sz / W, sz / H], half, "Relative heading")
 skeletons(ax, hi=False, lw=0.4)
-o = path[0]
-arrow(ax, o, o + 4.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
-arrow(ax, o, path[-1], BLUE, lw=1.1, z=7, scale=9)
+o = MID[t] - 0.5 * step_vec
+arrow(ax, o, o + 5.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
+arrow(ax, o, o + step_vec, BLUE, lw=1.1, z=7, scale=9)
 label(ax, f"θ = {np.degrees(step.RelHeading):+.0f}°".replace("-", "−"))
 
 fig.savefig(out + ".png", dpi=300)
