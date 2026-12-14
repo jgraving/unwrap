@@ -1026,7 +1026,8 @@ button {
   .md-typeset #python-and-r + .tabbed-set pre > code { font-size: .68rem; padding-left: .9rem; padding-right: 2.4rem; white-space: pre-wrap; overflow-wrap: break-word; }
 }
 
-/* Citation formats: the copy button is always visible and in the primary colour. */
+/* Copyable boxes (citations, commands, code): a click or tap anywhere copies,
+   and a "Copied" badge pops in (docs/javascripts/lab/circle-lab.js). */
 .md-typeset #citation ~ .tabbed-set .md-clipboard { color: var(--uw-primary); }
 .md-typeset #citation ~ .tabbed-set pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-typeset pre.uw-cite { position: relative; cursor: copy; }
