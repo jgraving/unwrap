@@ -312,10 +312,11 @@ def build_modeling_table(track_w_treat: pd.DataFrame) -> pd.DataFrame:
     # -------------------------
     df_track = track_w_treat.copy()
 
-    # Keep only usable rows
+    # Keep only usable rows: a step needs its tag, treatment and goal-relative
+    # angle. The along-field distance is not required: it is NaN where the
+    # field's ray misses the lake polygon, although the target bearing there
+    # is defined, and no model uses it.
     need = [tag_col, angle_col, "treatment"]
-    if dist_col in df_track.columns:
-        need.append(dist_col)
 
     df_track = df_track.dropna(subset=need).copy()
 
