@@ -374,14 +374,14 @@
     // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
     const MODELS = [
       { main: C(20, 4) },
+      // A continuous predictor: the ring opens into a stack of rings along the
+      // predictor, turns, and closes again.
+      { main: C(5, 3, 0), stack: true, hold: 5400 },
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
       { main: C(-55, 7, 1, 0.58, 125, 7) },
       { main: C(30, 9, 1, 1, 30, 9, 0.5) },
-      // A continuous predictor: the ring opens into a stack of rings along the
-      // predictor, turns, and closes again.
-      { main: C(5, 3, 0), stack: true, hold: 5400 },
     ];
     // The stack: direction and concentration both change along the predictor.
     const K = 7, DEPTH = 2.4, CAM = 9;
@@ -426,7 +426,7 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, directed with undirected headings, and a continuous predictor drawn as a stack of rings that opens in depth and closes again. Fine rays on the outer rim mark the headings." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a continuous predictor drawn as a stack of rings that opens in depth and closes again, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
     const g = el("g", {}, svg);
     const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
     // Fills and inner contours for the three main curves, under every line.
