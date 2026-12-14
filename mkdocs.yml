@@ -153,7 +153,7 @@ nav:
       - Use a coding agent: coding-agents.md
   - Foundations:
       - Overview: sections/foundations.md
-      - Angle basics: angle-basics.md
+      - Circular data basics: angle-basics.md
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md

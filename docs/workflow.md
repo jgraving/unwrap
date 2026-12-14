@@ -26,7 +26,7 @@ arena, or one of many headings taken from a tracked path.
   experiments measure each animal several times, and the models need to
   know which headings belong together.
 - Store angles in radians with one convention for zero and for the
-  direction of rotation. [Angle basics](angle-basics.md) explains the
+  direction of rotation. [Circular data basics](angle-basics.md) explains the
   conventions and why angles cannot be averaged like ordinary numbers.
 - For tracked animals, resample each track at a fixed step length and
   take the direction of each step as one heading.

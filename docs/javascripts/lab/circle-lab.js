@@ -1082,7 +1082,7 @@
   const FLOW = [
     { id: "design", slug: "1-design-collect-and-preprocess", title: "Design, collect and preprocess",
       text: "Decide what one heading is, which animals and conditions you measure, and how often each animal is measured. For tracked animals, each track is resampled at a fixed step length and the direction of each step is one heading.",
-      links: [["Angle basics", "angle-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
+      links: [["Circular data basics", "angle-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
     { id: "model", slug: "2-specify-the-model-and-fit-it", title: "Specify the model and fit it",
       text: "Write one formula for the mean direction and one for the concentration, with individual effects when animals are measured more than once. Choose priors, then sample the posterior with MCMC.",
       links: [["Visual guide to circular regression", "regression-basics/"], ["Choosing priors", "priors/"], ["MCMC explorer", "mcmc/"]] },
