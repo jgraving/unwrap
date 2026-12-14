@@ -119,9 +119,15 @@ axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data")
 skeletons(axp, hi=True, lw=0.6)
 for j in nb:
     axp.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=0.6, ls=(0, (1.5, 1)), zorder=4)
+# the focal trajectory over the step (white), from its start (dot)
+for j, col in [(t, "white")]:
+    tr_ = positions[j, a:b + 1]
+    axp.plot(*tr_.T, color="black", lw=1.6, alpha=0.5, solid_capstyle="round", zorder=4.4)
+    axp.plot(*tr_.T, color=col, lw=0.9, solid_capstyle="round", zorder=4.5)
+    axp.plot(*tr_[0], "o", ms=1.8, color=col, mec="black", mew=0.3, zorder=4.6)
 label(axp, "3 nearest", NB_C)
-axp.plot([cx - 4.1, cx - 2.1], [cy + 3.9] * 2, color="white", lw=1.2, solid_capstyle="butt", zorder=9)
-axp.text(cx - 3.1, cy + 3.6, "2 m", color="white", fontsize=5, ha="center", va="top", zorder=9)
+axp.plot([cx + 1.9, cx + 3.9], [cy - 3.9] * 2, color="white", lw=1.2, solid_capstyle="butt", zorder=9)
+axp.text(cx + 2.9, cy - 3.6, "2 m", color="white", fontsize=5, ha="center", va="bottom", zorder=9)
 
 # arrow from data to features
 fig.add_artist(FancyArrowPatch((big / W + 0.012, 0.47), (big / W + 0.075, 0.47), transform=fig.transFigure,
@@ -138,9 +144,9 @@ path = positions[t, a:b + 1]
 # speed: the 5 m step of the focal, the displacement of each neighbor over it
 ax = tile([xs[0], ys[0], sz / W, sz / H], half, "Speed")
 skeletons(ax, hi=False, lw=0.4)
-arrow(ax, path[0], path[-1], BLUE, lw=1.1, z=7, scale=5)
+arrow(ax, path[0], path[-1], BLUE, lw=1.1, z=7, scale=9)
 for j in nb:
-    arrow(ax, positions[j, a], positions[j, b], NB_C, lw=0.9, z=7, scale=4)
+    arrow(ax, positions[j, a], positions[j, b], NB_C, lw=0.9, z=7, scale=8)
 label(ax, f"{step.Speed:.1f} m/s")
 
 # distance: geometric mean to the 3 nearest
@@ -156,15 +162,15 @@ label(ax, f"{step.GroupDistance:.1f} m")
 ax = tile([xs[0], ys[1], sz / W, sz / H], half, "Neighbor alignment")
 skeletons(ax, hi=False, lw=0.4)
 for j, th in zip(nb, nb_dir):
-    arrow(ax, P[j] - 0.6 * compass_vec(th), P[j] + 0.9 * compass_vec(th), NB_C, lw=1.0, z=7, scale=4.5)
+    arrow(ax, P[j] - 0.6 * compass_vec(th), P[j] + 0.9 * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
 label(ax, f"R = {step.GroupAlignment:.2f}")
 
 # heading: the step direction from the neighbor direction
 ax = tile([xs[1], ys[1], sz / W, sz / H], half, "Relative heading")
 skeletons(ax, hi=False, lw=0.4)
 o = path[0]
-arrow(ax, o, o + 4.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=4.5)
-arrow(ax, o, path[-1], BLUE, lw=1.1, z=7, scale=5)
+arrow(ax, o, o + 4.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
+arrow(ax, o, path[-1], BLUE, lw=1.1, z=7, scale=9)
 label(ax, f"θ = {np.degrees(step.RelHeading):+.0f}°".replace("-", "−"))
 
 fig.savefig(out + ".png", dpi=300)
