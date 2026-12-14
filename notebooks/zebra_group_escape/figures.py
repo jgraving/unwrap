@@ -1178,7 +1178,7 @@ def _step_tiles():
             ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
             ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
             ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
-            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Rel. heading")]
+            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Heading")]
 
 
 def _step_view(sp, key, half):
