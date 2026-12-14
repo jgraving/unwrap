@@ -3,10 +3,10 @@ from functools import partial
 from unittest.mock import patch
 
 import numpy as np
-from scipy.stats import vonmises
 
 from . import figure_core as core
 from unwrap import datasets
+from unwrap.circular import sector_probability
 from unwrap.link.numpy import circular_modulo, softplus
 
 
@@ -57,10 +57,7 @@ def _population_parameters(posterior, levels, posthoc):
 # the circle and each sector probability is conditional on the directed state.
 def _goal_window_probability(mu, kappa, half_width_degrees):
     """Integrate the directed component over the goal sector in each draw."""
-    tolerance = np.deg2rad(half_width_degrees)
-    directed_mass = (vonmises.cdf(tolerance, kappa, loc=mu)
-                     - vonmises.cdf(-tolerance, kappa, loc=mu))
-    return np.clip(directed_mass, 0, 1)
+    return sector_probability(mu, kappa, np.deg2rad(half_width_degrees))
 
 
 def _directed_density_draws(bearings, mu, kappa, posthoc):
