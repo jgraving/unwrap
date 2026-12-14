@@ -158,10 +158,15 @@ assumed noise and turning. For real data, a practical recipe is:
   preprocessing splits a track wherever fixes are too far apart in
   distance or time and restarts the walk after each gap, marking the first
   point after a gap.
-- **Covariates must be carried along.** Kept points fall between raw
-  fixes, so any per-fix value has to be interpolated (time, linearly) or
-  taken from the nearest fix (categorical states), as the bat
-  preprocessing does.
+- **Covariates must be carried along.** A value that belongs to the whole
+  track, such as an animal's treatment group, is joined to every step of
+  that track and needs nothing more. In the bat study the treatment and
+  the destination are of this kind, one per tagged bat. A value recorded
+  at each fix is different, because kept points fall between raw fixes.
+  A continuous value can be interpolated between the two fixes on either
+  side, as the bat preprocessing does for the time of each kept point. A
+  category recorded per fix cannot be interpolated and is taken from the
+  nearest fix.
 
 ## In code
 

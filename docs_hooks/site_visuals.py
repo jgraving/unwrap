@@ -362,7 +362,7 @@ SECTIONS = {
         ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
         ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
-        ("How often do animals head toward a target?", "heading-windows/", "From mean direction and concentration to the probability of heading within a window around a target.", "png:heading-examples/heading_window.png"),
+        ("Probability of heading toward a target", "heading-windows/", "From mean direction and concentration to the probability of heading within a window around a target.", "png:heading-examples/heading_window.png"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
         ("MCMC explorer", "mcmc/", "Watch four chains sample the posterior of six circular models.", "pair:mcmc/card"),
     ],
