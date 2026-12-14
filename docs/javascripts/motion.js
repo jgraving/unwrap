@@ -175,8 +175,12 @@
     applyMotion();
     applyLanguage();
     navPill();
+    // A press on the Python | R switch keeps the page steady: no fade.
+    const viaSwitch = !!langSlide;
+    langPill();
+    langSlide = null;
     const article = document.querySelector(".md-content__inner");
-    if (!firstPage && article && article.animate && !reduced()) {
+    if (!firstPage && !viaSwitch && article && article.animate && !reduced()) {
       article.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(.3, 0, 0, 1)" });
     }
     firstPage = false;
@@ -225,6 +229,54 @@
     const lang = R.test(path) ? "r" : PY.test(path) ? "python" : null;
     if (!lang) return;
     try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* private mode */ }
+  }, true);
+
+  /* Python | R switch on an example. One highlight sits under the current
+     language. A press slides it to the other language at once, on a spring,
+     while the other version loads, and the new page carries the slide on from
+     where it was. Example pages are large, so the other version starts
+     loading as soon as the pointer or focus reaches its tab. */
+  const SLIDE_MS = 500;
+  let langSlide = null; // { dx, dw, at }: the slide in progress when the page changed
+  function langPill() {
+    const nav = document.querySelector(".uw-lang-switch");
+    if (!nav) return;
+    const tab = nav.querySelector(".uw-lang-switch__tab.is-active");
+    nav.querySelectorAll(".uw-lang-pill").forEach((n) => n.remove());
+    if (!tab) return;
+    const pill = document.createElement("span");
+    pill.className = "uw-lang-pill";
+    pill.setAttribute("aria-hidden", "true");
+    tab.prepend(pill);
+    const sl = langSlide, elapsed = sl ? performance.now() - sl.at : SLIDE_MS;
+    if (!sl || elapsed >= SLIDE_MS || reduced() || !pill.animate) return;
+    const w = pill.getBoundingClientRect().width || 1;
+    const anim = pill.animate(
+      [{ transform: `translateX(${sl.dx}px) scaleX(${(w + sl.dw) / w})` }, { transform: "none" }],
+      { duration: SLIDE_MS, easing: springEasing("defaultSpatial", SLIDE_MS / 1000) }
+    );
+    anim.currentTime = elapsed;
+  }
+  const warmed = new Set();
+  function warm(e) {
+    const a = e.target.closest && e.target.closest(".uw-lang-switch__tab:not(.is-active)");
+    if (!a || warmed.has(a.href) || !window.fetch) return;
+    warmed.add(a.href);
+    fetch(a.href, { credentials: "same-origin" }).catch(() => warmed.delete(a.href));
+  }
+  document.addEventListener("pointerenter", warm, true);
+  document.addEventListener("focusin", warm);
+  document.addEventListener("touchstart", warm, { passive: true, capture: true });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest(".uw-lang-switch__tab");
+    if (!a || a.classList.contains("is-active") || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const nav = a.closest(".uw-lang-switch"), old = nav.querySelector(".uw-lang-switch__tab.is-active");
+    if (!old) return;
+    const from = old.getBoundingClientRect(), to = a.getBoundingClientRect();
+    old.classList.remove("is-active"); old.removeAttribute("aria-current");
+    a.classList.add("is-active"); a.setAttribute("aria-current", "page");
+    langSlide = { dx: from.left - to.left, dw: from.width - to.width, at: performance.now() };
+    langPill();
   }, true);
 
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);

@@ -948,7 +948,11 @@ button {
 .uw-lang-switch { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: 999px; background: var(--uw-surface-c); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
 .md-typeset a.uw-lang-switch__tab { padding: .3rem 1rem; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--uw-on-surface-variant); text-decoration: none; border: 0; background: none; transition: background-color .2s ease, color .2s ease; }
 .md-typeset a.uw-lang-switch__tab:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
+.md-typeset a.uw-lang-switch__tab { position: relative; z-index: 0; }
 .md-typeset a.uw-lang-switch__tab.is-active { background: var(--uw-primary); color: var(--uw-on-primary); cursor: default; }
+.md-typeset a.uw-lang-switch__tab.is-active:has(.uw-lang-pill) { background: none; }
+/* The highlight under the current language. motion.js slides it on a press. */
+.uw-lang-pill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--uw-primary); transform-origin: 0 50%; }
 .md-typeset a.uw-lang-switch__tab:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
 :root[data-uw-motion="reduce"] .md-typeset a.uw-lang-switch__tab { transition: none; }
 
