@@ -1453,6 +1453,22 @@ save_figure(p_curve_end, "posterior_directedness_pop_recencyW30_distFromEndM_TRU
 
 ```
 
+### Individual bats along the track
+
+Each bat's own directedness curve, smoothed the same way and shown only over the range its own steps cover. Some bats stay directed for most of the flight, others fluctuate or have long low-evidence stretches, so read each curve with its uncertainty and the number of headings behind it.
+
+```{r}
+#| cell-id: "goldshtein-bats-096"
+save_figure(p_tag_distance, "posterior_directedness_tag_recencyW30_distance_faceted_TRUNC", 8, 6)
+
+```
+
+```{r}
+#| cell-id: "goldshtein-bats-097"
+save_figure(p_tag_end, "posterior_directedness_tag_recencyW30_distFromEndM_faceted_TRUNC", 8, 6)
+
+```
+
 ## What the results say about homing
 
 All groups keep a strong pull toward the goal. The mixture predicts held-out bearings better than a single von Mises distribution, mostly through a subset of bats, and once exploration has its own component, the directed component is more concentrated but treatment contrasts become more uncertain. Individual bats differ a lot, so a consistent treatment-wide change is hard to pin down. Posterior directedness tends to rise toward the end of retained flights, consistent with searching giving way to goal-oriented travel. These are statistical components of the recorded headings, not observed behavioural states.
