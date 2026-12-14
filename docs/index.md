@@ -10,36 +10,24 @@ title: Bayesian circular regression in Python and R
 <!-- Interactive hero (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="hero"></div>
 
-`unwrap` is a package for Bayesian regression on circular data, such as
-animal headings, in Python and R. It fits von Mises generalized linear
-models (GLMs) and multilevel GLMs, which estimate how the mean direction and
-the concentration of headings change with experimental conditions, and how
-much individual animals differ. Models are written with PyMC or Bambi in
-Python and with brms on CmdStan in R.
-
-Use it to answer questions such as:
-
-- Do animals turn toward a cue?
-- Do their headings become more consistent?
-- Do individuals respond differently?
+`unwrap` fits Bayesian regressions to circular data, such as animal
+headings. The models estimate how the mean direction and the concentration
+of headings change with experimental conditions, and how much individual
+animals differ.
 
 <!-- The swap rules ship with the page, so a cached stylesheet cannot show both maps. -->
 <style>.unwrap-map-dark{display:none}[data-md-color-scheme="slate"] .unwrap-map-light{display:none}[data-md-color-scheme="slate"] .unwrap-map-dark{display:block}</style>
 <object class="unwrap-model-map unwrap-map-light" type="image/svg+xml" data="assets/unwrap-model-map.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
 <object class="unwrap-model-map unwrap-map-dark" type="image/svg+xml" data="assets/unwrap-model-map-dark.svg" aria-label="Getting started map. Each box links to a page; the same links appear in the lists on this page and in the model chooser."></object>
 
-[Choose a circular model and worked example](choose-a-model.md), or follow the [visual lessons](#learn-the-foundations) in order.
+## Is your outcome an angle?
 
-<div class="uw-callout">
-<p class="uw-callout__title">Is your outcome an angle?</p>
-<p>Circular regression is for an outcome that is an angle, such as a heading. If the periodic quantity is a predictor, such as time of day or season, and the outcome is a count or a rate, you need an ordinary regression with a periodic predictor instead. The daily activity example shows how, in <a href="notebooks/periodic_not_circular/">Python</a> and <a href="notebooks_r/periodic_not_circular/">R</a>.</p>
+<div class="uw-which">
+<div class="uw-which__card"><svg class="uw-which__art" viewBox="-60 -40 120 80" aria-hidden="true"><circle r="24" fill="none" stroke="var(--uw-fig-axis)" stroke-width="1"/><circle cx="-15.0" cy="-26.0" r="2.3" fill="var(--uw-fig-obs)"/><circle cx="-7.3" cy="-29.1" r="2.3" fill="var(--uw-fig-obs)"/><circle cx="-1.0" cy="-30.0" r="2.3" fill="var(--uw-fig-obs)"/><circle cx="5.2" cy="-29.5" r="2.3" fill="var(--uw-fig-obs)"/><circle cx="12.2" cy="-27.4" r="2.3" fill="var(--uw-fig-obs)"/><circle cx="19.3" cy="-23.0" r="2.3" fill="var(--uw-fig-obs)"/><path d="M0 0L1.5 -17" stroke="var(--uw-fig-blue)" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="1.5" cy="-17" r="2" fill="var(--uw-fig-blue)"/></svg><p class="uw-which__title">The outcome is an angle</p><p class="uw-which__text">A heading or a bearing. Use circular regression.</p><p class="uw-btn-row"><a class="uw-btn" href="choose-a-model/">Choose a model</a></p></div>
+<div class="uw-which__card"><svg class="uw-which__art" viewBox="-60 -40 120 80" aria-hidden="true"><path d="M-48 28V-30M-48 28H48" fill="none" stroke="var(--uw-fig-axis)" stroke-width="1"/><path d="M-44 14.6 L-42 11.8 L-40 8.2 L-38 4.1 L-36 -0.1 L-34 -4.2 L-32 -7.8 L-30 -10.6 L-28 -12.4 L-26 -13.0 L-24 -12.4 L-22 -10.6 L-20 -7.8 L-18 -4.2 L-16 -0.1 L-14 4.1 L-12 8.2 L-10 11.8 L-8 14.6 L-6 16.4 L-4 17.0 L-2 16.4 L0 14.6 L2 11.8 L4 8.2 L6 4.1 L8 -0.1 L10 -4.2 L12 -7.8 L14 -10.6 L16 -12.4 L18 -13.0 L20 -12.4 L22 -10.6 L24 -7.8 L26 -4.2 L28 -0.1 L30 4.1 L32 8.2 L34 11.8 L36 14.6 L38 16.4 L40 17.0 L42 16.4 L44 14.6" fill="none" stroke="var(--uw-fig-blue)" stroke-width="1.8" stroke-linecap="round"/><circle cx="-40" cy="5.6" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="-31" cy="-8.9" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="-22" cy="-11.9" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="-13" cy="7.3" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="-4" cy="18.3" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="5" cy="1.9" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="14" cy="-15.5" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="23" cy="-6.0" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="32" cy="5.8" r="2.2" fill="var(--uw-fig-obs)"/><circle cx="41" cy="14.2" r="2.2" fill="var(--uw-fig-obs)"/></svg><p class="uw-which__title">Only the predictor is periodic</p><p class="uw-which__text">A count or a rate over time of day or season. Use an ordinary regression with a periodic predictor.</p><p class="uw-btn-row"><a class="uw-btn" href="notebooks/periodic_not_circular/">Daily activity example</a></p></div>
 </div>
 
 ## The analysis workflow
-
-An analysis goes through four stages. Select a stage to see what happens
-in it and where these docs cover it. The [analysis workflow](workflow.md)
-page describes each stage in full.
 
 <!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="workflow" data-more="workflow/"></div>
@@ -47,129 +35,51 @@ page describes each stage in full.
 ## Start from what you know
 
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
-<div class="uw-lab-mount" data-lab="pick" data-label="What you already know"></div>
+<div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-art="slope,directed,book,agent" data-label="What you already know"></div>
 
-- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Begin with [Angle basics](angle-basics.md), then the [visual guide to circular regression](regression-basics.md).
-- **I know circular statistics.** Each classical test corresponds to a term in the model. See [which term replaces each test](classical-tests.md), then [Bayesian basics](bayes-basics.md).
-- **I’m new to statistical modeling.** Begin with [Angle basics](angle-basics.md) and [Bayesian basics](bayes-basics.md), which use ten beetle headings and no equations beyond the model itself.
-- **I’m using a coding agent.** Give it the [Agent Skill or the copyable prompt](coding-agents.md), with your question and data.
-
-[Choose a circular model](choose-a-model.md#start-from-what-you-know) has a longer reading path for each.
+- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Angle basics](angle-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
+- **I know circular statistics.** Each classical test corresponds to a term in the model. Next: [which term replaces each test](classical-tests.md), [Bayesian basics](bayes-basics.md).
+- **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Angle basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
+- **I’m using a coding agent.** Give the agent your question and your data, with the Agent Skill or the prompt. Next: [Agent Skill](coding-agents.md), [copyable prompt](coding-agents.md#copyable-prompt).
 
 ## Python and R
 
-The tutorial and all the [biological examples](examples.md) fit the same
-model to the same observations in each language. Pick the one you already
-use.
+=== "Python"
 
-| | Python | R |
-| --- | --- | --- |
-| Models written in | **Bambi** formulas or explicit **PyMC** | **brms** formulas, sampled with **CmdStan** |
-| Install | `uv add unwrap-circular` or `pip install unwrap-circular` | `remotes::install_github("jgraving/unwrap")` |
-| `unwrap` supplies | Softplus concentration link, circular priors, a wrap function for reporting, circular summaries and convergence checks | A von Mises family for brms with the same links, plus the same priors, wrap function, summaries and convergence checks |
-| Setup | [Python setup](getting-started.md) | [R setup](getting-started-r.md) |
-| Tutorial | [Circular regression in Python](../notebooks/circular_regression.ipynb) | [Circular regression in R](../notebooks_r/circular_regression.ipynb) |
-| Reference | [Python API guide](api.md) | [R API guide](api-r.md) |
+    Models are written as **Bambi** formulas or in **PyMC**.
 
-Each study has a Python notebook and an R notebook that do the same
-analysis on the same observations. The two regression tutorials each
-simulate their own data from the same design, so their numbers differ
-slightly.
+    ```bash
+    pip install unwrap-circular
+    ```
+
+    <p class="uw-btn-row"><a class="uw-btn" href="getting-started/">Python setup</a><a class="uw-btn" href="notebooks/circular_regression/">Tutorial</a><a class="uw-btn" href="api/">Python API guide</a></p>
+
+=== "R"
+
+    Models are written as **brms** formulas and sampled with **CmdStan**.
+
+    ```r
+    remotes::install_github("jgraving/unwrap")
+    ```
+
+    <p class="uw-btn-row"><a class="uw-btn" href="getting-started-r/">R setup</a><a class="uw-btn" href="notebooks_r/circular_regression/">Tutorial</a><a class="uw-btn" href="api-r/">R API guide</a></p>
 
 ## Learn the foundations
 
-Three lessons, in order. Each uses figures you can read without the
-equations.
-
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
-<div class="uw-lab-mount" data-lab="pick" data-ordered data-label="Foundation lessons" data-titles="Headings on a circle|Priors and posteriors|Regression and sampling" data-art="img:angle-basics,img:bayes-update,img:regression-cue-effects"></div>
+<div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-ordered data-label="Foundation lessons" data-titles="Headings on a circle|Priors and posteriors|Regression and sampling" data-art="img:angle-basics,img:bayes-update,img:regression-cue-effects"></div>
 
-1. [Read a heading on a circle](angle-basics.md) and connect its mean vector to [von Mises concentration](math/von-mises.md). For tracked animals, see [how trajectories become headings](rediscretization.md).
-2. [Update a prior on direction and concentration with ten beetle headings](bayes-basics.md) and learn [how to choose priors](priors.md).
-3. [See what GLMs and multilevel GLMs estimate](regression-basics.md), then [watch four MCMC chains fit circular models](mcmc.md).
-
-For an agent-assisted analysis in either language, start with the
-[coding-agent prompt](coding-agents.md#copyable-prompt).
-
-## What the models estimate
-
-A **Bayesian generalized linear model (GLM)** relates an outcome such as
-heading to predictors such as treatment or neighbor density. The circular GLMs here use a von Mises
-distribution, a circular counterpart of the normal distribution, so that 359° and 1° are
-treated as nearby directions. Predictors can explain **mean direction** and
-**directional concentration** together, which is the direction animals move in and how
-tightly their headings cluster.
-
-Most experiments measure each animal more than once. A **multilevel GLM**
-(also called a hierarchical model) gives each animal its own baseline and
-response, drawn from a shared population, so you learn the population
-response and how much individuals differ from it at the same time.
-
-## Start with a biological question
-
-[Use the model map](choose-a-model.md) to match your questions to a model and
-find an example in Python or R.
-
-| Your question | What the model describes |
-| --- | --- |
-| Does a treatment change the direction animals move in? | A change in mean direction |
-| Are headings more consistent under one condition? | A change in directional concentration |
-| Do individuals differ in their responses? | Animal-specific intercepts or treatment effects in a multilevel GLM |
-| Are there two preferred directions? | A mixture of directional distributions |
-| Does behavior follow a daily rhythm rather than a compass heading? | A periodic (not circular) regression on time of day |
-| What should optimal goal-directed steering do? | The von Mises navigation policy |
-
-The [circular regression tutorial](#python-and-r) generates its own
-observations and shows how to fit a model, interpret its predictions, and
-check how well it describes the data. The
-[visual regression guide](regression-basics.md) shows what GLMs and
-multilevel GLMs estimate, and the [Python](api.md#model-formulas-with-bambi)
-and [R](api-r.md) guides write them as model formulas.
-
-## Read a fitted model
-
-See [Bayesian basics](bayes-basics.md) for a visual walkthrough from prior
-expectations through observed headings to a posterior.
-
-**Mean direction** tells you where observations tend to cluster. **Concentration**
-tells you how tightly they cluster. Near zero, directions are nearly uniform,
-and larger values mean greater directional consistency. Concentration is not the
-same as certainty about an estimated mean. Both estimates have uncertainty.
-
-Bayesian models combine **priors**, which describe plausible parameter values
-before fitting, with the **likelihood**, which describes how those parameters
-could generate the observed angles. The result is a **posterior distribution**
-describing parameter uncertainty given the data and model. The examples show
-predicted directions and differences between conditions, together with uncertainty
-intervals. Before interpreting a result, check both the sampling diagnostics
-and whether observations simulated from the fitted model resemble the measured
-behavior. This comparison is a **posterior predictive check**. For angles,
-use sampling diagnostics that account for their circular scale: the ordinary
-R-hat treats angles as numbers on a line and can report chains that agree on
-a direction, but sit a full turn apart, as unconverged
-([circular diagnostics](math/diagnostics.md)).
-
-A multilevel GLM also accounts for repeated measurements within animals. This
-separates consistency within an animal from alignment between animals. Each
-animal's headings can be concentrated around its own mean direction while
-the mean directions vary between animals.
+1. Read a heading on a circle and connect its mean vector to von Mises concentration. For tracked animals, turn trajectories into headings. Next: [Angle basics](angle-basics.md), [von Mises concentration](math/von-mises.md), [trajectories to headings](rediscretization.md).
+2. Update a prior on direction and concentration with ten beetle headings, and learn how to choose priors. Next: [Bayesian basics](bayes-basics.md), [choosing priors](priors.md).
+3. See what GLMs and multilevel GLMs estimate, then watch four MCMC chains fit circular models. Next: [visual guide to circular regression](regression-basics.md), [MCMC explorer](mcmc.md).
 
 ## Go further
 
-- [Examples](examples.md): the tutorial, the biological studies, and the method examples.
-- [Mathematical guide](math/von-mises.md): build from the von Mises likelihood to GLMs, multilevel GLMs, and mixtures.
-- [Circular diagnostics](math/diagnostics.md): why the ordinary R-hat and ESS can misjudge angles, and the versions `unwrap` provides.
-- [Links and wrapping](links.md): how predictors map to directions and concentration.
-- [Python API guide](api.md): the links, priors and circular functions for Bambi and PyMC models.
-- [R API guide](api-r.md): the von Mises family, priors and circular functions for brms models.
-- [MATLAB guide](api-matlab.md): native MATLAB and MatlabStan versions of the models.
-
-The [development guide](development.md#notebook-execution-local-only) describes
-how to run and check the notebooks locally. The docs build displays their saved outputs.
+<p class="uw-btn-row"><a class="uw-btn" href="examples/">Examples</a><a class="uw-btn" href="math/von-mises/">Mathematical guide</a><a class="uw-btn" href="math/diagnostics/">Circular diagnostics</a><a class="uw-btn" href="reporting/">Report your analysis</a><a class="uw-btn" href="api-matlab/">MATLAB guide</a></p>
 
 ## Citation
 
-Choose a format, then use the copy button at the top right of the box.
+Click a box to copy it.
 
 === "Plain text"
 

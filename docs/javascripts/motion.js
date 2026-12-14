@@ -3,7 +3,50 @@
    when retargeted, so a drag that is interrupted mid-flight carries its
    momentum instead of restarting an easing curve. Honors reduced motion. */
 (() => {
-  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion follows the system setting until the header button is
+  // used. The button's choice is remembered and wins over the system setting.
+  const MOTION_KEY = "uw-motion";
+  const osMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const storedMotion = () => { try { return localStorage.getItem(MOTION_KEY); } catch (e) { return null; } };
+  const reduced = () => { const m = storedMotion(); return m ? m === "reduce" : osMotion.matches; };
+  const MOTION_ICONS = {
+    // Shown while motion is on (press to reduce it), and while it is reduced (press to turn it on).
+    pause: "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z",
+    play: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z",
+  };
+  function applyMotion() {
+    const off = reduced();
+    if (off) document.documentElement.setAttribute("data-uw-motion", "reduce");
+    else document.documentElement.removeAttribute("data-uw-motion");
+    const btn = document.querySelector(".uw-motion-toggle");
+    if (!btn) return;
+    const label = off ? "Turn motion on" : "Reduce motion";
+    btn.setAttribute("aria-pressed", String(off));
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.querySelector("path").setAttribute("d", off ? MOTION_ICONS.play : MOTION_ICONS.pause);
+  }
+  function motionButton() {
+    if (document.querySelector(".uw-motion-toggle")) return;
+    const palette = document.querySelector(".md-header__inner [data-md-component='palette']");
+    if (!palette) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "md-header__button md-icon uw-motion-toggle";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg>';
+    btn.addEventListener("click", () => {
+      const next = !reduced();
+      try {
+        // Matching the system setting again clears the stored choice.
+        if (next === osMotion.matches) localStorage.removeItem(MOTION_KEY);
+        else localStorage.setItem(MOTION_KEY, next ? "reduce" : "full");
+      } catch (e) { /* storage unavailable: the system setting stays in charge */ }
+      applyMotion();
+    });
+    palette.after(btn);
+  }
+  if (osMotion.addEventListener) osMotion.addEventListener("change", applyMotion);
+  applyMotion();
 
   // M3 Expressive spring tokens (damping ratio, stiffness).
   const SPRINGS = {
@@ -128,6 +171,9 @@
   // The article is the only thing that changes between pages: a short fade.
   let firstPage = true;
   function pageArrived() {
+    motionButton();
+    applyMotion();
+    applyLanguage();
     navPill();
     const article = document.querySelector(".md-content__inner");
     if (!firstPage && article && article.animate && !reduced()) {
@@ -155,6 +201,31 @@
       card.classList.toggle("uw-card--dim", !wanted.every((t) => tags.includes(t)));
     });
   });
+
+  // Examples exist in Python and in R. A reader who opens an R version is
+  // remembered, and the sidebar entries and the previous and next links,
+  // which point at the Python versions, are pointed at R for them.
+  const LANG_KEY = "uw-example-lang";
+  const PY = /\/notebooks\/([^/]+\/)$/, R = /\/notebooks_r\/([^/]+\/)$/;
+  const storedLang = () => { try { return localStorage.getItem(LANG_KEY); } catch (err) { return null; } };
+  function applyLanguage() {
+    const lang = storedLang() === "r" ? "r" : "python";
+    document.querySelectorAll(".md-nav a[href], .md-footer a[href]").forEach((a) => {
+      const url = new URL(a.href, location.href);
+      if (lang === "r" && PY.test(url.pathname)) url.pathname = url.pathname.replace(PY, "/notebooks_r/$1");
+      else if (lang === "python" && R.test(url.pathname)) url.pathname = url.pathname.replace(R, "/notebooks/$1");
+      else return;
+      a.href = url.href;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest(".md-content a[href]");
+    if (!a) return;
+    const path = new URL(a.href, location.href).pathname;
+    const lang = R.test(path) ? "r" : PY.test(path) ? "python" : null;
+    if (!lang) return;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* private mode */ }
+  }, true);
 
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pageArrived);
