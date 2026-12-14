@@ -1223,7 +1223,6 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
     S = _n_draws(idata)
     draws = rng.choice(S, size=min(n_draws, S), replace=False)
     b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
-    offsets = _window_offsets()
 
     def space(lo, hi, name):
         if name == "alignment":
@@ -1249,7 +1248,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
         mu = b0[draws] + p * b1[draws]
         if backend == "jax":
             from unwrap import _decomposition_jax
-            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu, offsets)
+            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
         else:
             dens = np.array([_window_density(mu[None, :, None],
                                              _kappa_of(eta_x + dy[None, :, None]))
@@ -1463,33 +1462,16 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
 #: in the window per radian, :func:`observed_alignment_bins_boot`): a point
 #: has no observed density.
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
-#: The predictive density is read at the group direction itself (heading 0):
-#: a window of half-width 0 with one node. (It was averaged over the
-#: observed bins' +/-15 deg window before; set PREDICTIVE_HALF_WIDTH to
-#: DENSITY_HALF_WIDTH and PREDICTIVE_NODES to 11 for that.)
-PREDICTIVE_HALF_WIDTH = 0.0
-PREDICTIVE_NODES = 1
 
 
-def _window_offsets(half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
-    """The ``n`` midpoints of ``[-half_width, half_width]`` (``[0.0]`` by default)."""
-    return (np.arange(n) + 0.5) / n * 2 * half_width - half_width
+def _window_density(mu, kappa):
+    """Von Mises density (per radian) at heading 0, the group direction.
 
-
-def _window_density(mu, kappa, half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
-    """Von Mises density at heading 0 (per radian), or averaged over a window.
-
-    By default the density at 0 itself. With ``half_width > 0`` it is
-    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule with
-    ``n`` nodes, on the scale of the observed share of steps in that window.
+    :func:`unwrap.circular.target_density`; ``mu`` and ``kappa`` broadcast.
     """
-    from scipy.special import i0e
+    from unwrap.circular import target_density
 
-    x = _window_offsets(half_width, n)
-    acc = 0.0
-    for xi in x:
-        acc = acc + np.exp(kappa * (np.cos(xi - mu) - 1.0))
-    return acc / n / (2 * np.pi * i0e(kappa))
+    return target_density(mu, kappa)
 
 
 def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
@@ -2463,7 +2445,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
 
     def R_of(shifted):
         if backend == "jax":
-            return _decomposition_jax.level(*jax_state(shifted), _window_offsets(), stat)
+            return _decomposition_jax.level(*jax_state(shifted), stat)
         eta, mu = eta_mu(shifted)
         kap = _kappa_of(eta)
         if stat == "density":
