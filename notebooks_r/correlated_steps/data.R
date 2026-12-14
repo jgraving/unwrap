@@ -38,6 +38,22 @@ hac_with_runs <- function(df, animal, run, pos) {
   df
 }
 
+# lapply over animals in forked workers (the rediscretisation is a
+# per-trajectory loop, about 20 minutes serially for the density-order
+# locusts at one step length; the sweep rebuilds each table many times).
+# Results come back in input order, and no random numbers are drawn, so the
+# tables are the same as with lapply. Each worker can hold a few GB (the
+# densified track of a long trajectory), so the default is 4 workers;
+# options(unwrap.cores = 1) runs serially.
+hac_lapply <- function(X, FUN) {
+  cores <- getOption("unwrap.cores", min(4L, max(1L, parallel::detectCores() - 1L)))
+  if (.Platform$OS.type == "windows" || cores <= 1L) return(lapply(X, FUN))
+  out <- parallel::mclapply(X, FUN, mc.cores = cores)
+  failed <- vapply(out, inherits, logical(1), "try-error")
+  if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
+  out
+}
+
 # Fixed-length re-discretisation of a locust trajectory (the locust R
 # notebooks' cell 8 / cell 13; the same algorithm as the Python twin).
 hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
@@ -89,7 +105,7 @@ hac_locust_alignment_steps <- function(step_length = 6) {
   raw$fname <- as.character(raw$fname)
   raw_ids <- unique(raw$fname)
   rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-  tables <- lapply(seq_along(raw_ids), function(i) {
+  tables <- hac_lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows[[i]], ]
     g <- g[complete.cases(g[c("X", "Y")]), ]
     if (nrow(g) < 2L) return(NULL)
@@ -123,7 +139,7 @@ hac_locust_decision_steps <- function(step_length = 6) {
   }))
   raw_ids <- unique(raw$fname)
   rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-  tables <- lapply(seq_along(raw_ids), function(i) {
+  tables <- hac_lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows[[i]], ]
     path <- suppressWarnings(hac_rediscretize(g$X, g$Y, step_length * HAC_BODY_LENGTH))
     if (nrow(path) < 2L) return(NULL)
