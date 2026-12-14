@@ -5,6 +5,7 @@
      <div class="uw-lab-mount" data-lab="resultant"></div>
      <div class="uw-lab-mount" data-lab="vonmises"></div>
      <div class="uw-lab-mount" data-lab="window"></div>
+     <div class="uw-lab-mount" data-lab="workflow"></div>
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -927,7 +928,111 @@
     refreshText(); draw();
   }
 
-  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab };
+  // =====================================================================
+  // Workflow: the four stages of an analysis as a row of steps. Choosing a
+  // step shows what happens in it and where the docs cover it. The mount's
+  // data-root is the path from the page to the site root, and data-more is
+  // the page that describes each stage in full.
+  // =====================================================================
+  const FLOW = [
+    { id: "design", slug: "1-design-collect-and-preprocess", title: "Design, collect and preprocess",
+      text: "Decide what one heading is, which animals and conditions you measure, and how often each animal is measured. For tracked animals, each track is resampled at a fixed step length and the direction of each step is one heading.",
+      links: [["Angle basics", "angle-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
+    { id: "model", slug: "2-specify-the-model-and-fit-it", title: "Specify the model and fit it",
+      text: "Write one formula for the mean direction and one for the concentration, with individual effects when animals are measured more than once. Choose priors, then sample the posterior with MCMC.",
+      links: [["Visual guide to circular regression", "regression-basics/"], ["Choosing priors", "priors/"], ["MCMC explorer", "mcmc/"]] },
+    { id: "check", slug: "3-check-evaluate-and-compare", title: "Check, evaluate and compare",
+      text: "Check that the chains agree, using the circular R-hat for angles. Compare what the model predicts with the headings you observed, and compare candidate models by how well they predict animals left out of the fit. If a check fails, go back and change the model.",
+      links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/glmms/#leave-one-individual-out"]] },
+    { id: "interpret", slug: "4-summarize-and-interpret", title: "Summarize and interpret",
+      text: "Report effects on scales a reader can use: mean directions in degrees, concentration as mean resultant length, and predictions for the population and for individual animals, each with an interval. The results then suggest the next experiment.",
+      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a target", "heading-windows/"], ["Worked examples", "examples/"]] },
+  ];
+  function flowArt(i) {
+    const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });
+    const ring = (cx, r, fn, color, fill) => {
+      const g = el("g", { transform: `translate(${cx} 0) scale(${r / 100})` }, svg);
+      if (fill) el("path", { d: ringArea(fn, 1, 0.5, 90), fill: color, "fill-opacity": 0.14 }, g);
+      el("circle", { r: 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 100 / r }, g);
+      el("path", { d: ringPath(fn, 1, 0.5, 90), fill: "none", stroke: color, "stroke-width": 180 / r, "stroke-linejoin": "round" }, g);
+      return g;
+    };
+    const vm = (mu, k) => (a) => Math.exp(k * (Math.cos(a - mu) - 1));
+    if (i === 0) {
+      // A track, and the headings of its steps on a ring.
+      const pts = [[-50, 26], [-42, 12], [-46, -2], [-34, -12], [-30, -28]];
+      el("path", { d: "M" + pts.map((q) => q.join(" ")).join("L"), fill: "none", stroke: "var(--uw-fig-obs)", "stroke-width": 1.6, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      pts.forEach((q) => el("circle", { cx: q[0], cy: q[1], r: 2.2, fill: "var(--uw-fig-obs)" }, svg));
+      el("path", { d: "M-14 0H2M-3 -5L2 0L-3 5", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.4, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      el("circle", { cx: 30, r: 20, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, svg);
+      [-0.5, -0.15, 0.1, 0.3, 0.62].forEach((a) => el("circle", { cx: 30 + 26 * Math.sin(a), cy: -26 * Math.cos(a), r: 2.4, fill: "var(--uw-fig-obs)" }, svg));
+    } else if (i === 1) {
+      // A broad prior and a narrower posterior density.
+      ring(0, 22, vm(0.2, 0.6), "var(--uw-fig-ref)", false);
+      ring(0, 22, vm(0.2, 6), "var(--uw-fig-blue)", true);
+    } else if (i === 2) {
+      // Three chains that agree, and a tick.
+      [0, 1, 2].forEach((c) => {
+        let d = "";
+        for (let k = 0; k <= 40; k++) {
+          const y = -14 + 14 * c + 4.5 * Math.sin(k * (1.3 + 0.37 * c) + c) * Math.cos(k * 0.61 + 2 * c);
+          d += (k ? "L" : "M") + (-52 + k * 1.9).toFixed(1) + " " + y.toFixed(1);
+        }
+        el("path", { d, fill: "none", stroke: "var(--uw-fig-blue)", "stroke-opacity": 0.45 + 0.25 * c, "stroke-width": 1.3, "stroke-linejoin": "round" }, svg);
+      });
+      el("path", { d: "M34 2L41 9L53 -8", fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    } else {
+      // Two conditions compared: reference and treatment densities.
+      ring(0, 22, vm(-0.5, 3), "var(--uw-fig-ref)", true);
+      ring(0, 22, vm(0.7, 5), "var(--uw-fig-amber)", true);
+    }
+    return svg;
+  }
+  function workflowLab(mount) {
+    const root = mount.dataset.root || "";
+    const more = mount.dataset.more;
+    const fig = h("figure", { class: "uw-flow" });
+    const steps = h("div", { class: "uw-flow__steps", role: "tablist", "aria-label": "Stages of an analysis" });
+    const panel = h("div", { class: "uw-flow__panel", role: "tabpanel", id: "uw-flow-panel", "aria-live": "polite" });
+    const tabs = FLOW.map((f, i) => {
+      if (i) steps.appendChild(h("span", { class: "uw-flow__arrow" + (i === 2 ? " uw-flow__arrow--both" : ""), "aria-hidden": "true" }));
+      const b = h("button", { class: "uw-flow__step", type: "button", role: "tab", id: "uw-flow-tab-" + f.id, "aria-controls": "uw-flow-panel" });
+      b.appendChild(flowArt(i));
+      b.appendChild(h("span", { class: "uw-flow__num" }, String(i + 1)));
+      b.appendChild(h("span", { class: "uw-flow__title" }, f.title));
+      steps.appendChild(b);
+      return b;
+    });
+    const show = (i, focus) => {
+      tabs.forEach((b, j) => { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
+      const f = FLOW[i];
+      panel.setAttribute("aria-labelledby", tabs[i].id);
+      panel.replaceChildren();
+      panel.appendChild(h("p", { class: "uw-flow__heading" }, `${i + 1}. ${f.title}`));
+      panel.appendChild(h("p", { class: "uw-flow__text" }, f.text));
+      const row = h("div", { class: "uw-btn-row" });
+      f.links.forEach(([label, href]) => row.appendChild(h("a", { class: "uw-btn", href: root + href }, label)));
+      if (!more && document.getElementById(f.slug)) row.appendChild(h("a", { class: "uw-btn uw-btn--filled", href: "#" + f.slug }, "Read this section"));
+      if (more) row.appendChild(h("a", { class: "uw-btn uw-btn--filled", href: root + more + "#" + f.slug }, "More on this stage"));
+      panel.appendChild(row);
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => show(i));
+      b.addEventListener("keydown", (ev) => {
+        const step = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        show((i + step + FLOW.length) % FLOW.length, true);
+      });
+    });
+    fig.append(steps, panel);
+    fig.appendChild(h("p", { class: "uw-flow__loop" }, "Checking can send you back to the model, and results lead to the next experiment."));
+    mount.replaceWith(fig);
+    show(0);
+  }
+
+  const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab };
   function mountAll() {
     if (!M()) return;
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {

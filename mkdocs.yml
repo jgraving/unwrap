@@ -47,6 +47,7 @@ plugins:
       sections:
         Start here:
           - index.md: What the models estimate and how to read a fitted model
+          - workflow.md: The four stages of an analysis and where the docs cover each
           - choose-a-model.md: Pick a model and worked example from the data and question
           - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
           - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
@@ -132,6 +133,7 @@ nav:
   - Overview: index.md
   - Get started:
       - Overview: sections/get-started.md
+      - Analysis workflow: workflow.md
       - Choose a circular model: choose-a-model.md
       - Python setup: getting-started.md
       - R setup: getting-started-r.md
