@@ -117,7 +117,9 @@ performance, and adding density helps little if at all.
 Data: S. Sayin et al., "The behavioral mechanisms governing collective
 motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
 [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
-Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283).
+Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
+(parts 1 to 3) and [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
+(part 4).
 [How to cite these data](datasets.md#locust-marching).
 
 ### Testing mechanistic hypotheses for locust marching

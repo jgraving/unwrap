@@ -8,8 +8,8 @@ licence. This hook renders that file in two places:
   section per dataset, with plain-text and BibTeX citations to copy, and the
   ``<!-- dataset-citations-short -->`` marker (used on the home page, next
   to "Cite unwrap") becomes a one-line-per-dataset list.
-- every example notebook page (Python and R): a "Data citation" box under
-  the notebook's title that names the references to cite and links to the
+- every example notebook page (Python and R): a short note under the
+  notebook's title asking readers to cite the data, with a link to the
   dataset's section on the datasets page.
 """
 
@@ -17,7 +17,6 @@ import html
 import re
 from pathlib import Path
 
-import markdown
 import yaml
 
 _SOURCE = Path(__file__).with_name("datasets.yml")
@@ -178,29 +177,22 @@ def on_page_markdown(markdown_text, page, **kwargs):
 
 
 def _box(page):
+    """A short note that links to the dataset's citations, not the citations."""
     stem = Path(page.file.src_uri).stem
     hits = [ds for ds in _data()["datasets"] if stem in ds.get("notebooks", [])]
     if not hits:
         return None
     up = "../" * page.url.count("/")
-    items = []
-    for ds in hits:
-        refs = "".join(
-            f"<li>{markdown.markdown(ref['text'].strip())[3:-4]}</li>"
-            for ref in ds["cite"]
-        )
-        items.append(
-            f'<p><strong>{html.escape(ds["name"])}</strong> · '
-            f'<a href="{up}datasets/#{ds["id"]}">BibTeX, licence and provenance</a></p>'
-            f"<ul>{refs}</ul>"
-        )
+    links = ", ".join(
+        f'<a href="{up}datasets/#{ds["id"]}">{html.escape(ds["name"])}</a>'
+        for ds in hits
+    )
     return (
-        '<div class="admonition quote unwrap-data-cite">'
-        '<p class="admonition-title">Data citation</p>'
-        "<p>If you reuse these data, cite the original study and the data "
-        "deposit, as well as unwrap.</p>"
-        + "".join(items)
-        + "</div>"
+        '<div class="admonition info unwrap-data-cite">'
+        '<p class="admonition-title">Using these data?</p>'
+        "<p>Please cite the original study and its data deposit. "
+        f"How to cite: {links}.</p>"
+        "</div>"
     )
 
 

@@ -195,9 +195,9 @@ datasets:
           Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
           M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
           and Couzin, I. D. (2025). The Behavioral Mechanisms Governing
-          Collective Motion in Swarming Locusts. Zenodo, version 1, CC BY 4.0.
+          Collective Motion in Swarming Locusts. Zenodo, version v1, CC BY 4.0.
           [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
-          (the `VR_DensityOrder_*` archives).
+          (`VR_DensityOrder_Part1.zip` to `VR_DensityOrder_Part3.zip`).
         bibtex: |-
           @misc{sayin2025data,
             author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
@@ -206,6 +206,26 @@ datasets:
             version   = {v1},
             year      = {2025},
             doi       = {10.5281/zenodo.14353283}
+          }
+
+      - &sayin_subrepo1
+        role: Data
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing Collective Motion
+          in Swarming Locusts (Subrepository1). Zenodo, version v1, CC BY 4.0.
+          [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
+          (`VR_DensityOrder_Part4.zip`, `VR_TwoBands_8cm.zip`,
+          `VR_TwoBands_50cm.zip`).
+        bibtex: |-
+          @misc{sayin2025subrepo1,
+            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts (Subrepository1)},
+            publisher = {Zenodo},
+            version   = {v1},
+            year      = {2025},
+            doi       = {10.5281/zenodo.14354634}
           }
 
   - id: locust-decision
@@ -219,19 +239,7 @@ datasets:
     loaders: [load_locust_decision]
     cite:
       - *sayin_study
-      - role: Data
-        text: >-
-          Sayin, S., et al. (2025). Virtual-reality two-bands recordings
-          (`VR_TwoBands_8cm.zip`, `VR_TwoBands_50cm.zip`). Zenodo, CC BY 4.0.
-          [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634).
-        bibtex: |-
-          @misc{sayin2025twobands,
-            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
-            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts: virtual-reality two-bands recordings},
-            publisher = {Zenodo},
-            year      = {2025},
-            doi       = {10.5281/zenodo.14354634}
-          }
+      - *sayin_subrepo1
 
   - id: beetle-light-pollution
     name: Dung beetles under artificial light
