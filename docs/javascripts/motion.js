@@ -128,6 +128,7 @@
   // The article is the only thing that changes between pages: a short fade.
   let firstPage = true;
   function pageArrived() {
+    applyLanguage();
     navPill();
     const article = document.querySelector(".md-content__inner");
     if (!firstPage && article && article.animate && !reduced()) {
@@ -155,6 +156,31 @@
       card.classList.toggle("uw-card--dim", !wanted.every((t) => tags.includes(t)));
     });
   });
+
+  // Examples exist in Python and in R. A reader who opens an R version is
+  // remembered, and the sidebar entries and the previous and next links,
+  // which point at the Python versions, are pointed at R for them.
+  const LANG_KEY = "uw-example-lang";
+  const PY = /\/notebooks\/([^/]+\/)$/, R = /\/notebooks_r\/([^/]+\/)$/;
+  const storedLang = () => { try { return localStorage.getItem(LANG_KEY); } catch (err) { return null; } };
+  function applyLanguage() {
+    const lang = storedLang() === "r" ? "r" : "python";
+    document.querySelectorAll(".md-nav a[href], .md-footer a[href]").forEach((a) => {
+      const url = new URL(a.href, location.href);
+      if (lang === "r" && PY.test(url.pathname)) url.pathname = url.pathname.replace(PY, "/notebooks_r/$1");
+      else if (lang === "python" && R.test(url.pathname)) url.pathname = url.pathname.replace(R, "/notebooks/$1");
+      else return;
+      a.href = url.href;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest(".md-content a[href]");
+    if (!a) return;
+    const path = new URL(a.href, location.href).pathname;
+    const lang = R.test(path) ? "r" : PY.test(path) ? "python" : null;
+    if (!lang) return;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* private mode */ }
+  }, true);
 
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(pageArrived);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pageArrived);

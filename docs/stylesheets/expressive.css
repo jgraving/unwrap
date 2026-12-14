@@ -316,14 +316,14 @@ button {
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -949,3 +949,11 @@ button {
 .md-typeset .uw-which__text { margin: 0 0 .7rem; font-size: .78rem; line-height: 1.45; color: var(--uw-on-surface-variant); flex: 1; }
 .md-typeset .uw-which .uw-btn-row { margin: 0; }
 @media (max-width: 44rem) { .uw-which { grid-template-columns: 1fr; } }
+
+/* Python | R switch at the top of an example (docs_hooks/example_languages.py). */
+.uw-lang-switch { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: 999px; background: var(--uw-surface-c); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
+.md-typeset a.uw-lang-switch__tab { padding: .3rem 1rem; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--uw-on-surface-variant); text-decoration: none; border: 0; background: none; transition: background-color .2s ease, color .2s ease; }
+.md-typeset a.uw-lang-switch__tab:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
+.md-typeset a.uw-lang-switch__tab.is-active { background: var(--uw-primary); color: var(--uw-on-primary); cursor: default; }
+.md-typeset a.uw-lang-switch__tab:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .md-typeset a.uw-lang-switch__tab { transition: none; } }
