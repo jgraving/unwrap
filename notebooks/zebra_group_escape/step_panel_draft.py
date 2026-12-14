@@ -168,6 +168,11 @@ for j, th in zip(nb, nb_dir):
     kp = now[tracks[j]]
     hips = (kp[6] + kp[7]) / 2
     L = float(np.hypot(*(kp[1] - hips)))      # hips to snout
+    # faint: the orientation in every 6th frame of the step; arrow: their mean
+    for fr in range(a, b + 1, 6):
+        if np.isfinite(bearings[j, fr]):
+            ax.plot(*np.array([hips, hips + L * compass_vec(bearings[j, fr])]).T,
+                    color=NB_C, lw=0.5, alpha=0.4, solid_capstyle="round", zorder=6)
     arrow(ax, hips, hips + L * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
 label(ax, f"R = {step.GroupAlignment:.2f}")
 
