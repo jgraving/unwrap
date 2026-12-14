@@ -180,7 +180,10 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
     # Bump the version suffix whenever a formula, prior or sampling
     # setting changes (the cache keys on name, seed, iter, warmup and a
     # hash of the input data).
-    cache_name <- paste0("zebra_masked5m_", ZEBRA_MODELS[[name]]$code, "_v1")
+    # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
+    cache_name <- paste0("zebra_masked5m_",
+                         if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
+                         ZEBRA_MODELS[[name]]$code, "_v1")
     fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
@@ -295,6 +298,42 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
   rownames(table) <- NULL
   attr(table, "elpd_i") <- lapply(results, function(r) setNames(r$elpd_i, r$groups))
   attr(table, "pareto_k") <- lapply(results, function(r) setNames(r$pareto_k, r$groups))
+  table
+}
+
+# zebra_loio_comparison through the development fit cache: with
+# UNWRAP_R_FIT_CACHE=1 the comparison table (with its per-zebra ELPDs and
+# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_loio_v1 for
+# the 3-nearest-neighbor table) and reused while the
+# key matches: a hash of the input data, of every fit's posterior draws
+# and of the integration settings. The integrals take hours for the larger
+# models, so a figure or text change need not redo them. With the cache
+# off it simply calls zebra_loio_comparison.
+zebra_loio_comparison_cached <- function(fits, data,
+                                         name = paste0("zebra_masked5m_",
+                                           if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
+                                           "loio_v1"), ...) {
+  path <- unwrap_fit_cache_path(name)
+  if (is.null(path)) return(zebra_loio_comparison(fits, data, ...))
+  args <- list(...)
+  args$cores <- NULL  # the number of workers does not change the result
+  key <- digest::digest(list(
+    data = unwrap_data_hash(data),
+    fits = lapply(fits, function(f) digest::digest(posterior::as_draws_matrix(f))),
+    settings = args[order(names(args))]), algo = "sha256")
+  if (file.exists(path)) {
+    entry <- tryCatch(readRDS(path), error = function(e) NULL)
+    if (identical(attr(entry, "unwrap_loio_key"), key)) {
+      message("Unwrap fit cache: reusing '", name, "' (key ", substr(key, 1, 12), ").")
+      attr(entry, "unwrap_loio_key") <- NULL
+      return(entry)
+    }
+    message("Unwrap fit cache: '", name, "' is stale (fits, data or settings changed); recomputing.")
+  }
+  table <- zebra_loio_comparison(fits, data, ...)
+  attr(table, "unwrap_loio_key") <- key
+  unwrap_write_fit_cache(path, table)
+  attr(table, "unwrap_loio_key") <- NULL
   table
 }
 

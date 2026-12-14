@@ -260,8 +260,10 @@ zebra_ppc_plot <- function(ppc) {
     zebra_theme(),
     theme(plot.title = element_text(face = "bold", size = 8)))
   pop <- long(ppc$population, "alignment", 0.008)
+  # The upper limit leaves room for the top bin (alignment near 1) after
+  # the data/prediction nudge of 0.008.
   p_a <- ggplot() + layer(pop) +
-    scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
+    scale_x_continuous(limits = c(0, 1.02), breaks = c(0, 0.5, 1),
                        labels = c("0", "0.5", "1.0")) +
     labs(x = "Group alignment", y = "Mean resultant length",
          title = "Population", tag = "a.")

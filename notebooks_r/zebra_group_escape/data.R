@@ -6,8 +6,9 @@
 # 5 m steps within each piece (the first point where the path leaves a 5 m
 # circle around the previous point, so steps stay in time order), and
 # every step keeps the first and last video frame it spans. Over exactly
-# that frame window the other Grevy's zebras of the same flight give the
-# group direction (circular mean of their mean body orientations), the
+# that frame window the step's 3 nearest Grevy's zebras of the same flight
+# (ZEBRA_NEIGHBOR_K; ranked by mean log distance over the window, all of
+# them when fewer are tracked) give the group direction (circular mean of their mean body orientations), the
 # group alignment (resultant length of those orientations), the
 # neighbor distance (geometric-mean distance to them) and the neighbors'
 # speed (their mean net displacement over the step's duration). The functions mirror the
@@ -27,6 +28,11 @@ ZEBRA_TOLERANCE_M <- 0.01
 ZEBRA_MIN_NEIGHBORS <- 3L
 ZEBRA_ALIGN_CLIP <- c(1e-3, 0.99)
 ZEBRA_DISTANCE_CLIP_M <- 0.1
+# Group predictors from each step's 3 nearest neighbors (data.py,
+# NEIGHBOR_K; leave-one-zebra-out preferred 3 over all neighbors by about
+# 1,000 ELPD, zebra_group_escape/knn_sweep.py). NULL uses every tracked
+# group mate (the former table).
+ZEBRA_NEIGHBOR_K <- 3L
 
 zebra_read_parquet <- function(path, columns) {
   # all_of(): columns is an external character vector (tidyselect).
@@ -273,6 +279,65 @@ zebra_grevys_tracks <- function(data_dir, observation) {
   tr[order(as.integer(sub(".*-", "", tr)))]
 }
 
+# The four group predictors of every step from its k nearest neighbors
+# (zebra_group_escape/knn_sweep.py, knn_features). Neighbors are the other
+# zebras with a body orientation in the step's window and at least one frame
+# where both are tracked, ranked by mean log distance over the window
+# (clipped at ZEBRA_DISTANCE_CLIP_M; a stable order, as numpy's); the first
+# min(k, available) give GroupHeading and GroupAlignment (circular mean and
+# resultant length of their mean orientations), GroupDistance (per frame the
+# mean log distance to those tracked, averaged over frames, exponentiated)
+# and NeighborSpeed (mean net displacement of those tracked at both ends over
+# the step's duration). Returns a data frame with those four columns.
+zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
+  valid_b <- is.finite(bearings)
+  cum_c <- cumulative_frames(ifelse(valid_b, cos(bearings), 0))
+  cum_s <- cumulative_frames(ifelse(valid_b, sin(bearings), 0))
+  cum_n <- cumulative_frames(valid_b * 1)
+  ti <- match(as.character(steps$Track), tracks)
+  f0 <- steps$FrameStart + 1L
+  f1 <- steps$FrameEnd + 1L
+  dt <- pmax(f1 - f0, 1L) / ZEBRA_FPS
+  out <- matrix(NA_real_, nrow(steps), 4L,
+                dimnames = list(NULL, c("GroupHeading", "GroupAlignment",
+                                        "GroupDistance", "NeighborSpeed")))
+  for (r in seq_len(nrow(steps))) {
+    t <- ti[r]
+    others <- setdiff(seq_along(tracks), t)
+    a <- f0[r]; b <- f1[r]
+    c <- cum_c[others, b + 1L] - cum_c[others, a]
+    s <- cum_s[others, b + 1L] - cum_s[others, a]
+    n <- cum_n[others, b + 1L] - cum_n[others, a]
+    norm <- sqrt(c^2 + s^2)
+    fr <- a:b
+    dx <- pos_x[others, fr, drop = FALSE] -
+      matrix(pos_x[t, fr], length(others), length(fr), byrow = TRUE)
+    dy <- pos_y[others, fr, drop = FALSE] -
+      matrix(pos_y[t, fr], length(others), length(fr), byrow = TRUE)
+    d <- sqrt(dx^2 + dy^2)
+    ok <- is.finite(d)
+    logd <- ifelse(ok, log(pmax(d, ZEBRA_DISTANCE_CLIP_M)), 0)
+    n_ok <- rowSums(ok)
+    mean_logd <- rowSums(logd) / n_ok
+    pool <- which(n > 0 & norm > 0 & n_ok > 0)
+    if (!length(pool)) next
+    sel <- pool[order(mean_logd[pool])][seq_len(min(k, length(pool)))]
+    mx <- mean(s[sel] / norm[sel])
+    my <- mean(c[sel] / norm[sel])
+    okk <- ok[sel, , drop = FALSE]
+    good <- colSums(okk) > 0
+    dist <- if (any(good)) {
+      exp(mean(colSums(logd[sel, good, drop = FALSE]) / colSums(okk[, good, drop = FALSE])))
+    } else NA_real_
+    disp <- sqrt((pos_x[others[sel], b] - pos_x[others[sel], a])^2 +
+                 (pos_y[others[sel], b] - pos_y[others[sel], a])^2)
+    disp <- disp[is.finite(disp)]
+    speed <- if (length(disp)) mean(disp) / dt[r] else NA_real_
+    out[r, ] <- c(atan2(mx, my), sqrt(mx^2 + my^2), dist, speed)
+  }
+  as.data.frame(out)
+}
+
 zscore <- function(v) (v - mean(v)) / sd(v)
 
 build_zebra_step_table <- function(data_dir,
@@ -281,7 +346,10 @@ build_zebra_step_table <- function(data_dir,
                                    frame_max = ZEBRA_FRAME_MAX,
                                    tolerance = ZEBRA_TOLERANCE_M,
                                    smooth_frames = ZEBRA_SMOOTH_FRAMES,
-                                   min_neighbors = ZEBRA_MIN_NEIGHBORS) {
+                                   min_neighbors = ZEBRA_MIN_NEIGHBORS,
+                                   neighbor_k = ZEBRA_NEIGHBOR_K) {
+  # neighbor_k: group predictors from each step's neighbor_k nearest
+  # neighbors (zebra_knn_features); NULL for every tracked group mate.
   # data_dir is the zebra_bearings folder of unwrap-data
   # (ensure_data("zebra_bearings")): animal centres from postures/, the
   # per-frame body bearings from raw/, the approach frames from
@@ -335,6 +403,11 @@ build_zebra_step_table <- function(data_dir,
     part <- part[part$NNeighbors >= min_neighbors, ]
     part$GroupDistance <- step_group_distance(tracks, pos_x, pos_y, part)
     part$NeighborSpeed <- step_neighbor_speed(tracks, pos_x, pos_y, part)
+    if (!is.null(neighbor_k)) {
+      knn <- zebra_knn_features(tracks, pos_x, pos_y, bearings, part, neighbor_k)
+      part[names(knn)] <- knn
+      part$RelHeading <- wrap(part$Heading - part$GroupHeading)
+    }
     parts[[obs]] <- part
   }
   df <- do.call(rbind, parts)
