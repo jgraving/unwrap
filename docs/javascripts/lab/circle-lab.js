@@ -1129,11 +1129,21 @@
       steps.appendChild(b);
       return b;
     });
+    // data-panel="top" puts the answer above the choices. Every answer then
+    // shares one grid cell, so the panel keeps the height of the longest one
+    // and the choices below it do not move when the answer changes.
+    const top = mount.dataset.panel === "top";
+    const heading = (i) => { const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + items[i].title; return head; };
+    let slides = null;
+    if (top) {
+      fig.classList.add("uw-pick--top");
+      slides = items.map((it, i) => { const d = h("div", { class: "uw-pick__slide" }); d.append(heading(i), it.body); panel.appendChild(d); return d; });
+    }
     const show = (i, focus) => {
       tabs.forEach((b, j) => { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
       panel.setAttribute("aria-labelledby", tabs[i].id);
-      const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + items[i].title;
-      panel.replaceChildren(head, items[i].body);
+      if (slides) slides.forEach((d, j) => { d.classList.toggle("is-shown", j === i); d.setAttribute("aria-hidden", j === i ? "false" : "true"); });
+      else panel.replaceChildren(heading(i), items[i].body);
       if (focus) tabs[i].focus();
     };
     tabs.forEach((b, i) => {
@@ -1145,7 +1155,7 @@
         show((i + step + items.length) % items.length, true);
       });
     });
-    fig.append(steps, panel);
+    if (top) fig.append(panel, steps); else fig.append(steps, panel);
     src.hidden = true;
     src.classList.add("uw-pick__source");
     mount.replaceWith(fig);

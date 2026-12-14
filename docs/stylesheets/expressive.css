@@ -902,6 +902,10 @@ button {
 .md-typeset .uw-pick__facts dd { margin: 0; color: var(--uw-on-surface); }
 .md-typeset .uw-pick .uw-flow__text { margin-bottom: 0; }
 .md-typeset .uw-pick__source[hidden] { display: none; }
+.uw-pick--top .uw-flow__panel { display: grid; margin: 0 0 .8rem; }
+.uw-pick__slide { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .18s ease; }
+.uw-pick__slide.is-shown { visibility: visible; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .uw-pick__slide { transition: none; } }
 @media (max-width: 44em) {
   .uw-pick .uw-flow__steps { grid-template-columns: 1fr 1fr; }
   .md-typeset .uw-pick__facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
