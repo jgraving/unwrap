@@ -1007,7 +1007,7 @@ def load_step_panel(root):
     palette = np.array([to_rgb(G_STEP_GROUND), to_rgb(G_STEP_VEGETATION)]) * 255
     ground = Image.fromarray(palette[(np.asarray(classes) > 127).astype(int)].astype(np.uint8))
     buf = io.BytesIO()
-    ground.save(buf, "PNG")
+    ground.save(buf, "JPEG", quality=95, subsampling=0)
     nb_names = [tracks[j] for j in nb]
     return {
         "frame": G_STEP_FRAME, "extent": [float(v) for v in entry["extent"]],
@@ -1507,7 +1507,7 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
             "x": str(tx0 + (ex0 - lx0) * sx), "y": str(ty0 + (ly1 - ey1) * sy),
             "width": str((ex1 - ex0) * sx), "height": str((ey1 - ey0) * sy)})
         el.set("preserveAspectRatio", "none")
-        el.set(XLINK, "data:image/png;base64," + base64.b64encode(sp["ground"]).decode("ascii"))
+        el.set(XLINK, "data:image/jpeg;base64," + base64.b64encode(sp["ground"]).decode("ascii"))
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
         # Scaled with the map (as drawn in draw_figure).
