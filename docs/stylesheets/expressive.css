@@ -902,12 +902,15 @@ button {
 .md-typeset .uw-pick__facts dd { margin: 0; color: var(--uw-on-surface); }
 .md-typeset .uw-pick .uw-flow__text { margin-bottom: 0; }
 .md-typeset .uw-pick__source[hidden] { display: none; }
-.uw-pick--top .uw-flow__panel { display: grid; margin: 0 0 .8rem; }
+.uw-pick .uw-flow__panel { display: grid; }
+.uw-pick--top .uw-flow__panel { margin: 0 0 .8rem; }
+.uw-pick .uw-flow__steps[style*="--uw-pick-n"] { grid-template-columns: repeat(var(--uw-pick-n), minmax(0, 1fr)); }
+.uw-pick__slide .uw-btn-row { margin-top: .7rem; }
 .uw-pick__slide { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .18s ease; }
 .uw-pick__slide.is-shown { visibility: visible; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .uw-pick__slide { transition: none; } }
 @media (max-width: 44em) {
-  .uw-pick .uw-flow__steps { grid-template-columns: 1fr 1fr; }
+  .uw-pick .uw-flow__steps, .uw-pick .uw-flow__steps[style*="--uw-pick-n"] { grid-template-columns: 1fr 1fr; }
   .md-typeset .uw-pick__facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
   .md-typeset .uw-pick__facts dd { margin-bottom: .5rem; }
 }
@@ -915,11 +918,37 @@ button {
 /* Citation formats: the copy button is always visible and in the primary colour. */
 .md-typeset #citation ~ .tabbed-set .md-clipboard { color: var(--uw-primary); }
 .md-typeset #citation ~ .tabbed-set pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-typeset pre.uw-cite { position: relative; cursor: copy; }
+.md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: 0 0 var(--uw-shape-m) var(--uw-shape-m); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.md-typeset pre.uw-cite:hover::after { opacity: .45; }
+.md-typeset pre.uw-cite.is-copied::after { opacity: 1; }
+.md-typeset pre.uw-cite:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: -2px; }
+.uw-cite__badge { position: absolute; right: 2.6rem; top: .45rem; padding: .15rem .6rem; border-radius: 999px; background: var(--uw-primary); color: var(--uw-on-primary); font-family: var(--uw-font); font-size: .68rem; font-weight: 600; opacity: 0; transform: scale(.6); pointer-events: none; }
+.uw-cite__badge:empty { display: none; }
+.is-copied > .uw-cite__badge { animation: uw-cite-pop 1.6s both; }
+@keyframes uw-cite-pop {
+  0% { opacity: 0; transform: scale(.6); }
+  12% { opacity: 1; transform: scale(1.12); }
+  22% { transform: scale(.97); }
+  30% { transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .is-copied > .uw-cite__badge { animation: none; opacity: 1; transform: none; } }
 
 /* Callout: one boxed note on a page. */
 .md-typeset .uw-callout { margin: 1.2rem 0 1.6rem; padding: .8rem 1rem .9rem; border-radius: var(--uw-shape-l); background: var(--uw-primary-container); border: 1px solid var(--uw-primary); color: var(--uw-on-surface); }
 .md-typeset .uw-callout p { margin: 0; font-size: .8rem; line-height: 1.5; }
 .md-typeset .uw-callout .uw-callout__title { font-weight: 650; font-size: .9rem; margin-bottom: .25rem; }
+
+/* Home page: two cards that tell a circular outcome from a periodic predictor. */
+.uw-which { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0 1.8rem; font-family: var(--uw-font); }
+.uw-which__card { display: flex; flex-direction: column; padding: .8rem 1rem 1rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
+.uw-which__art { width: 100%; max-width: 9rem; height: auto; align-self: center; overflow: visible; }
+.md-typeset .uw-which__title { margin: .3rem 0 .15rem; font-weight: 650; font-size: .85rem; color: var(--uw-on-surface); }
+.md-typeset .uw-which__text { margin: 0 0 .7rem; font-size: .78rem; line-height: 1.45; color: var(--uw-on-surface-variant); flex: 1; }
+.md-typeset .uw-which .uw-btn-row { margin: 0; }
+@media (max-width: 44rem) { .uw-which { grid-template-columns: 1fr; } }
 
 /* Python | R switch at the top of an example (docs_hooks/example_languages.py). */
 .uw-lang-switch { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: 999px; background: var(--uw-surface-c); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
