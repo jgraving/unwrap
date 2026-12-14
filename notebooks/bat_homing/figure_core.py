@@ -221,7 +221,7 @@ VMU_SNAPSHOT_META = {
     "model": "vmu_mixture_full",
     "seed": SEED,
     "tune": 2000,
-    "draws": 2000,
+    "draws": 4000,
     "target_accept": 0.9,
     "log_likelihood": True,
     "stripped": ["log_likelihood", "mu", "kappa", "p_goal"],
@@ -695,7 +695,7 @@ def _vmum_model_graph(df_track, *, sample: bool = False):
                    observed=y_obs)
 
         if sample:
-            pm.sample(tune=2000, draws=2000, target_accept=0.9,
+            pm.sample(tune=2000, draws=4000, target_accept=0.9,
                       random_seed=SEED, return_inferencedata=True,
                       idata_kwargs={"log_likelihood": True})
 

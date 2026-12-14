@@ -43,7 +43,7 @@ def _population_parameters(posterior, levels, posthoc):
     def population_draws(intercept, effect):
         base = posthoc._stack_samples_first(posterior[intercept])
         offsets = posthoc._stack_samples_first(posterior[effect])
-        if base.shape != (8000,) or offsets.shape != (8000, len(levels) - 1):
+        if base.ndim != 1 or offsets.shape != (base.size, len(levels) - 1):
             raise ValueError(f"Unexpected shape for {intercept} or {effect} in the pinned fit")
         return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
 
