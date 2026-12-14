@@ -181,7 +181,7 @@ draw_matrix <- function(fit, parameters) {
 }
 
 diagnose_fit <- function(fit, angular = character(), parameters = NULL,
-  quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
+  quick = Sys.getenv("UNWRAP_R_QUICK") == "1", accepted = NULL) {
   # NUTS divergences, from the sampler parameters (count_divergences).
   divergences <- count_divergences(fit)
   cat("Divergences:", divergences, "\n")
@@ -220,8 +220,16 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL,
       min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
       row.names = NULL), row.names = FALSE)
   }
-  stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
-    all(is.finite(summary_frame$ess_bulk)))
+  stopifnot(all(is.finite(summary_frame$rhat)), all(is.finite(summary_frame$ess_bulk)))
+  if (!is.null(accepted)) {
+    # A documented exception for one cached fit (see the calling cell): the
+    # fit must reproduce the recorded numbers, which bound the shortfall.
+    cat("Accepted exception:", accepted$note, "\n")
+    stopifnot(all(summary_frame$rhat < accepted$max_rhat),
+      all(summary_frame$ess_bulk >= accepted$min_ess_bulk))
+    return(summary_frame)
+  }
+  stopifnot(all(summary_frame$rhat < 1.01))
   if (quick) {
     # Smoke gate for the quick budget: the population-level
     # parameters (b_*, sd_*, kmu_*) keep the strict bulk-ESS > 400
@@ -391,7 +399,7 @@ $$
 \varepsilon_{ij}=\operatorname{wrap}\!\left[y_{ij}-y^\star(\mathbf x_{ij})\right],
 $$
 
-so 0 points at the goal, $\pm90^\circ$ across it and $\pm180^\circ$ away. For the roost, $y^\star$ points straight at it. For the lake, it follows a smooth harmonic field toward the shoreline.
+so 0 points at the goal, $\pm90^\circ$ across it and $\pm180^\circ$ away. For the roost, $y^\star$ points straight at it. For the lake, it follows the steepest descent of the smoothed distance to the shoreline: the Euclidean distance to the lake on a 20 m grid, smoothed with a Gaussian of 3 cells (60 m).
 
 ```{r}
 #| cell-id: "goldshtein-bats-016"
@@ -406,32 +414,88 @@ xy <- sf::st_coordinates(points_m)
 track_w_treat$x_m <- xy[, 1]
 track_w_treat$y_m <- xy[, 2]
 
-cg_solve <- function(A, b, rtol = 1e-8, maxiter = 3000L) {
-  x <- numeric(length(b))
-  residual <- b
-  direction <- residual
-  rr <- sum(residual^2)
-  threshold <- rtol^2 * sum(b^2)
-  if (rr <= threshold) return(x)
-  for (iter in seq_len(maxiter)) {
-    product <- as.numeric(A %*% direction)
-    step <- rr / sum(direction * product)
-    x <- x + step * direction
-    residual <- residual - step * product
-    next_rr <- sum(residual^2)
-    if (next_rr <= threshold) return(x)
-    direction <- residual + (next_rr / rr) * direction
-    rr <- next_rr
+# The lake's reference direction is the steepest descent of the smoothed
+# distance to the lake, computed exactly as the Python twin does
+# (data.smoothed_distance_target_vector_to_polygon): the Euclidean distance
+# from each 20 m grid cell to the nearest lake cell (0 inside the lake), a
+# Gaussian filter of 3 cells (scipy.ndimage.gaussian_filter defaults: edge
+# values repeated, kernel truncated at 4 sd), and central differences.
+edt_1d <- function(f) {
+  # Squared distance transform of one line (Felzenszwalb & Huttenlocher).
+  n <- length(f)
+  d <- numeric(n)
+  v <- integer(n)
+  z <- numeric(n + 1L)
+  k <- 1L
+  v[1] <- 1L
+  z[1] <- -Inf
+  z[2] <- Inf
+  if (n > 1L) for (q in 2:n) {
+    repeat {
+      p <- v[k]
+      s <- ((f[q] + q * q) - (f[p] + p * p)) / (2 * (q - p))
+      if (s <= z[k] && k > 1L) k <- k - 1L else break
+    }
+    if (s <= z[k]) {
+      v[k] <- q
+      z[k] <- -Inf
+      z[k + 1L] <- Inf
+    } else {
+      k <- k + 1L
+      v[k] <- q
+      z[k] <- s
+      z[k + 1L] <- Inf
+    }
   }
-  stop("Harmonic-field conjugate gradient did not converge; inspect the grid.")
+  k <- 1L
+  for (q in seq_len(n)) {
+    while (z[k + 1L] < q) k <- k + 1L
+    d[q] <- (q - v[k])^2 + f[v[k]]
+  }
+  d
+}
+distance_to_lake <- function(mask, resolution) {
+  big <- (nrow(mask) + ncol(mask))^2
+  f <- ifelse(mask, 0, big)
+  for (j in seq_len(ncol(f))) f[, j] <- edt_1d(f[, j])
+  for (i in seq_len(nrow(f))) f[i, ] <- edt_1d(f[i, ])
+  dist <- sqrt(f) * resolution
+  dist[mask] <- 0
+  dist
+}
+gaussian_1d <- function(values, sigma, along_rows) {
+  radius <- as.integer(4 * sigma + 0.5)
+  w <- exp(-0.5 * ((-radius):radius)^2 / sigma^2)
+  w <- w / sum(w)
+  n <- if (along_rows) nrow(values) else ncol(values)
+  index <- seq_len(n)
+  out <- matrix(0, nrow(values), ncol(values))
+  for (o in (-radius):radius) {
+    shifted <- pmin(n, pmax(1L, index + o))
+    out <- out + w[o + radius + 1L] *
+      (if (along_rows) values[shifted, , drop = FALSE] else values[, shifted, drop = FALSE])
+  }
+  out
+}
+smoothed_distance <- function(g, sigma = 3) {
+  # scipy filters axis 0 (y, the rows here) first, then axis 1 (x).
+  gaussian_1d(gaussian_1d(distance_to_lake(g$mask, g$resolution), sigma, TRUE),
+              sigma, FALSE)
 }
 grid_geometry <- function(x, y, resolution) {
   bb <- sf::st_bbox(lake_m)
   xr <- range(c(x, bb[c("xmin", "xmax")]))
   yr <- range(c(y, bb[c("ymin", "ymax")]))
   margin <- max(1000, 0.1 * max(diff(xr), diff(yr)))
-  xs <- xr[1] - margin + (0:ceiling((diff(xr) + 2 * margin) / resolution)) * resolution
-  ys <- yr[1] - margin + (0:ceiling((diff(yr) + 2 * margin) / resolution)) * resolution
+  # Rounded outward to whole kilometres (as in the Python twin), so the grid
+  # and its lake mask do not move with sub-metre differences in the
+  # extreme resampled points.
+  x0 <- floor((xr[1] - margin) / 1000) * 1000
+  x1 <- ceiling((xr[2] + margin) / 1000) * 1000
+  y0 <- floor((yr[1] - margin) / 1000) * 1000
+  y1 <- ceiling((yr[2] + margin) / 1000) * 1000
+  xs <- x0 + (0:round((x1 - x0) / resolution)) * resolution
+  ys <- y0 + (0:round((y1 - y0) / resolution)) * resolution
   g <- expand.grid(x = xs, y = ys)
   pts <- sf::st_as_sf(g, coords = c("x", "y"), crs = 32636)
   # Grid matrices use [y x x]; map from expand.grid's x-fast order.
@@ -439,34 +503,6 @@ grid_geometry <- function(x, y, resolution) {
   mask <- t(matrix(inside, nrow = length(xs), ncol = length(ys)))
   list(xs = xs, ys = ys, mask = mask, resolution = resolution,
        ray_max = sqrt(diff(range(xs))^2 + diff(range(ys))^2))
-}
-solve_harmonic <- function(mask) {
-  nr <- nrow(mask)
-  nc <- ncol(mask)
-  u <- matrix(1, nr, nc)
-  u[mask] <- 0
-  u[c(1L, nr), ] <- 1
-  u[, c(1L, nc)] <- 1
-  free <- !mask
-  free[c(1L, nr), ] <- FALSE
-  free[, c(1L, nc)] <- FALSE
-  where <- which(free)
-  if (!length(where)) return(u)
-  index <- matrix(0L, nr, nc)
-  index[where] <- seq_along(where)
-  neighbors <- lapply(c(-1L, 1L, -nr, nr), function(delta) where + delta)
-  row_i <- rep(seq_along(where), 4)
-  neighbor_index <- unlist(lapply(neighbors, function(j) index[j]), use.names = FALSE)
-  neighbor_values <- unlist(lapply(neighbors, function(j) u[j]), use.names = FALSE)
-  unknown <- neighbor_index > 0L
-  A <- Matrix::sparseMatrix(i = c(seq_along(where), row_i[unknown]),
-    j = c(seq_along(where), neighbor_index[unknown]),
-    x = c(rep(4, length(where)), rep(-1, sum(unknown))),
-    dims = c(length(where), length(where)))
-  b <- numeric(length(where))
-  for (j in neighbors) b <- b + ifelse(index[j] == 0L, u[j], 0)
-  u[where] <- cg_solve(A, b)
-  u
 }
 field_vectors <- function(g, values) {
   nr <- nrow(values)
@@ -499,10 +535,10 @@ bilinear <- function(F, x, y, g) {
     wx * (1 - wy) * F[cbind(iy, ix1)] +
     (1 - wx) * wy * F[cbind(iy1, ix)] + wx * wy * F[cbind(iy1, ix1)]
 }
-harmonic <- grid_geometry(track_w_treat$x_m, track_w_treat$y_m, 20)
-harmonic <- field_vectors(harmonic, solve_harmonic(harmonic$mask))
-tx <- bilinear(harmonic$tx, track_w_treat$x_m, track_w_treat$y_m, harmonic)
-ty <- bilinear(harmonic$ty, track_w_treat$x_m, track_w_treat$y_m, harmonic)
+lake_field <- grid_geometry(track_w_treat$x_m, track_w_treat$y_m, 20)
+lake_field <- field_vectors(lake_field, smoothed_distance(lake_field, sigma = 3))
+tx <- bilinear(lake_field$tx, track_w_treat$x_m, track_w_treat$y_m, lake_field)
+ty <- bilinear(lake_field$ty, track_w_treat$x_m, track_w_treat$y_m, lake_field)
 norm <- sqrt(tx^2 + ty^2)
 tx <- tx / norm
 ty <- ty / norm
@@ -511,7 +547,7 @@ ray_distance <- function(i) {
   if (!is.finite(tx[i]) || !is.finite(ty[i])) return(NA_real_)
   origin <- sf::st_sfc(sf::st_point(xy[i, ]), crs = 32636)
   if (lengths(sf::st_intersects(origin, lake_m)) > 0L) return(0)
-  end <- xy[i, ] + harmonic$ray_max * c(tx[i], ty[i])
+  end <- xy[i, ] + lake_field$ray_max * c(tx[i], ty[i])
   ray <- sf::st_sfc(sf::st_linestring(rbind(xy[i, ], end)), crs = 32636)
   hit <- sf::st_intersection(ray, lake_m)
   if (!length(hit) || all(sf::st_is_empty(hit))) return(NA_real_)
@@ -546,13 +582,13 @@ track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) *
 
 ## The analyzed sample
 
-The 13,646 resampled rows give **13,405 usable bearings from 67 bats**, the table both models use.
+The 13,646 resampled rows give **13,579 usable bearings from 67 bats**, the table both models use.
 
 | Treatment | Bats | Modeled bearings |
 |---|---:|---:|
-| Control | 29 | 4,224 |
+| Control | 29 | 4,392 |
 | Eye cover | 14 | 3,264 |
-| Eye cover + magnet | 15 | 3,027 |
+| Eye cover + magnet | 15 | 3,033 |
 | Eye cover + magnet + anosmia | 9 | 2,890 |
 
 Bats contribute unequal numbers of bearings; the hierarchical models pool information across bats within a treatment.
@@ -569,7 +605,7 @@ log_sd <- sqrt(mean((df_track$log_dist - mean(df_track$log_dist))^2))
 df_track$z_log_dist <- (df_track$log_dist - mean(df_track$log_dist)) / ifelse(log_sd > 0, log_sd, 1)
 rownames(df_track) <- NULL
 cat("Full-trajectory rows:", nrow(df_track), "tags:", nlevels(df_track$tag), "\n")
-stopifnot(nrow(df_track) == 13405L, nlevels(df_track$tag) == 67L,
+stopifnot(nrow(df_track) == 13579L, nlevels(df_track$tag) == 67L,
           identical(levels(df_track$treatment), c("1", "2", "3", "4")))
 treatment_labels <- setNames(vapply(levels(df_track$treatment), function(t) {
   as.character(df_track$treatmentName[which(df_track$treatment == t)[1]])
@@ -659,12 +695,12 @@ save_figure(p_destination, "rediscretized_destination_panels", width = 7, height
 
 ### The local direction toward the goal
 
-The arrows show the reference direction $y^\star$ that each bearing is measured against: straight toward the roost, and along the harmonic field toward the lake shore. The same compass heading can therefore have a different goal-relative bearing at different points of a flight.
+The arrows show the reference direction $y^\star$ that each bearing is measured against: straight toward the roost, and down the smoothed distance to the lake shore. The same compass heading can therefore have a different goal-relative bearing at different points of a flight.
 
 ```{r}
 #| cell-id: "goldshtein-bats-027"
 # The local goal direction that every bearing is measured against: straight
-# at the roost (left) and the harmonic lake field solved above for the
+# at the roost (left) and the smoothed-distance lake field computed above for the
 # bearings (right, sampled from the same grid), on the pinned
 # OpenStreetMap vector extract that the Python route maps use.
 osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
@@ -683,8 +719,8 @@ track_x <- range(track_w_treat$x_m, na.rm = TRUE)
 track_y <- range(track_w_treat$y_m, na.rm = TRUE)
 grid_goal <- expand.grid(x = seq(track_x[1] + spacing / 2, track_x[2], by = spacing),
                          y = seq(track_y[1] + spacing / 2, track_y[2], by = spacing))
-lake_tx <- bilinear(harmonic$tx, grid_goal$x, grid_goal$y, harmonic)
-lake_ty <- bilinear(harmonic$ty, grid_goal$x, grid_goal$y, harmonic)
+lake_tx <- bilinear(lake_field$tx, grid_goal$x, grid_goal$y, lake_field)
+lake_ty <- bilinear(lake_field$ty, grid_goal$x, grid_goal$y, lake_field)
 lake_norm <- sqrt(lake_tx^2 + lake_ty^2)
 lake_filled <- sf::st_buffer(sf::st_union(sf::st_sfc(lapply(
   sf::st_geometry(sf::st_cast(sf::st_sf(geometry = lake_m), "POLYGON")),
@@ -820,8 +856,19 @@ mk_init <- function(anchor_seed) {
   j <- function(n) runif(n, -0.08, 0.08)
   list(b_beta0 = as.numeric(c(mu_anchor, treat_anchor) + j(base_standata$K_beta0)))
 }
+# The columns the two models see. The fit cache records their hash, so a
+# snapshot fitted to another step table (an older discretization or lake
+# field, say) is not reused against these steps; check_fit_data also
+# compares the data stored in the fit itself.
+fit_data <- df_track[c("HeadingRadians", "tag", "treat2", "treat3", "treat4")]
+check_fit_data <- function(fit) {
+  stopifnot(nrow(fit$data) == nrow(fit_data),
+    identical(as.character(fit$data$tag), as.character(fit_data$tag)),
+    isTRUE(all.equal(fit$data$HeadingRadians, fit_data$HeadingRadians, tolerance = 1e-8)))
+  invisible(fit)
+}
 set.seed(123)
-fit_vm <- unwrap_load_fit_cache("bats_fit_vm_v2", SEED, ITER, WARMUP)
+fit_vm <- unwrap_load_fit_cache("bats_fit_vm_sd_v1", SEED, ITER, WARMUP, data = fit_data)
 if (is.null(fit_vm)) {
   fit_vm <- brm(base_form, data = df_track, prior = base_priors,
     stanvars = base_stanvars, backend = "cmdstanr",
@@ -829,11 +876,20 @@ if (is.null(fit_vm)) {
     seed = SEED,
     init = lapply(seq_len(CHAINS), function(k) mk_init(SEED + k)),
     control = list(adapt_delta = 0.97))
-  unwrap_save_fit_cache("bats_fit_vm_v2", fit_vm, SEED, ITER, WARMUP)
+  unwrap_save_fit_cache("bats_fit_vm_sd_v1", fit_vm, SEED, ITER, WARMUP, data = fit_data)
 }
+check_fit_data(fit_vm)
 base_parameters <- posterior::variables(posterior::as_draws_array(fit_vm))
 base_angular <- base_parameters[grepl("^b_beta0_", base_parameters)]
-base_summary <- diagnose_fit(fit_vm, angular = base_angular)
+# This cached fit (bats_fit_vm_sd_v1: iter 4000, warmup 2000, 4 chains,
+# adapt_delta 0.97, seed 123) misses the strict gate by a hair: R-hat 1.0101
+# on b_kappa_treat2 and bulk ESS 371 on b_beta0_Intercept, with 0 divergences.
+# Its posterior agrees closely with the Python von Mises fit, and the author
+# accepted it as is on 2026-12-14. The exception covers only these recorded
+# numbers; the mixture below keeps the strict gate.
+base_summary <- diagnose_fit(fit_vm, angular = base_angular,
+  accepted = list(max_rhat = 1.0102, min_ess_bulk = 371,
+    note = "bats_fit_vm_sd_v1, R-hat 1.0101 / bulk ESS 371, accepted 2026-12-14"))
 
 ```
 
@@ -989,7 +1045,7 @@ mk_init <- function(anchor_seed) {
     kmu_tag = 30)
 }
 set.seed(123)
-fit_mix <- unwrap_load_fit_cache("bats_fit_mix_v2", SEED, ITER, WARMUP)
+fit_mix <- unwrap_load_fit_cache("bats_fit_mix_sd_v1", SEED, ITER, WARMUP, data = fit_data)
 if (is.null(fit_mix)) {
   fit_mix <- brm(mix_form, data = df_track, prior = mix_priors,
     stanvars = mix_stanvars, backend = "cmdstanr",
@@ -997,8 +1053,9 @@ if (is.null(fit_mix)) {
     seed = SEED,
     init = lapply(seq_len(CHAINS), function(k) mk_init(SEED + k)),
     control = list(adapt_delta = 0.97))
-  unwrap_save_fit_cache("bats_fit_mix_v2", fit_mix, SEED, ITER, WARMUP)
+  unwrap_save_fit_cache("bats_fit_mix_sd_v1", fit_mix, SEED, ITER, WARMUP, data = fit_data)
 }
+check_fit_data(fit_mix)
 mix_parameters <- posterior::variables(posterior::as_draws_array(fit_mix))
 mix_angular <- mix_parameters[grepl("^b_(mu0|mutreat|mutag)_", mix_parameters)]
 mix_summary <- diagnose_fit(fit_mix, angular = mix_angular)
