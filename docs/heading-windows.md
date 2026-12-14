@@ -10,13 +10,14 @@ and the same calculation appears when you
 [report an analysis](reporting.md).
 
 The question throughout is this. With a target at a fixed direction, what
-share of headings falls within a window around it, for example within 5° on
-either side?
+is the probability that a heading falls within a window around it, for
+example within 5° on either side?
 
-The answer is a share of headings, one per observation. It is a share of
-time only if the headings were recorded at equal time intervals. For
-tracks resampled at a fixed step length, each heading is one step of
-movement, so the answer is a share of steps (see
+The probability refers to one heading, so its meaning depends on what one
+heading is in the data. If headings were recorded at equal time intervals,
+it is the expected fraction of time spent heading toward the target. If
+tracks were resampled at a fixed step length, each heading is one step of
+movement, and it is the expected fraction of steps (see
 [Rediscretizing trajectories](rediscretization.md)).
 
 <!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
