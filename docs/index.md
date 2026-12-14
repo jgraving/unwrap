@@ -10,7 +10,7 @@ title: Bayesian circular regression in Python and R
 <!-- Interactive hero (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="hero"></div>
 
-`unwrap` fits Bayesian regressions to circular data, such as animal
+<span class="uw-wordmark">unwrap</span> fits Bayesian regressions to circular data, such as animal
 headings. The models estimate how the mean direction and the concentration
 of headings change with experimental conditions, and how much individual
 animals differ.

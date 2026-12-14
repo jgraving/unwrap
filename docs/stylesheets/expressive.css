@@ -213,6 +213,16 @@ button {
   font-variation-settings: "ROND" 45;
   letter-spacing: -.02em;
 }
+/* The wordmark set inline in running text, as in the header. */
+.md-typeset .uw-wordmark {
+  font-family: var(--uw-font);
+  font-size: 1.12em;
+  font-weight: 650;
+  font-stretch: 103%;
+  font-variation-settings: "ROND" 45;
+  letter-spacing: -.02em;
+  color: var(--uw-on-surface);
+}
 .md-tabs { background: transparent; color: var(--uw-on-surface); }
 /* Top bar sections: a tonal highlight on the current one (placed and moved
    by motion.js, like the sidebar highlight). */
