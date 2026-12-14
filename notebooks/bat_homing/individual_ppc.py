@@ -146,7 +146,7 @@ def main(argv=None):
         "data_revision": core.DATA_REVISION,
         "fonts": fonts,
         "fit": "fit_cache/bats_vmu_v1.nc",
-        "interval": {"kind": "pointwise central quantile band",
+        "interval": {"kind": "pointwise highest-density interval",
                      "probability": posthoc.HDI_PROB},
         "kde_kappa": posthoc.KAPPA_KDE,
         "bootstrap_resamples_per_bat": posthoc.N_BOOT,
