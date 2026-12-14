@@ -1,4 +1,4 @@
-"""Serial dependence between steps: the statistics of the appendix.
+"""Correlated steps: the statistics of the appendix.
 
 Three statistics, with the names the paper uses:
 
@@ -42,7 +42,7 @@ from scipy.special import i0e, i1e
 
 from unwrap.link.numpy import inverse_softplus
 
-from heading_autocorrelation import data
+from correlated_steps import data
 
 #: posterior draws per residual autocorrelation (spread evenly over chains)
 N_DRAWS = 300

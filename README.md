@@ -439,7 +439,7 @@ Not every figure in the paper comes from this command:
 - Not reproduced yet: the simulation-appendix figures
   (`Interpretability-Population`, `Interpretability-Individuals`,
   `kappa_reference_points`, `heading_window`), redrawn as vectors without
-  committed drawing code. All four serial-dependence figures are reproduced
+  committed drawing code. All four correlated-steps figures are reproduced
   (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
 
 With `--paper-repo`, the run fails if the manuscript includes a figure that

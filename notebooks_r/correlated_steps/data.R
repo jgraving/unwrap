@@ -1,7 +1,7 @@
-# Serial dependence between steps: the step tables.
+# Correlated steps: the step tables.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/data.py. Each loader builds the
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/data.py. Each loader builds the
 # step table of one study the way that study's R notebook does (the code is
 # taken from the notebook cells named in each function, which keep it inline)
 # and adds three columns that define the serial structure:

@@ -1,4 +1,4 @@
-"""Render the serial-dependence figures of the circstats paper from pinned fits.
+"""Render the correlated-steps figures of the circstats paper from pinned fits.
 
 Nothing is refitted. The full fits are each study's pinned snapshot and the
 refits on thinned steps are this study's (``fit.PIN_SHA256``):
@@ -15,7 +15,7 @@ standard errors of the step-level PSIS-LOO comparisons, with the animal and
 the step as the unit), with the code revision and the SHA-256 of every
 output::
 
-    python notebooks/heading_autocorrelation/figures.py [autocorrelation] \\
+    python notebooks/correlated_steps/figures.py [autocorrelation] \\
         --output-dir build/hac [--font-dir /path/to/arial] [--data-root DIR]
 
 The ``step-length`` subcommand draws the two figures of the appendix
@@ -31,7 +31,7 @@ section "Choosing a step length":
   3-nearest-neighbor predictors at 2 m, the study's pinned 5 m fit and every
   second 5 m step), with its numbers in ``zebra_step_length.json``::
 
-    python notebooks/heading_autocorrelation/figures.py step-length \\
+    python notebooks/correlated_steps/figures.py step-length \\
         --output-dir build/hac-step [--font-dir /path/to/arial] [--data-root DIR]
 
 ``zebra-step-length`` draws only the zebra figure, and ``--fit LABEL=NAME``
@@ -55,7 +55,7 @@ import pandas as pd
 
 from unwrap.pinned import sha256
 
-from heading_autocorrelation import data, fit, models, plots, posthoc
+from correlated_steps import data, fit, models, plots, posthoc
 
 REPO = Path(__file__).resolve().parents[2]
 STEM = "heading_autocorrelation"

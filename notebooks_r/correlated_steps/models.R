@@ -1,7 +1,7 @@
-# Serial dependence between steps: the models refitted on thinned steps.
+# Correlated steps: the models refitted on thinned steps.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/models.py. Each refit uses the
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/models.py. Each refit uses the
 # model, priors, sampler settings and seed of the study's R notebook, applied
 # to a thinned step table (hac_thin):
 #

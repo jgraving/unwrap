@@ -23,7 +23,7 @@ packages (:func:`load_full`).
 
 Run as a script, it refits and saves the snapshots::
 
-    python notebooks/heading_autocorrelation/fit.py [--dry-run] [--only NAME ...]
+    python notebooks/correlated_steps/fit.py [--dry-run] [--only NAME ...]
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ import numpy as np
 
 from unwrap import fit_cache, pinned
 
-from heading_autocorrelation import data, models
+from correlated_steps import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
 PIN_REVISION = "bc51a49fd0db9dfd3aae4c9a825eabdad22fa1e5"

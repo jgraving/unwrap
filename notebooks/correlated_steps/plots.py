@@ -1,4 +1,4 @@
-"""Figures of the serial-dependence analysis.
+"""Figures of the correlated-steps analysis.
 
 * :func:`plot_autocorrelation`: residual autocorrelation (blue, posterior
   mean and 90% interval), heading autocorrelation (open dark-grey circles,
@@ -25,14 +25,14 @@ import numpy as np
 
 from unwrap import plots as _plots
 
-from heading_autocorrelation import data, posthoc
+from correlated_steps import data, posthoc
 
 BLUE = "#2f64ad"
 AMBER = "#f4a300"
 DARK = "#3a3a3a"
 GREY = "#9e9e9e"
 
-FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "heading_autocorrelation"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "correlated_steps"
 
 _EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
              "xtick.major.size": 3, "ytick.major.size": 3, "axes.spines.top": False,

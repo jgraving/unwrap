@@ -1,4 +1,4 @@
-"""Unit tests of the serial-dependence helpers (no data, no fits)."""
+"""Unit tests of the correlated-steps helpers (no data, no fits)."""
 import sys
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
-from heading_autocorrelation import data, posthoc  # noqa: E402
+from correlated_steps import data, posthoc  # noqa: E402
 
 
 def _table(pos_by_run, heading="y"):

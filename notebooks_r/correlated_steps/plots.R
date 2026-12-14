@@ -1,7 +1,7 @@
-# Serial dependence: figure construction.
+# Correlated steps: figure construction.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb
-# (no standalone output). R twin of notebooks/heading_autocorrelation/plots.py:
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb
+# (no standalone output). R twin of notebooks/correlated_steps/plots.py:
 #
 # * hac_plot_autocorrelation(): residual autocorrelation (blue, posterior mean
 #   and 90% interval), heading autocorrelation (open dark-grey circles, 90%

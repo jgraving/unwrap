@@ -1,7 +1,7 @@
-# Serial dependence between steps: the statistics of the appendix.
+# Correlated steps: the statistics of the appendix.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/posthoc.py:
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/posthoc.py:
 #
 # * residual autocorrelation (hac_residual_acf): for step t the residual
 #   e_t = u_t - E[u_t] of the unit vector u_t = exp(i y_t) under the fit,

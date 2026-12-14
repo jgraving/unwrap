@@ -29,6 +29,8 @@ plugins:
         notebooks_r/zebra_escape.md: notebooks_r/zebra_group_escape.ipynb
         notebooks/goldshtein_bats.md: notebooks/bat_homing.ipynb
         notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
+        notebooks/heading_autocorrelation.md: notebooks/correlated_steps.ipynb
+        notebooks_r/heading_autocorrelation.md: notebooks_r/correlated_steps.ipynb
   - llmstxt:
       full_output: llms-full.txt
       preprocess: docs_hooks/llmstxt_math.py
@@ -177,9 +179,9 @@ nav:
       - Beetle light pollution:
           - Python: notebooks/beetle_light_pollution.ipynb
           - R: notebooks_r/beetle_light_pollution.ipynb
-      - Serial dependence between steps:
-          - Python: notebooks/heading_autocorrelation.ipynb
-          - R: notebooks_r/heading_autocorrelation.ipynb
+      - Correlated steps:
+          - Python: notebooks/correlated_steps.ipynb
+          - R: notebooks_r/correlated_steps.ipynb
       - Periodic but not circular:
           - Python: notebooks/periodic_not_circular.ipynb
           - R: notebooks_r/periodic_not_circular.ipynb

@@ -1,10 +1,10 @@
-"""Serial dependence between steps: one folder for the paper's appendix on it.
+"""Correlated steps: one folder for the paper's appendix on it.
 
-The notebook ``heading_autocorrelation.ipynb``, the refit script ``fit.py``
+The notebook ``correlated_steps.ipynb``, the refit script ``fit.py``
 and the paper-figure script ``figures.py`` import from here (``notebooks/``
 is on ``sys.path``)::
 
-    from heading_autocorrelation import data, models, fit, posthoc, plots
+    from correlated_steps import data, models, fit, posthoc, plots
 
 * ``data``:    every study's step table with its runs, lag pairs and thinning;
 * ``models``:  the refits on thinned steps (each study's own model builders);
