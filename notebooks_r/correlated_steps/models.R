@@ -60,7 +60,7 @@ HAC_REFITS <- c(
       model = "bimodal", every = 2L, offset = 0L),
     hac_r_bats_vmu_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
       offset = 0L),
-    hac_r_zebra_masked5m_M2_every2 = list(study = "zebra_group_escape",
+    hac_r_zebra_masked5m_k3_M2_every2 = list(study = "zebra_group_escape",
       model = "+ neighbor alignment", every = 2L, offset = 0L)))
 
 HAC_SAMPLERS <- list(

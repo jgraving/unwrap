@@ -326,7 +326,7 @@ bulk ESS at least 400; the mixture on its label-ordered quantities, as in its ow
 EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
             locust_decision = "hac_r_locust_direction_bimodal_every2",
             bat_homing = "hac_r_bats_vmu_every2",
-            zebra_group_escape = "hac_r_zebra_masked5m_M2_every2")
+            zebra_group_escape = "hac_r_zebra_masked5m_k3_M2_every2")
 thinned <- lapply(setNames(nm = names(EVERY2)), function(k)
   hac_load_or_fit(EVERY2[[k]], tables[[k]]))
 other_half <- hac_load_or_fit("hac_r_locust_density_hier_every2_other",
