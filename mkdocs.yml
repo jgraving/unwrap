@@ -86,6 +86,7 @@ hooks:
   - docs_hooks/notebook_titles.py
   - docs_hooks/instant_notebooks.py
   - docs_hooks/site_visuals.py
+  - docs_hooks/example_languages.py
 edit_uri: blob/main/docs/
 theme:
   name: material
