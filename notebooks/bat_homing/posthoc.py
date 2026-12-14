@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 from scipy.stats import norm
 
+from unwrap.circular import sector_probability
 from unwrap.link import circular_modulo, softplus
 from unwrap.bessel import log_i0 as _log_i0
 from unwrap.circular import (
@@ -117,41 +118,18 @@ def quantile_band(arr, prob=0.95):
     return med, lo, hi
 
 
-# --- Optional SciPy CDF for circular interval mass ---
-try:
-    from scipy.stats import vonmises as _sp_vonmises
-    _HAS_SCIPY_VONMISES_CDF = True
-except Exception:
-    _HAS_SCIPY_VONMISES_CDF = False
-
-
-def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa, *, grid_n=721):
+def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa):
     """
-    P(theta_lo <= Theta <= theta_hi) for Von Mises(mu, kappa).
+    P(theta_lo <= Theta <= theta_hi) for Von Mises(mu, kappa), going
+    counterclockwise from ``theta_lo`` to ``theta_hi``.
 
-    Uses SciPy CDF when available; falls back to vectorized numerical integration.
+    :func:`unwrap.circular.sector_probability` on the sector's centre and
+    half-width; ``mu`` and ``kappa`` are flattened to 1-D draws.
     """
     mu = np.asarray(mu, float).reshape(-1)
     kappa = np.asarray(kappa, float).reshape(-1)
-
-    if _HAS_SCIPY_VONMISES_CDF:
-        # SciPy's circular cdf can jump by 1 depending on branch; correct by wrapping.
-        c_hi = _sp_vonmises.cdf(theta_hi, kappa, loc=mu)
-        c_lo = _sp_vonmises.cdf(theta_lo, kappa, loc=mu)
-        mass = np.asarray(c_hi - c_lo, float)
-
-        # Bring to [0, 1] for interval length < 2π.
-        mass = np.where(mass < 0.0, mass + 1.0, mass)
-        mass = np.where(mass > 1.0, mass - 1.0, mass)
-        return np.clip(mass, 0.0, 1.0)
-
-    # Fallback: direct integration of pdf over the interval (vectorized across draws)
-    theta = np.linspace(theta_lo, theta_hi, int(grid_n), dtype=float)[:, None]  # (G,1)
-    mu2 = mu[None, :]       # (1,S)
-    k2  = kappa[None, :]    # (1,S)
-    pdf = np.exp(k2 * np.cos(theta - mu2)) / (2 * np.pi * np.i0(k2))
-    mass = np.trapz(pdf, theta[:, 0], axis=0)
-    return np.clip(np.asarray(mass, float), 0.0, 1.0)
+    half = 0.5 * float(np.mod(theta_hi - theta_lo, 2 * np.pi))
+    return sector_probability(mu, kappa, half, center=theta_lo + half)
 
 
 def format_treatment_nicely(name: str) -> str:
@@ -770,7 +748,6 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     max_draws=2000,
     kappa_uniform=KAPPA_UNIFORM,
     goalward_half_widths_deg=GOALWARD_HALF_WIDTHS_DEG,
-    mass_grid_n=721,
 ):
     """
     Summarize treatment-level posterior quantities for the full mixture model.
@@ -871,7 +848,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         goalward = {}
         for d in goalward_half_widths_deg:
             half = np.deg2rad(float(d))
-            g = vonmises_interval_mass(-half, half, mu, kappa, grid_n=mass_grid_n)
+            g = vonmises_interval_mass(-half, half, mu, kappa)
             goalward[f"goal{int(round(d))}"] = g
 
         # Alignment to 0 (full mixture)
