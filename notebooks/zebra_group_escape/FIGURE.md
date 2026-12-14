@@ -16,25 +16,27 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   tangents connect the focal animal's position in those frames to the
   callout rings.
 - a, top right: the species photograph (author-provided asset), as an inset
-  in the map (`G_PHOTO_INSET`).
+  in the map (`G_PHOTO_INSET`), cropped to the animal (`G_PHOTO_CROP`).
 - b: how one step's predictors come from the pose data (`load_step_panel`,
-  `_draw_step_panel`). The left view is the upper callout frame of a (frame
-  13,100, `G_STEP_FRAME`) with every tracked posture. It shows the focal
+  `_draw_step_panel`). No photograph: every tracked zebra at the upper
+  callout frame of a (frame 13,100, `G_STEP_FRAME`) is drawn as an outline
+  from its keypoints (an ellipse from tail base to neck, the head as a
+  stroke to the snout). The left view shows the focal
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in orange, ranked by mean log distance over the step as in
-  `knn_sweep.knn_features`. Four tiles are zoomed on these four animals,
-  with the frame faded (40% towards white):
-  - speed: the 5 m step in blue, with the focal and neighbor speeds in blue
-    and orange;
+  `knn_sweep.knn_features`. Four tiles show only these four animals, in
+  grey:
+  - speed: the 5 m step in blue and each neighbor's net displacement over
+    the same frames in orange, with the focal and neighbor speeds;
   - distance: the lines to the 3 nearest, with the geometric mean;
   - alignment: each neighbor's mean body orientation over the step as an
-    arrow from its hips, with its orientation in every sixth frame faint,
-    and R;
-  - heading: the step against the neighbor direction, dashed, with θ.
+    arrow on its body, and R;
+  - heading: the step (blue) against the neighbor direction (a wide orange
+    band, since the two are only 6° apart), with θ.
 
   The values are the step table's (`data.build_zebra_step_table`). The
-  loader recomputes the neighbor direction, alignment and distance, and
+  loader recomputes the neighbor direction, alignment, distance and speed, and
   stops if they differ. Marks sit on each body's midpoint (shoulders and
   hips) in the frame. The tracked centre that the values use is within
   0.3 m of it.

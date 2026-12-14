@@ -12,7 +12,7 @@ checksums. Nothing is sampled, refit, or downloaded outside those revisions.
 * a  the escape map (mosaic, trajectories, distance-placed orientation
      arrows) with two circular callouts of real drone frames and the
      postures on them, drawn by the ``draw_escape_map`` stack of ``plots``;
-* b  one step's predictors from the pose data (drone frame, poses, 3 nearest);
+* b  one step's predictors from the pose data (outlined poses, 3 nearest);
 * c-l  the step-level group models (see :data:`GROUP_CAPTION`), from
      summaries of the fits computed by ``posthoc`` (cached on disk, see
      ``summary_cache``; JAX is used when it is installed, on a GPU if there
@@ -56,7 +56,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
-from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Rectangle
+from matplotlib.patches import ArrowStyle, Circle, Ellipse, FancyArrowPatch, Rectangle
 import numpy as np
 from unwrap import pinned
 from unwrap.pinned import sha256
@@ -355,19 +355,24 @@ if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: a: the species photograph, an inset in the map's top-right corner
-#: (unscaled map page coordinates, 3:2; scaled with the map).
-G_PHOTO_INSET = (252.0, 20.0, 357.0, 90.0)
+#: (unscaled map page coordinates; scaled with the map), showing the
+#: crop G_PHOTO_CROP of the photograph (x0, y0, x1, y1 as image fractions;
+#: same aspect as the inset).
+G_PHOTO_INSET = (234.0, 18.0, 357.0, 105.0)
+G_PHOTO_CROP = (0.15, 0.0, 0.95, 0.85)
 #: b: how one step's predictors come from the pose data. The pre-approach
 #: callout frame of a, the focal zebra's 5 m step through it, and four
 #: tiles zoomed on the focal zebra and its 3 nearest neighbors.
 G_STEP_FRAME = 13100
 G_STEP_POSE_RECT = (393.4, 44.0, 513.4, 164.0)   # pose data (page pt)
-G_STEP_POSE_HALF_M = 4.5                         # half the pose view (m)
+G_STEP_POSE_HALF_M = 3.6                         # half the pose view (m)
 G_STEP_TILE = 66.0                               # feature tile side (pt)
 G_STEP_TILE_X = (536.0, 612.0)                   # tile columns' left edges
 G_STEP_TILE_Y = (26.0, 110.0)                    # tile rows' top edges
 G_STEP_TILE_HALF_M = 3.0                         # half a tile's view (m)
-G_STEP_ORIENT_EVERY = 6                          # per-frame orientations drawn
+#: Per-tile shifts (m, east and north) of the view centre that keep the
+#: zebras clear of the tile's value label.
+G_STEP_VIEW_SHIFT = {"speed": (-0.6, 0.35), "heading": (0.5, -0.4)}
 G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
@@ -499,16 +504,18 @@ GROUP_CAPTION = (
     'the focal individual (and, after the approach, its neighbours) show '
     'its earlier and later poses over 1.6 s either side. The photograph '
     "(top right) shows a Grevy's zebra. "
-    "(b) How one step's predictors come from the pose data: the upper callout "
-    "frame of a with every posture, the focal individual's 5 m step through it "
-    '(blue arrow, start at the white dot, with its smoothed track) and its 3 '
-    'nearest neighbors (orange, by mean log distance over the step). The tiles, '
-    'zoomed on these four, show the step and its values: speed (the focal '
-    "individual's, blue, and the neighbors' mean, orange), the neighbor distance "
-    '(geometric mean over the step), the neighbor alignment (each neighbor\'s '
-    'mean body orientation over the step as an arrow, with its orientation in '
-    'every sixth frame faint, and the resultant length R of the three) and the '
-    'relative heading (the step against the neighbor direction, dashed). '
+    "(b) How one step's predictors come from the pose data: every tracked "
+    "individual at the moment of the upper callout of a, drawn as an outline "
+    "from its keypoints, the focal individual's 5 m step through it (blue "
+    'arrow, start at the white dot, with its smoothed track) and its 3 nearest '
+    'neighbors (orange, by mean log distance over the step). The tiles, zoomed '
+    'on these four, show the step and its values: speed (the focal '
+    "individual's step, blue, and each neighbor's net displacement over the "
+    "same frames, orange, with the neighbors' mean speed), the neighbor "
+    'distance (geometric mean over the step), the neighbor alignment (each '
+    "neighbor's mean body orientation over the step, and the resultant length "
+    'R of the three) and the relative heading (the step, blue, against the '
+    'neighbor direction, orange). '
     "(c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
@@ -975,25 +982,26 @@ def load_step_panel(root):
     now = {str(r.track_number): np.array([[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")]
                                           for k in range(10)], float)
            for r in postures.loc[postures["frame"] == G_STEP_FRAME].itertuples()}
-    # The feature tiles show the frame faded towards white.
-    with Image.open(io.BytesIO(jpeg)) as im:
-        faded = Image.blend(im.convert("RGB"), Image.new("RGB", im.size, "white"), 0.4)
-    buf = io.BytesIO()
-    faded.save(buf, "JPEG", quality=92, subsampling=0)
+    # Neighbor speed: the mean net displacement of the 3 nearest over the
+    # step's frames (knn_sweep.knn_features).
+    move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
+            if np.isfinite(xy[j, [a, b]]).all()}
+    nspeed = np.mean([np.hypot(*v) for v in move.values()]) / (max(b - a, 1) / data.FPS)
+    if not np.isclose(nspeed, float(step["NeighborSpeed"]), atol=1e-9):
+        raise ValueError(f"step panel neighbor speed {nspeed} != step table "
+                         f"{step['NeighborSpeed']}")
     nb_names = [tracks[j] for j in nb]
     return {
         "frame": G_STEP_FRAME, "extent": [float(v) for v in entry["extent"]],
-        "jpeg": jpeg, "jpeg_faded": buf.getvalue(), "keypoints": now,
+        "keypoints": now,
         "focal": FOCAL_TRACK, "neighbors": nb_names,
         "path": xy[t, a:b + 1].copy(),
         "orientation": dict(zip(nb_names, orient.tolist())),
-        "orientation_frames": {tracks[j]: bearings[j, a:b + 1:G_STEP_ORIENT_EVERY].copy()
-                               for j in nb},
         "group_dir": group_dir, "speed": float(step["Speed"]),
         "neighbor_speed": float(step["NeighborSpeed"]),
         "distance": float(step["GroupDistance"]), "alignment": float(step["GroupAlignment"]),
         "rel_heading": float(step["RelHeading"]), "heading": float(step["Heading"]),
-        "frames": (a, b),
+        "frames": (a, b), "displacement": move,
     }
 
 
@@ -1140,16 +1148,16 @@ def _step_view(sp, key, half):
     its 3 nearest, each feature tile on the same point."""
     kp = sp["keypoints"]
     centre = np.mean([kp[t][0] for t in [sp["focal"], *sp["neighbors"]]], axis=0)
+    centre = centre + np.array(G_STEP_VIEW_SHIFT.get(key, (0.0, 0.0)))
     return (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
 
 
 def _draw_step_panel(fig, overlay, sp, sizes):
     """b: the pose data of one frame and the four predictors of the focal
-    zebra's step through it. Each tile's frame is placed as a JPEG by
-    :func:`_embed_artwork` (the pose view as recorded, the feature tiles
-    faded), under the marks drawn here. Blue is the focal zebra and its
+    zebra's step through it, with each zebra drawn as an outline from its
+    keypoints (no photograph: a's callouts already show the frame). Blue is
+    the focal zebra and its
     step, orange its 3 nearest neighbors (:data:`plots.PRE_COLOR`)."""
-    import matplotlib.patheffects as pe
     from zebra_group_escape import plots
 
     blue, orange = plots.ESTIMATE_COLOR, plots.PRE_COLOR
@@ -1157,7 +1165,6 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     path = sp["path"]
     step_vec = path[-1] - path[0]
     lw = 2.0                                   # mark width (pt)
-    halo = [pe.Stroke(linewidth=lw + 1.6, foreground=(0, 0, 0, 0.45)), pe.Normal()]
 
     def compass(th):
         return np.array([np.sin(th), np.cos(th)])
@@ -1171,11 +1178,48 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                                      ls=ls, shrinkA=0, shrinkB=0, zorder=z,
                                      joinstyle="miter", capstyle="butt"))
 
-    def value(ax, text, color="white", row=0, top=False):
+    def value(ax, text, color="0.15", row=0, top=False):
         ax.text(0.05, 0.95 - 0.2 * row if top else 0.05 + 0.2 * row, text,
                 transform=ax.transAxes, color=color, fontsize=sizes["tick"] * 0.75,
                 weight="bold", ha="left", va="top" if top else "bottom",
-                zorder=10, bbox=dict(boxstyle="round,pad=0.15", fc=(0, 0, 0, 0.5), lw=0))
+                zorder=10, bbox=dict(boxstyle="square,pad=0.1", fc=(1, 1, 1, 0.85), lw=0))
+
+    def outline(ax, k, edge, z=3):
+        """A zebra drawn as a line outline from its keypoints: an ellipse
+        from tail base to neck as wide as the shoulders, and the head as a
+        tapered stroke from the neck to the snout, both white with a
+        coloured edge."""
+        if not np.isfinite(k[1:9]).all():
+            return
+        neck, tail = k[3], k[8]
+        axis = neck - tail
+        length = float(np.hypot(*axis))
+        width = float(np.clip(np.hypot(*(k[4] - k[5])), 0.3, 0.6))
+        ang = np.degrees(np.arctan2(axis[1], axis[0]))
+        pt_per_m = (ax.get_window_extent().width * 72.0 / fig.dpi
+                    / np.diff(ax.get_xlim())[0])
+        head = k[[3, 2, 1]]
+        hw = 0.16 * pt_per_m
+        body = Ellipse(tuple(0.5 * (neck + tail)), 1.15 * length, width, angle=ang,
+                       fc="none", ec=edge, lw=1.0, zorder=z)
+        ax.add_patch(body)
+        ax.plot(*head.T, color=edge, lw=hw + 2.0, solid_capstyle="round",
+                solid_joinstyle="round", zorder=z)
+        ax.add_patch(Ellipse(tuple(0.5 * (neck + tail)), 1.15 * length, width, angle=ang,
+                             fc="0.95", ec="none", zorder=z + 0.1))
+        ax.plot(*head.T, color="0.95", lw=hw, solid_capstyle="round",
+                solid_joinstyle="round", zorder=z + 0.2)
+        ax.add_patch(Ellipse(tuple(0.5 * (neck + tail)), 1.15 * length, width, angle=ang,
+                             fc="none", ec=edge, lw=1.0, zorder=z + 0.3))
+        ax.plot(*k[[8, 9]].T, color=edge, lw=0.8, solid_capstyle="round", zorder=z)
+
+    def outlines(ax, highlight=True):
+        # The feature tiles show only the focal zebra and its 3 nearest.
+        for track, k in kp.items():
+            if highlight:
+                outline(ax, k, blue if track == focal else orange if track in nbs else "0.6")
+            elif track == focal or track in nbs:
+                outline(ax, k, "0.6")
 
     axes = {}
     for key, rect, half, title in _step_tiles():
@@ -1195,25 +1239,24 @@ def _draw_step_panel(fig, overlay, sp, sizes):
 
     # pose data: every skeleton, the 3 nearest in orange, and the step
     ax = axes["pose"]
-    for track, k in kp.items():
-        color = "white" if track == focal else orange if track in nbs else "0.88"
-        width = 1.5 if track == focal else 1.1
-        for i, j in G_SKELETON + ((3, 8),):
-            ax.plot(*k[[i, j]].T, color=color, lw=width, solid_capstyle="round", zorder=4,
-                    path_effects=[pe.Stroke(linewidth=width + 1.4,
-                                            foreground=(0, 0, 0, 0.5)), pe.Normal()])
-    ax.plot(*path.T, color="white", lw=1.2, zorder=5, path_effects=halo)
+    outlines(ax)
+    ax.plot(*path.T, color=blue, lw=0.9, alpha=0.6, zorder=5)
     arrow(ax, path[0], path[-1], blue, z=6)
-    ax.plot(*path[0], "o", ms=4.5, color="white", mec="black", mew=0.6, zorder=7)
+    ax.plot(*path[0], "o", ms=4.0, color="white", mec=blue, mew=1.0, zorder=7)
     value(ax, "3 nearest", orange)
     (x0, x1), (y0, _) = _step_view(sp, "pose", G_STEP_POSE_HALF_M)
-    ax.plot([x1 - 2.6, x1 - 0.6], [y0 + 0.55] * 2, color="white", lw=2.4,
+    ax.plot([x1 - 2.6, x1 - 0.6], [y0 + 0.55] * 2, color="black", lw=2.0,
             solid_capstyle="butt", zorder=9)
-    ax.text(x1 - 1.6, y0 + 0.85, "2 m", color="white", fontsize=sizes["tick"] * 0.7,
+    ax.text(x1 - 1.6, y0 + 0.85, "2 m", color="black", fontsize=sizes["tick"] * 0.7,
             ha="center", va="bottom", zorder=9)
 
-    # speed: the focal zebra's 5 m step; the neighbors' mean speed in orange
+    # speed: the focal zebra's 5 m step, and each neighbor's net displacement
+    # over the same frames (their mean is neighbor speed)
     ax = axes["speed"]
+    outlines(ax, highlight=False)
+    for track, v in sp.get("displacement", {}).items():
+        arrow(ax, mid(track) - 0.5 * v, mid(track) + 0.5 * v, orange,
+              scale=12.0, width=1.8, z=6)
     arrow(ax, mid(focal) - 0.5 * step_vec, mid(focal) + 0.5 * step_vec, blue)
     # (top left: the step runs from bottom left to top right)
     value(ax, f"{sp['speed']:.1f} m/s", "#56b4e9", top=True)
@@ -1221,30 +1264,30 @@ def _draw_step_panel(fig, overlay, sp, sizes):
 
     # distance: to each of the 3 nearest (the geometric mean over the step)
     ax = axes["distance"]
+    outlines(ax, highlight=False)
     for track in nbs:
-        ax.plot(*np.array([mid(focal), mid(track)]).T, color=orange, lw=lw,
-                ls=(0, (2.5, 1.2)), zorder=6)
+        ax.plot(*np.array([mid(focal), mid(track)]).T, color=orange, lw=1.4,
+                solid_capstyle="butt", zorder=6)
         ax.plot(*mid(track), "o", ms=4.5, color=orange, zorder=7)
     ax.plot(*mid(focal), "o", ms=4.5, color="white", mec="black", mew=0.5, zorder=7)
     value(ax, f"{sp['distance']:.1f} m")
 
-    # alignment: each neighbor's orientation in every few frames (faint) and
-    # its mean over the step (arrow), from its hips to its snout
+    # alignment: each neighbor's body orientation averaged over the step,
+    # one arrow centred on its body
     ax = axes["alignment"]
+    outlines(ax, highlight=False)
     for track in nbs:
-        hips = kp[track][[6, 7]].mean(axis=0)
-        length = float(np.hypot(*(kp[track][1] - hips)))
-        for th in sp["orientation_frames"][track]:
-            if np.isfinite(th):
-                ax.plot(*np.array([hips, hips + length * compass(th)]).T, color=orange,
-                        lw=0.8, alpha=0.4, solid_capstyle="round", zorder=6)
-        arrow(ax, hips, hips + length * compass(sp["orientation"][track]), orange)
+        u = 0.8 * compass(sp["orientation"][track])
+        arrow(ax, mid(track) - u, mid(track) + u, orange, scale=12.0, width=1.8)
     value(ax, f"R = {sp['alignment']:.2f}")
 
-    # heading: the step against the neighbor direction (dashed)
+    # heading: the step against the neighbor direction (shorter, so both
+    # arrowheads show although the two are only a few degrees apart)
     ax = axes["heading"]
+    outlines(ax, highlight=False)
     o = mid(focal) - 0.5 * step_vec
-    arrow(ax, o, o + 5.0 * compass(sp["group_dir"]), orange, ls=(0, (3.0, 1.5)), z=6.5)
+    ax.plot(*np.array([o, o + 4.6 * compass(sp["group_dir"])]).T, color=orange, lw=6.0,
+            alpha=0.6, solid_capstyle="butt", zorder=6.5)
     arrow(ax, o, o + step_vec, blue)
     value(ax, f"\u03b8 = {np.degrees(sp['rel_heading']):+.0f}\u00b0".replace("-", "\u2212"),
           top=True)
@@ -1254,7 +1297,7 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     overlay.add_patch(FancyArrowPatch((G_STEP_POSE_RECT[2] + 4.0, y),
                                       (G_STEP_TILE_X[0] - 5.0, y), arrowstyle="-|>",
                                       mutation_scale=14.0, color="0.3", lw=1.4, zorder=9))
-    return {key: dict(rect=rect, lims=_step_view(sp, key, half), faded=key != "pose")
+    return {key: dict(rect=rect, lims=_step_view(sp, key, half))
             for key, rect, half, _ in _step_tiles()}
 
 
@@ -1421,28 +1464,15 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     photo_parent = root.find(".//*[@id='photo-inset']")
     if photo_parent is None:
         photo_parent = root.find(".//*[@id='page-background']")
-    jpeg(photo_parent, ctx["photo"],
-         x=str(x0), y=str(y0), width=str(x1 - x0), height=str(y1 - y0))
     defs = root.find(ns + "defs")
-    # b: each tile's drone frame, clipped to the tile, under its marks
-    sp = ctx.get("step_panel")
-    for key, tile in (ctx.get("_step_tiles") or {}).items():
-        tx0, ty0, tx1, ty1 = tile["rect"]
-        (lx0, lx1), (ly0, ly1) = tile["lims"]
-        ex0, ex1, ey0, ey1 = sp["extent"]
-        sx, sy = (tx1 - tx0) / (lx1 - lx0), (ty1 - ty0) / (ly1 - ly0)
-        clip_id = f"step-crop-{key}"
-        clip = ET.SubElement(defs, ns + "clipPath", id=clip_id)
-        ET.SubElement(clip, ns + "rect", x=str(tx0), y=str(ty0),
-                      width=str(tx1 - tx0), height=str(ty1 - ty0))
-        group = ET.Element(ns + "g", {"clip-path": f"url(#{clip_id})"})
-        root.find(f".//*[@id='step-{key}']").insert(0, group)
-        el = ET.SubElement(group, ns + "image", {
-            "x": str(tx0 + (ex0 - lx0) * sx), "y": str(ty0 + (ly1 - ey1) * sy),
-            "width": str((ex1 - ex0) * sx), "height": str((ey1 - ey0) * sy)})
-        el.set("preserveAspectRatio", "none")
-        el.set(XLINK, "data:image/jpeg;base64," + base64.b64encode(
-            sp["jpeg_faded"] if tile["faded"] else sp["jpeg"]).decode("ascii"))
+    clip = ET.SubElement(defs, ns + "clipPath", id="photo-crop")
+    ET.SubElement(clip, ns + "rect", x=str(x0), y=str(y0),
+                  width=str(x1 - x0), height=str(y1 - y0))
+    photo_group = ET.SubElement(photo_parent, ns + "g", {"clip-path": "url(#photo-crop)"})
+    cx0, cy0, cx1, cy1 = G_PHOTO_CROP
+    w, h = (x1 - x0) / (cx1 - cx0), (y1 - y0) / (cy1 - cy0)
+    jpeg(photo_group, ctx["photo"],
+         x=str(x0 - cx0 * w), y=str(y0 - cy0 * h), width=str(w), height=str(h))
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
         # Scaled with the map (as drawn in draw_figure).
