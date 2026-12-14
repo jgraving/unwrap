@@ -30,6 +30,15 @@ Use it to answer questions such as:
 
 [Choose a circular model and worked example](choose-a-model.md), or follow the [visual lessons](#learn-the-foundations) in order.
 
+## The analysis workflow
+
+An analysis goes through four stages. Select a stage to see what happens
+in it and where these docs cover it. The [analysis workflow](workflow.md)
+page describes each stage in full.
+
+<!-- Interactive figure (docs/javascripts/lab/circle-lab.js). -->
+<div class="uw-lab-mount" data-lab="workflow" data-more="workflow/"></div>
+
 ## Python and R
 
 The tutorial and all the [biological examples](examples.md) fit the same

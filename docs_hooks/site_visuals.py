@@ -350,6 +350,7 @@ def example_cards(config) -> str:
 # or "png:<path>" for a figure drawn on white.
 SECTIONS = {
     "get-started": [
+        ("Analysis workflow", "workflow/", "The four stages of an analysis, from the experiment to the conclusions.", "sitemap-outline"),
         ("Choose a circular model", "choose-a-model/", "Match your data and question to a model and a worked example.", "compass-outline"),
         ("Python setup", "getting-started/", "Install the package and fit a first model with PyMC or Bambi.", "language-python"),
         ("R setup", "getting-started-r/", "Install the R package and fit a first model with brms.", "language-r"),
