@@ -89,9 +89,12 @@ MID = {j: (now[tracks[j]][4] + now[tracks[j]][5] + now[tracks[j]][6] + now[track
 cx, cy = np.mean(P[np.r_[t, nb]], axis=0)
 
 
-def tile(rect, half, title):
+FADED = (0.45 * img.astype(float) + 0.55 * 255).astype(np.uint8)
+
+
+def tile(rect, half, title, faded=True):
     ax = fig.add_axes(rect)
-    ax.imshow(img, extent=ext, origin="upper", interpolation="lanczos", zorder=0)
+    ax.imshow(FADED if faded else img, extent=ext, origin="upper", interpolation="lanczos", zorder=0)
     ax.set_xlim(cx - half, cx + half)
     ax.set_ylim(cy - half, cy + half)
     ax.set_aspect("equal")
@@ -119,7 +122,7 @@ def label(ax, text, color="white"):
 
 # left: pose data, the focal and its 3 nearest of 17
 big = 1.25  # inches
-axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data")
+axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data", faded=False)
 skeletons(axp, hi=True, lw=0.6)
 # the focal trajectory over the step (white), from its start (dot)
 for j, col in [(t, "white")]:
@@ -127,6 +130,7 @@ for j, col in [(t, "white")]:
     axp.plot(*tr_.T, color="black", lw=1.6, alpha=0.5, solid_capstyle="round", zorder=4.4)
     axp.plot(*tr_.T, color=col, lw=0.9, solid_capstyle="round", zorder=4.5)
     axp.plot(*tr_[0], "o", ms=1.8, color=col, mec="black", mew=0.3, zorder=4.6)
+arrow(axp, path0 := positions[t, a], positions[t, b], BLUE, lw=1.1, z=4.8, scale=8)
 label(axp, "3 nearest", NB_C)
 axp.plot([cx + 1.9, cx + 3.9], [cy - 3.9] * 2, color="white", lw=1.2, solid_capstyle="butt", zorder=9)
 axp.text(cx + 2.9, cy - 3.6, "2 m", color="white", fontsize=5, ha="center", va="bottom", zorder=9)
@@ -145,17 +149,12 @@ path = positions[t, a:b + 1]
 
 # speed: the 5 m step of the focal, the displacement of each neighbor over it
 ax = tile([xs[0], ys[0], sz / W, sz / H], half, "Speed")
-skeletons(ax, hi=False, lw=0.4)
 step_vec = path[-1] - path[0]
 arrow(ax, MID[t] - 0.5 * step_vec, MID[t] + 0.5 * step_vec, BLUE, lw=1.1, z=7, scale=9)
-for j in nb:
-    disp = positions[j, b] - positions[j, a]
-    arrow(ax, MID[j] - 0.5 * disp, MID[j] + 0.5 * disp, NB_C, lw=0.9, z=7, scale=8)
-label(ax, f"{step.Speed:.1f} m/s")
+label(ax, f"focal {step.Speed:.1f} m/s\nneighbors {step.NeighborSpeed:.1f} m/s")
 
 # distance: geometric mean to the 3 nearest
 ax = tile([xs[1], ys[0], sz / W, sz / H], half, "Neighbor distance")
-skeletons(ax, hi=False, lw=0.4)
 for j in nb:
     ax.plot(*np.array([MID[t], MID[j]]).T, color=NB_C, lw=1.0, ls=(0, (2, 1)), zorder=6)
     ax.plot(*MID[j], "o", ms=2, color=NB_C, zorder=7)
@@ -164,14 +163,15 @@ label(ax, f"{step.GroupDistance:.1f} m")
 
 # alignment: each neighbor's mean orientation over the step
 ax = tile([xs[0], ys[1], sz / W, sz / H], half, "Neighbor alignment")
-skeletons(ax, hi=False, lw=0.4)
 for j, th in zip(nb, nb_dir):
-    arrow(ax, MID[j] - 0.75 * compass_vec(th), MID[j] + 0.75 * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
+    kp = now[tracks[j]]
+    hips = (kp[6] + kp[7]) / 2
+    L = float(np.hypot(*(kp[1] - hips)))      # hips to snout
+    arrow(ax, hips, hips + L * compass_vec(th), NB_C, lw=1.0, z=7, scale=8)
 label(ax, f"R = {step.GroupAlignment:.2f}")
 
 # heading: the step direction from the neighbor direction
 ax = tile([xs[1], ys[1], sz / W, sz / H], half, "Relative heading")
-skeletons(ax, hi=False, lw=0.4)
 o = MID[t] - 0.5 * step_vec
 arrow(ax, o, o + 5.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
 arrow(ax, o, o + step_vec, BLUE, lw=1.1, z=7, scale=9)
