@@ -2294,7 +2294,7 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
                            n_zebras=8, n_match=10, within="interventional",
                            hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
-                           seed=0, backend=None):
+                           seed=0, backend=None, factors=None):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
@@ -2347,6 +2347,10 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     ``backend`` evaluates the model with ``"numpy"`` or ``"jax"`` (double
     precision, on a GPU when JAX has one); None uses ``"jax"`` when JAX is
     installed. Both use the same random draws and agree to rounding error.
+
+    ``factors`` replaces :data:`DECOMPOSITION_FACTORS` (same format). The
+    random draws are the same for every choice, so the total, direct and
+    indirect effects are identical.
     """
     from itertools import combinations
     from math import factorial
@@ -2380,9 +2384,13 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     # A factor moves one column or several together (own speed and its
     # square); it is in the model if its first column is.
     factors = [(n, None if c is None else ((c,) if isinstance(c, str) else tuple(c)))
-               for n, c in DECOMPOSITION_FACTORS]
+               for n, c in (DECOMPOSITION_FACTORS if factors is None else factors)]
     factors = [(n, c) for n, c in factors if c is None or f"kappa_{c[0]}" in post]
-    terms = [t for _, c in factors if c for t in c if t in df]
+    # One fixed order (KAPPA_TERMS), so each term gets the same random draws
+    # whatever the factor set, and the total, direct and indirect effects
+    # agree across factor sets.
+    used = {t for _, c in factors if c for t in c if t in df}
+    terms = [t for t in KAPPA_TERMS if t in used]
     kb = {c: draws(f"kappa_{c}") for c in terms}                  # slopes
     kx = {c: draws(f"kappa_Approach:{c}") for c in terms}         # x approach
     # A new zebra's concentration intercept and slopes: n_zebras per draw.

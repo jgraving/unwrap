@@ -133,7 +133,7 @@ def test_input_pins_cover_the_documented_inputs():
         + [f"zebra_panel_a/{name}" for name in
            ("088-5_f13100.jpg", "088-5_f76470.jpg", "extents.json",
             "postures_observation088.parquet")])
-    assert figure.PANEL_A_REVISION == "d8b7d32845332c7293dec6ea54b0002516a18a0d"
+    assert figure.PANEL_A_REVISION == "a6699ee1cbc8803891daca25c32461b73b7029d3"
     assert set(figure.INPUT_HASHES) == set(expected)
     assert all(len(h) == 64 for h in figure.INPUT_HASHES.values())
 
@@ -194,6 +194,7 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     monkeypatch.setattr(figure, "load_group_context",
                         lambda root, group_fit_dir, cache_dir: {})
     monkeypatch.setattr(figure, "load_frame_insets", lambda root: {})
+    monkeypatch.setattr(figure, "load_step_panel", lambda root: {})
     monkeypatch.setattr(datasets, "load_zebra_group_escape_mosaic",
                         lambda **kwargs: (np.zeros((2, 2, 4)), (0, 1, 0, 1)))
 
