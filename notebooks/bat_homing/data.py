@@ -303,7 +303,6 @@ def rediscretize_one_tag_latlon(
     gap_time: float | None = None,        # in SAME units as time_col
     gap_time_s: float | None = None,      # convenience: seconds, converted via time_unit
     time_unit: str = "days",              # {"days","seconds"} only used if gap_time_s is given
-    method: str = "chord",                # only "chord"; see the docstring
     dense_m: float = 0.25,
 ) -> pd.DataFrame:
     """
@@ -313,8 +312,7 @@ def rediscretize_one_tag_latlon(
     distance between them: the track is first filled with points every
     ``dense_m`` metres, and each next point is the first of those at least
     ``spacing_m`` from the previous one ("first crossing", the rule used for
-    the zebra steps). ``method`` accepts only ``"chord"``, the name of this
-    rule. It is kept so that existing calls which pass it still run.
+    the zebra steps).
 
     NEW: Detect "gaps" in the raw trajectory and split into contiguous segments.
          When a gap is detected between raw points i and i+1, we restart rediscretization at i+1
@@ -333,8 +331,6 @@ def rediscretize_one_tag_latlon(
     """
     if spacing_m <= 0:
         raise ValueError("spacing_m must be > 0")
-    if method != "chord":
-        raise ValueError("method must be 'chord'")
     if after_mode not in {"nearest", "forward", "backward"}:
         raise ValueError("after_mode must be one of: 'nearest', 'forward', 'backward'")
     if time_unit not in {"days", "seconds"}:
@@ -488,7 +484,6 @@ def rediscretize_latlon_parallel(
     gap_time: float | None = None,
     gap_time_s: float | None = None,
     time_unit: str = "days",
-    method: str = "chord",
     dense_m: float = 0.25,
     progress: bool = True,
 ) -> pd.DataFrame:
@@ -514,7 +509,6 @@ def rediscretize_latlon_parallel(
                 gap_time=gap_time,
                 gap_time_s=gap_time_s,
                 time_unit=time_unit,
-                method=method,
                 dense_m=dense_m,
             ): tag
             for tag, g in groups
