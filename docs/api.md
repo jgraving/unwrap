@@ -451,8 +451,7 @@ offset, need more (60 to 100).
 Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
 unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
-score it on the held-out data. The locust notebook
-(`notebooks/locust_alignment/locust_alignment.ipynb`) uses this to compare five models.
+score it on the held-out data. The [locust marching notebook](../notebooks/locust_alignment.ipynb) uses this to compare five models.
 
 ## Concentration conversion: `unwrap.bessel`
 
@@ -558,8 +557,9 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   as Python strings, so pandas 2's `object` and pandas 3's `str` agree. Each float column is reduced to
   exactly summed moments (sum, absolute sum, sum of squares, a
   position-weighted sum) plus its minimum and maximum. Use them when the
-  table is derived with trigonometry or interpolation, as the locust
-  headings and zebra bearings are.
+  table is derived with trigonometry or interpolation, as the headings of the
+  [locust decision-making notebook](../notebooks/locust_decision.ipynb) and the bearings of the
+  [zebra group escape notebook](../notebooks/zebra_group_escape.ipynb) are.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 

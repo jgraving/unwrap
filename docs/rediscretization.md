@@ -1,7 +1,9 @@
 # Rediscretizing trajectories
 
 Most headings in the worked examples come from tracked trajectories, not
-from single observed bearings. The locust and bat studies turn each track
+from single observed bearings. The [locust marching](../notebooks/locust_alignment.ipynb),
+[locust decision-making](../notebooks/locust_decision.ipynb) and
+[bat homing](../notebooks/bat_homing.ipynb) studies turn each track
 into headings by **rediscretizing** it: resampling the track so that
 successive points are a fixed distance apart, then taking the direction of
 each step as one heading. This page explains why, shows how the resampling
@@ -84,10 +86,13 @@ length is called $L$.
    [Angle basics](angle-basics.md).
 
 The step length is always a straight-line distance between consecutive
-kept points, not a distance measured along the recorded track. The two
-locust studies use `rediscretize_trajectory` this way, and the bat study
+kept points, not a distance measured along the recorded track. The
+[locust marching](../notebooks/locust_alignment.ipynb) and
+[locust decision-making](../notebooks/locust_decision.ipynb) studies use
+`rediscretize_trajectory` this way. The [bat homing study](../notebooks/bat_homing.ipynb)
 does the same on the sphere, with 20 m of geodesic distance between
-points (`notebooks/bat_homing/data.py`). Every step has the same length,
+points (`rediscretize_latlon_parallel` in
+[`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py)). Every step has the same length,
 so every heading has the same precision. On a bend more of the track lies
 between two kept points than on a straight stretch, and turns much
 sharper than one step are cut across, so the resampled path is smoother
@@ -123,8 +128,10 @@ assumed noise and turning. For real data, a practical recipe is:
 1. Record at the highest rate the tracker allows. A coarse recording
    forces a long step, which loses detail and leaves fewer headings
    (Bovet & Benhamou 1988).
-2. Start from the animal's scale. The locust studies use six body lengths
-   (0.24 m) and the bat study 20 m of flight.
+2. Start from the animal's scale. The two locust studies use six body lengths
+   (0.24 m, `STEP_LENGTH` in `unwrap.preprocess`) and the
+   [bat homing study](../notebooks/bat_homing.ipynb) uses 20 m of flight
+   (`spacing_m=20`).
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
    the straight lines drawn between distant fixes and produce runs of
    identical headings, which Bovet & Benhamou (1988) call artefactual
@@ -154,17 +161,23 @@ assumed noise and turning. For real data, a practical recipe is:
   distribution describes the path, not how the animal spent its time. A
   mixture weight is a fraction of steps of travel, not a fraction of time.
 - **It needs care at gaps.** Interpolating across a long tracking gap
-  invents a straight path the animal may never have taken. The bat
-  preprocessing splits a track wherever fixes are too far apart in
+  invents a straight path the animal may never have taken. In the [bat homing study](../notebooks/bat_homing.ipynb),
+  `rediscretize_one_tag_latlon` in
+  [`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py)
+  splits a track wherever fixes are too far apart in
   distance or time and restarts the walk after each gap, marking the first
   point after a gap.
 - **Covariates must be carried along.** A value that belongs to the whole
   track, such as an animal's treatment group, is joined to every step of
-  that track and needs nothing more. In the bat study the treatment and
-  the destination are of this kind, one per tagged bat. A value recorded
+  that track and needs nothing more. In the [bat homing study](../notebooks/bat_homing.ipynb) the
+  treatment and the destination are of this kind, one per tagged bat,
+  and `merge_tag_metadata` in
+  [`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py)
+  joins them to the steps by tag. A value recorded
   at each fix is different, because kept points fall between raw fixes.
   A continuous value can be interpolated between the two fixes on either
-  side, as the bat preprocessing does for the time of each kept point. A
+  side, as `rediscretize_one_tag_latlon` in the same file does for the
+  time of each kept point. A
   category recorded per fix cannot be interpolated and is taken from the
   nearest fix.
 
@@ -186,8 +199,10 @@ units of `x` and `y`. For a whole dataset of tracks,
 `rediscretize_parallel` applies this to every animal in parallel. See
 [Trajectory rediscretization](api.md#trajectory-rediscretization-unwrappreprocess)
 in the Python API guide for its arguments and outputs. GPS tracks in
-latitude and longitude need distances on the sphere: the bat example's
-`rediscretize_latlon_parallel` resamples along the geodesic, splits at
+latitude and longitude need distances on the sphere: `rediscretize_latlon_parallel` in
+[`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py),
+used by the [bat homing study](../notebooks/bat_homing.ipynb),
+resamples along the geodesic, splits at
 gaps, and carries the per-fix metadata. The R notebooks repeat the same
 resampling inline, so the Python and R examples analyse the same headings.
 

@@ -177,8 +177,9 @@ the regression for each component, the link for the weight, the priors, and
 any constraint that tells the components apart. The vMU model also needs a
 uniform component.
 
-See the [biological examples](../examples.md) for the optic-flow vs.
-vectorial encoding analysis in marching locusts, along with its data and
-execution requirements.
+The [locust decision-making notebook](../notebooks/locust_decision.ipynb)
+fits this model to test optic flow against vectorial encoding in marching
+locusts. Its data and execution requirements are listed under
+[Testing optic-flow vs. vectorial encoding in marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts).
 
 **Next:** [Circular diagnostics](diagnostics.md).

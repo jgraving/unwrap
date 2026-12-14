@@ -273,5 +273,6 @@ contain the original fits. Posterior graphics above are reconstructions
 of the archived plots. The numerical predictions in the tables use the
 known simulation parameters. See [visual regression](regression-basics.md)
 for partial pooling and [reporting an analysis](reporting.md) for a
-sector prediction in a real beetle experiment.
+sector prediction in the
+[dung beetle light pollution study](../notebooks/beetle_light_pollution.ipynb).
 
