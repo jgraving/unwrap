@@ -49,6 +49,11 @@ current data. Any mismatch refits and overwrites the snapshot (loudly, on
 the console). The data check is what catches a stale or changed
 unwrap-data checkout: name, seed and settings alone cannot.
 
+When ``data`` is a DataFrame its :func:`data_summary` is stored too. The
+exact fingerprint can differ between machines by last-bit floating-point
+drift in derived columns; a snapshot whose fingerprint differs but whose
+summary agrees to :data:`DATA_SUMMARY_RTOL` is reused, with a printed note.
+
 Snapshots saved before data hashing have no ``data_sha256``. With
 ``data=`` they count as a mismatch and are refit, unless
 ``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH`` is set or
@@ -69,7 +74,7 @@ import xarray
 
 __all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
            "data_fingerprint", "data_summary", "compare_data_summary",
-           "stamp_data_hash", "load_or_fit"]
+           "stamp_data_hash", "stamp_data_summary", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
 ENV_DIR = "UNWRAP_PY_FIT_CACHE_DIR"
@@ -77,6 +82,9 @@ ENV_ADOPT = "UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH"
 
 #: <repo>/fit_cache in a source checkout (this file lives in unwrap/)
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "fit_cache"
+#: Relative tolerance of the data-summary check that stands in for the exact
+#: input-data fingerprint when it differs (see :func:`load_snapshot`).
+DATA_SUMMARY_RTOL = 1e-9
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -260,8 +268,10 @@ def compare_data_summary(found: dict, expected: dict, *, rtol: float = 1e-9) -> 
     problems = []
     if found["rows"] != expected["rows"]:
         problems.append(f"rows: {found['rows']} != {expected['rows']}")
-    if list(found["columns"]) != list(expected["columns"]):
-        problems.append(f"columns: {list(found['columns'])} != {list(expected['columns'])}")
+    # Column order is not compared: a summary stored in a snapshot's
+    # metadata file has its keys sorted.
+    if sorted(found["columns"]) != sorted(expected["columns"]):
+        problems.append(f"columns: {sorted(found['columns'])} != {sorted(expected['columns'])}")
         return problems
     for col, exp in expected["columns"].items():
         got = found["columns"][col]
@@ -299,13 +309,20 @@ def _describe(idata) -> dict:
 
 def load_snapshot(name: str, *, expect: dict | None = None,
                   data_sha256: str | None = None, adopt: bool = False,
-                  directory=None):
+                  directory=None, data_summary: dict | None = None,
+                  rtol: float = DATA_SUMMARY_RTOL):
     """Load the cached fit ``name``, validating sha256 and metadata.
 
     With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
     data fingerprint must match too. A snapshot saved before data hashing
     raises :class:`MissingDataHash`, unless ``adopt`` is true, in which
     case the current fingerprint is written into its metadata.
+
+    The exact fingerprint changes with last-bit floating-point drift
+    between machines. When it differs, ``data_summary`` (the
+    :func:`data_summary` of the current data) is compared with the summary
+    stored with the snapshot, and the snapshot is reused, with a printed
+    note, when they agree to ``rtol`` (:func:`compare_data_summary`).
 
     ``directory`` reads the snapshot from there instead of
     :func:`cache_dir` (e.g. the ``fit_cache/`` folder of a pinned
@@ -330,10 +347,23 @@ def load_snapshot(name: str, *, expect: dict | None = None,
             raise CacheMismatch(f"snapshot '{name}': fit metadata mismatch {bad}")
     stored_data = info.get("data_sha256")
     if data_sha256 is not None and stored_data is not None and stored_data != data_sha256:
-        raise CacheMismatch(
-            f"snapshot '{name}': input data changed since it was fit "
-            f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]})"
-        )
+        stored_summary = info.get("data_summary")
+        if data_summary is None or stored_summary is None:
+            raise CacheMismatch(
+                f"snapshot '{name}': input data changed since it was fit "
+                f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]})"
+            )
+        problems = compare_data_summary(data_summary, stored_summary, rtol=rtol)
+        if problems:
+            raise CacheMismatch(
+                f"snapshot '{name}': input data changed since it was fit "
+                f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]}; "
+                + "; ".join(problems[:5]) + ")"
+            )
+        print(f"FIT-CACHE note: '{name}': the input-data hash differs "
+              f"(stored {stored_data[:12]}, current {data_sha256[:12]}), but the data "
+              f"summary agrees to rtol {rtol:g}, so the difference is floating-point "
+              f"drift between machines; reusing the snapshot")
     if data_sha256 is not None and stored_data is None and not adopt:
         raise MissingDataHash(
             f"snapshot '{name}' predates input-data hashing, so it can't be "
@@ -361,7 +391,8 @@ def load_snapshot(name: str, *, expect: dict | None = None,
 
 
 def save_snapshot(name: str, idata, *, meta: dict | None = None,
-                  data_sha256: str | None = None) -> None:
+                  data_sha256: str | None = None,
+                  data_summary: dict | None = None) -> None:
     snap, meta_path = _snapshot_files(name)
     snap.parent.mkdir(parents=True, exist_ok=True)
     idata.to_netcdf(snap)
@@ -371,7 +402,40 @@ def save_snapshot(name: str, idata, *, meta: dict | None = None,
     info["extra"] = dict(meta or {})
     if data_sha256 is not None:
         info["data_sha256"] = data_sha256
+    if data_summary is not None:
+        info["data_summary"] = data_summary
     meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+
+
+def _summary_of(data):
+    """:func:`data_summary` of ``data`` when it is a DataFrame, else None."""
+    import pandas as pd
+
+    return data_summary(data) if isinstance(data, pd.DataFrame) else None
+
+
+def stamp_data_summary(name: str, data, *, directory=None) -> dict:
+    """Backfill the :func:`data_summary` of a snapshot's input data.
+
+    For snapshots saved with a data fingerprint but no summary: run it on
+    the machine (and data) the snapshot was fit on, so that other machines,
+    whose exact fingerprint can differ by floating-point drift, can reuse
+    it. Only the metadata file changes. Refuses unless ``data`` has the
+    stored fingerprint. Returns the summary.
+    """
+    _, meta_path = _snapshot_files(name, directory)
+    if not meta_path.exists():
+        raise FileNotFoundError(f"no saved fit snapshot for '{name}' in {meta_path.parent}")
+    info = json.loads(meta_path.read_text())
+    digest = data_fingerprint(data)
+    if info.get("data_sha256") != digest:
+        raise CacheMismatch(
+            f"snapshot '{name}' records data hash {str(info.get('data_sha256'))[:12]}, "
+            f"not this data's ({digest[:12]}); not stamping a summary")
+    summary = data_summary(data)
+    info["data_summary"] = summary
+    meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+    return summary
 
 
 def stamp_data_hash(name: str, data) -> str:
@@ -452,12 +516,13 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
     lbl = label or name
     pick = pick or (lambda r: r)
     data_sha256 = None if data is None else data_fingerprint(data)
+    summary = None if data is None else _summary_of(data)
     if data_sha256 is None:
         print(f"FIT-CACHE warning: {lbl} has no input-data hash (pass data=), "
               f"so a change in its data will not be detected")
     try:
         obj = load_snapshot(name, expect=meta, data_sha256=data_sha256,
-                            adopt=_truthy(ENV_ADOPT))
+                            adopt=_truthy(ENV_ADOPT), data_summary=summary)
         print(f"FIT-CACHE hit: {lbl} <- {(cache_dir() / name).with_suffix('.nc')}")
         return obj
     except FileNotFoundError:
@@ -467,6 +532,7 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
         print(f"FIT-CACHE mismatch ({exc}); refitting and overwriting the snapshot")
 
     res = fit_fn()
-    save_snapshot(name, pick(res), meta=meta, data_sha256=data_sha256)
+    save_snapshot(name, pick(res), meta=meta, data_sha256=data_sha256,
+                  data_summary=summary)
     print(f"FIT-CACHE saved: {lbl}")
     return res

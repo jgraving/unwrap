@@ -350,3 +350,64 @@ def test_stamp_data_hash_backfills_once(tmp_path, monkeypatch):
         fc.stamp_data_hash("tiny", df.iloc[:2])
     with pytest.raises(FileNotFoundError):
         fc.stamp_data_hash("absent", df)
+
+
+def _drifted(df, ulps=4):
+    """``df`` with its float column moved by a few ulps (another machine)."""
+    out = df.copy()
+    x = out["heading"].to_numpy(dtype=np.float64)
+    for _ in range(ulps):
+        x = np.nextafter(x, np.inf)
+    out["heading"] = x
+    return out
+
+
+def test_load_or_fit_reuses_on_float_drift_with_a_note(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    df = _frame()
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=df)
+    capsys.readouterr()
+    drifted = _drifted(df)
+    assert fc.data_fingerprint(drifted) != fc.data_fingerprint(df)
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=drifted)
+    out = capsys.readouterr().out
+    assert calls["n"] == 1
+    assert "FIT-CACHE note" in out and "FIT-CACHE hit" in out
+
+    # a real change in a float value is still a mismatch
+    changed = df.copy()
+    changed.loc[0, "heading"] += 1e-3
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=changed)
+    assert calls["n"] == 2
+    assert "input data changed" in capsys.readouterr().out
+
+
+def test_snapshot_without_summary_still_needs_the_exact_hash(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df))
+    with pytest.raises(fc.CacheMismatch, match="input data changed"):
+        fc.load_snapshot("tiny", expect={"seed": 1},
+                         data_sha256=fc.data_fingerprint(_drifted(df)),
+                         data_summary=fc.data_summary(_drifted(df)))
+
+
+def test_stamp_data_summary_needs_the_stored_hash(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df))
+    with pytest.raises(fc.CacheMismatch, match="not stamping"):
+        fc.stamp_data_summary("tiny", _drifted(df))
+    fc.stamp_data_summary("tiny", df)
+    fc.load_snapshot("tiny", expect={"seed": 1},
+                     data_sha256=fc.data_fingerprint(_drifted(df)),
+                     data_summary=fc.data_summary(_drifted(df)))
+    assert "FIT-CACHE note" in capsys.readouterr().out
