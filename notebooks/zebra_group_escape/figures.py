@@ -1154,7 +1154,7 @@ def _step_tiles():
     """Page rects, half-widths (m) and titles of b's pose view and four tiles."""
     (x0, x1), (y0, y1), side = G_STEP_TILE_X, G_STEP_TILE_Y, G_STEP_TILE
     rect = lambda x, y: (x, y, x + side, y + side)
-    return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose data"),
+    return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose data \u2192 step"),
             ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
             ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
             ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
