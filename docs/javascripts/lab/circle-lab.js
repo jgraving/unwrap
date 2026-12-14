@@ -245,7 +245,17 @@
       // point. Wound up, the heading keeps turning at the rate of the
       // stroke's first arc, which closes it into a ring. Blending the
       // headings toward those of the logo unbends the ring into the stroke.
-      const N = 260;
+      // While it moves, the stroke is drawn as a filled ribbon around the
+      // chain. The logo cuts its tails off level, so each edge of the
+      // ribbon stops where that edge meets the cut in the finished logo.
+      // The ribbon then ends in the same slanted tip throughout, with no
+      // clipping, and the original clipped strokes return once it settles.
+      const N = 320;
+      const band = strokes[0].parentNode;
+      const half = parseFloat(band.getAttribute("stroke-width") || "17") / 2;
+      const cutPath = clip && clip.querySelector("path");
+      const cutY = cutPath ? Math.min(...(cutPath.getAttribute("d").match(/-?[\d.]+/g) || []).filter((_, i) => i % 2).map(Number)) : -Infinity;
+      const ribbons = el("g", {}, band.parentNode);
       const chains = strokes.map((p) => {
         const len = p.getTotalLength(), ds = len / N, th = [];
         let prev = p.getPointAtLength(0), last = 0;
@@ -257,22 +267,56 @@
         }
         const rate = (th[8] - th[0]) / 8;
         const start = p.getPointAtLength(0);
-        return { p, d: p.getAttribute("d"), ds, th, wound: th.map((_, i) => th[0] + rate * i), x0: start.x, y0: start.y };
+        const c = { p, ds, th, wound: th.map((_, i) => th[0] + rate * i), x0: start.x, y0: start.y,
+          node: el("path", { fill: p.getAttribute("stroke"), stroke: "none" }, ribbons) };
+        // Where each edge of the finished stroke meets the level cut.
+        c.stop = edges(c, 1).map((e) => {
+          for (let i = Math.floor(N / 2); i < N; i++) {
+            if (e[i + 1][1] < cutY) return i + (e[i][1] - cutY) / (e[i][1] - e[i + 1][1]);
+          }
+          return N;
+        });
+        // Wound up, the ribbon has to reach a little more than once round
+        // to close the ring. The extra length slips back as it unwinds.
+        const once = Math.min(N, (2 * Math.PI * 1.05) / Math.abs(rate));
+        c.slack = c.stop.map((k) => Math.max(0, once - k));
+        return c;
       });
-      const shape = (c, u) => {
-        let x = c.x0, y = c.y0, d = `M${x.toFixed(2)} ${y.toFixed(2)}`;
-        for (let i = 0; i < N; i++) {
-          const a = c.wound[i] + u * (c.th[i] - c.wound[i]);
-          x += c.ds * Math.cos(a); y += c.ds * Math.sin(a);
-          d += `L${x.toFixed(2)} ${y.toFixed(2)}`;
+      // The two edges of the ribbon at blend u, as lists of points.
+      function edges(c, u) {
+        const ang = (i) => c.wound[i] + u * (c.th[i] - c.wound[i]);
+        const L = [], R = [];
+        let x = c.x0, y = c.y0;
+        for (let i = 0; i <= N; i++) {
+          const a = i === 0 ? ang(0) : i === N ? ang(N - 1) : (ang(i - 1) + ang(i)) / 2;
+          const nx = -Math.sin(a) * half, ny = Math.cos(a) * half;
+          L.push([x + nx, y + ny]); R.push([x - nx, y - ny]);
+          if (i < N) { const s = ang(i); x += c.ds * Math.cos(s); y += c.ds * Math.sin(s); }
         }
-        return d;
+        return [L, R];
+      }
+      const shape = (c, u) => {
+        const run = (e, stop) => {
+          const k = Math.min(N - 1, Math.floor(stop)), f = stop - k, pts = e.slice(0, k + 1);
+          pts.push([e[k][0] + f * (e[k + 1][0] - e[k][0]), e[k][1] + f * (e[k + 1][1] - e[k][1])]);
+          return pts;
+        };
+        const [L, R] = edges(c, u);
+        const w = Math.max(0, 1 - u);
+        const pts = run(L, c.stop[0] + w * c.slack[0]).concat(run(R, c.stop[1] + w * c.slack[1]).reverse());
+        return "M" + pts.map((q) => q[0].toFixed(2) + " " + q[1].toFixed(2)).join("L") + "Z";
       };
       const unwind = chains.map((_, i) => new Spring(0, { damping: 0.62, stiffness: i ? 34 : 26 }));
-      const HOLD = 0.45;
+      // The mark also turns as it unwinds and settles with a small overshoot.
+      const markBase = markG.getAttribute("transform");
+      const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
+      const HOLD = 0.35;
       let t = 0;
       const paint = (settled) => {
-        chains.forEach((c, i) => c.p.setAttribute("d", settled ? c.d : shape(c, unwind[i].value)));
+        band.style.display = settled ? "" : "none";
+        ribbons.style.display = settled ? "none" : "";
+        markG.setAttribute("transform", settled ? markBase : `${markBase} rotate(${rot.value.toFixed(2)})`);
+        if (!settled) chains.forEach((c, i) => c.node.setAttribute("d", shape(c, unwind[i].value)));
         letters.forEach((L) => {
           L.g.setAttribute("transform", `translate(${L.x.value.toFixed(2)} ${L.y.value.toFixed(2)})`);
           L.g.setAttribute("opacity", Math.max(0, Math.min(1, L.o.value)).toFixed(3));
@@ -281,7 +325,8 @@
       const lp = loop((dt) => {
         t += dt;
         let busy = t < HOLD;
-        if (!busy) unwind.forEach((sp, i) => {
+        if (!busy) { rot.set(0); busy = rot.step(dt) || busy; }
+        if (t >= HOLD) unwind.forEach((sp, i) => {
           if (t < HOLD + i * 0.12) { busy = true; return; }
           sp.set(1); busy = sp.step(dt) || busy;
         });
@@ -296,6 +341,7 @@
       const play = () => {
         t = 0;
         unwind.forEach((sp) => { sp.jump(0); });
+        rot.jump(-300);
         letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); });
         paint(false); lp.kick();
       };
