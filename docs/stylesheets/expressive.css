@@ -231,7 +231,7 @@ button {
   transition: color .2s var(--uw-effects), background-color .2s var(--uw-effects);
 }
 .md-tabs__link:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
-.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); font-weight: 600; }
+.md-tabs__item--active > .md-tabs__link { color: var(--uw-on-secondary-container); }
 .uw-tab-pill {
   position: absolute;
   inset: 0;
@@ -272,8 +272,9 @@ button {
   .md-sidebar--primary a.md-nav__link--active {
     position: relative;
     isolation: isolate;
+    /* Colour and the highlight mark the current page. The weight stays the
+       same, so a long title does not rewrap and shift when it is selected. */
     color: var(--uw-on-secondary-container);
-    font-weight: 600;
   }
   /* The highlight is one object. motion.js adds it to the current page's link at the
      previous page's position and lets it travel to its new place. */
@@ -936,10 +937,10 @@ button {
 
 /* Home page: two cards that tell a circular outcome from a periodic predictor. */
 .uw-which { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0 1.8rem; font-family: var(--uw-font); }
-.uw-which__card { display: flex; flex-direction: column; padding: .8rem 1rem 1rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
-.uw-which__art { width: 100%; max-width: 9rem; height: auto; align-self: center; overflow: visible; }
-.md-typeset .uw-which__title { margin: .3rem 0 .15rem; font-weight: 650; font-size: .85rem; color: var(--uw-on-surface); }
-.md-typeset .uw-which__text { margin: 0 0 .7rem; font-size: .78rem; line-height: 1.45; color: var(--uw-on-surface-variant); flex: 1; }
+.uw-which__card { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); column-gap: .8rem; align-content: center; padding: .6rem .8rem .7rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-which__art { grid-row: 1 / span 3; width: 4.4rem; max-width: none; height: auto; align-self: center; overflow: visible; }
+.md-typeset .uw-which__title { margin: 0 0 .15rem; font-weight: 650; font-size: .8rem; line-height: 1.25; color: var(--uw-on-surface); }
+.md-typeset .uw-which__text { margin: 0 0 .45rem; font-size: .72rem; line-height: 1.4; color: var(--uw-on-surface-variant); }
 .md-typeset .uw-which .uw-btn-row { margin: 0; }
 @media (max-width: 44rem) { .uw-which { grid-template-columns: 1fr; } }
 
@@ -947,7 +948,11 @@ button {
 .uw-lang-switch { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: 999px; background: var(--uw-surface-c); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
 .md-typeset a.uw-lang-switch__tab { padding: .3rem 1rem; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--uw-on-surface-variant); text-decoration: none; border: 0; background: none; transition: background-color .2s ease, color .2s ease; }
 .md-typeset a.uw-lang-switch__tab:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
+.md-typeset a.uw-lang-switch__tab { position: relative; z-index: 0; }
 .md-typeset a.uw-lang-switch__tab.is-active { background: var(--uw-primary); color: var(--uw-on-primary); cursor: default; }
+.md-typeset a.uw-lang-switch__tab.is-active:has(.uw-lang-pill) { background: none; }
+/* The highlight under the current language. motion.js slides it on a press. */
+.uw-lang-pill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--uw-primary); transform-origin: 0 50%; }
 .md-typeset a.uw-lang-switch__tab:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
 :root[data-uw-motion="reduce"] .md-typeset a.uw-lang-switch__tab { transition: none; }
 

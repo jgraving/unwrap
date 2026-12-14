@@ -52,7 +52,6 @@ plugins:
           - workflow.md: The four stages of an analysis and where the docs cover each
           - choose-a-model.md: Pick a model and worked example from the data and question
           - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
-          - heading-windows.md: Probability of heading within a sector around a goal, computed from mean direction and concentration together, choosing the sector, and which animal a prediction is for
           - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
           - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
         Setup:
@@ -68,6 +67,7 @@ plugins:
           - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
           - bayes-basics.md: Bayesian updating for headings
           - regression-basics.md: Visual guide to circular regression and partial pooling
+          - heading-windows.md: Probability of heading within a sector around a goal, computed from mean direction and concentration together, choosing the sector, and which animal a prediction is for
           - mcmc.md: How MCMC explores a posterior
         Mathematical guide:
           - math/von-mises.md: The von Mises likelihood
@@ -142,14 +142,13 @@ markdown_extensions:
 # Six top-level sections for the tab bar; each opens on an overview page.
 nav:
   - Overview: index.md
-  - Get started:
+  - Getting started:
       - Overview: sections/get-started.md
       - Analysis workflow: workflow.md
       - Choose a circular model: choose-a-model.md
       - Python setup: getting-started.md
       - R setup: getting-started-r.md
       - Coming from classical tests: classical-tests.md
-      - Probability of heading toward a goal: heading-windows.md
       - Report your analysis: reporting.md
       - Use a coding agent: coding-agents.md
   - Foundations:
@@ -158,6 +157,7 @@ nav:
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
+      - Probability of heading toward a goal: heading-windows.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
   - Mathematical guide:
