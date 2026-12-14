@@ -20,8 +20,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
 - b: how one step's predictors come from the pose data (`load_step_panel`,
   `_draw_step_panel`). No photograph: every tracked zebra at the upper
   callout frame of a (frame 13,100, `G_STEP_FRAME`) is drawn as an outline
-  from its keypoints (an ellipse from tail base to neck, the head as a
-  stroke to the snout). The left view shows the focal
+  from its keypoints (a polygon through the snout, the sides of the head
+  and neck, the shoulders, hips and tail base, plus the tail). The left view shows the focal
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in orange, ranked by mean log distance over the step as in
@@ -32,8 +32,12 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   - distance: the lines to the 3 nearest, with the geometric mean;
   - alignment: each neighbor's mean body orientation over the step as an
     arrow on its body, and R;
-  - heading: the step (blue) against the neighbor direction (a wide orange
-    band, since the two are only 6° apart), with θ.
+  - heading: the step (blue) and the neighbor direction (orange) from one
+    origin, with the wedge between them shaded, and θ.
+
+  Under every tile is a flat cartoon ground map of the frame: vegetation
+  (excess green 2G − R − B above `G_STEP_GREEN`) and bare ground, one pale
+  colour each, with small patches merged by a mode filter.
 
   The values are the step table's (`data.build_zebra_step_table`). The
   loader recomputes the neighbor direction, alignment, distance and speed, and
