@@ -144,8 +144,8 @@ model. Problems that are manageable with two components become severe:
 
 If an experiment seems to call for more than two directions, first check
 whether a two-component or von Mises–uniform model, or a different design,
-answers the scientific question. The [optic-flow vs. vectorial encoding
-analysis in marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts)
+answers the scientific question. The [locust decision-making
+example](../examples.md#testing-mechanistic-hypotheses-for-locust-marching)
 is the worked two-component example.
 
 ## Component labels and interpretation
@@ -180,6 +180,6 @@ uniform component.
 The [locust decision-making notebook](../notebooks/locust_decision.ipynb)
 fits this model to test optic flow against vectorial encoding in marching
 locusts. Its data and execution requirements are listed under
-[Testing optic-flow vs. vectorial encoding in marching locusts](../examples.md#testing-optic-flow-vs-vectorial-encoding-in-marching-locusts).
+[Testing mechanistic hypotheses for locust marching](../examples.md#testing-mechanistic-hypotheses-for-locust-marching).
 
 **Next:** [Circular diagnostics](diagnostics.md).

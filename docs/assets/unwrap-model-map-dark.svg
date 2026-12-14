@@ -82,9 +82,9 @@
 <path d="M44 892H272.0" stroke="#3e504d" stroke-width="1"/>
 <text x="44" y="916" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Locust marching</text>
 <text x="44" y="936" text-anchor="start" font-size="13.2" fill="#a9bab7">Continuous predictors</text>
-<a id="locust_alignment-python" href="../notebooks/locust_alignment/" xlink:href="../notebooks/locust_alignment/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
+<a id="locust_marching-python" href="../notebooks/locust_marching/" xlink:href="../notebooks/locust_marching/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">Python</text></a>
 <text x="251.5" y="936" text-anchor="start" font-size="14.5" fill="#a9bab7">·</text>
-<a id="locust_alignment-r" href="../notebooks_r/locust_alignment/" xlink:href="../notebooks_r/locust_alignment/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
+<a id="locust_marching-r" href="../notebooks_r/locust_marching/" xlink:href="../notebooks_r/locust_marching/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#5fcfbf" font-weight="bold">R</text></a>
 <path d="M322.0 776H562.0Q572.0 776 572.0 786V886Q572.0 896 562.0 896H322.0Q312.0 896 312.0 886V786Q312.0 776 322.0 776Z" fill="#ffffff08" stroke="#3e504d" stroke-width="1"/>
 <text x="328.0" y="804" text-anchor="start" font-size="15" fill="#e3ebe9" font-weight="bold">Bat homing</text>
 <text x="328.0" y="824" text-anchor="start" font-size="13.2" fill="#a9bab7">Directed + uniform</text>

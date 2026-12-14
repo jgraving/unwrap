@@ -78,7 +78,7 @@ The same links are here:
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |
-| Continuous predictors | Locust marching ([Python](notebooks/locust_alignment/locust_alignment.ipynb) · [R](notebooks_r/locust_alignment/locust_alignment.ipynb)) |
+| Continuous predictors | Locust marching ([Python](notebooks/locust_marching/locust_marching.ipynb) · [R](notebooks_r/locust_marching/locust_marching.ipynb)) |
 | Mixtures | Bat homing ([Python](notebooks/bat_homing/bat_homing.ipynb) · [R](notebooks_r/bat_homing/bat_homing.ipynb)) · Locust decision ([Python](notebooks/locust_decision/locust_decision.ipynb) · [R](notebooks_r/locust_decision/locust_decision.ipynb)) |
 
 The [notebook guide](notebooks/README.md) describes every biological analysis.

@@ -37,7 +37,7 @@ hac_theme <- function(base_size = 8) {
 }
 
 HAC_PANEL_TITLES <- c(
-  locust_alignment = "Locust density–order\n(6 BL steps)",
+  locust_marching = "Locust density–order\n(6 BL steps)",
   locust_decision = "Locust mixture\n(6 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
   zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
@@ -92,9 +92,9 @@ hac_plot_autocorrelation <- function(results, studies = names(HAC_PANEL_TITLES))
 
 HAC_THIN_PANELS <- data.frame(
   letter = c("a", "b", "c", "d"),
-  study = c("locust_alignment", "locust_decision", "bat_homing", "zebra_group_escape"),
+  study = c("locust_marching", "locust_decision", "bat_homing", "zebra_group_escape"),
   title = c("Locust density–order", "Locust mixture", "Bats", "Zebras (5 m)"))
-HAC_KAPPA_XLABEL <- c(locust_alignment = "Concentration (link scale)",
+HAC_KAPPA_XLABEL <- c(locust_marching = "Concentration (link scale)",
                       locust_decision = "Concentration (link scale)",
                       bat_homing = "Effect (link scale)",
                       zebra_group_escape = "Concentration (log link, per SD)")

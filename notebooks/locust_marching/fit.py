@@ -1,4 +1,4 @@
-"""Fit, or load, the models of the locust alignment study.
+"""Fit, or load, the models of the locust marching study.
 
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
@@ -19,7 +19,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_alignment/fit.py [--dry-run] [--only screen candidates final]
+    python notebooks/locust_marching/fit.py [--dry-run] [--only screen candidates final]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -39,9 +39,9 @@ import numpy as np
 import pandas as pd
 
 from unwrap import fit_cache, pinned
-from unwrap.datasets import load_locust_alignment
+from unwrap.datasets import load_locust_marching
 
-from locust_alignment import data, models, posthoc
+from locust_marching import data, models, posthoc
 
 SEED = 123
 
@@ -360,13 +360,13 @@ def load_steps(data_root=None, step_length=None):
     rediscretized, then ``posthoc.fit_table``), at 6 body lengths unless
     ``step_length`` (in the trajectories' units) is given."""
     kw = {} if step_length is None else {"step_length": float(step_length)}
-    return posthoc.fit_table(data.rediscretize_locust_alignment(
-        load_locust_alignment(data_root=data_root), **kw))
+    return posthoc.fit_table(data.rediscretize_locust_marching(
+        load_locust_marching(data_root=data_root), **kw))
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Refit the locust alignment models and save the snapshots.")
+        description="Refit the locust marching models and save the snapshots.")
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
@@ -377,7 +377,7 @@ def main(argv=None) -> int:
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
     # None lets the loader clone unwrap-data and use its root
-    merged_df = data.rediscretize_locust_alignment(load_locust_alignment(
+    merged_df = data.rediscretize_locust_marching(load_locust_marching(
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []

@@ -21,8 +21,10 @@ plugins:
         # renamed examples (one name per example: notebook, study folder, loader)
         notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
         notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
-        notebooks/locust_density_order.md: notebooks/locust_alignment.ipynb
-        notebooks_r/locust_density_order.md: notebooks_r/locust_alignment.ipynb
+        notebooks/locust_density_order.md: notebooks/locust_marching.ipynb
+        notebooks_r/locust_density_order.md: notebooks_r/locust_marching.ipynb
+        notebooks/locust_alignment.md: notebooks/locust_marching.ipynb
+        notebooks_r/locust_alignment.md: notebooks_r/locust_marching.ipynb
         notebooks/beetles.md: notebooks/beetle_light_pollution.ipynb
         notebooks_r/beetles.md: notebooks_r/beetle_light_pollution.ipynb
         notebooks/zebra_escape.md: notebooks/zebra_group_escape.ipynb
@@ -169,8 +171,8 @@ nav:
           - Python: notebooks/bat_homing.ipynb
           - R: notebooks_r/bat_homing.ipynb
       - Locust marching:
-          - Python: notebooks/locust_alignment.ipynb
-          - R: notebooks_r/locust_alignment.ipynb
+          - Python: notebooks/locust_marching.ipynb
+          - R: notebooks_r/locust_marching.ipynb
       - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb
