@@ -59,7 +59,7 @@ if THEME not in ("light", "dark"):
 DARK = THEME == "dark"
 
 if DARK:
-    PAPER = "#1e2129"  # Material's slate background, hsl(225, 15%, 14%)
+    PAPER = "#121413"  # the site's dark surface, --uw-surface in docs/stylesheets/expressive.css
     INK = "#dcdfe5"
     MUTED = "#9aa0ab"
     RULE = "#4f5562"  # rims and guide circles

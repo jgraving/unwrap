@@ -81,7 +81,6 @@ hooks:
   - docs_hooks/notebook_css.py
   - docs_hooks/notebook_links.py
   - docs_hooks/notebook_titles.py
-  - docs_hooks/figure_paper.py
   - docs_hooks/instant_notebooks.py
   - docs_hooks/site_visuals.py
 edit_uri: blob/main/docs/
