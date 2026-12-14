@@ -1,0 +1,358 @@
+# Citations for every dataset analysed in the examples.
+#
+# docs_hooks/dataset_citations.py renders this file into the "Datasets and
+# citations" page (docs/datasets.md) and into the "Data citation" box at the
+# top of each example notebook page. Edit the citations here, not in the
+# rendered pages.
+#
+# Each dataset has:
+#   id         anchor on docs/datasets.md
+#   name       heading
+#   summary    one sentence on what the data are
+#   notebooks  notebook stems (Python and R pages share a stem) that use it
+#   folder     where the copy lives in jgraving/unwrap-data (or null)
+#   licence    licence of that copy
+#   loaders    Python loaders in unwrap.datasets
+#   note       optional provenance note
+#   cite       references to cite, each with `text` (Markdown) and `bibtex`;
+#              `role` is "Study" for the paper and "Data" for a data deposit
+
+unwrap_data:
+  text: >-
+    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
+    Foster, J. J. unwrap-data: datasets and model fits for *Unwrapping
+    Circular Statistics with Bayesian Multilevel Models*.
+    [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
+  bibtex: |-
+    @misc{unwrap_data,
+      author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+      title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+      url    = {https://github.com/jgraving/unwrap-data}
+    }
+
+datasets:
+  - id: zebra-group-escape
+    name: Grevy's zebra group escape
+    summary: >-
+      Body-axis bearings, positions and posture keypoints of Grevy's zebras
+      (*Equus grevyi*) filmed by drone at Mpala Conservancy, Kenya, in four
+      flights (observations 066, 074, 083 and 088), with a crop of the aerial
+      orthomosaic.
+    notebooks: [zebra_group_escape, heading_autocorrelation]
+    folder: zebra_bearings/, zebra_panel_a/
+    licence: CC BY 4.0
+    loaders: [load_zebra_group_escape, load_zebra_group_escape_raw, load_zebra_group_escape_postures, load_zebra_group_escape_mosaic]
+    note: >-
+      Collected by Blair R. Costelloe and the HerdHover project. Flights 066,
+      074 and 083 are released for the first time in `unwrap-data`.
+      Observation 088's trajectories and orthomosaic were published with
+      Koger et al. (2023). Body orientations come from DeepPoseKit tracking
+      (Graving et al. 2019).
+    cite:
+      - role: Data
+        text: >-
+          Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
+          Foster, J. J. unwrap-data, `zebra_bearings/` and `zebra_panel_a/`
+          (data collected by B. R. Costelloe and the HerdHover project).
+          [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
+        bibtex: |-
+          @misc{unwrap_data,
+            author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+            title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+            url    = {https://github.com/jgraving/unwrap-data}
+          }
+      - role: Study
+        text: >-
+          Koger, B., Deshpande, A., Kerby, J. T., Graving, J. M., Costelloe,
+          B. R., and Couzin, I. D. (2023). Quantifying the movement, behaviour
+          and environmental context of group-living animals using drones and
+          computer vision. *Journal of Animal Ecology* **92**(7), 1357–1371.
+          [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904).
+        bibtex: |-
+          @article{koger2023quantifying,
+            author  = {Koger, Benjamin and Deshpande, Adwait and Kerby, Jeffrey T. and Graving, Jacob M. and Costelloe, Blair R. and Couzin, Iain D.},
+            title   = {Quantifying the movement, behaviour and environmental context of group-living animals using drones and computer vision},
+            journal = {Journal of Animal Ecology},
+            year    = {2023},
+            volume  = {92},
+            number  = {7},
+            pages   = {1357--1371},
+            doi     = {10.1111/1365-2656.13904}
+          }
+      - role: Data
+        text: >-
+          Koger, B., Deshpande, A., Kerby, J. T., Graving, J. M., Costelloe,
+          B. R., and Couzin, I. D. (2023). Data for: Quantifying the movement,
+          behaviour and environmental context of group-living animals using
+          drones and computer vision. Edmond, CC0 1.0.
+          [doi:10.17617/3.EMRZGH](https://doi.org/10.17617/3.EMRZGH)
+          (observation 088 only).
+        bibtex: |-
+          @misc{koger2023data,
+            author    = {Koger, Benjamin and Deshpande, Adwait and Kerby, Jeffrey T. and Graving, Jacob M. and Costelloe, Blair R. and Couzin, Iain D.},
+            title     = {Data for: Quantifying the movement, behaviour and environmental context of group-living animals using drones and computer vision},
+            publisher = {Edmond},
+            year      = {2023},
+            doi       = {10.17617/3.EMRZGH}
+          }
+      - role: Method
+        text: >-
+          Graving, J. M., Chae, D., Naik, H., Li, L., Koger, B., Costelloe,
+          B. R., and Couzin, I. D. (2019). DeepPoseKit, a software toolkit for
+          fast and robust animal pose estimation using deep learning. *eLife*
+          **8**, e47994.
+          [doi:10.7554/eLife.47994](https://doi.org/10.7554/eLife.47994).
+        bibtex: |-
+          @article{graving2019deepposekit,
+            author  = {Graving, Jacob M. and Chae, Daniel and Naik, Hemal and Li, Liang and Koger, Benjamin and Costelloe, Blair R. and Couzin, Iain D.},
+            title   = {{DeepPoseKit}, a software toolkit for fast and robust animal pose estimation using deep learning},
+            journal = {eLife},
+            year    = {2019},
+            volume  = {8},
+            pages   = {e47994},
+            doi     = {10.7554/eLife.47994}
+          }
+
+  - id: bat-homing
+    name: Bat homing
+    summary: >-
+      GPS-tag (ATLAS) homing tracks of translocated Kuhl's pipistrelles
+      (*Pipistrellus kuhlii*) under visual, magnetic and olfactory
+      manipulations, with per-bat metadata and the Agamon–Hula lake outline.
+    notebooks: [bat_homing, heading_autocorrelation]
+    folder: goldshtein_bats/
+    licence: CC BY 4.0
+    loaders: [load_bat_homing_tracks, load_bat_homing_info, load_bat_homing_lake_outline]
+    cite:
+      - role: Study
+        text: >-
+          Goldshtein, A., Chen, X., Amichai, E., Boonman, A., Harten, L.,
+          Yinon, O., Orchan, Y., Nathan, R., Toledo, S., Couzin, I. D., and
+          Yovel, Y. (2024). Acoustic cognitive map–based navigation in
+          echolocating bats. *Science* **386**(6721), 561–567.
+          [doi:10.1126/science.adn6269](https://doi.org/10.1126/science.adn6269).
+        bibtex: |-
+          @article{goldshtein2024acoustic,
+            author  = {Goldshtein, Aya and Chen, Xing and Amichai, Eran and Boonman, Arjan and Harten, Lee and Yinon, Omer and Orchan, Yotam and Nathan, Ran and Toledo, Sivan and Couzin, Iain D. and Yovel, Yossi},
+            title   = {Acoustic cognitive map--based navigation in echolocating bats},
+            journal = {Science},
+            year    = {2024},
+            volume  = {386},
+            number  = {6721},
+            pages   = {561--567},
+            doi     = {10.1126/science.adn6269}
+          }
+      - role: Data
+        text: >-
+          Goldshtein, A., Chen, X., Amichai, E., Boonman, A., Harten, L.,
+          Yinon, O., Orchan, Y., Nathan, R., Toledo, S., Couzin, I. D., and
+          Yovel, Y. (2024). Acoustic cognitive map-based navigation in
+          echolocating bats. Mendeley Data, version 1, CC BY 4.0.
+          [doi:10.17632/fr48bmnhxj.1](https://doi.org/10.17632/fr48bmnhxj.1).
+        bibtex: |-
+          @misc{goldshtein2024data,
+            author    = {Goldshtein, Aya and Chen, Xing and Amichai, Eran and Boonman, Arjan and Harten, Lee and Yinon, Omer and Orchan, Yotam and Nathan, Ran and Toledo, Sivan and Couzin, Iain D. and Yovel, Yossi},
+            title     = {Acoustic cognitive map-based navigation in echolocating bats},
+            publisher = {Mendeley Data},
+            version   = {1},
+            year      = {2024},
+            doi       = {10.17632/fr48bmnhxj.1}
+          }
+
+  - id: locust-marching
+    name: Locust marching (density and order)
+    summary: >-
+      Trajectories of desert locusts (*Schistocerca gregaria*) walking in
+      virtual reality among virtual locusts whose density and alignment
+      (order) were varied.
+    notebooks: [locust_marching, heading_autocorrelation]
+    folder: density_order/
+    licence: CC BY 4.0
+    loaders: [load_locust_marching]
+    cite:
+      - &sayin_study
+        role: Study
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The behavioral mechanisms governing
+          collective motion in swarming locusts. *Science* **387**(6737),
+          995–1000.
+          [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
+        bibtex: |-
+          @article{sayin2025behavioral,
+            author  = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title   = {The behavioral mechanisms governing collective motion in swarming locusts},
+            journal = {Science},
+            year    = {2025},
+            volume  = {387},
+            number  = {6737},
+            pages   = {995--1000},
+            doi     = {10.1126/science.adq7832}
+          }
+      - role: Data
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing
+          Collective Motion in Swarming Locusts. Zenodo, version 1, CC BY 4.0.
+          [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
+          (the `VR_DensityOrder_*` archives).
+        bibtex: |-
+          @misc{sayin2025data,
+            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts},
+            publisher = {Zenodo},
+            version   = {v1},
+            year      = {2025},
+            doi       = {10.5281/zenodo.14353283}
+          }
+
+  - id: locust-decision
+    name: Locust decision-making (two bands)
+    summary: >-
+      Trajectories of desert locusts walking in virtual reality between two
+      virtual bands, 8 or 50 cm away on either side.
+    notebooks: [locust_decision, heading_autocorrelation]
+    folder: directional/
+    licence: CC BY 4.0
+    loaders: [load_locust_decision]
+    cite:
+      - *sayin_study
+      - role: Data
+        text: >-
+          Sayin, S., et al. (2025). Virtual-reality two-bands recordings
+          (`VR_TwoBands_8cm.zip`, `VR_TwoBands_50cm.zip`). Zenodo, CC BY 4.0.
+          [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634).
+        bibtex: |-
+          @misc{sayin2025twobands,
+            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts: virtual-reality two-bands recordings},
+            publisher = {Zenodo},
+            year      = {2025},
+            doi       = {10.5281/zenodo.14354634}
+          }
+
+  - id: beetle-light-pollution
+    name: Dung beetles under artificial light
+    summary: >-
+      Exit headings of nocturnal dung beetles (*Escarabaeus satyrus*) rolling
+      under natural night light and with a floodlight, from the 2019
+      security-light experiment.
+    notebooks: [beetle_light_pollution]
+    folder: beetle_security_light/
+    licence: CC BY 4.0
+    loaders: [load_beetle_light_pollution]
+    note: >-
+      `SecurityLightBergsig.txt` was shared by the authors (it is also in the
+      `Behaviour/` folder of
+      [JJFosterLab/light-pollution](https://github.com/JJFosterLab/light-pollution))
+      and is released in `unwrap-data` under CC BY 4.0 with their permission.
+    cite:
+      - role: Study
+        text: >-
+          Foster, J. J., Tocco, C., Smolka, J., Khaldy, L., Baird, E., Byrne,
+          M. J., Nilsson, D.-E., and Dacke, M. (2021). Light pollution forces
+          a change in dung beetle orientation behavior. *Current Biology*
+          **31**(17), 3935–3942.e3.
+          [doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
+        bibtex: |-
+          @article{foster2021light,
+            author  = {Foster, James J. and Tocco, Claudia and Smolka, Jochen and Khaldy, Lana and Baird, Emily and Byrne, Marcus J. and Nilsson, Dan-Eric and Dacke, Marie},
+            title   = {Light pollution forces a change in dung beetle orientation behavior},
+            journal = {Current Biology},
+            year    = {2021},
+            volume  = {31},
+            number  = {17},
+            pages   = {3935--3942.e3},
+            doi     = {10.1016/j.cub.2021.06.038}
+          }
+      - role: Data
+        text: >-
+          Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
+          Foster, J. J. unwrap-data, `beetle_security_light/`.
+          [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
+        bibtex: |-
+          @misc{unwrap_data,
+            author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+            title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+            url    = {https://github.com/jgraving/unwrap-data}
+          }
+
+  - id: black-bear-activity
+    name: American black bear daily activity
+    summary: >-
+      Hourly camera-trap detections of American black bears (*Ursus
+      americanus*) at 100 sites in northern Minnesota, springs and falls of
+      2016 to 2018.
+    notebooks: [periodic_not_circular]
+    folder: null
+    licence: as published by the authors
+    loaders: []
+    note: >-
+      Not copied into `unwrap-data`. The notebooks read
+      `data_output/occasions_cbind_Ursus_americanus_seasons.csv` from
+      [FabiolaIannarilli/HMs_Activity](https://github.com/FabiolaIannarilli/HMs_Activity)
+      at commit `1757b82` and check its MD5.
+    cite:
+      - role: Study
+        text: >-
+          Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025).
+          A "how-to" guide for estimating animal diel activity using
+          hierarchical models. *Journal of Animal Ecology* **94**(2), 182–194.
+          [doi:10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213).
+        bibtex: |-
+          @article{iannarilli2025howto,
+            author  = {Iannarilli, Fabiola and Gerber, Brian D. and Erb, John and Fieberg, John R.},
+            title   = {A ``how-to'' guide for estimating animal diel activity using hierarchical models},
+            journal = {Journal of Animal Ecology},
+            year    = {2025},
+            volume  = {94},
+            number  = {2},
+            pages   = {182--194},
+            doi     = {10.1111/1365-2656.14213}
+          }
+      - role: Data
+        text: >-
+          Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2024).
+          Data, R code, and output supporting: A "how-to" guide for estimating
+          animal diel activity using hierarchical models. Data Repository for
+          the University of Minnesota (DRUM).
+          [doi:10.13020/w1x9-3650](https://doi.org/10.13020/w1x9-3650).
+        bibtex: |-
+          @misc{iannarilli2024data,
+            author    = {Iannarilli, Fabiola and Gerber, Brian D. and Erb, John and Fieberg, John R.},
+            title     = {Data, {R} Code, and Output Supporting: A ``How-to'' Guide for Estimating Animal Diel Activity Using Hierarchical Models},
+            publisher = {Data Repository for the University of Minnesota (DRUM)},
+            year      = {2024},
+            doi       = {10.13020/w1x9-3650}
+          }
+
+  - id: blue-periwinkles
+    name: Blue periwinkles
+    summary: >-
+      Headings and distances moved by 31 small blue periwinkles
+      (*Nodilittorina unifasciata*) transplanted downshore from the height
+      at which they normally live.
+    notebooks: [periwinkle_rotation]
+    folder: periwinkles/
+    licence: published data table, redistributed as in Bambi
+    loaders: []
+    note: >-
+      Data supplied to Fisher by A. Underwood and G. Chapman. The file is
+      byte-identical to Bambi's `bmb.load_data("periwinkles")`.
+    cite:
+      - role: Study
+        text: >-
+          Fisher, N. I. (1993). *Statistical Analysis of Circular Data*,
+          Appendix B.20. Cambridge University Press.
+          [doi:10.1017/CBO9780511564345](https://doi.org/10.1017/CBO9780511564345).
+        bibtex: |-
+          @book{fisher1993,
+            author    = {Fisher, Nicholas I.},
+            title     = {Statistical Analysis of Circular Data},
+            publisher = {Cambridge University Press},
+            year      = {1993},
+            doi       = {10.1017/CBO9780511564345},
+            note      = {Appendix B.20; data supplied by A. Underwood and G. Chapman}
+          }

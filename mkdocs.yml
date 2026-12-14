@@ -87,6 +87,7 @@ hooks:
   - docs_hooks/instant_notebooks.py
   - docs_hooks/site_visuals.py
   - docs_hooks/example_languages.py
+  - docs_hooks/dataset_citations.py
 edit_uri: blob/main/docs/
 theme:
   name: material
@@ -170,6 +171,7 @@ nav:
       - 6. Links and wrapping: links.md
   - Examples:
       - Overview: examples.md
+      - Datasets and citations: datasets.md
       - Regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
