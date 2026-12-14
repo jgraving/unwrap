@@ -364,8 +364,10 @@ bear_priors <- (
   prior("normal(0, 1)", class = "b") +
   prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
 )
-BEAR_ITER <- 2000L
-BEAR_WARMUP <- 1000L
+# 4000 iterations with 2000 warmup (the notebook's default budget). At 2000/1000
+# (seed 42) b_Intercept failed the R-hat gate: 1.0116, bulk ESS 587, 0 divergences.
+BEAR_ITER <- 4000L
+BEAR_WARMUP <- 2000L
 set.seed(42)
 bear_fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, BEAR_ITER,
   BEAR_WARMUP, data = bears)
@@ -392,7 +394,7 @@ bear_curves <- black_bear_activity(bear_fit)
 save_figure(black_bear_plot(bear_curves), "black_bear_activity", 7, 4)
 ```
 
-INTERPRETATION_PLACEHOLDER
+In spring, bears are recorded mostly around dawn and dusk. At a typical site the curve peaks at about 3 detections per 1,000 camera-hours near 08:00 and about 3.6 near 19:00, with a dip around midday and few detections in the middle of the night. In fall the morning peak is gone, and activity rises to a single evening peak of about 1.7 near 20:00. These are the patterns Iannarilli et al. (2025) report for the same data and the same model fitted by maximum likelihood (their Tutorial 5). The site standard deviation is about 0.9 on the logit scale, so some cameras record bears several times as often as others. That is why the curves are drawn for a typical site rather than averaged over sites.
 
 The curves join at midnight because hour 0 and hour 24 give the same sine and cosine values. The response stays on its own scale: a detection probability near zero at night is a different outcome from a high one at dusk, and nothing about the model wraps it. If a study instead asked about the clock time of peak activity, that time would be a position on the daily cycle, and its posterior would be summarised with circular statistics. The activity level itself is not.
 
