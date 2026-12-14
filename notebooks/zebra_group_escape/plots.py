@@ -1977,18 +1977,18 @@ def plot_speed_alignment(resp, *, save=True,
 
 
 
-#: Row labels of the decomposition waterfall, top to bottom. The mediator
-#: rows sit under "Mediators" (their joint, indirect effect).
+#: Row labels of the decomposition waterfall, top to bottom. The three
+#: mediator rows sit under "Mediators" (their joint, indirect effect).
 DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
-                      "Neighbor speed", "Relative speed", "Neighbor distance",
+                      "Speed (focal & neighbors)", "Neighbor distance",
                       "Neighbor alignment", "Post-approach", "Total effect")
 #: Bars that lower the predictive density (a negative contribution).
 NEGATIVE_COLOR = _CB[3]
 #: Opacity of the single-mediator bars, which sit under "Mediators".
 MEDIATOR_ALPHA = 0.6
-#: Row labels that differ from the factor names of the decomposition (none
-#: with :data:`posthoc.SPEED_SPLIT_FACTORS`).
-DECOMPOSITION_LABELS = {}
+#: Row labels that differ from the factor names of the decomposition: speed
+#: is the zebra's own and its neighbors' speed, moved together.
+DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)"}
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
@@ -2171,8 +2171,8 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
     The supplement to panels g-i of the main figure. Top row: a reference zebra
     (every zebra-level term at zero; posterior mean and 90% HDI band), before (orange) and after
     (purple) the approach, against neighbor alignment
-    (:func:`posthoc.approach_effects`), neighbor speed (focal speed set
-    equal to it) and neighbor distance
+    (:func:`posthoc.approach_effects`), speed (the zebra's and its
+    neighbors' together) and neighbor distance
     (:func:`posthoc.predictor_density_curves`); speed and distance on log
     axes. Bottom row: each zebra's posterior-mean curve over its own range
     (:func:`posthoc.individual_density_curves` and the ``ind`` curves),
@@ -2183,7 +2183,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
     inds = [[(k, *r[k]) for r in individuals for k in ("pre", "post") if k in r],
             [(k, gx, m) for _, k, gx, m in speed_curves["ind"]],
             [(k, gx, m) for _, k, gx, m in distance_curves["ind"]]]
-    xlabels = ["Neighbor alignment", "Neighbor speed (m/s)", "Neighbor distance (m)"]
+    xlabels = ["Neighbor alignment", "Speed (m/s)", "Neighbor distance (m)"]
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, sharex="col")
     top = 0.0
     for j, (pop, ind) in enumerate(zip(pops, inds)):
@@ -2224,7 +2224,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
 #: The predictors of :func:`plot_joint_density_curves`: axis label, level
 #: format and whether the axis is logarithmic.
 JOINT_PREDICTORS = {"alignment": ("Neighbor alignment", "{:.2f}", False),
-                    "speed": ("Neighbor speed (m/s)", "{:.2g} m/s", True),
+                    "speed": ("Speed (m/s)", "{:.2g} m/s", True),
                     "distance": ("Neighbor distance (m)", "{:.2g} m", True)}
 
 

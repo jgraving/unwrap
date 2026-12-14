@@ -2299,7 +2299,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
-#: approach indicator itself (the direct effect) and the mediators. Focal speed
+#: approach indicator itself (the direct effect) and the mediators. Own speed
 #: (with its square) and the neighbors' speed move together as one factor:
 #: they are correlated 0.91, and how the model splits their credit between
 #: them depended on the form of the speed term, while their sum held.
@@ -2307,32 +2307,6 @@ DECOMPOSITION_FACTORS = (("Direct", None),
                          ("Speed", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
-
-#: Speed split into neighbor speed and relative speed. On the log1p(m/s)
-#: scale the models use, focal speed = neighbor speed + relative speed.
-#: "Neighbor speed" moves the neighbors' speed at fixed relative speed, so the
-#: focal zebra's speed moves with it; "Relative speed" moves only the focal
-#: zebra's speed relative to its neighbors. Focal and neighbor speed are
-#: correlated about 0.9, so moving one without the other asks the model about
-#: combinations the data hardly contain; these two factors stay near the
-#: observed combinations. Their sum is the "Speed" factor of
-#: :data:`DECOMPOSITION_FACTORS` exactly with a straight-line speed term, and to
-#: about 1% of the total with the quadratic (with four mediators, Shapley
-#: shares interaction credit differently). Pass as ``factors=`` to
-#: :func:`approach_decomposition`.
-SPEED_SPLIT_FACTORS = (("Direct", None),
-                       ("Neighbor speed", ("NeighborSpeedZ",)),
-                       ("Relative speed", ("SpeedZ", "SpeedSq")),
-                       ("Neighbor distance", "DistanceZ"),
-                       ("Neighbor alignment", "AlignmentZ"))
-
-#: Focal and neighbor speed as separate factors, each moved alone with the
-#: other held (for comparison with :data:`SPEED_SPLIT_FACTORS`).
-OWN_NEIGHBOR_FACTORS = (("Direct", None),
-                        ("Focal speed alone", ("SpeedZ", "SpeedSq")),
-                        ("Neighbor speed alone", ("NeighborSpeedZ",)),
-                        ("Neighbor distance", "DistanceZ"),
-                        ("Neighbor alignment", "AlignmentZ"))
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
@@ -2392,10 +2366,9 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     precision, on a GPU when JAX has one); None uses ``"jax"`` when JAX is
     installed. Both use the same random draws and agree to rounding error.
 
-    ``factors`` replaces :data:`DECOMPOSITION_FACTORS`, for example with
-    :data:`SPEED_SPLIT_FACTORS` (neighbor speed and relative speed) or
-    :data:`OWN_NEIGHBOR_FACTORS`. The random draws are the same for every
-    choice, so the total, direct and indirect effects are identical.
+    ``factors`` replaces :data:`DECOMPOSITION_FACTORS` (same format). The
+    random draws are the same for every choice, so the total, direct and
+    indirect effects are identical.
     """
     from itertools import combinations
     from math import factorial
@@ -2472,36 +2445,12 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
             # pre-approach values (step i), independent of the moved ones.
             match[frozenset(c)] = i if within == "interventional" else pick
 
-    split = "Neighbor speed" in col_of and "Relative speed" in col_of
-    if split and within != "interventional":
-        raise ValueError("the group/relative speed split needs within='interventional'")
-    if split:
-        # log1p speeds, standardized as in data.build_zebra_step_table.
-        ls = np.log1p(df["Speed"].to_numpy(float))
-        ln = np.log1p(df["NeighborSpeed"].to_numpy(float))
-        rel = ls - ln
-        ls_m, ls_s = ls.mean(), ls.std(ddof=1)
-        ln_m, ln_s = ln.mean(), ln.std(ddof=1)
-        if not (np.allclose((ls - ls_m) / ls_s, cols["SpeedZ"])
-                and np.allclose((ln - ln_m) / ln_s, cols["NeighborSpeedZ"])):
-            raise ValueError("SpeedZ / NeighborSpeedZ are not the standardized "
-                             "log1p of Speed / NeighborSpeed in df")
-
     def step_values(shifted):
         """The approach indicator and each mediator column in a step state."""
         S = frozenset(shifted) - {"Direct"}
-        x = {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
-             for t in c if t in cols}
-        if split:
-            g = j if "Neighbor speed" in S else match[S]
-            r = j if "Relative speed" in S else match[S]
-            own = (ln[g] + rel[r] - ls_m) / ls_s
-            x["NeighborSpeedZ"] = (ln[g] - ln_m) / ln_s
-            if "SpeedZ" in x:
-                x["SpeedZ"] = own
-            if "SpeedSq" in x:
-                x["SpeedSq"] = speed_sq_of(df, own)
-        return (1.0 if "Direct" in shifted else 0.0, x)
+        return (1.0 if "Direct" in shifted else 0.0,
+                {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
+                 for t in c if t in cols})
 
     def eta_mu(shifted):
         a, x = step_values(shifted)
