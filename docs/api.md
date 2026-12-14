@@ -234,6 +234,8 @@ with pm.Model():
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
 | `von_mises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
+| `target_density(mu, kappa, target=0.0, *, uniform_weight=0.0)` | Predictive density (per radian) of a heading at `target`, with an optional uniform component. Broadcasts over posterior draws |
+| `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
 
 `circ_mean` and `circular_mean` differ only in their output range. Pick
 the one that matches the axis you plot on, or wrap the result.

@@ -272,3 +272,62 @@ def test_circular_band_rejects_1d():
     from unwrap.circular import circular_band
     with pytest.raises(ValueError):
         circular_band(np.zeros(10))
+
+
+# ---------------------------------------------------------------------------
+# Goal-directed summaries: sector probability and target density
+# ---------------------------------------------------------------------------
+
+def _sector_by_quadrature(mu, kappa, half, center=0.0, n=20001):
+    t = np.linspace(-half, half, n)
+    return np.trapezoid(np.exp(kappa * np.cos(center + t - mu))
+                        / (2 * np.pi * np.i0(kappa)), t)
+
+
+@pytest.mark.parametrize("mu,kappa,half,center", [
+    (0.0, 10.0, np.deg2rad(5), 0.0),
+    (np.deg2rad(30), 3.0, np.deg2rad(45), 0.0),
+    (np.deg2rad(170), 4.0, np.deg2rad(30), 0.0),       # mean near the seam
+    (np.pi - 0.05, 2.0, 0.3, -np.pi + 0.05),           # sector crosses +/-pi
+    (np.deg2rad(-120), 0.5, np.deg2rad(90), np.deg2rad(200)),
+    (5 * np.pi, 6.0, 1.0, np.pi),                       # unwrapped mean
+])
+def test_sector_probability_matches_quadrature(mu, kappa, half, center):
+    from unwrap.circular import sector_probability
+    got = sector_probability(mu, kappa, half, center)
+    assert got == pytest.approx(_sector_by_quadrature(mu, kappa, half, center), abs=1e-7)
+
+
+def test_sector_probability_uniform_and_limits():
+    from unwrap.circular import sector_probability
+    half = np.deg2rad([0, 5, 45, 90, 180, 200])
+    # Uniform headings (kappa = 0 or uniform weight 1) give the sector's share.
+    np.testing.assert_allclose(sector_probability(0.3, 0.0, half), np.minimum(half, np.pi) / np.pi,
+                               atol=1e-12)
+    np.testing.assert_allclose(sector_probability(0.3, 5.0, half, uniform_weight=1.0),
+                               np.minimum(half, np.pi) / np.pi, atol=1e-12)
+    assert sector_probability(1.0, 50.0, np.pi) == 1.0
+    assert sector_probability(1.0, 50.0, 0.0) == 0.0
+
+
+def test_sector_probability_mixture_and_broadcasting():
+    from unwrap.circular import sector_probability
+    mu = np.array([0.0, 0.5, -2.5])[:, None]
+    kappa = np.array([1.0, 4.0])[None, :]
+    half = np.deg2rad(30)
+    w = 0.2
+    got = sector_probability(mu, kappa, half, uniform_weight=w)
+    assert got.shape == (3, 2)
+    want = (1 - w) * sector_probability(mu, kappa, half) + w * half / np.pi
+    np.testing.assert_allclose(got, want)
+
+
+def test_target_density_values():
+    from unwrap.circular import target_density
+    # Values quoted on the docs page and in the paper.
+    assert target_density(0.0, 10.0) == pytest.approx(1.245019, abs=1e-6)
+    assert target_density(np.deg2rad(210), 3.0, np.deg2rad(180)) == pytest.approx(0.438187, abs=1e-6)
+    assert target_density(0.3, 0.0) == pytest.approx(1 / (2 * np.pi))
+    assert target_density(0.3, 8.0, uniform_weight=1.0) == pytest.approx(1 / (2 * np.pi))
+    # Finite where a plain I0 would overflow.
+    assert np.isfinite(target_density(0.0, 5000.0))
