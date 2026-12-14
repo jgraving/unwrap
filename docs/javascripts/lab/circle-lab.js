@@ -381,7 +381,7 @@
       { main: C(20, 4) },
       // A continuous predictor: the curves slide to their places along the
       // predictor, then the ring opens into a stack of rings, turns, and closes.
-      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3500 },
+      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3100 },
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
@@ -444,8 +444,21 @@
     const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6 }, g3);
     // Between the rings, the surface the density sweeps out along the
     // predictor: fine contours, lines along the predictor, and the mean direction.
-    const mesh3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
-    const ridge3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
+    // Colour runs along the predictor, from blue at the far end through teal
+    // to amber at the near end.
+    const RAMP = ["var(--uw-fig-blue)", "var(--uw-primary)", "var(--uw-fig-amber)"];
+    const ramp = (t) => (t < 0.5
+      ? `color-mix(in oklab, ${RAMP[1]} ${(200 * t).toFixed(1)}%, ${RAMP[0]})`
+      : `color-mix(in oklab, ${RAMP[2]} ${(200 * t - 100).toFixed(1)}%, ${RAMP[1]})`);
+    // A curve's colour when it has taken the fraction `f` of its predictor colour.
+    const tint = (base, t, f) => (f < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${(100 * f).toFixed(1)}%, ${base})`);
+    const gradId = "uw-hero-ramp-" + Math.random().toString(36).slice(2, 8);
+    const grad = el("linearGradient", { id: gradId, gradientUnits: "userSpaceOnUse" }, el("defs", {}, svg));
+    RAMP.forEach((c, i) => el("stop", { offset: i / 2, style: `stop-color: ${c}` }, grad));
+    const FINE = 4, T = (K - 1) * FINE;
+    const mesh3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
+    const contours3 = Array.from({ length: T + 1 }, (_, i) => (i % FINE ? el("path", { fill: "none", "stroke-width": 0.5, "stroke-linejoin": "round", style: `stroke: ${ramp(i / T)}` }, g3) : null));
+    const ridge3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
     const rings3 = STACK.map(() => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
     const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
@@ -472,7 +485,9 @@
     const depthS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const yawS = new Spring(0, { damping: 0.6, stiffness: 110 });
     const tiltS = new Spring(0, { damping: 0.65, stiffness: 110 });
-    const VIEW = [depthS, yawS, tiltS];
+    // How far the curves and headings have taken the colours of the predictor.
+    const hueS = new Spring(0, { token: "slowSpatial", damping: 1 });
+    const VIEW = [depthS, yawS, tiltS, hueS];
     // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
     const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
     let current = -1, steps = [];
@@ -484,14 +499,12 @@
       current = i;
       steps.forEach(clearTimeout); steps = [];
       const M_ = MODELS[i], sl = slotsOf(M_);
-      depthS.set(0); yawS.set(0); tiltS.set(0);
+      depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
-        // The curves take their places first, then the stack opens, swings to
-        // the other side, and closes.
+        // The curves take their places first, then the stack opens and closes.
         later(550, () => { depthS.set(1); yawS.set(rad(58)); tiltS.set(rad(-13)); lp.kick(); });
-        later(1500, () => { yawS.set(rad(-42)); tiltS.set(rad(-9)); lp.kick(); });
-        later(2450, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
+        later(2100, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
       }
       sl.forEach((c, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
@@ -501,7 +514,7 @@
       lp.kick();
     }
     function draw() {
-      const depth = depthS.value, open = Math.min(1, Math.max(0, depth));
+      const depth = depthS.value, open = Math.min(1, Math.max(0, depth)), hue = Math.min(1, Math.max(0, hueS.value));
       const flat = Math.abs(depth) < 1e-3 && Math.abs(yawS.value) < 1e-3 && Math.abs(tiltS.value) < 1e-3;
       const cy = Math.cos(yawS.value), sy = Math.sin(yawS.value), ct = Math.cos(tiltS.value), st = Math.sin(tiltS.value);
       const zoom = 1 - 0.2 * open;
@@ -529,6 +542,10 @@
         const z = zOf(j) * DEPTH * depth;
         paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
+        // On the continuous slide the curves take the colour of their place along the predictor.
+        const base = stroke[j] || "var(--uw-fig-blue)", col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, hue);
+        paths[j].style.stroke = col;
+        if (j === 0) { bands[0].style.fill = col; echoes[0].forEach((e) => { e.style.stroke = col; }); }
         if (j < 3) {
           bands[j].setAttribute("d", flat ? ringArea(fn, R0, SCALE, 180) : ring3(fn, SCALE, z) + ring3(zero, 0, z));
           bands[j].setAttribute("fill-opacity", (0.1 * o).toFixed(3));
@@ -546,19 +563,21 @@
         // The surface appears as the stack opens, since closed it has no extent.
         const zt = (t) => (t - 0.5) * DEPTH * depth;
         let mesh = "", ridge = "";
-        const FINE = 4, T = (K - 1) * FINE;
-        for (let i = 1; i < T; i++) {
-          if (i % FINE === 0) continue;
+        contours3.forEach((node, i) => {
+          if (!node) return;
           const c = along(i / T);
-          mesh += ring3((a) => dens(c, a), SCALE, zt(i / T), 72);
-        }
+          node.setAttribute("d", ring3((a) => dens(c, a), SCALE, zt(i / T), 72));
+          node.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
+        });
+        const [gx1, gy1] = proj(0, 0, zt(0)).split(" "), [gx2, gy2] = proj(0, 0, zt(1)).split(" ");
+        grad.setAttribute("x1", gx1); grad.setAttribute("y1", gy1); grad.setAttribute("x2", gx2); grad.setAttribute("y2", gy2);
         const cs_ = Array.from({ length: T + 1 }, (_, i) => along(i / T));
         for (let j = 0; j < 48; j++) {
           const a = (TAU * j) / 48, sn = Math.sin(a), cn = -Math.cos(a);
           cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / T)); });
         }
         cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / T)); });
-        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.22 * open).toFixed(3));
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
         ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
@@ -570,6 +589,7 @@
         const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
         ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
         ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
+        ray.node.style.stroke = tint("var(--uw-fig-obs)", RUG_T[i], hue);
       });
     }
     const lp = loop((dt) => {
@@ -946,15 +966,15 @@
     refreshText(); draw();
   }
 
-  /* Window probability: the share of headings within ±h of a fixed target. */
+  /* Sector probability: the share of headings within ±h of a fixed goal. */
   function windowLab(mount) {
     const { Spring, loop } = M();
     const { body } = shell(mount, {
-      title: "Probability of heading near a target",
-      hint: "The target stays at the top. The handle on the peak sets μ, and the sliders set κ and the half-width of the window.",
+      title: "Probability of heading toward a goal",
+      hint: "The goal stays at the top. The handle on the peak sets the aim μ, and the sliders set κ and the half-width of the sector.",
     });
     const R0 = 1, SCALE = 0.9;
-    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the window around the target shaded" });
+    const svg = el("svg", { class: "uw-stage", viewBox: "-255 -255 510 510", role: "img", "aria-label": "Von Mises density drawn outward from a ring, with the sector around the goal shaded" });
     const g = el("g", {}, svg);
     const ref = el("path", { fill: "none", stroke: "var(--uw-fig-ref)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
     const band = el("path", { fill: "var(--uw-fig-blue)", "fill-opacity": 0.12 }, g);
@@ -971,14 +991,14 @@
     legend.textContent = "dashed: uniform (κ = 0)";
 
     const right = h("div");
-    const ro = readouts([["p", "Probability within the window", "key"], ["u", "Same window under uniform headings"], ["f", "Density at the target, per radian"], ["mu", "Mean direction μ from the target"], ["k", "Concentration κ"]]);
+    const ro = readouts([["p", "Probability within the sector", "key"], ["u", "Same sector under uniform headings"], ["f", "Density at the goal, per radian"], ["mu", "Aim μ from the goal"], ["k", "Concentration κ"]]);
     right.appendChild(ro.wrap);
     const KMIN = 0.05, KMAX = 100;
-    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(3), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
-    const hsl = slider({ label: "Half-width of the window", min: 1, max: 45, step: 1, value: 5, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
+    const ksl = slider({ label: "Concentration κ", min: Math.log(KMIN), max: Math.log(KMAX), step: 0.01, value: Math.log(4), fmt: (v) => Math.exp(v).toFixed(Math.exp(v) < 1 ? 2 : 1), onInput: (v) => set({ k: Math.exp(v) }) });
+    const hsl = slider({ label: "Half-width of the sector", min: 1, max: 90, step: 1, value: 30, fmt: (v) => `±${v}°`, onInput: (v) => set({ half: rad(v) }) });
     right.append(ksl.box, hsl.box);
     const ctr = h("div", { class: "uw-controls" });
-    const PRESETS = [["Control", 0, 3], ["Turn only", 30, 3], ["More spread only", 0, 0.5], ["Both", 30, 0.5]];
+    const PRESETS = [["On target, consistent", 0, 4], ["Aim 40° off", 40, 4], ["Scattered", 0, 1], ["Both", 40, 1]];
     PRESETS.forEach(([name, m, k]) => {
       const b = h("button", { class: "uw-btn", type: "button" }, name);
       b.addEventListener("click", () => { set({ mu: rad(m), k }); ksl.set(Math.log(k)); });
@@ -988,13 +1008,13 @@
     body.append(svg, right);
 
     const mu = new Spring(0, { token: "defaultSpatial", angular: true });
-    const lk = new Spring(Math.log(3), { token: "defaultSpatial" });
-    const hw = new Spring(rad(5), { token: "defaultSpatial", damping: 1 });
-    const T = { mu: 0, k: 3, half: rad(5) };
+    const lk = new Spring(Math.log(4), { token: "defaultSpatial" });
+    const hw = new Spring(rad(30), { token: "defaultSpatial", damping: 1 });
+    const T = { mu: 0, k: 4, half: rad(30) };
 
     // Simpson's rule over offsets from the target, so a window across ±180° needs no special case.
     function mass(m, k, half) {
-      const n = 64, dx = (2 * half) / n;
+      const n = 128, dx = (2 * half) / n;
       let sum = vmDensity(-half, m, k) + vmDensity(half, m, k);
       for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * vmDensity(-half + i * dx, m, k);
       return (sum * dx) / 3;
@@ -1020,7 +1040,7 @@
       band.setAttribute("d", ringArea(fn, R0, SCALE));
       curve.setAttribute("d", ringPath(fn, R0, SCALE));
       ref.setAttribute("d", ringPath(() => 1 / TAU, R0, SCALE));
-      // the window: from the ring out to the curve, between −h and +h
+      // the sector: from the ring out to the curve, between −h and +h
       let d = "";
       const n = 40;
       for (let i = 0; i <= n; i++) { const a = -half + (2 * half * i) / n; const [x, y] = P(a, R0 + SCALE * fn(a)); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
@@ -1071,7 +1091,7 @@
       links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/glmms/#leave-one-individual-out"]] },
     { id: "interpret", slug: "4-summarize-and-interpret", title: "Summarize and interpret",
       text: "Report effects on scales a reader can use: mean directions in degrees, concentration as mean resultant length, and predictions for the population and for individual animals, each with an interval. The results then suggest the next experiment.",
-      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a target", "heading-windows/"], ["Worked examples", "examples/"]] },
+      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-windows/"], ["Worked examples", "examples/"]] },
   ];
   function flowArt(i) {
     const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });
