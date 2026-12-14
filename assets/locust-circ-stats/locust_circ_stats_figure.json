@@ -4,23 +4,23 @@
     900.0,
     844.0
   ],
-  "code_revision": "48e45b6fe816ef21ca8973a9107d51d2413aa05c",
+  "code_revision": "e45e3287eac5260497038be94366f5c0aa06eefb",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "48008e77ae4526da02a8da147a9731a4d108f155",
+  "data_revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
   "font_family": "Arial",
   "fonts": {
-    "normal": "Arial.ttf",
-    "bold": "Arial_Bold.ttf"
+    "normal": "arial.ttf",
+    "bold": "arialbd.ttf"
   },
-  "python": "3.12.15",
+  "python": "3.12.3",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "pandas": "3.1.2",
     "matplotlib": "3.11.2",
     "arviz": "1.3.0",
-    "pymc": "6.4.0",
-    "pytensor": "3.3.8",
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
     "xarray": "2026.12.0",
     "pillow": "13.0.0"
   },
@@ -34,18 +34,20 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "/home/jake/.cache/unwrap-data/unwrap-data/fit_cache/locust_direction_bimodal.nc",
-      "sha256": "c01fc410f4ff4f2e802d3c5073d32c94ebe15be84e99db18480620d8306ee023",
+      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/d8b7d32845332c7293dec6ea54b0002516a18a0d/unwrap-data/fit_cache/locust_direction_bimodal.nc",
+      "sha256": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
       "draws": 1000,
+      "mean_link": "identity",
       "model": "locust_direction_bimodal",
       "seed": 42,
       "target_accept": 0.9,
       "tune": 2000
     },
     "locust_direction_unimodal": {
-      "snapshot": "/home/jake/.cache/unwrap-data/unwrap-data/fit_cache/locust_direction_unimodal.nc",
-      "sha256": "53656d37d22872fb568273e98ccbc833b767c0b52801a0612cca7c7237ecbe4a",
+      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/d8b7d32845332c7293dec6ea54b0002516a18a0d/unwrap-data/fit_cache/locust_direction_unimodal.nc",
+      "sha256": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
       "draws": 1000,
+      "mean_link": "identity",
       "model": "locust_direction_unimodal",
       "seed": 42,
       "target_accept": 0.9,
@@ -56,47 +58,47 @@
     "loo_elpd": [
       {
         "model": "Bimodal",
-        "elpd": -3742.720074487359,
-        "se": 41.54236502999487
+        "elpd": -3743.5076197066687,
+        "se": 41.508890267550235
       },
       {
         "model": "Unimodal",
-        "elpd": -4073.8483703377156,
-        "se": 37.33415124294396
+        "elpd": -3889.5642067856816,
+        "se": 41.2276182933173
       }
     ],
     "hypothesis_density": [
       {
         "hypothesis": "forward",
-        "density": 0.08562784333524186,
-        "hdi_low": 0.06888293809153549,
-        "hdi_high": 0.10750721751180654
+        "density": 0.08504492675386408,
+        "hdi_low": 0.0668493248997219,
+        "hdi_high": 0.10591712729706323
       },
       {
         "hypothesis": "perpendicular",
-        "density": 0.2678703791920622,
-        "hdi_low": 0.24578182668757245,
-        "hdi_high": 0.2884514963001838
+        "density": 0.2687531393813949,
+        "hdi_low": 0.24858130515014493,
+        "hdi_high": 0.2897084069506779
       }
     ],
     "uniform_density_reference": 0.15915494309189535,
     "hypothesis_polar": {
-      "model_density_max": 0.28004407574069,
-      "model_density_max_angle_deg": 79.72144846796657,
+      "model_density_max": 0.2825309198172444,
+      "model_density_max_angle_deg": 78.7186629526462,
       "hypothesis_densities": [
         {
           "hypothesis": "optic flow (forward)",
           "at_deg": 0.0,
-          "density": 0.08562784333524186,
-          "hdi_low": 0.06888293809153549,
-          "hdi_high": 0.10750721751180654
+          "density": 0.08504492675386408,
+          "hdi_low": 0.0668493248997219,
+          "hdi_high": 0.10591712729706323
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
           "at_deg": 90.0,
-          "density": 0.2678703791920622,
-          "hdi_low": 0.24578182668757245,
-          "hdi_high": 0.2884514963001838
+          "density": 0.2687531393813949,
+          "hdi_low": 0.24858130515014493,
+          "hdi_high": 0.2897084069506779
         }
       ],
       "uniform_density_reference": 0.15915494309189535,
@@ -104,12 +106,12 @@
     },
     "predictive_pair": {
       "bimodal": {
-        "max": 0.24751761555671692,
+        "max": 0.2532261312007904,
         "max_angle_deg": -85.7381615598886
       },
       "unimodal": {
-        "max": 0.2211478054523468,
-        "max_angle_deg": 67.68802228412254
+        "max": 0.2159193903207779,
+        "max_angle_deg": 68.69080779944287
       },
       "data": {
         "max": 0.27283181139345747,
@@ -125,22 +127,22 @@
       "by_hypothesis": [
         {
           "hypothesis": "optic flow (forward)",
-          "pooled_mean_density": 0.06840609854957233,
-          "pooled_se_elpd": 0.0012638706070818,
-          "min": 0.00490947955175602,
-          "median": 0.09288370952692994,
-          "max": 0.23815623205709835
+          "pooled_mean_density": 0.06830101532056519,
+          "pooled_se_elpd": 0.0012677246499401991,
+          "min": 0.004990228577031544,
+          "median": 0.0927322675596304,
+          "max": 0.23806728214019815
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
-          "pooled_mean_density": 0.24274636873468985,
-          "pooled_se_elpd": 0.0003501261135654893,
-          "min": 0.14494119544087528,
-          "median": 0.23422967540899647,
-          "max": 0.5482996619560103
+          "pooled_mean_density": 0.24297049036332788,
+          "pooled_se_elpd": 0.00035298320095731103,
+          "min": 0.1458490758002863,
+          "median": 0.23433179131821705,
+          "max": 0.5479024429688522
         }
       ],
-      "p_VE_gt_OF_median": 0.9881249999999999,
+      "p_VE_gt_OF_median": 0.9884999999999999,
       "frac_individuals_P_VE_gt_OF_above_half": 0.9038461538461539
     },
     "observations": 2669,
@@ -160,7 +162,7 @@
   "known_differences": [
     "The page is 900 x 844 pt against the reference's 900 x 600: panels c and f are new in a third row starting 197.3 pt under the reference page's second row, and the letters follow this figure's flow of information (setup, model selection, predictive check, then hypothesis testing at three levels), so the reference page's c and d are d and e here.  Their internal geometry (radii, ticks, weights, dash rhythms) is kept exactly as measured, as is b's; what differs is where content sits inside a column - panel a's artwork shifts right and scales to 0.85, panel d's polar shifts right to centre on the panels below it, and the d, e and f titles centre over the same x - and in the two axes widths above (b 226 against 284.8, the right column 260 against 296).",
     "Text is set in Arial; the reference page uses Helvetica Neue, whose glyph widths differ by 1-4% at the same size and position.",
-    "Panel b's cached fits give ELPD unimodal -4073.85 +/- 37.33 (reference page -3502.0 +/- 38.8); bimodal -3742.72 +/- 41.54 (reference page -3403.8 +/- 39.2). The reference page predates the trajectory rediscretization fix (unwrap PR #171), which raised the directional data from 2,435 to 2,669 headings, so its ELPDs are not on the same data and differ accordingly."
+    "Panel b's cached fits give ELPD unimodal -3889.56 +/- 41.23 (reference page -3502.0 +/- 38.8); bimodal -3743.51 +/- 41.51 (reference page -3403.8 +/- 39.2). The reference page predates the trajectory rediscretization fix (unwrap PR #171), which raised the directional data from 2,435 to 2,669 headings, so its ELPDs are not on the same data and differ accordingly."
   ],
   "verification": {
     "panel_d_against_the_previous_build": {
@@ -179,8 +181,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "194e4f740e1c46ec6a06240cf1f089a7508e488195307f5e992a67c0824102f5",
-    ".png": "0ea7e149652b6d603dbbb2c7e33e76724c18b15f4621a685e365bf7779417dd9",
-    ".svg": "438807d40336a5a17497468929c455fe4636e2c44f74a28ede61fd72f37b6d68"
+    ".pdf": "ee71faee552d2eac95ffa9f8465cfe8ad8db88b04eff31117a61bd6e4be9a722",
+    ".png": "9786471c87ee9925cb7cffbc772d321d63ca0b4e6943ee56a0446f9fac07d9ce",
+    ".svg": "9dbfe8cbf9a26fe97e8f1541760dc0024d04881fc08fe2157358db87a095f87d"
   }
 }
