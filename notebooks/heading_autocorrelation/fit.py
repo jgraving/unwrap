@@ -98,8 +98,9 @@ PIN_DATA_SUMMARY = json.loads(
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
 #: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,
-#: ``p_goal``: 6,701 values per draw each) are left out of its snapshot, as
-#: in ``bats_vmu_v1``, and rebuilt from the latent draws when it is loaded.
+#: ``p_goal``: one value per thinned step and draw each) are left out of its
+#: snapshot, as in the full bat vMU snapshot, and rebuilt from the latent
+#: draws when it is loaded.
 VMU_STRIPPED = ("mu", "kappa", "p_goal")
 
 
@@ -297,7 +298,8 @@ def load_full(study, df):
         from bat_homing import posthoc as bat_posthoc
 
         root = _bat_root()
-        idata = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
+        idata = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
+                                           figure_core.VMU_SNAPSHOT_META)
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
         return models.bat_vmu_model(df), idata
     if study == "zebra_group_escape":
@@ -409,9 +411,11 @@ def load_bat_pair(df):
     from bat_homing import posthoc as bat_posthoc
 
     root = _bat_root()
-    vm = figure_core._load_snapshot(root, "bats_vm_v1", figure_core.VM_SNAPSHOT_META)
+    vm = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vm"],
+                                    figure_core.VM_SNAPSHOT_META)
     vm = figure_core._restore_vm_log_likelihood(vm, df, plotmod=bat_plots, posthoc=bat_posthoc)
-    vmu = figure_core._load_snapshot(root, "bats_vmu_v1", figure_core.VMU_SNAPSHOT_META)
+    vmu = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
+                                     figure_core.VMU_SNAPSHOT_META)
     vmu = bat_posthoc.restore_per_obs_deterministics(vmu, *bat_indices(df))
     vmu = pm.compute_log_likelihood(vmu, model=models.bat_vmu_model(df), progressbar=False)
     return vmu, vm

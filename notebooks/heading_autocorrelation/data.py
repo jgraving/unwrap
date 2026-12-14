@@ -138,9 +138,7 @@ def bat_steps(data_root=None, step_length=None):
             METRIC_EPSG=BAT_METRIC_EPSG, ROOST_LAT=BAT_ROOST[0], ROOST_LON=BAT_ROOST[1],
             lake_grid_res_m=20.0, lake_domain_margin_m=None, lake_jacobi_tol=1e-5,
             lake_field="harmonic")
-        # The supplement's pinned bat fits use the earlier step table, which
-        # also required the along-field ray distance (bat_homing #376).
-        df = bat_posthoc.build_modeling_table(merged.copy(), require_ray_distance=True)
+        df = bat_posthoc.build_modeling_table(merged.copy())
     df = df.reset_index(drop=True)
     animal = df["tag"].astype(str).to_numpy()
     return _with_runs(df, animal, df["segment_id"].to_numpy(),

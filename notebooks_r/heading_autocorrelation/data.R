@@ -261,14 +261,16 @@ hac_bat_steps <- function() {
     ifelse(tr$dest == "Agamon", atan2(tx, ty), NA_real_))
   tr$flightAngDiffDest_deg <- wrap(step_direction - target) * 180 / pi
 
-  need <- c("tag", "flightAngDiffDest_deg", "treatment", "dist_to_dest_grad_m")
+  # As in the bat notebook: the along-field distance is not required
+  # (bat_homing #376).
+  need <- c("tag", "flightAngDiffDest_deg", "treatment")
   df <- tr[complete.cases(tr[need]), ]
   df$HeadingRadians <- wrap(df$flightAngDiffDest_deg * pi / 180)
   df$tag <- factor(df$tag, levels = sort(unique(df$tag)))
   df$treatment <- factor(df$treatment, levels = sort(unique(df$treatment)))
   for (t in 2:4) df[[paste0("treat", t)]] <- as.integer(df$treatment == as.character(t))
   rownames(df) <- NULL
-  stopifnot(nrow(df) == 13405L, nlevels(df$tag) == 67L,
+  stopifnot(nrow(df) == 13573L, nlevels(df$tag) == 67L,
             identical(levels(df$treatment), c("1", "2", "3", "4")))
   hac_with_runs(df, df$tag, df$segment_id, df$resampled_row)
 }
