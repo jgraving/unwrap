@@ -133,7 +133,7 @@ def test_input_pins_cover_the_documented_inputs():
         + [f"zebra_panel_a/{name}" for name in
            ("088-5_f13100.jpg", "088-5_f76470.jpg", "extents.json",
             "postures_observation088.parquet")])
-    assert figure.PANEL_A_REVISION == "d8b7d32845332c7293dec6ea54b0002516a18a0d"
+    assert figure.PANEL_A_REVISION == "a6699ee1cbc8803891daca25c32461b73b7029d3"
     assert set(figure.INPUT_HASHES) == set(expected)
     assert all(len(h) == 64 for h in figure.INPUT_HASHES.values())
 

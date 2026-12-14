@@ -77,8 +77,10 @@ ASSETS = NB / "assets" / "zebra_publication"
 DATA_REVISION = "d8b7d32845332c7293dec6ea54b0002516a18a0d"
 #: The panel a callout frames and postures (``zebra_panel_a/``: two single
 #: drone video frames, cropped, their map extents, and the keypoints drawn
-#: on them). Same revision as :data:`DATA_REVISION`.
-PANEL_A_REVISION = DATA_REVISION
+#: on them). The postures were extended to frame 13,159 (the end of b's
+#: step) in a6699ee; the other files are unchanged from
+#: :data:`DATA_REVISION`.
+PANEL_A_REVISION = "a6699ee1cbc8803891daca25c32461b73b7029d3"
 #: ``zebra_bearings/scare_frames.csv`` and ``spp_ids.csv`` (read by
 #: ``data.load_scare_frames``) are fetched from :data:`PANEL_A_REVISION`.
 LATER_REVISION_FILES = ("zebra_bearings/scare_frames.csv",
@@ -88,7 +90,7 @@ INPUT_HASHES = {
     'zebra_panel_a/088-5_f13100.jpg': '1c03f2760342f3cb9568d3a805094869e301346de444a4fb3cd0c14ad0af0c0e',
     'zebra_panel_a/088-5_f76470.jpg': '0dbeb2096f30d21a0113e4941a60a86f827914aaddabf046e232cdef9895343e',
     'zebra_panel_a/extents.json': '75ddc4f625675eeeff2e011b24e7f9c96915ba5667787a2cf33380fc641bac41',
-    'zebra_panel_a/postures_observation088.parquet': '6d40bbf0f1d816553e1a52fbbd01b0fd112ae39e99b62c899986263800a3a200',
+    'zebra_panel_a/postures_observation088.parquet': '7384ccb5ecc8b9b96498df917916867c07c9f9a182fd9c4f6b59f063daec5c64',
     'zebra_bearings/mosaic/manifest.json': 'b705d1ea3df720ca212f510da9d00333b13c125c0831a5e74c9295d7e94e0bb3',
     'zebra_bearings/mosaic/tile_000.png': 'bebd6a8ce262377a130c90dc4f853e0109275ee6e07fea4ffdadc3ce3ef09bb8',
     'zebra_bearings/mosaic/tile_001.png': 'd49774d1977608374b97ee123573705155c8963e4a1dc338937d1046ba55705e',
