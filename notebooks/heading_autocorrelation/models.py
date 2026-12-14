@@ -57,7 +57,10 @@ REFITS = {
     # are raised; tune, target_accept and seed are the study's.
     "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0,
                                                  draws=3000),
-    "hac_bats_vmu_every2": Refit("bat_homing", "vmu", 2, 0),
+    # On the bat table that keeps the lake steps whose field ray misses the
+    # lake (13,573 steps, bat_homing #376); hac_bats_vmu_every2 in
+    # unwrap-data was fit on the earlier 13,406-step table.
+    "hac_bats_vmu_h2_every2": Refit("bat_homing", "vmu", 2, 0),
     # The zebra model has group predictors from the 3 nearest neighbors
     # (zebra_group_escape.data.NEIGHBOR_K); the all-neighbor every-second-step
     # refit (hac_zebra_masked5m_M2_every2 in unwrap-data) is superseded.

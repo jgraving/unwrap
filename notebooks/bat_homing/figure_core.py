@@ -11,7 +11,6 @@ preprocess/posthoc/plots modules."""
 
 from __future__ import annotations
 
-import contextlib
 import importlib.metadata
 import json
 import os
@@ -337,41 +336,26 @@ def _import_notebook_modules(data_root):
     return pre, posthoc, plots
 
 
-def _load_snapshot(root, name, expect):
+def _load_snapshot(root, name, expect, data=None):
     """Load and validate one pinned fit snapshot (issue-#130 format).
 
     Reuses the notebooks' own ``fit_cache.load_snapshot`` (sha256 of the
     netCDF file, the caller-supplied fit metadata, and the posterior
     variable layout) pointed at the pinned data root's ``fit_cache/``.
+    When the snapshot records the fingerprint of its input data, ``data``
+    (the :func:`fit_data` frame) is checked against it: exactly, or, when
+    the hash differs by floating-point drift between machines, through the
+    stored ``data_summary`` to ``fit_cache.DATA_SUMMARY_RTOL``.
     """
     from unwrap import fit_cache
 
-    env = dict(os.environ)
-    saved_enable = env.get(fit_cache.ENV_ENABLE)
-    saved_dir = env.get(fit_cache.ENV_DIR)
-    env[fit_cache.ENV_ENABLE] = "1"
-    env[fit_cache.ENV_DIR] = str(Path(root) / "fit_cache")
-    try:
-        with _env_patch(env):
-            return fit_cache.load_snapshot(name, expect=expect)
-    finally:
-        pass
-
-
-@contextlib.contextmanager
-def _env_patch(env):
-    saved = {}
-    for key, value in env.items():
-        saved[key] = os.environ.get(key)
-        os.environ[key] = value
-    try:
-        yield
-    finally:
-        for key, value in saved.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+    directory = Path(root) / "fit_cache"
+    checks = {}
+    stored = json.loads((directory / f"{name}.meta.json").read_text())
+    if data is not None and "data_sha256" in stored:
+        checks = {"data_sha256": fit_cache.data_fingerprint(data),
+                  "data_summary": fit_cache.data_summary(data)}
+    return fit_cache.load_snapshot(name, expect=expect, directory=directory, **checks)
 
 
 #: The lake target fields and the pinned vM / vMU snapshots fit to each
@@ -433,34 +417,30 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     cells restore them (per-observation log-likelihoods included).
 
     The harmonic snapshots record the fingerprint of their input data, which
-    is checked against ``df_track``; every snapshot must have one
+    is checked against ``df_track`` (exactly, or by the stored data summary
+    when the hash differs by floating-point drift); every snapshot must have one
     log-likelihood term per row of ``df_track``.
     """
     import pandas as pd
     import pymc as pm
-    from unwrap import fit_cache
 
     root = Path(data_root)
     _, posthoc, plots = _import_notebook_modules(root)
     names = FIELD_FITS[lake_field]
     tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(), return_inverse=True)
     treat_idx = pd.Categorical(df_track["treatment"]).codes
-    data_sha256 = fit_cache.data_fingerprint(fit_data(df_track))
-    for name in names.values():
-        stored = json.loads((root / "fit_cache" / f"{name}.meta.json").read_text())
-        if "data_sha256" in stored and stored["data_sha256"] != data_sha256:
-            raise ValueError(f"{name} was fit to a different step table")
+    data = fit_data(df_track)
 
     # baseline von Mises (cell 26): the slim snapshot stores the draws
     # without the per-observation log-likelihood, which the notebook
     # recomputes from the rebuilt bambi graph against the stored draws.
-    idata_vm = _load_snapshot(root, names["vm"], VM_SNAPSHOT_META)
+    idata_vm = _load_snapshot(root, names["vm"], VM_SNAPSHOT_META, data)
     idata_vm = _restore_vm_log_likelihood(idata_vm, df_track, plotmod=plots, posthoc=posthoc)
 
     # vMU mixture (cell 36): restore the stripped per-observation
     # deterministics from the latent draws, then recompute the
     # per-observation log-likelihood with the rebuilt model graph.
-    idata_vmu = _load_snapshot(root, names["vmu"], VMU_SNAPSHOT_META)
+    idata_vmu = _load_snapshot(root, names["vmu"], VMU_SNAPSHOT_META, data)
     idata_vmu = posthoc.restore_per_obs_deterministics(idata_vmu, tag_idx, treat_idx)
     if getattr(idata_vmu, "log_likelihood", None) is None:
         model_full = _vmum_model_graph(df_track, sample=False)
