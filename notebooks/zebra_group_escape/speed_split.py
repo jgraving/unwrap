@@ -6,9 +6,9 @@ straight line, under three factor sets:
 
 * ``combined``: speed as one factor (:data:`posthoc.DECOMPOSITION_FACTORS`,
   the paper's panel f);
-* ``group_relative``: the group's speed and the zebra's speed relative to its
-  neighbors (:data:`posthoc.SPEED_SPLIT_FACTORS`);
-* ``own_neighbor``: own and neighbor speed, each moved alone
+* ``group_relative``: neighbor speed and the focal zebra's speed relative to
+  its neighbors (:data:`posthoc.SPEED_SPLIT_FACTORS`);
+* ``own_neighbor``: focal and neighbor speed, each moved alone
   (:data:`posthoc.OWN_NEIGHBOR_FACTORS`).
 
 The fits are only read, never refitted: a miss stops the script. The

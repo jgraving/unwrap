@@ -53,7 +53,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   group, so the models adjust for both. Focal speed and neighbor speed share a
   shaded box, which takes their common arrows, and are joined by a dashed
   double-headed edge (shared causes, not one driving the other): the data
-  cannot separate them, so f moves them as one mediator. All arrows are
+  cannot separate them one at a time, so f splits this node into neighbor
+  speed and relative speed. All arrows are
   black. Each node carries a small vector icon (`plots._dag_icon`), and the
   response, heading concentration, is blue as in d.
 - d: four rows over flight 088, in minutes from the approach
@@ -76,8 +77,12 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   their names).
 - f: contributions to the approach's effect on the predictive density at
   the neighbor direction for a new individual: total, direct and indirect
-  (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
-  speed, neighbor distance and neighbor alignment (causal Shapley values,
+  (all mediators together), with the indirect part attributed to
+  neighbor speed, relative speed, neighbor distance and neighbor alignment
+  (`posthoc.SPEED_SPLIT_FACTORS`; relative speed is log(1 + focal speed) minus
+  log(1 + neighbor speed), and moving neighbor speed at fixed relative speed
+  moves focal speed with it;
+  causal Shapley values,
   Heskes et al. 2020: the mediators move as one block from the same observed
   post-approach steps, and within the block the unmoved mediators come from
   matched pre-approach steps; an attribution, not path-specific effects;
@@ -90,7 +95,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   `assets/zebra-group/zebra_kappa_effects.png`).
 - g, h, i: population predictive density at the neighbor direction (heading
   0, `posthoc.PREDICTIVE_HALF_WIDTH`), in the order of d and f: against speed
-  (own and neighbors' speed set together, from 0.03 m/s, log axis;
+  (neighbor speed, with focal speed set equal to it, from 0.03 m/s, log axis;
   `posthoc.speed_density_curves`), neighbor distance (log axis;
   `posthoc.predictor_density_curves`) and neighbor alignment
   (`posthoc.approach_effects`),

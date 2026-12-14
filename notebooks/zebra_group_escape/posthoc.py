@@ -2299,7 +2299,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
-#: approach indicator itself (the direct effect) and the mediators. Own speed
+#: approach indicator itself (the direct effect) and the mediators. Focal speed
 #: (with its square) and the neighbors' speed move together as one factor:
 #: they are correlated 0.91, and how the model splits their credit between
 #: them depended on the form of the speed term, while their sum held.
@@ -2308,29 +2308,29 @@ DECOMPOSITION_FACTORS = (("Direct", None),
                          ("Neighbor distance", "DistanceZ"),
                          ("Neighbor alignment", "AlignmentZ"))
 
-#: Speed split into the group's speed and the zebra's speed relative to its
-#: neighbors. On the log1p(m/s) scale the models use, own speed = neighbor
-#: speed + relative speed. "Group speed" moves the neighbors' speed and
-#: carries the zebra's own speed along with it (the step keeps its relative
-#: speed); "Relative speed" moves only the zebra's speed relative to its
-#: neighbors. Own and neighbor speed are correlated about 0.9, so moving one
-#: without the other asks the model about combinations the data hardly
-#: contain; these two factors stay near the observed combinations. Their sum
-#: is the "Speed" factor of :data:`DECOMPOSITION_FACTORS` exactly with a
-#: straight-line speed term, and to about 1% of the total with the quadratic
-#: (with four mediators, Shapley shares interaction credit differently). Pass as
-#: ``factors=`` to :func:`approach_decomposition`.
+#: Speed split into neighbor speed and relative speed. On the log1p(m/s)
+#: scale the models use, focal speed = neighbor speed + relative speed.
+#: "Neighbor speed" moves the neighbors' speed at fixed relative speed, so the
+#: focal zebra's speed moves with it; "Relative speed" moves only the focal
+#: zebra's speed relative to its neighbors. Focal and neighbor speed are
+#: correlated about 0.9, so moving one without the other asks the model about
+#: combinations the data hardly contain; these two factors stay near the
+#: observed combinations. Their sum is the "Speed" factor of
+#: :data:`DECOMPOSITION_FACTORS` exactly with a straight-line speed term, and to
+#: about 1% of the total with the quadratic (with four mediators, Shapley
+#: shares interaction credit differently). Pass as ``factors=`` to
+#: :func:`approach_decomposition`.
 SPEED_SPLIT_FACTORS = (("Direct", None),
-                       ("Group speed", ("NeighborSpeedZ",)),
+                       ("Neighbor speed", ("NeighborSpeedZ",)),
                        ("Relative speed", ("SpeedZ", "SpeedSq")),
                        ("Neighbor distance", "DistanceZ"),
                        ("Neighbor alignment", "AlignmentZ"))
 
-#: Own and neighbor speed as separate factors, each moved alone (for
-#: comparison with :data:`SPEED_SPLIT_FACTORS`).
+#: Focal and neighbor speed as separate factors, each moved alone with the
+#: other held (for comparison with :data:`SPEED_SPLIT_FACTORS`).
 OWN_NEIGHBOR_FACTORS = (("Direct", None),
-                        ("Own speed", ("SpeedZ", "SpeedSq")),
-                        ("Neighbor speed", ("NeighborSpeedZ",)),
+                        ("Focal speed alone", ("SpeedZ", "SpeedSq")),
+                        ("Neighbor speed alone", ("NeighborSpeedZ",)),
                         ("Neighbor distance", "DistanceZ"),
                         ("Neighbor alignment", "AlignmentZ"))
 
@@ -2393,7 +2393,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     installed. Both use the same random draws and agree to rounding error.
 
     ``factors`` replaces :data:`DECOMPOSITION_FACTORS`, for example with
-    :data:`SPEED_SPLIT_FACTORS` (group speed and relative speed) or
+    :data:`SPEED_SPLIT_FACTORS` (neighbor speed and relative speed) or
     :data:`OWN_NEIGHBOR_FACTORS`. The random draws are the same for every
     choice, so the total, direct and indirect effects are identical.
     """
@@ -2472,7 +2472,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
             # pre-approach values (step i), independent of the moved ones.
             match[frozenset(c)] = i if within == "interventional" else pick
 
-    split = "Group speed" in col_of and "Relative speed" in col_of
+    split = "Neighbor speed" in col_of and "Relative speed" in col_of
     if split and within != "interventional":
         raise ValueError("the group/relative speed split needs within='interventional'")
     if split:
@@ -2493,7 +2493,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
         x = {t: cols[t][j if n in S else match[S]] for n, c in col_of.items()
              for t in c if t in cols}
         if split:
-            g = j if "Group speed" in S else match[S]
+            g = j if "Neighbor speed" in S else match[S]
             r = j if "Relative speed" in S else match[S]
             own = (ln[g] + rel[r] - ls_m) / ls_s
             x["NeighborSpeedZ"] = (ln[g] - ln_m) / ln_s

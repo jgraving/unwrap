@@ -532,8 +532,8 @@ GROUP_CAPTION = (
     "(c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
-    "two variables with shared causes that the data cannot separate, the focal individual's speed "
-    "and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). "
+    "two variables with shared causes that the data cannot separate, focal speed and neighbor "
+    "speed (shaded box); (f) splits this node into neighbor speed and relative speed. "
     'Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
     'resultant length of the other individuals\' body orientations; the '
@@ -578,13 +578,15 @@ GROUP_CAPTION = (
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
     'it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together '
-    '(the indirect effect), split into the changes in speed, neighbor distance '
-    'and neighbor alignment (lighter bars), and the total effect from before '
-    'to after the approach, under the line. Speed '
-    "combines the focal individual's speed and its neighbors' speed: the two "
-    'rise together when the group flees (correlation 0.91 over all steps), so '
-    'the data cannot separate their '
-    'contributions and they are moved as one. {decomposition} The split '
+    '(the indirect effect), split into the changes in neighbor speed, relative '
+    'speed, neighbor distance and neighbor alignment (lighter bars), and the '
+    'total effect from before to after the approach, under the line. Focal and '
+    'neighbor speed are too correlated ({own_neighbor_corr}) to move one without '
+    'the other, so the split uses relative speed, log(1 + focal speed) minus '
+    'log(1 + neighbor speed), which is correlated {relative_neighbor_corr} with '
+    'neighbor speed: moving neighbor speed at fixed relative speed moves focal '
+    'speed with it. '
+    '{decomposition} The split '
     'follows causal Shapley values (Heskes et al. 2020) under the ordering '
     'approach, then the mediators as one block, then heading '
     'concentration: the approach and the mediator block share the total '
@@ -608,8 +610,8 @@ GROUP_CAPTION = (
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-i) Predictive density at the '
     'neighbor direction (heading 0, rad^-1) for a new individual '
-    'against speed (g; the individual\'s and its neighbors\' speed set '
-    'together), neighbor distance (h) and neighbor alignment (i), log axes for '
+    'against neighbor speed (g; focal speed set equal to it, relative speed 0), '
+    'neighbor distance (h) and neighbor alignment (i), log axes for '
     'g and h; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
     'density over the other predictors at their values observed in that period, '
@@ -629,7 +631,8 @@ GROUP_CAPTION = (
     'the curve, the period whose curve is higher in the upper row. '
     '(j-l) The model is a surface over all the predictors, not a set of '
     'curves: the same predictive density (posterior mean) over pairs of '
-    'predictors, speed and neighbor distance (j), speed and neighbor alignment '
+    'predictors, neighbor speed (as in g) and neighbor distance (j), neighbor '
+    'speed and neighbor alignment '
     '(k), and neighbor distance and neighbor alignment (l), before (orange) and '
     'after (purple) the approach, showing how the prediction varies jointly '
     'over each pair. The third predictor is averaged over its values observed '
@@ -650,8 +653,9 @@ GROUP_CAPTION = (
 def group_caption(g):
     """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
     in from the group context ``g``: panel f's total, direct and indirect
-    effects (posterior mean and 90% HDI) and panel g's median neighbor
-    alignment of each period."""
+    effects and its two speed parts (posterior mean and 90% HDI), the
+    correlations between own, neighbor and relative speed, and panel g's
+    median neighbor alignment of each period."""
     c = g["decomposition"]["contrib"].set_index("factor")
     df = g["df"]
     med = [float(np.median(df.loc[df["Approach"] == post, "GroupAlignment"]))
@@ -662,9 +666,19 @@ def group_caption(g):
         return f"{m:+.2f} [{lo:.2f}, {hi:.2f}]".replace("-", "\u2212")
 
     text = (f"Total effect {fmt('Total')}, direct {fmt('Direct')}, indirect "
-            f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
-            "mean [90% HDI]).")
+            f"(all mediators together) {fmt('Indirect')}, neighbor speed "
+            f"{fmt('Neighbor speed')}, relative speed {fmt('Relative speed')} "
+            "(rad^-1, posterior mean [90% HDI]).")
+    # The speed correlations on the log(1 + speed) scale the models use.
+    own = np.log1p(df["Speed"].to_numpy(float))
+    nbr = np.log1p(df["NeighborSpeed"].to_numpy(float))
+
+    def corr(x, y):
+        return f"{np.corrcoef(x, y)[0, 1]:.2f}".replace("-", "\u2212")
+
     return (GROUP_CAPTION.replace("{decomposition}", text)
+            .replace("{own_neighbor_corr}", corr(own, nbr))
+            .replace("{relative_neighbor_corr}", corr(own - nbr, nbr))
             .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
 
 
@@ -800,7 +814,8 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
     # f: the approach's total effect on the density at the group direction,
     # split into direct and indirect effects and attributed to the mediators.
-    decomposition = cache(posthoc.approach_decomposition, best, df)
+    decomposition = cache(posthoc.approach_decomposition, best, df,
+                          factors=posthoc.SPEED_SPLIT_FACTORS)
     if cache_dir is not None:
         print(f"Summaries: {len(cache.hits)} read from {cache_dir}, "
               f"{len(cache.misses)} computed")
@@ -1174,7 +1189,7 @@ def _step_tiles():
     """Page rects, half-widths (m) and titles of b's pose view and four tiles."""
     (x0, x1), (y0, y1), side = G_STEP_TILE_X, G_STEP_TILE_Y, G_STEP_TILE
     rect = lambda x, y: (x, y, x + side, y + side)
-    return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose data \u2192 step"),
+    return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose \u2192 step"),
             ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
             ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
             ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
@@ -1828,7 +1843,7 @@ def _draw_group_panels(fig, g, sizes):
 
 #: Axis label, column of the step table, log axis and ticks of each swept predictor.
 _JOINT_AXES = {
-    "speed": ("Speed (m/s)", "Speed", True, (0.1, 0.3, 1.0, 3.0)),
+    "speed": ("Neighbor speed (m/s)", "Speed", True, (0.1, 0.3, 1.0, 3.0)),
     "distance": ("Neighbor distance (m)", "GroupDistance", True, (3.0, 10.0, 30.0)),
     "alignment": ("Neighbor alignment", "GroupAlignment", False, (0.0, 0.5, 1.0)),
 }
@@ -1991,7 +2006,7 @@ def _check_joint_clear(fig, cbar_parts, maps):
 #: The g-i panels: x label, curves, polar summaries, step column, log axis.
 def _gi_panels(g):
     return (
-        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
+        ("speed", "Neighbor speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
         ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
          "GroupDistance", True),
         ("align", "Neighbor alignment", g["effects"]["density"], "align_rel",
