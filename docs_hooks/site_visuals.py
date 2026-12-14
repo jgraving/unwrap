@@ -40,6 +40,14 @@ MAP_EMBED = re.compile(
 )
 
 # href or src of a file under stylesheets/ or javascripts/, relative to the page.
+MOTION_HEAD = (
+    "<script>try{var m=localStorage.getItem('uw-motion');"
+    "if(m?m==='reduce':matchMedia('(prefers-reduced-motion: reduce)').matches)"
+    "document.documentElement.setAttribute('data-uw-motion','reduce')}catch(e){}</script>"
+    "<noscript><style>@media (prefers-reduced-motion: reduce){*,*::before,*::after"
+    "{animation:none!important;transition:none!important}}</style></noscript>"
+)
+
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
 
@@ -213,7 +221,7 @@ def model_map(base: str) -> str:
 <div class="uw-map" role="group" aria-label="Getting started map">
   <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
   <div class="uw-map__row uw-map__row--3">
-    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "#start-with-a-biological-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
+    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
     {_step("robot-outline", "Use a coding agent", _buttons(b, ("Agent Skill", "coding-agents/#install-the-skill", "creation-outline"), ("Prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>
@@ -265,7 +273,7 @@ EXAMPLES = [
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
     ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", True,
      (9, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
+    ("periodic", "Periodic but not circular", "Daily rhythms, simulated and in black bear detections, where time repeats but the outcome is not an angle.", "Beta and binomial GLMs", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
      (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),
     ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
@@ -455,6 +463,9 @@ def on_post_page(output, page, config):
         count=1,
         flags=re.S,
     )
+    # Set reduced motion before the first paint: the header button's stored
+    # choice, or the system setting when there is none (see motion.js).
+    output = output.replace("<head>", "<head>" + MOTION_HEAD, 1)
     return STAMPED.sub(stamp, output)
 
 

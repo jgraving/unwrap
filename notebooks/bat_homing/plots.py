@@ -78,7 +78,14 @@ from .data import (
 #: or from the repository root).
 FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
-_EXTRA_RC = {}
+# Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
+# DejaVu; set it in Arial so every glyph in the figures is Arial.
+_EXTRA_RC = {
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic",
+    "mathtext.bf": "Arial:bold",
+}
 
 
 def set_style():

@@ -371,9 +371,17 @@
     // A curve: (1 - u) * [w * vM(m1, k1) + (1 - w) * vM(m2, k2)] + u / (2 pi), shown at opacity o.
     const C = (m1, k1, o = 1, w = 1, m2 = m1, k2 = k1, u = 0) => ({ m1: d2r(m1), k1, w, m2: d2r(m2), k2, u, o });
     const IND = [[-34, 5], [-12, 9], [6, 3.5], [24, 7], [47, 4.5]];
+    // The stack: direction and concentration both change along the predictor.
+    // Its nearest ring is the main curve and the rest take the individual slots.
+    const K = IND.length + 1, DEPTH = 2.4, CAM = 9;
+    const along = (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6)));
+    const STACK = Array.from({ length: K }, (_, k) => along(k / (K - 1)));
     // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
     const MODELS = [
       { main: C(20, 4) },
+      // A continuous predictor: the curves slide to their places along the
+      // predictor, then the ring opens into a stack of rings, turns, and closes.
+      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3500 },
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
@@ -403,6 +411,12 @@
       });
     }
 
+    // The stack's headings: each one is observed at its own value of the
+    // predictor, with a direction drawn from the density there.
+    const RUG_T = us.map((_, i) => (((i * 37) % N) + 0.5) / N);
+    let stackRug = null;
+    const rugOfStack = () => stackRug || (stackRug = RUG_T.map((t, i) => quantiles([along(t)])[(i * 53) % N]));
+
     const root = h("div", { class: "uw-hero" });
     const left = h("div", { class: "uw-hero__text" });
     // The page's own wordmark (light and dark variants) moves into the hero.
@@ -417,13 +431,22 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a continuous predictor drawn as a stack of rings that opens in depth and closes again, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
     const g = el("g", {}, svg);
     const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
     // Fills and inner contours for the three main curves, under every line.
-    const bands = stroke.map((c) => el("path", { fill: c, "fill-opacity": 0, stroke: "none" }, g));
+    const bands = stroke.map((c) => el("path", { fill: c, "fill-opacity": 0, "fill-rule": "evenodd", stroke: "none" }, g));
     const echoes = stroke.map((c) => ECHO.map(() => el("path", { fill: "none", stroke: c, "stroke-width": 0.9, "stroke-linejoin": "round" }, g)));
-    el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
+    const baseRing = el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
+    // The stack's base rings and predictor axis. Closed, the rings lie on the
+    // base ring and the axis has no length.
+    const g3 = el("g", { display: "none" }, g);
+    const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6 }, g3);
+    // Between the rings, the surface the density sweeps out along the
+    // predictor: fine contours, lines along the predictor, and the mean direction.
+    const mesh3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
+    const ridge3 = el("path", { fill: "none", stroke: "var(--uw-fig-blue)", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
+    const rings3 = STACK.map(() => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
     const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
     const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
@@ -444,43 +467,114 @@
       return o;
     });
     const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
-    let current = -1;
+    // The view of the stack: how far it is opened along the predictor, and
+    // the two angles it is seen from.
+    const depthS = new Spring(0, { damping: 0.6, stiffness: 110 });
+    const yawS = new Spring(0, { damping: 0.6, stiffness: 110 });
+    const tiltS = new Spring(0, { damping: 0.65, stiffness: 110 });
+    const VIEW = [depthS, yawS, tiltS];
+    // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
+    const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
+    let current = -1, steps = [];
+    const later = (ms, fn) => steps.push(setTimeout(fn, ms));
 
     function show(i, jump) {
+      if (!jump && reduced()) return;
       if (i === current) return;
       current = i;
+      steps.forEach(clearTimeout); steps = [];
       const M_ = MODELS[i], sl = slotsOf(M_);
+      depthS.set(0); yawS.set(0); tiltS.set(0);
+      if (jump) VIEW.forEach((v) => v.jump(0));
+      else if (M_.stack) {
+        // The curves take their places first, then the stack opens, swings to
+        // the other side, and closes.
+        later(550, () => { depthS.set(1); yawS.set(rad(58)); tiltS.set(rad(-13)); lp.kick(); });
+        later(1500, () => { yawS.set(rad(-42)); tiltS.set(rad(-9)); lp.kick(); });
+        later(2450, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
+      }
       sl.forEach((c, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
       }));
-      quantiles(dataOf(M_)).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      (M_.stack ? rugOfStack() : quantiles(dataOf(M_))).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
       lp.kick();
     }
     function draw() {
+      const depth = depthS.value, open = Math.min(1, Math.max(0, depth));
+      const flat = Math.abs(depth) < 1e-3 && Math.abs(yawS.value) < 1e-3 && Math.abs(tiltS.value) < 1e-3;
+      const cy = Math.cos(yawS.value), sy = Math.sin(yawS.value), ct = Math.cos(tiltS.value), st = Math.sin(tiltS.value);
+      const zoom = 1 - 0.2 * open;
+      // A point of a ring plot at depth z, turned and seen in perspective.
+      // With the view closed this is the flat plot.
+      const proj = (x, y, z) => {
+        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+        const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+        const f = (CAM / (CAM - z2)) * zoom * 100;
+        return (x1 * f).toFixed(2) + " " + (y2 * f).toFixed(2);
+      };
+      const ring3 = (fn, scale, z, n = 120) => {
+        let d = "";
+        for (let i = 0; i <= n; i++) {
+          const a = (TAU * i) / n, r = R0 + scale * fn(a);
+          d += (i ? "L" : "M") + proj(r * Math.sin(a), -r * Math.cos(a), z);
+        }
+        return d + "Z";
+      };
+      const zero = () => 0;
       S.forEach((s_, j) => {
         const c = { m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) };
         const o = Math.min(1, Math.max(0, s_.o.value));
         const fn = (a) => dens(c, a);
-        paths[j].setAttribute("d", ringPath(fn, R0, SCALE, 180));
+        const z = zOf(j) * DEPTH * depth;
+        paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
         if (j < 3) {
-          bands[j].setAttribute("d", ringArea(fn, R0, SCALE, 180));
+          bands[j].setAttribute("d", flat ? ringArea(fn, R0, SCALE, 180) : ring3(fn, SCALE, z) + ring3(zero, 0, z));
           bands[j].setAttribute("fill-opacity", (0.1 * o).toFixed(3));
           ECHO.forEach((f, e) => {
-            echoes[j][e].setAttribute("d", ringPath(fn, R0, SCALE * f, 180));
+            echoes[j][e].setAttribute("d", flat ? ringPath(fn, R0, SCALE * f, 180) : ring3(fn, SCALE * f, z));
             echoes[j][e].setAttribute("stroke-opacity", (0.38 * o).toFixed(3));
           });
         }
       });
+      // The stack's rings, surface and axis.
+      if (flat) { g3.setAttribute("display", "none"); baseRing.removeAttribute("display"); }
+      else {
+        g3.removeAttribute("display"); baseRing.setAttribute("display", "none");
+        rings3.forEach((ring, k) => ring.setAttribute("d", ring3(zero, 0, (k / (K - 1) - 0.5) * DEPTH * depth)));
+        // The surface appears as the stack opens, since closed it has no extent.
+        const zt = (t) => (t - 0.5) * DEPTH * depth;
+        let mesh = "", ridge = "";
+        const FINE = 4, T = (K - 1) * FINE;
+        for (let i = 1; i < T; i++) {
+          if (i % FINE === 0) continue;
+          const c = along(i / T);
+          mesh += ring3((a) => dens(c, a), SCALE, zt(i / T), 72);
+        }
+        const cs_ = Array.from({ length: T + 1 }, (_, i) => along(i / T));
+        for (let j = 0; j < 48; j++) {
+          const a = (TAU * j) / 48, sn = Math.sin(a), cn = -Math.cos(a);
+          cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / T)); });
+        }
+        cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / T)); });
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.22 * open).toFixed(3));
+        ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
+        const half = (0.5 * DEPTH + 0.3) * depth;
+        axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
+      }
       rays.forEach((ray, i) => {
-        const a = dotS[i].value, [x1, y1] = P(a, RIM), [x2, y2] = P(a, RIM + ray.len);
-        ray.node.setAttribute("x1", x1.toFixed(2)); ray.node.setAttribute("y1", y1.toFixed(2));
-        ray.node.setAttribute("x2", x2.toFixed(2)); ray.node.setAttribute("y2", y2.toFixed(2));
+        const a = dotS[i].value, sn = Math.sin(a), cs = -Math.cos(a);
+        // Open, each heading moves to its place along the predictor.
+        const z = (RUG_T[i] - 0.5) * DEPTH * depth;
+        const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
+        ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
+        ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
       });
     }
     const lp = loop((dt) => {
       let busy = false;
+      VIEW.forEach((v) => { busy = v.step(dt) || busy; });
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
@@ -489,14 +583,17 @@
 
     show(0, true);
     draw();
-    // Move on to the next model while on screen (not with reduced motion).
-    if (!reduced() && "IntersectionObserver" in window) {
+    // Move on to the next model while on screen. With reduced motion show()
+    // holds the current model, so the motion button takes effect at once.
+    if ("IntersectionObserver" in window) {
       let visible = false;
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
-      const timer = setInterval(() => {
-        if (!root.isConnected) { clearInterval(timer); return; }
+      const advance = () => {
+        if (!root.isConnected) return;
         if (visible && !document.hidden) show((current + 1) % MODELS.length);
-      }, 1900);
+        setTimeout(advance, MODELS[current].hold || 1900);
+      };
+      setTimeout(advance, 1900);
     }
   }
 
@@ -1083,6 +1180,19 @@
       el("path", { d: "M-40 30V-30M-40 30H44", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, svg);
       el("path", { d: "M-34 20C-10 16 10 -8 40 -22", fill: "none", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round" }, svg);
       [[-30, 14], [-18, 22], [-8, 8], [4, 4], [14, -14], [26, -10], [36, -26]].forEach((q) => el("circle", { cx: q[0], cy: q[1], r: 2.2, fill: OBS }, svg));
+    } else if (key === "book") {
+      // An open book: someone starting from the beginning.
+      el("path", { d: "M0 -18C-12 -26 -30 -26 -42 -20V22C-30 16 -12 16 0 24C12 16 30 16 42 22V-20C30 -26 12 -26 0 -18Z", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2, "stroke-linejoin": "round" }, svg);
+      el("path", { d: "M0 -18V24", fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
+      [[-34, -10, -8, -14], [-34, 0, -8, -4], [8, -14, 34, -10], [8, -4, 34, 0]].forEach((q) => el("path", { d: `M${q[0]} ${q[1]}L${q[2]} ${q[3]}`, stroke: REF, "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" }, svg));
+      el("path", { d: "M8 6L26 9", stroke: BLUE, "stroke-width": 1.8, "stroke-linecap": "round", fill: "none" }, svg);
+    } else if (key === "agent") {
+      // A terminal window with a prompt.
+      el("rect", { x: -42, y: -26, width: 84, height: 54, rx: 7, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.2 }, svg);
+      el("path", { d: "M-42 -13H42", stroke: "var(--uw-fig-axis)", "stroke-width": 1, fill: "none" }, svg);
+      [-34, -27, -20].forEach((x) => el("circle", { cx: x, cy: -19.5, r: 1.8, fill: REF }, svg));
+      el("path", { d: "M-30 -2L-19 6L-30 14", fill: "none", stroke: BLUE, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      el("path", { d: "M-10 14H10", stroke: AMB, "stroke-width": 2, "stroke-linecap": "round", fill: "none" }, svg);
     } else if (key === "modes") {
       ringAt(0); dots(0, [-20, -8, 4, 16], OBS); dots(0, [160, 172, 184, 196], OBS); dots(0, [80, 265], OBS);
     }
@@ -1098,6 +1208,7 @@
     const arts = (mount.dataset.art || "").split(",").map((v) => v.trim()).filter(Boolean);
     const titles = (mount.dataset.titles || "").split("|").map((v) => v.trim()).filter(Boolean);
     const ordered = "ordered" in mount.dataset;
+    const asButtons = mount.dataset.links === "buttons";
     let items;
     if (table) {
       const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
@@ -1113,6 +1224,22 @@
         const lead = copy.firstElementChild && copy.firstElementChild.matches("strong") ? copy.firstElementChild : null;
         let title = titles[k] || (lead ? lead.textContent.trim().replace(/\.$/, "") : `Step ${k + 1}`);
         if (lead && !titles[k]) lead.remove();
+        // data-links="buttons": the links of an item become a row of buttons
+        // under its text. The text ends where the first link starts, and a
+        // closing "Next:" label is dropped.
+        const first = asButtons ? copy.querySelector("a") : null;
+        if (first) {
+          const links = [...copy.querySelectorAll("a")];
+          let node = first;
+          while (node.parentNode !== copy) node = node.parentNode;
+          while (node) { const next = node.nextSibling; node.remove(); node = next; }
+          const body = h("div", {});
+          body.appendChild(h("p", { class: "uw-flow__text" }, copy.innerHTML.replace(/\s*Next:\s*$/, "").trim()));
+          const row = h("div", { class: "uw-btn-row" });
+          links.forEach((a2) => { const t = a2.textContent.trim(); row.appendChild(h("a", { class: "uw-btn", href: a2.getAttribute("href") }, t.charAt(0).toUpperCase() + t.slice(1))); });
+          body.appendChild(row);
+          return { title, body };
+        }
         return { title, body: h("p", { class: "uw-flow__text" }, copy.innerHTML.trim()) };
       });
     }
@@ -1129,11 +1256,20 @@
       steps.appendChild(b);
       return b;
     });
+    // Every answer shares one grid cell, so the panel keeps the height of the
+    // longest one and nothing moves when the answer changes.
+    // data-panel="top" puts the panel above the choices.
+    const top = mount.dataset.panel === "top";
+    if (top) fig.classList.add("uw-pick--top");
+    if (items.length <= 4) steps.style.setProperty("--uw-pick-n", items.length);
+    const slides = items.map((it, i) => {
+      const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + it.title;
+      const d = h("div", { class: "uw-pick__slide" }); d.append(head, it.body); panel.appendChild(d); return d;
+    });
     const show = (i, focus) => {
       tabs.forEach((b, j) => { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
       panel.setAttribute("aria-labelledby", tabs[i].id);
-      const head = h("p", { class: "uw-flow__heading" }); head.textContent = (ordered ? `${i + 1}. ` : "") + items[i].title;
-      panel.replaceChildren(head, items[i].body);
+      slides.forEach((d, j) => { d.classList.toggle("is-shown", j === i); d.setAttribute("aria-hidden", j === i ? "false" : "true"); });
       if (focus) tabs[i].focus();
     };
     tabs.forEach((b, i) => {
@@ -1145,11 +1281,54 @@
         show((i + step + items.length) % items.length, true);
       });
     });
-    fig.append(steps, panel);
+    if (top) fig.append(panel, steps); else fig.append(steps, panel);
     src.hidden = true;
     src.classList.add("uw-pick__source");
     mount.replaceWith(fig);
     show(0);
+  }
+
+  // Citation boxes: a click anywhere on the box copies the entry, and a
+  // "Copied" label springs in and fades to confirm it.
+  function citationCopy() {
+    const head = document.getElementById("citation");
+    if (!head) return;
+    let set = head.nextElementSibling;
+    while (set && !set.classList.contains("tabbed-set")) set = set.nextElementSibling;
+    if (!set) return;
+    set.querySelectorAll("pre").forEach((pre) => {
+      if (pre.dataset.uwCopy) return;
+      pre.dataset.uwCopy = "1";
+      pre.classList.add("uw-cite");
+      pre.tabIndex = 0;
+      pre.setAttribute("role", "button");
+      pre.setAttribute("aria-label", "Copy this citation");
+      const badge = h("span", { class: "uw-cite__badge", "aria-live": "polite" });
+      pre.appendChild(badge);
+      let timer = 0;
+      const confirm = () => {
+        badge.textContent = "Copied";
+        pre.classList.remove("is-copied");
+        void pre.offsetWidth;
+        pre.classList.add("is-copied");
+        clearTimeout(timer);
+        timer = setTimeout(() => { pre.classList.remove("is-copied"); badge.textContent = ""; }, 1600);
+      };
+      const copy = () => {
+        const text = pre.querySelector("code").textContent.replace(/\n$/, "");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(confirm, () => {});
+      };
+      pre.addEventListener("click", (ev) => {
+        if (ev.target.closest(".md-clipboard")) { confirm(); return; }   // Material's own button copies
+        if (String(window.getSelection()) !== "") return;                // the reader is selecting text
+        copy();
+      });
+      pre.addEventListener("keydown", (ev) => {
+        if (ev.target !== pre || (ev.key !== "Enter" && ev.key !== " ")) return;
+        ev.preventDefault();
+        copy();
+      });
+    });
   }
 
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
@@ -1159,6 +1338,7 @@
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
     });
+    try { citationCopy(); } catch (err) { console.error("[unwrap lab]", err); }
   }
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);
