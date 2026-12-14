@@ -847,7 +847,6 @@ button {
 
 /* Figures that exist only on white (the simulated heading examples): in the
    dark scheme, invert lightness, keep hues, and screen onto the page. */
-[data-md-color-scheme="slate"] .md-typeset img[src*="heading-examples/"] { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
 
 /* Workflow: four stages as a row of steps with one detail panel. */
 .md-typeset .uw-flow { margin: 1.4rem 0 2rem; font-family: var(--uw-font); text-align: left; display: block; }
