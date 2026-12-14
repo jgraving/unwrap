@@ -895,8 +895,9 @@ button {
 /* Picker: a table or list shown as choices with one detail panel. */
 .uw-pick .uw-flow__steps { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .45rem; }
 .uw-pick--plain .uw-flow__step { padding: .6rem .8rem; justify-content: center; }
-.uw-pick__img { display: block; height: 4.6rem; max-width: none; }
-.uw-pick__img img { height: 100%; width: 100%; object-fit: contain; }
+/* A figure thumbnail fills the top of its choice edge to edge, on the page surface the figure is drawn for. */
+.uw-pick__img { display: flex; align-items: center; justify-content: center; align-self: stretch; box-sizing: border-box; width: auto; max-width: none; height: 7rem; margin: -.7rem -.8rem .3rem; padding: .5rem; background: var(--uw-surface); border-bottom: 1px solid var(--uw-outline-variant); border-radius: calc(var(--uw-shape-l) - 1px) calc(var(--uw-shape-l) - 1px) 0 0; }
+.md-typeset .uw-pick__img img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; }
 .md-typeset .uw-pick__facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .9rem; font-size: .8rem; line-height: 1.5; }
 .md-typeset .uw-pick__facts dt { margin: 0; font-weight: 600; color: var(--uw-on-surface-variant); }
 .md-typeset .uw-pick__facts dd { margin: 0; color: var(--uw-on-surface); }
