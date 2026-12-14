@@ -4,8 +4,8 @@ The notebook keeps the statistical code (simulating the rhythm, building
 and fitting the periodic Beta model); this module holds the matplotlib
 "how" (axes, bands, cosmetics) and the export of the figure.
 ``plot_beta_fit_ppc`` additionally samples the posterior predictive draws
-it needs and summarises them (median / HDI), so its cell is a single call
-in the notebook.
+it needs and summarises them (median and central percentile intervals), so
+its cell is a single call in the notebook.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
 figures render at display resolution (100 dpi) in the notebook cell and are
@@ -18,7 +18,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import arviz as az
 import pymc as pm
 
 from unwrap import plots as _plots
@@ -48,10 +47,17 @@ def _save(fig, save, save_path):
 def plot_beta_fit_ppc(time, activity, model, trace, *, save=True,
                       save_path="figures/periodic_not_circular/periodic_beta_fit.pdf"):
     """A 24-hour activity rhythm: the simulated observed activity with the
-    model's posterior predictive median and 50%/90% HDI overlaid.
+    model's posterior predictive median and central 50%/90% predictive
+    intervals overlaid.
 
     The posterior predictive draws are sampled here (one row per draw) and
     summarised, so the notebook cell is a single call.
+
+    The bands are equal-tailed percentile intervals, not HDIs. The
+    predictive Beta is J-shaped for most of the day (density unbounded at
+    0 or 1), and around the two crossover times the edge it piles up
+    against switches, so a per-time HDI jumps between the top and the
+    bottom of the scale and draws vertical walls. Percentiles stay smooth.
 
     Parameters
     ----------
@@ -78,22 +84,18 @@ def plot_beta_fit_ppc(time, activity, model, trace, *, save=True,
         raise ValueError(f"Unexpected posterior predictive shape: {y.shape}")
 
     median = np.median(y, axis=0)
-    # arviz 1.3 reads a 2-D array as (n, samples): the draws axis must be
-    # last, so the time axis is put in front (one row per time point, HDI
-    # across posterior draws per point). arviz 0.23 interpreted the same
-    # (S, T) array the other way round, with a FutureWarning that the
-    # interpretation would change - hence the transpose.
-    hdi50 = az.hdi(y.T, prob=0.50)  # arviz 1.x: hdi_prob -> prob
-    hdi90 = az.hdi(y.T, prob=0.90)
+    # Central intervals across draws at each time point: (T, 2) arrays.
+    band50 = np.quantile(y, [0.25, 0.75], axis=0).T
+    band90 = np.quantile(y, [0.05, 0.95], axis=0).T
 
     fig, ax = plt.subplots(figsize=(4.2, 2.4))
 
     # Observations: tiny points, light
     ax.plot(time, activity, ".", color="black", markersize=1.5, alpha=0.35, zorder=2)
-    # 50%/90% HDI bands (outer 90% first, inner 50% on top)
-    ax.fill_between(time, hdi90[:, 0], hdi90[:, 1], color="tab:orange",
+    # 50%/90% central bands (outer 90% first, inner 50% on top)
+    ax.fill_between(time, band90[:, 0], band90[:, 1], color="tab:orange",
                     alpha=0.18, linewidth=0, zorder=1)
-    ax.fill_between(time, hdi50[:, 0], hdi50[:, 1], color="tab:orange",
+    ax.fill_between(time, band50[:, 0], band50[:, 1], color="tab:orange",
                     alpha=0.35, linewidth=0, zorder=1)
     # Median line
     ax.plot(time, median, color="black", linewidth=1.3, zorder=3)
