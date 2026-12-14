@@ -114,8 +114,8 @@ def skeletons(ax, hi=True, lw=0.7):
             ax.plot(*kp[[i, j]].T, color=col, lw=w, solid_capstyle="round", zorder=3.1)
 
 
-def label(ax, text, color="white"):
-    ax.text(0.04, 0.05, text, transform=ax.transAxes, color=color, fontsize=5.5,
+def label(ax, text, color="white", y=0.05):
+    ax.text(0.04, y, text, transform=ax.transAxes, color=color, fontsize=5.5,
             ha="left", va="bottom", weight="bold", zorder=10,
             bbox=dict(boxstyle="round,pad=0.15", fc=(0, 0, 0, 0.45), lw=0))
 
@@ -151,7 +151,8 @@ path = positions[t, a:b + 1]
 ax = tile([xs[0], ys[0], sz / W, sz / H], half, "Speed")
 step_vec = path[-1] - path[0]
 arrow(ax, MID[t] - 0.5 * step_vec, MID[t] + 0.5 * step_vec, BLUE, lw=1.1, z=7, scale=9)
-label(ax, f"focal {step.Speed:.1f} m/s\nneighbors {step.NeighborSpeed:.1f} m/s")
+label(ax, f"{step.Speed:.1f} m/s", "#56b4e9", y=0.19)
+label(ax, f"{step.NeighborSpeed:.1f} m/s", NB_C)
 
 # distance: geometric mean to the 3 nearest
 ax = tile([xs[1], ys[0], sz / W, sz / H], half, "Neighbor distance")
@@ -173,7 +174,7 @@ label(ax, f"R = {step.GroupAlignment:.2f}")
 # heading: the step direction from the neighbor direction
 ax = tile([xs[1], ys[1], sz / W, sz / H], half, "Relative heading")
 o = MID[t] - 0.5 * step_vec
-arrow(ax, o, o + 5.0 * compass_vec(group_dir), "white", lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
+arrow(ax, o, o + 5.0 * compass_vec(group_dir), NB_C, lw=0.9, ls=(0, (2.5, 1.2)), z=6.5, scale=8)
 arrow(ax, o, o + step_vec, BLUE, lw=1.1, z=7, scale=9)
 label(ax, f"θ = {np.degrees(step.RelHeading):+.0f}°".replace("-", "−"))
 
