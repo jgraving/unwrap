@@ -37,9 +37,12 @@ p_latent <- ggplot(latent, aes(time, mean)) +
 }
 
 # Posterior predictive fit: the observed 24-hour activity with the
-# posterior predictive median and 50%/90% HDI bands (the Python twin
-# draws the replicates inside its plot function the same way; quick-run
-# budgets cap the draw count as before).
+# posterior predictive median and central 50%/90% percentile bands (the
+# Python twin draws the replicates inside its plot function the same way;
+# quick-run budgets cap the draw count as before). Percentiles, not HDIs:
+# the predictive Beta is J-shaped for most of the day and the edge it piles
+# up against switches near 10.5 and 20.7 h, so a per-time HDI jumps between
+# the top and bottom of the scale.
 ppc_fit <- function(time, activity, mu_draws, phi_draws, quick_run) {
 use <- seq_len(ncol(mu_draws))
 if (quick_run) use <- use[seq_len(min(length(use), 1000L))]
@@ -50,8 +53,8 @@ for (j in seq_along(use)) {
   yrep[, j] <- rbeta(G, mu_draws[, k] * phi_draws[, k],
                         (1 - mu_draws[, k]) * phi_draws[, k])
 }
-b50 <- t(apply(yrep, 1, hdi, prob = 0.5))
-b90 <- t(apply(yrep, 1, hdi, prob = 0.9))
+b50 <- t(apply(yrep, 1, quantile, probs = c(0.25, 0.75), names = FALSE))
+b90 <- t(apply(yrep, 1, quantile, probs = c(0.05, 0.95), names = FALSE))
 ppc <- data.frame(time, median = apply(yrep, 1, median),
   low50 = b50[, 1], high50 = b50[, 2], low90 = b90[, 1], high90 = b90[, 2])
 p_ppc <- ggplot(ppc, aes(time, median)) +
