@@ -46,7 +46,7 @@ animals differ.
 
 === "Python"
 
-    Models are written as **Bambi** formulas or in **PyMC**.
+    Models are written as Bambi formulas or in PyMC.
 
     ```bash
     pip install unwrap-circular
@@ -56,7 +56,7 @@ animals differ.
 
 === "R"
 
-    Models are written as **brms** formulas and sampled with **CmdStan**.
+    Models are written as brms formulas and sampled with CmdStan.
 
     ```r
     remotes::install_github("jgraving/unwrap")
