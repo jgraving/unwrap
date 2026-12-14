@@ -1620,11 +1620,12 @@ def _draw_group_panels(fig, g, sizes):
     ax_f = fig.add_axes(_figure_rect(G_TS_FOLLOW), zorder=5, sharex=ax_s)
     plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d, ax_f=ax_f,
                            lw_zebra=0.35, lw_median=1.6)
-    # The time axis ends where the data end (no margin past the last frame).
+    # The time axis ends at the whole minute where the data end (10 min),
+    # with no margin past it.
     t_end = max(float(np.nanmax(np.asarray(line.get_xdata(), float)))
                 for ax in (ax_s, ax_d, ax_a, ax_f) for line in ax.lines
                 if np.size(line.get_xdata()) > 2)
-    ax_s.set_xlim(right=t_end)
+    ax_s.set_xlim(right=float(np.ceil(t_end - 1e-6)))   # to the next whole minute (10)
     for ax in (ax_s, ax_d, ax_a, ax_f):
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         ax.yaxis.label.set_size(sizes["axis"])
