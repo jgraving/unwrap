@@ -111,7 +111,7 @@ test_that("sector_probability keeps draws x individuals dimensions", {
 
 test_that("target_density matches the von Mises density and uniform limits", {
   expect_equal(target_density(0, 10), 1.245019, tolerance = 1e-6)
-  expect_equal(target_density(210 * pi / 180, 3, pi), 0.438187, tolerance = 1e-6)
+  expect_equal(target_density(210 * pi / 180, 3, pi), 0.4381875, tolerance = 1e-6)
   expect_equal(target_density(0.3, 0), 1 / (2 * pi))
   expect_equal(target_density(0.3, 8, uniform_weight = 1), 1 / (2 * pi))
   expect_true(is.finite(target_density(0, 5000)))
