@@ -133,6 +133,6 @@ def test_unaccounted_figures(driver, tmp_path):
     (tmp_path / "paper.tex").write_text(
         "\\includegraphics{figures/BeetlesModel.pdf}\n"
         "\\includegraphics{figures/locust_vr_schematic.pdf}\n"
-        "\\includegraphics{figures/heading_window.pdf}\n"
+        "\\includegraphics{figures/kappa_reference_points.pdf}\n"
         "\\includegraphics{figures/new_figure.pdf}\n")
     assert driver.unaccounted_figures(tmp_path, plan) == ["new_figure.pdf"]

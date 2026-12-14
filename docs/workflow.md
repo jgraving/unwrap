@@ -82,7 +82,7 @@ model.
   wrapped angles, each with an interval.
 - Translate concentration into mean resultant length or circular standard
   deviation, or into the
-  [probability of heading toward a target](heading-windows.md).
+  [probability of heading toward a goal](heading-windows.md).
 - Say whether a prediction is for the population, for an animal that was
   measured, or for a new animal. The
   [visual guide to circular regression](regression-basics.md) explains the
