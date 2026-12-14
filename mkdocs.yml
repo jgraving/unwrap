@@ -142,7 +142,7 @@ markdown_extensions:
 # Six top-level sections for the tab bar; each opens on an overview page.
 nav:
   - Overview: index.md
-  - Get started:
+  - Getting started:
       - Overview: sections/get-started.md
       - Analysis workflow: workflow.md
       - Choose a circular model: choose-a-model.md
