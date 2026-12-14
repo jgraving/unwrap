@@ -119,7 +119,7 @@ axp = tile([0.0, (H - big - 0.15) / H / 2, big / W, big / H], 4.5, "Pose data")
 skeletons(axp, hi=True, lw=0.6)
 for j in nb:
     axp.plot(*np.array([P[t], P[j]]).T, color=NB_C, lw=0.6, ls=(0, (1.5, 1)), zorder=4)
-label(axp, "3 nearest of 17", NB_C)
+label(axp, "3 nearest", NB_C)
 axp.plot([cx - 4.1, cx - 2.1], [cy + 3.9] * 2, color="white", lw=1.2, solid_capstyle="butt", zorder=9)
 axp.text(cx - 3.1, cy + 3.6, "2 m", color="white", fontsize=5, ha="center", va="top", zorder=9)
 
