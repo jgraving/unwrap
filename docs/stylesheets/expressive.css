@@ -368,9 +368,7 @@ button {
   .uw-lab-mount[data-lab="window"] { min-height: 50rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .md-typeset .md-button:active, .uw-btn:active, .unwrap-lang:active { transform: none; }
-}
+:root[data-uw-motion="reduce"] .md-typeset .md-button:active, :root[data-uw-motion="reduce"] .uw-btn:active, :root[data-uw-motion="reduce"] .unwrap-lang:active { transform: none; }
 
 /* ---------- Interactive figures ("labs") ---------- */
 .md-typeset .uw-lab {
@@ -763,10 +761,8 @@ button {
 .uw-filter__tag:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
 .uw-card__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; margin-top: .2rem; }
 .md-typeset a.uw-card__more { font-size: .64rem; }
-@media (prefers-reduced-motion: reduce) {
-  .uw-card, .uw-card__art .uw-art, .md-typeset a.uw-btn { transition: none; }
-  .uw-card:hover, .uw-card:hover .uw-card__art .uw-art { transform: none; }
-}
+:root[data-uw-motion="reduce"] .uw-card, :root[data-uw-motion="reduce"] .uw-card__art .uw-art, :root[data-uw-motion="reduce"] .md-typeset a.uw-btn { transition: none; }
+:root[data-uw-motion="reduce"] .uw-card:hover, :root[data-uw-motion="reduce"] .uw-card:hover .uw-card__art .uw-art { transform: none; }
 
 /* Python and R buttons under each example heading (markup shared with the
    published site): the same look as the icon buttons above. */
@@ -817,10 +813,8 @@ button {
 }
 [data-md-color-scheme="slate"] .md-typeset .uw-card__art--figure img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
 .uw-card:hover .uw-card__art--figure img { transform: scale(1.04); }
-@media (prefers-reduced-motion: reduce) {
-  .md-typeset .uw-card__art--figure img { transition: none; }
-  .uw-card:hover .uw-card__art--figure img { transform: none; }
-}
+:root[data-uw-motion="reduce"] .md-typeset .uw-card__art--figure img { transition: none; }
+:root[data-uw-motion="reduce"] .uw-card:hover .uw-card__art--figure img { transform: none; }
 
 /* ---- Section overview tiles (docs_hooks/site_visuals.py) ---- */
 .uw-only-dark { display: none; }
@@ -848,10 +842,8 @@ button {
 .uw-tile__body { display: flex; flex-direction: column; gap: .25rem; padding: .7rem .9rem .85rem; }
 .uw-tile__title { font: 600 .8rem/1.3 var(--uw-font); }
 .uw-tile__text { font-size: .7rem; line-height: 1.45; color: var(--uw-on-surface-variant); }
-@media (prefers-reduced-motion: reduce) {
-  .md-typeset a.uw-tile, .uw-tile__art--icon .uw-icon { transition: none; }
-  .md-typeset a.uw-tile:hover, .md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: none; }
-}
+:root[data-uw-motion="reduce"] .md-typeset a.uw-tile, :root[data-uw-motion="reduce"] .uw-tile__art--icon .uw-icon { transition: none; }
+:root[data-uw-motion="reduce"] .md-typeset a.uw-tile:hover, :root[data-uw-motion="reduce"] .md-typeset a.uw-tile:hover .uw-tile__art--icon .uw-icon { transform: none; }
 
 /* Figures that exist only on white (the simulated heading examples): in the
    dark scheme, invert lightness, keep hues, and screen onto the page. */
@@ -890,7 +882,8 @@ button {
   .uw-flow__steps { grid-template-columns: 1fr 1fr; gap: .45rem; }
   .uw-flow__arrow { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .uw-flow__step { transition: none; } .uw-flow__step:hover { transform: none; } }
+:root[data-uw-motion="reduce"] .uw-flow__step { transition: none; }
+:root[data-uw-motion="reduce"] .uw-flow__step:hover { transform: none; }
 
 /* Picker: a table or list shown as choices with one detail panel. */
 .uw-pick .uw-flow__steps { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .45rem; }
@@ -909,7 +902,7 @@ button {
 .uw-pick__slide .uw-btn-row { margin-top: .7rem; }
 .uw-pick__slide { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .18s ease; }
 .uw-pick__slide.is-shown { visibility: visible; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .uw-pick__slide { transition: none; } }
+:root[data-uw-motion="reduce"] .uw-pick__slide { transition: none; }
 @media (max-width: 44em) {
   .uw-pick .uw-flow__steps, .uw-pick .uw-flow__steps[style*="--uw-pick-n"] { grid-template-columns: 1fr 1fr; }
   .md-typeset .uw-pick__facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
@@ -935,7 +928,7 @@ button {
   80% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1); }
 }
-@media (prefers-reduced-motion: reduce) { .is-copied > .uw-cite__badge { animation: none; opacity: 1; transform: none; } }
+:root[data-uw-motion="reduce"] .is-copied > .uw-cite__badge { animation: none; opacity: 1; transform: none; }
 
 /* Callout: one boxed note on a page. */
 .md-typeset .uw-callout { margin: 1.2rem 0 1.6rem; padding: .8rem 1rem .9rem; border-radius: var(--uw-shape-l); background: var(--uw-primary-container); border: 1px solid var(--uw-primary); color: var(--uw-on-surface); }
@@ -957,4 +950,11 @@ button {
 .md-typeset a.uw-lang-switch__tab:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); color: var(--uw-on-surface); }
 .md-typeset a.uw-lang-switch__tab.is-active { background: var(--uw-primary); color: var(--uw-on-primary); cursor: default; }
 .md-typeset a.uw-lang-switch__tab:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .md-typeset a.uw-lang-switch__tab { transition: none; } }
+:root[data-uw-motion="reduce"] .md-typeset a.uw-lang-switch__tab { transition: none; }
+
+/* Reduced motion: the header button, or the system setting when the button
+   has not been used, sets data-uw-motion="reduce" on the root element. */
+:root[data-uw-motion="reduce"] *, :root[data-uw-motion="reduce"] *::before, :root[data-uw-motion="reduce"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.md-header__button.uw-motion-toggle { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: inherit; cursor: pointer; }
+.uw-motion-toggle svg { width: 1.2rem; height: 1.2rem; fill: currentColor; display: block; }
+.uw-motion-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 50%; }

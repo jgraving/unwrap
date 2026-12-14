@@ -97,20 +97,28 @@ theme:
     repo: fontawesome/brands/github
   font: false
   palette:
+    # Follows the system's light or dark setting until the toggle is used.
+    # The toggle steps through system, light and dark, and is remembered.
+    - media: "(prefers-color-scheme)"
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-auto
+        name: Following the system setting. Switch to light mode
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: teal
       accent: teal
       toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
+        icon: material/weather-sunny
+        name: Light mode. Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: teal
       accent: teal
       toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+        icon: material/weather-night
+        name: Dark mode. Switch to the system setting
   features:
     - navigation.top
     - navigation.footer

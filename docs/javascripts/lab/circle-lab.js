@@ -447,6 +447,7 @@
     let current = -1;
 
     function show(i, jump) {
+      if (!jump && reduced()) return;
       if (i === current) return;
       current = i;
       const M_ = MODELS[i], sl = slotsOf(M_);
@@ -489,8 +490,9 @@
 
     show(0, true);
     draw();
-    // Move on to the next model while on screen (not with reduced motion).
-    if (!reduced() && "IntersectionObserver" in window) {
+    // Move on to the next model while on screen. With reduced motion show()
+    // holds the current model, so the motion button takes effect at once.
+    if ("IntersectionObserver" in window) {
       let visible = false;
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
       const timer = setInterval(() => {
