@@ -265,7 +265,7 @@ EXAMPLES = [
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
     ("walk", "Serial dependence between steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "heading_autocorrelation", "", True,
      (9, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic but not circular", "A daily rhythm where time repeats but the outcome is not an angle.", "Beta GLM", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
+    ("periodic", "Periodic but not circular", "Daily rhythms, simulated and in black bear detections, where time repeats but the outcome is not an angle.", "Beta and binomial GLMs", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
      (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),
     ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
