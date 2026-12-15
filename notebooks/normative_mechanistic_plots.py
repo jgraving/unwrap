@@ -229,7 +229,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
 
     ax = axes[2]
     _shade_dark(ax, t, lit)
-    ax.plot(t, kappa_filter, color=BLUE, lw=1.0, label=r"Filter $\kappa$")
+    ax.plot(t, kappa_filter, color=BLUE, lw=1.0, label="Filter κ")
     ax.plot(t, k_net, color=AMBER, lw=0.9, ls=(0, (3, 1.5)),
             label="Ring bump amplitude")
     ax.set_ylim(0, None)
@@ -281,9 +281,9 @@ def plot_spin_paths(targets, start, results, *, save=True,
             ax.plot(p[:, 0], p[:, 1], color=DARK, lw=0.45, alpha=0.6)
         ax.plot(*start, "o", ms=3.0, c="k", zorder=5)
         ax.plot(targets[:, 0], targets[:, 1], "^", ms=4.0, c="k", zorder=5)
-        ax.set_title(rf"$\nu={res['nu']:g}$: kernel sign change "
-                     rf"{res['kernel_zero']:.0f}°" "\n"
-                     rf"median split {res['split']:.0f}°", pad=3)
+        ax.set_title(f"ν = {res['nu']:g}: kernel sign change "
+                     f"{res['kernel_zero']:.0f}°\n"
+                     f"median split {res['split']:.0f}°", pad=3)
         ax.set_aspect("equal", adjustable="box")
         ax.set_xlim(xs[0], xs[-1])
         ax.set_ylim(ys[0], ys[-1])
@@ -329,7 +329,7 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
         for g in (-sep / 2, sep / 2):
             ax.plot(2.05 * np.sin(g), 2.05 * np.cos(g), "^", ms=3.0, c="k")
         ax.set_title(f"Goals {np.degrees(sep):.0f}° apart\n"
-                     rf"fitted $\kappa$ = {kap:.1f}", pad=2)
+                     f"fitted κ = {kap:.1f}", pad=2)
         ax.set_aspect("equal")
         ax.set_xlim(-2.2, 2.2)
         ax.set_ylim(-2.2, 2.3)
@@ -340,13 +340,13 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
     ax.axvline(np.degrees(threshold), color=DARK, lw=0.6, ls=":")
     ax.text(np.degrees(threshold) + 3, k * 0.97, "bimodal\nfrom here",
             va="top", ha="left")
-    ax.text(178, k * 1.02, rf"each goal: $k$ = {k:g}", va="bottom", ha="right",
+    ax.text(178, k * 1.02, f"each goal: k = {k:g}", va="bottom", ha="right",
             color=GREY)
     ax.set_xlim(0, 180)
     ax.set_xticks([0, 45, 90, 135, 180])
     ax.set_ylim(0, k * 1.15)
     ax.set_xlabel("Goal separation (°)")
-    ax.set_ylabel(r"Fitted $\kappa$")
+    ax.set_ylabel("Fitted κ")
     _spines(ax)
     _save(fig, save, save_path)
     return fig
