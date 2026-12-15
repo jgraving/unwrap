@@ -196,25 +196,37 @@ guide for estimating animal diel activity using hierarchical models,"
 Data deposit: [doi:10.13020/w1x9-3650](https://doi.org/10.13020/w1x9-3650).
 [How to cite these data](datasets.md#black-bear-activity).
 
-### Von Mises navigation policy
+### Normative and mechanistic interpretations
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/von_mises_policy.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/von_mises_policy.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/normative_mechanistic.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/normative_mechanistic.ipynb">R</a>
 </p>
 
-The policy example uses von Mises headings to define a *navigation policy*.
-With utility defined as the negated distance to a goal, the heading
+This example gives two readings of the mean direction and concentration of a
+von Mises model of headings. The normative reading defines a *navigation
+policy*: with utility defined as the negated distance to a goal, the heading
 distribution that maximizes utility in constant-length steps is exactly a von
 Mises distribution centered on the goal direction, with the concentration
-setting how strongly each step concentrates toward it. The notebook evaluates
-the policy density at each concentration and samples trajectories under it:
-at zero concentration the policy is uniform and the walk is a
+setting how strongly each step concentrates toward it. The notebook samples
+trajectories under this policy: at zero concentration the walk is a
 constant-step random walk with no net progress, while rising concentration
-progressively aligns the trajectories with the goal. It shows the
-behavior that the fitted mean direction and concentration describe in the
-[beetle](../notebooks/beetle_light_pollution.ipynb) and
-[zebra](../notebooks/zebra_group_escape.ipynb) analyses.
+progressively aligns the trajectories with the goal.
+
+The mechanistic reading asks which circuit could hold and update the
+distribution. The notebook treats the animal's sense of its own heading as a
+von Mises belief updated by the circular Kalman filter of Kutschireiter et
+al. (2023), in which cues combine by vector addition and certainty decays
+without them, and builds a small ring attractor whose bump position is the
+mean direction and whose bump amplitude is the certainty. It then simulates
+the spin model of Sridhar et al. (2021), which compromises between two
+targets and then commits to one at an angle set jointly by its coupling
+kernel and noise, and shows why a single von Mises fitted to headings toward
+two possible goals reports a low concentration where a mixture is the right
+model. It shows the behavior that the fitted parameters describe in the
+[beetle](../notebooks/beetle_light_pollution.ipynb),
+[zebra](../notebooks/zebra_group_escape.ipynb) and
+[locust decision-making](../notebooks/locust_decision.ipynb) analyses.
 
 ## Before running one of these notebooks
 

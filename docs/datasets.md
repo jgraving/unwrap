@@ -10,7 +10,7 @@ reformatted (split, converted to Parquet or cropped) as described in that
 repository's README. Click a box to copy it.
 
 The [regression tutorial](notebooks/circular_regression.ipynb) and the
-[von Mises navigation policy](notebooks/von_mises_policy.ipynb) simulate
+[normative and mechanistic interpretations](notebooks/normative_mechanistic.ipynb) example simulate
 their own data, so there is nothing to cite for them beyond unwrap.
 
 <!-- dataset-citations -->

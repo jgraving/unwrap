@@ -275,7 +275,7 @@ EXAMPLES = [
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic but not circular", "Daily rhythms, simulated and in black bear detections, where time repeats but the outcome is not an angle.", "Beta and binomial GLMs", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
      (18, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
-    ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
+    ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
 
@@ -296,7 +296,7 @@ TAGS = {
     "beetle_light_pollution": "groups random",
     "correlated_steps": "",
     "periodic_not_circular": "continuous",
-    "von_mises_policy": "",
+    "normative_mechanistic": "",
 }
 
 _FIGURES: dict[str, bytes] = {}
