@@ -90,11 +90,13 @@ PIN_SHA256 = {
     "fit_cache/hac_zebra_masked2m_k3_M2.nc":
         "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e",
 }
-#: :func:`unwrap.fit_cache.data_summary` of the columns each refit read
-#: (:func:`model_columns` of its thinned table), checked with
-#: :func:`unwrap.fit_cache.compare_data_summary` when a refit is loaded.
-PIN_DATA_SUMMARY = json.loads(
-    (Path(__file__).with_name("thinned_tables.json")).read_text(encoding="utf-8"))
+#: unwrap-data commit holding the stored rows of the thinned tables, and the
+#: SHA-256 of each file (``fit_cache/data_rows/<data hash>.json.gz``). When a
+#: thinned table's exact fingerprint differs from the one its pinned refit
+#: records (last-bit drift of ``arctan2`` between machines), it is compared
+#: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
+ROWS_REVISION = None
+PIN_ROWS_SHA256 = {}
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
 #: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,
@@ -225,20 +227,29 @@ def _pinned_root():
     return PIN_CACHE_ROOT / PIN_REVISION
 
 
+def _pinned_data_sha256(root, name):
+    """The input-data fingerprint recorded by the pinned refit ``name``."""
+    relative = f"fit_cache/{name}.meta.json"
+    pinned.fetch(root, {relative: PIN_SHA256[relative]}, PIN_REVISION, download=DOWNLOAD)
+    return json.loads((Path(root) / relative).read_text())["data_sha256"]
+
+
 def load_pinned(name, *, columns, root=None):
     """The pinned snapshot ``name``; never refits.
 
     The files are checked against :data:`PIN_SHA256`, the snapshot's
-    metadata against :func:`meta`, and the thinned table against
-    :data:`PIN_DATA_SUMMARY`, a summary that tolerates the last-bit drift of
-    the trajectory step tables between machines (``arctan2``), which changes
-    the exact data hash but not the fit."""
-    problems = fit_cache.compare_data_summary(fit_cache.data_summary(columns),
-                                              PIN_DATA_SUMMARY[name])
-    if problems:
-        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
-                         f"was sampled on: " + "; ".join(problems[:5]))
+    metadata against :func:`meta`, and the thinned table against the data
+    fingerprint the snapshot records: exactly, or, when last-bit drift of
+    the trajectory step tables between machines (``arctan2``) changes that
+    hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`)."""
     root = Path(root) if root is not None else _pinned_root()
+    try:
+        pinned.check_table(root, columns, _pinned_data_sha256(root, name),
+                           rows_hashes=PIN_ROWS_SHA256, revision=ROWS_REVISION,
+                           download=DOWNLOAD, label=name)
+    except fit_cache.CacheMismatch as exc:
+        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
+                         f"was sampled on: {exc}") from None
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
     pinned.fetch(root, files, PIN_REVISION, download=DOWNLOAD)
     obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")

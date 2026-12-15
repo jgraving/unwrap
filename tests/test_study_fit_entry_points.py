@@ -17,7 +17,7 @@ pytest.importorskip("joblib")  # the locust preprocessing; not in the minimum in
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
-from unwrap import fit_cache  # noqa: E402
+from unwrap import fit_cache, pinned  # noqa: E402
 from locust_marching import fit as alignment_fit  # noqa: E402
 
 
@@ -63,37 +63,59 @@ def test_alignment_dry_run_lets_the_loader_resolve_the_checkout(monkeypatch):
     assert seen.pop() is None
 
 
-def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch):
-    table = _table()
-    monkeypatch.setitem(alignment_fit.PIN_DATA_SUMMARY, "toy",
-                        fit_cache.data_summary(table[alignment_fit.FIT_COLUMNS]))
+def _pin_rows(module, table, root, monkeypatch):
+    """Store ``table``'s rows under ``root`` and pin them in ``module``."""
+    path = fit_cache.write_data_rows(table, root / "fit_cache")
+    relative = pinned.rows_relpath(fit_cache.data_fingerprint(table))
+    monkeypatch.setattr(module, "PIN_ROWS_SHA256", {relative: pinned.sha256(path)})
+    monkeypatch.setattr(module, "ROWS_REVISION", "rows-revision")
+
+
+def _record_snapshot_fetches(module, monkeypatch):
+    """Let row fetches check the local file; record snapshot fetches."""
     reached = []
-    monkeypatch.setattr(alignment_fit.pinned, "fetch", lambda *a, **k: reached.append(1))
+    real_fetch = pinned.fetch
+
+    def fetch(root, hashes, revision, **kwargs):
+        if all("/data_rows/" in k for k in hashes):
+            return real_fetch(root, hashes, revision)
+        reached.append(sorted(hashes))
+    monkeypatch.setattr(module.pinned, "fetch", fetch)
+    return reached
+
+
+def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
+    table = _table()[alignment_fit.FIT_COLUMNS]
+    monkeypatch.setitem(alignment_fit.PIN_DATA_SHA256, "toy", fit_cache.data_fingerprint(table))
+    _pin_rows(alignment_fit, table, tmp_path, monkeypatch)
+    reached = _record_snapshot_fetches(alignment_fit, monkeypatch)
     monkeypatch.setattr(alignment_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
 
     changed = table.copy()
     changed.loc[0, "y"] += 0.1  # one heading, same shape
-    with pytest.raises(ValueError, match="differ from the data the pinned fit"):
-        alignment_fit.load_pinned("toy", meta={}, data=changed[alignment_fit.FIT_COLUMNS],
-                                  root="/nowhere")
+    swapped = table.copy()
+    swapped["y"] = table["y"].to_numpy()[[1, 0, 2, 3, 4, 5]]  # two animals' headings swapped
+    for other in (changed, swapped):
+        with pytest.raises(ValueError, match="differ from the data the pinned fit"):
+            alignment_fit.load_pinned("toy", meta={}, data=other, root=tmp_path)
     with pytest.raises(ValueError, match="pass the model's input data"):
-        alignment_fit.load_pinned("toy", meta={}, root="/nowhere")
-    assert not reached  # rejected before any download
+        alignment_fit.load_pinned("toy", meta={}, root=tmp_path)
+    assert not reached  # rejected before the snapshot is fetched
 
-    assert alignment_fit.load_pinned("toy", meta={}, data=table[alignment_fit.FIT_COLUMNS],
-                                     root="/nowhere") == "idata"
+    assert alignment_fit.load_pinned("toy", meta={}, data=table, root=tmp_path) == "idata"
 
     # last-bit drift in the headings (another CPU or NumPy build) still loads
-    drifted = table.copy()
-    drifted["y"] = np.nextafter(drifted["y"].to_numpy(), np.inf)
-    assert alignment_fit.load_pinned("toy", meta={}, data=drifted[alignment_fit.FIT_COLUMNS],
-                                     root="/nowhere") == "idata"
+    drifted = table.assign(y=np.nextafter(table["y"].to_numpy(), np.inf))
+    assert alignment_fit.load_pinned("toy", meta={}, data=drifted, root=tmp_path) == "idata"
 
 
 def test_alignment_pins_every_fit_it_loads():
     names = {alignment_fit.SCREEN, alignment_fit.FINAL}
     names |= {alignment_fit.candidate_name(rhs) for _, rhs in alignment_fit.models.MODELS}
-    assert set(alignment_fit.PIN_DATA_SUMMARY) == names
+    assert set(alignment_fit.PIN_DATA_SHA256) == names
+    assert all(alignment_fit.PIN_DATA_SHA256.values())
+    for sha in set(alignment_fit.PIN_DATA_SHA256.values()):
+        assert pinned.rows_relpath(sha) in alignment_fit.PIN_ROWS_SHA256
     for name in names:
         assert any(k.startswith(f"fit_cache/{name}.") for k in alignment_fit.PIN_SHA256)
 
@@ -258,26 +280,62 @@ def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
         decision_fit.main([])
 
 
-def test_zebra_pinned_fit_checks_the_step_table_summary(monkeypatch, tmp_path):
+def test_zebra_pinned_fit_checks_the_step_table_rows(monkeypatch, tmp_path):
     zebra_fit = pytest.importorskip("zebra_group_escape.fit")
 
     table = pd.DataFrame({"Track": ["a-1", "a-1", "b-2"],
                           "Step": np.array([0, 1, 0]),
                           "RelHeading": [0.3, -1.2, 2.9]})
-    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SUMMARY", fit_cache.data_summary(table))
-    reached = []
-    monkeypatch.setattr(zebra_fit.pinned, "fetch", lambda *a, **k: reached.append(1))
+    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SHA256", fit_cache.data_fingerprint(table))
+    _pin_rows(zebra_fit, table, tmp_path, monkeypatch)
+    reached = _record_snapshot_fetches(zebra_fit, monkeypatch)
     monkeypatch.setattr(zebra_fit.fit_cache, "load_snapshot",
                         lambda *a, **k: k["data_sha256"] is None and "idata")
     name = zebra_fit.fit_name(next(iter(zebra_fit.models.MODELS)))
 
     changed = table.copy()
     changed.loc[1, "RelHeading"] += 1e-4
-    with pytest.raises(ValueError, match="differ from the step table"):
-        zebra_fit.load_pinned(name, meta={}, data=changed, root=tmp_path)
-    assert not reached  # rejected before any download
+    relabelled = table.assign(Track=["b-2", "a-1", "a-1"])
+    for other in (changed, relabelled):
+        with pytest.raises(ValueError, match="differ from the step table"):
+            zebra_fit.load_pinned(name, meta={}, data=other, root=tmp_path)
+    assert not reached  # rejected before the snapshot is fetched
 
     # last-bit drift in the bearings, and pandas 2's object text column, still load
     drifted = table.assign(RelHeading=np.nextafter(table["RelHeading"].to_numpy(), np.inf),
                            Track=table["Track"].astype(object))
     assert zebra_fit.load_pinned(name, meta={}, data=drifted, root=tmp_path) == "idata"
+
+
+def test_correlated_steps_pinned_refit_checks_rows_against_its_meta(monkeypatch, tmp_path):
+    cs_fit = pytest.importorskip("correlated_steps.fit")
+    import json
+
+    table = _table()[["animal_id", "y"]]
+    name = "hac_toy"
+    meta_path = tmp_path / "fit_cache" / f"{name}.meta.json"
+    meta_path.parent.mkdir(parents=True)
+    meta_path.write_text(json.dumps({"data_sha256": fit_cache.data_fingerprint(table)}))
+    monkeypatch.setattr(cs_fit, "PIN_SHA256",
+                        {f"fit_cache/{name}.meta.json": pinned.sha256(meta_path),
+                         f"fit_cache/{name}.nc": "0" * 64})
+    _pin_rows(cs_fit, table, tmp_path, monkeypatch)
+    snapshot = []
+    real_fetch = pinned.fetch
+
+    def fetch(root, hashes, revision, **kwargs):
+        if any(k.endswith(".nc") for k in hashes):
+            snapshot.append(1)
+            return None
+        return real_fetch(root, hashes, revision)
+    monkeypatch.setattr(cs_fit.pinned, "fetch", fetch)
+    monkeypatch.setattr(cs_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
+    monkeypatch.setattr(cs_fit, "meta", lambda n: {})
+
+    swapped = table.assign(y=table["y"].to_numpy()[[3, 4, 5, 0, 1, 2]])
+    with pytest.raises(ValueError, match="differs from the one the pinned fit"):
+        cs_fit.load_pinned(name, columns=swapped, root=tmp_path)
+    assert not snapshot
+    drifted = table.assign(y=np.nextafter(table["y"].to_numpy(), -np.inf))
+    assert cs_fit.load_pinned(name, columns=drifted, root=tmp_path) == "idata"
+    assert cs_fit.load_pinned(name, columns=table, root=tmp_path) == "idata"
