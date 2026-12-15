@@ -633,20 +633,23 @@
       stackModel("kappa"),
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true, draws: [[-20, 1.2, 16, 0.3, "ref", 1], [-20, 10, 6, 0.25, "amber", 2]], hold: 3800 },
       { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]], arrows: true },
-      // Prior to posterior: a wide prior (grey) and the posterior the data give (blue).
-      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 24, 0.3, "ref", 1], [-40, 11, 5, 0.2, "blue", 0]], hold: 3800, rug: [[C(-40, 11), 1, "blue"]] },
+      // Direction and concentration both differ between the conditions.
+      { main: C(-40, 3, 0), ref: C(-75, 1.6), trt: C(-10, 9), arrows: true, draws: [[-75, 1.6, 14, 0.3, "ref", 1], [-10, 9, 6, 0.22, "amber", 2]], hold: 3800 },
       stackModel("peak"),
       // Individual differences as a hierarchy: the population curve splits
       // into copies that spread out beneath it, joined to it by lines, and each
       // takes its own direction and concentration. They fold back in as the
       // next model morphs in.
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES, hier: true, arrows: true, hold: 4200 },
-      // Two directions: the mixture, with each weighted component under it in its own hue.
-      { main: C(-55, 7, 1, 0.58, 125, 7), thinMain: true, col: "obs", groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
+      // Two directions: the mixture, with each weighted component under it in
+      // its own hue. `mix` names the slots of the components: the mixture
+      // takes their draws, so it is always their sum.
+      { main: C(-55, 7, 1, 0.58, 125, 7), thinMain: true, col: "obs", mix: [3, 4], groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
       stackModel("mean"),
       { main: C(40, 1.5, 0), groups: [[C(-25, 14), "sky"], [C(40, 5), "rose"], [C(-140, 2), "amber"]], arrows: true },
-      // Directed and undirected headings: the mixture over a directed part and a uniform floor.
-      { main: C(30, 9, 1, 1, 30, 9, 0.5), thinMain: true, col: "obs", groups: [[part(C(30, 9), 0.5), "sky"], [part(C(0, 1e-6), 0.5), "ref"]], rug: [[C(30, 9), 0.5, "sky"], [C(0, 1e-6), 0.5, "ref"]] },
+      // Directed and undirected headings: the mixture over a tight directed
+      // part and a larger uniform floor.
+      { main: C(30, 20, 1, 1, 30, 20, 0.7), thinMain: true, col: "obs", mix: [3, 3], groups: [[part(C(30, 20), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 20), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
     ];
     // Where each slot sits in the hierarchy's tree, as [x, y, scale]: the
     // population above, the individuals in a row below.
@@ -738,7 +741,7 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction, concentration and arrow, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a change in both direction and concentration, each condition with its own draws; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction, concentration and arrow, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings, a tight directed component over a larger uniform one. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
     const SLOTS = slotsOf(MODELS[0]).length;
     // Fills and inner contours for the bold curves, under every line.
@@ -868,8 +871,11 @@
     const base = first.map(({ c }) => c), par = first.map((x) => x.par), sd = first.map(() => SD);
     const noise = S.map((_, j) => ({ r: rng(31 + 17 * j), a: [0, 0, 0, 0], off: [0, 0, 0, 0], t: 0.04 * j, every: 0.22 }));
     const lineNoise = { r: rng(101), a: [0, 0, 0, 0], v: [0, 0, 0, 0], t: 0, every: 0.2 };
+    // A mixture's curve takes the draws of its two components.
+    const mixOf = first.map(() => null);
     const aim = (j) => {
-      const c = base[j], off = stackV ? [0, 0, 0, 0] : noise[par[j]].off, s_ = S[j];
+      const c = base[j], mx = mixOf[j], s_ = S[j];
+      const off = stackV ? [0, 0, 0, 0] : mx ? [noise[mx[0]].off[0], noise[mx[0]].off[1], noise[mx[1]].off[0], noise[mx[1]].off[1]] : noise[par[j]].off;
       s_.m1.set(c.m1 + off[0]); s_.k1.set(Math.log(c.k1) + off[1]); s_.m2.set(c.m2 + off[2]); s_.k2.set(Math.log(c.k2) + off[3]);
     };
     function sample(dt) {
@@ -884,7 +890,7 @@
         chains.forEach((ch) => { if (ch.on && ch.slot === p_) ch.marks.push({ m: base[p_].m1 + n.off[0], lk: Math.log(base[p_].k1) + n.off[1], age: 0 }); });
         n.a = n.a.map((a) => PHI * a + PQ * normal(n.r));
         n.off = [rad(sd[p_][0]) * n.a[0], sd[p_][1] * n.a[1], rad(sd[p_][0]) * n.a[2], sd[p_][1] * n.a[3]];
-        par.forEach((q, j) => { if (q === p_) aim(j); });
+        par.forEach((q, j) => { if (q === p_ || (mixOf[j] && mixOf[j].includes(p_))) aim(j); });
       });
       const L = lineNoise;
       L.t -= dt;
@@ -922,7 +928,7 @@
       // The curves set off one after another, a twentieth of a second apart.
       sl.forEach((x, j) => {
         const c = x.c, go = () => {
-          base[j] = c; par[j] = x.par;
+          base[j] = c; par[j] = x.par; mixOf[j] = j === 0 && x.par === 0 ? M_.mix || null : null;
           KEYS.forEach((k) => {
             const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
             if (jump) S[j][k].jump(v); else S[j][k].set(v);
