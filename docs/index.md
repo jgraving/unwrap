@@ -82,8 +82,6 @@ animals differ.
 
 ## Citation
 
-Click a box to copy it.
-
 === "Plain text"
 
     ```text
@@ -117,8 +115,8 @@ Click a box to copy it.
 ### Citing the datasets
 
 The examples analyse published data. If you reanalyse one of these
-datasets, cite its original study and data deposit too. The
-[datasets page](datasets.md) has every citation in plain text and BibTeX,
-with each dataset's licence and provenance.
+datasets, cite its original study and data deposit too. Each card opens
+the dataset's citations, licence and provenance on the
+[datasets page](datasets.md).
 
 <!-- dataset-citations-short -->

@@ -333,14 +333,14 @@ button {
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -1028,8 +1028,28 @@ button {
 
 /* Copyable boxes (citations, commands, code): a click or tap anywhere copies,
    and a "Copied" badge pops in (docs/javascripts/lab/circle-lab.js). */
-.md-typeset #citation ~ .tabbed-set .md-clipboard { color: var(--uw-primary); }
-.md-typeset #citation ~ .tabbed-set pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Citation tabs (Plain text, BibTeX, RIS): a compact switch, and the text
+   wraps clear of the copy button. */
+.md-typeset .tabbed-set.uw-cite-tabs .tabbed-labels { padding: .15rem; gap: 0; }
+.js .md-typeset .tabbed-set.uw-cite-tabs .tabbed-labels::before { top: .15rem; bottom: .15rem; }
+.md-typeset .tabbed-set.uw-cite-tabs .tabbed-labels > label { padding: .1rem .65rem; font-size: .64rem; }
+.md-typeset .tabbed-set.uw-cite-tabs .tabbed-content { margin-top: .45rem; }
+.md-typeset .tabbed-set.uw-cite-tabs .md-clipboard { color: var(--uw-primary); }
+.md-typeset .tabbed-set.uw-cite-tabs pre > code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 2.6rem; }
+
+/* Home page: one card per dataset, opening its citations. */
+.md-typeset .uw-data-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; margin: 1rem 0 1.6rem; font-family: var(--uw-font); }
+.md-typeset a.uw-data-card { display: flex; align-items: center; gap: .7rem; padding: .55rem .6rem .55rem .55rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); color: var(--uw-on-surface); text-decoration: none; transition: background-color .2s var(--uw-effects), border-color .2s var(--uw-effects); }
+.md-typeset a.uw-data-card:hover, .md-typeset a.uw-data-card:focus-visible { background: color-mix(in srgb, var(--uw-primary) 8%, var(--uw-surface-c-low)); border-color: var(--uw-primary); color: var(--uw-on-surface); }
+.md-typeset .uw-data-card__icon { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: var(--uw-shape-m); background: var(--uw-primary-container); color: var(--uw-on-primary-container); }
+.md-typeset .uw-data-card__icon svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+.md-typeset .uw-data-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.md-typeset .uw-data-card__name { font-weight: 650; font-size: .76rem; line-height: 1.3; }
+.md-typeset .uw-data-card__meta { font-size: .68rem; line-height: 1.35; color: var(--uw-on-surface-variant); }
+.md-typeset .uw-data-card__go { flex: none; display: grid; color: var(--uw-on-surface-variant); transition: transform .2s var(--uw-effects), color .2s; }
+.md-typeset .uw-data-card__go svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.md-typeset a.uw-data-card:hover .uw-data-card__go { color: var(--uw-primary); transform: translateX(2px); }
+:root[data-uw-motion="reduce"] .md-typeset a.uw-data-card, :root[data-uw-motion="reduce"] .uw-data-card__go { transition: none; }
 .md-typeset pre.uw-cite { position: relative; cursor: copy; }
 .md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: var(--uw-shape-m); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .md-typeset pre.uw-cite:hover::after { opacity: .45; }

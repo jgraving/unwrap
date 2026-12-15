@@ -8,6 +8,7 @@
 # Each dataset has:
 #   id         anchor on docs/datasets.md
 #   name       heading
+#   icon       Material Design icon on the home page's dataset card
 #   summary    one sentence on what the data are
 #   notebooks  notebook stems (Python and R pages share a stem) that use it
 #   folder     where the copy lives in jgraving/unwrap-data (or null)
@@ -33,6 +34,7 @@ unwrap_data:
 datasets:
   - id: zebra-group-escape
     name: Grevy's zebra group escape
+    icon: horse-variant-fast
     summary: >-
       Body-axis bearings, positions and posture keypoints of Grevy's zebras
       (*Equus grevyi*) filmed by drone at Mpala Conservancy, Kenya, in four
@@ -115,6 +117,7 @@ datasets:
 
   - id: bat-homing
     name: Bat homing
+    icon: bat
     summary: >-
       GPS-tag (ATLAS) homing tracks of translocated Kuhl's pipistrelles
       (*Pipistrellus kuhlii*) under visual, magnetic and olfactory
@@ -161,6 +164,7 @@ datasets:
 
   - id: locust-marching
     name: Locust marching (density and order)
+    icon: bug
     summary: >-
       Trajectories of desert locusts (*Schistocerca gregaria*) walking in
       virtual reality among virtual locusts whose density and alignment
@@ -230,6 +234,7 @@ datasets:
 
   - id: locust-decision
     name: Locust decision-making (two bands)
+    icon: bug-outline
     summary: >-
       Trajectories of desert locusts walking in virtual reality between two
       virtual bands, 8 or 50 cm away on either side.
@@ -243,6 +248,7 @@ datasets:
 
   - id: beetle-light-pollution
     name: Dung beetles under artificial light
+    icon: ladybug
     summary: >-
       Exit headings of nocturnal dung beetles (*Escarabaeus satyrus*) rolling
       under natural night light and with a floodlight, from the 2019
@@ -289,6 +295,7 @@ datasets:
 
   - id: black-bear-activity
     name: American black bear daily activity
+    icon: paw
     summary: >-
       Hourly camera-trap detections of American black bears (*Ursus
       americanus*) at 100 sites in northern Minnesota, springs and falls of
@@ -338,6 +345,7 @@ datasets:
 
   - id: blue-periwinkles
     name: Blue periwinkles
+    icon: snail
     summary: >-
       Headings and distances moved by 31 small blue periwinkles
       (*Nodilittorina unifasciata*) transplanted downshore from the height
