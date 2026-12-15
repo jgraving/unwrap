@@ -53,7 +53,7 @@ exact direction is not a probability.
 
 ## Angular conventions
 
-See [Angle basics](../angle-basics.md) for visual examples of wraparound,
+See [Circular data basics](../angle-basics.md) for visual examples of wraparound,
 mean direction, and concentration.
 
 All model equations use radians. The circular-modulo wrap function reports

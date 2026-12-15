@@ -49,12 +49,11 @@ from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath, TextToPath
 from matplotlib.transforms import Affine2D
 import numpy as np
-from scipy.special import i0e, i1e
 import xarray as xr
 
 from unwrap import pinned
 from unwrap.pinned import sha256
-from unwrap.circular import circular_mean
+from unwrap.circular import circular_mean, vonmises_logpdf
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap.plots import resolve_fonts
 
@@ -112,8 +111,7 @@ def reference_parameters(post, order, density):
 
 def reference_summary(post, order, density):
     mu, kappa = reference_parameters(post, order, density)
-    # Stable log density at zero: i0(k) = exp(k) * i0e(k).
-    logp = kappa * (np.cos(mu) - 1) - np.log(2 * np.pi) - np.log(i0e(kappa))
+    logp = vonmises_logpdf(0.0, mu, kappa)  # stable log density at zero
     low, high = hdi(logp, .90)
     return {"mean": np.exp(logp.mean(axis=0)), "low": np.exp(low), "high": np.exp(high)}
 
@@ -131,7 +129,7 @@ def ring_pdf(post, order, density):
     plotted curve value."""
     mu, kappa = reference_parameters(post, order, density)
     mu, kappa = mu.ravel()[:, None], kappa.ravel()[:, None]
-    logp = kappa * (np.cos(RING_THETA[None] - mu) - 1) - np.log(2*np.pi) - np.log(i0e(kappa))
+    logp = vonmises_logpdf(RING_THETA[None], mu, kappa)
     low, high = hdi(logp, .90)
     return {"order": order, "density": density, "mean": np.exp(logp.mean(axis=0)),
             "low": np.exp(low), "high": np.exp(high)}

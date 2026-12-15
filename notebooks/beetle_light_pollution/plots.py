@@ -29,6 +29,7 @@ from scipy.stats import circmean, circstd, vonmises
 from matplotlib.lines import Line2D
 
 from unwrap import plots as _plots
+from unwrap.circular import sector_probability
 from unwrap.circular import (
     A_of_kappa,
     circ_mod as _circ_mod,
@@ -280,13 +281,13 @@ def _errorbar_mean_hdi(ax, x, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms
 
 
 def _vonmises_interval_mass(mu, kappa, a, b):
-    twopi = 2 * np.pi
-    a = (a + np.pi) % twopi - np.pi
-    b = (b + np.pi) % twopi - np.pi
-    if a <= b:
-        return vonmises.cdf(b, kappa=kappa, loc=mu) - vonmises.cdf(a, kappa=kappa, loc=mu)
-    return (vonmises.cdf(np.pi, kappa=kappa, loc=mu) - vonmises.cdf(a, kappa=kappa, loc=mu)
-            + vonmises.cdf(b, kappa=kappa, loc=mu) - vonmises.cdf(-np.pi, kappa=kappa, loc=mu))
+    """Von Mises mass on the arc from ``a`` to ``b`` (clockwise, radians).
+
+    The arc is the sector centred halfway between ``a`` and ``b``, so this
+    is :func:`unwrap.circular.sector_probability` (the shared helper).
+    """
+    half = ((b - a) % (2 * np.pi)) / 2
+    return sector_probability(mu, kappa, half, center=a + half)
 
 
 def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,

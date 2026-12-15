@@ -1223,7 +1223,6 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
     S = _n_draws(idata)
     draws = rng.choice(S, size=min(n_draws, S), replace=False)
     b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
-    offsets = _window_offsets()
 
     def space(lo, hi, name):
         if name == "alignment":
@@ -1249,7 +1248,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
         mu = b0[draws] + p * b1[draws]
         if backend == "jax":
             from unwrap import _decomposition_jax
-            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu, offsets)
+            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
         else:
             dens = np.array([_window_density(mu[None, :, None],
                                              _kappa_of(eta_x + dy[None, :, None]))
@@ -1463,33 +1462,16 @@ def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30
 #: in the window per radian, :func:`observed_alignment_bins_boot`): a point
 #: has no observed density.
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
-#: The predictive density is read at the group direction itself (heading 0):
-#: a window of half-width 0 with one node. (It was averaged over the
-#: observed bins' +/-15 deg window before; set PREDICTIVE_HALF_WIDTH to
-#: DENSITY_HALF_WIDTH and PREDICTIVE_NODES to 11 for that.)
-PREDICTIVE_HALF_WIDTH = 0.0
-PREDICTIVE_NODES = 1
 
 
-def _window_offsets(half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
-    """The ``n`` midpoints of ``[-half_width, half_width]`` (``[0.0]`` by default)."""
-    return (np.arange(n) + 0.5) / n * 2 * half_width - half_width
+def _window_density(mu, kappa):
+    """Von Mises density (per radian) at heading 0, the group direction.
 
-
-def _window_density(mu, kappa, half_width=PREDICTIVE_HALF_WIDTH, n=PREDICTIVE_NODES):
-    """Von Mises density at heading 0 (per radian), or averaged over a window.
-
-    By default the density at 0 itself. With ``half_width > 0`` it is
-    ``P(|theta| < half_width) / (2 * half_width)`` by the midpoint rule with
-    ``n`` nodes, on the scale of the observed share of steps in that window.
+    :func:`unwrap.circular.target_density`; ``mu`` and ``kappa`` broadcast.
     """
-    from scipy.special import i0e
+    from unwrap.circular import target_density
 
-    x = _window_offsets(half_width, n)
-    acc = 0.0
-    for xi in x:
-        acc = acc + np.exp(kappa * (np.cos(xi - mu) - 1.0))
-    return acc / n / (2 * np.pi * i0e(kappa))
+    return target_density(mu, kappa)
 
 
 def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
@@ -2312,7 +2294,7 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
                            n_zebras=8, n_match=10, within="interventional",
                            hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
-                           seed=0, backend=None):
+                           seed=0, backend=None, factors=None):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
@@ -2365,6 +2347,10 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     ``backend`` evaluates the model with ``"numpy"`` or ``"jax"`` (double
     precision, on a GPU when JAX has one); None uses ``"jax"`` when JAX is
     installed. Both use the same random draws and agree to rounding error.
+
+    ``factors`` replaces :data:`DECOMPOSITION_FACTORS` (same format). The
+    random draws are the same for every choice, so the total, direct and
+    indirect effects are identical.
     """
     from itertools import combinations
     from math import factorial
@@ -2398,9 +2384,13 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     # A factor moves one column or several together (own speed and its
     # square); it is in the model if its first column is.
     factors = [(n, None if c is None else ((c,) if isinstance(c, str) else tuple(c)))
-               for n, c in DECOMPOSITION_FACTORS]
+               for n, c in (DECOMPOSITION_FACTORS if factors is None else factors)]
     factors = [(n, c) for n, c in factors if c is None or f"kappa_{c[0]}" in post]
-    terms = [t for _, c in factors if c for t in c if t in df]
+    # One fixed order (KAPPA_TERMS), so each term gets the same random draws
+    # whatever the factor set, and the total, direct and indirect effects
+    # agree across factor sets.
+    used = {t for _, c in factors if c for t in c if t in df}
+    terms = [t for t in KAPPA_TERMS if t in used]
     kb = {c: draws(f"kappa_{c}") for c in terms}                  # slopes
     kx = {c: draws(f"kappa_Approach:{c}") for c in terms}         # x approach
     # A new zebra's concentration intercept and slopes: n_zebras per draw.
@@ -2463,7 +2453,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
 
     def R_of(shifted):
         if backend == "jax":
-            return _decomposition_jax.level(*jax_state(shifted), _window_offsets(), stat)
+            return _decomposition_jax.level(*jax_state(shifted), stat)
         eta, mu = eta_mu(shifted)
         kap = _kappa_of(eta)
         if stat == "density":

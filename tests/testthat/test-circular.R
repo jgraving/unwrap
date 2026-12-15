@@ -81,3 +81,38 @@ test_that("hdi and interval_row", {
 test_that("MardiaSD matches the circular SD formula", {
   expect_equal(MardiaSD(2), sqrt(-2 * log(circular::A1(2))))
 })
+
+test_that("sector_probability matches quadrature, the seam and uniform limits", {
+  quad <- function(mu, kappa, half, center = 0) {
+    integrate(function(t) exp(vm_logpdf(center + t, mu, kappa)), -half, half,
+              rel.tol = 1e-12)$value
+  }
+  cases <- list(c(0, 10, 5 * pi / 180, 0), c(pi / 6, 3, pi / 4, 0),
+                c(170 * pi / 180, 4, pi / 6, 0), c(pi - 0.05, 2, 0.3, -pi + 0.05),
+                c(5 * pi, 6, 1, pi), c(0, 2000, 0.2, 0))
+  for (x in cases) {
+    expect_equal(sector_probability(x[1], x[2], x[3], x[4]),
+                 quad(x[1], x[2], x[3], x[4]), tolerance = 1e-7)
+  }
+  half <- c(0, 5, 45, 90, 180, 200) * pi / 180
+  expect_equal(sector_probability(0.3, 0, half), pmin(half, pi) / pi, tolerance = 1e-12)
+  expect_equal(sector_probability(0.3, 5, half, uniform_weight = 1),
+               pmin(half, pi) / pi, tolerance = 1e-12)
+  expect_equal(sector_probability(0, 10, 5 * pi / 180), 0.214571, tolerance = 1e-5)
+})
+
+test_that("sector_probability keeps draws x individuals dimensions", {
+  mu <- matrix(c(0, 0.5, -2.5, 1, 2, 3), nrow = 3)
+  kappa <- matrix(c(1, 4, 2, 8, 0.5, 3), nrow = 3)
+  out <- sector_probability(mu, kappa, pi / 6, uniform_weight = 0.2)
+  expect_equal(dim(out), c(3L, 2L))
+  expect_equal(out, 0.8 * sector_probability(mu, kappa, pi / 6) + 0.2 / 6)
+})
+
+test_that("target_density matches the von Mises density and uniform limits", {
+  expect_equal(target_density(0, 10), 1.245019, tolerance = 1e-6)
+  expect_equal(target_density(210 * pi / 180, 3, pi), 0.4381875, tolerance = 1e-6)
+  expect_equal(target_density(0.3, 0), 1 / (2 * pi))
+  expect_equal(target_density(0.3, 8, uniform_weight = 1), 1 / (2 * pi))
+  expect_true(is.finite(target_density(0, 5000)))
+})

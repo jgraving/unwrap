@@ -22,8 +22,7 @@ def test_window_density_grid_matches_numpy():
     eta_x = rng.normal(0.5, 1.0, (G, D, N))
     d_y = rng.normal(0.0, 0.5, (H, D))
     mu = rng.normal(0.0, 0.3, D)
-    offsets = zp._window_offsets()
-    got = _decomposition_jax.window_density_grid(eta_x, d_y, mu, offsets)
+    got = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
     want = np.array([zp._window_density(mu[None, :, None],
                                         zp._kappa_of(eta_x + dy[None, :, None]))
                      .mean(axis=(1, 2)) for dy in d_y])

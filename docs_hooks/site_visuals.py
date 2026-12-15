@@ -274,7 +274,7 @@ EXAMPLES = [
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic but not circular", "Daily rhythms, simulated and in black bear detections, where time repeats but the outcome is not an angle.", "Beta and binomial GLMs", "sine-wave", "periodic_not_circular", "periodic-but-not-circular-a-24-hour-activity-rhythm", True,
-     (11, 0, "Activity level across 24 hours with the fitted mean and predictive band.")),
+     (18, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
     ("policy", "Von Mises navigation policy", "The heading rule that moves an animal toward a goal step by step.", "Policy simulation", "target", "von_mises_policy", "von-mises-navigation-policy", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
@@ -367,11 +367,11 @@ SECTIONS = {
         ("Use a coding agent", "coding-agents/", "An Agent Skill and a prompt for analysing your own data.", "robot-outline"),
     ],
     "foundations": [
-        ("Angle basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
+        ("Circular data basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
         ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
         ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
-        ("Probability of heading toward a target", "heading-windows/", "From mean direction and concentration to the probability of heading within a window around a target.", "png:heading-examples/heading_window.png"),
+        ("Probability of heading toward a goal", "heading-windows/", "Combine mean direction and concentration into the chance of heading toward a goal.", "fig:goal-aim-scatter"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
         ("MCMC explorer", "mcmc/", "Watch MCMC chains sample the posterior of circular models.", "pair:mcmc/card"),
     ],

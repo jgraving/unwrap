@@ -1,0 +1,40 @@
+{
+  "sector_half_width_degrees": 30,
+  "aim_scatter": [
+    {
+      "case": "On target, consistent",
+      "mu_degrees": 0,
+      "kappa": 4,
+      "probability": 0.680713
+    },
+    {
+      "case": "Aim 40\u00b0 off, consistent",
+      "mu_degrees": 40,
+      "kappa": 4,
+      "probability": 0.354106
+    },
+    {
+      "case": "On target, scattered",
+      "mu_degrees": 0,
+      "kappa": 1,
+      "probability": 0.342341
+    },
+    {
+      "case": "Aim 40\u00b0 off, scattered",
+      "mu_degrees": 40,
+      "kappa": 1,
+      "probability": 0.278496
+    }
+  ],
+  "sector_width": {
+    "kappa_control": 6,
+    "kappa_treatment": 2,
+    "peak_half_width_degrees": 32.0,
+    "peak_difference": -0.290279,
+    "difference_at_90_degrees": -0.074229
+  },
+  "between_individual_agreement": {
+    "disagree": 0.065001,
+    "agree": 0.94772
+  }
+}

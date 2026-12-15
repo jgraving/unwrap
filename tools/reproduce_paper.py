@@ -61,10 +61,11 @@ DATA_REPO = "jgraving/unwrap-data"
 #: ``locust_decision/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
-#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41)
-#: and the fit files are checked against these hashes.
+#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41,
+#: then a6699ee, which only extends the panel-a pose snippet to frame
+#: 13,159) and the fit files are checked against these hashes.
 LOCUST_DECISION_PIN = {
-    "revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
+    "revision": "a6699ee1cbc8803891daca25c32461b73b7029d3",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
             "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
@@ -205,10 +206,9 @@ NOT_REPRODUCED = {
     # redrawn as Arial vectors in circstats #72 from the archived simulation
     # report and Matlab/circular_datasets; the drawing code is not committed
     # (pending from James, #259)
-    **{name: ("simulation appendices (circstats #72): vector redraw of the archived "
-              "simulation figures; the code that drew it is not committed")
-       for name in ("Interpretability-Population.pdf", "Interpretability-Individuals.pdf",
-                    "kappa_reference_points.pdf", "heading_window.pdf")},
+    "kappa_reference_points.pdf": (
+        "simulation appendix (circstats #72): vector redraw of the archived "
+        "simulation figure; the code that drew it is not committed"),
 }
 
 
@@ -242,7 +242,8 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
                 "heading-autocorrelation-step-length", "simulation-recovery",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-marching-supplements",
-                "locust-decision-supplements", "model-figures", "example-figures")
+                "locust-decision-supplements", "model-figures", "example-figures",
+                "interpretation-cartoons")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
 LOCUST_DENSITY_SUPPLEMENTS = (
@@ -361,6 +362,10 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("example-figures", "paper_example_figures.py",
                {n: n for n in ("vonmises_gaussian.pdf", "link-functions-and-gradients.pdf")},
                numbers=("paper_example_figures.json",)),
+        # schematic von Mises curves with stated parameters, no data or fits
+        Target("interpretation-cartoons", "../tools/draw_goal_probability.py",
+               {n: n for n in ("interpretation_cartoons.pdf", "interpretation_cartoons.png")},
+               numbers=("interpretation_cartoons.json",)),
     ]
     assert tuple(t.name for t in out) == TARGET_NAMES
     out = [t for t in out if want(t.name)]
