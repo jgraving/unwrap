@@ -1,7 +1,7 @@
 """Two circstats paper figures drawn from the model notebooks, without the notebooks.
 
 * ``vonmises_navigation.pdf``: the von Mises steering policy figure of
-  ``von_mises_policy.ipynb`` (exact densities plus seeded Monte-Carlo
+  ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
   trajectories; no model fit is involved).
 * ``periodic_beta_fit.pdf``: the periodic Beta fit of
   ``periodic_not_circular.ipynb``. The simulated data are regenerated with
@@ -12,7 +12,7 @@
   from the model's posterior or refit.
 
 Both figures are drawn by the notebooks' own helpers
-(``von_mises_policy_plots.plot_navigation`` and
+(``normative_mechanistic_plots.plot_navigation`` and
 ``periodic_not_circular_plots.plot_beta_fit_ppc``) with the notebooks'
 arguments. Differences from the notebook run, all for reproducibility:
 
@@ -125,10 +125,10 @@ def save_pdf(fig, path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# vonmises_navigation.pdf  (von_mises_policy.ipynb)
+# vonmises_navigation.pdf  (normative_mechanistic.ipynb)
 # ---------------------------------------------------------------------------
 def vonmises_navigation(out: Path) -> dict:
-    import von_mises_policy_plots as plots
+    import normative_mechanistic_plots as plots
 
     mpl.rcdefaults()
     plots.set_style()
@@ -174,7 +174,7 @@ def vonmises_navigation(out: Path) -> dict:
     path = out / "vonmises_navigation.pdf"
     save_pdf(fig, path)
     plt.close(fig)
-    return {"source": "notebooks/von_mises_policy.ipynb via von_mises_policy_plots.plot_navigation",
+    return {"source": "notebooks/normative_mechanistic.ipynb via normative_mechanistic_plots.plot_navigation",
             "seeds": {"trajectories": [rng_seed + i for i in range(len(kappas))]},
             "inputs": {}}
 
