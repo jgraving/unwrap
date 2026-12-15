@@ -164,7 +164,7 @@ datasets:
 
   - id: locust-marching
     name: Locust marching (density and order)
-    icon: bug
+    icon: locust
     summary: >-
       Trajectories of desert locusts (*Schistocerca gregaria*) walking in
       virtual reality among virtual locusts whose density and alignment
@@ -233,11 +233,11 @@ datasets:
           }
 
   - id: locust-decision
-    name: Locust decision-making (two bands)
-    icon: bug-outline
+    name: Locust decision-making
+    icon: locust
     summary: >-
       Trajectories of desert locusts walking in virtual reality between two
-      virtual bands, 8 or 50 cm away on either side.
+      groups of virtual locusts, 8 or 50 cm away on either side.
     notebooks: [locust_decision, correlated_steps]
     folder: directional/
     licence: CC BY 4.0
