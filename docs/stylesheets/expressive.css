@@ -230,6 +230,13 @@ button {
   font-variation-settings: "ROND" 45;
   letter-spacing: -.02em;
 }
+/* Header mark and name: away while the overview's hero shows the logo, and
+   for the moment before the header intro plays (circle-lab.js, headerBrand). */
+html[data-uw-brand] .md-header__button.md-logo,
+html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0; pointer-events: none; }
+.md-header__title .md-header__topic:first-child { transform-origin: 0 50%; transition: none; }
+.md-header__button.md-logo .uw-header-mark { display: block; height: 1.5rem; width: auto; overflow: visible; }
+.uw-header-letter { position: relative; }
 /* The wordmark set inline in running text, as in the header. */
 .md-typeset .uw-wordmark {
   font-family: var(--uw-font);

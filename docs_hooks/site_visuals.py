@@ -48,6 +48,18 @@ MOTION_HEAD = (
     "{animation:none!important;transition:none!important}}</style></noscript>"
 )
 
+# Header mark and name before the first paint (see headerBrand in circle-lab.js):
+# away on the overview, where the hero carries the logo, and held back on a page
+# reached from the overview while they were away, until the header intro plays.
+BRAND_HEAD_HOME = (
+    "<script>document.documentElement.setAttribute('data-uw-brand','away');"
+    "try{sessionStorage.setItem('uw-brand','away')}catch(e){}</script>"
+)
+BRAND_HEAD_PAGE = (
+    "<script>try{if(sessionStorage.getItem('uw-brand')==='away')"
+    "document.documentElement.setAttribute('data-uw-brand','intro')}catch(e){}</script>"
+)
+
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
 
@@ -465,7 +477,8 @@ def on_post_page(output, page, config):
     )
     # Set reduced motion before the first paint: the header button's stored
     # choice, or the system setting when there is none (see motion.js).
-    output = output.replace("<head>", "<head>" + MOTION_HEAD, 1)
+    brand = BRAND_HEAD_HOME if page.file.src_uri == "index.md" else BRAND_HEAD_PAGE
+    output = output.replace("<head>", "<head>" + MOTION_HEAD + brand, 1)
     return STAMPED.sub(stamp, output)
 
 

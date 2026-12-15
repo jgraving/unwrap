@@ -194,6 +194,104 @@
   }
 
   // =====================================================================
+  // The mark winding up into two closed rings and unbending into the logo.
+  // Shared by the wordmark in the hero and the mark in the header. markG is
+  // the group the mark turns in; its transform must put the ring centres at
+  // its origin.
+  // =====================================================================
+  const UNWIND_HOLD = 0.35;
+  function markUnwinder(strokes, markG, clip) {
+    const { Spring } = M();
+    // Each stroke as a chain of short segments with a heading at every
+    // point. Wound up, the heading keeps turning at the rate of the
+    // stroke's first arc, which closes it into a ring. Blending the
+    // headings toward those of the logo unbends the ring into the stroke.
+    // While it moves, the stroke is drawn as a filled ribbon around the
+    // chain. The logo cuts its tails off level, so each edge of the
+    // ribbon stops where that edge meets the cut in the finished logo.
+    // The ribbon then ends in the same slanted tip throughout, with no
+    // clipping, and the original clipped strokes return once it settles.
+    const N = 320;
+    const band = strokes[0].parentNode;
+    const half = parseFloat(band.getAttribute("stroke-width") || "17") / 2;
+    const cutPath = clip && clip.querySelector("path");
+    const cutY = cutPath ? Math.min(...(cutPath.getAttribute("d").match(/-?[\d.]+/g) || []).filter((_, i) => i % 2).map(Number)) : -Infinity;
+    const ribbons = el("g", {}, band.parentNode);
+    const chains = strokes.map((p) => {
+      const len = p.getTotalLength(), ds = len / N, th = [];
+      let prev = p.getPointAtLength(0), last = 0;
+      for (let i = 0; i < N; i++) {
+        const q = p.getPointAtLength((i + 1) * ds);
+        let a = Math.atan2(q.y - prev.y, q.x - prev.x);
+        if (i) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; }
+        th.push(a); last = a; prev = q;
+      }
+      const rate = (th[8] - th[0]) / 8;
+      const start = p.getPointAtLength(0);
+      const c = { p, ds, th, wound: th.map((_, i) => th[0] + rate * i), x0: start.x, y0: start.y,
+        node: el("path", { fill: p.getAttribute("stroke"), stroke: "none" }, ribbons) };
+      // Where each edge of the finished stroke meets the level cut.
+      c.stop = edges(c, 1).map((e) => {
+        for (let i = Math.floor(N / 2); i < N; i++) {
+          if (e[i + 1][1] < cutY) return i + (e[i][1] - cutY) / (e[i][1] - e[i + 1][1]);
+        }
+        return N;
+      });
+      // Wound up, the ribbon has to reach a little more than once round
+      // to close the ring. The extra length slips back as it unwinds.
+      const once = Math.min(N, (2 * Math.PI * 1.05) / Math.abs(rate));
+      c.slack = c.stop.map((k) => Math.max(0, once - k));
+      return c;
+    });
+    // The two edges of the ribbon at blend u, as lists of points.
+    function edges(c, u) {
+      const ang = (i) => c.wound[i] + u * (c.th[i] - c.wound[i]);
+      const L = [], R = [];
+      let x = c.x0, y = c.y0;
+      for (let i = 0; i <= N; i++) {
+        const a = i === 0 ? ang(0) : i === N ? ang(N - 1) : (ang(i - 1) + ang(i)) / 2;
+        const nx = -Math.sin(a) * half, ny = Math.cos(a) * half;
+        L.push([x + nx, y + ny]); R.push([x - nx, y - ny]);
+        if (i < N) { const s = ang(i); x += c.ds * Math.cos(s); y += c.ds * Math.sin(s); }
+      }
+      return [L, R];
+    }
+    const shape = (c, u) => {
+      const run = (e, stop) => {
+        const k = Math.min(N - 1, Math.floor(stop)), f = stop - k, pts = e.slice(0, k + 1);
+        pts.push([e[k][0] + f * (e[k + 1][0] - e[k][0]), e[k][1] + f * (e[k + 1][1] - e[k][1])]);
+        return pts;
+      };
+      const [L, R] = edges(c, u);
+      const w = Math.max(0, 1 - u);
+      const pts = run(L, c.stop[0] + w * c.slack[0]).concat(run(R, c.stop[1] + w * c.slack[1]).reverse());
+      return "M" + pts.map((q) => q[0].toFixed(2) + " " + q[1].toFixed(2)).join("L") + "Z";
+    };
+    const unwind = chains.map((_, i) => new Spring(0, { damping: 0.62, stiffness: i ? 34 : 26 }));
+    // The mark also turns as it unwinds and settles with a small overshoot.
+    const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
+    const markBase = markG.getAttribute("transform") || "";
+    return {
+      reset() { unwind.forEach((sp) => sp.jump(0)); rot.jump(-300); },
+      step(dt, t) {
+        let busy = t < UNWIND_HOLD;
+        if (!busy) { rot.set(0); busy = rot.step(dt) || busy; }
+        if (t >= UNWIND_HOLD) unwind.forEach((sp, i) => {
+          if (t < UNWIND_HOLD + i * 0.12) { busy = true; return; }
+          sp.set(1); busy = sp.step(dt) || busy;
+        });
+        return busy;
+      },
+      paint(settled) {
+        band.style.display = settled ? "" : "none";
+        ribbons.style.display = settled ? "none" : "";
+        markG.setAttribute("transform", settled ? markBase : `${markBase} rotate(${rot.value.toFixed(2)})`);
+        if (!settled) chains.forEach((c, i) => c.node.setAttribute("d", shape(c, unwind[i].value)));
+      },
+    };
+  }
+
+  // =====================================================================
   // Wordmark: the mark starts as two closed rings. Each ring then unbends
   // along its length into the stroke of the logo, so the tails unwind from
   // the circle, and the letters spring out from the mark into place as the
@@ -248,82 +346,10 @@
         L.y = new Spring(0, { damping: 0.45, stiffness: 240 });
         L.o = new Spring(0, { token: "defaultEffects", stiffness: 300 });
       });
-      // Each stroke as a chain of short segments with a heading at every
-      // point. Wound up, the heading keeps turning at the rate of the
-      // stroke's first arc, which closes it into a ring. Blending the
-      // headings toward those of the logo unbends the ring into the stroke.
-      // While it moves, the stroke is drawn as a filled ribbon around the
-      // chain. The logo cuts its tails off level, so each edge of the
-      // ribbon stops where that edge meets the cut in the finished logo.
-      // The ribbon then ends in the same slanted tip throughout, with no
-      // clipping, and the original clipped strokes return once it settles.
-      const N = 320;
-      const band = strokes[0].parentNode;
-      const half = parseFloat(band.getAttribute("stroke-width") || "17") / 2;
-      const cutPath = clip && clip.querySelector("path");
-      const cutY = cutPath ? Math.min(...(cutPath.getAttribute("d").match(/-?[\d.]+/g) || []).filter((_, i) => i % 2).map(Number)) : -Infinity;
-      const ribbons = el("g", {}, band.parentNode);
-      const chains = strokes.map((p) => {
-        const len = p.getTotalLength(), ds = len / N, th = [];
-        let prev = p.getPointAtLength(0), last = 0;
-        for (let i = 0; i < N; i++) {
-          const q = p.getPointAtLength((i + 1) * ds);
-          let a = Math.atan2(q.y - prev.y, q.x - prev.x);
-          if (i) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; }
-          th.push(a); last = a; prev = q;
-        }
-        const rate = (th[8] - th[0]) / 8;
-        const start = p.getPointAtLength(0);
-        const c = { p, ds, th, wound: th.map((_, i) => th[0] + rate * i), x0: start.x, y0: start.y,
-          node: el("path", { fill: p.getAttribute("stroke"), stroke: "none" }, ribbons) };
-        // Where each edge of the finished stroke meets the level cut.
-        c.stop = edges(c, 1).map((e) => {
-          for (let i = Math.floor(N / 2); i < N; i++) {
-            if (e[i + 1][1] < cutY) return i + (e[i][1] - cutY) / (e[i][1] - e[i + 1][1]);
-          }
-          return N;
-        });
-        // Wound up, the ribbon has to reach a little more than once round
-        // to close the ring. The extra length slips back as it unwinds.
-        const once = Math.min(N, (2 * Math.PI * 1.05) / Math.abs(rate));
-        c.slack = c.stop.map((k) => Math.max(0, once - k));
-        return c;
-      });
-      // The two edges of the ribbon at blend u, as lists of points.
-      function edges(c, u) {
-        const ang = (i) => c.wound[i] + u * (c.th[i] - c.wound[i]);
-        const L = [], R = [];
-        let x = c.x0, y = c.y0;
-        for (let i = 0; i <= N; i++) {
-          const a = i === 0 ? ang(0) : i === N ? ang(N - 1) : (ang(i - 1) + ang(i)) / 2;
-          const nx = -Math.sin(a) * half, ny = Math.cos(a) * half;
-          L.push([x + nx, y + ny]); R.push([x - nx, y - ny]);
-          if (i < N) { const s = ang(i); x += c.ds * Math.cos(s); y += c.ds * Math.sin(s); }
-        }
-        return [L, R];
-      }
-      const shape = (c, u) => {
-        const run = (e, stop) => {
-          const k = Math.min(N - 1, Math.floor(stop)), f = stop - k, pts = e.slice(0, k + 1);
-          pts.push([e[k][0] + f * (e[k + 1][0] - e[k][0]), e[k][1] + f * (e[k + 1][1] - e[k][1])]);
-          return pts;
-        };
-        const [L, R] = edges(c, u);
-        const w = Math.max(0, 1 - u);
-        const pts = run(L, c.stop[0] + w * c.slack[0]).concat(run(R, c.stop[1] + w * c.slack[1]).reverse());
-        return "M" + pts.map((q) => q[0].toFixed(2) + " " + q[1].toFixed(2)).join("L") + "Z";
-      };
-      const unwind = chains.map((_, i) => new Spring(0, { damping: 0.62, stiffness: i ? 34 : 26 }));
-      // The mark also turns as it unwinds and settles with a small overshoot.
-      const markBase = markG.getAttribute("transform");
-      const rot = new Spring(-300, { damping: 0.5, stiffness: 90 });
-      const HOLD = 0.35;
+      const mark = markUnwinder(strokes, markG, clip);
       let t = 0;
       const paint = (settled) => {
-        band.style.display = settled ? "" : "none";
-        ribbons.style.display = settled ? "none" : "";
-        markG.setAttribute("transform", settled ? markBase : `${markBase} rotate(${rot.value.toFixed(2)})`);
-        if (!settled) chains.forEach((c, i) => c.node.setAttribute("d", shape(c, unwind[i].value)));
+        mark.paint(settled);
         letters.forEach((L) => {
           L.g.setAttribute("transform", `translate(${L.x.value.toFixed(2)} ${L.y.value.toFixed(2)})`);
           L.g.setAttribute("opacity", Math.max(0, Math.min(1, L.o.value)).toFixed(3));
@@ -331,14 +357,9 @@
       };
       const lp = loop((dt) => {
         t += dt;
-        let busy = t < HOLD;
-        if (!busy) { rot.set(0); busy = rot.step(dt) || busy; }
-        if (t >= HOLD) unwind.forEach((sp, i) => {
-          if (t < HOLD + i * 0.12) { busy = true; return; }
-          sp.set(1); busy = sp.step(dt) || busy;
-        });
+        let busy = mark.step(dt, t);
         letters.forEach((L, i) => {
-          if (t < HOLD + 0.3 + i * 0.07) { busy = true; return; }
+          if (t < UNWIND_HOLD + 0.3 + i * 0.07) { busy = true; return; }
           if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -160; L.o.set(1); }
           busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
         });
@@ -347,8 +368,7 @@
       });
       const play = () => {
         t = 0;
-        unwind.forEach((sp) => { sp.jump(0); });
-        rot.jump(-300);
+        mark.reset();
         letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); });
         paint(false); lp.kick();
       };
@@ -357,6 +377,177 @@
       play();
       reveal();
     }).catch(reveal);
+  }
+
+  // =====================================================================
+  // Header brand. On the overview the hero carries the logo, so the header's
+  // mark and name stay out of sight while the hero's logo is on screen. They
+  // spring in once it scrolls under the header, and out again (with the
+  // hero's logo settling back into place) when it returns. The first time a
+  // reader leaves the overview with the header empty, the header mark plays
+  // the hero's unwinding animation and the name springs out of it; later
+  // arrivals spring in. The head script in docs_hooks/site_visuals.py sets
+  // data-uw-brand before the first paint, so the header never flashes.
+  // =====================================================================
+  const BRAND_STATE = "uw-brand";        // sessionStorage: "away" while the header is empty on the overview
+  const BRAND_PLAYED = "uw-brand-intro"; // sessionStorage: "done" once the header intro has played
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+  };
+  const headerLogo = () => document.querySelector(".md-header__button.md-logo");
+  const headerName = () => document.querySelector(".md-header__title .md-header__topic:first-child");
+  let headerShow = null;   // { p: spatial spring, o: opacity spring, lp }
+  let brandWatch = null;   // IntersectionObserver on the hero's logo
+  let introRun = 0;        // bumps to cancel an intro that is still running
+
+  // Spring the header mark and name in (show=true) or out. The springs keep
+  // their momentum when the hero crosses back mid-flight.
+  function springHeader(show) {
+    const { Spring, loop } = M();
+    const root = document.documentElement;
+    if (!headerShow) {
+      const start = root.hasAttribute("data-uw-brand") ? 0 : 1;
+      headerShow = { p: new Spring(start, { token: "fastSpatial", stiffness: 520 }), o: new Spring(start, { token: "defaultEffects" }) };
+      headerShow.lp = loop((dt) => {
+        const { p, o } = headerShow;
+        let busy = p.step(dt);
+        busy = o.step(dt) || busy;
+        const logo = headerLogo(), name = headerName();
+        if (busy) {
+          const s = p.value, op = Math.max(0, Math.min(1, o.value)).toFixed(3);
+          if (logo) { logo.style.transition = "none"; logo.style.opacity = op; logo.style.transform = `scale(${(0.55 + 0.45 * s).toFixed(4)}) rotate(${(-40 * (1 - s)).toFixed(2)}deg)`; }
+          if (name) { name.style.opacity = op; name.style.transform = `translateX(${(-14 * (1 - s)).toFixed(2)}px)`; }
+        } else {
+          [logo, name].forEach((n) => { if (n) { n.style.opacity = ""; n.style.transform = ""; n.style.transition = ""; } });
+          if (p.target < 0.5) root.setAttribute("data-uw-brand", "away");
+        }
+        return busy;
+      });
+    }
+    const { p, o } = headerShow;
+    if (show) root.removeAttribute("data-uw-brand");
+    p.set(show ? 1 : 0); o.set(show ? 1 : 0);
+    headerShow.lp.kick();
+  }
+
+  // The hero's logo settles back into place on a spring when it returns.
+  function settleHeroBrand(brand) {
+    if (M().reduced() || !brand.animate) return;
+    brand.style.transformOrigin = "0 50%";
+    brand.animate([{ transform: "scale(.9)", opacity: 0.4 }, { transform: "none", opacity: 1 }],
+      { duration: 550, easing: M().springEasing("fastSpatial", 0.55) });
+  }
+
+  // The header mark unwinds as in the hero, and the name springs out of it.
+  function introHeader() {
+    const { Spring, loop, reduced } = M();
+    const root = document.documentElement;
+    const logo = headerLogo(), name = headerName();
+    const img = logo && logo.querySelector("img");
+    const label = name && name.querySelector(".md-ellipsis");
+    const plain = () => { root.removeAttribute("data-uw-brand"); headerShow = null; };
+    if (!img || !label || reduced() || !window.fetch) return plain();
+    const run = ++introRun;
+    fetch(img.getAttribute("src")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then((txt) => {
+      if (run !== introRun || !img.isConnected) return plain();
+      const src = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+      if (!src || src.nodeName !== "svg") return plain();
+      const svg = document.importNode(src, true);
+      svg.removeAttribute("width"); svg.removeAttribute("height");
+      svg.setAttribute("class", "uw-header-mark");
+      svg.setAttribute("aria-hidden", "true");
+      svg.querySelectorAll("title, desc").forEach((n) => n.remove());
+      const clip = svg.querySelector("clipPath");
+      if (clip) { clip.id = "uw-header-cut"; svg.querySelectorAll("[clip-path]").forEach((n) => n.setAttribute("clip-path", "url(#uw-header-cut)")); }
+      const strokes = [...svg.querySelectorAll("path[stroke]")];
+      if (strokes.length < 2) return plain();
+      strokes[0].setAttribute("stroke", "var(--uw-brand-a)");
+      strokes[1].setAttribute("stroke", "var(--uw-brand-b)");
+      // The plain mark has its ring centres at the origin: turn it in a new group.
+      const band = strokes[0].parentNode;
+      const markG = el("g", {});
+      band.parentNode.insertBefore(markG, band);
+      markG.appendChild(band);
+      img.after(svg);
+      img.style.display = "none";
+      // The name, one letter at a time, each on its own springs.
+      const text = label.textContent.trim();
+      label.textContent = "";
+      const spans = [...text].map((ch) => { const s = document.createElement("span"); s.className = "uw-header-letter"; s.textContent = ch; label.appendChild(s); return s; });
+      root.removeAttribute("data-uw-brand");
+      headerShow = null;
+      const mr = svg.getBoundingClientRect(), mx = mr.left + mr.width * (70 / 196);
+      const letters = spans.map((s) => {
+        const r = s.getBoundingClientRect();
+        const from = -(r.left - mx) * 0.75;
+        return { s, from, x: new Spring(from, { damping: 0.62, stiffness: 150 }), y: new Spring(0, { damping: 0.45, stiffness: 240 }), o: new Spring(0, { token: "defaultEffects", stiffness: 300 }) };
+      });
+      const mark = markUnwinder(strokes, markG, clip);
+      mark.reset();
+      let t = 0;
+      const finish = () => {
+        svg.remove(); img.style.display = "";
+        label.textContent = text;
+      };
+      const paint = (settled) => {
+        mark.paint(settled);
+        letters.forEach((L) => {
+          // Offsets rather than transforms: the letters stay inline, so they keep their kerning.
+          L.s.style.left = settled ? "" : `${L.x.value.toFixed(2)}px`;
+          L.s.style.top = settled ? "" : `${L.y.value.toFixed(2)}px`;
+          L.s.style.opacity = settled ? "" : Math.max(0, Math.min(1, L.o.value)).toFixed(3);
+        });
+      };
+      paint(false);
+      loop((dt) => {
+        if (run !== introRun || !svg.isConnected) { if (svg.isConnected) finish(); return false; }
+        t += dt;
+        let busy = mark.step(dt, t);
+        letters.forEach((L, i) => {
+          if (t < UNWIND_HOLD + 0.3 + i * 0.07) { busy = true; return; }
+          // In header units: the hero's upward flick, scaled to the smaller type.
+          if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -40; L.o.set(1); }
+          busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
+        });
+        paint(!busy);
+        if (!busy) finish();
+        return busy;
+      }).kick();
+    }).catch(plain);
+  }
+
+  function headerBrand() {
+    if (!M()) return;
+    const root = document.documentElement;
+    if (brandWatch) { brandWatch.disconnect(); brandWatch = null; }
+    const heroBrand = document.querySelector(".uw-hero .unwrap-brand");
+    if (heroBrand && window.IntersectionObserver) {
+      // The overview: the header is empty while the hero's logo shows.
+      let seen = null;
+      const header = document.querySelector(".md-header");
+      const top = header ? Math.round(header.getBoundingClientRect().height) : 0;
+      brandWatch = new IntersectionObserver(([e]) => {
+        const visible = e.isIntersecting && e.intersectionRatio >= 0.4;
+        if (visible === seen) return;
+        if (visible && seen === false) settleHeroBrand(heroBrand);
+        seen = visible;
+        store.set(BRAND_STATE, visible ? "away" : null);
+        // Retarget on every change: while the header is still springing out it
+        // has no data-uw-brand yet, so a test on the attribute would miss a
+        // reversal mid-flight and leave the header empty.
+        springHeader(!visible);
+      }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: [0, 0.4, 1] });
+      brandWatch.observe(heroBrand);
+      return;
+    }
+    // Any other page: bring the header mark and name back if they are away.
+    store.set(BRAND_STATE, null);
+    if (!root.hasAttribute("data-uw-brand")) return;
+    if (store.get(BRAND_PLAYED) !== "done" && !M().reduced()) {
+      store.set(BRAND_PLAYED, "done");
+      introHeader();
+    } else springHeader(true);
   }
 
   // =====================================================================
@@ -1482,11 +1673,12 @@
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
   function mountAll() {
     try { copyBoxes(); } catch (err) { console.error("[unwrap copy]", err); }
-    if (!M()) return;
+    if (!M()) { document.documentElement.removeAttribute("data-uw-brand"); return; }
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
     });
+    try { headerBrand(); } catch (err) { console.error("[unwrap header]", err); document.documentElement.removeAttribute("data-uw-brand"); }
   }
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);
