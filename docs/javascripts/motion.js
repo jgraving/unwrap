@@ -55,6 +55,7 @@
     slowSpatial: { damping: 0.8, stiffness: 200 },
     fastEffects: { damping: 1, stiffness: 3800 },
     defaultEffects: { damping: 1, stiffness: 1600 },
+    slowEffects: { damping: 1, stiffness: 800 },
   };
 
   /* One scalar (or angular) spring. Set .target; read .value each frame.
