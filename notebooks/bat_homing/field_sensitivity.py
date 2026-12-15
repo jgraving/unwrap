@@ -23,6 +23,8 @@ from unittest.mock import patch
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.ticker import MaxNLocator  # noqa: E402
 import numpy as np  # noqa: E402
 
 NB = Path(__file__).resolve().parents[1]
@@ -116,69 +118,89 @@ def field_summary(root, lake_field):
     }
 
 
-def _dodge(ax, y, values, color, offset, marker="o", filled=True, label=None):
+FIELD_LEGEND = {"harmonic": "Harmonic field (main analysis)",
+                "smoothed_distance": "Smoothed distance to shore"}
+OFFSETS = {"harmonic": -.14, "smoothed_distance": .14}
+
+
+def _point(ax, y, values, color):
     mean, lo, hi = values
-    ax.errorbar(mean, y + offset, xerr=[[mean - lo], [hi - mean]], fmt=marker, ms=3.4,
-                color=color, mfc=color if filled else "white", mec=color, mew=.8,
-                elinewidth=.8, capsize=0, label=label)
+    ax.errorbar(mean, y, xerr=[[mean - lo], [hi - mean]], fmt="o", ms=3.2, color=color,
+                mec=color, elinewidth=.9, capsize=0)
+
+
+def _rows(ax, labels, show_labels=True):
+    ax.set_yticks(range(len(labels)), labels if show_labels else [""] * len(labels))
+    ax.set_ylim(len(labels) - .5, -.5)
+    ax.axvline(0, color="0.55", ls="--", lw=.6, zorder=0)
+    ax.tick_params(axis="y", length=0)
 
 
 def draw(result):
-    fig = plt.figure(figsize=(7.2, 4.6))
-    top = fig.add_gridspec(1, 4, left=.1, right=.99, top=.9, bottom=.57, wspace=.45)
-    bottom = fig.add_gridspec(1, 3, left=.1, right=.99, top=.4, bottom=.1, wspace=.12)
-    offsets = {"harmonic": -.13, "smoothed_distance": .13}
+    """Three panels: (a) ELPD, (b) treatment-minus-control contrasts in four
+    small columns that share one set of row labels, (c) the sector sweep.
+    Field is encoded by colour only and explained once, in the top legend."""
+    fig = plt.figure(figsize=(7.2, 5.0))
+    left = fig.add_gridspec(1, 1, left=.115, right=.29, top=.83, bottom=.55)
+    right = fig.add_gridspec(1, 4, left=.43, right=.99, top=.83, bottom=.55, wspace=.18)
+    bottom = fig.add_gridspec(1, 3, left=.115, right=.99, top=.37, bottom=.1, wspace=.12)
+    treated = LABELS[1:]
 
-    def rows(ax, labels):
-        ax.set_yticks(range(len(labels)), labels)
-        ax.set_ylim(len(labels) - .5, -.5)
-        ax.axvline(0, color="0.45", ls="--", lw=.7, zorder=0)
-
-    ax = fig.add_subplot(top[0])
-    labels = ("Total",) + LABELS
+    ax = fig.add_subplot(left[0])
+    labels = ("All bats",) + LABELS
     for field in FIELDS:
         elpd = result[field]["elpd_difference_vmu_minus_vm"]
-        for i, label in enumerate(labels):
+        for i, label in enumerate(("Total",) + LABELS):
             d = elpd[label]
-            _dodge(ax, i, (d["delta_elpd"], d["delta_elpd"] - d["se"], d["delta_elpd"] + d["se"]),
-                   FIELD_COLORS[field], offsets[field])
-    rows(ax, labels)
-    ax.set_xlabel("ΔELPD (vMU − vM)")
-    ax.set_title("Model comparison", fontsize=7)
-    panels = [
-        ("Goalward probability\ndifference", "goalward", (str(PANEL_C_CLOSE_HALF_WIDTH_DEG),
-                                                          str(PANEL_C_GOAL_HALF_WIDTH_DEG))),
-        ("Δκ (directed component)", "kappa", None),
-        ("Δω (directed weight)", "omega", None),
+            _point(ax, i + OFFSETS[field],
+                   (d["delta_elpd"], d["delta_elpd"] - d["se"], d["delta_elpd"] + d["se"]),
+                   FIELD_COLORS[field])
+    _rows(ax, labels)
+    ax.set_xlim(-15, 230)
+    ax.set_xlabel("ΔELPD, vMU − vM\n(± 1 SE)")
+    ax.set_title("Model comparison", fontsize=7, loc="left")
+
+    close, wide = str(PANEL_C_CLOSE_HALF_WIDTH_DEG), str(PANEL_C_GOAL_HALF_WIDTH_DEG)
+    columns = [
+        (f"Goalward, ±{close}°", "goalward", close, (-.27, .07)),
+        (f"Goalward, ±{wide}°", "goalward", wide, (-.12, .03)),
+        ("Concentration κ", "kappa", None, (-2.6, .5)),
+        ("Directed weight ω", "omega", None, (-.08, .07)),
     ]
-    for k, (xlabel, kind, sectors) in enumerate(panels, start=1):
-        ax = fig.add_subplot(top[k])
+    for k, (title, kind, sector, xlim) in enumerate(columns):
+        ax = fig.add_subplot(right[k])
         for field in FIELDS:
-            for i, label in enumerate(LABELS[1:]):
+            for i, label in enumerate(treated):
                 if kind == "goalward":
-                    s = result[field]["goalward_contrasts_by_half_width_degrees"]
-                    _dodge(ax, i - .06, s[sectors[0]][label], FIELD_COLORS[field], offsets[field],
-                           filled=False)
-                    _dodge(ax, i + .06, s[sectors[1]][label], FIELD_COLORS[field], offsets[field])
+                    v = result[field]["goalward_contrasts_by_half_width_degrees"][sector][label]
                 else:
-                    _dodge(ax, i, result[field]["directed_component"][kind][label],
-                           FIELD_COLORS[field], offsets[field])
-        rows(ax, [f"{label} − Control" for label in LABELS[1:]])
-        if k > 1:
-            ax.tick_params(labelleft=False)
-        ax.set_xlabel(xlabel)
-        if kind == "goalward":
-            ax.set_title(f"open ±{sectors[0]}°, filled ±{sectors[1]}°", fontsize=6)
-    for k, label in enumerate(LABELS[1:]):
+                    v = result[field]["directed_component"][kind][label]
+                _point(ax, i + OFFSETS[field], v, FIELD_COLORS[field])
+        _rows(ax, treated, show_labels=(k == 0))
+        ax.set_xlim(*xlim)
+        ax.xaxis.set_major_locator(MaxNLocator(3))
+        ax.set_title(title, fontsize=7)
+        if k == 0:
+            ax.text(-.02, 1.2, "Treatment − Control (90% HDI)", transform=ax.transAxes,
+                    ha="left", va="bottom", fontsize=7)
+    fig.text(.71, .475, "Difference", ha="center", fontsize=7)
+
+    for k, label in enumerate(treated):
         ax = fig.add_subplot(bottom[k])
-        ax.axhline(0, color="0.45", ls="--", lw=.7)
+        ax.axhline(0, color="0.55", ls="--", lw=.6)
+        ax.axvline(int(close), color="0.85", lw=.6, zorder=0)
         for field in FIELDS:
             c = np.asarray(result[field]["sweep"]["contrasts"][label])
             d = np.asarray(result[field]["sweep"]["half_width_degrees"])
-            ax.fill_between(d, c[:, 1], c[:, 2], color=FIELD_COLORS[field], alpha=.2, lw=0)
-            ax.plot(d, c[:, 0], color=FIELD_COLORS[field], lw=1.1,
-                    label=f"{FIELD_LABELS[field]} (n = {result[field]['n_steps']:,})")
-        ax.set(xlim=(0, 90), ylim=(-.25, .08), xticks=range(0, 91, 15))
+            color = FIELD_COLORS[field]
+            if field == "harmonic":
+                ax.fill_between(d, c[:, 1], c[:, 2], color=color, alpha=.18, lw=0)
+                ax.plot(d, c[:, 0], color=color, lw=1.2)
+            else:
+                ax.plot(d, c[:, 0], color=color, lw=1.0)
+                ax.plot(d, c[:, 1], color=color, lw=.6, ls=(0, (2, 1.5)))
+                ax.plot(d, c[:, 2], color=color, lw=.6, ls=(0, (2, 1.5)))
+        ax.set(xlim=(0, 90), ylim=(-.29, .08), xticks=range(0, 91, 30))
         ax.set_title(f"{label} − Control", fontsize=7)
         if k:
             ax.tick_params(labelleft=False)
@@ -186,9 +208,13 @@ def draw(result):
             ax.set_ylabel("Goalward probability\ndifference")
         if k == 1:
             ax.set_xlabel("Sector half-width (±°)")
-        if k == 2:
-            ax.legend(frameon=False, loc="lower right", fontsize=6, handlelength=1.4)
-    for x, y, letter in ((.01, .97, "a"), (.01, .45, "b")):
+
+    handles = [Line2D([], [], color=FIELD_COLORS[f], marker="o", ms=3.2, lw=1.2)
+               for f in FIELDS]
+    names = [f"{FIELD_LEGEND[f]}, {result[f]['n_steps']:,} steps" for f in FIELDS]
+    fig.legend(handles, names, loc="upper center", bbox_to_anchor=(.55, 1.0), ncol=2,
+               frameon=False, fontsize=7, handlelength=1.6, columnspacing=2.0)
+    for x, y, letter in ((.01, .885, "a"), (.36, .885, "b"), (.01, .43, "c")):
         fig.text(x, y, letter, fontweight="bold", fontsize=9, va="top")
     return fig
 
@@ -201,10 +227,16 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--font-dir", type=Path)
     parser.add_argument("--font-family", default="Arial")
+    parser.add_argument("--from-json", type=Path,
+                        help="redraw from a saved bat_field_sensitivity.json instead of the fits")
     args = parser.parse_args(argv)
-    root = core.prepare_inputs(args.data_root, download=args.download)
     fonts = core.resolve_fonts(args.font_dir, args.font_family)
-    result = {field: field_summary(root, field) for field in FIELDS}
+    if args.from_json:
+        saved = json.loads(args.from_json.read_text())
+        result = {field: saved[field] for field in FIELDS}
+    else:
+        root = core.prepare_inputs(args.data_root, download=args.download)
+        result = {field: field_summary(root, field) for field in FIELDS}
     style = {"font.family": args.font_family, "font.size": 7, "pdf.fonttype": 42,
              "text.color": INK, "axes.labelcolor": INK, "axes.edgecolor": INK,
              "axes.linewidth": .6, "xtick.major.width": .6, "ytick.major.width": .6,
@@ -217,8 +249,11 @@ def main(argv=None):
                     metadata={"CreationDate": None, "ModDate": None})
         fig.savefig(args.output_dir / f"{STEM}.png", dpi=300)
         plt.close(fig)
-    summary = {"inputs_sha256": core.INPUT_HASHES, "data_revision": core.DATA_REVISION,
-               "fonts": fonts, "hdi_prob": PANEL_C_HDI_PROB, **result}
+    if args.from_json:  # keep the provenance of the fits the numbers came from
+        summary = {**saved, "fonts": fonts}
+    else:
+        summary = {"inputs_sha256": core.INPUT_HASHES, "data_revision": core.DATA_REVISION,
+                   "fonts": fonts, "hdi_prob": PANEL_C_HDI_PROB, **result}
     (args.output_dir / f"{STEM}.json").write_text(json.dumps(summary, indent=1) + "\n")
 
 
