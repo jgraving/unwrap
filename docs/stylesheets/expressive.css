@@ -378,6 +378,11 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
   transform: scale(.96);
 }
 .md-clipboard { border-radius: var(--uw-shape-s); }
+/* Material's copy button on every code box: a round chip with the icon in
+   the accent colour, like the Python | R example box. */
+.md-typeset .md-code__nav { background: var(--uw-surface-c-highest); border-radius: var(--uw-shape-full); }
+.md-typeset .md-code__button { color: var(--uw-primary); border-radius: var(--uw-shape-full); }
+.md-typeset .md-code__button:hover { color: color-mix(in srgb, var(--uw-on-surface) 25%, var(--uw-primary)); }
 
 /* Footer */
 .md-footer, .md-footer-meta { background: var(--uw-surface-c); color: var(--uw-on-surface-variant); }
@@ -1052,7 +1057,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .js .md-typeset .tabbed-set.uw-cite-tabs .tabbed-labels::before { top: .15rem; bottom: .15rem; }
 .md-typeset .tabbed-set.uw-cite-tabs .tabbed-labels > label { padding: .1rem .65rem; font-size: .64rem; }
 .md-typeset .tabbed-set.uw-cite-tabs .tabbed-content { margin-top: .45rem; }
-.md-typeset .tabbed-set.uw-cite-tabs .md-clipboard { color: var(--uw-primary); }
+.md-typeset .tabbed-set.uw-cite-tabs .md-clipboard,
+.md-typeset .tabbed-set.uw-cite-tabs .md-code__button { color: var(--uw-primary); }
 .md-typeset .tabbed-set.uw-cite-tabs pre > code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 2.6rem; }
 
 /* Home page: one card per dataset, opening its citations. */
