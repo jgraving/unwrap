@@ -86,6 +86,7 @@ source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "circular_regression_plots.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "circular_regression")
@@ -226,9 +227,7 @@ summary_frame
 # post-warmup iteration, one panel per parameter - the same view as the
 # Python tutorial's traceplot.
 p_trace <- trace_plot(fit, parameters)
-ggsave(file.path(FIG_DIR, "trace.pdf"), p_trace, width = 7, height = 3.5,
-  device = grDevices::cairo_pdf)
-show_figure(p_trace, "trace", 7, 3.5)
+save_figure(p_trace, "trace", 7, 3.5)
 ```
 
 ## 4. Recover the two generating curves
@@ -252,9 +251,7 @@ cat("P(kappa at +1 > kappa at -1) =",
 
 p_pred <- predictions_plot(data, grid_x, pred, generating_mu(grid_x),
                            generating_kappa(grid_x))
-ggsave(file.path(FIG_DIR, "predictions.pdf"), p_pred, width = 9, height = 4,
-  device = grDevices::cairo_pdf)
-show_figure(p_pred, "predictions", 9, 4)
+save_figure(p_pred, "predictions", 9, 4)
 ```
 
 ## 5. Would new animals behave like these?
@@ -278,9 +275,7 @@ observed_vectors <- vapply(levels_x, function(z)
     mean(exp(1i * data$y[data$x == z])), complex(1))
 
 p_ppc <- ppc_plot(levels_x, observed_vectors, predicted_vectors)
-ggsave(file.path(FIG_DIR, "ppc.pdf"), p_ppc, width = 9, height = 4,
-  device = grDevices::cairo_pdf)
-show_figure(p_ppc, "ppc", 9, 4)
+save_figure(p_ppc, "ppc", 9, 4)
 ```
 
 ## Next steps

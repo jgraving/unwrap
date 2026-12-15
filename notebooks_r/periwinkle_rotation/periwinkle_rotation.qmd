@@ -97,6 +97,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "plots.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 FIG_DIR <- file.path(repo_root, "figures", "periwinkles_r")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)

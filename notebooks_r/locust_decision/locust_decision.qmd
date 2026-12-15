@@ -111,6 +111,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "posthoc.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 ```
 

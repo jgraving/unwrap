@@ -84,6 +84,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "plots.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "beetles")

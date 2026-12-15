@@ -35,6 +35,7 @@ Suggests:
     IRdisplay,
     MASS,
     ragg,
+    systemfonts,
     testthat (>= 3.0.0)
 Additional_repositories: https://stan-dev.r-universe.dev
 Config/testthat/edition: 3

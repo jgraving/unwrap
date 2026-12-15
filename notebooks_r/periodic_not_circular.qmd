@@ -102,6 +102,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_plots.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 ```
 
@@ -110,23 +111,9 @@ source(file.path(repo_root, "notebooks_r", "periodic_not_circular_plots.R"))
 FIG_DIR <- file.path(repo_root, "figures", "periodic_not_circular")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
 # Render PNGs for inline display; keep vector PDFs alongside them.
-
-show_figure <- function(plot, name, width, height, res = 110) {
-  file <- file.path(FIG_DIR, paste0(name, ".png"))
-  ragg::agg_png(file, width = width, height = height, units = "in",
-                res = res)
-  print(plot)
-  invisible(dev.off())
-  # Quarto renders the returned plot object natively; there is no
-  # display channel to write to outside Jupyter.
-  plot
-}
+# show_figure and save_figure come from the shared helpers.
 
 theme_set(theme_minimal(base_size = 12))
-save_figure <- function(plot, name, width = 8, height = 5) {
-  ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot, width = width, height = height)
-  show_figure(plot, name, width, height)
-}
 
 ```
 
