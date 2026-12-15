@@ -46,7 +46,15 @@ TICK_LEN = 2.5
 #: already sets Arial, the 100/300 dpi tiers, the type-42 PDF outlines
 #: and white figures).
 _EXTRA_RC = {
-    "mathtext.fontset": "stix",
+    # Mathtext in Arial (the figure-font rule): no STIX or DejaVu faces.
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic",
+    "mathtext.bf": "Arial:bold",
+    "mathtext.sf": "Arial",
+    "mathtext.tt": "Arial",
+    "mathtext.cal": "Arial",
+    "mathtext.fallback": None,
     "mathtext.default": "it",
     "font.size": FONT_SIZE,
     "axes.labelsize": FONT_SIZE,
@@ -132,7 +140,6 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         ax.set_ylim(x_start[1] - Rmax - pad, x_start[1] + Rmax + pad)
 
     # --- Row 1: trajectories by stepwise von Mises sampling ---
-    label_idx = 1
     for i, kappa in enumerate(kappas):
         ax = axes[1, i]
         pos = trajectories[i]
@@ -145,13 +152,6 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
                     color=cmap(j), zorder=2)
         ax.plot(x_start[0], x_start[1], "o", ms=3.4, c="k", zorder=5)
         ax.plot(target[0], target[1], "^", ms=4.0, c="k", zorder=5)
-        if i == label_idx:
-            ax.annotate(r"Start $\mathbf{x}$", xy=(x_start[0], x_start[1]),
-                        xytext=(8, 0), textcoords="offset points", ha="left",
-                        va="center")
-            ax.annotate(r"Target $\mathbf{g}$", xy=(target[0], target[1]),
-                        xytext=(8, 0), textcoords="offset points", ha="left",
-                        va="center")
         ax.set_aspect("equal", adjustable="box")
         _clean_axis(ax)
         ax.set_xlim(-7.5, 7.5)
@@ -199,7 +199,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     mu_net = np.arctan2(x_net[:, 1], x_net[:, 0])
     k_net = np.hypot(x_net[:, 0], x_net[:, 1])
 
-    fig, axes = plt.subplots(3, 1, figsize=(4.6, 3.9), sharex=True,
+    fig, axes = plt.subplots(3, 1, figsize=(3.4, 3.9), sharex=True,
                              gridspec_kw=dict(height_ratios=[1.2, 1.0, 0.8]))
     ax = axes[0]
     _shade_dark(ax, t, lit)
@@ -212,8 +212,12 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
             label="True heading", zorder=4)
     ax.set_yticks([-180, -90, 0, 90, 180])
     ax.set_ylabel("Heading (°)")
-    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
-              handlelength=1.6, borderaxespad=0)
+    handles, labels = ax.get_legend_handles_labels()
+    keep = [labels.index(n) for n in ("Filter belief", "Ring readout", "True heading")]
+    ax.legend([handles[i] for i in keep], ["Filter", "Ring", "True"],
+              loc="lower left", bbox_to_anchor=(0.0, 1.06), ncol=3,
+              frameon=False, handlelength=1.4, borderaxespad=0.1,
+              columnspacing=1.0, markerscale=4)
     _spines(ax)
 
     ax = axes[1]
@@ -235,14 +239,23 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     ax.set_ylim(0, None)
     ax.set_ylabel("Certainty")
     ax.set_xlabel("Time")
-    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
-              handlelength=1.6, borderaxespad=0)
     _spines(ax)
     for a, lab in zip(axes, "abc"):
         a.text(-0.16, 1.0, lab, transform=a.transAxes, fontweight="bold",
                va="top")
-    fig.subplots_adjust(left=0.14, right=0.70, bottom=0.10, top=0.98,
+    fig.subplots_adjust(left=0.19, right=0.97, bottom=0.10, top=0.90,
                         hspace=0.18)
+    # Landmark strip above panel a: pale amber while the landmark is visible,
+    # grey in darkness.
+    pos = axes[0].get_position()
+    strip = fig.add_axes([pos.x0, pos.y1 + 0.008, pos.width, 0.012],
+                         sharex=axes[0])
+    lit_b = np.asarray(lit, bool)
+    edges = np.flatnonzero(np.diff(np.r_[-1, lit_b.astype(int), -1]))
+    for a, b in zip(edges[:-1], edges[1:]):
+        strip.axvspan(t[a], t[min(b, len(t) - 1)], lw=0,
+                      color="#f9d98a" if lit_b[a] else "#d0d0d0")
+    strip.set_axis_off()
     _save(fig, save, save_path)
     return fig
 
@@ -266,12 +279,30 @@ def plot_spin_paths(targets, start, results, *, save=True,
     """
     targets = np.asarray(targets, float)
     n = len(results)
-    fig, axes = plt.subplots(1, n, figsize=(1.75 * n, 2.3), squeeze=False)
+    fig, axes = plt.subplots(1, n, figsize=(1.75 * n, 2.0), squeeze=False)
     xs = np.linspace(-1.6, 1.6, 321)
     ys = np.linspace(start[1] - 0.3, targets[:, 1].max() + 0.3, 401)
     X, Y = np.meshgrid(xs, ys)
     ang = _subtended_angle(X, Y, targets)
-    for ax, res in zip(axes[0], results):
+    for ax, res, lab in zip(axes[0], results, "abcdefgh"):
+        ax.text(0.0, 1.0, lab, transform=ax.transAxes, fontweight="bold",
+                va="top")
+        # Inset: the coupling kernel against the angle between two units,
+        # with its sign change (dashed, as on the map).
+        ins = ax.inset_axes([0.05, 0.05, 0.36, 0.22])
+        th = np.linspace(0, 180, 181)
+        ins.plot(th, np.cos(np.pi * (th / 180) ** res["nu"]), color=DARK,
+                 lw=0.8)
+        ins.axhline(0, color=GREY, lw=0.5)
+        ins.axvline(res["kernel_zero"], color=GREY, lw=0.8, ls="--")
+        ins.set_xlim(0, 180)
+        ins.set_ylim(-1.1, 1.1)
+        ins.set_xticks([0, 180])
+        ins.set_xticklabels(["0°", "180°"])
+        ins.set_yticks([])
+        ins.tick_params(length=1.5, pad=1)
+        for side in ("top", "right", "left"):
+            ins.spines[side].set_visible(False)
         ax.contour(X, Y, ang, levels=[res["kernel_zero"]], colors=GREY,
                    linewidths=0.8, linestyles="--")
         if np.isfinite(res["split"]):
@@ -281,14 +312,11 @@ def plot_spin_paths(targets, start, results, *, save=True,
             ax.plot(p[:, 0], p[:, 1], color=DARK, lw=0.45, alpha=0.6)
         ax.plot(*start, "o", ms=3.0, c="k", zorder=5)
         ax.plot(targets[:, 0], targets[:, 1], "^", ms=4.0, c="k", zorder=5)
-        ax.set_title(f"Kernel exponent {res['nu']:g}: sign change "
-                     f"{res['kernel_zero']:.0f}°\n"
-                     f"median split {res['split']:.0f}°", pad=3)
         ax.set_aspect("equal", adjustable="box")
         ax.set_xlim(xs[0], xs[-1])
         ax.set_ylim(ys[0], ys[-1])
         _clean_axis(ax)
-    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.84,
+    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.98,
                         wspace=0.1)
     _save(fig, save, save_path)
     return fig
@@ -313,9 +341,9 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
     ``fits`` is a list of (mu, kappa) pairs, one per separation.
     """
     n = len(seps)
-    fig = plt.figure(figsize=(1.15 * n + 1.9, 1.75))
+    fig = plt.figure(figsize=(1.15 * n + 1.9, 1.45))
     gs = fig.add_gridspec(1, n + 1, width_ratios=[1] * n + [1.55],
-                          left=0.01, right=0.98, bottom=0.22, top=0.86,
+                          left=0.01, right=0.98, bottom=0.26, top=0.96,
                           wspace=0.15)
     peak = max(m.max() for m in mixtures)
     scale = 0.9 / peak
@@ -328,20 +356,23 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
         _ring(ax, grid, fit, scale, color=BLUE, lw=0.9, ls=(0, (3, 1.5)))
         for g in (-sep / 2, sep / 2):
             ax.plot(2.05 * np.sin(g), 2.05 * np.cos(g), "^", ms=3.0, c="k")
-        ax.set_title(f"Goals {np.degrees(sep):.0f}° apart\n"
-                     f"fitted κ = {kap:.1f}", pad=2)
+        ax.text(0.0, 1.0, "abcdefgh"[i], transform=ax.transAxes,
+                fontweight="bold", va="top")
         ax.set_aspect("equal")
         ax.set_xlim(-2.2, 2.2)
         ax.set_ylim(-2.2, 2.3)
         _clean_axis(ax)
     ax = fig.add_subplot(gs[0, n])
     ax.plot(np.degrees(sep_curve), kappa_curve, color=BLUE, lw=1.0)
+    for i, (sep, (_, kap)) in enumerate(zip(seps, fits)):
+        ax.plot(np.degrees(sep), kap, "o", ms=3.5, mfc="white", mec=BLUE,
+                mew=0.9, zorder=4)
+        ax.annotate("abcdefgh"[i], (np.degrees(sep), kap), xytext=(3, 3),
+                    textcoords="offset points", fontweight="bold")
     ax.axhline(k, color=GREY, lw=0.8, ls="--")
     ax.axvline(np.degrees(threshold), color=DARK, lw=0.6, ls=":")
-    ax.text(np.degrees(threshold) + 3, k * 0.97, "bimodal\nfrom here",
-            va="top", ha="left")
-    ax.text(178, k * 1.02, f"each goal: k = {k:g}", va="bottom", ha="right",
-            color=GREY)
+    ax.text(-0.3, 1.0, "abcdefgh"[n], transform=ax.transAxes,
+            fontweight="bold", va="top")
     ax.set_xlim(0, 180)
     ax.set_xticks([0, 45, 90, 135, 180])
     ax.set_ylim(0, k * 1.15)

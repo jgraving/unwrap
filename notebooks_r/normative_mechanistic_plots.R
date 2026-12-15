@@ -137,20 +137,30 @@ belief_figure <- function(t, phi, light, mu_filter, kappa_filter, pref, rates,
   belief <- wrapped_pieces(t, centre, centre - half, centre + half)
   ring <- wrapped_pieces(t, nm_unwrap(mu_net) * 180 / pi)
   truth <- data.frame(x = t, value = ((phi * 180 / pi) + 180) %% 360 - 180)
+  # Landmark strip above panel a: pale amber while the landmark is visible,
+  # grey in darkness.
+  strip <- data.frame(x = t, lit = light)
+  p_strip <- ggplot(strip, aes(x = x, y = 0, fill = lit)) +
+    geom_tile(height = 1) +
+    scale_fill_manual(values = c(`TRUE` = "#f9d98a", `FALSE` = "#d0d0d0"),
+      guide = "none") +
+    coord_cartesian(expand = FALSE) + theme_void()
   p_a <- ggplot() + shade +
-    geom_ribbon(data = belief, aes(x, ymin = low, ymax = high, group = piece,
-      fill = "90% interval"), alpha = 0.22) +
+    geom_ribbon(data = belief, aes(x, ymin = low, ymax = high, group = piece),
+      fill = NM_BLUE, alpha = 0.22) +
     geom_line(data = belief, aes(x, value, group = piece,
-      colour = "Filter belief"), linewidth = 0.5) +
+      colour = "Filter"), linewidth = 0.5) +
     geom_line(data = ring, aes(x, value, group = piece,
-      colour = "Ring readout"), linewidth = 0.45, linetype = "22") +
-    geom_point(data = truth, aes(x, value, colour = "True heading"), size = 0.15) +
-    scale_colour_manual(values = c("Filter belief" = NM_BLUE,
-      "Ring readout" = NM_AMBER, "True heading" = NM_DARK)) +
-    scale_fill_manual(values = c("90% interval" = NM_BLUE)) +
+      colour = "Ring"), linewidth = 0.45, linetype = "22") +
+    geom_point(data = truth, aes(x, value, colour = "True"), size = 0.15) +
+    scale_colour_manual(values = c("Filter" = NM_BLUE, "Ring" = NM_AMBER,
+      "True" = NM_DARK)) +
+    guides(colour = guide_legend(override.aes = list(size = 1.2))) +
     scale_y_continuous(breaks = c(-180, -90, 0, 90, 180)) +
     coord_cartesian(ylim = c(-180, 180), expand = FALSE) +
-    labs(x = NULL, y = "Heading (°)", tag = "a") + nm_theme()
+    labs(x = NULL, y = "Heading (°)", tag = "a") + nm_theme() +
+    theme(legend.position = "top", legend.justification = "left",
+      legend.margin = margin(0, 0, 0, 0))
   activity <- data.frame(x = rep(t, times = length(pref)),
     y = rep(pref * 180 / pi, each = length(t)), rate = as.vector(rates))
   readout <- data.frame(x = t, y = (mu_net * 180 / pi) %% 360)
@@ -166,6 +176,7 @@ belief_figure <- function(t, phi, light, mu_filter, kappa_filter, pref, rates,
     data.frame(x = t, value = kappa_filter, what = "Filter κ"),
     data.frame(x = t, value = k_net, what = "Ring bump amplitude"))
   p_c <- ggplot(certainty, aes(x, value, colour = what, linetype = what)) +
+    guides(colour = "none", linetype = "none") +
     shade + geom_line(linewidth = 0.5) +
     scale_colour_manual(values = c("Filter κ" = NM_BLUE,
       "Ring bump amplitude" = NM_AMBER)) +
@@ -173,7 +184,8 @@ belief_figure <- function(t, phi, light, mu_filter, kappa_filter, pref, rates,
       "Ring bump amplitude" = "22")) +
     coord_cartesian(ylim = c(0, NA), expand = FALSE) +
     labs(x = "Time", y = "Certainty", tag = "c") + nm_theme()
-  patchwork::wrap_plots(p_a, p_b, p_c, ncol = 1, heights = c(1.2, 1, 0.8))
+  patchwork::wrap_plots(p_strip, p_a, p_b, p_c, ncol = 1,
+    heights = c(0.05, 1.2, 1, 0.8))
 }
 
 # --- Spin model -------------------------------------------------------------------
@@ -191,10 +203,11 @@ spin_figure <- function(targets, start, results) {
   ys <- seq(start[2] - 0.3, max(targets[, 2]) + 0.3, length.out = 401L)
   grid <- expand.grid(x = xs, y = ys)
   grid$angle <- subtended_angle(grid$x, grid$y, targets)
-  panels <- lapply(results, function(res) {
+  panels <- lapply(seq_along(results), function(i) {
+    res <- results[[i]]
     paths <- do.call(rbind, lapply(seq_along(res$paths), function(j)
       data.frame(x = res$paths[[j]][, 1], y = res$paths[[j]][, 2], path = j)))
-    ggplot() +
+    panel <- ggplot() +
       geom_contour(data = grid, aes(x, y, z = angle),
         breaks = res$kernel_zero, colour = NM_GREY, linewidth = 0.4,
         linetype = "dashed") +
@@ -206,10 +219,25 @@ spin_figure <- function(targets, start, results) {
       annotate("point", x = targets[, 1], y = targets[, 2], shape = 17,
         size = 2) +
       coord_equal(xlim = range(xs), ylim = range(ys), expand = FALSE) +
-      labs(title = sprintf("Kernel exponent %g: sign change %.0f°\nmedian split %.0f°",
-        res$nu, res$kernel_zero, res$split)) +
+      labs(tag = letters[i]) +
       theme_void(base_size = 9) +
-      theme(plot.title = element_text(hjust = 0.5))
+      theme(plot.tag = element_text(face = "bold"))
+    # Inset: the coupling kernel against the angle between two units, with
+    # its sign change (dashed, as on the map).
+    th <- seq(0, 180, by = 1)
+    inset <- ggplot(data.frame(th = th, J = cos(pi * (th / 180)^res$nu)),
+      aes(th, J)) +
+      geom_hline(yintercept = 0, colour = NM_GREY, linewidth = 0.25) +
+      geom_vline(xintercept = res$kernel_zero, colour = NM_GREY,
+        linewidth = 0.4, linetype = "dashed") +
+      geom_line(colour = NM_DARK, linewidth = 0.4) +
+      scale_x_continuous(breaks = c(0, 180), labels = c("0°", "180°")) +
+      coord_cartesian(xlim = c(0, 180), ylim = c(-1.1, 1.1), expand = FALSE) +
+      theme_classic(base_size = 7) +
+      theme(axis.title = element_blank(), axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(), axis.line.y = element_blank(),
+        plot.background = element_blank(), panel.background = element_blank())
+    panel + patchwork::inset_element(inset, 0.02, 0.02, 0.4, 0.27)
   })
   patchwork::wrap_plots(panels, nrow = 1)
 }
@@ -240,25 +268,28 @@ mixture_figure <- function(grid, k, seps, mixtures, fits, sep_curve,
         linewidth = 0.45, linetype = "22") +
       geom_point(data = goals, aes(x, y), shape = 17, size = 1.5) +
       coord_equal(xlim = c(-2.2, 2.2), ylim = c(-2.2, 2.3)) +
-      labs(title = sprintf("Goals %.0f° apart\nfitted κ = %.1f",
-        seps[i] * 180 / pi, kap)) +
+      labs(tag = letters[i]) +
       theme_void(base_size = 9) +
-      theme(plot.title = element_text(hjust = 0.5))
+      theme(plot.tag = element_text(face = "bold"))
   })
   curve <- data.frame(sep = sep_curve * 180 / pi, kappa = kappa_curve)
+  marks <- data.frame(sep = seps * 180 / pi,
+    kappa = vapply(fits, function(f) f[2], numeric(1)),
+    lab = letters[seq_along(seps)])
   p_curve <- ggplot(curve, aes(sep, kappa)) +
     geom_hline(yintercept = k, colour = NM_GREY, linetype = "dashed",
       linewidth = 0.4) +
     geom_vline(xintercept = threshold * 180 / pi, colour = NM_DARK,
       linetype = "dotted", linewidth = 0.3) +
     geom_line(colour = NM_BLUE, linewidth = 0.5) +
-    annotate("text", x = threshold * 180 / pi + 3, y = 0.97 * k,
-      label = "bimodal\nfrom here", hjust = 0, vjust = 1, size = 2.8) +
-    annotate("text", x = 178, y = 1.02 * k, label = sprintf("each goal: k = %g", k),
-      hjust = 1, vjust = 0, size = 2.8, colour = NM_GREY) +
+    geom_point(data = marks, aes(sep, kappa), shape = 21, fill = "white",
+      colour = NM_BLUE, size = 1.6, stroke = 0.6) +
+    geom_text(data = marks, aes(sep, kappa, label = lab), nudge_x = 5,
+      nudge_y = 0.4, fontface = "bold", size = 2.8) +
     scale_x_continuous(breaks = c(0, 45, 90, 135, 180)) +
     coord_cartesian(xlim = c(0, 180), ylim = c(0, 1.15 * k), expand = FALSE) +
-    labs(x = "Goal separation (°)", y = "Fitted κ") + nm_theme()
+    labs(x = "Goal separation (°)", y = "Fitted κ",
+      tag = letters[length(seps) + 1]) + nm_theme()
   patchwork::wrap_plots(c(panels, list(p_curve)), nrow = 1,
     widths = c(rep(1, length(panels)), 1.55))
 }
