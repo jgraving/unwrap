@@ -562,16 +562,20 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   (`notebooks/<study>/fit.py`) and stops with an error when
   `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.
 - `data_fingerprint(data)` is the exact sha256 of a model's input data
-  that the cache records. `data_summary(frame)` and
-  `compare_data_summary(found, expected, rtol=1e-9)` check a pinned table
-  in a way that tolerates last-bit floating-point drift between machines.
-  Non-float columns are compared exactly, with integers as int64 and text
-  as Python strings, so pandas 2's `object` and pandas 3's `str` agree. Each float column is reduced to
-  exactly summed moments (sum, absolute sum, sum of squares, a
-  position-weighted sum) plus its minimum and maximum. Use them when the
-  table is derived with trigonometry or interpolation, as the headings of the
-  [locust decision-making notebook](../notebooks/locust_decision.ipynb) and the bearings of the
-  [zebra group escape notebook](../notebooks/zebra_group_escape.ipynb) are.
+  that the cache records. `check_data(data, data_sha256, rows_path=...)`
+  checks a table against a pinned fit's: exactly, or, when floating-point
+  drift between machines changed the hash, row by row against stored rows
+  that reproduce it (`write_data_rows` stores them as
+  `data_rows/<hash>.json.gz`). `unwrap.pinned.check_table` fetches those
+  rows from unwrap-data first. The study notebooks check their pinned fits
+  this way, because tables derived with trigonometry or interpolation (the
+  headings of the [locust decision-making notebook](../notebooks/locust_decision.ipynb)
+  and the bearings of the [zebra group escape notebook](../notebooks/zebra_group_escape.ipynb))
+  hash differently on different CPUs. `data_summary(frame)` and
+  `compare_data_summary(found, expected)` still give a coarse summary of
+  a table (exact non-float columns and six moments per float column), but
+  a table with values swapped between rows can match it, so it is no longer
+  used to accept a pinned fit.
 
 ## Trajectory rediscretization: `unwrap.preprocess`
 

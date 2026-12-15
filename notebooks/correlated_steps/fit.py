@@ -90,11 +90,28 @@ PIN_SHA256 = {
     "fit_cache/hac_zebra_masked2m_k3_M2.nc":
         "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e",
 }
-#: :func:`unwrap.fit_cache.data_summary` of the columns each refit read
-#: (:func:`model_columns` of its thinned table), checked with
-#: :func:`unwrap.fit_cache.compare_data_summary` when a refit is loaded.
-PIN_DATA_SUMMARY = json.loads(
-    (Path(__file__).with_name("thinned_tables.json")).read_text(encoding="utf-8"))
+#: unwrap-data commit holding the stored rows of the thinned tables, and the
+#: SHA-256 of each file (``fit_cache/data_rows/<data hash>.json.gz``). When a
+#: thinned table's exact fingerprint differs from the one its pinned refit
+#: records (last-bit drift of ``arctan2`` between machines), it is compared
+#: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
+ROWS_REVISION = "a98d9f547ff7b20aa7fab7a697c9ffdeece3fa0e"
+PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/7fe42c7e157ef32b529a6623335f5525ec5d3be1e0811706deda36d36e3f28d8.json.gz":
+        "e6e79d056364dea3af9bf44421cb866c0739cbce049967797aa65ff0b6a8a5e6",
+    "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
+        "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
+    "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":
+        "5d53934ab7f65182a3fb0c471d275b7e89a16f0ad69686a5c784c55e881f453c",
+    "fit_cache/data_rows/e041a01c61c8b45c04ee839af7e63ae62beb82edcafe02f252b03c54ff51fe7d.json.gz":
+        "1c588ce3783433ba02a03ebce9125b469693002880c2f8be99e0cae252ed43d2",
+    "fit_cache/data_rows/2a0ca151a2effc4c2acfee2e01b659b707038d272e3c1fab74d2625eb41dd96e.json.gz":
+        "0644045f8b6aa08654f6cadd722c578bd2a1ceb4175161829544506a9328fb41",
+    "fit_cache/data_rows/bdef5191d8e78a5e0aec4451c2da48b1bdf22491c9f72dc1df34c05fd06f1473.json.gz":
+        "ed2de1eda24cf9b90235ff16a8926173f6553e857c5a699bf4698330fb03d700",
+    "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
+        "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
+}
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
 #: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,
@@ -225,20 +242,29 @@ def _pinned_root():
     return PIN_CACHE_ROOT / PIN_REVISION
 
 
+def _pinned_data_sha256(root, name):
+    """The input-data fingerprint recorded by the pinned refit ``name``."""
+    relative = f"fit_cache/{name}.meta.json"
+    pinned.fetch(root, {relative: PIN_SHA256[relative]}, PIN_REVISION, download=DOWNLOAD)
+    return json.loads((Path(root) / relative).read_text())["data_sha256"]
+
+
 def load_pinned(name, *, columns, root=None):
     """The pinned snapshot ``name``; never refits.
 
     The files are checked against :data:`PIN_SHA256`, the snapshot's
-    metadata against :func:`meta`, and the thinned table against
-    :data:`PIN_DATA_SUMMARY`, a summary that tolerates the last-bit drift of
-    the trajectory step tables between machines (``arctan2``), which changes
-    the exact data hash but not the fit."""
-    problems = fit_cache.compare_data_summary(fit_cache.data_summary(columns),
-                                              PIN_DATA_SUMMARY[name])
-    if problems:
-        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
-                         f"was sampled on: " + "; ".join(problems[:5]))
+    metadata against :func:`meta`, and the thinned table against the data
+    fingerprint the snapshot records: exactly, or, when last-bit drift of
+    the trajectory step tables between machines (``arctan2``) changes that
+    hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`)."""
     root = Path(root) if root is not None else _pinned_root()
+    try:
+        pinned.check_table(root, columns, _pinned_data_sha256(root, name),
+                           rows_hashes=PIN_ROWS_SHA256, revision=ROWS_REVISION,
+                           download=DOWNLOAD, label=name)
+    except fit_cache.CacheMismatch as exc:
+        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
+                         f"was sampled on: {exc}") from None
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
     pinned.fetch(root, files, PIN_REVISION, download=DOWNLOAD)
     obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")

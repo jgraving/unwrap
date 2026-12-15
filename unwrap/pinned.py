@@ -18,7 +18,7 @@ import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
-__all__ = ["DATA_REPO", "raw_url", "sha256", "fetch"]
+__all__ = ["DATA_REPO", "raw_url", "sha256", "fetch", "rows_relpath", "check_table"]
 
 DATA_REPO = "jgraving/unwrap-data"
 
@@ -78,3 +78,32 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
                              f"{revisions.get(relative, revision)}, and existing files "
                              "are never overwritten")
     return root
+
+
+def rows_relpath(data_sha256: str) -> str:
+    """Path, within unwrap-data, of the stored rows of the table with
+    fingerprint ``data_sha256`` (see :func:`unwrap.fit_cache.data_rows_path`)."""
+    return f"fit_cache/data_rows/{data_sha256}.json.gz"
+
+
+def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
+                revision: str, download: bool = False, label: str = "data") -> None:
+    """Check a model's input table against the one a pinned fit was sampled on.
+
+    Passes when ``data`` has exactly the fingerprint ``data_sha256``
+    (:func:`unwrap.fit_cache.data_fingerprint`). Otherwise the stored rows
+    of that table (:func:`rows_relpath`, pinned in ``rows_hashes`` and
+    fetched from ``revision``) are compared with ``data`` row by row
+    (:func:`unwrap.fit_cache.check_data`), which lets through last-bit
+    floating-point drift between machines and nothing else. Raises
+    :class:`unwrap.fit_cache.CacheMismatch`.
+    """
+    from unwrap import fit_cache
+
+    root = Path(root)
+    relative = rows_relpath(data_sha256)
+    rows_path = None
+    if fit_cache.data_fingerprint(data) != data_sha256 and relative in rows_hashes:
+        fetch(root, {relative: rows_hashes[relative]}, revision, download=download)
+        rows_path = root / relative
+    fit_cache.check_data(data, data_sha256, rows_path=rows_path, label=label)

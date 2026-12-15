@@ -87,6 +87,7 @@ import xarray
 __all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
            "data_fingerprint", "data_summary", "compare_data_summary",
            "compare_data_rows", "save_data_rows", "load_data_rows",
+           "data_rows_path", "check_data", "write_data_rows",
            "stamp_data_hash", "stamp_data_rows", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
@@ -446,19 +447,111 @@ def compare_data_rows(found, expected, *, atol: float = DATA_ROW_ATOL,
     return problems
 
 
-def _stored_rows(name, directory, stored_sha256):
-    """The input rows stored beside snapshot ``name``, if they exist and
-    reproduce its stored data fingerprint exactly; else (None, reason)."""
-    path = _rows_file(name, directory)
+def data_rows_path(data_sha256: str, directory=None) -> Path:
+    """Where the rows of a table with fingerprint ``data_sha256`` are kept:
+    ``<directory>/data_rows/<data_sha256>.json.gz``, named by content so
+    that the fits sharing one table share one file. ``directory`` is a
+    fit-cache directory (default :func:`cache_dir`), such as the
+    ``fit_cache/`` folder of unwrap-data."""
+    return ((Path(directory) if directory is not None else cache_dir())
+            / "data_rows" / f"{data_sha256}.json.gz")
+
+
+def _text_variants(frame):
+    """``frame`` as read, then with its text columns in the other pandas
+    text dtype (``object`` vs ``str``), since the fingerprint records it."""
+    import pandas as pd
+
+    yield frame
+    text = [c for c in frame.columns
+            if not isinstance(frame[c].dtype, (np.dtype, pd.CategoricalDtype))
+            or frame[c].dtype == object]
+    if not text:
+        return
+    for target in ("object", "str"):
+        try:
+            yield frame.assign(**{c: frame[c].astype(target) for c in text})
+        except (TypeError, ValueError):
+            continue
+
+
+def _read_rows(path, data_sha256):
+    """The rows stored at ``path`` if they reproduce ``data_sha256``
+    exactly; else (None, reason)."""
+    path = Path(path)
     if not path.exists():
-        return None, "no input rows are stored with it"
+        return None, "no input rows are stored for it"
     try:
         frame = load_data_rows(path)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return None, f"its stored input rows can't be read ({exc})"
-    if data_fingerprint(frame) != stored_sha256:
-        return None, "its stored input rows don't match its stored data hash"
-    return frame, None
+    for variant in _text_variants(frame):
+        if data_fingerprint(variant) == data_sha256:
+            return variant, None
+    return None, "its stored input rows don't match its stored data hash"
+
+
+def _stored_rows(name, directory, stored_sha256):
+    """The input rows of snapshot ``name``: ``<name>.rows.json.gz`` beside
+    it, else :func:`data_rows_path`; (None, reason) when neither holds rows
+    that reproduce ``stored_sha256``."""
+    rows, why = _read_rows(_rows_file(name, directory), stored_sha256)
+    if rows is None:
+        shared, _ = _read_rows(data_rows_path(stored_sha256, directory), stored_sha256)
+        if shared is not None:
+            return shared, None
+    return rows, why
+
+
+def _drift_note(what, stored, current):
+    print(f"FIT-CACHE note: {what}: the input-data hash differs "
+          f"(stored {stored[:12]}, current {current[:12]}), but every "
+          f"row of the input agrees with the stored rows to within "
+          f"{DATA_ROW_ATOL:g} + {DATA_ROW_RTOL:g}*|x|, so the difference is "
+          f"floating-point drift between machines")
+
+
+def check_data(data, data_sha256: str, *, rows_path=None, label: str = "data") -> None:
+    """Check ``data`` against the table a pinned fit was sampled on.
+
+    Passes when ``data`` has exactly the fingerprint ``data_sha256``.
+    Otherwise ``data`` must be a DataFrame and ``rows_path`` a file of
+    rows (:func:`save_data_rows`) that reproduce ``data_sha256``, and
+    every row must agree with them (:func:`compare_data_rows`); a note is
+    printed. Raises :class:`CacheMismatch` with the differences otherwise.
+    """
+    current = data_fingerprint(data)
+    if current == data_sha256:
+        return
+    changed = (f"{label}: input data differ from the table the fit was sampled on "
+               f"(its data hash {data_sha256[:12]}, current {current[:12]}")
+    rows, why = ((None, "no input rows are stored for it") if rows_path is None
+                 else _read_rows(rows_path, data_sha256))
+    if rows is None or not _is_frame(data):
+        raise CacheMismatch(changed + (f"; {why}" if rows is None else "") + ")")
+    problems = compare_data_rows(data, rows)
+    if problems:
+        raise CacheMismatch(changed + "; " + "; ".join(problems[:5]) + ")")
+    _drift_note(label, data_sha256, current)
+
+
+def write_data_rows(data, directory=None) -> Path:
+    """Store the rows of ``data`` at :func:`data_rows_path` of its own
+    fingerprint (for pinned tables; see :func:`check_data`). Refuses
+    columns that can't be stored or rows that don't read back to the same
+    fingerprint. Returns the path written."""
+    digest = data_fingerprint(data)
+    path = data_rows_path(digest, directory)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    if not save_data_rows(tmp, data):
+        raise TypeError("the table has columns that can't be stored as rows")
+    back, _ = _read_rows(tmp, digest)
+    if back is None:
+        tmp.unlink()
+        raise CacheMismatch("the stored rows don't reproduce the table's data hash")
+    tmp.replace(path)
+    return path
 
 
 def _describe(idata) -> dict:
@@ -520,11 +613,8 @@ def load_snapshot(name: str, *, expect: dict | None = None,
         problems = compare_data_rows(data, rows)
         if problems:
             raise CacheMismatch(changed + "; " + "; ".join(problems[:5]) + ")")
-        print(f"FIT-CACHE note: '{name}': the input-data hash differs "
-              f"(stored {stored_data[:12]}, current {data_sha256[:12]}), but every "
-              f"row of the input agrees with the stored rows to within "
-              f"{DATA_ROW_ATOL:g} + {DATA_ROW_RTOL:g}*|x|, so the difference is "
-              f"floating-point drift between machines; reusing the snapshot")
+        _drift_note(f"'{name}'", stored_data, data_sha256)
+        print(f"FIT-CACHE note: reusing the snapshot '{name}'")
     if data_sha256 is not None and stored_data is None and not adopt:
         raise MissingDataHash(
             f"snapshot '{name}' predates input-data hashing, so it can't be "
