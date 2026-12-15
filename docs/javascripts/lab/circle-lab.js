@@ -609,7 +609,7 @@
     // A stack model: its nearest ring is the main curve and the rest take the individual slots.
     const stackModel = (key) => {
       const f = ALONG[key], st = Array.from({ length: K }, (_, k) => f(k / (K - 1)));
-      return { main: st[K - 1], ind: st.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: key, hold: key === "both" ? 3200 : 2600 };
+      return { main: st[K - 1], ind: st.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: key, hold: key === "both" ? 4200 : 3600 };
     };
     // Slots: 0 main, 1 reference, 2 treatment, 3-7 individuals or groups.
     // col names a hue; groups are drawn bold with their own hue, individuals thin.
@@ -625,22 +625,22 @@
     // of every few draws on the ring, and samples faster and wider:
     // [mu, kappa, sd of mu in degrees, sd of log kappa, hue, slot].
     const MODELS = [
-      { main: C(20, 4), arrows: true, draws: [[20, 4, 9, 0.22, "blue", 0]], hold: 2900 },
+      { main: C(20, 4), arrows: true, draws: [[20, 4, 9, 0.22, "blue", 0]], hold: 3800 },
       // A continuous predictor: the curves slide to their places along the
       // predictor, then the ring opens into a stack of rings, turns, and closes.
       stackModel("both"),
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4), arrows: true },
       stackModel("kappa"),
-      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true, draws: [[-20, 1.2, 16, 0.3, "ref", 1], [-20, 10, 6, 0.25, "amber", 2]], hold: 2900 },
+      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true, draws: [[-20, 1.2, 16, 0.3, "ref", 1], [-20, 10, 6, 0.25, "amber", 2]], hold: 3800 },
       { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]], arrows: true },
       // Prior to posterior: a wide prior (grey) and the posterior the data give (blue).
-      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 24, 0.3, "ref", 1], [-40, 11, 5, 0.2, "blue", 0]], hold: 2900, rug: [[C(-40, 11), 1, "blue"]] },
+      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 24, 0.3, "ref", 1], [-40, 11, 5, 0.2, "blue", 0]], hold: 3800, rug: [[C(-40, 11), 1, "blue"]] },
       stackModel("peak"),
       // Individual differences as a hierarchy: the population curve splits
       // into copies that spread out beneath it, joined to it by lines, and each
       // takes its own direction and concentration. They fold back in as the
       // next model morphs in.
-      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES, hier: true, hold: 2400 },
+      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES, hier: true, arrows: true, hold: 4200 },
       // Two directions: the mixture, with each weighted component under it in its own hue.
       { main: C(-55, 7, 1, 0.58, 125, 7), thinMain: true, col: "obs", groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
       stackModel("mean"),
@@ -668,7 +668,7 @@
       if (M_.ref) use[1] = { c: { ...M_.ref, b: 1, a: ar }, col: "ref" };
       if (M_.trt) use[2] = { c: { ...M_.trt, b: 1, a: ar }, col: "amber" };
       (M_.groups || []).forEach(([c, col], k) => { use[3 + k] = { c: { ...c, b: 1, a: ar }, col }; });
-      (M_.ind || []).forEach((c, k) => { use[3 + k] = { c: { ...c, b: M_.hier ? 1 : 0, a: 0 }, col: M_.indHues ? M_.indHues[k] : M_.col || "blue" }; });
+      (M_.ind || []).forEach((c, k) => { use[3 + k] = { c: { ...c, b: M_.hier ? 1 : 0, a: M_.hier ? ar : 0 }, col: M_.indHues ? M_.indHues[k] : M_.col || "blue" }; });
       const shown = use.map((x, j) => (x ? j : -1)).filter((j) => j >= 0);
       let n = 0;
       return use.map((x, j) => {
@@ -738,7 +738,7 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction and concentration, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction, concentration and arrow, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
     const SLOTS = slotsOf(MODELS[0]).length;
     // Fills and inner contours for the bold curves, under every line.
@@ -1013,7 +1013,9 @@
           if (k === j || aOn[j] < 0.002 || aOn[k] < 0.002) return;
           const d = Math.abs(Math.atan2(Math.sin(s_.m1.value - t_.m1.value), Math.cos(s_.m1.value - t_.m1.value)));
           const near = Math.max(0, 1 - d / rad(24));
-          off += (j < k ? -1 : 1) * rad(6) * near * near * (3 - 2 * near) * Math.min(aOn[j], aOn[k]);
+          // Only arrows that share a ring: in the tree each has its own.
+          const apart = Math.hypot(s_.px.value - t_.px.value, s_.py.value - t_.py.value), same = Math.max(0, 1 - apart / 20);
+          off += (j < k ? -1 : 1) * rad(6) * near * near * (3 - 2 * near) * Math.min(aOn[j], aOn[k]) * same;
         });
         return off;
       });
@@ -1058,6 +1060,7 @@
           A_.line.setAttribute("x1", x1.toFixed(2)); A_.line.setAttribute("y1", y1.toFixed(2));
           A_.line.setAttribute("x2", x2.toFixed(2)); A_.line.setAttribute("y2", y2.toFixed(2));
           A_.line.style.stroke = col;
+          A_.line.setAttribute("stroke-width", (2.2 * (0.35 + 0.65 * Math.min(1, s_.ps.value))).toFixed(2)); // lighter in the tree's small rings
           A_.head.style.fill = col;
           A_.head.setAttribute("d", "M" + proj(x, y, z) + "L" + proj(x - sn * hl - cs * hw, y - cs * hl + sn * hw, z) + "L" + proj(x - sn * hl + cs * hw, y - cs * hl - sn * hw, z) + "Z");
         }
@@ -1110,6 +1113,7 @@
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
       }
       hub.setAttribute("r", (2.6 * Math.min(1, 4 * arrowOn) * (1 - open)).toFixed(2)); hub.setAttribute("opacity", 0.8);
+      setTf(hub, tfOf(p0)); // in the tree it stays with the population's arrow
       // What a sampled curve has left behind. Each mark leaves the curve
       // where the curve is (a dot from the arrow's tip, a density from the
       // curve) and springs out to its own place. When the model moves on, the
@@ -1158,7 +1162,7 @@
       if (stackV && !reduced()) {
         driftT += dt;
         const way = Math.sign(stackV.yaw);
-        yawS.set(rad(stackV.yaw) + way * rad(-11 + 7 * driftT));
+        yawS.set(rad(stackV.yaw) + way * rad(-11 + 5.5 * driftT));
         busy = true;
       }
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
@@ -1177,7 +1181,7 @@
       let advanceTimer, wasReduced = reduced();
       const schedule = () => {
         clearTimeout(advanceTimer);
-        advanceTimer = setTimeout(advance, MODELS[current].hold || 1400);
+        advanceTimer = setTimeout(advance, MODELS[current].hold || 2800);
       };
       const advance = () => {
         if (!root.isConnected) { motionObserver.disconnect(); return; }
