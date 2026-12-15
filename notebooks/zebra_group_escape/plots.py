@@ -1322,7 +1322,7 @@ def _dag_icon(ax, key, color):
 
 
 def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
-             response_color=None):
+             response_color=None, stack_speeds=False):
     """Causal diagram of the alignment question on ``ax``.
 
     The approach can change speed (the zebra's own and its neighbors'),
@@ -1344,6 +1344,8 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
     With ``icons`` each node gets a small vector glyph (``icon_pt`` points
     square) to the left of its label, inside its box. ``response_color``
     colours the heading-concentration node (box, label and glyph).
+    With ``stack_speeds`` the two speeds are stacked in a column at the left
+    (focal above, neighbors below, joined vertically) instead of side by side.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -1355,6 +1357,10 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
              "spacing": (0.915, 0.6, "Neighbor\ndistance"),
              "align": (0.67, 0.42, "Neighbor\nalignment"),
              "kappa": (0.5, 0.05, "Heading\nconcentration (κ)")}
+    if stack_speeds:
+        nodes["speed"] = (0.14, 0.74, "Focal\nspeed")
+        nodes["nspeed"] = (0.14, 0.38, "Neighbor\nspeed")
+        nodes["align"] = (0.69, 0.42, "Neighbor\nalignment")
     boxes = {}
     if icons:
         fig = ax.figure

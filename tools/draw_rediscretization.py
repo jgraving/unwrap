@@ -82,6 +82,78 @@ def mrl(deg_values):
 
 
 # --------------------------------------------------------------------------
+# Measures of the correlation between steps, pooled over animals
+#
+# ``tracks`` is a list of arrays of headings in radians, one per animal.
+
+
+def heading_correlation(tracks):
+    """Mean cosine of the difference between successive headings."""
+    num = sum(np.cos(np.diff(h)).sum() for h in tracks)
+    return num / sum(len(h) - 1 for h in tracks)
+
+
+def centred_correlation(tracks):
+    """Lag-one autocorrelation of the unit heading vectors after subtracting
+    each animal's mean resultant vector."""
+    num = den = 0.0
+    for h in tracks:
+        e = np.exp(1j * h)
+        e = e - e.mean()
+        num += (e[:-1] * np.conj(e[1:])).real.sum()
+        den += (np.abs(e) ** 2).sum()
+    return num / den
+
+
+def turning_correlation(tracks):
+    """Pearson correlation between the sines of successive turns."""
+    x, y = [], []
+    for h in tracks:
+        t = np.sin(np.angle(np.exp(1j * np.diff(h))))
+        x.append(t[:-1])
+        y.append(t[1:])
+    return float(np.corrcoef(np.concatenate(x), np.concatenate(y))[0, 1])
+
+
+def shuffle_headings(tracks, rng):
+    """Each animal's headings permuted among its own steps."""
+    return [rng.permutation(h) for h in tracks]
+
+
+def shuffle_turns(tracks, rng):
+    """Each animal's turns permuted, and its headings rebuilt from them."""
+    out = []
+    for h in tracks:
+        t = rng.permutation(np.angle(np.exp(1j * np.diff(h))))
+        out.append(h[0] + np.concatenate([[0.0], np.cumsum(t)]))
+    return out
+
+
+def null_band(stat, tracks, shuffle, n=200, seed=0, prob=0.9):
+    """Mean and central ``prob`` range of ``stat`` over ``n`` shuffles."""
+    rng = np.random.default_rng(seed)
+    v = np.array([stat(shuffle(tracks, rng)) for _ in range(n)])
+    lo, hi = np.quantile(v, [(1 - prob) / 2, (1 + prob) / 2])
+    return v.mean(), lo, hi
+
+
+def simulated_headings(resultant, rho, n_animals=30, n_steps=40, seed=0):
+    """Headings of animals heading up the page (0 rad) with mean resultant
+    length ``resultant``: a wrapped Gaussian AR(1) with lag-one correlation
+    ``rho`` (0 gives independent steps)."""
+    rng = np.random.default_rng(seed)
+    sd = np.sqrt(-2 * np.log(resultant))
+    tracks = []
+    for _ in range(n_animals):
+        x = np.empty(n_steps)
+        x[0] = rng.normal(0, sd)
+        for t in range(1, n_steps):
+            x[t] = rho * x[t - 1] + np.sqrt(1 - rho ** 2) * rng.normal(0, sd)
+        tracks.append(x)
+    return tracks
+
+
+# --------------------------------------------------------------------------
 # Drawing helpers
 
 
@@ -260,11 +332,95 @@ def how_figure():
          "angle of each arrow is one heading.")
 
 
+def correlation_measures_figure():
+    """What three measures of correlation between steps read on animals
+    whose steps are independent or correlated, as directedness rises."""
+    levels = np.linspace(0.1, 0.95, 12)
+    series = {0.0: BLUE, 0.5: AMBER}
+    stats = (heading_correlation, centred_correlation, turning_correlation)
+    obs = {rho: np.zeros((len(stats), len(levels))) for rho in series}
+    nulls = {rho: np.zeros((len(stats), len(levels), 3)) for rho in series}
+    turns = {rho: np.zeros((len(levels), 3)) for rho in series}
+    for rho in series:
+        for k, R in enumerate(levels):
+            tr = simulated_headings(R, rho, seed=10 + k)
+            for m, f in enumerate(stats):
+                obs[rho][m, k] = f(tr)
+                nulls[rho][m, k] = null_band(f, tr, shuffle_headings, seed=k)
+            turns[rho][k] = null_band(turning_correlation, tr, shuffle_turns, seed=k)
+
+    fig = plt.figure(figsize=(7.8, 5.4), layout="constrained")
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.05, 1])
+    # a: one example animal of each kind, at the same directedness
+    ax = fig.add_subplot(gs[0, :])
+    track_axes(ax)
+    R_ex = 0.8
+    for off, (rho, label) in zip((0.0, 30.0), ((0.0, "independent steps"),
+                                               (0.5, "correlated steps"))):
+        h = simulated_headings(R_ex, rho, n_animals=1, n_steps=40, seed=7)[0]
+        x = np.concatenate([[0], np.cumsum(np.cos(h))])   # across the page
+        y = np.concatenate([[0], np.cumsum(np.sin(h))])
+        x, y = y + off, x  # heading 0 runs up the page
+        ax.plot(x, y, color=series[rho], lw=1.4, zorder=2)
+        ax.scatter(x, y, s=10, color=series[rho], lw=0, zorder=3)
+        ax.text(x[0], y[0] - 2.5, f"{label}\ndirectedness {mrl(np.rad2deg(h)):.2f}",
+                ha="center", va="top", size=9, color=series[rho])
+    ax.set_ylim(-10, None)
+    panel_label(ax, "a", "Two animals heading up the page, 40 steps each")
+
+    titles = ("Heading correlation", "Heading correlation\ncentred per animal",
+              "Turning-angle correlation")
+    for m, (letter, title) in enumerate(zip("bcd", titles)):
+        ax = fig.add_subplot(gs[1, m])
+        for rho, color in series.items():
+            n = nulls[rho][m]
+            ax.fill_between(levels, n[:, 1], n[:, 2], color=GREY, alpha=0.35, lw=0,
+                            zorder=1)
+            ax.plot(levels, n[:, 0], color=GREY, lw=0.9, ls=(0, (1, 1.5)), zorder=1)
+            if m == 2:
+                t = turns[rho]
+                ax.fill_between(levels, t[:, 1], t[:, 2], color=GREY, alpha=0.18, lw=0,
+                                zorder=1)
+                ax.plot(levels, t[:, 0], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+            ax.plot(levels, obs[rho][m], color=color, lw=1.8, zorder=3)
+            ax.scatter(levels, obs[rho][m], color=color, s=10, zorder=4)
+        ax.axhline(0, color=RULE, lw=0.6, zorder=0)
+        ax.set_ylim(-0.6, 1.0)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("Directedness")
+        ax.set_title(title, size=9.5, weight="normal", loc="left")
+        ax.text(-0.02, 1.2 if "\n" in title else 1.1, letter, transform=ax.transAxes,
+                weight="bold", size=11, ha="right", va="bottom")
+    axes = fig.axes
+    axes[1].text(0.97, 0.03, "grey band: headings\nshuffled within animal",
+                 transform=axes[1].transAxes, ha="right", va="bottom", size=8.5,
+                 color=MUTED)
+    axes[3].text(0.03, 0.97, "dashed: turns shuffled\ndotted: headings shuffled",
+                 transform=axes[3].transAxes, ha="left", va="top", size=8.5, color=MUTED)
+    hi = int(np.argmin(np.abs(levels - 0.8)))
+    save(fig, "rediscretization-correlation-measures",
+         "Which measure of correlation between steps to use",
+         "a: two simulated animals heading up the page with directedness near 0.8, "
+         "one whose steps are independent and zig-zag about a straight line, one whose "
+         "successive steps are correlated and wander smoothly. b to d: three measures "
+         "against directedness for 30 such animals of each kind, with grey 90% bands "
+         "for each animal's headings shuffled among its own steps. b: the heading "
+         "correlation of independent steps rises from near 0 to "
+         f"{obs[0.0][0, -1]:.2f} and lies on its shuffled null, so it measures "
+         "directedness; correlated steps sit only a little above it. c: the centred "
+         "heading correlation stays at zero for independent steps and at "
+         f"{obs[0.5][1, hi]:.2f} for correlated steps at directedness 0.8, with the "
+         "null at zero throughout. d: the turning-angle correlation of independent "
+         f"steps falls to {obs[0.0][2, -1]:.2f}, along its headings-shuffled null, "
+         "while the turns-shuffled null stays at zero.")
+    return {rho: obs[rho].round(2) for rho in series}
+
+
 def step_length_figure():
     """Trade-offs when choosing the step length, from many simulated tracks."""
     steps = np.array([0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24])
     noise = 0.15
-    err, persist, count = [], [], []
+    err, persist, count, band = [], [], [], []
     tracks = []
     for seed in range(40):
         x, y, s = true_path(n=6000, ds=0.02, seed=100 + seed)
@@ -285,27 +441,35 @@ def step_length_figure():
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
             e_all.append(np.angle(np.exp(1j * (bn - bt))))
-            # Dependence: lag-one correlation of the true headings' sines
-            # (deviations from the track's preferred direction, 0 degrees).
-            p_all.append(np.sin(bt))
+            # Dependence: headings of the true track, for the turning-angle
+            # correlation and its turns-shuffled null.
+            p_all.append(bt)
             c_all.append(len(bt))
         e = np.concatenate(e_all)
         err.append(np.rad2deg(np.sqrt(-2 * np.log(np.hypot(np.cos(e).mean(),
                                                             np.sin(e).mean())))))
-        num = sum((p[:-1] * p[1:]).sum() for p in p_all)
-        den = sum((p[:-1] ** 2).sum() for p in p_all)
-        persist.append(num / den)
+        persist.append(turning_correlation(p_all))
+        band.append(null_band(turning_correlation, p_all, shuffle_turns))
         count.append(np.mean(c_all))
-    err, persist, count = map(np.asarray, (err, persist, count))
+    err, persist, count, band = map(np.asarray, (err, persist, count, band))
+    # the shortest step whose turning-angle correlation is inside the null
+    chosen = steps[np.flatnonzero(persist <= band[:, 2])[0]]
 
     fig, axes = plt.subplots(1, 3, figsize=(7.8, 2.8), layout="constrained")
     specs = (
         (err, "Heading error from\ntracking noise (circ. SD)", "a", AMBER,
          lambda v: f"{v:.0f}°"),
-        (persist, "Correlation between\nsuccessive headings", "b", GREY,
+        (persist, "Turning-angle\ncorrelation", "b", BLUE,
          lambda v: f"{v:.2f}"),
-        (count, "Headings per track", "c", BLUE, lambda v: f"{v:.0f}"),
+        (count, "Headings per track", "c", DATA, lambda v: f"{v:.0f}"),
     )
+    ax = axes[1]
+    ax.fill_between(steps, band[:, 1], band[:, 2], color=GREY, alpha=0.35, lw=0, zorder=1)
+    ax.plot(steps, band[:, 0], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    ax.text(steps[0], -0.06, "turns shuffled", ha="left", va="top", size=8.5, color=MUTED)
+    ax.annotate(f"shortest step inside\nthe null: {chosen:g}", (chosen, persist[steps == chosen][0]),
+                xytext=(0, 34), textcoords="offset points", ha="center", size=8.5,
+                color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.7))
     for ax, (vals, ylabel, letter, color, fmt) in zip(axes, specs):
         ax.plot(steps, vals, color=color, lw=1.8)
         ax.scatter(steps, vals, color=color, s=12, zorder=3)
@@ -317,11 +481,12 @@ def step_length_figure():
         ax.set_title(ylabel, size=9.5, weight="normal", loc="left")
         ax.text(-0.02, 1.2, letter, transform=ax.transAxes, weight="bold", size=11,
                 ha="right", va="bottom")
-        k = int(np.flatnonzero(steps == STEP)[0])
-        ax.annotate(fmt(vals[k]), (STEP, vals[k]), xytext=(5, 5), textcoords="offset points",
-                    size=8.5, color=color)
+        if letter != "b":
+            k = int(np.flatnonzero(steps == STEP)[0])
+            ax.annotate(fmt(vals[k]), (STEP, vals[k]), xytext=(5, 5),
+                        textcoords="offset points", size=8.5, color=color)
     axes[0].set_ylim(0, None)
-    axes[1].set_ylim(min(0, persist.min() - 0.05), 1.02)
+    axes[1].set_ylim(min(-0.2, persist.min() - 0.05), 1.02)
     axes[1].axhline(0, color=RULE, lw=0.6, zorder=0)
     axes[2].set_ylim(0, None)
     save(fig, "rediscretization-step-length",
@@ -330,11 +495,13 @@ def step_length_figure():
          f"with {noise} body lengths of tracking noise. The heading error caused by "
          f"tracking noise falls from {err[0]:.0f} degrees at a quarter body length to "
          f"{err[steps == STEP][0]:.0f} degrees at {STEP:g} body lengths. The correlation "
-         f"between successive headings falls from {persist[0]:.2f} to "
-         f"{persist[steps == STEP][0]:.2f} at {STEP:g} body lengths and keeps falling. "
+         f"between successive turning angles falls from {persist[0]:.2f} to inside a grey "
+         "90% band for the same turns shuffled within each track, first at "
+         f"{chosen:g} body lengths. "
          f"The number of headings per track falls in proportion, from {count[0]:.0f} to "
          f"{count[steps == STEP][0]:.0f}. A dashed line marks {STEP:g} body lengths.")
-    return dict(zip(steps, zip(err, persist, count)))
+    return chosen, dict(zip(steps, zip(err.round(1), persist.round(2), band[:, 2].round(2),
+                                       count.round(0))))
 
 
 def main():
@@ -342,6 +509,7 @@ def main():
         print("why:", why_figure())
         how_figure()
         print("step length:", step_length_figure())
+        print("measures:", correlation_measures_figure())
 
 
 if __name__ == "__main__":

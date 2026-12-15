@@ -23,7 +23,7 @@ packages (:func:`load_full`).
 
 Run as a script, it refits and saves the snapshots::
 
-    python notebooks/heading_autocorrelation/fit.py [--dry-run] [--only NAME ...]
+    python notebooks/correlated_steps/fit.py [--dry-run] [--only NAME ...]
 """
 from __future__ import annotations
 
@@ -40,10 +40,10 @@ import numpy as np
 
 from unwrap import fit_cache, pinned
 
-from heading_autocorrelation import data, models
+from correlated_steps import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
-PIN_REVISION = "9675fa7a142b961a177dd319ad179386190beafd"
+PIN_REVISION = "666490c0ee7adb5819aae546103d3e099dee6308"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
         "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
@@ -129,9 +129,15 @@ def sampler_of(refit):
     return {"sampler": "pymc", **zebra_models.MODEL_SAMPLING}
 
 
+#: Study names as the pinned snapshots record them: the locust density-order
+#: refits were pinned before the study was renamed locust_marching.
+PINNED_STUDY_NAMES = {"locust_marching": "locust_alignment"}
+
+
 def meta(name):
     refit = models.REFITS[name]
-    return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
+    study = PINNED_STUDY_NAMES.get(refit.study, refit.study)
+    return {"model": f"{study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
             **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
                else {}),

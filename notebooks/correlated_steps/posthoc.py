@@ -1,4 +1,4 @@
-"""Serial dependence between steps: the statistics of the appendix.
+"""Correlated steps: the statistics of the appendix.
 
 Three statistics, with the names the paper uses:
 
@@ -23,6 +23,11 @@ Three statistics, with the names the paper uses:
   pooled over animals, with a bootstrap over animals. It is the criterion
   for the step length (:func:`step_length_sweep`).
 
+:func:`metric_comparison` sets the three measures side by side against a
+within-animal permutation null, to show which of them read directedness as
+dependence (the locusts at the highest density, across the order
+treatments).
+
 The robustness checks compare each refit on thinned steps with the full fit
 (:func:`effect_table`, :func:`sd_ratios`), rank the density--order
 candidates by leave-one-locust-out on every third step
@@ -37,7 +42,7 @@ from scipy.special import i0e, i1e
 
 from unwrap.link.numpy import inverse_softplus
 
-from heading_autocorrelation import data
+from correlated_steps import data
 
 #: posterior draws per residual autocorrelation (spread evenly over chains)
 N_DRAWS = 300
@@ -457,6 +462,182 @@ def turning_angle_correlation(df, headings, *, n_boot=N_BOOT, seed=SEED):
     return r, float(np.quantile(boot, q)), float(np.quantile(boot, 1 - q)), int(len(a))
 
 
+def shuffle_headings(df, headings, rng):
+    """``headings`` with each animal's values permuted among its own steps:
+    every animal keeps its headings, and so how directed it is, but loses
+    any order among its steps."""
+    h = np.asarray(headings, float)
+    animal = pd.factorize(df["animal"])[0]
+    rows = np.argsort(animal, kind="stable")
+    out = np.empty_like(h)
+    out[rows] = h[np.lexsort((rng.random(len(h)), animal))]
+    return out
+
+
+def shuffle_turns(df, headings, rng):
+    """Headings rebuilt from each animal's turns permuted among its own
+    steps: every chain of successive steps keeps its first heading and the
+    animal keeps its turns, but the order of the turns is random, so
+    successive turns are independent (a correlated random walk with the
+    animal's own turns)."""
+    h = np.asarray(headings, float)
+    n = len(h)
+    i, j = data.lag_pairs(df, 1)
+    turn = np.zeros(n)
+    has = np.zeros(n, bool)
+    turn[j] = np.angle(np.exp(1j * (h[j] - h[i])))
+    has[j] = True
+    animal = pd.factorize(df["animal"])[0]
+    # permute the turns among each animal's steps that have one
+    idx = np.flatnonzero(has)
+    order = idx[np.argsort(animal[idx], kind="stable")]
+    turn[order] = turn[idx[np.lexsort((rng.random(len(idx)), animal[idx]))]]
+    # rebuild each chain of linked steps from its first heading, in order along the run
+    seq = np.lexsort((df["pos"].to_numpy(), df["run"].to_numpy()))
+    chain = np.cumsum(~has[seq])
+    start = h[seq][np.r_[0, np.flatnonzero(np.diff(chain)) + 1]]
+    steps = np.where(has[seq], turn[seq], 0.0)
+    out = np.empty_like(h)
+    out[seq] = np.angle(np.exp(1j * (start[chain - 1] + pd.Series(steps).groupby(chain).cumsum().to_numpy())))
+    return out
+
+
+def turning_nulls(df, headings, *, n_perm=N_PERMUTATIONS, seed=SEED):
+    """The turning-angle correlation under two within-animal permutation
+    nulls, as ``{"turns": (mean, lo, hi), "headings": (mean, lo, hi)}`` with
+    the :data:`PROB` range over ``n_perm`` permutations.
+
+    * ``turns`` (:func:`shuffle_turns`): turns independent, headings still
+      persistent. Its value is close to zero, and the observed correlation
+      reaching it is the step-length criterion: the steps no longer
+      oversample the path.
+    * ``headings`` (:func:`shuffle_headings`): headings independent. For a
+      directed animal the correlation between successive turns is then
+      negative (two successive turns share a heading, approaching -1/2 for
+      concentrated headings), so this null is below zero and further below
+      for more directed animals."""
+    rng = np.random.default_rng(seed)
+    q = (1 - PROB) / 2
+    out = {}
+    for name, shuffle in (("turns", shuffle_turns), ("headings", shuffle_headings)):
+        r = np.array([_turning_r(df, shuffle(df, headings, rng)) for _ in range(n_perm)])
+        out[name] = (float(r.mean()), float(np.quantile(r, q)), float(np.quantile(r, 1 - q)))
+    return out
+
+
+def _turning_r(df, headings):
+    h = np.asarray(headings, float)
+    i, j = data.lag_pairs(df, 1)
+    turn = np.full(len(df), np.nan)
+    turn[j] = np.angle(np.exp(1j * (h[j] - h[i])))
+    keep = np.isfinite(turn[i]) & np.isfinite(turn[j])
+    x, y = np.sin(turn[i[keep]]), np.sin(turn[j[keep]])
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+# ----------------------------------------------------------------------
+# Which metric: directedness against dependence between steps
+# ----------------------------------------------------------------------
+#: The metrics compared by :func:`metric_comparison`, with their labels.
+METRICS = {"resultant": "Directedness (mean resultant length)",
+           "plain": "Heading correlation",
+           "centred": "Heading autocorrelation (centred per animal)",
+           "turning": "Turning-angle correlation"}
+#: Density (animals per m²) of the comparison across the order treatments.
+COMPARISON_DENSITY = 64.0
+
+
+def _metric_sums(df, headings):
+    """Per-animal sums behind the four :data:`METRICS` at lag 1, as a dict of
+    arrays with one entry per animal (factorized ``df["animal"]``)."""
+    h = np.asarray(headings, float)
+    animal = pd.factorize(df["animal"])[0]
+    m = int(animal.max()) + 1
+    u = np.exp(1j * h)
+    n = np.bincount(animal, minlength=m)
+    total = np.bincount(animal, u.real, m) + 1j * np.bincount(animal, u.imag, m)
+    centre = total / n
+    i, j = data.lag_pairs(df, 1)
+    e = u - centre[animal]
+    turn = np.full(len(df), np.nan)
+    turn[j] = np.angle(np.exp(1j * (h[j] - h[i])))
+    keep = np.isfinite(turn[i]) & np.isfinite(turn[j])
+    a, b = i[keep], j[keep]
+    x, y = np.sin(turn[a]), np.sin(turn[b])
+    ta = animal[a]
+    return {"resultant": np.abs(centre), "count": np.ones(m),
+            "plain_num": np.bincount(animal[i], np.cos(h[i] - h[j]), m),
+            "plain_den": np.bincount(animal[i], minlength=m).astype(float),
+            "centred_num": np.bincount(animal[i], (e[i] * np.conj(e[j])).real, m),
+            "centred_den": np.bincount(animal, np.abs(e) ** 2, m),
+            "turning": np.stack([np.bincount(ta, w, m) for w in
+                                 (np.ones_like(x), x, y, x * x, y * y, x * y)])}
+
+
+def _metrics_from(s, pick=None):
+    """The four metrics from :func:`_metric_sums`, pooled over the animals
+    ``pick`` (all animals by default; an index array of shape ``(..., m)``
+    for bootstrap resamples)."""
+    def tot(v):
+        return v.sum(-1) if pick is None else v[..., pick].sum(-1)
+
+    return {"resultant": tot(s["resultant"]) / tot(s["count"]),
+            "plain": tot(s["plain_num"]) / tot(s["plain_den"]),
+            "centred": tot(s["centred_num"]) / tot(s["centred_den"]),
+            "turning": _pearson(*tot(s["turning"]))}
+
+
+def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATIONS,
+                      n_boot=N_BOOT, seed=SEED):
+    """Directedness and three measures of dependence between successive
+    steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
+    ``by``, with a :data:`PROB` bootstrap interval over animals and the mean
+    and :data:`PROB` range of a null in which each animal's steps are
+    permuted.
+
+    The permutation keeps each animal's headings, and so how directed it
+    is, but removes any order among its steps, so the null shows what a
+    metric reads for animals that are exactly as directed and have no
+    dependence between steps. ``directedness`` is the mean over animals of
+    each animal's mean resultant length; the heading correlation is the mean
+    cosine of the difference between successive headings; the heading
+    autocorrelation centres the headings on each animal's mean resultant
+    vector (:func:`heading_acf`); the turning-angle correlation is
+    :func:`turning_angle_correlation`, which also gets the null in which
+    each animal's turns are permuted instead (``turns_null_*``,
+    :func:`shuffle_turns`). Returns one row per group and metric."""
+    rng = np.random.default_rng(seed)
+    q = (1 - PROB) / 2
+    rows = []
+    for level, g in df.groupby(by, sort=True):
+        g = g.reset_index(drop=True)
+        h = g[heading].to_numpy(float)
+        sums = _metric_sums(g, h)
+        point = _metrics_from(sums)
+        m = len(sums["resultant"])
+        pick = rng.integers(0, m, size=(n_boot, m))
+        boot = _metrics_from(sums, pick)
+        null = {k: np.empty(n_perm) for k in METRICS}
+        for p in range(n_perm):
+            hp = shuffle_headings(g, h, rng)
+            for k, v in _metrics_from(_metric_sums(g, hp)).items():
+                null[k][p] = v
+        turns = np.array([_turning_r(g, shuffle_turns(g, h, rng)) for _ in range(n_perm)])
+        for k in METRICS:
+            extra = ({"turns_null_mean": float(turns.mean()),
+                      "turns_null_lo": float(np.quantile(turns, q)),
+                      "turns_null_hi": float(np.quantile(turns, 1 - q))}
+                     if k == "turning" else {})
+            rows.append({**extra, by: level, "metric": k, "label": METRICS[k],
+                         "value": float(point[k]), "lo": float(np.quantile(boot[k], q)),
+                         "hi": float(np.quantile(boot[k], 1 - q)),
+                         "null_mean": float(null[k].mean()),
+                         "null_lo": float(np.quantile(null[k], q)),
+                         "null_hi": float(np.quantile(null[k], 1 - q)),
+                         "animals": m, "steps": len(g)})
+    return pd.DataFrame(rows)
+
+
 def zebra_step_stats(df):
     """The zebra quantities that depend on the step length: lag-1 heading
     autocorrelation (centred per zebra) of the compass heading and of the
@@ -486,7 +667,9 @@ def zebra_step_stats(df):
 def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
     """The turning-angle correlation of ``study`` at each step length
     (:data:`STEP_LENGTHS`), each table rediscretized by the study's own code
-    (:func:`data.load_steps`), and for the zebras :func:`zebra_step_stats`.
+    (:func:`data.load_steps`), with its two permutation nulls
+    (:func:`turning_nulls`: ``turns_null*`` and ``headings_null*``), and for
+    the zebras :func:`zebra_step_stats`.
     Returns a DataFrame with one row per step length."""
     import time
 
@@ -494,10 +677,14 @@ def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
     for length in (STEP_LENGTHS[study] if lengths is None else lengths):
         t0 = time.time()
         df = data.load_steps(study, data_root=data_root, step_length=length)
-        r, lo, hi, n = turning_angle_correlation(df, step_headings(study, df))
+        headings = step_headings(study, df)
+        r, lo, hi, n = turning_angle_correlation(df, headings)
         row = {"study": study, "step_length": float(length), "turning": r,
                "turning_lo": lo, "turning_hi": hi, "turn_pairs": n,
                "animals": int(df["animal"].nunique())}
+        for name, (mean, nlo, nhi) in turning_nulls(df, headings).items():
+            row.update({f"{name}_null": mean, f"{name}_null_lo": nlo,
+                        f"{name}_null_hi": nhi})
         if study == "zebra_group_escape":
             row.update(zebra_step_stats(df))
         rows.append(row)

@@ -1,10 +1,13 @@
-"""Figures of the serial-dependence analysis.
+"""Figures of the correlated-steps analysis.
 
 * :func:`plot_autocorrelation`: residual autocorrelation (blue, posterior
   mean and 90% interval), heading autocorrelation (open dark-grey circles,
   90% bootstrap interval over animals) and the 90% range of the permutation
   null (dashed grey), one panel per study (the paper's
   ``supp_autocorrelation``);
+* :func:`plot_metric_comparison`: directedness, heading correlation, centred
+  heading autocorrelation and turning-angle correlation against a
+  within-animal permutation null, by treatment;
 * :func:`plot_thinning`: the effects fitted to all steps (blue) and to
   every second step (amber), concentration terms above and mean-direction
   terms below, and the density--order ranking by leave-one-locust-out on
@@ -22,14 +25,14 @@ import numpy as np
 
 from unwrap import plots as _plots
 
-from heading_autocorrelation import data, posthoc
+from correlated_steps import data, posthoc
 
 BLUE = "#2f64ad"
 AMBER = "#f4a300"
 DARK = "#3a3a3a"
 GREY = "#9e9e9e"
 
-FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "heading_autocorrelation"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "correlated_steps"
 
 _EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
              "xtick.major.size": 3, "ytick.major.size": 3, "axes.spines.top": False,
@@ -186,26 +189,58 @@ def _series(ax, t, color, *, open_marker=False, label=None, band=None, x="step_l
             mfc="white" if open_marker else color, mew=0.9, label=label)
 
 
+#: How the two permutation nulls are drawn: band opacity, line style, label.
+NULL_STYLE = {"turns": (0.4, "--", "Turns shuffled"),
+              "headings": (0.2, ":", "Headings shuffled")}
+
+
+def _null_band(ax, x, mean, lo, hi, name, *, label=True):
+    alpha, ls, text = NULL_STYLE[name]
+    ax.fill_between(x, lo, hi, color=GREY, alpha=alpha, lw=0, zorder=0,
+                    label=text if label else None)
+    ax.plot(x, mean, color=GREY, ls=ls, lw=0.9, zorder=0)
+
+
+def _null_bands(ax, t, *, label=True):
+    """The two permutation nulls of :func:`posthoc.turning_nulls` along a
+    step-length sweep: turns shuffled (darker grey, dashed) and headings
+    shuffled (lighter grey, dotted)."""
+    for name in ("turns", "headings"):
+        if f"{name}_null" not in t:
+            continue
+        _null_band(ax, t["step_length"], t[f"{name}_null"], t[f"{name}_null_lo"],
+                   t[f"{name}_null_hi"], name, label=label)
+
+
 def plot_step_length_choice(sweeps):
     """Turning-angle correlation against step length (``supp_step_length_choice``).
-    ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table."""
+    ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table.
+    Where the table has the permutation nulls (:func:`posthoc.turning_nulls`),
+    their 90% ranges are drawn as grey bands: turns shuffled within each
+    animal (darker, dashed), the reference for the step length, and headings
+    shuffled within each animal (lighter, dotted), what independent steps
+    would give."""
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.15), constrained_layout=True)
     ax = axes[0]
+    _null_bands(ax, sweeps["locust_marching"], label=False)
+    _null_bands(ax, sweeps["locust_decision"], label=False)
     _series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
     _series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
     _chosen_line(ax, CHOSEN["locust"], "6 BL")
     ax.set_xlabel("Step length (body lengths)")
     ax.set_xticks(range(2, 13, 2))
     ax.set_title("Locusts")
-    ax.legend(frameon=False, loc="lower left")
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1, 0.8), fontsize=6)
     for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
                                   (axes[2], "bat_homing", "20 m", "Bats")):
+        _null_bands(ax, sweeps[key], label=key == "bat_homing")
         _series(ax, sweeps[key], BLUE)
         _chosen_line(ax, CHOSEN[key], label)
         ax.set_xlabel("Step length (m)")
         ax.set_title(title)
         ax.set_xlim(0, None)
-    lo = min(float(t["turning_lo"].min()) for t in sweeps.values())
+    cols = [c for c in ("turning_lo", "turns_null_lo", "headings_null_lo")]
+    lo = min(float(t[c].min()) for t in sweeps.values() for c in cols if c in t)
     hi = max(float(t["turning_hi"].max()) for t in sweeps.values())
     pad = 0.05 * (hi - lo)
     for letter, ax in zip("abc", axes):
@@ -214,6 +249,8 @@ def plot_step_length_choice(sweeps):
         ax.text(-0.18, 1.04, f"{letter}.", transform=ax.transAxes, fontweight="bold",
                 fontsize=10, va="bottom")
     axes[0].set_ylabel("Turning-angle correlation")
+    if "turns_null" in sweeps["bat_homing"]:
+        axes[2].legend(frameon=False, loc="lower left", fontsize=6)
     return fig
 
 
@@ -316,4 +353,47 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     for letter, a in (("d", dx), ("e", ex)):
         a.text(-0.08 if letter == "d" else -0.55, 1.06, f"{letter}.", transform=a.transAxes,
                fontweight="bold", fontsize=10, va="bottom")
+    return fig
+
+
+def plot_metric_comparison(table, by="order", xlabel="Order"):
+    """Directedness and three measures of dependence between successive
+    steps against ``by`` (:func:`posthoc.metric_comparison`): the observed
+    value (blue, 90% bootstrap interval over animals) and the 90% range of
+    the within-animal permutation null of the headings (light grey band,
+    its mean dotted), which
+    is what each measure reads for equally directed animals without any
+    dependence between steps, and for the turning-angle correlation also
+    the null with each animal's turns permuted (darker grey, dashed), which keeps the
+    persistence of the headings but makes successive turns independent."""
+    metrics = list(posthoc.METRICS)
+    titles = {"resultant": "Directedness\n",
+              "plain": "Heading correlation\n",
+              "centred": "Heading autocorrelation,\ncentred per animal",
+              "turning": "Turning-angle\ncorrelation"}
+    ylabels = {"resultant": "Mean resultant length", "plain": "Lag-1 correlation",
+               "centred": "Lag-1 autocorrelation", "turning": "Lag-1 correlation"}
+    fig, axes = plt.subplots(1, len(metrics), figsize=(7.2, 2.2), constrained_layout=True)
+    for letter, ax, key in zip("abcd", axes, metrics):
+        t = table[table["metric"] == key].sort_values(by)
+        x = t[by].to_numpy(float)
+        if key != "resultant":
+            _null_band(ax, x, t["null_mean"], t["null_lo"], t["null_hi"], "headings")
+            ax.axhline(0, color=GREY, lw=0.6, zorder=0)
+        if key == "turning":
+            _null_band(ax, x, t["turns_null_mean"], t["turns_null_lo"], t["turns_null_hi"],
+                       "turns")
+            handles, labels = ax.get_legend_handles_labels()
+            ax.legend(handles[::-1], labels[::-1], frameon=False, loc="upper right",
+                      fontsize=6)
+        ax.vlines(x, t["lo"], t["hi"], color=BLUE, lw=1.2)
+        ax.plot(x, t["value"], "o-", color=BLUE, ms=3.5, lw=1.0, label="Observed")
+        ax.set_title(titles[key])
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabels[key])
+        ax.set_ylim((0, 1) if key == "resultant" else (-0.6, 1))
+        ax.text(-0.3, 1.04, f"{letter}.", transform=ax.transAxes, fontweight="bold",
+                fontsize=10, va="bottom")
+    handles, labels = axes[1].get_legend_handles_labels()
+    axes[1].legend(handles[::-1], labels[::-1], frameon=False, loc="lower right")
     return fig

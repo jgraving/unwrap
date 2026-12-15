@@ -61,10 +61,11 @@ DATA_REPO = "jgraving/unwrap-data"
 #: ``locust_decision/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
-#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41)
-#: and the fit files are checked against these hashes.
+#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41,
+#: then a6699ee, which only extends the panel-a pose snippet to frame
+#: 13,159) and the fit files are checked against these hashes.
 LOCUST_DECISION_PIN = {
-    "revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
+    "revision": "a6699ee1cbc8803891daca25c32461b73b7029d3",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
             "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
@@ -326,12 +327,12 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
                {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
                numbers=("periwinkles_multipanel.json",), extra_args=download),
-        Target("heading-autocorrelation", "heading_autocorrelation/figures.py",
+        Target("heading-autocorrelation", "correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_autocorrelation", "supp_thinning_robustness")
                 for ext in ("pdf", "png")},
                numbers=("heading_autocorrelation.json",), extra_args=download),
-        Target("heading-autocorrelation-step-length", "heading_autocorrelation/figures.py",
+        Target("heading-autocorrelation-step-length", "correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_step_length_choice", "supp_zebra_step_length")
                 for ext in ("pdf", "png")},

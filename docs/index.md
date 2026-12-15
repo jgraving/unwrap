@@ -7,6 +7,9 @@ title: Bayesian circular regression in Python and R
   <img class="unwrap-logo-dark" src="assets/unwrap-logo-dark.svg" alt="unwrap — Bayesian circular regression" width="260" height="89">
 </div>
 
+<!-- Without scripts there is no hero, so show the static logo. -->
+<noscript><style>.md-typeset > .unwrap-brand { display: block !important; }</style></noscript>
+
 <!-- Interactive hero (docs/javascripts/lab/circle-lab.js). -->
 <div class="uw-lab-mount" data-lab="hero"></div>
 
@@ -46,7 +49,7 @@ animals differ.
 
 === "Python"
 
-    Models are written as **Bambi** formulas or in **PyMC**.
+    Models are written as Bambi formulas or in PyMC.
 
     ```bash
     pip install unwrap-circular
@@ -56,7 +59,7 @@ animals differ.
 
 === "R"
 
-    Models are written as **brms** formulas and sampled with **CmdStan**.
+    Models are written as brms formulas and sampled with CmdStan.
 
     ```r
     remotes::install_github("jgraving/unwrap")
@@ -110,3 +113,12 @@ Click a box to copy it.
     UR  - https://circularstats.org/unwrap/
     ER  - 
     ```
+
+### Citing the datasets
+
+The examples analyse published data. If you reanalyse one of these
+datasets, cite its original study and data deposit too. The
+[datasets page](datasets.md) has every citation in plain text and BibTeX,
+with each dataset's licence and provenance.
+
+<!-- dataset-citations-short -->

@@ -185,6 +185,12 @@ button {
 .md-header__button.md-logo img { height: 1.5rem; width: auto; }
 [data-md-color-scheme="slate"] .md-header__button.md-logo img,
 [data-md-color-scheme="slate"] .md-nav__title .md-nav__button.md-logo img { content: url("../assets/unwrap-mark-plain-dark.svg"); }
+/* Material hides the header mark on narrow screens, which leaves the name
+   without its logo. Keep the mark, after the menu button. */
+@media screen and (max-width: 76.234375em) {
+  .md-header__button[for="__drawer"] { order: -1; }
+  .md-header__button.md-logo { display: inline-block; margin-left: 0; padding-left: 0; padding-right: .1rem; }
+}
 /* Drawer on narrow screens: the mark and name in a row on the page surface,
    not on a filled block. */
 @media screen and (max-width: 76.1875em) {
@@ -367,13 +373,13 @@ button {
 
 /* Reserve the interactive figures' space before their script draws them,
    and keep untypeset math out of sight, so the page does not jump. */
-.uw-lab-mount[data-lab="hero"] { min-height: 17.5rem; }
+.uw-lab-mount[data-lab="hero"] { min-height: 17.8rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
 .uw-lab-mount[data-lab="window"] { min-height: 30rem; }
 .uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
-  .uw-lab-mount[data-lab="hero"] { min-height: 32rem; }
+  .uw-lab-mount[data-lab="hero"] { min-height: 35.8rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
   .uw-lab-mount[data-lab="vonmises"] { min-height: 58rem; }
   .uw-lab-mount[data-lab="window"] { min-height: 50rem; }
@@ -539,6 +545,17 @@ button {
 .uw-hero .unwrap-brand img,
 .uw-hero .unwrap-brand svg { width: min(100%, 21rem); height: auto; display: block; overflow: visible; }
 .uw-hero .unwrap-brand { aspect-ratio: auto; }
+/* Only the variant for the current scheme; the rule above would show both. */
+.uw-hero .unwrap-brand img.unwrap-logo-dark,
+[data-md-color-scheme="slate"] .uw-hero .unwrap-brand img.unwrap-logo-light { display: none; }
+[data-md-color-scheme="slate"] .uw-hero .unwrap-brand img.unwrap-logo-dark { display: block; }
+/* On the overview the wordmark plays its animation inside the hero. Keep
+   the static logo out of sight until then, so it does not appear in the
+   page, jump into the hero and vanish before the animation starts. The
+   script clears the pending state when the animation is ready, or at once
+   with reduced motion or if the animation cannot run. */
+.md-typeset > .unwrap-brand:has(~ .uw-lab-mount[data-lab="hero"]) { display: none; }
+.uw-hero .unwrap-brand.uw-brand--pending { visibility: hidden; }
 
 .uw-stage:focus:not(:focus-visible) { outline: none; }
 .uw-stage:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 4px; border-radius: var(--uw-shape-l); }
@@ -919,11 +936,102 @@ button {
   .md-typeset .uw-pick__facts dd { margin-bottom: .5rem; }
 }
 
-/* Citation formats: the copy button is always visible and in the primary colour. */
+/* ---------- Content tabs: a segmented control ---------- */
+/* One filled highlight sits under the current tab and slides to the pressed
+   one on a spring (the theme's script sets its position and width). */
+.md-typeset .tabbed-set { margin: 1.2rem 0; }
+.md-typeset .tabbed-labels {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: .15rem;
+  padding: .2rem;
+  border-radius: var(--uw-shape-full);
+  background: var(--uw-surface-c);
+  border: 1px solid var(--uw-outline-variant);
+  box-shadow: none;
+  font-family: var(--uw-font);
+}
+.js .md-typeset .tabbed-labels::before {
+  top: .2rem;
+  bottom: .2rem;
+  height: auto;
+  border-radius: var(--uw-shape-full);
+  background: var(--uw-primary);
+  transition: transform .45s var(--uw-spring-fast), width .45s var(--uw-spring-fast), background-color .2s;
+}
+.md-typeset .tabbed-labels > label {
+  position: relative;
+  z-index: 1;
+  padding: .32rem 1rem;
+  border: 0;
+  border-radius: var(--uw-shape-full);
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--uw-on-surface-variant);
+  transition: color .2s var(--uw-effects), background-color .2s var(--uw-effects);
+}
+.md-typeset .tabbed-labels > label:hover { color: var(--uw-on-surface); background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); }
+.md-typeset .tabbed-labels > label > a { color: inherit !important; text-decoration: none !important; }
+.md-typeset .tabbed-set > input:nth-child(1):checked ~ .tabbed-labels > :nth-child(1),
+.md-typeset .tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
+.md-typeset .tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3),
+.md-typeset .tabbed-set > input:nth-child(4):checked ~ .tabbed-labels > :nth-child(4),
+.md-typeset .tabbed-set > input:nth-child(5):checked ~ .tabbed-labels > :nth-child(5),
+.md-typeset .tabbed-set > input:nth-child(6):checked ~ .tabbed-labels > :nth-child(6),
+.md-typeset .tabbed-set > input:nth-child(7):checked ~ .tabbed-labels > :nth-child(7),
+.md-typeset .tabbed-set > input:nth-child(8):checked ~ .tabbed-labels > :nth-child(8) { color: var(--uw-on-primary); background: none; }
+/* Without scripts there is no sliding highlight, so the tab carries it. */
+.no-js .md-typeset .tabbed-set > input:nth-child(1):checked ~ .tabbed-labels > :nth-child(1),
+.no-js .md-typeset .tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
+.no-js .md-typeset .tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3),
+.no-js .md-typeset .tabbed-set > input:nth-child(4):checked ~ .tabbed-labels > :nth-child(4),
+.no-js .md-typeset .tabbed-set > input:nth-child(5):checked ~ .tabbed-labels > :nth-child(5),
+.no-js .md-typeset .tabbed-set > input:nth-child(6):checked ~ .tabbed-labels > :nth-child(6),
+.no-js .md-typeset .tabbed-set > input:nth-child(7):checked ~ .tabbed-labels > :nth-child(7),
+.no-js .md-typeset .tabbed-set > input:nth-child(8):checked ~ .tabbed-labels > :nth-child(8) { background: var(--uw-primary); }
+/* The theme lets the tab row bleed to the screen edge on phones. */
+.md-typeset.md-content__inner > .tabbed-set .tabbed-labels { max-width: 100%; margin: 0; padding: .2rem; scroll-padding-inline-start: 0; }
+.md-typeset .tabbed-content { margin-top: .7rem; }
+/* ---------- Home page: install card ---------- */
+.md-typeset #python-and-r + .tabbed-set {
+  margin: 1rem 0 2rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: var(--uw-shape-xl);
+  background: var(--uw-surface-c-low);
+  border: 1px solid var(--uw-outline-variant);
+}
+.md-typeset #python-and-r + .tabbed-set .tabbed-labels { background: var(--uw-surface-c-high); border-color: transparent; }
+.md-typeset #python-and-r + .tabbed-set .tabbed-block > p:first-child { margin: .2rem 0 .7rem; font-size: .8rem; color: var(--uw-on-surface-variant); }
+.md-typeset #python-and-r + .tabbed-set .highlight { margin: 0 0 .9rem; border-radius: var(--uw-shape-l); }
+.md-typeset #python-and-r + .tabbed-set pre > code {
+  padding: .85rem 3rem .85rem 1.2rem;
+  border-radius: var(--uw-shape-l);
+  background: var(--uw-surface-c-highest);
+  font-size: .78rem;
+  color: var(--uw-on-surface);
+}
+.md-typeset #python-and-r + .tabbed-set .md-code__nav { top: .5rem; right: .6rem; background: var(--uw-surface-c-highest); border-radius: var(--uw-shape-full); }
+.md-typeset #python-and-r + .tabbed-set .md-code__button { color: var(--uw-primary); }
+.md-typeset #python-and-r + .tabbed-set .uw-btn-row { margin: 0; }
+/* The first step is the filled button, the rest are tonal. */
+.md-typeset #python-and-r + .tabbed-set a.uw-btn { border-color: transparent; background: var(--uw-secondary-container); color: var(--uw-on-secondary-container); }
+.md-typeset #python-and-r + .tabbed-set a.uw-btn:first-child { background: var(--uw-primary); color: var(--uw-on-primary); }
+.md-typeset #python-and-r + .tabbed-set a.uw-btn:hover { background: color-mix(in srgb, var(--uw-on-surface) 12%, var(--uw-secondary-container)); }
+.md-typeset #python-and-r + .tabbed-set a.uw-btn:first-child:hover { background: color-mix(in srgb, var(--uw-on-primary) 12%, var(--uw-primary)); color: var(--uw-on-primary); }
+
+@media (max-width: 30em) {
+  .md-typeset .tabbed-labels > label { padding: .3rem .6rem; font-size: .72rem; }
+  .md-typeset #python-and-r + .tabbed-set { padding: .8rem .8rem .9rem; }
+  .md-typeset #python-and-r + .tabbed-set pre > code { font-size: .68rem; padding-left: .9rem; padding-right: 2.4rem; white-space: pre-wrap; overflow-wrap: break-word; }
+}
+
+/* Copyable boxes (citations, commands, code): a click or tap anywhere copies,
+   and a "Copied" badge pops in (docs/javascripts/lab/circle-lab.js). */
 .md-typeset #citation ~ .tabbed-set .md-clipboard { color: var(--uw-primary); }
 .md-typeset #citation ~ .tabbed-set pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-typeset pre.uw-cite { position: relative; cursor: copy; }
-.md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: 0 0 var(--uw-shape-m) var(--uw-shape-m); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: var(--uw-shape-m); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .md-typeset pre.uw-cite:hover::after { opacity: .45; }
 .md-typeset pre.uw-cite.is-copied::after { opacity: 1; }
 .md-typeset pre.uw-cite:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: -2px; }

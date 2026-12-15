@@ -15,7 +15,38 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   `zebra_panel_a/` in unwrap-data) with the postures drawn on them; the cone
   tangents connect the focal animal's position in those frames to the
   callout rings.
-- b: the species photograph (author-provided asset).
+- a, top right: the species photograph (author-provided asset), as an inset
+  in the map (`G_PHOTO_INSET`), cropped to the animal (`G_PHOTO_CROP`).
+- b: how one step's predictors come from the pose data (`load_step_panel`,
+  `_draw_step_panel`). No photograph: every tracked zebra at the upper
+  callout frame of a (frame 13,100, `G_STEP_FRAME`) is drawn as an outline
+  from its keypoints (a polygon through the snout, the sides of the head
+  and neck, the shoulders, hips and tail base, plus the tail). The left view shows the focal
+  zebra's 5 m step through that frame (frames 13,073 to 13,159 of
+  `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
+  neighbors in dark grey (`G_STEP_NEIGHBOR_COLOR`; orange means pre-approach), ranked by mean log distance over the step as in
+  `knn_sweep.knn_features`. Under the callout frame's poses, the focal
+  zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
+  from the step's first frame to its last are drawn faint.
+  Four tiles show only these four animals, in
+  grey:
+  - speed: the 5 m step in blue and each neighbor's net displacement over
+    the same frames in dark grey, with the focal and neighbor speeds;
+  - distance: the lines to the 3 nearest, with the geometric mean;
+  - alignment: each neighbor's mean body orientation over the step as an
+    arrow on its body, and R;
+  - heading: the 3 neighbors' step-mean orientations on their bodies, and the step (blue) and the neighbor direction (dark grey) from one
+    origin, with the wedge between them shaded, and θ.
+
+  Under every tile is a flat cartoon ground map of the frame: vegetation
+  (excess green 2G − R − B above `G_STEP_GREEN`) and bare ground, one pale
+  colour each, with small patches merged by a mode filter.
+
+  The values are the step table's (`data.build_zebra_step_table`). The
+  loader recomputes the neighbor direction, alignment, distance and speed, and
+  stops if they differ. Marks sit on each body's midpoint (shoulders and
+  hips) in the frame. The tracked centre that the values use is within
+  0.3 m of it.
 - c: the causal diagram (`plots.draw_dag`). Speed and neighbor
   distance (the geometric-mean distance to the 3 nearest neighbors) are
   common causes of neighbor alignment and of how closely a zebra follows the

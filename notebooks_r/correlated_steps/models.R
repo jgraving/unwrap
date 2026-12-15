@@ -1,7 +1,7 @@
-# Serial dependence between steps: the models refitted on thinned steps.
+# Correlated steps: the models refitted on thinned steps.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/models.py. Each refit uses the
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/models.py. Each refit uses the
 # model, priors, sampler settings and seed of the study's R notebook, applied
 # to a thinned step table (hac_thin):
 #
@@ -62,7 +62,7 @@ HAC_REFITS <- c(
     # lake (13,573 steps, bat_homing #376).
     hac_r_bats_vmu_h2_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
       offset = 0L),
-    hac_r_zebra_masked5m_M2_every2 = list(study = "zebra_group_escape",
+    hac_r_zebra_masked5m_k3_M2_every2 = list(study = "zebra_group_escape",
       model = "+ neighbor alignment", every = 2L, offset = 0L)))
 
 HAC_SAMPLERS <- list(

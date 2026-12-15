@@ -204,10 +204,15 @@
     const { Spring, loop, reduced } = M();
     const img = brand.querySelector("img");
     if (!img || reduced() || !window.fetch) return;
-    const fontReady = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    // The static logo stays hidden until the animated one replaces it.
+    brand.classList.add("uw-brand--pending");
+    const reveal = () => brand.classList.remove("uw-brand--pending");
+    // Wait for the site typeface, but not for long on a slow connection.
+    const fontLoad = document.fonts && document.fonts.load ? document.fonts.load('650 112px "Google Sans Flex"', "unwrap").catch(() => {}) : Promise.resolve();
+    const fontReady = Promise.race([fontLoad, new Promise((ok) => setTimeout(ok, 1500))]);
     Promise.all([fetch(img.getAttribute("src")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))), fontReady]).then(([txt]) => {
       const src = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
-      if (!src || src.nodeName !== "svg") return;
+      if (!src || src.nodeName !== "svg") return reveal();
       const svg = document.importNode(src, true);
       svg.removeAttribute("width"); svg.removeAttribute("height");
       svg.setAttribute("class", "uw-brand-svg");
@@ -219,7 +224,7 @@
       const strokes = [...svg.querySelectorAll("path[stroke]")];
       const word = svg.querySelector("path[fill]");
       const markG = strokes[0] && strokes[0].closest("g[transform^='translate']");
-      if (strokes.length < 2 || !word || !markG) return;
+      if (strokes.length < 2 || !word || !markG) return reveal();
       strokes[0].setAttribute("stroke", "var(--uw-brand-a)");
       strokes[1].setAttribute("stroke", "var(--uw-brand-b)");
       brand.replaceChildren(svg);
@@ -350,7 +355,8 @@
       svg.style.cursor = "pointer";
       svg.addEventListener("click", play);
       play();
-    }).catch(() => {});
+      reveal();
+    }).catch(reveal);
   }
 
   // =====================================================================
@@ -1338,21 +1344,24 @@
     show(0);
   }
 
-  // Citation boxes: a click anywhere on the box copies the entry, and a
-  // "Copied" label springs in and fades to confirm it.
-  function citationCopy() {
-    const head = document.getElementById("citation");
-    if (!head) return;
-    let set = head.nextElementSibling;
-    while (set && !set.classList.contains("tabbed-set")) set = set.nextElementSibling;
-    if (!set) return;
-    set.querySelectorAll("pre").forEach((pre) => {
+  // Copyable boxes: every code box on the site (citations, install
+  // commands, snippets, notebook inputs) copies its text on a click or tap
+  // anywhere on the box, and a "Copied" label springs in and fades to
+  // confirm it. Notebook outputs and boxes marked .no-copy are left alone.
+  function copyBoxes() {
+    document.querySelectorAll(".md-content .md-typeset pre").forEach((pre) => {
       if (pre.dataset.uwCopy) return;
+      if (pre.closest(".no-copy, .jp-OutputArea, .jp-OutputArea-output, .uw-lab, .uw-lab-mount, .mermaid")) return;
+      const code = pre.querySelector("code");
+      const text = () => (code || pre).innerText.replace(/\n$/, "");
+      if (!text().trim()) return;
       pre.dataset.uwCopy = "1";
       pre.classList.add("uw-cite");
       pre.tabIndex = 0;
       pre.setAttribute("role", "button");
-      pre.setAttribute("aria-label", "Copy this citation");
+      const isCite = pre.closest(".tabbed-set") && /(Plain text|BibTeX|RIS)/.test(
+        (pre.closest(".tabbed-set").querySelector(".tabbed-labels") || {}).textContent || "");
+      pre.setAttribute("aria-label", isCite ? "Copy this citation" : "Copy this code");
       const badge = h("span", { class: "uw-cite__badge", "aria-live": "polite" });
       pre.appendChild(badge);
       let timer = 0;
@@ -1364,12 +1373,28 @@
         clearTimeout(timer);
         timer = setTimeout(() => { pre.classList.remove("is-copied"); badge.textContent = ""; }, 1600);
       };
+      const fallback = (value) => {
+        const area = document.createElement("textarea");
+        area.value = value;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+        area.remove();
+        if (ok) confirm();
+      };
       const copy = () => {
-        const text = pre.querySelector("code").textContent.replace(/\n$/, "");
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(confirm, () => {});
+        const value = text().replace(/Copied$/, "");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(confirm, () => fallback(value));
+        } else fallback(value);
       };
       pre.addEventListener("click", (ev) => {
         if (ev.target.closest(".md-clipboard")) { confirm(); return; }   // Material's own button copies
+        if (ev.target.closest("a")) return;                              // a link inside the box
         if (String(window.getSelection()) !== "") return;                // the reader is selecting text
         copy();
       });
@@ -1383,12 +1408,12 @@
 
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
   function mountAll() {
+    try { copyBoxes(); } catch (err) { console.error("[unwrap copy]", err); }
     if (!M()) return;
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
     });
-    try { citationCopy(); } catch (err) { console.error("[unwrap lab]", err); }
   }
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);

@@ -240,6 +240,16 @@
         "docs/assets/prior-mixture-dark.png"
       ]
     },
+    "rediscretization-correlation-measures": {
+      "title": "Which measure of correlation between steps to use",
+      "script": "tools/draw_rediscretization.py",
+      "files": [
+        "docs/assets/rediscretization-correlation-measures.svg",
+        "docs/assets/rediscretization-correlation-measures.png",
+        "docs/assets/rediscretization-correlation-measures-dark.svg",
+        "docs/assets/rediscretization-correlation-measures-dark.png"
+      ]
+    },
     "rediscretization-how": {
       "title": "How a track is resampled to equal steps",
       "script": "tools/draw_rediscretization.py",

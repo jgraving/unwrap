@@ -1,4 +1,4 @@
-"""The step tables of the five studies, in one layout for the serial-dependence analysis.
+"""The step tables of the five studies, in one layout for the correlated-steps analysis.
 
 Each study's own package builds its modelling table (the rows its pinned
 fits were sampled on); this module adds where each row sits along its

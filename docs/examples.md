@@ -12,7 +12,9 @@ from the same model. The [Python setup page](getting-started.md) and the
 [MATLAB guide](api-matlab.md) list the functions.
 
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
-lists all examples, their inputs, and what each validated run covers.
+lists all examples, their inputs, and what each validated run covers. The
+[datasets page](datasets.md) gives the citation, data deposit and licence
+for every dataset, so you can cite the original study if you reanalyse one.
 
 ## The tutorial
 
@@ -66,8 +68,11 @@ the same five models.
 Data: B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
 and I. D. Couzin, "Quantifying the movement, behaviour and environmental
 context of group-living animals using drones and computer vision,"
-*Journal of Animal Ecology* **92**(6), 1415-1433 (2023);
+*Journal of Animal Ecology* **92**(7), 1357-1371 (2023);
 [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904).
+Three of the four flights were collected by B. R. Costelloe and the HerdHover
+project and are first released in `unwrap-data`.
+[How to cite these data](datasets.md#zebra-group-escape).
 
 ### Decomposing homing in sensory-deprived bats
 
@@ -91,6 +96,8 @@ mixture is compared with a single von Mises distribution.
 Data: A. Goldshtein et al., "Acoustic cognitive map-based navigation in
 echolocating bats," *Science* **386**(6721), 561-567 (2024);
 [doi:10.1126/science.adn6269](https://doi.org/10.1126/science.adn6269).
+Data deposit: [doi:10.17632/fr48bmnhxj.1](https://doi.org/10.17632/fr48bmnhxj.1).
+[How to cite these data](datasets.md#bat-homing).
 
 ### How density and order drive locust marching
 
@@ -110,6 +117,10 @@ performance, and adding density helps little if at all.
 Data: S. Sayin et al., "The behavioral mechanisms governing collective
 motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
 [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
+Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
+(parts 1 to 3) and [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
+(part 4).
+[How to cite these data](datasets.md#locust-marching).
 
 ### Testing mechanistic hypotheses for locust marching
 
@@ -125,6 +136,10 @@ with wide-field motion. Vectorial encoding predicts a choice: the locust
 commits to one swarm or the other and turns left or right. A hierarchical
 two-component von Mises mixture fitted to all the headings tells these
 accounts apart.
+
+Data: S. Sayin et al. (2025), as above. Data deposit:
+[doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634).
+[How to cite these data](datasets.md#locust-decision).
 
 ### Artificial light reorients nocturnal dung beetles
 
@@ -147,6 +162,7 @@ $\pm45^{\circ}$ of the floodlight.
 Data: J. J. Foster et al., "Light pollution forces a change in dung beetle
 orientation behavior," *Current Biology* **31**(17), 3935-3942 (2021);
 [doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
+[How to cite these data](datasets.md#beetle-light-pollution).
 
 ## Method examples
 
@@ -172,6 +188,13 @@ recovers the daily mean and precision curves used to simulate it. It then
 fits real camera-trap detections of American black bears from Iannarilli
 et al. (2025), read from the authors' repository, with a binomial GLMM
 whose sine and cosine terms of the hour describe spring and fall activity.
+
+Data: F. Iannarilli, B. D. Gerber, J. Erb, and J. R. Fieberg, "A 'how-to'
+guide for estimating animal diel activity using hierarchical models,"
+*Journal of Animal Ecology* **94**(2), 182-194 (2025);
+[doi:10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213).
+Data deposit: [doi:10.13020/w1x9-3650](https://doi.org/10.13020/w1x9-3650).
+[How to cite these data](datasets.md#black-bear-activity).
 
 ### Von Mises navigation policy
 

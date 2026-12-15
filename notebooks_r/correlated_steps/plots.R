@@ -1,7 +1,7 @@
-# Serial dependence: figure construction.
+# Correlated steps: figure construction.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb
-# (no standalone output). R twin of notebooks/heading_autocorrelation/plots.py:
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb
+# (no standalone output). R twin of notebooks/correlated_steps/plots.py:
 #
 # * hac_plot_autocorrelation(): residual autocorrelation (blue, posterior mean
 #   and 90% interval), heading autocorrelation (open dark-grey circles, 90%
@@ -10,7 +10,12 @@
 # * hac_plot_thinning(): the effects fitted to all steps (blue) and to every
 #   second step (amber), concentration terms above and mean-direction terms
 #   below, and the density-order ranking by leave-one-locust-out on all steps
-#   and every third step (supp_thinning_robustness).
+#   and every third step (supp_thinning_robustness);
+# * hac_plot_metric_comparison(): directedness, heading correlation, centred
+#   heading autocorrelation and turning-angle correlation against their
+#   within-animal permutation nulls, by treatment;
+# * hac_plot_step_length_choice(): the turning-angle correlation against
+#   step length with its two permutation nulls (supp_step_length_choice).
 #
 # Figures are set in Arial (AGENTS.md).
 
@@ -166,4 +171,114 @@ hac_plot_thinning <- function(effects, loio = NULL,
     theme(axis.ticks.y = element_blank(), legend.position = "inside",
           legend.position.inside = c(0.02, 0.98), legend.justification = c(0, 1))
   patchwork::wrap_plots(top, p_e + tag_theme, ncol = 1L, heights = c(2, 0.62))
+}
+
+# ----------------------------------------------------------------------
+# The two permutation nulls of hac_turning_nulls() as grey bands: turns
+# shuffled (darker, dashed), the reference for the step length, and headings
+# shuffled (lighter, dotted), what independent steps would give.
+HAC_NULL_STYLE <- data.frame(name = c("turns", "headings"), alpha = c(0.4, 0.2),
+                             linetype = c("dashed", "dotted"),
+                             label = c("Turns shuffled", "Headings shuffled"))
+
+hac_null_layers <- function(x, mean, lo, hi, name) {
+  st <- HAC_NULL_STYLE[HAC_NULL_STYLE$name == name, ]
+  d <- data.frame(x = x, mean = mean, lo = lo, hi = hi, what = st$label)
+  list(geom_ribbon(data = d, aes(x, ymin = lo, ymax = hi, fill = what), alpha = st$alpha),
+       geom_line(data = d, aes(x, mean), colour = HAC_GREY, linetype = st$linetype,
+                 linewidth = 0.4))
+}
+
+HAC_NULL_FILLS <- c("Turns shuffled" = HAC_GREY, "Headings shuffled" = HAC_GREY)
+
+# The one legend of a figure: the null bands keyed with their own opacity.
+hac_null_guide <- function()
+  guides(fill = guide_legend(override.aes = list(alpha = HAC_NULL_STYLE$alpha)))
+
+hac_sweep_layers <- function(t, colour, open = FALSE) {
+  list(geom_ribbon(data = t, aes(step_length, ymin = turning_lo, ymax = turning_hi),
+                   fill = colour, alpha = 0.18),
+       geom_line(data = t, aes(step_length, turning), colour = colour, linewidth = 0.5),
+       geom_point(data = t, aes(step_length, turning), colour = colour,
+                  fill = if (open) "white" else colour, shape = 21, size = 1.2, stroke = 0.4))
+}
+
+HAC_CHOSEN <- c(locust = 6, zebra_group_escape = 5, bat_homing = 20)
+
+# Turning-angle correlation against step length (supp_step_length_choice):
+# `sweeps` is a named list (by study key) of hac_step_length_sweep() tables.
+hac_plot_step_length_choice <- function(sweeps) {
+  nulls <- function(t) c(
+    hac_null_layers(t$step_length, t$turns_null, t$turns_null_lo, t$turns_null_hi, "turns"),
+    hac_null_layers(t$step_length, t$headings_null, t$headings_null_lo,
+                    t$headings_null_hi, "headings"))
+  chosen <- function(x, label)
+    list(geom_vline(xintercept = x, colour = HAC_AMBER, linetype = "dashed", linewidth = 0.4),
+         annotate("text", x = x, y = Inf, label = paste0(" chosen\n ", label), hjust = 0,
+                  vjust = 1.1, colour = HAC_AMBER, size = 2.6, family = "Arial"))
+  ylim <- range(unlist(lapply(sweeps, function(t)
+    c(t$turning_lo, t$turning_hi, t$turns_null_lo, t$headings_null_lo))))
+  base <- function(p, title, xlab, letter)
+    p + geom_hline(yintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
+      scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
+      coord_cartesian(ylim = ylim) +
+      labs(title = title, x = xlab, y = NULL, tag = letter) + hac_theme()
+  la <- sweeps$locust_marching
+  ld <- sweeps$locust_decision
+  a <- base(ggplot() + nulls(la) + nulls(ld) + hac_sweep_layers(ld, HAC_DARK, open = TRUE) +
+              hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "6 BL") +
+              scale_x_continuous(breaks = seq(2, 12, 2)),
+            "Locusts (blue: density–order, open: mixture)", "Step length (body lengths)", "a") +
+    labs(y = "Turning-angle correlation")
+  b <- base(ggplot() + nulls(sweeps$zebra_group_escape) +
+              hac_sweep_layers(sweeps$zebra_group_escape, HAC_BLUE) +
+              chosen(HAC_CHOSEN[["zebra_group_escape"]], "5 m") + xlim(0, NA),
+            "Zebras", "Step length (m)", "b")
+  c <- base(ggplot() + nulls(sweeps$bat_homing) + hac_sweep_layers(sweeps$bat_homing, HAC_BLUE) +
+              chosen(HAC_CHOSEN[["bat_homing"]], "20 m") + xlim(0, NA),
+            "Bats", "Step length (m)", "c")
+  # one legend, from the bats panel
+  a <- a + guides(fill = "none")
+  b <- b + guides(fill = "none")
+  c <- c + hac_null_guide()
+  patchwork::wrap_plots(a, b, c, nrow = 1L, guides = "collect") &
+    theme(legend.position = "bottom")
+}
+
+# Directedness and three measures of the correlation between successive
+# steps against `by` (hac_metric_comparison()): observed (blue, 90%
+# bootstrap interval over animals) against the headings-shuffled null and,
+# for the turning-angle correlation, the turns-shuffled null.
+hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
+  titles <- c(resultant = "Directedness\n", plain = "Heading correlation\n",
+              centred = "Heading autocorrelation,\ncentred per animal",
+              turning = "Turning-angle\ncorrelation")
+  ylabs <- c(resultant = "Mean resultant length", plain = "Lag-1 correlation",
+             centred = "Lag-1 autocorrelation", turning = "Lag-1 correlation")
+  panels <- lapply(seq_along(titles), function(i) {
+    key <- names(titles)[i]
+    t <- table[table$metric == key, ]
+    t$x <- t[[by]]
+    p <- ggplot()
+    if (key != "resultant")
+      p <- p + geom_hline(yintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
+        hac_null_layers(t$x, t$null_mean, t$null_lo, t$null_hi, "headings")
+    if (key == "turning")
+      p <- p + hac_null_layers(t$x, t$turns_null_mean, t$turns_null_lo, t$turns_null_hi,
+                               "turns")
+    last <- key == "turning"
+    p + geom_linerange(data = t, aes(x, ymin = lo, ymax = hi, colour = "Observed"),
+                       linewidth = 0.6) +
+      geom_line(data = t, aes(x, value, colour = "Observed"), linewidth = 0.5) +
+      geom_point(data = t, aes(x, value, colour = "Observed"), size = 1.3) +
+      scale_colour_manual(values = c(Observed = HAC_BLUE)) +
+      scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
+      # one legend, from the turning-angle panel, which has both nulls
+      (if (last) hac_null_guide() else guides(fill = "none", colour = "none")) +
+      coord_cartesian(ylim = if (key == "resultant") c(0, 1) else c(-0.6, 1)) +
+      labs(title = titles[[key]], x = xlab, y = ylabs[[key]], tag = letters[i]) +
+      hac_theme()
+  })
+  patchwork::wrap_plots(panels, nrow = 1L, guides = "collect") &
+    theme(legend.position = "bottom")
 }
