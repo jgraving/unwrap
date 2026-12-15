@@ -1124,3 +1124,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-header__button.uw-motion-toggle { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: inherit; cursor: pointer; }
 .uw-motion-toggle svg { width: 1.2rem; height: 1.2rem; fill: currentColor; display: block; }
 .uw-motion-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 50%; }
+
+/* Example pages: the button under the title that opens the data's citations. */
+.md-typeset .uw-data-cite { margin: 0 0 1.4rem; font-family: var(--uw-font); }
+.md-typeset .uw-data-cite a.uw-data-card { padding: .7rem .8rem .7rem .7rem; }
+.md-typeset .uw-data-cite .uw-data-card__name { font-size: .82rem; }

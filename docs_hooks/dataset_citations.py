@@ -8,9 +8,9 @@ licence. This hook renders that file in two places:
   section per dataset, with plain-text and BibTeX citations to copy, and the
   ``<!-- dataset-citations-short -->`` marker (used on the home page, next
   to "Cite unwrap") becomes one card per dataset linking to its citations.
-- every example notebook page (Python and R): a short note under the
-  notebook's title asking readers to cite the data, with a link to the
-  dataset's section on the datasets page.
+- every example notebook page (Python and R): a button under the notebook's
+  title that opens the citations of the notebook's data on the datasets
+  page.
 """
 
 import html
@@ -202,22 +202,19 @@ def on_page_markdown(markdown_text, page, **kwargs):
 
 
 def _box(page):
-    """A short note that links to the dataset's citations, not the citations."""
+    """A button under the title that opens the dataset's citations."""
     stem = Path(page.file.src_uri).stem
     hits = [ds for ds in _data()["datasets"] if stem in ds.get("notebooks", [])]
     if not hits:
         return None
     up = "../" * page.url.count("/")
-    links = ", ".join(
-        f'<a href="{up}datasets/#{ds["id"]}">{html.escape(ds["name"])}</a>'
-        for ds in hits
-    )
+    # One dataset opens its own section; several open the datasets page.
+    href = f"{up}datasets/" + (f"#{hits[0]['id']}" if len(hits) == 1 else "")
+    names = ", ".join(ds["name"] for ds in hits)
     return (
-        '<div class="admonition info unwrap-data-cite">'
-        '<p class="admonition-title">Using these data?</p>'
-        "<p>Please cite the original study and its data deposit. "
-        f"How to cite: {links}.</p>"
-        "</div>"
+        '<div class="uw-data-cite">'
+        + _card(href, "format-quote-close", "Using these data? Cite them", names)
+        + "</div>"
     )
 
 
