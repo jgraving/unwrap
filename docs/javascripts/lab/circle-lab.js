@@ -377,39 +377,90 @@
     // A curve: (1 - u) * [w * vM(m1, k1) + (1 - w) * vM(m2, k2)] + u / (2 pi), shown at opacity o.
     const C = (m1, k1, o = 1, w = 1, m2 = m1, k2 = k1, u = 0) => ({ m1: d2r(m1), k1, w, m2: d2r(m2), k2, u, o });
     const IND = [[-34, 5], [-12, 9], [6, 3.5], [24, 7], [47, 4.5]];
-    // The stack: direction and concentration both change along the predictor.
-    // Its nearest ring is the main curve and the rest take the individual slots.
+    // Hues by name. Reference and treatment keep their figure roles (grey and
+    // amber); groups and individuals take the extra hero hues.
+    const HUE = {
+      blue: "var(--uw-fig-blue)", ref: "var(--uw-fig-ref)", amber: "var(--uw-fig-amber)", obs: "var(--uw-fig-obs)",
+      teal: "var(--uw-hero-teal)", coral: "var(--uw-hero-coral)", violet: "var(--uw-hero-violet)",
+      sky: "var(--uw-hero-sky)", rose: "var(--uw-hero-rose)",
+    };
+    const IND_HUES = ["sky", "violet", "teal", "rose", "coral"];
+    // Continuous predictors, drawn as a stack of rings along the predictor:
+    // direction and concentration both change, only concentration changes,
+    // or only direction changes.
     const K = IND.length + 1, DEPTH = 2.4, CAM = 9;
-    const along = (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6)));
-    const STACK = Array.from({ length: K }, (_, k) => along(k / (K - 1)));
-    // Slots: 0 main (blue), 1 reference (grey), 2 treatment (amber), 3-7 individuals (thin blue).
+    const ALONG = {
+      both: (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6))),
+      kappa: (t) => C(15, Math.exp(Math.log(0.7) + t * Math.log(16 / 0.7))),
+      mean: (t) => C(-80 + 150 * t, 6),
+    };
+    // A stack model: its nearest ring is the main curve and the rest take the individual slots.
+    const stackModel = (key) => {
+      const f = ALONG[key], st = Array.from({ length: K }, (_, k) => f(k / (K - 1)));
+      return { main: st[K - 1], ind: st.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: key, hold: 3100 };
+    };
+    // Slots: 0 main, 1 reference, 2 treatment, 3-7 individuals or groups.
+    // col names a hue; groups are drawn bold with their own hue, individuals thin.
+    // rug: the groups the headings come from, with their share and hue.
     const MODELS = [
       { main: C(20, 4) },
       // A continuous predictor: the curves slide to their places along the
       // predictor, then the ring opens into a stack of rings, turns, and closes.
-      { main: STACK[K - 1], ind: STACK.slice(0, K - 1).map((c, k) => ({ ...c, o: 0.5 + 0.08 * k })), stack: true, hold: 3100 },
+      stackModel("both"),
       { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4) },
+      stackModel("kappa"),
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10) },
-      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)) },
-      { main: C(-55, 7, 1, 0.58, 125, 7) },
-      { main: C(30, 9, 1, 1, 30, 9, 0.5) },
+      { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]] },
+      { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES },
+      stackModel("mean"),
+      { main: C(-55, 7, 1, 0.58, 125, 7), col: "violet", rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
+      { main: C(40, 1.5, 0), groups: [[C(-25, 14), "sky"], [C(40, 5), "rose"], [C(-140, 2), "amber"]] },
+      { main: C(30, 9, 1, 1, 30, 9, 0.5), col: "sky", rug: [[C(30, 9), 0.5, "sky"], [C(0, 1e-6), 0.5, "ref"]] },
     ];
-    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o"];
+    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o", "b"];
+    // Each slot as { c: curve with bold b, col: hue name }.
     const slotsOf = (M_) => {
-      const hide = { ...M_.main, o: 0 };
-      return [M_.main, M_.ref || hide, M_.trt || hide, ...(M_.ind || IND.map(() => hide))];
+      const main = { c: { ...M_.main, b: 1 }, col: M_.col || "blue" };
+      const hide = { c: { ...M_.main, o: 0, b: 1 }, col: null };
+      const ind = M_.groups ? M_.groups.map(([c, col]) => ({ c: { ...c, b: 1 }, col }))
+        : M_.ind ? M_.ind.map((c, k) => ({ c: { ...c, b: 0 }, col: M_.indHues ? M_.indHues[k] : M_.col || "blue" }))
+        : [];
+      while (ind.length < IND.length) ind.push(hide);
+      return [main, M_.ref ? { c: { ...M_.ref, b: 1 }, col: "ref" } : hide, M_.trt ? { c: { ...M_.trt, b: 1 }, col: "amber" } : hide, ...ind];
     };
     const dens = (c, a) => (1 - c.u) * (c.w * vmDensity(a, c.m1, c.k1) + (1 - c.w) * vmDensity(a, c.m2, c.k2)) + c.u / TAU;
-    // Headings follow the model's data: both conditions, all individuals, or the single curve.
-    const dataOf = (M_) => (M_.ref ? [M_.ref, M_.trt] : M_.ind ? M_.ind : [M_.main]);
-    function quantiles(curves) {
+    // Headings follow the model's data, as [curve, share, hue]: both
+    // conditions, each group or individual, each component, or the single curve.
+    const dataOf = (M_) => {
+      if (M_.rug) return M_.rug;
+      if (M_.ref) return [[M_.ref, 0.5, "ref"], [M_.trt, 0.5, "amber"]];
+      if (M_.groups) return M_.groups.map(([c, col]) => [c, 1 / M_.groups.length, col]);
+      if (M_.ind) return M_.ind.map((c, k) => [c, 1 / M_.ind.length, M_.indHues ? M_.indHues[k] : M_.col || "blue"]);
+      return [[M_.main, 1, M_.col || "blue"]];
+    };
+    // Each heading's group: a fixed scatter of the headings over the shares,
+    // so a heading keeps a steady place in the order from model to model.
+    const RANK = us.map((_, i) => (((i * 61) % N) + 0.5) / N);
+    function rugOf(parts) {
+      const cum = []; let acc = 0;
+      parts.forEach(([, share]) => { acc += share; cum.push(acc); });
+      const who = RANK.map((r) => { const g = cum.findIndex((x) => r * acc <= x); return g < 0 ? parts.length - 1 : g; });
+      const angles = new Array(N), hues = new Array(N);
+      parts.forEach(([c, , col], g) => {
+        const idx = who.map((w, i) => (w === g ? i : -1)).filter((i) => i >= 0);
+        const q = quantiles([c], idx.map((_, k) => (k + 0.5) / idx.length));
+        idx.forEach((i, k) => { angles[i] = q[k]; hues[i] = col; });
+      });
+      return { angles, hues };
+    }
+    function quantiles(curves, ps = us) {
       const n = 720, cdf = new Float64Array(n + 1);
       // cut the circle opposite the densest point so sorted headings stay together
       let peak = 0, best = -1;
       for (let i = 0; i < n; i++) { const a = (TAU * i) / n, v = curves.reduce((s_, c) => s_ + dens(c, a), 0); if (v > best) { best = v; peak = a; } }
       const start = peak - Math.PI;
       for (let i = 1; i <= n; i++) cdf[i] = cdf[i - 1] + curves.reduce((s_, c) => s_ + dens(c, start + (TAU * (i - 0.5)) / n), 0);
-      return us.map((u) => {
+      return ps.map((u) => {
         const t = u * cdf[n];
         let lo = 0, hi = n;
         while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cdf[m] < t) lo = m; else hi = m; }
@@ -420,8 +471,9 @@
     // The stack's headings: each one is observed at its own value of the
     // predictor, with a direction drawn from the density there.
     const RUG_T = us.map((_, i) => (((i * 37) % N) + 0.5) / N);
-    let stackRug = null;
-    const rugOfStack = () => stackRug || (stackRug = RUG_T.map((t, i) => quantiles([along(t)])[(i * 53) % N]));
+    const stackRugs = {};
+    const rugOfStack = (key) => stackRugs[key] || (stackRugs[key] = RUG_T.map((t, i) => quantiles([ALONG[key](t)])[(i * 53) % N]));
+    let along = ALONG.both; // the predictor of the stack on show
 
     const root = h("div", { class: "uw-hero" });
     const left = h("div", { class: "uw-hero__text" });
@@ -437,12 +489,12 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits: one direction, a continuous predictor drawn as a stack of rings that opens in depth and closes again, a shift in direction, a change in concentration, individual differences, two directions, and directed with undirected headings. Fine rays on the outer rim mark the headings." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, or only direction changes; a shift in direction; a change in concentration; several groups; individual differences; two directions; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
-    const stroke = ["var(--uw-fig-blue)", "var(--uw-fig-ref)", "var(--uw-fig-amber)"];
-    // Fills and inner contours for the three main curves, under every line.
-    const bands = stroke.map((c) => el("path", { fill: c, "fill-opacity": 0, "fill-rule": "evenodd", stroke: "none" }, g));
-    const echoes = stroke.map((c) => ECHO.map(() => el("path", { fill: "none", stroke: c, "stroke-width": 0.9, "stroke-linejoin": "round" }, g)));
+    const SLOTS = slotsOf(MODELS[0]).length;
+    // Fills and inner contours for the bold curves, under every line.
+    const bands = Array.from({ length: SLOTS }, () => el("path", { "fill-opacity": 0, "fill-rule": "evenodd", stroke: "none" }, g));
+    const echoes = bands.map(() => ECHO.map(() => el("path", { fill: "none", "stroke-width": 0.9, "stroke-linejoin": "round" }, g)));
     const baseRing = el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55 }, g);
     // The stack's base rings and predictor axis. Closed, the rings lie on the
     // base ring and the axis has no length.
@@ -465,14 +517,14 @@
     const mesh3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
     const contours3 = Array.from({ length: T + 1 }, (_, i) => (i % FINE ? el("path", { fill: "none", "stroke-width": 0.5, "stroke-linejoin": "round", style: `stroke: ${ramp(i / T)}` }, g3) : null));
     const ridge3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
-    const rings3 = STACK.map(() => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
-    const paths = slotsOf(MODELS[0]).map((_, i) => el("path", { fill: "none", stroke: stroke[i] || "var(--uw-fig-blue)", "stroke-width": i < 3 ? 2.2 : 1.1, "stroke-linejoin": "round" }, g));
+    const rings3 = Array.from({ length: K }, () => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
+    const paths = bands.map(() => el("path", { fill: "none", "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
     const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
     // Ray lengths and weights vary in a fixed pattern, so the rug reads as texture.
     const rays = us.map((_, i) => {
       const t = ((i * 37) % N) / N;
-      return { len: 0.07 + 0.11 * t, node: el("line", { "stroke-width": (0.8 + 0.7 * (1 - t)).toFixed(2), "stroke-opacity": (0.3 + 0.45 * t).toFixed(2) }, raysG) };
+      return { len: 0.07 + 0.11 * t, node: el("line", { "stroke-width": (1 + 0.9 * (1 - t)).toFixed(2), "stroke-opacity": (0.45 + 0.45 * t).toFixed(2) }, raysG) };
     });
     right.appendChild(svg);
     root.append(left, right);
@@ -480,9 +532,9 @@
 
     // springs
     const first = slotsOf(MODELS[0]);
-    const S = first.map((c) => {
+    const S = first.map(({ c }) => {
       const o = {};
-      KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: "slowSpatial", angular: k === "m1" || k === "m2", damping: k === "o" || k === "w" || k === "u" ? 1 : 0.8 }); });
+      KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: "slowSpatial", angular: k === "m1" || k === "m2", damping: k === "o" || k === "w" || k === "u" || k === "b" ? 1 : 0.8 }); });
       return o;
     });
     const dotS = us.map((_, i) => new Spring(0, { angular: true, damping: 0.7 + 0.2 * ((i * 37) % N) / N, stiffness: 110 + 110 * ((i * 53) % N) / N }));
@@ -494,6 +546,18 @@
     // How far the curves and headings have taken the colours of the predictor.
     const hueS = new Spring(0, { token: "slowSpatial", damping: 1 });
     const VIEW = [depthS, yawS, tiltS, hueS];
+    // Hues of the curves and headings: each fades from its last hue to its
+    // new one as a model comes in.
+    const slotHue = first.map(({ col }) => ({ from: col || "blue", to: col || "blue" }));
+    const rayHue = us.map(() => ({ from: "blue", to: "blue" }));
+    const slotMix = new Spring(1, { token: "slowSpatial", damping: 1 });
+    const rayMix = new Spring(1, { token: "slowSpatial", damping: 1, stiffness: 140 });
+    const COLOURS = [slotMix, rayMix];
+    const mixHue = (hh, f) => (f > 0.996 || hh.from === hh.to ? HUE[hh.to] : `color-mix(in oklab, ${HUE[hh.to]} ${(100 * Math.max(0, f)).toFixed(1)}%, ${HUE[hh.from]})`);
+    const retarget = (list, targets, mix, jump) => {
+      list.forEach((hh, j) => { hh.from = hh.to; if (targets[j]) hh.to = targets[j]; });
+      if (jump) { list.forEach((hh) => { hh.from = hh.to; }); mix.jump(1); } else { mix.jump(0); mix.set(1); }
+    };
     // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
     const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
     let current = -1, steps = [];
@@ -512,11 +576,15 @@
         later(550, () => { depthS.set(1); yawS.set(rad(58)); tiltS.set(rad(-13)); lp.kick(); });
         later(2100, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
       }
-      sl.forEach((c, j) => KEYS.forEach((k) => {
+      if (M_.stack) along = ALONG[M_.stack];
+      retarget(slotHue, sl.map((x) => x.col), slotMix, jump);
+      sl.forEach(({ c }, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
       }));
-      (M_.stack ? rugOfStack() : quantiles(dataOf(M_))).forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      const rug = M_.stack ? { angles: rugOfStack(M_.stack), hues: us.map(() => M_.col || "blue") } : rugOf(dataOf(M_));
+      rug.angles.forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
+      retarget(rayHue, rug.hues, rayMix, jump);
       lp.kick();
     }
     function draw() {
@@ -542,24 +610,29 @@
       };
       const zero = () => 0;
       S.forEach((s_, j) => {
+        const b = Math.min(1, Math.max(0, s_.b.value));
         const c = { m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) };
         const o = Math.min(1, Math.max(0, s_.o.value));
         const fn = (a) => dens(c, a);
         const z = zOf(j) * DEPTH * depth;
         paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
-        // On the continuous slide the curves take the colour of their place along the predictor.
-        const base = stroke[j] || "var(--uw-fig-blue)", col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, hue);
+        // On a continuous predictor the curves take the colour of their place along it.
+        const base = mixHue(slotHue[j], slotMix.value), col = j === 1 || j === 2 ? base : tint(base, zOf(j) + 0.5, hue);
         paths[j].style.stroke = col;
-        if (j === 0) { bands[0].style.fill = col; echoes[0].forEach((e) => { e.style.stroke = col; }); }
-        if (j < 3) {
+        paths[j].setAttribute("stroke-width", (1.1 + 1.1 * b).toFixed(2));
+        // Bold curves (the main curve, conditions and groups) carry a soft fill and inner contours.
+        const ob = o * b;
+        if (ob > 0.002) {
+          bands[j].style.fill = col;
           bands[j].setAttribute("d", flat ? ringArea(fn, R0, SCALE, 180) : ring3(fn, SCALE, z) + ring3(zero, 0, z));
-          bands[j].setAttribute("fill-opacity", (0.1 * o).toFixed(3));
           ECHO.forEach((f, e) => {
+            echoes[j][e].style.stroke = col;
             echoes[j][e].setAttribute("d", flat ? ringPath(fn, R0, SCALE * f, 180) : ring3(fn, SCALE * f, z));
-            echoes[j][e].setAttribute("stroke-opacity", (0.38 * o).toFixed(3));
           });
         }
+        bands[j].setAttribute("fill-opacity", (0.1 * ob).toFixed(3));
+        echoes[j].forEach((e) => e.setAttribute("stroke-opacity", (0.38 * ob).toFixed(3)));
       });
       // The stack's rings, surface and axis.
       if (flat) { g3.setAttribute("display", "none"); baseRing.removeAttribute("display"); }
@@ -595,12 +668,12 @@
         const [x1, y1] = proj(RIM * sn, RIM * cs, z).split(" "), [x2, y2] = proj((RIM + ray.len) * sn, (RIM + ray.len) * cs, z).split(" ");
         ray.node.setAttribute("x1", x1); ray.node.setAttribute("y1", y1);
         ray.node.setAttribute("x2", x2); ray.node.setAttribute("y2", y2);
-        ray.node.style.stroke = tint("var(--uw-fig-obs)", RUG_T[i], hue);
+        ray.node.style.stroke = tint(mixHue(rayHue[i], rayMix.value), RUG_T[i], hue);
       });
     }
     const lp = loop((dt) => {
       let busy = false;
-      VIEW.forEach((v) => { busy = v.step(dt) || busy; });
+      [...VIEW, ...COLOURS].forEach((v) => { busy = v.step(dt) || busy; });
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
@@ -631,7 +704,7 @@
         wasReduced = nowReduced;
         if (nowReduced) {
           steps.forEach(clearTimeout); steps = [];
-          [...VIEW, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
+          [...VIEW, ...COLOURS, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
         } else {
           const i = current;
           if (MODELS[i].stack) {

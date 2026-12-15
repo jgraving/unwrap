@@ -78,6 +78,12 @@
   --uw-fig-blue: #2f64ad;
   --uw-fig-obs: #3a3a3a;
   --uw-fig-axis: #3a3a3a;
+  /* extra hues for the overview hero's groups and individuals */
+  --uw-hero-teal: #0f8f86;
+  --uw-hero-coral: #e0603f;
+  --uw-hero-violet: #7a5bb5;
+  --uw-hero-sky: #2d9fd6;
+  --uw-hero-rose: #c94f7c;
 }
 
 [data-md-color-scheme="slate"] {
@@ -109,6 +115,11 @@
   --uw-fig-blue: #6f9be0;
   --uw-fig-obs: #d4d4d4;
   --uw-fig-axis: #bdbdbd;
+  --uw-hero-teal: #4cc3b3;
+  --uw-hero-coral: #f08a6c;
+  --uw-hero-violet: #a78bdf;
+  --uw-hero-sky: #6cc4f0;
+  --uw-hero-rose: #e884a9;
 
   --md-default-bg-color: var(--uw-surface);
   --md-code-bg-color: var(--uw-surface-c);
