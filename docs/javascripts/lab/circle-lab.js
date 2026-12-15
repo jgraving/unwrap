@@ -1020,7 +1020,7 @@
     // A mixture's curve takes the draws of its two components.
     const mixOf = first.map(() => null);
     const aim = (j) => {
-      const c = base[j], mx = mixOf[j], s_ = S[j];
+      const c = base[j], mx = mixOf[par[j]], s_ = S[j]; // a hidden copy of a mixture moves with it
       const off = stackV ? [0, 0, 0, 0] : mx ? [noise[mx[0]].off[0], noise[mx[0]].off[1], noise[mx[1]].off[0], noise[mx[1]].off[1]] : noise[par[j]].off;
       s_.m1.set(c.m1 + off[0]); s_.k1.set(Math.log(c.k1) + off[1]); s_.m2.set(c.m2 + off[2]); s_.k2.set(Math.log(c.k2) + off[3]);
     };
@@ -1036,7 +1036,7 @@
         chains.forEach((ch) => { if (ch.on && ch.slot === p_) ch.marks.push({ m: base[p_].m1 + n.off[0], lk: Math.log(base[p_].k1) + n.off[1], age: 0 }); });
         n.a = n.a.map((a) => PHI * a + PQ * normal(n.r));
         n.off = [rad(sd[p_][0]) * n.a[0], sd[p_][1] * n.a[1], rad(sd[p_][0]) * n.a[2], sd[p_][1] * n.a[3]];
-        par.forEach((q, j) => { if (q === p_ || (mixOf[j] && mixOf[j].includes(p_))) aim(j); });
+        par.forEach((q, j) => { if (q === p_ || (mixOf[q] && mixOf[q].includes(p_))) aim(j); });
       });
       const L = lineNoise;
       L.t -= dt;
