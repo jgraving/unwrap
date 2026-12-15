@@ -533,8 +533,10 @@
         if (visible && seen === false) settleHeroBrand(heroBrand);
         seen = visible;
         store.set(BRAND_STATE, visible ? "away" : null);
-        if (visible && !root.hasAttribute("data-uw-brand")) springHeader(false);
-        else if (!visible && root.hasAttribute("data-uw-brand")) springHeader(true);
+        // Retarget on every change: while the header is still springing out it
+        // has no data-uw-brand yet, so a test on the attribute would miss a
+        // reversal mid-flight and leave the header empty.
+        springHeader(!visible);
       }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: [0, 0.4, 1] });
       brandWatch.observe(heroBrand);
       return;
