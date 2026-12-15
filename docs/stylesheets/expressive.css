@@ -237,6 +237,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-header__title .md-header__topic:first-child { transform-origin: 0 50%; transition: none; }
 .md-header__button.md-logo .uw-header-mark { display: block; height: 1.5rem; width: auto; overflow: visible; }
 .uw-header-letter { position: relative; }
+/* The rolled-up logo flying between the overview hero and the header. */
+.uw-brand-flyer { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 10; }
 /* The wordmark set inline in running text, as in the header. */
 .md-typeset .uw-wordmark {
   font-family: var(--uw-font);
