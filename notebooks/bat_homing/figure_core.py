@@ -41,14 +41,16 @@ PAGE_H = 626.0          # points
 #: jgraving/unwrap-data revision carrying the bats data and the cached
 #: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
 #: fields.
-DATA_REVISION = "666490c0ee7adb5819aae546103d3e099dee6308"
+DATA_REVISION = "94062a988565e6ed4bad566377457a5f2a74977c"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
     'fit_cache/bats_vm_h2.meta.json': 'a08322b5e10fbcfc180477f717a09e190101dfd7839f4f628d20ddf532396501',
     'fit_cache/bats_vm_h2.nc': 'd0fbbef8985d2434892c4ee26422f42df66b95df3a7e5beb1b8b0696cf9ac195',
+    'fit_cache/bats_vm_h2.rows.json.gz': '70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631',
     'fit_cache/bats_vmu_h2.meta.json': 'bb29ef666f6c4676cb0aee2d13552b521c32930d5eb82820df667c44a7d66f35',
     'fit_cache/bats_vmu_h2.nc': '0a458c6b7a2bd5b5dc56ef572559d625bfbbb6453648d4f4d66b62fd007c2ad0',
+    'fit_cache/bats_vmu_h2.rows.json.gz': '70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631',
     'fit_cache/bats_vm_sd_v1.meta.json': 'e7b5a0c85c8b15c0513ad8470eb718c24e8a7647c81e0367c01fbcb28ba84a05',
     'fit_cache/bats_vm_sd_v1.nc': '24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4',
     'fit_cache/bats_vmu_sd_v1.meta.json': '8dee5fe0edc55047e2b66c2ca26d60262501269e3963b38db58aa10b65f7409f',
