@@ -618,11 +618,12 @@
     // its mean direction with length R = I1(kappa) / I0(kappa), so a tighter
     // curve has a longer arrow. Arrows that point the same way are turned a
     // few degrees apart, so a short one is not hidden under a long one.
-    // draws: a few models also show an MCMC chain sampling the posterior
-    // inside the ring, one point per draw at angle mu and radius R(kappa) on
-    // the arrow's scale, so the cloud sits round the arrow's tip, with the
-    // density of the current draw moving on the ring and a few earlier ones
-    // left behind it: [mu, kappa, sd of mu in degrees, sd of log kappa, hue, slot].
+    // Every curve is a draw from its posterior: its direction and
+    // concentration keep sampling, so the curve and its arrow are never still.
+    // draws: in a few models a curve also leaves its draws behind, one point
+    // per draw at the arrow's tip (angle mu, radius R(kappa)) and the density
+    // of every few draws on the ring, and samples faster and wider:
+    // [mu, kappa, sd of mu in degrees, sd of log kappa, hue, slot].
     const MODELS = [
       { main: C(20, 4), arrows: true, draws: [[20, 4, 9, 0.22, "blue", 0]], hold: 2900 },
       // A continuous predictor: the curves slide to their places along the
@@ -633,7 +634,7 @@
       { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true, draws: [[-20, 1.2, 16, 0.3, "ref", 1], [-20, 10, 6, 0.25, "amber", 2]], hold: 2900 },
       { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]], arrows: true },
       // Prior to posterior: a wide prior (grey) and the posterior the data give (blue).
-      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 55, 0.45, "ref", 1], [-40, 11, 5, 0.2, "blue", 0]], hold: 2900, rug: [[C(-40, 11), 1, "blue"]] },
+      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 24, 0.3, "ref", 1], [-40, 11, 5, 0.2, "blue", 0]], hold: 2900, rug: [[C(-40, 11), 1, "blue"]] },
       stackModel("peak"),
       // Individual differences as a hierarchy: the population curve splits
       // into copies that spread out beneath it, joined to it by lines, and each
@@ -745,13 +746,14 @@
     // The hierarchy's links, from the population ring to each individual's.
     const links = IND.map(() => el("line", { stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6, display: "none" }, g));
     const echoes = bands.map(() => ECHO.map(() => el("path", { fill: "none", "stroke-width": 0.9, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }, g)));
-    const baseRing = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55, "vector-effect": "non-scaling-stroke" }, g);
+    const RING = "color-mix(in srgb, var(--uw-fig-axis) 55%, var(--md-default-bg-color))"; // opaque, so rings that lie on one another look like one ring
+    const baseRing = el("path", { fill: "none", stroke: RING, "stroke-width": 0.8, "vector-effect": "non-scaling-stroke" }, g);
     // Each individual's own base ring, shown as the hierarchy spreads out.
-    const indRings = IND.map(() => el("circle", { r: R0 * 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.55, "vector-effect": "non-scaling-stroke", display: "none" }, g));
+    const indRings = IND.map(() => el("path", { fill: "none", stroke: RING, "stroke-width": 0.8, "vector-effect": "non-scaling-stroke" }, g));
     // The stack's base rings and predictor axis. Closed, the rings lie on the
     // base ring and the axis has no length.
     const g3 = el("g", { display: "none" }, g);
-    const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-linecap": "round", "stroke-opacity": 0.6 }, g3);
+    const axis3 = el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.8, "stroke-opacity": 0.6 }, g3);
     // Between the rings, the surface the density sweeps out along the
     // predictor: fine contours, lines along the predictor, and the mean direction.
     // Colour runs along the predictor, from blue at the far end through teal
@@ -771,15 +773,14 @@
       contours3.forEach((node, i) => { if (node) node.style.stroke = ramp(i / T); });
     };
     const FINE = 4, T = (K - 1) * FINE;
-    const mesh3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.5, "stroke-linejoin": "round" }, g3);
-    const contours3 = Array.from({ length: T + 1 }, (_, i) => (i % FINE ? el("path", { fill: "none", "stroke-width": 0.5, "stroke-linejoin": "round", style: `stroke: ${ramp(i / T)}` }, g3) : null));
-    // Posterior draws of the stack's regression line (the ridge), drawn as
-    // the sampler finds them, and the latest one stronger.
-    const NSAMP = 16;
-    const samples3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
-    const sampleHead3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
-    const ridge3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, g3);
-    const rings3 = Array.from({ length: K }, () => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
+    const mesh3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.5, "stroke-opacity": 0.3, "stroke-linejoin": "round" }, g3);
+    const contours3 = Array.from({ length: T + 1 }, (_, i) => (i % FINE ? el("path", { fill: "none", "stroke-width": 0.5, "stroke-opacity": 0.3, "stroke-linejoin": "round", style: `stroke: ${ramp(i / T)}` }, g3) : null));
+    // Posterior draws of the stack's regression line (the ridge), left
+    // behind by the ridge as it samples.
+    const NSAMP = 14;
+    const samples3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 0.7, "stroke-opacity": 0.22, "stroke-linejoin": "round" }, g3);
+    const ridge3 = el("path", { fill: "none", stroke: `url(#${gradId})`, "stroke-width": 1.8, "stroke-opacity": 0.9, "stroke-linejoin": "round" }, g3);
+    const rings3 = Array.from({ length: K }, () => el("path", { fill: "none", stroke: RING, "stroke-width": 0.7 }, g3));
     const paths = bands.map(() => el("path", { fill: "none", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }, g));
     g.appendChild(paths[0]); // main curve on top
     // Mean resultant arrows, one per slot.
@@ -787,51 +788,31 @@
       const ag = el("g", { "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, g);
       return { g: ag, line: el("line", { x1: 0, y1: 0, "stroke-width": 2.2, "vector-effect": "non-scaling-stroke" }, ag), head: el("path", { stroke: "none" }, ag) };
     });
-    // MCMC chains: the draws so far as dots, the chain's last steps as a
-    // fading trace, and its current draw as a larger dot.
-    const ND = 44, TRAIL = 6, CHAINS = 2, KEEP = 4;
-    const chains = Array.from({ length: CHAINS }, (_, j) => {
+    // What a sampled curve leaves behind it: its draws as dots at the arrow's
+    // tip, a trail through the last few, and the density of every KEEPth draw.
+    const TRAIL = 6, CHAINS = 2, KEEP = 3;
+    const chains = Array.from({ length: CHAINS }, () => {
       const cg = el("g", { opacity: 0 }, g);
       g.insertBefore(cg, arrows[0].g); // under the arrows
       return {
-        g: cg, pts: [], hue: "blue", slot: 0, seed: 7 + 13 * j,
+        g: cg, marks: [], hue: "blue", slot: 0, on: false,
         trace: el("path", { fill: "none", "stroke-width": 0.8, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-opacity": 0.45 }, cg),
         dots: el("path", { stroke: "none", "fill-opacity": 0.5 }, cg),
-        // The density of every KEEPth draw, left faintly on the ring, and the
-        // density of the current draw, which moves with the chain.
-        pdfs: el("path", { fill: "none", "stroke-width": 0.6, "stroke-opacity": 0.14, "stroke-linejoin": "round" }, cg),
-        live: el("path", { fill: "none", "stroke-width": 1, "stroke-opacity": 0.5, "stroke-linejoin": "round" }, cg),
-        head: el("path", { stroke: "none" }, cg),
+        pdfs: el("path", { fill: "none", "stroke-width": 0.6, "stroke-opacity": 0.16, "stroke-linejoin": "round" }, cg),
       };
     });
-    // A seeded generator and an AR(1) chain in standard units, so the
-    // draws are the same on every visit and wander like a sampler's.
+    // A seeded generator, so the draws are the same on every visit.
     const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const normal = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r());
-    const chainOf = ([mu, kappa, sdMu, sdLk], seed) => {
-      const r = rng(seed), phi = 0.8, q = Math.sqrt(1 - phi * phi);
-      let a = normal(r), b = normal(r);
-      return Array.from({ length: ND }, () => {
-        a = phi * a + q * normal(r); b = phi * b + q * normal(r);
-        return [rad(mu + sdMu * a), Math.log(kappa) + sdLk * b]; // direction and log concentration
-      });
-    };
-    // How far each chain is out of its curve: 0 folded into the curve and
-    // the arrow's tip, 1 out where it was sampled. Then the chain's current
-    // draw (direction and log concentration), the size of its dot, and how
-    // much of its trail is out.
+    // How far each chain's marks are out of its curve: 0 folded into the
+    // curve and the arrow's tip, 1 out where they were sampled.
     const chainS = chains.map(() => new Spring(0, { token: "defaultSpatial" }));
-    const headS = chains.map(() => ({ m: new Spring(0, { token: "fastSpatial" }), k: new Spring(0, { token: "fastSpatial" }), r: new Spring(0, { token: "fastSpatial" }), tr: new Spring(0, { token: "defaultSpatial" }) }));
-    // The stack's current regression line, as its four offsets from the ridge.
+    // The stack's regression line, as its four offsets from the fitted one:
+    // intercept and slope of the direction (degrees) and of log concentration.
     const sampS = [0, 1, 2, 3].map(() => new Spring(0, { token: "fastSpatial" }));
-    let sampT = 1, sampWait = 0; // the same for the stack's regression-line draws
+    const LINE_SD = [6, 10, 0.12, 0.2];
+    let kept = []; // the draws the ridge has left behind, as { v, age }
     let stackV = null, driftT = 0; // the open stack's view, which keeps turning slowly, and for how long it has
-    // Each draw shifts the line's intercept and slope for direction and for log concentration.
-    const SAMP = (() => {
-      const r = rng(101);
-      return Array.from({ length: NSAMP }, () => [normal(r) * 9, normal(r) * 14, normal(r) * 0.15, normal(r) * 0.25]);
-    })();
-    let chainT = 1, chainWait = 0; // draws shown so far, as a fraction, and the delay before sampling starts
     const hub = el("circle", { r: 2.6, fill: "var(--uw-fig-axis)", opacity: 0 }, g);
     const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
     // Ray lengths and weights vary in a fixed pattern, so the rug reads as texture.
@@ -878,7 +859,46 @@
       list.forEach((hh, j) => { hh.from = hh.to; if (targets[j]) hh.to = targets[j]; });
       if (jump) { list.forEach((hh) => { hh.from = hh.to; }); mix.jump(1); } else { mix.jump(0); mix.set(1); }
     };
-    let current = -1;
+    // The sampler. Each curve the model uses draws its direction and
+    // concentration again every `every` seconds, as an AR(1) chain round its
+    // own curve (`base`), and the springs carry the curve from draw to draw.
+    // A curve that lies inside another (its parent, `par`) takes its draws.
+    // In a stack the curves do not sample one by one: the regression line does.
+    const SD = [5, 0.12], PHI = 0.8, PQ = Math.sqrt(1 - PHI * PHI);
+    const base = first.map(({ c }) => c), par = first.map((x) => x.par), sd = first.map(() => SD);
+    const noise = S.map((_, j) => ({ r: rng(31 + 17 * j), a: [0, 0, 0, 0], off: [0, 0, 0, 0], t: 0.04 * j, every: 0.22 }));
+    const lineNoise = { r: rng(101), a: [0, 0, 0, 0], v: [0, 0, 0, 0], t: 0, every: 0.2 };
+    const aim = (j) => {
+      const c = base[j], off = stackV ? [0, 0, 0, 0] : noise[par[j]].off, s_ = S[j];
+      s_.m1.set(c.m1 + off[0]); s_.k1.set(Math.log(c.k1) + off[1]); s_.m2.set(c.m2 + off[2]); s_.k2.set(Math.log(c.k2) + off[3]);
+    };
+    function sample(dt) {
+      chains.forEach((ch) => ch.marks.forEach((mk) => { mk.age += dt; }));
+      kept.forEach((kp) => { kp.age += dt; });
+      noise.forEach((n, p_) => {
+        n.t -= dt;
+        if (n.t > 0) return;
+        n.t += n.every;
+        if (par[p_] !== p_ || stackV) return; // not in use, or the line samples instead
+        // The draw the curve is leaving stays behind as a mark.
+        chains.forEach((ch) => { if (ch.on && ch.slot === p_) ch.marks.push({ m: base[p_].m1 + n.off[0], lk: Math.log(base[p_].k1) + n.off[1], age: 0 }); });
+        n.a = n.a.map((a) => PHI * a + PQ * normal(n.r));
+        n.off = [rad(sd[p_][0]) * n.a[0], sd[p_][1] * n.a[1], rad(sd[p_][0]) * n.a[2], sd[p_][1] * n.a[3]];
+        par.forEach((q, j) => { if (q === p_) aim(j); });
+      });
+      const L = lineNoise;
+      L.t -= dt;
+      if (L.t <= 0) {
+        L.t += L.every;
+        if (stackV) {
+          if (stackV.sample && kept.length < NSAMP && L.v.some((v) => v)) kept.push({ v: L.v, age: 0 });
+          L.a = L.a.map((a) => PHI * a + PQ * normal(L.r));
+          L.v = L.a.map((a, k) => a * LINE_SD[k]);
+        } else L.v = [0, 0, 0, 0];
+        sampS.forEach((sp, k) => sp.set(L.v[k]));
+      }
+    }
+    let current = -1, visible = true;
 
     function show(i, jump) {
       if (!jump && reduced()) return;
@@ -894,28 +914,32 @@
         // slowly while it is open, and closes as the next model morphs in.
         stackV = VIEWS[M_.stack]; driftT = 0;
         depthS.set(stackV.depth); tiltS.set(rad(stackV.tilt));
-        if (stackV.sample) { sampT = 0; sampWait = 0.8; sampS.forEach((sp) => sp.jump(0)); }
+        kept = [];
       }
+      if (!M_.stack) { lineNoise.v = [0, 0, 0, 0]; sampS.forEach((sp) => sp.set(0)); }
       if (M_.stack) { along = ALONG[M_.stack]; setRamp(VIEWS[M_.stack].ramp); }
       retarget(slotHue, sl.map((x) => x.col), slotMix, jump);
       // The curves set off one after another, a twentieth of a second apart.
-      sl.forEach(({ c }, j) => {
-        const go = () => KEYS.forEach((k) => {
-          const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
-          if (jump) S[j][k].jump(v); else S[j][k].set(v);
-        });
+      sl.forEach((x, j) => {
+        const c = x.c, go = () => {
+          base[j] = c; par[j] = x.par;
+          KEYS.forEach((k) => {
+            const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
+            if (jump) S[j][k].jump(v); else S[j][k].set(v);
+          });
+          if (!jump) aim(j);
+        };
         if (jump) go(); else after(0.05 * j, go);
       });
+      // Curves that leave their draws behind sample faster and wider.
+      sd.forEach((_, j) => { sd[j] = SD; noise[j].every = 0.22; });
       chains.forEach((ch, j) => {
-        const spec = dr[j], H = headS[j];
+        const spec = dr[j];
         if (spec) {
-          ch.pts = chainOf(spec, ch.seed + i); ch.hue = spec[4]; ch.slot = spec[5];
-          // The sampler starts at the arrow's tip.
-          chainS[j].jump(1); H.m.jump(sl[ch.slot].c.m1); H.k.jump(Math.log(sl[ch.slot].c.k1)); H.r.jump(0); H.tr.jump(0);
-        } else chainS[j].set(0);
-        if (jump && !spec) chainS[j].jump(0);
+          ch.marks = []; ch.hue = spec[4]; ch.slot = spec[5]; ch.on = true; chainS[j].jump(1);
+          sd[ch.slot] = [spec[2], spec[3]]; noise[ch.slot].every = 0.1;
+        } else { ch.on = false; chainS[j].set(0); if (jump) chainS[j].jump(0); }
       });
-      if (dr.length) { chainT = jump && reduced() ? 1 : 0; chainWait = chainT ? 0 : 0.45; }
       const rug = M_.stack ? { angles: rugOfStack(M_.stack), hues: us.map(() => M_.col || "blue") } : rugOf(dataOf(M_));
       // In the hierarchy each heading goes with its individual.
       if (M_.hier) rug.who.forEach((g_, j) => { rayPar[j] = 3 + g_; });
@@ -935,13 +959,13 @@
       const setTf = (n, tf) => (tf ? n.setAttribute("transform", tf) : n.removeAttribute("transform"));
       const p0 = at(0);
       setTf(baseRing, tfOf(p0));
+      setTf(g3, tfOf(p0)); // what is left of a closing stack goes with the main curve
       indRings.forEach((ring, k) => {
-        // An individual's ring leaves the base ring with its curve, and a
-        // link stretches from the population's ring to it.
+        // An individual's ring lies on the base ring until it leaves with its
+        // curve, and a link stretches from the population's ring to it.
         const pk = at(3 + k), link = links[k];
         const dx = pk[0] - p0[0], dy = pk[1] - p0[1], L = Math.hypot(dx, dy), ux = dx / (L || 1), uy = dy / (L || 1);
-        if (L < 0.5) { ring.setAttribute("display", "none"); link.setAttribute("display", "none"); return; }
-        ring.removeAttribute("display"); setTf(ring, tfOf(pk));
+        setTf(ring, tfOf(pk));
         const r0 = 100 * p0[2] + 4, r1 = 100 * pk[2] + 4;
         if (L <= r0 + r1) { link.setAttribute("display", "none"); return; }
         link.removeAttribute("display");
@@ -957,7 +981,7 @@
         return [x1 * f, y2 * f];
       };
       const proj = (x, y, z) => { const q = projN(x, y, z); return q[0].toFixed(2) + " " + q[1].toFixed(2); };
-      const ring3 = (fn, scale, z, n = 120) => {
+      const ring3 = (fn, scale, z, n = 180) => {
         let d = "";
         for (let i = 0; i <= n; i++) {
           const a = (TAU * i) / n, r = R0 + scale * fn(a);
@@ -966,6 +990,18 @@
         return d + "Z";
       };
       const zero = () => 0;
+      // The stack's regression line as it is now: the fitted line shifted by
+      // the current draw, at the place t along the predictor.
+      const lv = sampS.map((sp) => sp.value);
+      const shift = (c, t) => {
+        const dm = rad(lv[0] + lv[1] * (t - 0.5)), dk = Math.exp(lv[2] + lv[3] * (t - 0.5));
+        return { ...c, m1: c.m1 + dm, m2: c.m2 + dm, k1: c.k1 * dk, k2: c.k2 * dk };
+      };
+      // A slot's curve as drawn.
+      const curveOf = (j) => {
+        const s_ = S[j];
+        return shift({ s: Math.max(0, s_.s.value), m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) }, s_.z.value + 0.5);
+      };
       let arrowOn = 0;
       // Arrows that point the same way are turned a few degrees apart, so a
       // short one is not hidden under a long one. The turn fades in and out
@@ -983,11 +1019,11 @@
       });
       S.forEach((s_, j) => {
         const b = Math.min(1, Math.max(0, s_.b.value));
-        const c = { s: Math.max(0, s_.s.value), m1: s_.m1.value, k1: Math.exp(s_.k1.value), w: Math.min(1, Math.max(0, s_.w.value)), m2: s_.m2.value, k2: Math.exp(s_.k2.value), u: Math.min(1, Math.max(0, s_.u.value)) };
+        const zs = s_.z.value, z = zs * DEPTH * depth;
+        const c = curveOf(j);
         const o = Math.min(1, Math.max(0, s_.o.value));
         const fn = (a) => dens(c, a);
-        const zs = s_.z.value, z = zs * DEPTH * depth;
-        paths[j].setAttribute("d", flat ? ringPath(fn, R0, SCALE, 180) : ring3(fn, SCALE, z));
+        paths[j].setAttribute("d", ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
         // On a continuous predictor the curves take the colour of their place along it.
         const base = mixHue(slotHue[j], slotMix.value), col = tint(base, zs + 0.5, hue);
@@ -1000,10 +1036,10 @@
         const ob = o * b;
         if (ob > 0.002) {
           bands[j].style.fill = col;
-          bands[j].setAttribute("d", flat ? ringArea(fn, R0, SCALE, 180) : ring3(fn, SCALE, z) + ring3(zero, 0, z));
+          bands[j].setAttribute("d", ring3(fn, SCALE, z) + ring3(zero, 0, z));
           ECHO.forEach((f, e) => {
             echoes[j][e].style.stroke = col;
-            echoes[j][e].setAttribute("d", flat ? ringPath(fn, R0, SCALE * f, 180) : ring3(fn, SCALE * f, z));
+            echoes[j][e].setAttribute("d", ring3(fn, SCALE * f, z));
           });
         }
         bands[j].setAttribute("fill-opacity", (0.1 * ob).toFixed(3));
@@ -1026,83 +1062,73 @@
           A_.head.setAttribute("d", "M" + proj(x, y, z) + "L" + proj(x - sn * hl - cs * hw, y - cs * hl + sn * hw, z) + "L" + proj(x - sn * hl + cs * hw, y - cs * hl - sn * hw, z) + "Z");
         }
       });
-      // The stack's rings, surface and axis.
-      // The base ring is the nearest ring of the stack, so it turns with it.
-      baseRing.setAttribute("d", ring3(zero, 0, 0.5 * DEPTH * depth));
+      // The stack's rings, surface and axis. Closed, all of it lies on the
+      // base ring and the main curve, so it opens out of them and closes
+      // into them, and is neither shown nor hidden at any other time.
+      const ring0 = ring3(zero, 0, 0.5 * DEPTH * depth);
+      baseRing.setAttribute("d", ring0);
+      indRings.forEach((ring) => ring.setAttribute("d", ring0));
       if (flat) g3.setAttribute("display", "none");
       else {
         g3.removeAttribute("display");
-        // Closed, the rings lie on the base ring, so they fade out as the stack closes.
-        rings3.forEach((ring, k) => {
-          ring.setAttribute("d", ring3(zero, 0, (k / (K - 1) - 0.5) * DEPTH * depth));
-          ring.setAttribute("stroke-opacity", (k === K - 1 ? 0 : 0.5 * Math.min(1, 4 * open)).toFixed(3));
-        });
-        // The surface appears as the stack opens, since closed it has no extent.
+        rings3.forEach((ring, k) => ring.setAttribute("d", ring3(zero, 0, (k / (K - 1) - 0.5) * DEPTH * depth)));
         const zt = (t) => (t - 0.5) * DEPTH * depth;
+        // The surface's curve at t: the regression line's, drawn toward the
+        // main curve as the stack closes.
+        const main = curveOf(0), dAng = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+        const surf = (t, v) => {
+          const c = v ? { ...along(t), m1: along(t).m1 + rad(v[0] + v[1] * (t - 0.5)), k1: along(t).k1 * Math.exp(v[2] + v[3] * (t - 0.5)) } : shift(along(t), t);
+          if (v) { c.m2 = c.m1; c.k2 = c.k1; }
+          if (open > 0.999) return c;
+          const mix = (a, b) => a + (b - a) * open, lmix = (a, b) => Math.exp(mix(Math.log(a), Math.log(b)));
+          return { s: mix(main.s, c.s), w: mix(main.w, c.w), u: mix(main.u, c.u), m1: main.m1 + dAng(main.m1, c.m1) * open, m2: main.m2 + dAng(main.m2, c.m2) * open, k1: lmix(main.k1, c.k1), k2: lmix(main.k2, c.k2) };
+        };
         let mesh = "", ridge = "";
         contours3.forEach((node, i) => {
           if (!node) return;
-          const c = along(i / T);
+          const c = surf(i / T);
           node.setAttribute("d", ring3((a) => dens(c, a), SCALE, zt(i / T), 72));
-          node.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
         });
         const [gx1, gy1] = proj(0, 0, zt(0)).split(" "), [gx2, gy2] = proj(0, 0, zt(1)).split(" ");
         grad.setAttribute("x1", gx1); grad.setAttribute("y1", gy1); grad.setAttribute("x2", gx2); grad.setAttribute("y2", gy2);
-        // Sampled finely along the predictor, so a direction that winds stays smooth.
-        const TS = 3 * T, cs_ = Array.from({ length: TS + 1 }, (_, i) => along(i / TS));
+        const TS = 3 * T, cs_ = Array.from({ length: TS + 1 }, (_, i) => surf(i / TS));
         for (let j = 0; j < 48; j++) {
           const a = (TAU * j) / 48, sn = Math.sin(a), cn = -Math.cos(a);
           cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / TS)); });
         }
-        cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / TS)); });
-        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
-        ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
-        if (along === ALONG.both) {
-          const line = ([dm0, dm1, dk0, dk1]) => cs_.map((c, i) => {
-            const t = i / TS, m = c.m1 + rad(dm0 + dm1 * (t - 0.5)), c2 = { ...c, m1: m, m2: m, k1: c.k1 * Math.exp(dk0 + dk1 * (t - 0.5)) };
-            c2.k2 = c2.k1;
-            const r = R0 + SCALE * dens(c2, m);
-            return (i ? "L" : "M") + proj(r * Math.sin(m), -r * Math.cos(m), zt(t));
-          }).join("");
-          // The current draw snaps from one draw to the next and leaves each
-          // behind it. Before and after sampling it lies on the ridge.
-          samples3.setAttribute("d", SAMP.slice(0, Math.min(NSAMP, Math.floor(sampT * NSAMP))).map(line).join(""));
-          sampleHead3.setAttribute("d", line(sampS.map((sp) => sp.value)));
-        } else { samples3.setAttribute("d", ""); sampleHead3.setAttribute("d", ""); }
-        samples3.setAttribute("stroke-opacity", (0.22 * open).toFixed(3));
-        sampleHead3.setAttribute("stroke-opacity", (0.75 * open).toFixed(3));
+        const lineOf = (cs) => cs.map((c, i) => { const r = R0 + SCALE * dens(c, c.m1); return (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / TS)); }).join("");
+        ridge = lineOf(cs_);
+        mesh3.setAttribute("d", mesh);
+        ridge3.setAttribute("d", ridge);
+        // The draws the ridge has left behind. Each leaves the ridge where
+        // the ridge is and springs out to its own place.
+        samples3.setAttribute("d", kept.map(({ v, age }) => {
+          const g_ = 1 - Math.exp(-9 * age) * Math.cos(14 * age), now = v.map((x, k) => lv[k] + (x - lv[k]) * g_);
+          return lineOf(Array.from({ length: TS + 1 }, (_, i) => surf(i / TS, now)));
+        }).join(""));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
       }
       hub.setAttribute("r", (2.6 * Math.min(1, 4 * arrowOn) * (1 - open)).toFixed(2)); hub.setAttribute("opacity", 0.8);
-      // The chain: its draws so far as dots, its current draw snapping from
-      // one draw to the next on a spring, and the density of that draw on the
-      // ring. A chain that is done with folds into its curve: the dots into
-      // the arrow's tip and the densities into the curve.
-      const seenN = Math.min(ND, Math.floor(chainT * ND));
+      // What a sampled curve has left behind. Each mark leaves the curve
+      // where the curve is (a dot from the arrow's tip, a density from the
+      // curve) and springs out to its own place. When the model moves on, the
+      // marks fold back the same way.
       chains.forEach((ch, j) => {
-        const out = chainS[j].value, H = headS[j];
-        if (out < 0.004 || !ch.pts.length) { ch.g.setAttribute("opacity", 0); return; }
+        const out = chainS[j].value;
+        if (!ch.marks.length || (!ch.on && out < 0.004)) { ch.g.setAttribute("opacity", 0); return; }
         ch.g.setAttribute("opacity", 1);
         const sl_ = S[ch.slot], z = sl_.z.value * DEPTH * depth, col = HUE[ch.hue];
         const home = [sl_.m1.value, sl_.k1.value];
-        const fold = ([m, lk]) => [home[0] + (m - home[0]) * out, home[1] + (lk - home[1]) * out];
+        const placed = ({ m, lk, age }) => { const g_ = out * (1 - Math.exp(-9 * age) * Math.cos(14 * age)); return [home[0] + (m - home[0]) * g_, home[1] + (lk - home[1]) * g_]; };
         const xy = ([m, lk]) => { const len = 0.9 * R0 * A1(Math.exp(lk)); return projN(len * Math.sin(m), -len * Math.cos(m), z); };
-        const dot = ([x, y], rr) => (rr < 0.05 ? "" : `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`);
-        const pdf = ([m, lk]) => { const k = Math.exp(lk); return ring3((a) => vmDensity(a, m, k), SCALE, z, 96); };
-        const seen = ch.pts.slice(0, seenN).map(fold), head = xy(fold([H.m.value, H.k.value]));
-        const size = Math.min(1, Math.max(0, out));
-        ch.dots.style.fill = col; ch.trace.style.stroke = col; ch.head.style.fill = col; ch.pdfs.style.stroke = col; ch.live.style.stroke = col;
-        ch.dots.setAttribute("d", seen.map((q) => dot(xy(q), 1.5 * size)).join(""));
-        ch.pdfs.setAttribute("d", seen.filter((_, k) => k % KEEP === 0).map(pdf).join(""));
-        ch.live.setAttribute("d", pdf(fold([H.m.value, H.k.value])));
-        // The trail runs through the last few draws to the current one, and
-        // is drawn in from its far end when sampling stops.
-        const trail = [...seen.slice(-TRAIL).map(xy), head], keep = Math.min(1, Math.max(0, H.tr.value)) * (trail.length - 1);
-        const from = trail.length - 1 - keep, i0 = Math.min(trail.length - 2, Math.floor(from)), u = from - i0;
-        const tail = trail.length > 1 && keep > 0.01 ? [[trail[i0][0] + (trail[i0 + 1][0] - trail[i0][0]) * u, trail[i0][1] + (trail[i0 + 1][1] - trail[i0][1]) * u], ...trail.slice(i0 + 1)] : [];
-        ch.trace.setAttribute("d", tail.map(([x, y], k) => (k ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join(""));
-        ch.head.setAttribute("d", dot(head, 2.4 * Math.max(0, H.r.value) * size));
+        const dot = ([x, y], rr) => `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
+        const pts = ch.marks.map(placed);
+        ch.dots.style.fill = col; ch.trace.style.stroke = col; ch.pdfs.style.stroke = col;
+        ch.dots.setAttribute("d", pts.map((q) => dot(xy(q), 1.5)).join(""));
+        ch.pdfs.setAttribute("d", pts.filter((_, k) => k % KEEP === 0).map(([m, lk]) => { const k = Math.exp(lk); return ring3((a) => vmDensity(a, m, k), SCALE, z, 96); }).join(""));
+        // The trail runs through the last few draws to the arrow's tip.
+        ch.trace.setAttribute("d", [...pts.slice(-TRAIL), home].map(xy).map(([x, y], k) => (k ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join(""));
       });
       rays.forEach((ray, i) => {
         const a = dotS[i].value, sn = Math.sin(a), cs = -Math.cos(a);
@@ -1125,20 +1151,9 @@
         queue = queue.filter((q) => q.t > 0);
         busy = true;
       }
-      // The chains and the stack's regression line sample at a steady pace.
-      if (chainT < 1) { if (chainWait > 0) chainWait -= dt; else chainT = Math.min(1, chainT + dt / 2.2); busy = true; }
-      if (sampT < 1) { if (sampWait > 0) sampWait -= dt; else sampT = Math.min(1, sampT + dt / 2.1); busy = true; }
-      // Each chain's current draw: the draw it has reached, or its curve once it is done.
-      const sampling = chainT < 1 && chainWait <= 0;
-      chains.forEach((ch, j) => {
-        const H = headS[j];
-        if (!ch.pts.length) return;
-        const q = sampling ? ch.pts[Math.min(ND - 1, Math.floor(chainT * ND))] : [S[ch.slot].m1.value, S[ch.slot].k1.value];
-        H.m.set(q[0]); H.k.set(q[1]); H.r.set(sampling ? 1 : 0); H.tr.set(sampling ? 1 : 0);
-      });
-      const sq = sampT < 1 && sampWait <= 0 ? SAMP[Math.min(NSAMP - 1, Math.floor(sampT * NSAMP))] : [0, 0, 0, 0];
-      sampS.forEach((sp, k) => sp.set(sq[k]));
-      [...VIEW, ...COLOURS, ...chainS, ...sampS, ...headS.flatMap(Object.values)].forEach((v) => { busy = v.step(dt) || busy; });
+      // Every curve keeps sampling while the figure is on screen.
+      if (visible && !reduced()) { sample(dt); busy = true; }
+      [...VIEW, ...COLOURS, ...chainS, ...sampS].forEach((v) => { busy = v.step(dt) || busy; });
       // An open stack keeps turning slowly, so it is never left standing still.
       if (stackV && !reduced()) {
         driftT += dt;
@@ -1157,8 +1172,8 @@
     // Move on to the next model while on screen. With reduced motion show()
     // holds the current model, so the motion button takes effect at once.
     if ("IntersectionObserver" in window) {
-      let visible = false;
-      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0.3 }).observe(svg);
+      visible = false;
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) lp.kick(); }, { threshold: 0.3 }).observe(svg);
       let advanceTimer, wasReduced = reduced();
       const schedule = () => {
         clearTimeout(advanceTimer);
@@ -1176,8 +1191,8 @@
         wasReduced = nowReduced;
         if (nowReduced) {
           queue = [];
-          [...VIEW, ...COLOURS, ...chainS, ...sampS, ...headS.flatMap(Object.values), ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
-          chainT = 1; chainWait = 0; sampT = 1; sampWait = 0; stackV = null;
+          [...VIEW, ...COLOURS, ...chainS, ...sampS, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
+          stackV = null;
         } else {
           const i = current;
           if (MODELS[i].stack) {
