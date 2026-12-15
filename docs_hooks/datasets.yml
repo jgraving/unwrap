@@ -38,7 +38,7 @@ datasets:
       (*Equus grevyi*) filmed by drone at Mpala Conservancy, Kenya, in four
       flights (observations 066, 074, 083 and 088), with a crop of the aerial
       orthomosaic.
-    notebooks: [zebra_group_escape, heading_autocorrelation]
+    notebooks: [zebra_group_escape, correlated_steps]
     folder: zebra_bearings/, zebra_panel_a/
     licence: CC BY 4.0
     loaders: [load_zebra_group_escape, load_zebra_group_escape_raw, load_zebra_group_escape_postures, load_zebra_group_escape_mosaic]
@@ -119,7 +119,7 @@ datasets:
       GPS-tag (ATLAS) homing tracks of translocated Kuhl's pipistrelles
       (*Pipistrellus kuhlii*) under visual, magnetic and olfactory
       manipulations, with per-bat metadata and the Agamon–Hula lake outline.
-    notebooks: [bat_homing, heading_autocorrelation]
+    notebooks: [bat_homing, correlated_steps]
     folder: goldshtein_bats/
     licence: CC BY 4.0
     loaders: [load_bat_homing_tracks, load_bat_homing_info, load_bat_homing_lake_outline]
@@ -165,7 +165,7 @@ datasets:
       Trajectories of desert locusts (*Schistocerca gregaria*) walking in
       virtual reality among virtual locusts whose density and alignment
       (order) were varied.
-    notebooks: [locust_marching, heading_autocorrelation]
+    notebooks: [locust_marching, correlated_steps]
     folder: density_order/
     licence: CC BY 4.0
     loaders: [load_locust_marching]
@@ -233,7 +233,7 @@ datasets:
     summary: >-
       Trajectories of desert locusts walking in virtual reality between two
       virtual bands, 8 or 50 cm away on either side.
-    notebooks: [locust_decision, heading_autocorrelation]
+    notebooks: [locust_decision, correlated_steps]
     folder: directional/
     licence: CC BY 4.0
     loaders: [load_locust_decision]
