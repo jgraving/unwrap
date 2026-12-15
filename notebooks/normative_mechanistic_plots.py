@@ -281,7 +281,7 @@ def plot_spin_paths(targets, start, results, *, save=True,
             ax.plot(p[:, 0], p[:, 1], color=DARK, lw=0.45, alpha=0.6)
         ax.plot(*start, "o", ms=3.0, c="k", zorder=5)
         ax.plot(targets[:, 0], targets[:, 1], "^", ms=4.0, c="k", zorder=5)
-        ax.set_title(f"ν = {res['nu']:g}: kernel sign change "
+        ax.set_title(f"Kernel exponent {res['nu']:g}: sign change "
                      f"{res['kernel_zero']:.0f}°\n"
                      f"median split {res['split']:.0f}°", pad=3)
         ax.set_aspect("equal", adjustable="box")

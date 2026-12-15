@@ -163,13 +163,13 @@ belief_figure <- function(t, phi, light, mu_filter, kappa_filter, pref, rates,
     coord_cartesian(ylim = c(0, 360), expand = FALSE) +
     labs(x = NULL, y = "Preferred\ndirection (°)", tag = "b") + nm_theme()
   certainty <- rbind(
-    data.frame(x = t, value = kappa_filter, what = "Filter kappa"),
+    data.frame(x = t, value = kappa_filter, what = "Filter κ"),
     data.frame(x = t, value = k_net, what = "Ring bump amplitude"))
   p_c <- ggplot(certainty, aes(x, value, colour = what, linetype = what)) +
     shade + geom_line(linewidth = 0.5) +
-    scale_colour_manual(values = c("Filter kappa" = NM_BLUE,
+    scale_colour_manual(values = c("Filter κ" = NM_BLUE,
       "Ring bump amplitude" = NM_AMBER)) +
-    scale_linetype_manual(values = c("Filter kappa" = "solid",
+    scale_linetype_manual(values = c("Filter κ" = "solid",
       "Ring bump amplitude" = "22")) +
     coord_cartesian(ylim = c(0, NA), expand = FALSE) +
     labs(x = "Time", y = "Certainty", tag = "c") + nm_theme()
@@ -206,7 +206,7 @@ spin_figure <- function(targets, start, results) {
       annotate("point", x = targets[, 1], y = targets[, 2], shape = 17,
         size = 2) +
       coord_equal(xlim = range(xs), ylim = range(ys), expand = FALSE) +
-      labs(title = sprintf("nu = %g: kernel sign change %.0f°\nmedian split %.0f°",
+      labs(title = sprintf("Kernel exponent %g: sign change %.0f°\nmedian split %.0f°",
         res$nu, res$kernel_zero, res$split)) +
       theme_void(base_size = 9) +
       theme(plot.title = element_text(hjust = 0.5))
@@ -240,7 +240,7 @@ mixture_figure <- function(grid, k, seps, mixtures, fits, sep_curve,
         linewidth = 0.45, linetype = "22") +
       geom_point(data = goals, aes(x, y), shape = 17, size = 1.5) +
       coord_equal(xlim = c(-2.2, 2.2), ylim = c(-2.2, 2.3)) +
-      labs(title = sprintf("Goals %.0f° apart\nfitted kappa = %.1f",
+      labs(title = sprintf("Goals %.0f° apart\nfitted κ = %.1f",
         seps[i] * 180 / pi, kap)) +
       theme_void(base_size = 9) +
       theme(plot.title = element_text(hjust = 0.5))
@@ -258,7 +258,7 @@ mixture_figure <- function(grid, k, seps, mixtures, fits, sep_curve,
       hjust = 1, vjust = 0, size = 2.8, colour = NM_GREY) +
     scale_x_continuous(breaks = c(0, 45, 90, 135, 180)) +
     coord_cartesian(xlim = c(0, 180), ylim = c(0, 1.15 * k), expand = FALSE) +
-    labs(x = "Goal separation (°)", y = "Fitted kappa") + nm_theme()
+    labs(x = "Goal separation (°)", y = "Fitted κ") + nm_theme()
   patchwork::wrap_plots(c(panels, list(p_curve)), nrow = 1,
     widths = c(rep(1, length(panels)), 1.55))
 }
