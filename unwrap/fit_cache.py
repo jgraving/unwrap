@@ -49,10 +49,21 @@ current data. Any mismatch refits and overwrites the snapshot (loudly, on
 the console). The data check is what catches a stale or changed
 unwrap-data checkout: name, seed and settings alone cannot.
 
-When ``data`` is a DataFrame its :func:`data_summary` is stored too. The
-exact fingerprint can differ between machines by last-bit floating-point
-drift in derived columns; a snapshot whose fingerprint differs but whose
-summary agrees to :data:`DATA_SUMMARY_RTOL` is reused, with a printed note.
+When ``data`` is a DataFrame its rows are stored too, as a third file:
+
+* ``<name>.rows.json.gz`` the input table itself (column names, dtypes and
+                         every value; see :func:`save_data_rows`)
+
+The exact fingerprint can differ between machines by last-bit
+floating-point drift in derived columns. Only then, and only when the
+stored rows reproduce the snapshot's ``data_sha256`` exactly, is the
+current table compared with them row by row: same columns, dtypes and row
+count, non-float values equal in every row, float values equal to within
+:data:`DATA_ROW_ATOL` + :data:`DATA_ROW_RTOL` times their size in every
+row. A snapshot that passes is reused with a printed note; anything else
+(no stored rows, a reordered or edited table) is a mismatch. Snapshots fit
+before rows were stored can get them with :func:`stamp_data_rows`, run on
+data that has the exact stored fingerprint; no refit is needed.
 
 Snapshots saved before data hashing have no ``data_sha256``. With
 ``data=`` they count as a mismatch and are refit, unless
@@ -62,6 +73,7 @@ Snapshots saved before data hashing have no ``data_sha256``. With
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import math
@@ -74,7 +86,8 @@ import xarray
 
 __all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
            "data_fingerprint", "data_summary", "compare_data_summary",
-           "stamp_data_hash", "stamp_data_summary", "load_or_fit"]
+           "compare_data_rows", "save_data_rows", "load_data_rows",
+           "stamp_data_hash", "stamp_data_rows", "load_or_fit"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
 ENV_DIR = "UNWRAP_PY_FIT_CACHE_DIR"
@@ -82,9 +95,11 @@ ENV_ADOPT = "UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH"
 
 #: <repo>/fit_cache in a source checkout (this file lives in unwrap/)
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "fit_cache"
-#: Relative tolerance of the data-summary check that stands in for the exact
-#: input-data fingerprint when it differs (see :func:`load_snapshot`).
-DATA_SUMMARY_RTOL = 1e-9
+#: Absolute and relative tolerance of the row-by-row comparison that stands
+#: in for the exact input-data fingerprint when only floating-point drift
+#: between machines changed it (see :func:`compare_data_rows`).
+DATA_ROW_ATOL = 1e-9
+DATA_ROW_RTOL = 1e-9
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -127,6 +142,11 @@ def cache_dir() -> Path:
 def _snapshot_files(name: str, directory=None):
     root = (Path(directory) if directory is not None else cache_dir()) / name
     return root.with_suffix(".nc"), root.with_suffix(".meta.json")
+
+
+def _rows_file(name: str, directory=None) -> Path:
+    return ((Path(directory) if directory is not None else cache_dir())
+            / f"{name}.rows.json.gz")
 
 
 def _digest(blob: bytes) -> str:
@@ -296,6 +316,151 @@ def compare_data_summary(found: dict, expected: dict, *, rtol: float = 1e-9) -> 
     return problems
 
 
+# --- stored input rows -------------------------------------------------------
+
+_JSON_SCALARS = (str, bool, int, float)
+
+
+def _encode_column(series):
+    """One DataFrame column as JSON-able data, or None if it can't be."""
+    import pandas as pd
+
+    dtype = series.dtype
+    if isinstance(dtype, pd.CategoricalDtype):
+        cats = list(dtype.categories)
+        if not all(isinstance(c, _JSON_SCALARS) for c in cats):
+            return None
+        return {"kind": "category", "categories": cats, "ordered": bool(dtype.ordered),
+                "codes": series.cat.codes.to_numpy().tolist()}
+    if isinstance(dtype, np.dtype) and dtype.kind == "f":
+        x = series.to_numpy()
+        return {"kind": "float", "dtype": dtype.str,
+                "values": [None if v != v else float(v) for v in x.tolist()]}
+    if isinstance(dtype, np.dtype) and dtype.kind in "biu":
+        return {"kind": "number", "dtype": dtype.str, "values": series.to_numpy().tolist()}
+    values = []
+    for v in series.astype(object).tolist():
+        if v is None or v is pd.NA or (isinstance(v, float) and v != v):
+            values.append(None)
+        elif isinstance(v, _JSON_SCALARS) and not isinstance(v, np.generic):
+            values.append(v)
+        else:
+            return None
+    return {"kind": "other", "dtype": str(dtype), "values": values}
+
+
+def _decode_column(spec):
+    import pandas as pd
+
+    kind = spec["kind"]
+    if kind == "category":
+        return pd.Series(pd.Categorical.from_codes(
+            np.asarray(spec["codes"], dtype=np.int64),
+            categories=spec["categories"], ordered=spec["ordered"]))
+    if kind == "float":
+        return pd.Series(np.array([np.nan if v is None else v for v in spec["values"]],
+                                  dtype=np.float64).astype(np.dtype(spec["dtype"])))
+    if kind == "number":
+        return pd.Series(np.array(spec["values"], dtype=np.dtype(spec["dtype"])))
+    return pd.Series(spec["values"], dtype=spec["dtype"])
+
+
+def save_data_rows(path, frame) -> bool:
+    """Write the rows of ``frame`` to ``path`` (gzipped JSON).
+
+    Column names, dtypes, row order and every value are kept, so that
+    :func:`load_data_rows` rebuilds a frame with the same
+    :func:`data_fingerprint`. Returns False, and writes nothing, when a
+    column can't be stored that way (e.g. datetimes or non-string names).
+    """
+    columns = []
+    for col in frame.columns:
+        if not isinstance(col, str):
+            return False
+        spec = _encode_column(frame[col])
+        if spec is None:
+            return False
+        columns.append({"name": col, **spec})
+    payload = json.dumps({"rows": int(len(frame)), "columns": columns},
+                         separators=(",", ":")).encode()
+    Path(path).write_bytes(gzip.compress(payload, mtime=0))
+    return True
+
+
+def load_data_rows(path):
+    """The DataFrame stored by :func:`save_data_rows`."""
+    import pandas as pd
+
+    stored = json.loads(gzip.decompress(Path(path).read_bytes()))
+    frame = pd.DataFrame({c["name"]: _decode_column(c) for c in stored["columns"]})
+    if len(frame) != stored["rows"]:
+        raise ValueError(f"{path}: {len(frame)} rows, header says {stored['rows']}")
+    return frame
+
+
+def compare_data_rows(found, expected, *, atol: float = DATA_ROW_ATOL,
+                      rtol: float = DATA_ROW_RTOL) -> list:
+    """Row-by-row differences between two DataFrames.
+
+    The columns (names and order) and the row count must be the same. In
+    every row, non-float values must be equal and float values must agree
+    to ``atol + rtol * abs(expected)``, with missing values in the same
+    rows. That absorbs last-bit drift between machines but not a changed,
+    moved or swapped value. Returns a list of messages, empty when the
+    tables agree.
+    """
+    import pandas as pd
+
+    problems = []
+    if list(found.columns) != list(expected.columns):
+        return [f"columns: {list(found.columns)} != {list(expected.columns)}"]
+    if len(found) != len(expected):
+        return [f"rows: {len(found)} != {len(expected)}"]
+    for col in expected.columns:
+        got, exp = found[col], expected[col]
+        floats = [isinstance(s.dtype, np.dtype) and s.dtype.kind == "f" for s in (got, exp)]
+        if floats[0] != floats[1]:
+            problems.append(f"{col}: dtype {got.dtype} != {exp.dtype}")
+            continue
+        if floats[0]:
+            a = got.to_numpy(dtype=np.float64)
+            b = exp.to_numpy(dtype=np.float64)
+            na, nb = np.isnan(a), np.isnan(b)
+            with np.errstate(invalid="ignore"):
+                bad = (na != nb) | (~na & ~nb & ~(np.abs(a - b) <= atol + rtol * np.abs(b)))
+        else:
+            if (isinstance(got.dtype, pd.CategoricalDtype)
+                    != isinstance(exp.dtype, pd.CategoricalDtype)):
+                problems.append(f"{col}: dtype {got.dtype} != {exp.dtype}")
+                continue
+
+            def norm(s):
+                return [None if v is None or v is pd.NA or (isinstance(v, float) and v != v)
+                        else v for v in s.astype(object).tolist()]
+            a, b = norm(got), norm(exp)
+            bad = np.array([x != y for x, y in zip(a, b)], dtype=bool)
+        if bad.any():
+            i = int(np.flatnonzero(bad)[0])
+            problems.append(f"{col}: {int(bad.sum())} of {len(bad)} rows differ, "
+                            f"first row {i}: {a[i]!r} != {b[i]!r}")
+    return problems
+
+
+def _stored_rows(name, directory, stored_sha256):
+    """The input rows stored beside snapshot ``name``, if they exist and
+    reproduce its stored data fingerprint exactly; else (None, reason)."""
+    path = _rows_file(name, directory)
+    if not path.exists():
+        return None, "no input rows are stored with it"
+    try:
+        frame = load_data_rows(path)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return None, f"its stored input rows can't be read ({exc})"
+    if data_fingerprint(frame) != stored_sha256:
+        return None, "its stored input rows don't match its stored data hash"
+    return frame, None
+
+
 def _describe(idata) -> dict:
     post = idata.posterior
     return {
@@ -309,8 +474,7 @@ def _describe(idata) -> dict:
 
 def load_snapshot(name: str, *, expect: dict | None = None,
                   data_sha256: str | None = None, adopt: bool = False,
-                  directory=None, data_summary: dict | None = None,
-                  rtol: float = DATA_SUMMARY_RTOL):
+                  directory=None, data=None):
     """Load the cached fit ``name``, validating sha256 and metadata.
 
     With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
@@ -319,10 +483,11 @@ def load_snapshot(name: str, *, expect: dict | None = None,
     case the current fingerprint is written into its metadata.
 
     The exact fingerprint changes with last-bit floating-point drift
-    between machines. When it differs, ``data_summary`` (the
-    :func:`data_summary` of the current data) is compared with the summary
-    stored with the snapshot, and the snapshot is reused, with a printed
-    note, when they agree to ``rtol`` (:func:`compare_data_summary`).
+    between machines. When it differs and ``data`` (the current input
+    DataFrame) is given, it is compared row by row
+    (:func:`compare_data_rows`) with the input rows stored beside the
+    snapshot, which must themselves reproduce the stored fingerprint. The
+    snapshot is reused, with a printed note, only when every row agrees.
 
     ``directory`` reads the snapshot from there instead of
     :func:`cache_dir` (e.g. the ``fit_cache/`` folder of a pinned
@@ -347,23 +512,19 @@ def load_snapshot(name: str, *, expect: dict | None = None,
             raise CacheMismatch(f"snapshot '{name}': fit metadata mismatch {bad}")
     stored_data = info.get("data_sha256")
     if data_sha256 is not None and stored_data is not None and stored_data != data_sha256:
-        stored_summary = info.get("data_summary")
-        if data_summary is None or stored_summary is None:
-            raise CacheMismatch(
-                f"snapshot '{name}': input data changed since it was fit "
-                f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]})"
-            )
-        problems = compare_data_summary(data_summary, stored_summary, rtol=rtol)
+        changed = (f"snapshot '{name}': input data changed since it was fit "
+                   f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]}")
+        rows, why = _stored_rows(name, directory, stored_data)
+        if data is None or rows is None:
+            raise CacheMismatch(changed + (f"; {why}" if rows is None else "") + ")")
+        problems = compare_data_rows(data, rows)
         if problems:
-            raise CacheMismatch(
-                f"snapshot '{name}': input data changed since it was fit "
-                f"(stored data hash {stored_data[:12]}, current {data_sha256[:12]}; "
-                + "; ".join(problems[:5]) + ")"
-            )
+            raise CacheMismatch(changed + "; " + "; ".join(problems[:5]) + ")")
         print(f"FIT-CACHE note: '{name}': the input-data hash differs "
-              f"(stored {stored_data[:12]}, current {data_sha256[:12]}), but the data "
-              f"summary agrees to rtol {rtol:g}, so the difference is floating-point "
-              f"drift between machines; reusing the snapshot")
+              f"(stored {stored_data[:12]}, current {data_sha256[:12]}), but every "
+              f"row of the input agrees with the stored rows to within "
+              f"{DATA_ROW_ATOL:g} + {DATA_ROW_RTOL:g}*|x|, so the difference is "
+              f"floating-point drift between machines; reusing the snapshot")
     if data_sha256 is not None and stored_data is None and not adopt:
         raise MissingDataHash(
             f"snapshot '{name}' predates input-data hashing, so it can't be "
@@ -391,8 +552,9 @@ def load_snapshot(name: str, *, expect: dict | None = None,
 
 
 def save_snapshot(name: str, idata, *, meta: dict | None = None,
-                  data_sha256: str | None = None,
-                  data_summary: dict | None = None) -> None:
+                  data_sha256: str | None = None, data=None) -> None:
+    """Write snapshot ``name``; with ``data`` (the input DataFrame) its rows
+    are stored too (:func:`save_data_rows`) for :func:`load_snapshot`."""
     snap, meta_path = _snapshot_files(name)
     snap.parent.mkdir(parents=True, exist_ok=True)
     idata.to_netcdf(snap)
@@ -402,26 +564,30 @@ def save_snapshot(name: str, idata, *, meta: dict | None = None,
     info["extra"] = dict(meta or {})
     if data_sha256 is not None:
         info["data_sha256"] = data_sha256
-    if data_summary is not None:
-        info["data_summary"] = data_summary
     meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+    rows = _rows_file(name)
+    rows.unlink(missing_ok=True)
+    if _is_frame(data):
+        save_data_rows(rows, data)
 
 
-def _summary_of(data):
-    """:func:`data_summary` of ``data`` when it is a DataFrame, else None."""
+def _is_frame(data):
     import pandas as pd
 
-    return data_summary(data) if isinstance(data, pd.DataFrame) else None
+    return isinstance(data, pd.DataFrame)
 
 
-def stamp_data_summary(name: str, data, *, directory=None) -> dict:
-    """Backfill the :func:`data_summary` of a snapshot's input data.
+def stamp_data_rows(name: str, data, *, directory=None) -> Path:
+    """Store the input rows beside an existing snapshot, without a refit.
 
-    For snapshots saved with a data fingerprint but no summary: run it on
-    the machine (and data) the snapshot was fit on, so that other machines,
-    whose exact fingerprint can differ by floating-point drift, can reuse
-    it. Only the metadata file changes. Refuses unless ``data`` has the
-    stored fingerprint. Returns the summary.
+    For snapshots saved before input rows were stored: run it with the
+    DataFrame the snapshot was fit to, on a machine where that frame has
+    exactly the stored :func:`data_fingerprint`. Other machines, whose
+    fingerprint can differ by floating-point drift, can then reuse the
+    snapshot after a row-by-row comparison (:func:`load_snapshot`). Only
+    ``<name>.rows.json.gz`` is written; the netCDF and metadata files are
+    unchanged. Refuses unless ``data`` has the stored fingerprint and its
+    rows round-trip to it. Returns the path written.
     """
     _, meta_path = _snapshot_files(name, directory)
     if not meta_path.exists():
@@ -431,11 +597,16 @@ def stamp_data_summary(name: str, data, *, directory=None) -> dict:
     if info.get("data_sha256") != digest:
         raise CacheMismatch(
             f"snapshot '{name}' records data hash {str(info.get('data_sha256'))[:12]}, "
-            f"not this data's ({digest[:12]}); not stamping a summary")
-    summary = data_summary(data)
-    info["data_summary"] = summary
-    meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
-    return summary
+            f"not this data's ({digest[:12]}); not storing its rows")
+    path = _rows_file(name, directory)
+    tmp = path.with_name(path.name + ".tmp")
+    if not save_data_rows(tmp, data):
+        raise TypeError(f"the input of '{name}' has columns that can't be stored as rows")
+    if data_fingerprint(load_data_rows(tmp)) != digest:
+        tmp.unlink()
+        raise CacheMismatch(f"the stored rows of '{name}' don't reproduce its data hash")
+    tmp.replace(path)
+    return path
 
 
 def stamp_data_hash(name: str, data) -> str:
@@ -516,13 +687,13 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
     lbl = label or name
     pick = pick or (lambda r: r)
     data_sha256 = None if data is None else data_fingerprint(data)
-    summary = None if data is None else _summary_of(data)
     if data_sha256 is None:
         print(f"FIT-CACHE warning: {lbl} has no input-data hash (pass data=), "
               f"so a change in its data will not be detected")
     try:
         obj = load_snapshot(name, expect=meta, data_sha256=data_sha256,
-                            adopt=_truthy(ENV_ADOPT), data_summary=summary)
+                            adopt=_truthy(ENV_ADOPT),
+                            data=data if _is_frame(data) else None)
         print(f"FIT-CACHE hit: {lbl} <- {(cache_dir() / name).with_suffix('.nc')}")
         return obj
     except FileNotFoundError:
@@ -532,7 +703,6 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
         print(f"FIT-CACHE mismatch ({exc}); refitting and overwriting the snapshot")
 
     res = fit_fn()
-    save_snapshot(name, pick(res), meta=meta, data_sha256=data_sha256,
-                  data_summary=summary)
+    save_snapshot(name, pick(res), meta=meta, data_sha256=data_sha256, data=data)
     print(f"FIT-CACHE saved: {lbl}")
     return res

@@ -548,6 +548,16 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   fingerprint all match. Otherwise it calls `fit_fn()` and saves the result.
 - `load_snapshot(name, *, expect=None)` and `save_snapshot(name, idata, *,
   meta=None)` read and write one snapshot directly.
+- When `data` is a DataFrame, its rows are saved beside the snapshot as
+  `<name>.rows.json.gz`. If the exact fingerprint differs, as it can between
+  machines by last-bit floating-point drift, the current table is compared
+  with those rows one row at a time (`compare_data_rows`): columns and row
+  count must match, non-float values must be equal in every row and float
+  values must agree to 1e-9 + 1e-9·|x| in every row. A table with moved,
+  swapped or edited values is refit. A snapshot saved before rows were
+  stored keeps needing the exact fingerprint until
+  `stamp_data_rows(name, data)` is run with data that has that fingerprint;
+  it writes only the rows file, so nothing is refit.
 - `enable_for_refit()` turns the cache on for a study's refit command
   (`notebooks/<study>/fit.py`) and stops with an error when
   `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.

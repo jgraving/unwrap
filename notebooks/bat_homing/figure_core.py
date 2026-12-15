@@ -349,8 +349,9 @@ def _load_snapshot(root, name, expect, data=None):
     variable layout) pointed at the pinned data root's ``fit_cache/``.
     When the snapshot records the fingerprint of its input data, ``data``
     (the :func:`fit_data` frame) is checked against it: exactly, or, when
-    the hash differs by floating-point drift between machines, through the
-    stored ``data_summary`` to ``fit_cache.DATA_SUMMARY_RTOL``.
+    the hash differs by floating-point drift between machines, row by row
+    against the input rows stored beside the snapshot
+    (``<name>.rows.json.gz``; see ``fit_cache.load_snapshot``).
     """
     from unwrap import fit_cache
 
@@ -358,8 +359,7 @@ def _load_snapshot(root, name, expect, data=None):
     checks = {}
     stored = json.loads((directory / f"{name}.meta.json").read_text())
     if data is not None and "data_sha256" in stored:
-        checks = {"data_sha256": fit_cache.data_fingerprint(data),
-                  "data_summary": fit_cache.data_summary(data)}
+        checks = {"data_sha256": fit_cache.data_fingerprint(data), "data": data}
     return fit_cache.load_snapshot(name, expect=expect, directory=directory, **checks)
 
 
