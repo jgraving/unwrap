@@ -7,7 +7,7 @@ listed below, as well as [unwrap](index.md#citation). The data deposit is
 the published archive of the raw recordings. The copy that the examples
 download lives in [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data),
 reformatted (split, converted to Parquet or cropped) as described in that
-repository's README. Click a box to copy it.
+repository's README.
 
 The [regression tutorial](notebooks/circular_regression.ipynb) and the
 [normative and mechanistic interpretations](notebooks/normative_mechanistic.ipynb) example simulate

@@ -7,7 +7,7 @@ licence. This hook renders that file in two places:
 - ``docs/datasets.md``: the ``<!-- dataset-citations -->`` marker becomes one
   section per dataset, with plain-text and BibTeX citations to copy, and the
   ``<!-- dataset-citations-short -->`` marker (used on the home page, next
-  to "Cite unwrap") becomes a one-line-per-dataset list.
+  to "Cite unwrap") becomes one card per dataset linking to its citations.
 - every example notebook page (Python and R): a short note under the
   notebook's title asking readers to cite the data, with a link to the
   dataset's section on the datasets page.
@@ -17,6 +17,7 @@ import html
 import re
 from pathlib import Path
 
+import material
 import yaml
 
 _SOURCE = Path(__file__).with_name("datasets.yml")
@@ -139,33 +140,54 @@ def _full_markdown():
     return "\n".join(_section(ds) for ds in _data()["datasets"])
 
 
-def _first_link(text):
-    links = _LINK.findall(text)
-    doi = next((link for link in links if "doi.org" in link[1]), None)
-    if doi:
-        return f"[{doi[0].rstrip('.')}]({doi[1]})"
-    return f"[{links[0][0]}]({links[0][1]})" if links else None
+_ICONS = Path(material.__file__).parent / "templates" / ".icons" / "material"
+
+
+def _icon(name):
+    svg = (_ICONS / f"{name}.svg").read_text(encoding="utf-8")
+    return svg.replace("<svg ", '<svg aria-hidden="true" ', 1)
+
+
+def _short_author(text):
+    authors = text.strip().split(" (", 1)[0]
+    who = authors.split(",")[0] + (" et al." if authors.count(",") > 2 else "")
+    year = re.search(r"\((\d{4})\)", text)
+    return f"{who} {year.group(1)}" if year else who
+
+
+def _card(href, icon, name, meta):
+    return (
+        f'<a class="uw-data-card" href="{href}">'
+        f'<span class="uw-data-card__icon">{_icon(icon)}</span>'
+        f'<span class="uw-data-card__body"><span class="uw-data-card__name">{html.escape(name)}</span>'
+        f'<span class="uw-data-card__meta">{html.escape(meta)}</span></span>'
+        f'<span class="uw-data-card__go">{_icon("chevron-right")}</span></a>'
+    )
 
 
 def _short_markdown(page):
-    prefix = "../" * page.file.src_uri.count("/")
-    lines = []
+    """One card per dataset, each opening its citations on the datasets page."""
+    up = "../" * page.url.count("/")
+    cards = []
     for ds in _data()["datasets"]:
         study = next((r for r in ds["cite"] if r["role"] == "Study"), ds["cite"][0])
-        authors = study["text"].strip().split(" (", 1)[0]
-        who = authors.split(",")[0] + (" et al." if authors.count(",") > 2 else "")
-        year = re.search(r"\((\d{4})\)", study["text"])
-        when = f" ({year.group(1)})" if year else ""
-        data = [_first_link(r["text"]) for r in ds["cite"] if r["role"] == "Data"]
-        data = [d for d in data if d]
-        line = (
-            f"- **[{ds['name']}]({prefix}{_DATASETS_PAGE}#{ds['id']})**: "
-            f"{who}{when}, {_first_link(study['text'])}"
+        cards.append(
+            _card(
+                f"{up}datasets/#{ds['id']}",
+                ds.get("icon", "database"),
+                ds["name"],
+                _short_author(study["text"]),
+            )
         )
-        if data:
-            line += "; data: " + ", ".join(data)
-        lines.append(line)
-    return "\n".join(lines)
+    cards.append(
+        _card(
+            f"{up}datasets/#unwrap-data",
+            "database",
+            "The unwrap-data repository",
+            "Reformatted copies and model fits",
+        )
+    )
+    return f'<div class="uw-data-cards">{"".join(cards)}</div>'
 
 
 def on_page_markdown(markdown_text, page, **kwargs):
@@ -196,7 +218,18 @@ def _box(page):
     )
 
 
+# A tab set whose first tab is "Plain text" holds citations; the class gives
+# it the compact switch and the wrapping text in expressive.css.
+_CITE_TABS = re.compile(
+    r'<div class="tabbed-set( [^"]*)?"(?=[^>]*>(?:<input[^>]*>)*'
+    r'<div class="tabbed-labels"><label[^>]*>Plain text</label>)'
+)
+
+
 def on_page_content(html_text, page, **kwargs):
+    html_text = _CITE_TABS.sub(
+        lambda m: f'<div class="tabbed-set{m.group(1) or ""} uw-cite-tabs"', html_text
+    )
     if not page.file.src_uri.endswith(".ipynb"):
         return html_text
     box = _box(page)
