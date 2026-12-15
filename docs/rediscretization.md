@@ -105,18 +105,22 @@ concentrated than they would on the path itself.
 The step length is the one real decision. It trades three things against
 each other.
 
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.57 at 6 body lengths and 0.16 at 24. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the correlation between successive headings falls from 0.98 to 0.57 at 6 body lengths and 0.16 at 24. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
 
 - **Tracking error (a).** A heading's error from positional noise shrinks
   roughly in proportion to $1/L$. Choose $L$ several times larger than the
   tracking error, so that the step direction reflects movement and not
   the tracker.
-- **Dependence between headings (b).** Successive headings along a path
-  are correlated, because animals turn gradually. Longer steps reduce that
-  correlation. Benhamou (2004) shows the same for turning angles: on a
-  path recorded at a high rate, successive turns tend to go the same way,
-  and resampling at a larger scale removes that dependence.
+- **Correlation between steps (b).** On a short step an animal that turns
+  gradually is caught halfway through each turn, so successive turns go the
+  same way and their correlation is positive. Once the steps are longer than
+  a typical turn, that correlation drops to what the same turns give in a
+  random order (the grey band). Benhamou (2004) uses this to choose the
+  step: the shortest step whose turning-angle correlation is inside that
+  band. Here that is 3 body lengths. Why this measure, and not the
+  correlation between headings, is explained in
+  [Measuring the correlation between steps](#measuring-the-correlation-between-steps).
 - **Number of headings and resolution (c).** The number of headings falls
   in proportion to $1/L$, and changes of direction shorter than one step
   are averaged away. Steps much longer than the turns you care about hide
@@ -154,55 +158,49 @@ assumed noise and turning. For real data, a practical recipe is:
 
 ## Measuring the correlation between steps
 
-Three numbers are often used for how strongly successive steps are
-correlated, and directed animals make them easy to misread. An animal that
-keeps heading the same way has successive headings that agree even when
-each step is drawn independently of the last, so a measure can read
-directedness as correlation. The way to tell them apart is to compare each
-measure with a **shuffled null**: permute each animal's headings (or its
-turns) among its own steps, many times, and see what the measure reads with
-the animal's directedness kept but the order of its steps removed. Report
-the null as a band, the range of the measure over the shuffles.
+"How correlated are successive steps?" sounds like one question, but the
+usual measures answer different ones, and directed animals make the
+difference matter. The figure below simulates two kinds of animal that both
+head up the page. One takes every step independently of the last, so it
+zig-zags about a straight line. The other's steps are correlated, so it
+drifts smoothly from side to side (a). Then it asks three measures about
+each, over a range of how directed the animals are.
 
-- **Heading correlation**, the mean cosine of the difference between
-  successive headings. Its null rises with directedness, so for a directed
-  animal most of its value is directedness, not correlation between steps.
-- **Heading autocorrelation centred per animal**, the same correlation after
-  subtracting each animal's mean direction (its mean resultant vector), or
-  the residual autocorrelation after subtracting a fitted model's
-  expectation. Its null stays at zero however directed the animal is, so it
-  measures the correlation between steps that is left.
-- **Turning-angle correlation**, the correlation between the sines of
-  successive turns. Two successive turns share a heading, so when the
-  headings are independent and concentrated the correlation is negative,
-  close to −1/2, and its headings-shuffled null falls as animals become more
-  directed. Shuffling each animal's turns instead keeps the persistence of
-  its headings but makes successive turns independent, and that null sits at
-  zero. A turning-angle correlation above the turns-shuffled null means the
-  steps oversample the path, and that is the criterion for the step length.
+![a: two simulated animals heading up the page with directedness near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against directedness. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as directedness grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures.svg#only-light)
+![a: two simulated animals heading up the page with directedness near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against directedness. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as directedness grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures-dark.svg#only-dark)
 
-The density–order locusts at the highest density (64 per m², 6 body-length
-steps) show this, because the order of the virtual swarm changes how
-directed the locusts are while the density stays fixed:
+The grey bands are **shuffled nulls**: each animal's own headings (or
+turns) put in a random order, 200 times. Shuffling keeps how directed each
+animal is and removes any order among its steps, so a measure that sits in
+its band has found nothing beyond directedness.
 
-| Order | Directedness | Heading correlation (null) | Centred autocorrelation (null) | Turning-angle correlation (turns / headings shuffled) |
-| --- | --- | --- | --- | --- |
-| 0 | 0.57 | 0.59 (0.22) | 0.41 (−0.05) | −0.17 (0.00 / −0.18) |
-| 0.4 | 0.65 | 0.68 (0.39) | 0.46 (−0.02) | −0.13 (−0.02 / −0.31) |
-| 0.8 | 0.83 | 0.87 (0.74) | 0.47 (−0.02) | −0.18 (−0.02 / −0.46) |
-| 1 | 0.88 | 0.89 (0.77) | 0.48 (−0.01) | −0.25 (−0.01 / −0.45) |
+- **Heading correlation (b)**, the average agreement (cosine) between
+  successive headings, mostly measures directedness. An animal that always
+  heads north has successive headings that agree even when each step is
+  independent, so the blue curve climbs to 0.9 while staying on its null.
+  The correlated animals sit higher, but the gap closes as the animals
+  become more directed, so on its own the number cannot tell them apart.
+- **Heading correlation centred per animal (c)** first subtracts each
+  animal's mean direction. Its null is zero at every level of directedness,
+  so it separates the two kinds of animal cleanly. Use it (or the
+  autocorrelation of a fitted model's residuals) to ask how much
+  correlation between steps the analysis still has to account for.
+- **Turning-angle correlation (d)**, the correlation between successive
+  turns, is negative even for independent steps: after a step that happens
+  to swing left, the next step tends to swing back. That pull back grows
+  with directedness, towards −1/2 (dotted band). Shuffling each animal's
+  turns instead of its headings gives a null at zero (dashed band), and a
+  turning-angle correlation above that band means successive turns go the
+  same way: the steps are shorter than the animal's turns. That makes it the
+  measure for choosing the step length (panel b of the step-length figure
+  above), but not for how much correlation is left, because it does not
+  separate the two kinds of animal here.
 
-Directedness is the mean over locusts of each locust's mean resultant
-length. The nulls are means over 200 shuffles of each locust's headings or
-turns. So each measure has its own job: the turning-angle correlation
-against the turns-shuffled null chooses the step length, and the centred or
-residual autocorrelation against the headings-shuffled null measures how
-much correlation between steps the analysis still has to account for. At
-every step length the turning-angle correlation stays above the
-headings-shuffled null: a longer step never makes successive headings
-independent. The
-[serial dependence example](../notebooks/heading_autocorrelation.ipynb)
-checks what the remaining correlation does to the estimates.
+So each measure has one job. The turning-angle correlation against the
+turns-shuffled null chooses the step length. The centred heading
+correlation against the headings-shuffled null says how much correlation
+between steps is left at that step length. In the study data a longer step
+lowers it but does not remove it.
 
 ## What it does not do
 
