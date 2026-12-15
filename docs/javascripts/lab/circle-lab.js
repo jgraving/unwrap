@@ -580,15 +580,14 @@
     const IND_HUES = ["sky", "violet", "teal", "rose", "coral"];
     // Continuous predictors, drawn as a stack of rings along the predictor:
     // direction and concentration both change, only concentration changes,
-    // only direction changes, or the direction winds more than once round
-    // the circle (the identity mean link lets it: the likelihood is
-    // periodic, so the line never has to be cut at ±180°).
+    // only direction changes, or concentration rises and falls again (a
+    // curved effect) while the direction holds.
     const K = IND.length + 1, DEPTH = 2.4, CAM = 9;
     const ALONG = {
       both: (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6))),
       kappa: (t) => C(15, Math.exp(Math.log(0.7) + t * Math.log(16 / 0.7))),
       mean: (t) => C(-80 + 150 * t, 6),
-      wind: (t) => C(-150 + 400 * t, 9),
+      peak: (t) => C(-25 + 30 * t, Math.exp(Math.log(1.4) + Math.sin(Math.PI * t) * Math.log(9 / 1.4))),
     };
     // Each stack opens on its own camera move, and runs its own colour ramp
     // along the predictor (far end, middle, near end).
@@ -596,8 +595,7 @@
       both: { yaw: 58, tilt: -13, depth: 1, ramp: ["blue", "primary", "amber"] },
       kappa: { yaw: -64, tilt: 18, depth: 1, ramp: ["violet", "rose", "amber"] },
       mean: { yaw: 34, tilt: -40, depth: 1, ramp: ["teal", "sky", "blue"] },
-      // Winding is busy enough on its own, so it is seen from the side, with a fainter surface.
-      wind: { yaw: -62, tilt: -10, depth: 1, mesh: 0.4, ramp: ["coral", "rose", "violet"] },
+      peak: { yaw: -50, tilt: -16, depth: 1, ramp: ["coral", "rose", "violet"] },
     };
     // A stack model: its nearest ring is the main curve and the rest take the individual slots.
     const stackModel = (key) => {
@@ -624,7 +622,7 @@
       { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]], arrows: true },
       // Prior to posterior: a wide prior (grey) and the posterior the data give (blue).
       { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 55, 0.45, "ref"], [-40, 11, 5, 0.2, "blue"]], hold: 3300, rug: [[C(-40, 11), 1, "blue"]] },
-      stackModel("wind"),
+      stackModel("peak"),
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES },
       // Two directions: the mixture, with each weighted component under it in its own hue.
       { main: C(-55, 7, 1, 0.58, 125, 7), thinMain: true, col: "obs", groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
@@ -690,7 +688,7 @@
     const RUG_T = us.map((_, i) => (((i * 37) % N) + 0.5) / N);
     const stackRugs = {};
     const rugOfStack = (key) => stackRugs[key] || (stackRugs[key] = RUG_T.map((t, i) => quantiles([ALONG[key](t)])[(i * 53) % N]));
-    let along = ALONG.both, meshK = 1; // the predictor of the stack on show, and how strongly its surface is drawn
+    let along = ALONG.both; // the predictor of the stack on show
 
     const root = h("div", { class: "uw-hero" });
     const left = h("div", { class: "uw-hero__text" });
@@ -706,7 +704,7 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or the direction winds more than once round the circle; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
     const SLOTS = slotsOf(MODELS[0]).length;
     // Fills and inner contours for the bold curves, under every line.
@@ -833,7 +831,7 @@
         later(550, () => { depthS.set(v.depth); yawS.set(rad(v.yaw)); tiltS.set(rad(v.tilt)); lp.kick(); });
         later(2100, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
       }
-      if (M_.stack) { along = ALONG[M_.stack]; meshK = VIEWS[M_.stack].mesh ?? 1; setRamp(VIEWS[M_.stack].ramp); }
+      if (M_.stack) { along = ALONG[M_.stack]; setRamp(VIEWS[M_.stack].ramp); }
       retarget(slotHue, sl.map((x) => x.col), slotMix, jump);
       sl.forEach(({ c }, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
@@ -924,7 +922,7 @@
           if (!node) return;
           const c = along(i / T);
           node.setAttribute("d", ring3((a) => dens(c, a), SCALE, zt(i / T), 72));
-          node.setAttribute("stroke-opacity", (0.3 * meshK * open).toFixed(3));
+          node.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
         });
         const [gx1, gy1] = proj(0, 0, zt(0)).split(" "), [gx2, gy2] = proj(0, 0, zt(1)).split(" ");
         grad.setAttribute("x1", gx1); grad.setAttribute("y1", gy1); grad.setAttribute("x2", gx2); grad.setAttribute("y2", gy2);
@@ -935,7 +933,7 @@
           cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / TS)); });
         }
         cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / TS)); });
-        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * meshK * open).toFixed(3));
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
         ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
