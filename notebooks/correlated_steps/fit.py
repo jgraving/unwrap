@@ -95,8 +95,10 @@ PIN_SHA256 = {
 #: thinned table's exact fingerprint differs from the one its pinned refit
 #: records (last-bit drift of ``arctan2`` between machines), it is compared
 #: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
-ROWS_REVISION = "cc33b583475326615ebe1c7a9ff6fcdeeb183c81"
+ROWS_REVISION = "a98d9f547ff7b20aa7fab7a697c9ffdeece3fa0e"
 PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/7fe42c7e157ef32b529a6623335f5525ec5d3be1e0811706deda36d36e3f28d8.json.gz":
+        "e6e79d056364dea3af9bf44421cb866c0739cbce049967797aa65ff0b6a8a5e6",
     "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
         "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
     "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":
