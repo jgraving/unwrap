@@ -5,9 +5,11 @@ The camera-trap data come from Iannarilli, Gerber, Erb and Fieberg (2025),
 models", Journal of Animal Ecology 94(2), 182-194,
 https://doi.org/10.1111/1365-2656.14213. The authors publish the data and
 code at https://github.com/FabiolaIannarilli/HMs_Activity under the
-Creative Commons Attribution 4.0 International licence. Nothing is copied
-into this repository: the table is read from the authors' repository,
-pinned to one commit, and checked against its MD5 digest.
+Creative Commons Attribution 4.0 International licence. The table is a
+byte-for-byte copy of their file at commit 1757b82, kept in
+``jgraving/unwrap-data`` (``black_bears/``) so the example does not depend
+on the authors' repository staying as it is, and checked against its MD5
+digest by :func:`unwrap.datasets.load_black_bear_activity`.
 
 The table is the authors' own preparation (their Tutorial 5): American
 black bear (*Ursus americanus*) records from 100 camera sites in northern
@@ -16,21 +18,15 @@ one hour of the day and one season, with the number of occasions in which
 a bear was recorded (``success``) and the number without one
 (``failure``).
 """
-import hashlib
-import io
-import urllib.request
-
 import numpy as np
 import pandas as pd
 
-#: Commit of FabiolaIannarilli/HMs_Activity the table is read from.
+from unwrap.datasets import BLACK_BEAR_MD5, load_black_bear_activity
+
+#: Commit of FabiolaIannarilli/HMs_Activity the unwrap-data copy was taken from.
 SOURCE_COMMIT = "1757b82812a108eaf52616db95dc6ac32fe81069"
-SOURCE_URL = (
-    "https://raw.githubusercontent.com/FabiolaIannarilli/HMs_Activity/"
-    f"{SOURCE_COMMIT}/data_output/occasions_cbind_Ursus_americanus_seasons.csv"
-)
-#: MD5 of the file at SOURCE_COMMIT (base R's tools::md5sum gives the same).
-SOURCE_MD5 = "640b6059f886cf394e68ecd5e90dc606"
+#: MD5 of the table (base R's tools::md5sum gives the same).
+SOURCE_MD5 = BLACK_BEAR_MD5
 
 SEASON_LABELS = {"S": "Spring", "F": "Fall"}
 
@@ -46,20 +42,17 @@ def harmonics(time):
     }
 
 
-def load_black_bear_occasions(url=SOURCE_URL, md5=SOURCE_MD5):
-    """Download the black bear occasion table and add model columns.
+def load_black_bear_occasions(data_root=None, md5=SOURCE_MD5):
+    """Load the black bear occasion table and add model columns.
 
-    Returns a DataFrame with one row per site, hour (0-23) and season:
+    Reads the table from ``unwrap-data`` (``black_bears/``, fetched on first
+    use) through :func:`unwrap.datasets.load_black_bear_activity`. Returns a
+    DataFrame with one row per site, hour (0-23) and season:
     ``Site``, ``Time``, ``Season`` (categorical, Spring then Fall),
     ``success``, ``failure``, ``trials`` (= success + failure) and the
     harmonic predictors from :func:`harmonics`.
     """
-    with urllib.request.urlopen(url, timeout=60) as response:
-        raw = response.read()
-    digest = hashlib.md5(raw).hexdigest()
-    if md5 is not None and digest != md5:
-        raise ValueError(f"black bear table changed: MD5 {digest}, expected {md5}")
-    df = pd.read_csv(io.BytesIO(raw), index_col=0)
+    df = load_black_bear_activity(data_root, md5=md5)
     df["Site"] = df["Site"].astype(str)
     df["Season"] = pd.Categorical(df["Season"].map(SEASON_LABELS),
                                   categories=["Spring", "Fall"])

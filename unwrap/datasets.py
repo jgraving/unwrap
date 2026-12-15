@@ -14,7 +14,8 @@ for the full per-frame raw source and
 positions and aerial-imagery backdrop), and the bat homing-tracking tracks
 (:func:`load_bat_homing_tracks`,
 :func:`load_bat_homing_info`,
-:func:`load_bat_homing_lake_outline`).
+:func:`load_bat_homing_lake_outline`), and the black bear camera-trap
+occasions of Iannarilli et al. (2025) (:func:`load_black_bear_activity`).
 
 Layout inside ``unwrap-data``:
 
@@ -68,6 +69,7 @@ _SUBDIRS = {
     "beetle_security_light": "beetle_security_light",
     "zebra_bearings": "zebra_bearings",
     "goldshtein_bats": "goldshtein_bats",
+    "black_bears": "black_bears",
 }
 
 
@@ -545,6 +547,40 @@ def bat_homing_lake_outline_path(
     return _resolve_file(
         "goldshtein_bats", "agamon_hula_lake_outline.geojson", data_root
     )
+
+
+#: The black bear table and its MD5, copied byte for byte from
+#: FabiolaIannarilli/HMs_Activity at commit 1757b82 (CC BY 4.0).
+BLACK_BEAR_FILE = "occasions_cbind_Ursus_americanus_seasons.csv"
+BLACK_BEAR_MD5 = "640b6059f886cf394e68ecd5e90dc606"
+
+
+def load_black_bear_activity(
+    data_root: Path | None = None,
+    *,
+    md5: str | None = BLACK_BEAR_MD5,
+) -> pd.DataFrame:
+    """Load the black bear camera-trap occasions of Iannarilli et al. (2025).
+
+    American black bear (*Ursus americanus*) records from 100 camera sites in
+    northern Minnesota, 2016-2018, cut into one-hour occasions by the authors
+    (their Tutorial 5). One row per site, hour of the day (``Time``, 0-23)
+    and season (``Season``, ``"S"`` or ``"F"``), with the number of occasions
+    with a bear (``success``) and without one (``failure``). Returned as
+    stored, checked against ``md5`` (pass ``None`` to skip the check).
+
+    Cite Iannarilli, Gerber, Erb and Fieberg (2025), *Journal of Animal
+    Ecology* 94(2), 182-194, doi:10.1111/1365-2656.14213, and their data,
+    doi:10.13020/w1x9-3650.
+    """
+    import hashlib
+
+    f = _resolve_file("black_bears", BLACK_BEAR_FILE, data_root)
+    digest = hashlib.md5(f.read_bytes()).hexdigest()
+    if md5 is not None and digest != md5:
+        raise ValueError(
+            f"black bear table changed: MD5 {digest}, expected {md5}")
+    return pd.read_csv(f, index_col=0)
 
 
 # ---------------------------------------------------------------------------

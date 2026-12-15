@@ -186,7 +186,7 @@ precision (softplus link) each vary sinusoidally across the day, not a von
 Mises model. The notebook simulates a 24-hour rhythm, fits the model, and
 recovers the daily mean and precision curves used to simulate it. It then
 fits real camera-trap detections of American black bears from Iannarilli
-et al. (2025), read from the authors' repository, with a binomial GLMM
+et al. (2025), with a binomial GLMM
 whose sine and cosine terms of the hour describe spring and fall activity.
 
 Data: F. Iannarilli, B. D. Gerber, J. Erb, and J. R. Fieberg, "A 'how-to'

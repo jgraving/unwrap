@@ -294,14 +294,14 @@ datasets:
       americanus*) at 100 sites in northern Minnesota, springs and falls of
       2016 to 2018.
     notebooks: [periodic_not_circular]
-    folder: null
-    licence: as published by the authors
-    loaders: []
+    folder: black_bears/
+    licence: CC BY 4.0
+    loaders: [load_black_bear_activity]
     note: >-
-      Not copied into `unwrap-data`. The notebooks read
-      `data_output/occasions_cbind_Ursus_americanus_seasons.csv` from
+      `occasions_cbind_Ursus_americanus_seasons.csv` is the authors' own
+      table (their Tutorial 5), copied byte for byte from
       [FabiolaIannarilli/HMs_Activity](https://github.com/FabiolaIannarilli/HMs_Activity)
-      at commit `1757b82` and check its MD5.
+      at commit `1757b82` (CC BY 4.0, MD5 `640b6059f886cf394e68ecd5e90dc606`).
     cite:
       - role: Study
         text: >-
