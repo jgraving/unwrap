@@ -309,7 +309,10 @@ zebra_decomposition_plot <- function(dec) {
                                                 c[k, "mean"], c[k, "lo"], c[k, "hi"]))
   label <- paste(vapply(c("Total", "Direct", "Indirect"), fmt, ""), collapse = "\n")
   xlab <- if (identical(dec$stat, "mrl")) "Heading concentration\n(resultant length)" else
-    "Predictive density at\nneighbor direction (rad⁻¹)"
+    # Plotmath superscript with the minus as text, so every glyph is Arial
+    # (Arial has no superscript minus, U+207B).
+    expression(atop("Predictive density at",
+                    paste("neighbor direction (rad", ""^"\u22121", ")")))
   ggplot() +
     geom_segment(data = bars, aes(x = end, xend = end, y = y - 0.3, yend = y - 0.7),
                  colour = "grey65", linewidth = 0.3) +

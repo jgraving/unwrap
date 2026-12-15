@@ -90,6 +90,7 @@ source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "data.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "plots.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "zebra_escape")
@@ -299,7 +300,7 @@ cat("left out:", if (length(high_k)) paste(high_k, collapse = ", ") else "none",
 zebra_loio_steps(loo_table, exclude = high_k)
 ```
 
-Two zebras have $k$ above 0.7, both from flight 083: observation083-8 in "Approach only" (0.96) and "+ neighbor speed", and observation083-6 in "+ neighbor speed" (0.87). Which zebras are flagged depends on the posterior draws (Python flags a different set). Leaving them out, every step stays positive and more than four standard errors from zero (neighbor distance, the smallest, still gains about 147, SE 29).
+Four zebras have $k$ above 0.7: observation083-8 in "Approach only" (0.95) and "+ neighbor speed", and observation066-5, observation083-2 and observation083-6 in "+ neighbor speed" (highest 0.86). Which zebras are flagged depends on the posterior draws (Python flags a different set). Leaving all four out, every step stays positive and more than four standard errors from zero (neighbor distance, the smallest, still gains about 136, SE 26).
 
 
 ## Read the effects as mean resultant length

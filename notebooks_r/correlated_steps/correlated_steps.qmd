@@ -104,6 +104,7 @@ for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
             "notebooks_r/correlated_steps/posthoc.R",
             "notebooks_r/correlated_steps/plots.R"))
   source(file.path(repo_root, f))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 FIG_DIR <- file.path(repo_root, "figures", "correlated_steps")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)

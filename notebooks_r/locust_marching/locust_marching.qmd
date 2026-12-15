@@ -97,6 +97,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "locust_marching")
@@ -144,16 +145,6 @@ Directions are in radians in the analysis and sometimes in degrees on figure lab
 ```{r}
 #| cell-id: "locust-density-order-05"
 vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-save_figure <- function(plot, name, width = 8, height = 4) {
-  # The base pdf device's code page cannot represent a few of the glyph
-  # labels (superscript minus, mu, kappa): its conversion warnings are
-  # device-encoding noise, and the art still writes. The agg-rendered
-  # PNG shows every glyph, so only the pdf save is silenced.
-  suppressWarnings(
-    ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
-      width = width, height = height))
-  show_figure(plot, name, width, height)
-}
 
 # Same published source files as the Python loaders; keep their local
 # checkout under the repository root, reachable from notebooks_r/ too.

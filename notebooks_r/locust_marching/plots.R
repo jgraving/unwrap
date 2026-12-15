@@ -221,7 +221,10 @@ stimulus_grid_plot <- function() {
     theme_void(base_size = 7) +
     theme(plot.margin = margin(1.5, 1.5, 1.5, 1.5, "pt"))
   p_title <- ggplot(data.frame(), aes(x = 0, y = 0)) +
-    annotate("text", x = 0.5, y = 0.5, label = "Density (m\u207b\u00b2)",
+    # Plotmath superscript with the minus as text, so every glyph is Arial
+    # (Arial has no superscript minus, U+207B).
+    annotate("text", x = 0.5, y = 0.5,
+      label = 'paste("Density (m", ""^"\u22122", ")")', parse = TRUE,
       size = 3.2) +
     scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +

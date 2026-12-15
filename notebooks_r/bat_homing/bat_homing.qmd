@@ -112,6 +112,7 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "posthoc.R"))
+use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 ```
 

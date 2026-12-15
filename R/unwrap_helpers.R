@@ -6,7 +6,8 @@
 # can still specialise any definition here for a single example.
 #
 # Layers:
-#   1. Data and figure plumbing: ensure_data, show_figure, save_figure.
+#   1. Data and figure plumbing: ensure_data, use_arial, arial_pdf,
+#      show_figure, save_figure.
 #   2. Circular statistics: wrap, mod_circular, the unwrap helpers,
 #      circ_mean, circ_sd, resultant, A1_safe, vm_logpdf, vmu,
 #      simulate_angles, target_density, sector_probability, hdi,
@@ -61,6 +62,59 @@ ensure_data <- function(subdir) {
   target
 }
 
+# Every figure is set in Arial (AGENTS.md, "Figure fonts: Arial only").
+# Text that names no family ("" or "sans", the default of ggplot2 themes
+# and of base graphics) would otherwise go to fontconfig's sans default,
+# usually DejaVu Sans or Liberation Sans. ragg (the PNG device) resolves
+# fonts through systemfonts, which looks a family up in its registry
+# before asking the system, so registering the Arial files under "" and
+# "sans" makes Arial the default there. cairo_pdf resolves through
+# fontconfig instead and takes its default family as an argument, which
+# arial_pdf() sets. repr.plot.family does the same for IRkernel's own
+# plot rendering.
+#' Set figures in Arial
+#'
+#' `use_arial()` makes Arial the default typeface of the ragg devices (the
+#' notebook PNGs), of plots that IRkernel renders itself, and of text
+#' that names no font family. It stops if Arial is not installed rather
+#' than fall back to another typeface. It is safe to call more than once;
+#' `show_figure()` and `save_figure()` call it themselves.
+#' `arial_pdf()` is [grDevices::cairo_pdf()] with Arial as its default
+#' family, for `ggplot2::ggsave(device = arial_pdf)`.
+#'
+#' @param filename,... Passed to [grDevices::cairo_pdf()].
+#' @return `use_arial()` returns the paths of the regular, bold, italic
+#'   and bold italic Arial files, invisibly.
+#' @export
+use_arial <- function() {
+  fonts <- systemfonts::system_fonts()
+  fonts <- fonts[fonts$family == "Arial", , drop = FALSE]
+  bold <- as.character(fonts$weight) == "bold"
+  pick <- function(is_bold, is_italic) {
+    hit <- fonts$path[bold == is_bold & fonts$italic == is_italic]
+    if (length(hit)) hit[[1]] else NA_character_
+  }
+  files <- c(plain = pick(FALSE, FALSE), bold = pick(TRUE, FALSE),
+             italic = pick(FALSE, TRUE), bolditalic = pick(TRUE, TRUE))
+  if (anyNA(files))
+    stop("Arial (regular, bold, italic and bold italic) is not installed. ",
+         "Figures must be set in Arial: install the Microsoft core fonts ",
+         "(ttf-mscorefonts-installer on Debian/Ubuntu), run fc-cache -f ",
+         "and restart R.", call. = FALSE)
+  registered <- systemfonts::registry_fonts()$family
+  for (name in setdiff(c("", "sans"), registered))
+    systemfonts::register_font(name, files[["plain"]], files[["bold"]],
+                               files[["italic"]], files[["bolditalic"]])
+  options(repr.plot.family = "Arial")
+  invisible(files)
+}
+
+#' @rdname use_arial
+#' @export
+arial_pdf <- function(filename, ...) {
+  grDevices::cairo_pdf(filename, ..., family = "Arial")
+}
+
 # The notebook defines FIG_DIR in its Setup before this is first called.
 # Without X11/cairo (most server R installs) the default device cannot
 # rasterise, so each figure renders to a PNG through ragg; a vector PDF is
@@ -76,7 +130,8 @@ ensure_data <- function(subdir) {
 #' displays it inline in Jupyter (or returns the plot elsewhere).
 #' `save_figure()` also saves a vector PDF. Notebook plumbing: `FIG_DIR`
 #' must be defined in the calling session, and the ragg (and, for Jupyter,
-#' IRdisplay) packages installed.
+#' IRdisplay) packages installed. Both set the figure in Arial through
+#' [use_arial()].
 #'
 #' @param plot A ggplot or other printable plot.
 #' @param name File name without extension.
@@ -85,6 +140,7 @@ ensure_data <- function(subdir) {
 #' @return `NULL` invisibly in Jupyter, otherwise `plot`.
 #' @export
 show_figure <- function(plot, name, width, height, res = 110) {
+  use_arial()
   file <- file.path(FIG_DIR, paste0(name, ".png"))
   ragg::agg_png(file, width = width, height = height, units = "in",
                 res = res)
@@ -105,8 +161,10 @@ save_figure <- function(plot, name, width = 8, height = 4) {
   # grDevices::pdf cannot encode Greek axis labels (mu/kappa), which both
   # warns (mbcsToSbcs) and silently degrades the vector copy; cairo_pdf
   # shapes the same text the inline ragg PNG already shows, warning-free.
+  # arial_pdf is cairo_pdf with Arial as the default family.
+  use_arial()
   ggplot2::ggsave(file.path(FIG_DIR, paste0(name, ".pdf")), plot,
-         width = width, height = height, device = grDevices::cairo_pdf)
+         width = width, height = height, device = arial_pdf)
   show_figure(plot, name, width, height)
 }
 
