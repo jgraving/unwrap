@@ -73,8 +73,12 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 
 
-def _stack_samples_first(da):
+def _stack_samples_first(da, idx=None):
     da2 = da.stack(sample=("chain", "draw"))
+    if idx is not None:
+        # take a subset of the stacked draws before the float copy, so a
+        # long per-observation posterior is never copied whole
+        da2 = da2.isel(sample=idx)
     other = [d for d in da2.dims if d != "sample"]
     da2 = da2.transpose("sample", *other)
     return da2.values.astype(float)
@@ -269,7 +273,8 @@ def _as_sample_obs(arr_da, n_obs, *, want_components=False):
 # Modeling table
 # ---------------------------------------------------------------------------
 
-def build_modeling_table(track_w_treat: pd.DataFrame) -> pd.DataFrame:
+def build_modeling_table(track_w_treat: pd.DataFrame, *,
+                         require_ray_distance: bool = False) -> pd.DataFrame:
     """Build the full-trajectory modeling table (the step-level rows used
     by every model).
 
@@ -290,9 +295,15 @@ def build_modeling_table(track_w_treat: pd.DataFrame) -> pd.DataFrame:
     # -------------------------
     df_track = track_w_treat.copy()
 
-    # Keep only usable rows
+    # Keep only usable rows: a step needs its tag, treatment and goal-relative
+    # angle. The along-field distance is not required: it is NaN where the
+    # field's ray misses the lake polygon, although the target bearing there
+    # is defined, and no model uses it.
+    # ``require_ray_distance=True`` keeps the earlier filter, which also
+    # dropped those rows (13,406 at 20 m), for analyses whose pinned fits
+    # were made on that table.
     need = [tag_col, angle_col, "treatment"]
-    if dist_col in df_track.columns:
+    if require_ray_distance and dist_col in df_track.columns:
         need.append(dist_col)
 
     df_track = df_track.dropna(subset=need).copy()
@@ -1480,6 +1491,36 @@ def hdi_1d(x: np.ndarray, prob: float = 0.95) -> Tuple[float, float]:
     j = int(np.argmin(widths))
     return float(x[j]), float(x[j + m])
 
+def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dict]:
+    """Treatment-minus-control contrasts in the vMU directed component.
+
+    The directed-component concentration ``kappa_t = softplus(eta_kappa0 +
+    kappa_treat[t])`` and the directed-step weight ``omega_t =
+    expit(logit_p0 + beta_treat[t])``, with individual offsets set to zero,
+    are differenced against the reference (control) treatment within each
+    posterior draw. Returns, for ``"kappa"`` and ``"omega"``, the reference
+    level and each non-reference treatment's contrast as
+    ``(mean, hdi_low, hdi_high)`` at ``prob``; treatments are numbered
+    from 2 in the fit's order (the reference is 1).
+    """
+    def stacked(name):
+        return _stack_samples_first(posterior[name])
+
+    k0, kt = stacked("eta_kappa0").reshape(-1), stacked("kappa_treat")
+    p0, pt = stacked("logit_p0").reshape(-1), stacked("beta_treat")
+    levels = {"kappa": softplus(np.column_stack([k0, k0[:, None] + kt])),
+              "omega": expit(np.column_stack([p0, p0[:, None] + pt]))}
+    out = {}
+    for name, draws in levels.items():
+        ref = draws[:, 0]
+        out[name] = {"reference": (float(ref.mean()), *hdi_1d(ref, prob=prob)),
+                     "contrasts": {}}
+        for j in range(1, draws.shape[1]):
+            d = draws[:, j] - ref
+            out[name]["contrasts"][j + 1] = (float(d.mean()), *hdi_1d(d, prob=prob))
+    return out
+
+
 def hdi_along_samples(arr: np.ndarray, prob: float = 0.95) -> Tuple[np.ndarray, np.ndarray]:
     """
     HDI along axis=0 where arr shape = (S, T).
@@ -2338,7 +2379,14 @@ def _posterior_prob_goal_per_step_curves(
     if "p_goal" not in post.data_vars:
         raise KeyError("Expected deterministic 'p_goal' in posterior.")
 
-    w = _stack_samples_first(post["p_goal"])  # (S, ...)
+    # Subsample draws first (same rng call as subsampling afterwards, so the
+    # same draws are kept), so the per-step arrays are built at max_draws.
+    S = int(post.sizes["chain"] * post.sizes["draw"])
+    idx = None
+    if (max_draws is not None) and (S > max_draws):
+        idx = rng.choice(S, size=int(max_draws), replace=False)
+
+    w = _stack_samples_first(post["p_goal"], idx)  # (S, ...)
 
     if w.ndim == 2:
         axes = list(range(1, w.ndim))
@@ -2373,7 +2421,7 @@ def _posterior_prob_goal_per_step_curves(
 
     # mu
     if "mu" in post.data_vars:
-        mu = _stack_samples_first(post["mu"])
+        mu = _stack_samples_first(post["mu"], idx)
         axes = list(range(1, mu.ndim))
         obs_axes = [ax for ax in axes if mu.shape[ax] == n_obs]
         if len(obs_axes) != 1:
@@ -2381,14 +2429,14 @@ def _posterior_prob_goal_per_step_curves(
         mu = np.moveaxis(mu, obs_axes[0], 1).reshape(mu.shape[0], n_obs)
         mu = circular_modulo(mu)
     elif "mu0" in post.data_vars:
-        mu0 = _stack_samples_first(post["mu0"]).reshape(-1)
+        mu0 = _stack_samples_first(post["mu0"], idx).reshape(-1)
         mu = circular_modulo(mu0[:, None] + np.zeros((mu0.size, n_obs)))
     else:
         raise KeyError("Need either 'mu' or 'mu0' in posterior.")
 
     # kappa
     if "kappa" in post.data_vars:
-        kappa = _stack_samples_first(post["kappa"])
+        kappa = _stack_samples_first(post["kappa"], idx)
         axes = list(range(1, kappa.ndim))
         obs_axes = [ax for ax in axes if kappa.shape[ax] == n_obs]
         if len(obs_axes) != 1:
@@ -2396,19 +2444,14 @@ def _posterior_prob_goal_per_step_curves(
         kappa = np.moveaxis(kappa, obs_axes[0], 1).reshape(kappa.shape[0], n_obs)
         kappa = np.clip(kappa, 1e-12, np.inf)
     elif "eta_kappa0" in post.data_vars:
-        ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)
+        ek0 = _stack_samples_first(post["eta_kappa0"], idx).reshape(-1)
         k0 = softplus(ek0)
         kappa = k0[:, None] + np.zeros((k0.size, n_obs))
     else:
         raise KeyError("Need either 'kappa' or 'eta_kappa0' in posterior.")
 
-    # subsample draws
+    # draws were subsampled above, before stacking
     S = w_goal.shape[0]
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=int(max_draws), replace=False)
-        w_goal = w_goal[idx]
-        mu = mu[idx]
-        kappa = kappa[idx]
 
     logit_w = np.log(w_goal) - np.log1p(-w_goal)
     log_f_goal = log_vonmises_pdf(y_obs[None, :], mu, kappa)
@@ -2507,8 +2550,16 @@ def _per_draw_mu_kappa(idata, n_obs, *, max_draws=1200, seed=123):
             "component terms) for directional evidence."
         )
 
+    # Subsample first (same rng call, so the same draws as subsampling
+    # afterwards) so the (S, n_obs) arrays are only built at max_draws.
+    S = int(post.sizes["chain"] * post.sizes["draw"])
+    rng = np.random.default_rng(seed)
+    idx = None
+    if (max_draws is not None) and (S > max_draws):
+        idx = rng.choice(S, size=int(max_draws), replace=False)
+
     def _to_obs(da, var):
-        arr = _stack_samples_first(da)  # (S, ...)
+        arr = _stack_samples_first(da, idx)  # (S, ...)
         obs_axes = [ax for ax in range(1, arr.ndim) if arr.shape[ax] == n_obs]
         if len(obs_axes) != 1:
             raise ValueError(
@@ -2518,12 +2569,6 @@ def _per_draw_mu_kappa(idata, n_obs, *, max_draws=1200, seed=123):
 
     mu = circular_modulo(_to_obs(post["mu"], "mu"))
     kappa = np.clip(_to_obs(post["kappa"], "kappa"), 1e-12, np.inf)
-    S = mu.shape[0]
-    rng = np.random.default_rng(seed)
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=int(max_draws), replace=False)
-        mu = mu[idx]
-        kappa = kappa[idx]
     return mu, kappa
 
 

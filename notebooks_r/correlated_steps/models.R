@@ -58,7 +58,9 @@ HAC_REFITS <- c(
   list(
     hac_r_locust_direction_bimodal_every2 = list(study = "locust_decision",
       model = "bimodal", every = 2L, offset = 0L),
-    hac_r_bats_vmu_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
+    # On the bat table that keeps the lake steps whose field ray misses the
+    # lake (13,573 steps, bat_homing #376).
+    hac_r_bats_vmu_h2_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
       offset = 0L),
     hac_r_zebra_masked5m_k3_M2_every2 = list(study = "zebra_group_escape",
       model = "+ neighbor alignment", every = 2L, offset = 0L)))

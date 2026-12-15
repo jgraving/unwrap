@@ -11,7 +11,6 @@ preprocess/posthoc/plots modules."""
 
 from __future__ import annotations
 
-import contextlib
 import importlib.metadata
 import json
 import os
@@ -39,16 +38,23 @@ ARTWORK_PATH = ASSET_DIR / "artwork.json"
 PAGE_W = 583.0          # points
 PAGE_H = 626.0          # points
 
-#: jgraving/unwrap-data revision carrying the bats data and the two
-#: cached fits (the same revision the zebra figure pins).
-DATA_REVISION = "86194d8b0cb7618ca672f4c33740fad8596960b9"
+#: jgraving/unwrap-data revision carrying the bats data and the cached
+#: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
+#: fields.
+DATA_REVISION = "94062a988565e6ed4bad566377457a5f2a74977c"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
-    'fit_cache/bats_vm_v1.meta.json': '45cbabfb392177ced6c7c2a13d433e5e9c2af49252362008acc7c0f15e38cbcd',
-    'fit_cache/bats_vm_v1.nc': '69683d1df7ed251546e424e07abc20fda4b14cd6721c82f8523d6df133a3ae9e',
-    'fit_cache/bats_vmu_v1.meta.json': '93bbdd882268e859fc949343701ede69b9779cd45be4703cd71564afe8a540c9',
-    'fit_cache/bats_vmu_v1.nc': 'cd6e8a6200d4ed1f3b40de1690015a119a47d855a19a84d871e7f3d38eb79e20',
+    'fit_cache/bats_vm_h2.meta.json': 'a08322b5e10fbcfc180477f717a09e190101dfd7839f4f628d20ddf532396501',
+    'fit_cache/bats_vm_h2.nc': 'd0fbbef8985d2434892c4ee26422f42df66b95df3a7e5beb1b8b0696cf9ac195',
+    'fit_cache/bats_vm_h2.rows.json.gz': '70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631',
+    'fit_cache/bats_vmu_h2.meta.json': 'bb29ef666f6c4676cb0aee2d13552b521c32930d5eb82820df667c44a7d66f35',
+    'fit_cache/bats_vmu_h2.nc': '0a458c6b7a2bd5b5dc56ef572559d625bfbbb6453648d4f4d66b62fd007c2ad0',
+    'fit_cache/bats_vmu_h2.rows.json.gz': '70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631',
+    'fit_cache/bats_vm_sd_v1.meta.json': 'e7b5a0c85c8b15c0513ad8470eb718c24e8a7647c81e0367c01fbcb28ba84a05',
+    'fit_cache/bats_vm_sd_v1.nc': '24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4',
+    'fit_cache/bats_vmu_sd_v1.meta.json': '8dee5fe0edc55047e2b66c2ca26d60262501269e3963b38db58aa10b65f7409f',
+    'fit_cache/bats_vmu_sd_v1.nc': '7bacdea894ea6fa422e5dae077ab2b37e7ffcd26f81c9b9c39d3a232d92c2f7a',
     'goldshtein_bats/agamon_hula_lake_outline.geojson': 'dfbb1ebe1bb862250275b9784db0250e48b29068ea3cbfb3810826644ec7bbc2',
     'goldshtein_bats/all_bats_info.xls': '9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad',
     'goldshtein_bats/dataAll_trackDest.xls': '1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036',
@@ -218,12 +224,16 @@ VMU_SNAPSHOT_META = {
     "model": "vmu_mixture_full",
     "seed": SEED,
     "tune": 2000,
-    "draws": 2000,
+    "draws": 4000,
     "target_accept": 0.9,
     "log_likelihood": True,
     "stripped": ["log_likelihood", "mu", "kappa", "p_goal"],
 }
 
+#: The smoothed-distance (sensitivity) vMU snapshot passed its gates at the
+#: notebook's original 2,000 draws per chain; only the harmonic vMU was
+#: rerun at 4,000.
+SMOOTHED_VMU_DRAWS = 2000
 
 # ---------------------------------------------------------------------------
 # Input verification
@@ -333,63 +343,48 @@ def _import_notebook_modules(data_root):
     return pre, posthoc, plots
 
 
-def _load_snapshot(root, name, expect):
+def _load_snapshot(root, name, expect, data=None):
     """Load and validate one pinned fit snapshot (issue-#130 format).
 
     Reuses the notebooks' own ``fit_cache.load_snapshot`` (sha256 of the
     netCDF file, the caller-supplied fit metadata, and the posterior
     variable layout) pointed at the pinned data root's ``fit_cache/``.
+    When the snapshot records the fingerprint of its input data, ``data``
+    (the :func:`fit_data` frame) is checked against it: exactly, or, when
+    the hash differs by floating-point drift between machines, row by row
+    against the input rows stored beside the snapshot
+    (``<name>.rows.json.gz``; see ``fit_cache.load_snapshot``).
     """
     from unwrap import fit_cache
 
-    env = dict(os.environ)
-    saved_enable = env.get(fit_cache.ENV_ENABLE)
-    saved_dir = env.get(fit_cache.ENV_DIR)
-    env[fit_cache.ENV_ENABLE] = "1"
-    env[fit_cache.ENV_DIR] = str(Path(root) / "fit_cache")
-    try:
-        with _env_patch(env):
-            return fit_cache.load_snapshot(name, expect=expect)
-    finally:
-        pass
+    directory = Path(root) / "fit_cache"
+    checks = {}
+    stored = json.loads((directory / f"{name}.meta.json").read_text())
+    if data is not None and "data_sha256" in stored:
+        checks = {"data_sha256": fit_cache.data_fingerprint(data), "data": data}
+    return fit_cache.load_snapshot(name, expect=expect, directory=directory, **checks)
 
 
-@contextlib.contextmanager
-def _env_patch(env):
-    saved = {}
-    for key, value in env.items():
-        saved[key] = os.environ.get(key)
-        os.environ[key] = value
-    try:
-        yield
-    finally:
-        for key, value in saved.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+#: The lake target fields and the pinned vM / vMU snapshots fit to each
+#: field's step table: harmonic is the main analysis, smoothed distance
+#: the sensitivity analysis (``field_sensitivity``).
+FIELD_FITS = {
+    "harmonic": {"vm": "bats_vm_h2", "vmu": "bats_vmu_h2"},
+    "smoothed_distance": {"vm": "bats_vm_sd_v1", "vmu": "bats_vmu_sd_v1"},
+}
 
 
-def build_context(data_root):
-    """Load every input and assemble the drawing context.
+def model_table(data_root, lake_field="harmonic"):
+    """The notebook's preprocessing chain (cells 4-15) on one lake field.
 
-    Returns a dict with the modelling table, the restored fits (both
-    with their per-observation log-likelihoods, as the notebook cells
-    restore them), every panel's posthoc tables, the two basemap
-    rasters, the fit metadata / diagnostics, and the curated panel b
-    artwork.
+    Returns ``(track_w_treat, df_track, meta_df)``.
     """
-    import pandas as pd
-    import pymc as pm
-
     from unwrap.datasets import (bat_homing_lake_outline_path,
                                  load_bat_homing_info,
                                  load_bat_homing_tracks)
 
     root = Path(data_root)
-    pre, posthoc, plots = _import_notebook_modules(root)
-
-    # ---- the notebook's preprocessing chain (cells 4-15, 39) ----------
+    pre, posthoc, _ = _import_notebook_modules(root)
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
     rediscretized = pre.rediscretize_latlon_parallel(
@@ -402,6 +397,8 @@ def build_context(data_root):
         time_unit="days",
     )
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
+    field_options = ({"lake_jacobi_tol": 1e-5} if lake_field == "harmonic"
+                     else {"lake_smooth_sigma_pix": 3.0})
     track_w_treat = pre.add_dist_and_angle_to_destination(
         merged,
         LAKE_GEOJSON=bat_homing_lake_outline_path(data_root=root),
@@ -409,46 +406,82 @@ def build_context(data_root):
         ROOST_LAT=ROOST_LAT, ROOST_LON=ROOST_LON,
         lake_grid_res_m=20.0,
         lake_domain_margin_m=None,
-        lake_jacobi_tol=1e-5,
-        lake_field="harmonic",
+        lake_field=lake_field,
+        **field_options,
     ).copy()
     df_track = posthoc.build_modeling_table(track_w_treat)
+    return track_w_treat, df_track, meta_df
+
+
+def fit_data(df_track):
+    """The input-data fingerprint frame the notebook passes to the fit cache."""
+    return df_track[["tag", "treatment"]].astype(str).assign(
+        HeadingRadians=df_track["HeadingRadians"].round(10).to_numpy())
+
+
+def restored_fits(data_root, df_track, lake_field="harmonic"):
+    """The pinned vM and vMU fits for ``lake_field``, restored as the notebook
+    cells restore them (per-observation log-likelihoods included).
+
+    The harmonic snapshots record the fingerprint of their input data, which
+    is checked against ``df_track`` (exactly, or by the stored data summary
+    when the hash differs by floating-point drift); every snapshot must have one
+    log-likelihood term per row of ``df_track``.
+    """
+    import pandas as pd
+    import pymc as pm
+
+    root = Path(data_root)
+    _, posthoc, plots = _import_notebook_modules(root)
+    names = FIELD_FITS[lake_field]
+    tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(), return_inverse=True)
+    treat_idx = pd.Categorical(df_track["treatment"]).codes
+    data = fit_data(df_track)
+
+    # baseline von Mises (cell 26): the slim snapshot stores the draws
+    # without the per-observation log-likelihood, which the notebook
+    # recomputes from the rebuilt bambi graph against the stored draws.
+    idata_vm = _load_snapshot(root, names["vm"], VM_SNAPSHOT_META, data)
+    idata_vm = _restore_vm_log_likelihood(idata_vm, df_track, plotmod=plots, posthoc=posthoc)
+
+    # vMU mixture (cell 36): restore the stripped per-observation
+    # deterministics from the latent draws, then recompute the
+    # per-observation log-likelihood with the rebuilt model graph.
+    vmu_meta = (VMU_SNAPSHOT_META if lake_field == "harmonic"
+                else {**VMU_SNAPSHOT_META, "draws": SMOOTHED_VMU_DRAWS})
+    idata_vmu = _load_snapshot(root, names["vmu"], vmu_meta, data)
+    idata_vmu = posthoc.restore_per_obs_deterministics(idata_vmu, tag_idx, treat_idx)
+    if getattr(idata_vmu, "log_likelihood", None) is None:
+        model_full = _vmum_model_graph(df_track, sample=False)
+        idata_vmu = pm.compute_log_likelihood(idata_vmu, model=model_full, progressbar=False)
+
+    for label, idata in (("baseline von Mises", idata_vm), ("vMU mixture", idata_vmu)):
+        n_obs = idata.log_likelihood[list(idata.log_likelihood.data_vars)[0]].shape[-1]
+        if n_obs != len(df_track):
+            raise ValueError(f"{label} fit has {n_obs} observations, the table {len(df_track)}")
+        if int(idata.sample_stats.diverging.sum()):
+            raise ValueError(f"{label} fit has divergent transitions; review before plotting")
+    return idata_vm, idata_vmu
+
+
+def build_context(data_root):
+    """Load every input and assemble the drawing context.
+
+    Returns a dict with the modelling table, the restored fits (both
+    with their per-observation log-likelihoods, as the notebook cells
+    restore them), every panel's posthoc tables, the two basemap
+    rasters, the fit metadata / diagnostics, and the curated panel b
+    artwork.
+    """
+    root = Path(data_root)
+    pre, posthoc, plots = _import_notebook_modules(root)
+    track_w_treat, df_track, meta_df = model_table(root, "harmonic")
     treatment_order = (
         df_track["treatment"].cat.categories.tolist()
         if hasattr(df_track["treatment"], "cat")
         else sorted(df_track["treatment"].dropna().unique())
     )
-
-    # ---- the pinned fits, restored as the notebook cells do ----------
-    # cell 53's data prep (shared by both restorations below)
-    tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(),
-                                   return_inverse=True)
-    treat_idx = pd.Categorical(df_track["treatment"]).codes
-
-    # baseline von Mises (cell 41): the slim snapshot stores the draws
-    # without the per-observation log-likelihood, which the notebook
-    # recomputes from the rebuilt bambi graph against the stored draws.
-    idata_treatment = _load_snapshot(root, "bats_vm_v1", VM_SNAPSHOT_META)
-    idata_treatment = _restore_vm_log_likelihood(
-        idata_treatment, df_track, plotmod=plots, posthoc=posthoc)
-
-    # vMU mixture (cell 53): restore the stripped per-observation
-    # deterministics from the latent draws, then recompute the
-    # per-observation log-likelihood with the rebuilt model graph.
-    idata_mix = _load_snapshot(root, "bats_vmu_v1", VMU_SNAPSHOT_META)
-    idata_mix = posthoc.restore_per_obs_deterministics(
-        idata_mix, tag_idx, treat_idx)
-    if getattr(idata_mix, "log_likelihood", None) is None:
-        model_full = _vmum_model_graph(df_track, sample=False)
-        idata_mix = pm.compute_log_likelihood(
-            idata_mix, model=model_full, progressbar=False)
-
-    for label, idata in (("baseline von Mises", idata_treatment),
-                         ("vMU mixture", idata_mix)):
-        if int(idata.sample_stats.diverging.sum()):
-            raise ValueError(
-                f"{label} fit has divergent transitions; review before "
-                f"plotting")
+    idata_treatment, idata_mix = restored_fits(root, df_track, "harmonic")
 
     fit_meta = {}
     for name, expect in (("vm_baseline", VM_SNAPSHOT_META),
@@ -538,8 +571,8 @@ def build_context(data_root):
     }
 
 
-_SNAPSHOT_NC = {"vm_baseline": "bats_vm_v1",
-                "vmu_mixture_full": "bats_vmu_v1"}
+_SNAPSHOT_NC = {"vm_baseline": FIELD_FITS["harmonic"]["vm"],
+                "vmu_mixture_full": FIELD_FITS["harmonic"]["vmu"]}
 
 
 def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
@@ -671,7 +704,7 @@ def _vmum_model_graph(df_track, *, sample: bool = False):
                    observed=y_obs)
 
         if sample:
-            pm.sample(tune=2000, draws=2000, target_accept=0.9,
+            pm.sample(tune=2000, draws=4000, target_accept=0.9,
                       random_seed=SEED, return_inferencedata=True,
                       idata_kwargs={"log_likelihood": True})
 

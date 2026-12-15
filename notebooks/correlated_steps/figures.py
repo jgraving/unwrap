@@ -79,7 +79,7 @@ SWEEP_STUDIES = ("locust_marching", "locust_decision", ZEBRA, "bat_homing")
 TRAJECTORY = ("locust_marching", "locust_decision", "bat_homing", "zebra_group_escape")
 EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
-          "bat_homing": "hac_bats_vmu_every2",
+          "bat_homing": "hac_bats_vmu_h2_every2",
           "zebra_group_escape": "hac_zebra_masked5m_k3_M2_every2"}
 
 

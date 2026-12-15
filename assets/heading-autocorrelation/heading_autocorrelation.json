@@ -1,6 +1,6 @@
 {
-  "code_revision": "996cd3b355320bc1e566196e869511787625d5a0",
-  "fit_pin_revision": "bc51a49fd0db9dfd3aae4c9a825eabdad22fa1e5",
+  "code_revision": "008b1fe6a4702550992cb4afa5937bdfee07ba45",
+  "fit_pin_revision": "666490c0ee7adb5819aae546103d3e099dee6308",
   "fit_pins": {
     "fit_cache/hac_locust_density_hier_every2.meta.json": "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
     "fit_cache/hac_locust_density_hier_every2.nc": "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
@@ -18,8 +18,8 @@
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc": "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json": "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc": "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
-    "fit_cache/hac_bats_vmu_every2.meta.json": "b515dc31b33eea247ef0d99e5964cfc5b1019b555b9142d073fd2e2fdd026758",
-    "fit_cache/hac_bats_vmu_every2.nc": "a659bf947bdafe2e90b789c0fc497ae976373e7d124eae9cb8b85c32611c2ad8",
+    "fit_cache/hac_bats_vmu_h2_every2.meta.json": "9a386942e37731b4cd4f22f8c9f7d119818f8aa55d05ea577db57fbde863b0ca",
+    "fit_cache/hac_bats_vmu_h2_every2.nc": "9e43f25a406626068d087f483aa4037f65e281c4ceb20341ca490a0e3fabfc35",
     "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json": "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
     "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc": "9fc867e6d74235bce2a205d88ae41f04c667d137cda4805bcf9a373b58ac4526",
     "fit_cache/hac_zebra_masked2m_k3_M2.meta.json": "d10a33db18480e03a392996729a5191fe1baadbe6cf280a2436c4f5a057c1c31",
@@ -59,15 +59,15 @@
         "heading": 0.677
       },
       "bat_homing": {
-        "residual": 0.748,
+        "residual": 0.749,
         "residual_interval": [
           0.748,
           0.749
         ],
         "null_mean": 0.003,
         "null_interval": [
-          -0.007,
-          0.014
+          -0.006,
+          0.013
         ],
         "heading": 0.747
       },
@@ -445,220 +445,220 @@
         "fit": "All steps",
         "effect": "\u03ba: eye cover",
         "kind": "kappa",
-        "mean": -1.1015,
-        "lo": -1.9996,
-        "hi": -0.1848,
-        "sd": 0.5533
+        "mean": -1.0077,
+        "lo": -1.8712,
+        "hi": -0.1409,
+        "sd": 0.5278
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03ba: + magnet",
         "kind": "kappa",
-        "mean": -0.7425,
-        "lo": -1.6261,
-        "hi": 0.1605,
-        "sd": 0.5389
+        "mean": -0.6268,
+        "lo": -1.4914,
+        "hi": 0.2423,
+        "sd": 0.5281
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03ba: + anosmia",
         "kind": "kappa",
-        "mean": -1.639,
-        "lo": -2.6475,
-        "hi": -0.6019,
-        "sd": 0.6186
+        "mean": -1.5608,
+        "lo": -2.5582,
+        "hi": -0.566,
+        "sd": 0.6095
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "p(oriented): eye cover",
         "kind": "kappa",
-        "mean": -0.224,
-        "lo": -1.2288,
-        "hi": 0.8438,
-        "sd": 0.6301
+        "mean": -0.2853,
+        "lo": -1.3202,
+        "hi": 0.7864,
+        "sd": 0.6404
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "p(oriented): + magnet",
         "kind": "kappa",
-        "mean": -0.1884,
-        "lo": -1.1944,
-        "hi": 0.8453,
-        "sd": 0.6177
+        "mean": -0.2218,
+        "lo": -1.2175,
+        "hi": 0.808,
+        "sd": 0.6129
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "p(oriented): + anosmia",
         "kind": "kappa",
-        "mean": 0.7569,
-        "lo": -0.5031,
-        "hi": 2.0356,
-        "sd": 0.7777
+        "mean": 0.7261,
+        "lo": -0.5366,
+        "hi": 2.0488,
+        "sd": 0.7819
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03bc: eye cover",
         "kind": "mu",
-        "mean": 9.0663,
-        "lo": 0.7922,
-        "hi": 17.4237,
-        "sd": 4.9954
+        "mean": 7.8798,
+        "lo": -0.5669,
+        "hi": 16.1975,
+        "sd": 5.1213
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03bc: + magnet",
         "kind": "mu",
-        "mean": -10.9373,
-        "lo": -19.0892,
-        "hi": -2.5018,
-        "sd": 5.018
+        "mean": -11.6784,
+        "lo": -19.8481,
+        "hi": -3.2114,
+        "sd": 5.0864
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03bc: + anosmia",
         "kind": "mu",
-        "mean": -3.9795,
-        "lo": -13.4157,
-        "hi": 5.6494,
-        "sd": 5.8282
+        "mean": -5.0193,
+        "lo": -14.7394,
+        "hi": 5.0235,
+        "sd": 5.9601
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03c3: tag \u03ba",
         "kind": "sd",
-        "mean": 2.0125,
-        "lo": 1.6819,
-        "hi": 2.3886,
-        "sd": 0.2157
+        "mean": 1.8989,
+        "lo": 1.5865,
+        "hi": 2.2543,
+        "sd": 0.2059
       },
       {
         "study": "bat_homing",
         "fit": "All steps",
         "effect": "\u03c3: tag p",
         "kind": "sd",
-        "mean": 2.1731,
-        "lo": 1.7166,
-        "hi": 2.6998,
-        "sd": 0.3011
+        "mean": 2.2112,
+        "lo": 1.7696,
+        "hi": 2.7365,
+        "sd": 0.2977
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03ba: eye cover",
         "kind": "kappa",
-        "mean": -1.295,
-        "lo": -2.2001,
-        "hi": -0.3735,
-        "sd": 0.5586
+        "mean": -1.1375,
+        "lo": -2.0176,
+        "hi": -0.2449,
+        "sd": 0.535
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03ba: + magnet",
         "kind": "kappa",
-        "mean": -0.7135,
-        "lo": -1.5636,
-        "hi": 0.1504,
-        "sd": 0.5206
+        "mean": -0.5703,
+        "lo": -1.3585,
+        "hi": 0.2375,
+        "sd": 0.4872
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03ba: + anosmia",
         "kind": "kappa",
-        "mean": -1.7368,
-        "lo": -2.6952,
-        "hi": -0.7449,
-        "sd": 0.586
+        "mean": -1.6152,
+        "lo": -2.5238,
+        "hi": -0.703,
+        "sd": 0.5588
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "p(oriented): eye cover",
         "kind": "kappa",
-        "mean": -0.1822,
-        "lo": -1.2152,
-        "hi": 0.9299,
-        "sd": 0.6499
+        "mean": -0.2393,
+        "lo": -1.2991,
+        "hi": 0.876,
+        "sd": 0.6631
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "p(oriented): + magnet",
         "kind": "kappa",
-        "mean": -0.2807,
-        "lo": -1.1975,
-        "hi": 0.6948,
-        "sd": 0.5825
+        "mean": -0.3565,
+        "lo": -1.327,
+        "hi": 0.6352,
+        "sd": 0.6047
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "p(oriented): + anosmia",
         "kind": "kappa",
-        "mean": 0.8807,
-        "lo": -0.5021,
-        "hi": 2.3066,
-        "sd": 0.8555
+        "mean": 0.8069,
+        "lo": -0.541,
+        "hi": 2.2537,
+        "sd": 0.8457
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03bc: eye cover",
         "kind": "mu",
-        "mean": 8.7061,
-        "lo": 0.3737,
-        "hi": 17.3346,
-        "sd": 5.1158
+        "mean": 7.9943,
+        "lo": -0.7017,
+        "hi": 16.7238,
+        "sd": 5.2891
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03bc: + magnet",
         "kind": "mu",
-        "mean": -10.5718,
-        "lo": -18.9645,
-        "hi": -2.2408,
-        "sd": 5.0558
+        "mean": -11.5193,
+        "lo": -20.2085,
+        "hi": -3.0482,
+        "sd": 5.1608
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03bc: + anosmia",
         "kind": "mu",
-        "mean": -4.2344,
-        "lo": -14.4255,
-        "hi": 5.8756,
-        "sd": 6.1076
+        "mean": -5.2154,
+        "lo": -15.3221,
+        "hi": 4.7171,
+        "sd": 6.0027
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03c3: tag \u03ba",
         "kind": "sd",
-        "mean": 1.7536,
-        "lo": 1.4211,
-        "hi": 2.1454,
-        "sd": 0.2217
+        "mean": 1.612,
+        "lo": 1.2877,
+        "hi": 1.9645,
+        "sd": 0.2065
       },
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
         "effect": "\u03c3: tag p",
         "kind": "sd",
-        "mean": 1.843,
-        "lo": 1.3671,
-        "hi": 2.3649,
-        "sd": 0.3087
+        "mean": 1.9347,
+        "lo": 1.441,
+        "hi": 2.489,
+        "sd": 0.3207
       },
       {
         "study": "zebra_group_escape",
@@ -936,7 +936,7 @@
         "study": "bat_homing",
         "effect": "p(oriented): + anosmia",
         "kind": "kappa",
-        "Every 2nd step": 1.1,
+        "Every 2nd step": 1.082,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -944,7 +944,7 @@
         "study": "bat_homing",
         "effect": "p(oriented): + magnet",
         "kind": "kappa",
-        "Every 2nd step": 0.943,
+        "Every 2nd step": 0.987,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -952,7 +952,7 @@
         "study": "bat_homing",
         "effect": "p(oriented): eye cover",
         "kind": "kappa",
-        "Every 2nd step": 1.031,
+        "Every 2nd step": 1.036,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -960,7 +960,7 @@
         "study": "bat_homing",
         "effect": "\u03ba: + anosmia",
         "kind": "kappa",
-        "Every 2nd step": 0.947,
+        "Every 2nd step": 0.917,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -968,7 +968,7 @@
         "study": "bat_homing",
         "effect": "\u03ba: + magnet",
         "kind": "kappa",
-        "Every 2nd step": 0.966,
+        "Every 2nd step": 0.923,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -976,7 +976,7 @@
         "study": "bat_homing",
         "effect": "\u03ba: eye cover",
         "kind": "kappa",
-        "Every 2nd step": 1.01,
+        "Every 2nd step": 1.014,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -984,7 +984,7 @@
         "study": "bat_homing",
         "effect": "\u03bc: + anosmia",
         "kind": "mu",
-        "Every 2nd step": 1.048,
+        "Every 2nd step": 1.007,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -992,7 +992,7 @@
         "study": "bat_homing",
         "effect": "\u03bc: + magnet",
         "kind": "mu",
-        "Every 2nd step": 1.008,
+        "Every 2nd step": 1.015,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1000,7 +1000,7 @@
         "study": "bat_homing",
         "effect": "\u03bc: eye cover",
         "kind": "mu",
-        "Every 2nd step": 1.024,
+        "Every 2nd step": 1.033,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1008,7 +1008,7 @@
         "study": "bat_homing",
         "effect": "\u03c3: tag p",
         "kind": "sd",
-        "Every 2nd step": 1.025,
+        "Every 2nd step": 1.077,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1016,7 +1016,55 @@
         "study": "bat_homing",
         "effect": "\u03c3: tag \u03ba",
         "kind": "sd",
-        "Every 2nd step": 1.028,
+        "Every 2nd step": 1.003,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03ba SD, mode 1",
+        "kind": "kappa",
+        "Every 2nd step": 0.984,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03ba SD, mode 2",
+        "kind": "kappa",
+        "Every 2nd step": 1.048,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03ba, mode 1",
+        "kind": "kappa",
+        "Every 2nd step": 0.985,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03ba, mode 2",
+        "kind": "kappa",
+        "Every 2nd step": 0.956,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03bc, mode 1",
+        "kind": "mu",
+        "Every 2nd step": 1.29,
+        "Every 3rd step": null,
+        "Other half": null
+      },
+      {
+        "study": "locust_decision",
+        "effect": "\u03bc, mode 2",
+        "kind": "mu",
+        "Every 2nd step": 1.284,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1075,54 +1123,6 @@
         "Every 2nd step": 0.995,
         "Every 3rd step": 1.012,
         "Other half": 1.053
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03ba SD, mode 1",
-        "kind": "kappa",
-        "Every 2nd step": 0.984,
-        "Every 3rd step": null,
-        "Other half": null
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03ba SD, mode 2",
-        "kind": "kappa",
-        "Every 2nd step": 1.048,
-        "Every 3rd step": null,
-        "Other half": null
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03ba, mode 1",
-        "kind": "kappa",
-        "Every 2nd step": 0.985,
-        "Every 3rd step": null,
-        "Other half": null
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03ba, mode 2",
-        "kind": "kappa",
-        "Every 2nd step": 0.956,
-        "Every 3rd step": null,
-        "Other half": null
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03bc, mode 1",
-        "kind": "mu",
-        "Every 2nd step": 1.29,
-        "Every 3rd step": null,
-        "Other half": null
-      },
-      {
-        "study": "locust_decision",
-        "effect": "\u03bc, mode 2",
-        "kind": "mu",
-        "Every 2nd step": 1.284,
-        "Every 3rd step": null,
-        "Other half": null
       },
       {
         "study": "zebra_group_escape",
@@ -1250,50 +1250,50 @@
         "data": "Bats",
         "subset": "Total",
         "animals": 67,
-        "delta_elpd": 218.165,
-        "se_step": 23.644,
-        "se_animal": 50.565,
-        "ratio": 4.315,
-        "inflation": 2.139
+        "delta_elpd": 187.719,
+        "se_step": 21.836,
+        "se_animal": 47.561,
+        "ratio": 3.947,
+        "inflation": 2.178
       },
       {
         "data": "Bats",
         "subset": "Control",
         "animals": 29,
-        "delta_elpd": 97.268,
-        "se_step": 16.946,
-        "se_animal": 31.947,
-        "ratio": 3.045,
-        "inflation": 1.885
+        "delta_elpd": 67.532,
+        "se_step": 14.553,
+        "se_animal": 26.662,
+        "ratio": 2.533,
+        "inflation": 1.832
       },
       {
         "data": "Bats",
         "subset": "Eye cover",
         "animals": 14,
-        "delta_elpd": 52.388,
-        "se_step": 10.833,
-        "se_animal": 25.627,
-        "ratio": 2.044,
-        "inflation": 2.366
+        "delta_elpd": 51.981,
+        "se_step": 10.729,
+        "se_animal": 25.605,
+        "ratio": 2.03,
+        "inflation": 2.387
       },
       {
         "data": "Bats",
         "subset": "+ Magnet",
         "animals": 15,
-        "delta_elpd": 66.056,
-        "se_step": 11.781,
-        "se_animal": 29.209,
-        "ratio": 2.262,
-        "inflation": 2.479
+        "delta_elpd": 65.881,
+        "se_step": 11.612,
+        "se_animal": 29.202,
+        "ratio": 2.256,
+        "inflation": 2.515
       },
       {
         "data": "Bats",
         "subset": "+ Anosmia",
         "animals": 9,
-        "delta_elpd": 2.453,
-        "se_step": 3.86,
-        "se_animal": 5.16,
-        "ratio": 0.475,
+        "delta_elpd": 2.325,
+        "se_step": 3.805,
+        "se_animal": 5.086,
+        "ratio": 0.457,
         "inflation": 1.337
       }
     ],
@@ -1318,9 +1318,9 @@
       },
       "bat_homing: Every 2nd step": {
         "divergences": 0,
-        "max_rhat": 1.0088,
-        "min_ess_bulk": 697,
-        "min_ess_tail": 516
+        "max_rhat": 1.0072,
+        "min_ess_bulk": 667,
+        "min_ess_tail": 374
       },
       "zebra_group_escape: Every 2nd step": {
         "divergences": 0,
@@ -1427,9 +1427,9 @@
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "34c3d620eb5b89a6bb3397b0685b1f5ad087e8e33fdb2ba3acf7a1e67bdb89bb",
-    "supp_autocorrelation.png": "570d16e60eb745cfb4d5b5e48864e0b0cd836b61461c91dbc5beb2b4ae3fdec3",
-    "supp_thinning_robustness.pdf": "756239f2eb94c26b449b6be9158c38c95d5c1d8fdeb2f832545f749df2ae611c",
-    "supp_thinning_robustness.png": "7fd4797de814745d2398b9c9e84b6b56c0ef4857dfddfa43d4366271573b0990"
+    "supp_autocorrelation.pdf": "0766de40166a5ae283b0e7bf6632412cadd6e8e47cdaa967e7450e6be8b001f0",
+    "supp_autocorrelation.png": "18e96b0a59c7953d732a82efbf34739af49280322dadaec5e441fd52dc270d93",
+    "supp_thinning_robustness.pdf": "59c6ab1aaefd86d4cd427b4666477e22c754861b5387988affe9fed13311bb19",
+    "supp_thinning_robustness.png": "d879971e2616de24397340b311195e7e20a2badf31c297013684bba441e0aac7"
   }
 }

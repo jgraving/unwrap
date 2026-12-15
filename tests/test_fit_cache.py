@@ -350,3 +350,143 @@ def test_stamp_data_hash_backfills_once(tmp_path, monkeypatch):
         fc.stamp_data_hash("tiny", df.iloc[:2])
     with pytest.raises(FileNotFoundError):
         fc.stamp_data_hash("absent", df)
+
+
+def _drifted(df, ulps=4):
+    """``df`` with its float column moved by a few ulps (another machine)."""
+    out = df.copy()
+    x = out["heading"].to_numpy(dtype=np.float64)
+    for _ in range(ulps):
+        x = np.nextafter(x, np.inf)
+    out["heading"] = x
+    return out
+
+
+def _bats():
+    """Two synthetic bats whose headings, swapped between them, keep every
+    column moment of :func:`unwrap.fit_cache.data_summary` (the same sums,
+    sum of squares, min, max and position-weighted sum)."""
+    import pandas as pd
+
+    return pd.DataFrame({
+        "tag": ["A", "A", "B", "B"],
+        "treatment": ["shift", "shift", "control", "control"],
+        "HeadingRadians": [0.1, 0.5, 0.2, 0.4],
+    })
+
+
+def _swap_bats(df):
+    out = df.copy()
+    out["HeadingRadians"] = [0.2, 0.4, 0.1, 0.5]
+    return out
+
+
+def test_swapped_outcomes_between_bats_are_a_mismatch(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    df = _bats()
+    swapped = _swap_bats(df)
+    # the summary alone can't tell them apart: that is what the cache used to trust
+    assert fc.compare_data_summary(fc.data_summary(swapped), fc.data_summary(df)) == []
+    fc.load_or_fit("bats", fit_fn, meta={"seed": 1}, data=df)
+    capsys.readouterr()
+    fc.load_or_fit("bats", fit_fn, meta={"seed": 1}, data=swapped)
+    out = capsys.readouterr().out
+    assert calls["n"] == 2
+    assert "FIT-CACHE note" not in out
+    assert "HeadingRadians: 4 of 4 rows differ" in out
+
+
+def test_load_or_fit_reuses_on_float_drift_with_a_note(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    calls = {"n": 0}
+
+    def fit_fn():
+        calls["n"] += 1
+        return _tiny_idata()
+
+    df = _frame()
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=df)
+    assert (tmp_path / "tiny.rows.json.gz").exists()
+    capsys.readouterr()
+    drifted = _drifted(df)
+    assert fc.data_fingerprint(drifted) != fc.data_fingerprint(df)
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=drifted)
+    out = capsys.readouterr().out
+    assert calls["n"] == 1
+    assert "FIT-CACHE note" in out and "FIT-CACHE hit" in out
+
+    # a real change in one float value is still a mismatch
+    changed = df.copy()
+    changed.loc[0, "heading"] += 1e-6
+    fc.load_or_fit("tiny", fit_fn, meta={"seed": 1}, data=changed)
+    assert calls["n"] == 2
+    assert "heading: 1 of 4 rows differ, first row 0" in capsys.readouterr().out
+
+
+def test_drift_plus_a_changed_label_is_a_mismatch(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df), data=df)
+    for other in (_drifted(df).assign(animal=["y", "x", "y", None]),   # relabelled rows
+                  _drifted(df).iloc[[1, 0, 2, 3]],                     # reordered rows
+                  _drifted(df).iloc[:3]):                              # dropped row
+        with pytest.raises(fc.CacheMismatch, match="input data changed"):
+            fc.load_snapshot("tiny", expect={"seed": 1},
+                             data_sha256=fc.data_fingerprint(other), data=other)
+
+
+def test_data_rows_round_trip_to_the_same_fingerprint(tmp_path):
+    df = _frame().assign(heading=[0.1, np.nan, 3.0, 1.5])
+    assert fc.save_data_rows(tmp_path / "rows.json.gz", df)
+    back = fc.load_data_rows(tmp_path / "rows.json.gz")
+    assert fc.data_fingerprint(back) == fc.data_fingerprint(df)
+    assert fc.compare_data_rows(back, df) == []
+    import pandas as pd
+    assert not fc.save_data_rows(tmp_path / "t.json.gz",
+                                 df.assign(t=pd.Timestamp("2020-01-01")))
+
+
+def test_snapshot_without_rows_still_needs_the_exact_hash(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df))
+    with pytest.raises(fc.CacheMismatch, match="no input rows are stored"):
+        fc.load_snapshot("tiny", expect={"seed": 1},
+                         data_sha256=fc.data_fingerprint(_drifted(df)), data=_drifted(df))
+
+
+def test_rows_that_do_not_reproduce_the_stored_hash_are_ignored(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df), data=df)
+    # someone overwrites the stored rows with the new table
+    other = df.assign(heading=[9.0, 9.0, 9.0, 9.0])
+    fc.save_data_rows(tmp_path / "tiny.rows.json.gz", other)
+    with pytest.raises(fc.CacheMismatch, match="don't match its stored data hash"):
+        fc.load_snapshot("tiny", expect={"seed": 1},
+                         data_sha256=fc.data_fingerprint(other), data=other)
+
+
+def test_stamp_data_rows_needs_the_stored_hash(tmp_path, monkeypatch, capsys):
+    _cache_env(tmp_path, monkeypatch)
+    df = _frame()
+    fc.save_snapshot("tiny", _tiny_idata(), meta={"seed": 1},
+                     data_sha256=fc.data_fingerprint(df))
+    meta_before = (tmp_path / "tiny.meta.json").read_bytes()
+    with pytest.raises(fc.CacheMismatch, match="not storing its rows"):
+        fc.stamp_data_rows("tiny", _drifted(df))
+    assert not (tmp_path / "tiny.rows.json.gz").exists()
+    fc.stamp_data_rows("tiny", df)
+    assert (tmp_path / "tiny.meta.json").read_bytes() == meta_before
+    fc.load_snapshot("tiny", expect={"seed": 1},
+                     data_sha256=fc.data_fingerprint(_drifted(df)), data=_drifted(df))
+    assert "FIT-CACHE note" in capsys.readouterr().out

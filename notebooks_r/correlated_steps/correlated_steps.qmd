@@ -123,8 +123,7 @@ stretch of steps (a locust's track, a bat's tracking segment, a zebra's steps be
 breaks on one side of the approach, a beetle's trials under one light condition), and two steps
 are *k* apart when they are in the same run and *k* positions apart. Nothing else in the table
 changes, so each predictor keeps its standardization and meaning. The bat table comes from the
-R bat notebook's steps, which differ from the Python twin's by one step (13,405 against
-13,406).
+R bat notebook's steps: 13,573, the same number as the Python twin's.
 
 ```{r}
 #| cell-id: "f58352f1"
@@ -325,7 +324,7 @@ bulk ESS at least 400; the mixture on its label-ordered quantities, as in its ow
 #| cell-id: "465cfae6"
 EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
             locust_decision = "hac_r_locust_direction_bimodal_every2",
-            bat_homing = "hac_r_bats_vmu_every2",
+            bat_homing = "hac_r_bats_vmu_h2_every2",
             zebra_group_escape = "hac_r_zebra_masked5m_k3_M2_every2")
 thinned <- lapply(setNames(nm = names(EVERY2)), function(k)
   hac_load_or_fit(EVERY2[[k]], tables[[k]]))

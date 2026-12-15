@@ -291,24 +291,24 @@
    }
   }
  },
- "hac_bats_vmu_every2": {
-  "rows": 6701,
+ "hac_bats_vmu_h2_every2": {
+  "rows": 6785,
   "columns": {
    "tag": {
     "dtype": "category",
-    "sha256": "98b28f9da69c5df9673b3d6036899472dd9fce41bb5573e87a3a0aa6d2062b6e"
+    "sha256": "923eeb8de651d22082dd02f8b30152b25f63bd58c9b9c9b7fa54081f7a70bcb9"
    },
    "treatment": {
     "dtype": "category",
-    "sha256": "50d081d0007ea60c1119f37bfa1a41eecf3e4c2e8fc9c6f7610c304ed8fdb420"
+    "sha256": "f87188acc17a3e6000ca9af6576dc4edb9f5252fbc5ccaf0b660899acd28006f"
    },
    "HeadingRadians": {
     "dtype": "float64",
     "nan": 0,
-    "sum": -153.82330504611903,
-    "abs_sum": 5998.731000833933,
-    "sum_sq": 9037.150212885668,
-    "weighted_sum": 101.20656293539183,
+    "sum": -51.70105980450176,
+    "abs_sum": 6101.306017148874,
+    "sum_sq": 9189.810721387845,
+    "weighted_sum": 137.82622440931297,
     "min": -3.134558755540386,
     "max": 3.130762998698499
    }

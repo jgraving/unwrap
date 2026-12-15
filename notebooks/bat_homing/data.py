@@ -1027,10 +1027,14 @@ def smoothed_distance_target_vector_to_polygon(
     if domain_margin_m is None:
         domain_margin_m = max(1000.0, 0.10 * span)
 
-    xmin_d = xmin - domain_margin_m
-    xmax_d = xmax + domain_margin_m
-    ymin_d = ymin - domain_margin_m
-    ymax_d = ymax + domain_margin_m
+    # Round the domain outward to whole kilometres, so the grid (and the
+    # lake mask on it) does not move with sub-metre differences in the
+    # extreme track points; the R twin builds the same grid from its own
+    # resampled points.
+    xmin_d = np.floor((xmin - domain_margin_m) / 1000.0) * 1000.0
+    xmax_d = np.ceil((xmax + domain_margin_m) / 1000.0) * 1000.0
+    ymin_d = np.floor((ymin - domain_margin_m) / 1000.0) * 1000.0
+    ymax_d = np.ceil((ymax + domain_margin_m) / 1000.0) * 1000.0
 
     res = float(grid_res_m)
     if res <= 0:
