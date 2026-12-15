@@ -588,7 +588,7 @@
       both: (t) => C(-55 + 120 * t, Math.exp(Math.log(1.6) + t * Math.log(9 / 1.6))),
       kappa: (t) => C(15, Math.exp(Math.log(0.7) + t * Math.log(16 / 0.7))),
       mean: (t) => C(-80 + 150 * t, 6),
-      wind: (t) => C(-160 + 480 * t, 7),
+      wind: (t) => C(-150 + 400 * t, 9),
     };
     // Each stack opens on its own camera move, and runs its own colour ramp
     // along the predictor (far end, middle, near end).
@@ -596,7 +596,8 @@
       both: { yaw: 58, tilt: -13, depth: 1, ramp: ["blue", "primary", "amber"] },
       kappa: { yaw: -64, tilt: 18, depth: 1, ramp: ["violet", "rose", "amber"] },
       mean: { yaw: 34, tilt: -40, depth: 1, ramp: ["teal", "sky", "blue"] },
-      wind: { yaw: -38, tilt: -26, depth: 1.2, ramp: ["coral", "rose", "violet"] },
+      // Winding is busy enough on its own, so it is seen from the side, with a fainter surface.
+      wind: { yaw: -62, tilt: -10, depth: 1, mesh: 0.4, ramp: ["coral", "rose", "violet"] },
     };
     // A stack model: its nearest ring is the main curve and the rest take the individual slots.
     const stackModel = (key) => {
@@ -608,19 +609,21 @@
     // rug: the groups the headings come from, with their share and hue.
     // arrows: each bold curve's mean resultant vector, from the centre toward
     // its mean direction with length R = I1(kappa) / I0(kappa), so a tighter
-    // curve has a longer arrow. arcs: 90% intervals for a mean direction as
-    // capped arcs inside the ring, [centre, half width, hue].
+    // curve has a longer arrow. draws: a few models also show an MCMC chain
+    // sampling the posterior inside the ring, one point per draw at angle mu
+    // and radius R(kappa) on the arrow's scale, so the cloud sits round the
+    // arrow's tip: [mu, kappa, sd of mu in degrees, sd of log kappa, hue].
     const MODELS = [
-      { main: C(20, 4), arrows: true, arcs: [[20, 16, "blue"]] },
+      { main: C(20, 4), arrows: true, draws: [[20, 4, 9, 0.22, "blue"]], hold: 3300 },
       // A continuous predictor: the curves slide to their places along the
       // predictor, then the ring opens into a stack of rings, turns, and closes.
       stackModel("both"),
-      { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4), arrows: true, arcs: [[-35, 18, "ref"], [55, 18, "amber"]] },
+      { main: C(10, 2.2, 0), ref: C(-35, 4), trt: C(55, 4), arrows: true },
       stackModel("kappa"),
-      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true },
+      { main: C(-20, 3, 0), ref: C(-20, 1.2), trt: C(-20, 10), arrows: true, draws: [[-20, 1.2, 16, 0.3, "ref"], [-20, 10, 6, 0.25, "amber"]], hold: 3300 },
       { main: C(0, 3, 0), groups: [[C(-70, 6), "blue"], [C(-10, 3), "teal"], [C(45, 9), "coral"], [C(110, 4.5), "violet"]], arrows: true },
       // Prior to posterior: a wide prior (grey) and the posterior the data give (blue).
-      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arcs: [[-40, 80, "ref"], [-40, 12, "blue"]], rug: [[C(-40, 11), 1, "blue"]] },
+      { main: C(-40, 11), ref: C(-40, 0.6), col: "blue", arrows: true, draws: [[-40, 0.6, 55, 0.45, "ref"], [-40, 11, 5, 0.2, "blue"]], hold: 3300, rug: [[C(-40, 11), 1, "blue"]] },
       stackModel("wind"),
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES },
       // Two directions: the mixture, with each weighted component under it in its own hue.
@@ -687,7 +690,7 @@
     const RUG_T = us.map((_, i) => (((i * 37) % N) + 0.5) / N);
     const stackRugs = {};
     const rugOfStack = (key) => stackRugs[key] || (stackRugs[key] = RUG_T.map((t, i) => quantiles([ALONG[key](t)])[(i * 53) % N]));
-    let along = ALONG.both; // the predictor of the stack on show
+    let along = ALONG.both, meshK = 1; // the predictor of the stack on show, and how strongly its surface is drawn
 
     const root = h("div", { class: "uw-hero" });
     const left = h("div", { class: "uw-hero__text" });
@@ -703,7 +706,7 @@
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and interval arc; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or the direction winds more than once round the circle; a shift in direction; a change in concentration, where the tighter group has the longer arrow; several groups; a wide prior narrowing to a posterior; individual differences; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or the direction winds more than once round the circle; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a wide prior with a short arrow narrowing to a posterior with a long one; individual differences; two directions drawn as a mixture of two components; and directed with undirected headings. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
     const SLOTS = slotsOf(MODELS[0]).length;
     // Fills and inner contours for the bold curves, under every line.
@@ -739,14 +742,40 @@
     const rings3 = Array.from({ length: K }, () => el("path", { fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.7, "stroke-opacity": 0.5 }, g3));
     const paths = bands.map(() => el("path", { fill: "none", "stroke-linejoin": "round" }, g));
     g.appendChild(paths[0]); // main curve on top
-    // Mean resultant arrows, one per slot, and the interval arcs.
+    // Mean resultant arrows, one per slot.
     const arrows = bands.map(() => {
       const ag = el("g", { "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, g);
       return { g: ag, line: el("line", { x1: 0, y1: 0, "stroke-width": 2.2 }, ag), head: el("path", { stroke: "none" }, ag) };
     });
+    // MCMC chains: the draws so far as dots, the chain's last steps as a
+    // fading trace, and its current draw as a larger dot.
+    const ND = 80, TRAIL = 7, CHAINS = 2;
+    const chains = Array.from({ length: CHAINS }, (_, j) => {
+      const cg = el("g", { opacity: 0 }, g);
+      g.insertBefore(cg, arrows[0].g); // under the arrows
+      return {
+        g: cg, pts: [], hue: "blue", seed: 7 + 13 * j,
+        trace: el("path", { fill: "none", "stroke-width": 0.8, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-opacity": 0.45 }, cg),
+        dots: el("path", { stroke: "none", "fill-opacity": 0.5 }, cg),
+        head: el("circle", { r: 2.4 }, cg),
+      };
+    });
+    // A seeded generator and an AR(1) chain in standard units, so the
+    // draws are the same on every visit and wander like a sampler's.
+    const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const normal = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r());
+    const chainOf = ([mu, kappa, sdMu, sdLk], seed) => {
+      const r = rng(seed), phi = 0.75, q = Math.sqrt(1 - phi * phi);
+      let a = normal(r), b = normal(r);
+      return Array.from({ length: ND }, () => {
+        a = phi * a + q * normal(r); b = phi * b + q * normal(r);
+        const m = rad(mu + sdMu * a), len = 0.9 * R0 * 100 * A1(kappa * Math.exp(sdLk * b));
+        return [len * Math.sin(m), -len * Math.cos(m)];
+      });
+    };
+    const chainS = chains.map(() => new Spring(0, { token: "defaultEffects", stiffness: 300 }));
+    let chainT = 1, chainWait = 0; // draws shown so far, as a fraction, and the delay before sampling starts
     const hub = el("circle", { r: 2.6, fill: "var(--uw-fig-axis)", opacity: 0 }, g);
-    const ARC_R = 0.84 * R0 * 100, ARCS = 2;
-    const arcs = Array.from({ length: ARCS }, () => el("path", { fill: "none", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, g));
     const raysG = el("g", { stroke: "var(--uw-fig-obs)", "stroke-linecap": "round" }, g);
     // Ray lengths and weights vary in a fixed pattern, so the rug reads as texture.
     const rays = us.map((_, i) => {
@@ -779,10 +808,7 @@
     const rayHue = us.map(() => ({ from: "blue", to: "blue" }));
     const slotMix = new Spring(1, { token: "slowSpatial", damping: 1 });
     const rayMix = new Spring(1, { token: "slowSpatial", damping: 1, stiffness: 140 });
-    const arcS = arcs.map(() => ({ c: new Spring(0, { angular: true, damping: 0.7, stiffness: 260 }), h: new Spring(0.2, { damping: 0.6, stiffness: 300 }), o: new Spring(0, { token: "defaultEffects", stiffness: 400 }) }));
-    const arcHue = arcs.map(() => ({ from: "blue", to: "blue" }));
-    const arcMix = new Spring(1, { token: "defaultEffects", stiffness: 300 });
-    const COLOURS = [slotMix, rayMix, arcMix, ...arcS.flatMap(Object.values)];
+    const COLOURS = [slotMix, rayMix];
     const mixHue = (hh, f) => (f > 0.996 || hh.from === hh.to ? HUE[hh.to] : `color-mix(in oklab, ${HUE[hh.to]} ${(100 * Math.max(0, f)).toFixed(1)}%, ${HUE[hh.from]})`);
     const retarget = (list, targets, mix, jump) => {
       list.forEach((hh, j) => { hh.from = hh.to; if (targets[j]) hh.to = targets[j]; });
@@ -798,7 +824,7 @@
       if (i === current) return;
       current = i;
       steps.forEach(clearTimeout); steps = [];
-      const M_ = MODELS[i], sl = slotsOf(M_);
+      const M_ = MODELS[i], sl = slotsOf(M_), dr = M_.draws || [];
       depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
@@ -807,23 +833,19 @@
         later(550, () => { depthS.set(v.depth); yawS.set(rad(v.yaw)); tiltS.set(rad(v.tilt)); lp.kick(); });
         later(2100, () => { depthS.set(0); yawS.set(0); tiltS.set(0); lp.kick(); });
       }
-      if (M_.stack) { along = ALONG[M_.stack]; setRamp(VIEWS[M_.stack].ramp); }
-      const ac = M_.arcs || [];
-      arcS.forEach((A, j) => {
-        const spec = ac[j];
-        if (spec) {
-          // A new arc opens out from its centre; one that stays slides and resizes.
-          if (A.o.value < 0.05) { A.c.jump(rad(spec[0])); A.h.jump(0.02); }
-          A.c.set(rad(spec[0])); A.h.set(rad(spec[1])); A.o.set(1);
-        } else A.o.set(0);
-        if (jump) { A.c.jump(A.c.target); A.h.jump(A.h.target); A.o.jump(A.o.target); }
-      });
-      retarget(arcHue, ac.map((x) => x[2]), arcMix, jump);
+      if (M_.stack) { along = ALONG[M_.stack]; meshK = VIEWS[M_.stack].mesh ?? 1; setRamp(VIEWS[M_.stack].ramp); }
       retarget(slotHue, sl.map((x) => x.col), slotMix, jump);
       sl.forEach(({ c }, j) => KEYS.forEach((k) => {
         const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
         if (jump) S[j][k].jump(v); else S[j][k].set(v);
       }));
+      chains.forEach((ch, j) => {
+        const spec = dr[j];
+        if (spec) { ch.pts = chainOf(spec, ch.seed + i); ch.hue = spec[4]; chainS[j].jump(1); }
+        else chainS[j].set(0);
+        if (jump) chainS[j].jump(chainS[j].target);
+      });
+      if (dr.length) { chainT = jump ? 1 : 0; chainWait = jump ? 0 : 0.5; }
       const rug = M_.stack ? { angles: rugOfStack(M_.stack), hues: us.map(() => M_.col || "blue") } : rugOf(dataOf(M_));
       rug.angles.forEach((a, j) => (jump ? dotS[j].jump(a) : dotS[j].set(a)));
       retarget(rayHue, rug.hues, rayMix, jump);
@@ -902,7 +924,7 @@
           if (!node) return;
           const c = along(i / T);
           node.setAttribute("d", ring3((a) => dens(c, a), SCALE, zt(i / T), 72));
-          node.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
+          node.setAttribute("stroke-opacity", (0.3 * meshK * open).toFixed(3));
         });
         const [gx1, gy1] = proj(0, 0, zt(0)).split(" "), [gx2, gy2] = proj(0, 0, zt(1)).split(" ");
         grad.setAttribute("x1", gx1); grad.setAttribute("y1", gy1); grad.setAttribute("x2", gx2); grad.setAttribute("y2", gy2);
@@ -913,22 +935,26 @@
           cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, a); mesh += (i ? "L" : "M") + proj(r * sn, r * cn, zt(i / TS)); });
         }
         cs_.forEach((c, i) => { const r = R0 + SCALE * dens(c, c.m1); ridge += (i ? "L" : "M") + proj(r * Math.sin(c.m1), -r * Math.cos(c.m1), zt(i / TS)); });
-        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * open).toFixed(3));
+        mesh3.setAttribute("d", mesh); mesh3.setAttribute("stroke-opacity", (0.3 * meshK * open).toFixed(3));
         ridge3.setAttribute("d", ridge); ridge3.setAttribute("stroke-opacity", (0.9 * open).toFixed(3));
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
       }
       hub.setAttribute("opacity", (0.8 * arrowOn).toFixed(3));
-      // Interval arcs: capped, inside the ring, in the flat plot only.
-      arcs.forEach((node, j) => {
-        const A = arcS[j], o = flat ? Math.min(1, Math.max(0, A.o.value)) : 0;
-        node.setAttribute("opacity", o.toFixed(3));
-        if (o < 0.002) return;
-        const c = A.c.value, hw = Math.max(0.01, Math.min(Math.PI * 0.95, A.h.value)), r = ARC_R, cap = 5;
-        const pt = (a, rr) => (rr * Math.sin(a)).toFixed(2) + " " + (-rr * Math.cos(a)).toFixed(2);
-        const a0 = c - hw, a1 = c + hw;
-        node.style.stroke = mixHue(arcHue[j], arcMix.value);
-        node.setAttribute("d", `M${pt(a0, r - cap)}L${pt(a0, r + cap)}M${pt(a0, r)}A${r} ${r} 0 ${2 * hw > Math.PI ? 1 : 0} 1 ${pt(a1, r)}M${pt(a1, r - cap)}L${pt(a1, r + cap)}`);
+      const shown = Math.max(1, Math.round(chainT * ND));
+      const dot = ([x, y], rr) => `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
+      chains.forEach((ch, j) => {
+        const o = flat ? Math.min(1, Math.max(0, chainS[j].value)) : 0;
+        ch.g.setAttribute("opacity", o.toFixed(3));
+        if (o < 0.002 || !ch.pts.length) return;
+        const col = HUE[ch.hue], pts = ch.pts.slice(0, shown), last = pts[pts.length - 1];
+        ch.dots.style.fill = col; ch.trace.style.stroke = col; ch.head.style.fill = col;
+        ch.dots.setAttribute("d", pts.map((p) => dot(p, 1.5)).join(""));
+        // The trace fades once the chain has finished.
+        ch.trace.setAttribute("d", pts.slice(-TRAIL).map(([x, y], k) => (k ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join(""));
+        ch.trace.setAttribute("stroke-opacity", (0.45 * (1 - chainT ** 8)).toFixed(3));
+        ch.head.setAttribute("cx", last[0].toFixed(2)); ch.head.setAttribute("cy", last[1].toFixed(2));
+        ch.head.setAttribute("opacity", (1 - chainT ** 8).toFixed(3));
       });
       rays.forEach((ray, i) => {
         const a = dotS[i].value, sn = Math.sin(a), cs = -Math.cos(a);
@@ -942,7 +968,9 @@
     }
     const lp = loop((dt) => {
       let busy = false;
-      [...VIEW, ...COLOURS].forEach((v) => { busy = v.step(dt) || busy; });
+      [...VIEW, ...COLOURS, ...chainS].forEach((v) => { busy = v.step(dt) || busy; });
+      // The chain samples at a steady pace once the curves have settled.
+      if (chainT < 1) { if (chainWait > 0) chainWait -= dt; else chainT = Math.min(1, chainT + dt / 2.2); busy = true; }
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
@@ -973,7 +1001,8 @@
         wasReduced = nowReduced;
         if (nowReduced) {
           steps.forEach(clearTimeout); steps = [];
-          [...VIEW, ...COLOURS, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
+          [...VIEW, ...COLOURS, ...chainS, ...S.flatMap(Object.values), ...dotS].forEach((spring) => spring.jump(spring.value));
+          chainT = 1; chainWait = 0;
         } else {
           const i = current;
           if (MODELS[i].stack) {
