@@ -336,6 +336,12 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset pre > code,
 .md-typeset .highlight { border-radius: var(--uw-shape-m); }
 .md-typeset code { border-radius: var(--uw-shape-xs); }
+/* Material squares the top corners of a code box that opens a tab, to join
+   it to a tab strip. Our tabs are a separate switch, so keep every corner
+   round, matching the outline drawn when the box is clicked. */
+.md-typeset .tabbed-block > .highlight:first-child > pre > code,
+.md-typeset .tabbed-block > pre:first-child > code,
+.md-typeset .tabbed-block > .highlight:first-child > .highlighttable > tbody > tr > .code > div > pre > code { border-top-left-radius: var(--uw-shape-m); border-top-right-radius: var(--uw-shape-m); }
 .md-typeset .admonition,
 .md-typeset details {
   border-radius: var(--uw-shape-l);
