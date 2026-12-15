@@ -93,12 +93,17 @@ PIN_SHA256 = {
 #: ``screen_df[["y", "t_density", "t_order"]]`` (444 rows) and the final fit's
 #: ``df[["animal_id", "y", "t_density", "t_order"]]`` (23,740 rows, the same
 #: table as the five candidates).
-SCREEN_DATA_SHA256 = None
+SCREEN_DATA_SHA256 = "57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95"
 HIER_DATA_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
 #: unwrap-data commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = None
-PIN_ROWS_SHA256 = {}
+ROWS_REVISION = "cc33b583475326615ebe1c7a9ff6fcdeeb183c81"
+PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95.json.gz":
+        "301c195b9ba44b550930f38b26e1fc6ee37dd3e5c3be56fdf2d8cc976e94cdfc",
+    "fit_cache/data_rows/80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1.json.gz":
+        "78f8c5d4599b45929310d45b26e6c54cb4be0810522b266885599c6060f8fffa",
+}
 #: Columns of each model's data that the fit depends on.
 SCREEN_COLUMNS = ["y", "t_density", "t_order"]
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]

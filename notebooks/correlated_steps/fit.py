@@ -95,8 +95,21 @@ PIN_SHA256 = {
 #: thinned table's exact fingerprint differs from the one its pinned refit
 #: records (last-bit drift of ``arctan2`` between machines), it is compared
 #: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
-ROWS_REVISION = None
-PIN_ROWS_SHA256 = {}
+ROWS_REVISION = "cc33b583475326615ebe1c7a9ff6fcdeeb183c81"
+PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
+        "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
+    "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":
+        "5d53934ab7f65182a3fb0c471d275b7e89a16f0ad69686a5c784c55e881f453c",
+    "fit_cache/data_rows/e041a01c61c8b45c04ee839af7e63ae62beb82edcafe02f252b03c54ff51fe7d.json.gz":
+        "1c588ce3783433ba02a03ebce9125b469693002880c2f8be99e0cae252ed43d2",
+    "fit_cache/data_rows/2a0ca151a2effc4c2acfee2e01b659b707038d272e3c1fab74d2625eb41dd96e.json.gz":
+        "0644045f8b6aa08654f6cadd722c578bd2a1ceb4175161829544506a9328fb41",
+    "fit_cache/data_rows/bdef5191d8e78a5e0aec4451c2da48b1bdf22491c9f72dc1df34c05fd06f1473.json.gz":
+        "ed2de1eda24cf9b90235ff16a8926173f6553e857c5a699bf4698330fb03d700",
+    "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
+        "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
+}
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
 #: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,

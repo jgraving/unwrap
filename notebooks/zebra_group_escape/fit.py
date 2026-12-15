@@ -107,8 +107,13 @@ ZEBRA_STEP_TABLE_SHA256_ALL = "3a42a3998bca232422df69e58ea985d83cff665d83c18677a
 ZEBRA_STEP_TABLE_SHA256 = "6a9a5b86cea2aa27399741d5fd0493d813f647db5fa445199bc07591463e6d13"
 #: unwrap-data commit holding the stored rows of both tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = None
-PIN_ROWS_SHA256 = {}
+ROWS_REVISION = "cc33b583475326615ebe1c7a9ff6fcdeeb183c81"
+PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77.json.gz":
+        "de74dad21d53ee5e57dc023ab0c09c88cf68d0b4110a43980491b7b2481dba02",
+    "fit_cache/data_rows/6a9a5b86cea2aa27399741d5fd0493d813f647db5fa445199bc07591463e6d13.json.gz":
+        "ebbb0ec8b9c2f3170bc6f1483b8cab28551ccc5009f94376209ffd190147ae2c",
+}
 
 
 if data.NEIGHBOR_K is None:
