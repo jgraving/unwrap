@@ -26,5 +26,6 @@ save_figure(plot, name, width = 8, height = 4)
 displays it inline in Jupyter (or returns the plot elsewhere).
 \code{save_figure()} also saves a vector PDF. Notebook plumbing: \code{FIG_DIR}
 must be defined in the calling session, and the ragg (and, for Jupyter,
-IRdisplay) packages installed.
+IRdisplay) packages installed. Both set the figure in Arial through
+\code{\link[=use_arial]{use_arial()}}.
 }
