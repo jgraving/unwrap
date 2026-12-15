@@ -282,8 +282,15 @@
         const m = band.parentNode.getScreenCTM();
         return m ? { x: m.e, y: m.f, s: Math.hypot(m.a, m.b) } : null;
       },
-      // dir 1 unwinds after a short hold; dir 0 winds back into rings.
+      // Wound fraction w (0 the logo, 1 closed rings), for a roll-up that follows the scroll.
+      aim(w) { unwind.forEach((sp) => sp.set(1 - w)); rot.set(-300 * w); },
+      // dir 1 unwinds after a short hold; dir 0 winds back into rings; dir 2 follows aim().
       step(dt, t, dir = 1) {
+        if (dir === 2) {
+          let busy = rot.step(dt);
+          unwind.forEach((sp) => { busy = sp.step(dt) || busy; });
+          return busy;
+        }
         if (dir === 0) {
           if (t < WIND_DELAY) return true;
           rot.set(-300);
@@ -316,13 +323,13 @@
   // =====================================================================
   function brandRig(mark, letters, paintLetters, flick) {
     const { loop } = M();
-    let dir = 1, t = 0, done = null;
+    let dir = 1, t = 0, done = null, wound = 0;
     letters.forEach((L) => { L.k0 = L.x.stiffness; });
     const lp = loop((dt) => {
       t += dt;
       let busy = mark.step(dt, t, dir);
       letters.forEach((L, i) => {
-        if (dir === 1) {
+        if (dir === 2) { /* targets set by scrub() */ } else if (dir === 1) {
           if (t < UNWIND_HOLD + 0.3 + i * 0.07) { busy = true; return; }
           if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = flick; L.o.set(1); }
         } else {
@@ -332,7 +339,7 @@
         }
         busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
       });
-      const settled = !busy && dir === 1;
+      const settled = !busy && (dir === 1 || (dir === 2 && wound === 0));
       mark.paint(settled); paintLetters(settled);
       // Rolling up hands over as soon as the rings have closed, without
       // waiting for the last letter to come to rest.
@@ -342,8 +349,22 @@
     return {
       reset() { mark.reset(); letters.forEach((L) => { L.go = false; L.x.jump(L.from); L.y.jump(0); L.o.jump(0); }); mark.paint(false); paintLetters(false); },
       settle() { mark.settle(); letters.forEach((L) => { L.go = true; L.x.jump(0); L.y.jump(0); L.o.jump(1); }); mark.paint(true); paintLetters(true); },
+      // Follow the scroll: q 0 is the logo, 1 is closed rings. The letters slide
+      // back into the mark first, last letter first; then the mark winds.
+      scrub(q) {
+        dir = 2; done = null;
+        wound = Math.max(0, Math.min(1, (q - 0.3) / 0.7));
+        mark.speed(6); mark.aim(wound);
+        const n = letters.length;
+        letters.forEach((L, i) => {
+          const qi = Math.max(0, Math.min(1, q * 1.9 - (i / Math.max(1, n - 1)) * 0.35 * (1 - q)));
+          L.go = qi < 1; L.x.stiffness = 4 * L.k0; L.x.set(L.from * qi); L.o.set(1 - qi);
+        });
+        lp.kick();
+      },
       // quick: a reversal part way through, so skip the opening hold.
-      unroll(cb, quick) { dir = 1; t = quick ? UNWIND_HOLD : 0; mark.speed(1); letters.forEach((L) => { L.go = false; L.x.stiffness = L.k0; }); done = cb || null; lp.kick(); },
+      // pace: how much stiffer than the hero's unroll (the header's is snappier).
+      unroll(cb, quick, pace = 1) { dir = 1; t = quick ? UNWIND_HOLD : 0; mark.speed(pace); letters.forEach((L) => { L.go = false; L.x.stiffness = L.k0; }); done = cb || null; lp.kick(); },
       rollUp(cb) { dir = 0; t = 0; mark.speed(5); letters.forEach((L) => { L.go = true; L.x.stiffness = 3 * L.k0; }); done = cb || null; lp.kick(); },
     };
   }
@@ -440,7 +461,7 @@
   const headerLogo = () => document.querySelector(".md-header__button.md-logo");
   const headerName = () => document.querySelector(".md-header__title .md-header__topic:first-child");
   let headerShow = null;   // { p: spatial spring, o: opacity spring, lp }
-  let brandWatch = null;   // IntersectionObserver on the hero's logo
+  let brandWatch = null;   // removes the overview's scroll listener
 
   // Spring the header mark and name in (show=true) or out. The springs keep
   // their momentum when the hero crosses back mid-flight.
@@ -591,101 +612,110 @@
     if (!M()) return;
     const root = document.documentElement;
     const gen = ++brandGen;
-    if (brandWatch) { brandWatch.disconnect(); brandWatch = null; }
+    if (brandWatch) { brandWatch(); brandWatch = null; }
     tidyHeader();
     const heroBrand = document.querySelector(".uw-hero .unwrap-brand");
     if (heroBrand && window.IntersectionObserver) {
       // The overview: the logo lives in the hero while it shows, else in the
-      // header. phase: "hero", "toHeader" (hero logo rolling up), "fly",
-      // "header", "toHero" (header logo rolling up). A reversal part way
-      // through retargets the same springs, so nothing restarts.
-      let seen = null, want = "hero", phase = "hero", H = null;
-      const live = () => gen === brandGen && heroBrand.isConnected;
-      const headerSettled = () => { if (phase === "header" && H) { H.finish(); H = null; } };
-      const land = (dest) => {
-        if (!live()) { if (H) { H.finish(); H = null; } return; }
-        const hero = heroBrand.uwRig;
-        if (dest === "header") {
-          phase = "header";
-          headerShow = null;
-          // At once, without the theme's fade on header buttons, so the rings land without a flicker.
-          const logo = headerLogo();
-          if (logo) logo.style.transition = "none";
-          root.removeAttribute("data-uw-brand");
-          H.rig.unroll(headerSettled);
-        } else {
-          phase = "hero";
-          hero.markG.style.visibility = "";
-          hero.rig.unroll();
-        }
-        if (want !== dest) update();
-      };
-      const launch = (dest) => {
-        const hero = heroBrand.uwRig;
-        phase = "fly";
-        if (dest === "header") {
-          (H ? Promise.resolve(H) : headerRig()).then((h) => {
-            if (!live()) { if (h) h.finish(); return; }
-            if (!h) { hero.markG.style.visibility = ""; phase = "header"; springHeader(true); return; }
-            H = h;
-            H.rig.reset();
-            const from = hero.frame(), to = H.frame();
-            hero.markG.style.visibility = "hidden";
-            flyRings(from, to, () => land("header"));
-          });
-        } else {
-          const from = H.frame();
-          const logo = headerLogo();
-          if (logo) logo.style.transition = "none";
-          root.setAttribute("data-uw-brand", "away");
-          headerShow = null;
-          H.finish(); H = null;
-          hero.rig.reset();
-          flyRings(from, hero.frame(), () => land("hero"));
-        }
-      };
-      const update = () => {
-        const hero = heroBrand.uwRig;
-        if (!hero || M().reduced()) {
-          // No hero logo animation yet, or reduced motion: spring the header in or out.
-          if (phase === "hero" || phase === "header") { phase = want; springHeader(want === "header"); }
-          return;
-        }
-        if (want === "header") {
-          if (phase === "hero") { phase = "toHeader"; hero.rig.rollUp(() => { if (phase === "toHeader") launch("header"); }); }
-          else if (phase === "toHero") { phase = "header"; H.rig.unroll(headerSettled, true); }
-        } else if (phase === "toHeader") { phase = "hero"; hero.rig.unroll(null, true); }
-        else if (phase === "header") {
-          phase = "toHero";
-          (H ? Promise.resolve(H) : headerRig()).then((h) => {
-            if (!live()) { if (h) h.finish(); return; }
-            if (!h) { phase = "hero"; springHeader(false); return; }
-            if (!H) { H = h; H.rig.settle(); }
-            if (phase !== "toHero") { if (phase === "header") H.rig.unroll(headerSettled, true); return; }
-            H.rig.rollUp(() => { if (phase === "toHero") launch("hero"); });
-          });
-        }
-      };
+      // header. Scrolling down rolls the hero logo up in step with the scroll
+      // (q runs from 0, the logo in full view, to 1, closed rings as it meets
+      // the header). At q = 1 the rings snap to the top left and the header
+      // logo unrolls; scrolling back past the hand-over point sends them back.
+      // where: "hero", "toHeader" (flying), "header", "toHero" (rolling up, flying).
+      const hero = () => heroBrand.uwRig;
       const header = document.querySelector(".md-header");
-      const top = header ? Math.round(header.getBoundingClientRect().height) : 0;
-      brandWatch = new IntersectionObserver(([e]) => {
-        // Leaves as soon as it starts to slip under the header, so the roll-up is seen.
-        const visible = e.isIntersecting && e.intersectionRatio >= 0.9;
-        if (visible === seen) return;
-        const first = seen === null;
-        seen = visible;
-        store.set(BRAND_STATE, visible ? "away" : null);
-        want = visible ? "hero" : "header";
-        if (first) {
-          // Opened part way down the page: no flight, the header just springs in.
-          phase = want;
-          springHeader(!visible);
+      let where = "hero", H = null, q = 0, lastQ = -1, raf = 0;
+      const live = () => gen === brandGen && heroBrand.isConnected;
+      const progress = () => {
+        const r = heroBrand.getBoundingClientRect(), hb = header ? header.getBoundingClientRect().bottom : 0;
+        // Rolled up over the last stretch before the logo's middle meets the header.
+        const span = Math.max(40, r.height * 0.9);
+        return Math.max(0, Math.min(1, (hb + span - (r.top + r.height * 0.5)) / span));
+      };
+      const headerSettled = () => { if (where === "header" && H) { H.finish(); H = null; } };
+      const toHeader = () => {
+        const R = hero();
+        where = "toHeader";
+        headerRig().then((h) => {
+          if (!live()) { if (h) h.finish(); return; }
+          if (!h) { R.markG.style.visibility = "hidden"; where = "header"; springHeader(true); return; }
+          H = h;
+          H.rig.reset();
+          const from = R.frame(), to = H.frame();
+          R.markG.style.visibility = "hidden";
+          flyRings(from, to, () => {
+            if (!live()) { H.finish(); H = null; return; }
+            where = "header";
+            headerShow = null;
+            const logo = headerLogo();
+            if (logo) logo.style.transition = "none";
+            root.removeAttribute("data-uw-brand");
+            H.rig.unroll(headerSettled, true, 3);
+            if (q < 0.9) toHero();
+          });
+        });
+      };
+      const toHero = () => {
+        const R = hero();
+        where = "toHero";
+        (H ? Promise.resolve(H) : headerRig()).then((h) => {
+          if (!live()) { if (h) h.finish(); return; }
+          if (!h) { where = "hero"; springHeader(false); R.markG.style.visibility = ""; R.rig.scrub(q); return; }
+          if (!H) { H = h; H.rig.settle(); }
+          H.rig.rollUp(() => {
+            if (!live()) return;
+            const from = H.frame();
+            const logo = headerLogo();
+            if (logo) logo.style.transition = "none";
+            root.setAttribute("data-uw-brand", "away");
+            headerShow = null;
+            H.finish(); H = null;
+            R.rig.reset();
+            flyRings(from, R.frame(), () => {
+              if (!live()) return;
+              where = "hero";
+              R.markG.style.visibility = "";
+              R.rig.scrub(1); R.rig.scrub(q);
+              if (q >= 0.999) toHeader();
+            });
+          });
+        });
+      };
+      const tick = () => {
+        raf = 0;
+        if (!live()) return;
+        q = progress();
+        store.set(BRAND_STATE, where === "hero" || where === "toHero" ? "away" : null);
+        const R = hero();
+        if (!R || M().reduced()) {
+          // No hero logo animation yet, or reduced motion: spring the header in or out.
+          const inHeader = q >= 0.999;
+          if ((where === "header") !== inHeader) { where = inHeader ? "header" : "hero"; springHeader(inHeader); }
           return;
         }
-        update();
-      }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: [0, 0.9, 1] });
-      brandWatch.observe(heroBrand);
+        if (where === "hero") {
+          if (q !== lastQ && (q > 0 || lastQ > 0)) R.rig.scrub(q);
+          if (q >= 0.999) toHeader();
+        } else if (where === "header" && q < 0.9) toHero();
+        lastQ = q;
+      };
+      const onScroll = () => { if (!raf) raf = requestAnimationFrame(tick); };
+      // Opened part way down the page: no roll-up, the header just springs in.
+      q = progress();
+      if (q >= 0.999) {
+        where = "header";
+        springHeader(true);
+        const R = hero();
+        if (R) R.markG.style.visibility = "hidden";
+        // The hero logo may still be loading: hide it once it is ready.
+        else setTimeout(() => { const R2 = hero(); if (R2 && where === "header") { R2.rig.scrub(1); R2.markG.style.visibility = "hidden"; } }, 1600);
+      }
+      lastQ = q;
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      brandWatch = () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
       return;
+
     }
     // Any other page: bring the header mark and name back if they are away.
     store.set(BRAND_STATE, null);
