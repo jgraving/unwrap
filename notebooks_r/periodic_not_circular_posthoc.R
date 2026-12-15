@@ -90,14 +90,12 @@ diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
 }
 
 # Black bear camera-trap occasions from Iannarilli, Gerber, Erb and Fieberg
-# (2025), read from the authors' repository (CC BY 4.0), pinned to one
-# commit and checked against its MD5 digest; nothing is copied into unwrap.
+# (2025), CC BY 4.0. The table is a byte-for-byte copy of the authors' file
+# at FabiolaIannarilli/HMs_Activity commit 1757b82, kept in
+# jgraving/unwrap-data (black_bears/) and checked against its MD5 digest.
 # Twin of notebooks/periodic_not_circular_preprocess.py.
 BEAR_SOURCE_COMMIT <- "1757b82812a108eaf52616db95dc6ac32fe81069"
-BEAR_SOURCE_URL <- paste0(
-  "https://raw.githubusercontent.com/FabiolaIannarilli/HMs_Activity/",
-  BEAR_SOURCE_COMMIT,
-  "/data_output/occasions_cbind_Ursus_americanus_seasons.csv")
+BEAR_FILE <- "occasions_cbind_Ursus_americanus_seasons.csv"
 BEAR_SOURCE_MD5 <- "640b6059f886cf394e68ecd5e90dc606"
 
 bear_harmonics <- function(time) {
@@ -105,10 +103,14 @@ bear_harmonics <- function(time) {
              cos12 = cos(2 * pi * time / 12), sin12 = sin(2 * pi * time / 12))
 }
 
-load_black_bear_occasions <- function(url = BEAR_SOURCE_URL, md5 = BEAR_SOURCE_MD5) {
-  file <- tempfile(fileext = ".csv")
-  on.exit(unlink(file))
-  utils::download.file(url, file, quiet = TRUE, mode = "wb")
+load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
+  # ensure_data() reads data_root from the session; the other examples set it
+  # in their Setup, so fall back to the same default here.
+  if (!exists("data_root", envir = globalenv()))
+    assign("data_root", Sys.getenv("UNWRAP_DATA_ROOT",
+                                   unset = file.path(repo_root, "unwrap-data")),
+           envir = globalenv())
+  file <- file.path(ensure_data("black_bears"), BEAR_FILE)
   digest <- unname(tools::md5sum(file))
   if (!is.null(md5) && !identical(digest, md5))
     stop("black bear table changed: MD5 ", digest, ", expected ", md5)
