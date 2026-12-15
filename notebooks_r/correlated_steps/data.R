@@ -1,7 +1,7 @@
-# Serial dependence between steps: the step tables.
+# Correlated steps: the step tables.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/data.py. Each loader builds the
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/data.py. Each loader builds the
 # step table of one study the way that study's R notebook does (the code is
 # taken from the notebook cells named in each function, which keep it inline)
 # and adds three columns that define the serial structure:
@@ -10,6 +10,10 @@
 #   run     an uninterrupted stretch of one animal's steps,
 #   pos     the step's position along its run (0, 1, 2, ...).
 #
+# Every trajectory loader takes the step length in the study's unit (body
+# lengths, m), so that the step-length sweep (hac_step_length_sweep() in
+# posthoc.R) rebuilds each table with the study's own code; the default is
+# the study's step, whose table is checked against the study notebook's.
 # hac_thin() keeps every k-th step of each run and hac_lag_pairs() finds the
 # pairs of steps k apart along a run. Sourcing needs R/unwrap_helpers.R
 # (ensure_data, wrap, mod_circular) and, for the zebras,
@@ -32,6 +36,22 @@ hac_with_runs <- function(df, animal, run, pos) {
   df$run <- match(key, unique(key)) - 1L
   df$pos <- as.integer(pos)
   df
+}
+
+# lapply over animals in forked workers (the rediscretisation is a
+# per-trajectory loop, about 20 minutes serially for the density-order
+# locusts at one step length; the sweep rebuilds each table many times).
+# Results come back in input order, and no random numbers are drawn, so the
+# tables are the same as with lapply. Each worker can hold a few GB (the
+# densified track of a long trajectory), so the default is 4 workers;
+# options(unwrap.cores = 1) runs serially.
+hac_lapply <- function(X, FUN) {
+  cores <- getOption("unwrap.cores", min(4L, max(1L, parallel::detectCores() - 1L)))
+  if (.Platform$OS.type == "windows" || cores <= 1L) return(lapply(X, FUN))
+  out <- parallel::mclapply(X, FUN, mc.cores = cores)
+  failed <- vapply(out, inherits, logical(1), "try-error")
+  if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
+  out
 }
 
 # Fixed-length re-discretisation of a locust trajectory (the locust R
@@ -70,9 +90,12 @@ hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
   data.frame(X = new_x, Y = new_y)
 }
 
+# Locust body length in the trajectories' units (unwrap.preprocess.BODY_LENGTH).
+HAC_BODY_LENGTH <- 0.04
+
 # Locust density-order steps: locust_marching.ipynb cells 7, 8 and 20.
-# One run per locust.
-hac_locust_marching_steps <- function() {
+# One run per locust; `step_length` in body lengths.
+hac_locust_marching_steps <- function(step_length = 6) {
   data_dir <- ensure_data("density_order")
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   parts <- lapply(files, function(f) tryCatch(as.data.frame(arrow::read_parquet(f,
@@ -82,11 +105,11 @@ hac_locust_marching_steps <- function() {
   raw$fname <- as.character(raw$fname)
   raw_ids <- unique(raw$fname)
   rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-  tables <- lapply(seq_along(raw_ids), function(i) {
+  tables <- hac_lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows[[i]], ]
     g <- g[complete.cases(g[c("X", "Y")]), ]
     if (nrow(g) < 2L) return(NULL)
-    path <- suppressWarnings(hac_rediscretize(g$X, g$Y))
+    path <- suppressWarnings(hac_rediscretize(g$X, g$Y, step_length * HAC_BODY_LENGTH))
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -98,14 +121,14 @@ hac_locust_marching_steps <- function() {
   df$y <- mod_circular(df$direction)
   df$t_order <- 2 * df$order - 1
   df$t_density <- 2 * log2(df$density) / log2(64) - 1
-  stopifnot(nlevels(df$animal_id) == 444L, nrow(df) == 23740L)
+  if (step_length == 6) stopifnot(nlevels(df$animal_id) == 444L, nrow(df) == 23740L)
   pos <- ave(seq_len(nrow(df)), df$animal_id, FUN = seq_along) - 1L
   hac_with_runs(df, df$animal_id, 0L, pos)
 }
 
 # Locust direction-choice steps: locust_decision.ipynb cells 12 and 13.
-# One run per locust.
-hac_locust_decision_steps <- function() {
+# One run per locust; `step_length` in body lengths.
+hac_locust_decision_steps <- function(step_length = 6) {
   data_dir <- ensure_data("directional")
   files <- sort(list.files(data_dir, pattern = "[.]parquet$", full.names = TRUE),
                 method = "radix")
@@ -116,9 +139,9 @@ hac_locust_decision_steps <- function() {
   }))
   raw_ids <- unique(raw$fname)
   rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-  tables <- lapply(seq_along(raw_ids), function(i) {
+  tables <- hac_lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows[[i]], ]
-    path <- suppressWarnings(hac_rediscretize(g$X, g$Y))
+    path <- suppressWarnings(hac_rediscretize(g$X, g$Y, step_length * HAC_BODY_LENGTH))
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -128,7 +151,7 @@ hac_locust_decision_steps <- function() {
   survivors <- sort(unique(df$source_animal_id))
   df$animal_id <- match(df$source_animal_id, survivors) - 1L
   df$animal <- factor(df$animal_id, levels = seq_along(survivors) - 1L)
-  stopifnot(length(survivors) == 52L, nrow(df) == 2669L)
+  if (step_length == 6) stopifnot(length(survivors) == 52L, nrow(df) == 2669L)
   model_animal <- df$animal
   pos <- ave(seq_len(nrow(df)), df$animal_id, FUN = seq_along) - 1L
   out <- hac_with_runs(df, df$animal_id, 0L, pos)
@@ -144,7 +167,9 @@ hac_locust_decision_steps <- function() {
 # track. As in the bat notebook's table, the first step of each later segment
 # keeps its heading from the previous segment's last point (across the gap);
 # that step starts its run, so it is paired only with the steps after it.
-hac_bat_steps <- function() {
+# `step_length` is the chord in m; `step_bearing` keeps each step's compass
+# bearing (radians), the heading of the turning-angle correlation.
+hac_bat_steps <- function(step_length = 20) {
   data_dir <- ensure_data("goldshtein_bats")
   meta_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "all_bats_info.xls")))
   raw_track_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "dataAll_trackDest.xls")))
@@ -183,7 +208,7 @@ hac_bat_steps <- function() {
         j1 <- min(n, j0 + 3999L)
         d <- geosphere::distGeo(c(out$lon[i], out$lat[i]),
                                 cbind(out$lon[j0:j1], out$lat[j0:j1]))
-        hit <- which(d >= 20)
+        hit <- which(d >= step_length)
         if (length(hit)) { found <- j0 + hit[1] - 1L; break }
         j0 <- j1 + 1L
       }
@@ -207,7 +232,7 @@ hac_bat_steps <- function() {
   tr <- do.call(rbind, lapply(split(raw_track_df, raw_track_df$tag), resample_tag))
   tr <- tr[order(tr$tag, tr$time), ]
   rownames(tr) <- NULL
-  stopifnot(nrow(tr) == 13646L)
+  if (step_length == 20) stopifnot(nrow(tr) == 13646L)
   tr$resampled_row <- ave(seq_len(nrow(tr)), tr$tag, FUN = seq_along) - 1L
 
   to_flag <- function(x) {
@@ -245,7 +270,10 @@ hac_bat_steps <- function() {
     if (!length(hit) || all(sf::st_is_empty(hit))) return(NA_real_)
     min(as.numeric(sf::st_distance(origin, hit)))
   }
-  dist_lake_grad <- vapply(seq_len(nrow(tr)), ray_distance, numeric(1))
+  # only the Agamon steps use the distance to the lake
+  dist_lake_grad <- rep(NA_real_, nrow(tr))
+  agamon <- which(tr$dest == "Agamon")
+  dist_lake_grad[agamon] <- vapply(agamon, ray_distance, numeric(1))
   roost_xy <- as.numeric(sf::st_coordinates(roost_m)[1, ])
   dx_roost <- roost_xy[1] - xy[, 1]
   dy_roost <- roost_xy[2] - xy[, 2]
@@ -260,6 +288,7 @@ hac_bat_steps <- function() {
   target <- ifelse(tr$dest == "Home", atan2(dx_roost, dy_roost),
     ifelse(tr$dest == "Agamon", atan2(tx, ty), NA_real_))
   tr$flightAngDiffDest_deg <- wrap(step_direction - target) * 180 / pi
+  tr$step_bearing <- step_direction
 
   need <- c("tag", "flightAngDiffDest_deg", "treatment", "dist_to_dest_grad_m")
   df <- tr[complete.cases(tr[need]), ]
@@ -268,8 +297,8 @@ hac_bat_steps <- function() {
   df$treatment <- factor(df$treatment, levels = sort(unique(df$treatment)))
   for (t in 2:4) df[[paste0("treat", t)]] <- as.integer(df$treatment == as.character(t))
   rownames(df) <- NULL
-  stopifnot(nrow(df) == 13405L, nlevels(df$tag) == 67L,
-            identical(levels(df$treatment), c("1", "2", "3", "4")))
+  if (step_length == 20) stopifnot(nrow(df) == 13405L, nlevels(df$tag) == 67L)
+  stopifnot(identical(levels(df$treatment), c("1", "2", "3", "4")))
   hac_with_runs(df, df$tag, df$segment_id, df$resampled_row)
 }
 
@@ -352,12 +381,13 @@ hac_bat_lake_field <- function(lake_m, xy, resolution = 20) {
        ray_max = sqrt(diff(range(xs))^2 + diff(range(ys))^2))
 }
 
-# Zebra 5 m steps: zebra_group_escape.ipynb cell 6. A step continues the
-# previous one when it starts at the frame where the previous one ended.
-hac_zebra_steps <- function() {
-  df <- build_zebra_step_table(ensure_data("zebra_bearings"))
+# Zebra steps (5 m unless `step_length`, in m): zebra_group_escape.ipynb
+# cell 6. A step continues the previous one when it starts at the frame
+# where the previous one ended.
+hac_zebra_steps <- function(step_length = 5) {
+  df <- build_zebra_step_table(ensure_data("zebra_bearings"), step_length = step_length)
   df$Track <- factor(df$Track, levels = unique(df$Track))
-  stopifnot(nrow(df) == 5862L, nlevels(df$Track) == 59L)
+  if (step_length == 5) stopifnot(nrow(df) == 5862L, nlevels(df$Track) == 59L)
   track <- as.character(df$Track)
   n <- nrow(df)
   new_run <- c(TRUE, track[-1] != track[-n] | df$FrameStart[-1] != df$FrameEnd[-n])
@@ -390,7 +420,13 @@ HAC_LOADERS <- list(
   zebra_group_escape = hac_zebra_steps,
   beetle_light_pollution = hac_beetle_steps)
 
-hac_load_steps <- function(key) HAC_LOADERS[[key]]()
+# The step table of study `key`, at `step_length` (in the study's unit) when
+# given; the beetle trials have no step length.
+hac_load_steps <- function(key, step_length = NULL) {
+  if (is.null(step_length)) return(HAC_LOADERS[[key]]())
+  if (key == "beetle_light_pollution") stop("the beetle trials have no step length")
+  HAC_LOADERS[[key]](step_length)
+}
 
 # The unit of the serial structure (the locust-mixture table keeps brms's
 # factor `animal` and stores the unit as `animal_unit`).

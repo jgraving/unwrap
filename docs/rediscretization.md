@@ -200,7 +200,11 @@ So each measure has one job. The turning-angle correlation against the
 turns-shuffled null chooses the step length. The centred heading
 correlation against the headings-shuffled null says how much correlation
 between steps is left at that step length. In the study data a longer step
-lowers it but does not remove it.
+lowers it but does not remove it. The
+[Correlated steps](../notebooks/correlated_steps.ipynb) example makes the
+same comparison on real tracks: locusts at the highest density across the
+order treatments, and the step-length sweep for the locust, zebra and bat
+studies.
 
 ## What it does not do
 
@@ -209,7 +213,7 @@ lowers it but does not remove it.
   related. The models in the examples treat an animal's headings as
   conditionally independent given its parameters and do not model the
   remaining correlation between steps; the
-  [serial dependence example](../notebooks/heading_autocorrelation.ipynb)
+  [Correlated steps](../notebooks/correlated_steps.ipynb) example
   measures it and its effect on the estimates. Multilevel models at least keep each
   animal's headings together, so one long track cannot pass for many
   animals.

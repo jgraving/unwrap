@@ -323,12 +323,12 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
                {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
                numbers=("periwinkles_multipanel.json",), extra_args=download),
-        Target("heading-autocorrelation", "heading_autocorrelation/figures.py",
+        Target("heading-autocorrelation", "correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_autocorrelation", "supp_thinning_robustness")
                 for ext in ("pdf", "png")},
                numbers=("heading_autocorrelation.json",), extra_args=download),
-        Target("heading-autocorrelation-step-length", "heading_autocorrelation/figures.py",
+        Target("heading-autocorrelation-step-length", "correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_step_length_choice", "supp_zebra_step_length")
                 for ext in ("pdf", "png")},

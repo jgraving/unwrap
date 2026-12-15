@@ -1,7 +1,7 @@
-# Serial dependence between steps: the statistics of the appendix.
+# Correlated steps: the statistics of the appendix.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/posthoc.py:
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/posthoc.py:
 #
 # * residual autocorrelation (hac_residual_acf): for step t the residual
 #   e_t = u_t - E[u_t] of the unit vector u_t = exp(i y_t) under the fit,
@@ -15,7 +15,12 @@
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
 #   density-order ranking (loio_comparison of locust_marching/posthoc.R)
-#   and the step-level PSIS-LOO SE recomputed with the animal as the unit.
+#   and the step-level PSIS-LOO SE recomputed with the animal as the unit;
+# * turning-angle correlation (hac_turning_angle_correlation): the Pearson
+#   correlation between the sines of successive turns, against two
+#   within-animal permutation nulls (hac_turning_nulls: turns shuffled,
+#   headings shuffled), along a step-length sweep (hac_step_length_sweep),
+#   and side by side with the other measures (hac_metric_comparison).
 
 HAC_N_DRAWS <- 300L
 HAC_N_PERMUTATIONS <- 200L
@@ -278,4 +283,222 @@ hac_se_table <- function(rows) {
   rows$ratio <- rows$delta_elpd / rows$se_animal
   rows$inflation <- rows$se_animal / rows$se_step
   rows
+}
+
+# ----------------------------------------------------------------------
+# Turning-angle correlation, its two nulls, the step-length sweep and the
+# comparison of the measures (posthoc.py: turning_angle_correlation,
+# shuffle_headings, shuffle_turns, turning_nulls, step_length_sweep,
+# metric_comparison).
+# ----------------------------------------------------------------------
+
+# Step lengths of the sweep, in each study's unit.
+HAC_STEP_LENGTHS <- list(
+  locust_marching = 1:12, locust_decision = 1:12,
+  zebra_group_escape = c(1, 2, 3, 5, 7.5, 10, 15),
+  bat_homing = c(10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200))
+HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape",
+                       "bat_homing")
+# Density (animals per m^2) of the comparison across the order treatments.
+HAC_COMPARISON_DENSITY <- 64
+HAC_METRICS <- c(resultant = "Directedness (mean resultant length)",
+                 plain = "Heading correlation",
+                 centred = "Heading autocorrelation (centred per animal)",
+                 turning = "Turning-angle correlation")
+
+# Each step's direction of travel in a fixed frame (radians): the
+# rediscretized direction for the locusts, the compass heading for the
+# zebras and the step bearing for the bats (their model response is
+# goal-relative, which would add the change in the goal bearing to every turn).
+hac_step_headings <- function(study, df) {
+  switch(study,
+         locust_marching = , locust_decision = df$direction,
+         zebra_group_escape = df$Heading,
+         bat_homing = df$step_bearing,
+         stop("no step headings for ", study))
+}
+
+hac_animal_index <- function(df) {
+  unit <- hac_unit(df)
+  match(unit, unique(unit))
+}
+
+# A turn is the wrapped difference between the headings of two successive
+# steps of a run; two turns are successive when they share their middle step.
+# Returns the pairs (a, b) of rows whose turns are successive, and the turns.
+hac_turn_pairs <- function(df, h) {
+  p <- hac_lag_pairs(df, 1)
+  turn <- rep(NA_real_, nrow(df))
+  turn[p$j] <- wrap(h[p$j] - h[p$i])
+  keep <- is.finite(turn[p$i]) & is.finite(turn[p$j])
+  list(a = p$i[keep], b = p$j[keep], turn = turn)
+}
+
+hac_pearson <- function(n, sx, sy, sxx, syy, sxy) {
+  (sxy - sx * sy / n) / sqrt((sxx - sx^2 / n) * (syy - sy^2 / n))
+}
+
+# Per-animal sums of the Pearson correlation of the sines of successive turns.
+hac_turning_sums <- function(df, h, animal = hac_animal_index(df)) {
+  tp <- hac_turn_pairs(df, h)
+  x <- sin(tp$turn[tp$a])
+  y <- sin(tp$turn[tp$b])
+  m <- max(animal)
+  a <- animal[tp$a]
+  sapply(list(rep(1, length(x)), x, y, x * x, y * y, x * y),
+         function(w) tabulate_sum(a, w, m))
+}
+
+tabulate_sum <- function(index, w, m) {
+  out <- numeric(m)
+  v <- rowsum(w, index)
+  out[as.integer(rownames(v))] <- v[, 1]
+  out
+}
+
+hac_turning_r <- function(df, h) {
+  tp <- hac_turn_pairs(df, h)
+  stats::cor(sin(tp$turn[tp$a]), sin(tp$turn[tp$b]))
+}
+
+# Correlation between the sines of successive turns, pooled over animals,
+# with its HAC_PROB bootstrap interval over animals.
+hac_turning_angle_correlation <- function(df, h, n_boot = HAC_N_BOOT, seed = HAC_SEED) {
+  s <- hac_turning_sums(df, h)
+  r <- do.call(hac_pearson, as.list(colSums(s)))
+  set.seed(seed)
+  m <- nrow(s)
+  boot <- vapply(seq_len(n_boot), function(b) {
+    pick <- sample.int(m, m, replace = TRUE)
+    do.call(hac_pearson, as.list(colSums(s[pick, , drop = FALSE])))
+  }, numeric(1))
+  q <- quantile(boot, c((1 - HAC_PROB) / 2, 1 - (1 - HAC_PROB) / 2), names = FALSE)
+  list(r = r, lo = q[1], hi = q[2], pairs = as.integer(sum(s[, 1])))
+}
+
+# Each animal's headings permuted among its own steps: every animal keeps
+# its headings, and so how directed it is, but loses any order among them.
+hac_shuffle_headings <- function(df, h, animal = hac_animal_index(df)) {
+  out <- h
+  out[order(animal)] <- h[order(animal, stats::runif(length(h)))]
+  out
+}
+
+# Headings rebuilt from each animal's turns permuted among its own steps:
+# every chain of successive steps keeps its first heading and the animal
+# keeps its turns, but successive turns are independent.
+hac_shuffle_turns <- function(df, h, animal = hac_animal_index(df)) {
+  n <- length(h)
+  p <- hac_lag_pairs(df, 1)
+  turn <- numeric(n)
+  has <- logical(n)
+  turn[p$j] <- wrap(h[p$j] - h[p$i])
+  has[p$j] <- TRUE
+  idx <- which(has)
+  turn[idx[order(animal[idx])]] <- turn[idx[order(animal[idx], stats::runif(length(idx)))]]
+  seq_rows <- order(df$run, df$pos)
+  chain <- cumsum(!has[seq_rows])
+  start <- h[seq_rows][!has[seq_rows]]
+  steps <- ifelse(has[seq_rows], turn[seq_rows], 0)
+  out <- numeric(n)
+  out[seq_rows] <- wrap(start[chain] + ave(steps, chain, FUN = cumsum))
+  out
+}
+
+# The turning-angle correlation under the two within-animal permutation
+# nulls: `turns` (successive turns independent; close to zero, the reference
+# for the step length) and `headings` (headings independent; below zero, and
+# further below for more directed animals, because successive turns share a
+# heading). Mean and HAC_PROB range over n_perm permutations.
+hac_turning_nulls <- function(df, h, n_perm = HAC_N_PERMUTATIONS, seed = HAC_SEED) {
+  set.seed(seed)
+  animal <- hac_animal_index(df)
+  a <- (1 - HAC_PROB) / 2
+  out <- list()
+  for (name in c("turns", "headings")) {
+    shuffle <- if (name == "turns") hac_shuffle_turns else hac_shuffle_headings
+    r <- vapply(seq_len(n_perm), function(i) hac_turning_r(df, shuffle(df, h, animal)),
+                numeric(1))
+    out[[name]] <- c(mean = mean(r), quantile(r, c(a, 1 - a), names = FALSE))
+  }
+  out
+}
+
+# The turning-angle correlation of `study` at each step length, each table
+# rebuilt by hac_load_steps(), with its two permutation nulls. No model.
+hac_step_length_sweep <- function(study, lengths = HAC_STEP_LENGTHS[[study]]) {
+  do.call(rbind, lapply(lengths, function(length) {
+    df <- hac_load_steps(study, step_length = length)
+    h <- hac_step_headings(study, df)
+    tc <- hac_turning_angle_correlation(df, h)
+    nulls <- hac_turning_nulls(df, h)
+    data.frame(study = study, step_length = length, turning = tc$r,
+               turning_lo = tc$lo, turning_hi = tc$hi, turn_pairs = tc$pairs,
+               animals = length(unique(hac_unit(df))),
+               turns_null = nulls$turns[1], turns_null_lo = nulls$turns[2],
+               turns_null_hi = nulls$turns[3], headings_null = nulls$headings[1],
+               headings_null_lo = nulls$headings[2], headings_null_hi = nulls$headings[3])
+  }))
+}
+
+# Per-animal sums behind the four HAC_METRICS at lag 1.
+hac_metric_sums <- function(df, h, animal = hac_animal_index(df)) {
+  m <- max(animal)
+  u <- exp(1i * h)
+  centre <- complex(real = tabulate_sum(animal, Re(u), m),
+                    imaginary = tabulate_sum(animal, Im(u), m)) / tabulate(animal, m)
+  p <- hac_lag_pairs(df, 1)
+  e <- u - centre[animal]
+  list(resultant = Mod(centre), count = rep(1, m),
+       plain_num = tabulate_sum(animal[p$i], cos(h[p$i] - h[p$j]), m),
+       plain_den = tabulate(animal[p$i], m),
+       centred_num = tabulate_sum(animal[p$i], Re(e[p$i] * Conj(e[p$j])), m),
+       centred_den = tabulate_sum(animal, Mod(e)^2, m),
+       turning = hac_turning_sums(df, h, animal))
+}
+
+hac_metrics_from <- function(s, pick = seq_along(s$count)) {
+  c(resultant = sum(s$resultant[pick]) / sum(s$count[pick]),
+    plain = sum(s$plain_num[pick]) / sum(s$plain_den[pick]),
+    centred = sum(s$centred_num[pick]) / sum(s$centred_den[pick]),
+    turning = do.call(hac_pearson, as.list(colSums(s$turning[pick, , drop = FALSE]))))
+}
+
+# Directedness and three measures of the correlation between successive
+# steps (HAC_METRICS, lag 1) for each group of `df` by `by`, with a HAC_PROB
+# bootstrap interval over animals and the mean and HAC_PROB range of a null
+# in which each animal's headings are permuted among its steps (and, for
+# the turning-angle correlation, one in which its turns are, turns_null_*).
+hac_metric_comparison <- function(df, heading = "direction", by = "order",
+                                  n_perm = HAC_N_PERMUTATIONS, n_boot = HAC_N_BOOT,
+                                  seed = HAC_SEED) {
+  set.seed(seed)
+  a <- (1 - HAC_PROB) / 2
+  q <- function(x) quantile(x, c(a, 1 - a), names = FALSE)
+  do.call(rbind, lapply(sort(unique(df[[by]])), function(level) {
+    g <- df[df[[by]] == level, , drop = FALSE]
+    rownames(g) <- NULL
+    h <- g[[heading]]
+    animal <- hac_animal_index(g)
+    s <- hac_metric_sums(g, h, animal)
+    point <- hac_metrics_from(s)
+    m <- max(animal)
+    boot <- sapply(seq_len(n_boot), function(b)
+      hac_metrics_from(s, sample.int(m, m, replace = TRUE)))
+    null <- sapply(seq_len(n_perm), function(p)
+      hac_metrics_from(hac_metric_sums(g, hac_shuffle_headings(g, h, animal), animal)))
+    turns <- vapply(seq_len(n_perm), function(p)
+      hac_turning_r(g, hac_shuffle_turns(g, h, animal)), numeric(1))
+    out <- data.frame(level = level, metric = names(HAC_METRICS), label = unname(HAC_METRICS),
+                      value = point, lo = apply(boot, 1, q)[1, ], hi = apply(boot, 1, q)[2, ],
+                      null_mean = rowMeans(null), null_lo = apply(null, 1, q)[1, ],
+                      null_hi = apply(null, 1, q)[2, ], animals = m, steps = nrow(g),
+                      turns_null_mean = NA_real_, turns_null_lo = NA_real_,
+                      turns_null_hi = NA_real_, row.names = NULL)
+    tr <- out$metric == "turning"
+    out[tr, c("turns_null_mean", "turns_null_lo", "turns_null_hi")] <-
+      as.list(c(mean(turns), q(turns)))
+    names(out)[1] <- by
+    out
+  }))
 }

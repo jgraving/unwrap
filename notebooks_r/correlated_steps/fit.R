@@ -1,7 +1,7 @@
-# Serial dependence between steps: fitting and loading the refits.
+# Correlated steps: fitting and loading the refits.
 #
-# Sourced by notebooks_r/heading_autocorrelation/heading_autocorrelation.ipynb.
-# R twin of notebooks/heading_autocorrelation/fit.py. The refits go through
+# Sourced by notebooks_r/correlated_steps/correlated_steps.ipynb.
+# R twin of notebooks/correlated_steps/fit.py. The refits go through
 # the shared fit cache (unwrap_brms_fit), keyed on name, seed, iter, warmup
 # and a hash of the columns each model reads, so a run with
 # UNWRAP_R_FIT_CACHE=1 and UNWRAP_R_FIT_CACHE_DIR pointing at an unwrap-data
@@ -10,7 +10,7 @@
 # Run as a script to refit (one process per refit; each uses four cores):
 #
 #   UNWRAP_R_FIT_CACHE=1 UNWRAP_R_FIT_CACHE_DIR=<dir> \
-#     Rscript notebooks_r/heading_autocorrelation/fit.R <name> [<name> ...]
+#     Rscript notebooks_r/correlated_steps/fit.R <name> [<name> ...]
 
 # The angular parameters of a refit, summarised on the circle by the gates.
 hac_angular_parameters <- function(fit, study) {
@@ -84,7 +84,7 @@ HAC_FULL_FITS <- list(
                                   warmup = 4000L),
   bat_homing = list(name = "bats_fit_mix_v2", seed = 123, iter = 4000L, warmup = 2000L),
   bat_homing_vm = list(name = "bats_fit_vm_v2", seed = 123, iter = 4000L, warmup = 2000L),
-  zebra_group_escape = list(name = "zebra_masked5m_M2_v1", seed = 42, iter = 4000L,
+  zebra_group_escape = list(name = "zebra_masked5m_k3_M2_v1", seed = 42, iter = 4000L,
                             warmup = 2000L),
   beetle_light_pollution = list(name = "beetles_fit_v2", seed = 42, iter = 4000L,
                                 warmup = 2000L))
@@ -151,9 +151,9 @@ if (sys.nframe() == 0L) {
               "notebooks_r/locust_marching/posthoc.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
-              "notebooks_r/heading_autocorrelation/data.R",
-              "notebooks_r/heading_autocorrelation/models.R",
-              "notebooks_r/heading_autocorrelation/posthoc.R"))
+              "notebooks_r/correlated_steps/data.R",
+              "notebooks_r/correlated_steps/models.R",
+              "notebooks_r/correlated_steps/posthoc.R"))
     source(file.path(repo_root, f))
   data_root <- Sys.getenv("UNWRAP_DATA_ROOT", unset = file.path(repo_root, "unwrap-data"))
   hac_main(args)
