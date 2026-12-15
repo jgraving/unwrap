@@ -118,9 +118,14 @@ each other.
   a typical turn, that correlation drops to what the same turns give in a
   random order (the grey band). Benhamou (2004) uses this to choose the
   step: the shortest step whose turning-angle correlation is inside that
-  band. Here that is 3 body lengths. Why this measure, and not the
-  correlation between headings, is explained in
-  [Measuring the correlation between steps](#measuring-the-correlation-between-steps).
+  band. Here that is 3 body lengths. The correlation between headings
+  cannot do this job: a directed animal's successive headings point the
+  same way even when every step is independent, so heading correlation is
+  high on any directed path, whatever the step length. A turn is the
+  change in heading from one step to the next, so the animal's overall
+  direction drops out of it. The figure in
+  [Measuring the correlation between steps](#measuring-the-correlation-between-steps)
+  shows the difference.
 - **Number of headings and resolution (c).** The number of headings falls
   in proportion to $1/L$, and changes of direction shorter than one step
   are averaged away. Steps much longer than the turns you care about hide
@@ -196,8 +201,9 @@ its band has found nothing beyond directedness.
   above), but not for how much correlation is left, because it does not
   separate the two kinds of animal here.
 
-So each measure has one job. The turning-angle correlation against the
-turns-shuffled null chooses the step length. The centred heading
+So each measure has one job. Raw heading correlation is high for any
+directed animal, so it answers neither question. The turning-angle
+correlation against the turns-shuffled null chooses the step length. The centred heading
 correlation against the headings-shuffled null says how much correlation
 between steps is left at that step length. In the study data a longer step
 lowers it but does not remove it. The
