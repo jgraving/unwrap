@@ -77,6 +77,128 @@ rising concentration narrows the range of likely headings from almost the
 whole circle to about ±60°. The two equations
 above describe both changes.
 
+## Treatments with more than two levels
+
+A treatment with several levels enters the same equations through
+**indicator** (dummy) variables. Suppose beetles walk under an open sky,
+with the sky shaded, or under a polarization filter. With the open sky as
+the **reference level**, the model has one indicator for each of the
+other levels, equal to 1 for trials in that condition and 0 otherwise:
+
+$$
+\mu = \beta_0 + \beta_{\text{shaded}}\,[\text{shaded}] + \beta_{\text{filter}}\,[\text{filter}].
+$$
+
+- $\beta_0$ is the mean direction under the open sky.
+- $\beta_{\text{shaded}}$ and $\beta_{\text{filter}}$ are each a **turn
+  from the reference**, in radians.
+- The turn between the two non-reference conditions is not a coefficient.
+  Compute $\operatorname{wrap}(\beta_{\text{filter}}-\beta_{\text{shaded}})$
+  within each posterior draw.
+
+The concentration equation gets its own indicators in the same way. Which
+level is the reference changes what the coefficients mean, not the fitted
+headings, so choose the control condition. In Bambi, `bmb.Formula("heading ~ sky",
+"kappa ~ sky")` uses the first level of a pandas `Categorical`, and in brms
+the first level of a `factor`. Writing `heading ~ 0 + sky` instead gives one
+coefficient per condition, each that condition's own mean direction, which
+suits a [circular uniform prior](priors.md) on every condition.
+
+## Treatments and continuous predictors together
+
+Experiments often combine a treatment with a continuous predictor. Suppose
+the beetles walk in wind of varying speed, with an open or a shaded sky.
+Code the sky as $g=0$ (open) or $g=1$ (shaded), and standardize the wind
+speed $x$ so that 0 is the average wind. The mean direction is then
+
+$$
+\mu(x,g) = \beta_0 + \beta_1 x + \beta_2 g + \beta_3\,x g .
+$$
+
+Writing out each group shows what the coefficients do.
+
+$$
+\begin{aligned}
+\text{open sky:}\quad \mu(x,0) &= \beta_0 + \beta_1 x,\\
+\text{shaded sky:}\quad \mu(x,1) &= (\beta_0+\beta_2) + (\beta_1+\beta_3)\,x.
+\end{aligned}
+$$
+
+Each group has its own straight line. $\beta_2$ changes the **intercept**:
+it is the turn between the groups at average wind. The **interaction**
+$\beta_3$ changes the **slope**: it is how much faster, in radians per
+standard deviation of wind, the shaded beetles turn as the wind rises.
+
+![Three panels of mean direction against standardized wind speed from −2 to 2. The grey reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the grey one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.](assets/regression-treatment-interaction.svg#only-light)
+![Three panels of mean direction against standardized wind speed from −2 to 2. The grey reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the grey one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.](assets/regression-treatment-interaction-dark.svg#only-dark)
+
+The three panels are three biological answers.
+
+- **Different intercept** ($\beta_3=0$). Shading turns the beetles by the
+  same angle at every wind speed, and the wind turns both groups at the
+  same rate. The lines are parallel, and the treatment effect is one number.
+- **Different slope** ($\beta_2=0$). The groups agree at average wind,
+  but shaded beetles follow the wind more strongly, as expected if they
+  rely on it when they cannot see the sky. The lines cross at $x=0$.
+- **Both**. Shading turns the beetles and also changes how they respond
+  to the wind. The turn between the groups is different at every wind
+  speed.
+
+The arrows mark the turn between the groups. In general it is
+
+$$
+\operatorname{wrap}\bigl(\mu(x,1)-\mu(x,0)\bigr)=\operatorname{wrap}(\beta_2+\beta_3 x),
+$$
+
+so with an interaction, "the treatment effect" only has a meaning at a
+stated wind speed. Report it at a few values that matter, such as the
+average, the calmest and the windiest conditions, computing it within each
+posterior draw. In the right panel, the shaded line leaves the top of the
+axis and re-enters at the bottom: the direction keeps turning past ±180°,
+and the turn between the groups is still measured on the circle.
+
+Two points help when reading these coefficients.
+
+- **Where zero is matters.** $\beta_2$ is the turn at $x=0$. With a
+  standardized predictor that is the average wind. With wind in m/s, it
+  would be the turn in still air, which may be outside the data. Center or
+  standardize continuous predictors before reading $\beta_2$ on its own.
+- **Keep the intercept term.** A slope-only model forces the groups to
+  share a direction at $x=0$, a claim that depends on where zero is. Fit
+  the full interaction and let the posterior of $\beta_2$ show whether it
+  is near zero.
+
+In a formula, `wind * sky` is shorthand for `wind + sky + wind:sky`, where
+`wind:sky` is the interaction. In Bambi with `unwrap` links,
+
+```python
+bmb.Formula("heading ~ wind * sky", "kappa ~ wind * sky")
+```
+
+and in brms, `bf(heading ~ wind * sky, kappa ~ wind * sky)` with
+`family = unwrap_von_mises`. The same structure works for concentration,
+and the two equations can differ: shading might change the turning rate
+without changing consistency.
+
+### Interactions on concentration
+
+An interaction in the concentration equation changes the slope of
+$\eta_\kappa=\alpha_0+\alpha_1x+\alpha_2g+\alpha_3xg$, before softplus.
+Because softplus bends, a treatment effect on $\kappa$ itself varies with
+the predictor even when $\alpha_3=0$.
+
+![Two panels against standardized wind speed. Left: the concentration linear predictors of the two groups are parallel lines one unit apart. Right: after softplus the concentrations are not parallel. The shaded group's concentration is about 0.4 higher at −1.5 standard deviations and about 0.9 higher at +1.5.](assets/regression-treatment-concentration.svg#only-light)
+![Two panels against standardized wind speed. Left: the concentration linear predictors of the two groups are parallel lines one unit apart. Right: after softplus the concentrations are not parallel. The shaded group's concentration is about 0.4 higher at −1.5 standard deviations and about 0.9 higher at +1.5.](assets/regression-treatment-concentration-dark.svg#only-dark)
+
+Here $\alpha_2=1$ with no interaction, yet shading raises $\kappa$ by
+about 0.4 in light wind and 0.9 in strong wind. So report differences in
+predicted $\kappa$, or in mean resultant length, at stated predictor
+values, and read $\alpha_3$ as a change in the slope of $\eta_\kappa$, not
+of $\kappa$. The zebra group escape study ([Python](../notebooks/zebra_group_escape.ipynb)
+· [R](../notebooks_r/zebra_group_escape.ipynb)) fits this kind of
+interaction on concentration: how strongly zebras align with the group
+changes after a simulated predator approach.
+
 ## What a Bayesian fit learns
 
 The [Bayesian basics example](bayes-basics.md) updates a prior on one mean

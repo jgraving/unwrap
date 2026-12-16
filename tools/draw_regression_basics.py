@@ -126,6 +126,104 @@ def continuous():
          "high values. Bottom: the concentration rises from about 0.3 to 3.")
 
 
+# Treatment by continuous predictor: control (grey) and shaded (amber) beetles
+# against standardized wind speed. Control mu = -30 deg + 20 deg per SD.
+WIND = np.linspace(-2, 2, 201)
+CONTROL_B0, CONTROL_B1 = -30, 20
+
+
+def turn_marker(ax, x, y0, y1, color=INK):
+    """Vertical arrow from the control line to the treated line at ``x``."""
+    ax.annotate("", xy=(x, y1), xytext=(x, y0), zorder=6,
+                arrowprops=dict(arrowstyle="-|>", color=color, lw=0.9, mutation_scale=8,
+                                shrinkA=1.5, shrinkB=1.5))
+
+
+def treatment_interaction():
+    """Mean direction against wind for two groups: change the intercept, slope or both."""
+    cases = [
+        ("Different intercept", 90, 0, "wind + sky"),
+        ("Different slope", 0, 50, "wind + wind:sky"),
+        ("Different intercept and slope", 90, 50, "wind * sky"),
+    ]
+    fig = plt.figure(figsize=(7.8, 3.7))
+    gs = GridSpec(1, 3, figure=fig, left=0.085, right=0.985, top=0.87, bottom=0.37, wspace=0.12)
+    axes = []
+    for i, (title, b2, b3, formula) in enumerate(cases):
+        ax = fig.add_subplot(gs[i], sharey=axes[0] if axes else None)
+        axes.append(ax)
+        control = np.deg2rad(CONTROL_B0 + CONTROL_B1 * WIND)
+        treated = np.deg2rad(CONTROL_B0 + b2 + (CONTROL_B1 + b3) * WIND)
+        ax.axvline(0, color=RULE, lw=0.6, ls=(0, (2, 2)), zorder=0)
+        plot_wrapped_band(ax, WIND, control, lower=-180, color=GREY, lw=1.8)
+        plot_wrapped_band(ax, WIND, treated, lower=-180, color=AMBER, lw=1.8)
+        if b2:
+            turn_marker(ax, 0, CONTROL_B0, CONTROL_B0 + b2)
+        if b3:  # the treated line turns faster: show the gap at the right edge
+            x = 1.5
+            turn_marker(ax, x, CONTROL_B0 + CONTROL_B1 * x,
+                        CONTROL_B0 + b2 + (CONTROL_B1 + b3) * x, color=MUTED)
+        ax.set_title(title, loc="center")
+        ax.set_xlim(-2, 2)
+        ax.set_xticks([-2, -1, 0, 1, 2])
+        caption(ax, f"$\\beta_2$ = {deg(b2)}, $\\beta_3$ = {deg(b3)} per SD\n{formula}", y=-0.27)
+        if i == 0:
+            ax.set_ylabel("Mean direction μ")
+            ax.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
+        else:
+            ax.tick_params(labelleft=False)
+        ax.set_xlabel("Wind (standardized)")
+    ring_legend(fig, [
+        Line2D([], [], color=GREY, lw=1.8, label="Open sky (reference): μ = −30° + 20° per SD"),
+        Line2D([], [], color=AMBER, lw=1.8, label="Sky shaded"),
+    ], y=0.0)
+    save(fig, "regression-treatment-interaction",
+         "A treatment can change the intercept, the slope, or both",
+         "Three panels of mean direction against standardized wind speed from −2 to 2. "
+         "The grey reference line for beetles with an open sky rises from −70° to +10°. "
+         "Left: the amber line for shaded beetles is parallel and 90° higher, a change in "
+         "intercept only. Middle: the amber line crosses the grey one at average wind and "
+         "rises more steeply, from −170° to +110°, a change in slope only. Right: the amber "
+         "line is 90° higher at average wind and also steeper, so it rises from −80° and "
+         "passes the ±180° seam near 1.7 standard deviations.")
+
+
+def treatment_concentration():
+    """An additive treatment on the concentration predictor is not additive in kappa."""
+    alpha0, alpha1, alpha2 = 0.5, 0.8, 1.0
+    eta_c = alpha0 + alpha1 * WIND
+    eta_t = eta_c + alpha2
+    fig = plt.figure(figsize=(6.4, 3.0))
+    gs = GridSpec(1, 2, figure=fig, left=0.1, right=0.97, top=0.88, bottom=0.3, wspace=0.32)
+    left, right = fig.add_subplot(gs[0]), fig.add_subplot(gs[1], sharex=None)
+    left.plot(WIND, eta_c, color=GREY, lw=1.8)
+    left.plot(WIND, eta_t, color=AMBER, lw=1.8)
+    for x in (-1.5, 1.5):
+        turn_marker(left, x, alpha0 + alpha1 * x, alpha0 + alpha1 * x + alpha2)
+    left.set(xlim=(-2, 2), ylim=(-1.5, 3.5), ylabel=r"$\eta_\kappa$ (before softplus)",
+             title="Parallel lines before softplus")
+    right.plot(WIND, softplus(eta_c), color=GREY, lw=1.8)
+    right.plot(WIND, softplus(eta_t), color=AMBER, lw=1.8)
+    for x in (-1.5, 1.5):
+        turn_marker(right, x, softplus(alpha0 + alpha1 * x),
+                    softplus(alpha0 + alpha1 * x + alpha2))
+    right.set(xlim=(-2, 2), ylim=(0, 3.5), ylabel="Concentration κ",
+              title="A gap that grows with wind in κ")
+    for ax in (left, right):
+        ax.set_xticks([-2, -1, 0, 1, 2])
+        ax.set_xlabel("Wind (standardized)")
+    ring_legend(fig, [
+        Line2D([], [], color=GREY, lw=1.8, label=r"Open sky: $\alpha_0$ = 0.5, $\alpha_1$ = 0.8"),
+        Line2D([], [], color=AMBER, lw=1.8, label=r"Sky shaded: $\alpha_2$ = 1, no interaction"),
+    ], y=0.0)
+    save(fig, "regression-treatment-concentration",
+         "An additive treatment effect on concentration, before and after softplus",
+         "Two panels against standardized wind speed. Left: the concentration linear "
+         "predictors of the two groups are parallel lines one unit apart. Right: after "
+         "softplus the concentrations are not parallel. The shaded group's concentration "
+         "is about 0.4 higher at −1.5 standard deviations and about 0.9 higher at +1.5.")
+
+
 POPULATION = 165
 KAPPA_BETWEEN, KAPPA_WITHIN = 5, 2
 
@@ -220,6 +318,8 @@ def main():
     with figure_style():
         cue_effects()
         continuous()
+        treatment_interaction()
+        treatment_concentration()
         partial_pooling()
         rows = shrinkage()
     for samples in ([-165, -105], list(-135 + np.array([-45, -35, -25, -20, -15, -5, 5, 15,
