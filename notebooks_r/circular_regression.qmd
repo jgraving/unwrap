@@ -423,11 +423,13 @@ p_treatment <- treatment_plot(
 save_figure(p_treatment, "treatment", 12, 4.3)
 ```
 
-The intercept, cue slope and their treatment changes are recovered together. Three points carry over to real studies.
+The fit recovers the shape of the generating curves for both groups: the turn between them is near zero at the weakest cue and grows to more than a quarter turn at the strongest, and treated animals are less concentrated at every cue. Not every 90% interval contains its true value. With one simulated dataset, about one interval in ten is expected to miss, and the Python and R runs draw different data, so their estimates differ by about that much too.
+
+Three points carry over to real studies.
 
 - **Report the turn at cue strengths that matter.** With an interaction there is no single treatment effect on direction: here it is near zero at the weakest cue and more than a quarter turn at the strongest.
 - **Read $\beta_2$ where $x=0$ is meaningful.** $x$ runs from $-1$ to $1$, so $\beta_2$ is the turn at the middle cue. Center or standardize a continuous predictor before reading the intercept change on its own, and keep both the group and interaction terms in the model rather than forcing the groups to share an intercept.
-- **Compare concentrations on the $\kappa$ scale.** The treatment lowers the concentration predictor by the same amount at every cue ($\alpha_3=0$), but after softplus the drop in $\kappa$ is about 0.4 at the weakest cue and about 1 at the strongest. Report differences in predicted $\kappa$ (or mean resultant length) at stated cue strengths.
+- **Compare concentrations on the $\kappa$ scale.** The treatment lowers the concentration predictor by the same amount at every cue ($\alpha_3=0$), but after softplus the true drop in $\kappa$ is about 0.4 at the weakest cue and about 1 at the strongest. Report differences in predicted $\kappa$ (or mean resultant length) at stated cue strengths.
 
 A treatment with more than two levels adds one group term and one interaction per non-reference level. The turn between two non-reference levels is the wrapped difference of their predicted directions, computed within each draw in the same way.
 
