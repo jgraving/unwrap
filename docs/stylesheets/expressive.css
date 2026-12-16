@@ -11,7 +11,9 @@
   font-weight: 350 700;
   font-stretch: 95% 108%;
   font-style: oblique 0deg 6deg;
-  font-display: swap;
+  /* Hidden for the moment the preloaded font takes, rather than drawn in a
+     fallback font first (see FONT in docs_hooks/site_visuals.py). */
+  font-display: block;
 }
 
 :root {
@@ -215,6 +217,9 @@ button {
     background: var(--uw-surface-c-low);
     border-radius: 0 var(--uw-shape-l) var(--uw-shape-l) 0;
     touch-action: pan-y;
+    /* Android Chrome flashes a square box on a tapped link; the rows and the
+       menu button draw their own rounded pressed state instead. */
+    -webkit-tap-highlight-color: transparent;
     transition: transform .26s cubic-bezier(.3, 0, .8, .15), box-shadow .26s var(--uw-effects);
   }
   /* The sheet's own colour past its leading edge, so the overshoot never
@@ -283,6 +288,13 @@ button {
     color: var(--uw-on-secondary-container);
     font-weight: 600;
   }
+  /* On a page with a table of contents the current row is the button that
+     opens it (the link itself is hidden), so it carries the pill instead. */
+  .md-nav--primary .md-nav__item--active > label.md-nav__link[for="__toc"] {
+    background: var(--uw-secondary-container);
+    color: var(--uw-on-secondary-container);
+    font-weight: 600;
+  }
   .md-nav--primary .uw-nav-pill {
     position: absolute;
     inset: 0;
@@ -292,11 +304,15 @@ button {
   }
   .md-nav--primary .md-nav__item--active > .md-nav__link:not(.md-nav__link--active) { color: var(--uw-primary); }
 
-  /* Rows arrive one after another as the sheet opens, and again when a
-     sub-section slides in. */
-  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__source,
-  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__list > .md-nav__item,
-  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary .md-nav__toggle:checked ~ .md-nav > .md-nav__list > .md-nav__item {
+  /* Rows arrive one after another as the sheet opens (motion.js marks the
+     sheet .uw-drawer-enter for that moment only, so moving between
+     sub-sections does not replay it). The row's link moves, not the list
+     item: a transform on the item would make it the box that its open
+     sub-section (absolutely positioned over the whole sheet) is laid out
+     in, squeezing the sub-section into the row until the animation ended. */
+  .md-sidebar--primary.uw-drawer-enter .md-nav--primary > .md-nav__source,
+  .md-sidebar--primary.uw-drawer-enter .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav__link,
+  .md-sidebar--primary.uw-drawer-enter .md-nav--primary .md-nav__toggle:checked ~ .md-nav > .md-nav__list > .md-nav__item > .md-nav__link {
     animation: uw-drawer-row .6s var(--uw-spring-default) backwards;
     animation-delay: calc(60ms + var(--uw-row, 6) * 28ms);
   }
@@ -310,23 +326,42 @@ button {
   .md-nav--primary .md-nav__list > .md-nav__item:nth-child(n+8) { --uw-row: 8; }
   .md-nav--primary > .md-nav__source { --uw-row: 0; }
 
-  /* Sub-sections: in on the spring, out on the accelerate curve. */
+  /* Sub-sections (and the table of contents) move on M3's shared X axis:
+     the panel comes in a short way from the right while it fades in over
+     the list it replaces, on the spring, and goes back the same way, faster.
+     Material slid a see-through panel the full width over the list, so both
+     lists showed at once on the way back. A closed panel is hidden, so it
+     takes no taps while it sits over the list. */
   .md-nav--primary .md-nav__toggle ~ .md-nav {
-    transition: transform .26s cubic-bezier(.3, 0, .8, .15), opacity .1s linear .12s;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(2.5rem);
+    transition: transform .2s cubic-bezier(.3, 0, .8, .15), opacity .15s var(--uw-effects), visibility 0s .2s;
   }
   .md-nav--primary .md-nav__toggle:checked ~ .md-nav {
-    transition: transform .5s var(--uw-spring-default), opacity .12s linear;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: transform .5s var(--uw-spring-default), opacity .2s var(--uw-effects), visibility 0s;
   }
+  /* A panel left open inside a closed one stays out of reach too. */
+  .md-nav--primary .md-nav__toggle:not(:checked) ~ .md-nav .md-nav { visibility: hidden; }
+  /* A list scrolled to its end does not scroll the page behind the sheet. */
+  .md-nav--primary .md-nav__list { overscroll-behavior: contain; }
 
   /* Scrim: M3's 32% black, faded on the effects curve. */
   .md-overlay {
     background-color: rgb(0 0 0 / .32);
+    /* The scrim takes every touch: a sideways drag moves the sheet (motion.js)
+       and nothing scrolls the page behind it. */
+    touch-action: none;
     transition: width 0s .26s, height 0s .26s, opacity .26s var(--uw-effects);
   }
   [data-md-toggle="drawer"]:checked ~ .md-overlay { transition: width 0s, height 0s, opacity .35s var(--uw-effects); }
 
   /* Menu button: a round state layer, and a squash on press. */
   .md-header__button[for="__drawer"] {
+    -webkit-tap-highlight-color: transparent;
     border-radius: var(--uw-shape-full);
     transition: background-color .2s var(--uw-effects), transform .42s var(--uw-spring-fast), border-radius .42s var(--uw-spring-fast);
   }
@@ -1238,10 +1273,17 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-data-card__go svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .md-typeset a.uw-data-card:hover .uw-data-card__go { color: var(--uw-primary); transform: translateX(2px); }
 :root[data-uw-motion="reduce"] .md-typeset a.uw-data-card, :root[data-uw-motion="reduce"] .uw-data-card__go { transition: none; }
+/* Phones flash a highlight over whatever is tapped, drawn as a plain
+   rectangle unless the tapped element is itself rounded. The theme already
+   turns it off for links, buttons and form controls, which show their own
+   pressed state; turn it off for everything else too (notebook cells and
+   outputs, Jupyter's copy button, the logo, the hero figure), so no press
+   shows sharp corners. Copyable code boxes bring back a rounded one below. */
+html { -webkit-tap-highlight-color: transparent; }
 /* One corner radius per copyable box (--uw-copy-r), shared by the box, its
    code background, the hover and copied ring, the keyboard focus outline and
    the tap highlight on touch screens, so every outline follows the corners. */
-.md-typeset pre.uw-cite { --uw-copy-r: var(--uw-shape-m); position: relative; cursor: copy; border-radius: var(--uw-copy-r); }
+.md-typeset pre.uw-cite { --uw-copy-r: var(--uw-shape-m); position: relative; cursor: copy; border-radius: var(--uw-copy-r); -webkit-tap-highlight-color: color-mix(in srgb, var(--uw-primary) 16%, transparent); }
 .md-typeset pre.uw-cite > code { border-radius: var(--uw-copy-r); }
 /* Notebook input cells paint their background on the wrapper, not the code. */
 .md-typeset .jp-InputArea-editor:has(pre.uw-cite),
