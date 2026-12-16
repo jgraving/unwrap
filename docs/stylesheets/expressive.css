@@ -1238,10 +1238,17 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-data-card__go svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .md-typeset a.uw-data-card:hover .uw-data-card__go { color: var(--uw-primary); transform: translateX(2px); }
 :root[data-uw-motion="reduce"] .md-typeset a.uw-data-card, :root[data-uw-motion="reduce"] .uw-data-card__go { transition: none; }
+/* Phones flash a highlight over whatever is tapped, drawn as a plain
+   rectangle unless the tapped element is itself rounded. The theme already
+   turns it off for links, buttons and form controls, which show their own
+   pressed state; turn it off for everything else too (notebook cells and
+   outputs, Jupyter's copy button, the logo, the hero figure), so no press
+   shows sharp corners. Copyable code boxes bring back a rounded one below. */
+html { -webkit-tap-highlight-color: transparent; }
 /* One corner radius per copyable box (--uw-copy-r), shared by the box, its
    code background, the hover and copied ring, the keyboard focus outline and
    the tap highlight on touch screens, so every outline follows the corners. */
-.md-typeset pre.uw-cite { --uw-copy-r: var(--uw-shape-m); position: relative; cursor: copy; border-radius: var(--uw-copy-r); }
+.md-typeset pre.uw-cite { --uw-copy-r: var(--uw-shape-m); position: relative; cursor: copy; border-radius: var(--uw-copy-r); -webkit-tap-highlight-color: color-mix(in srgb, var(--uw-primary) 16%, transparent); }
 .md-typeset pre.uw-cite > code { border-radius: var(--uw-copy-r); }
 /* Notebook input cells paint their background on the wrapper, not the code. */
 .md-typeset .jp-InputArea-editor:has(pre.uw-cite),
