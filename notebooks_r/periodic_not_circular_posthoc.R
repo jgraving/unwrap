@@ -1,4 +1,4 @@
-# Periodic (not circular) beta: post-fit computation.
+# Periodic but not circular: post-fit computation.
 #
 # Sourced by notebooks_r/periodic_not_circular.ipynb (no standalone
 # output). R twin of the Python notebook's local helpers: the circular
@@ -13,8 +13,6 @@ circ_mean <- function(x) atan2(mean(sin(x)), mean(cos(x)))
 resultant <- function(x) Mod(mean(exp(1i * x)))
 
 softplus_stable <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
-
-log1p_exp <- softplus_stable
 
 A1_safe <- function(k) {
   z <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
@@ -49,11 +47,6 @@ vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
 draw_vm <- function(mu, kappa) {
   wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
                                      control.circular = vm_ctrl)))
-}
-
-draw_matrix <- function(fit, parameters) {
-  as.data.frame(posterior::as_draws_df(posterior::subset_draws(
-    posterior::as_draws_array(fit), variable = parameters)))
 }
 
 diagnose_fit <- function(fit, angular = character(), parameters = NULL) {

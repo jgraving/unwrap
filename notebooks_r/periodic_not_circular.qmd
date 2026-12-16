@@ -25,7 +25,7 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 Time of day is periodic: midnight at the end of one day is the same phase as midnight at the start. Activity is not: a level near 0 is very different from one near 1. So the daily cycle belongs in the predictors, as sine and cosine terms, while the likelihood follows the response. A periodic predictor does not make the response circular.
 
-The first part simulates a bounded activity level (0 to 1) and fits a Beta model whose mean and precision each follow their own daily pattern. The second fits the same kind of model to camera-trap detections of American black bears (Iannarilli et al. 2025), with a binomial likelihood.
+This notebook fits camera-trap detections of American black bears (Iannarilli et al. 2025). The detection probability follows a daily pattern built from sine and cosine terms of the hour, and the likelihood is binomial, because the outcome is a count of detections.
 
 
 ## Setup
@@ -119,165 +119,16 @@ theme_set(theme_minimal(base_size = 12))
 
 ```{r}
 #| cell-id: "periodic-not-circular-007"
-SEED <- 42
-quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
-ITER <- if (quick_run) 3000L else 4000L
-WARMUP <- if (quick_run) 1500L else 2000L
-# These are local execution budgets, not convergence claims. Hard diagnostic
-# gates below apply to both budgets; increase sampling if they fail.
 
 ```
 
 ## Figure style
 
-Time runs from 0 to 24 hours. The two ends of the time axis are the same phase; the top and bottom of the activity axis are not.
+Time runs from 0 to 24 hours. The two ends of the time axis are the same phase; the top and bottom of the detection axis are not.
 
 
-## 1. Simulate the 24-hour rhythm
-
-We draw 1,000 observations at evenly spaced times. With $\theta(t)=2\pi t/24$,
-
-$$
-\eta_\mu(t)=0.5+2\sin\theta(t)+1.5\cos\theta(t),
-\qquad
-\eta_\phi(t)=2+\sin\theta(t)+0.5\cos\theta(t),
-$$
-
-$$
-\mu(t)=\operatorname{logit}^{-1}\eta_\mu(t),
-\qquad
-\phi(t)=\operatorname{softplus}\eta_\phi(t),
-\qquad
-y_i\sim\operatorname{Beta}\!\left(\mu(t_i)\phi(t_i),\,[1-\mu(t_i)]\phi(t_i)\right).
-$$
-
-Combining sine and cosine lets the peak fall at any hour. These coefficients give high mean activity early in the day and low activity in the afternoon, and the mean and precision peak at different hours.
-
-
-```{r}
-#| cell-id: "periodic-not-circular-011"
-set.seed(42)
-num_points <- 1000L
-time <- seq(0, 24, length.out = num_points)
-sin24 <- sin(2 * pi * time / 24)
-cos24 <- cos(2 * pi * time / 24)
-mu_alpha_true <- 0.5
-mu_sin_true <- 2.0
-mu_cos_true <- 1.5
-phi_alpha_true <- 2.0
-phi_sin_true <- 1.0
-phi_cos_true <- 0.5
-mu_true <- plogis(mu_alpha_true + mu_sin_true * sin24 + mu_cos_true * cos24)
-phi_true <- softplus_stable(phi_alpha_true + phi_sin_true * sin24 + phi_cos_true * cos24)
-activity <- rbeta(num_points, mu_true * phi_true, (1 - mu_true) * phi_true)
-# The continuous Beta outcome is in (0,1); guard finite-precision draws
-# that round to an endpoint. The margin must also survive brms' JSON
-# serialization to Stan (~15 significant figures), which would
-# round 1 - 2^-52 to 1 and make the Beta likelihood -inf for all
-# draws (every initial value rejected, no fit).
-activity <- pmin(1 - 1e-10, pmax(1e-10, activity))
-# EQUIVALENCE NOTE: same seed, distribution, grid, and truths as Python;
-# R's rbeta and NumPy's beta sampler do not generate bit-identical values.
-data <- data.frame(time, sin24, cos24, activity)
-stopifnot(nrow(data) == 1000L, all(activity > 0 & activity < 1))
-head(data)
-
-```
-
-## 2. Fit the periodic model
-
-The fitted model has the same form, with the six coefficients unknown:
-
-$$
-\eta_\mu(t)=\beta_0+\beta_s\sin\theta(t)+\beta_c\cos\theta(t),
-\qquad
-\eta_\phi(t)=\alpha_0+\alpha_s\sin\theta(t)+\alpha_c\cos\theta(t).
-$$
-
-The priors are independent Normals with SD 1, with means $(0,2,2)$ for the mean predictor and $(1,1,0)$ for the precision predictor (intercept, sine, cosine). Precision describes variation among observations, $\operatorname{Var}(y\mid t)=\mu(t)[1-\mu(t)]/(\phi(t)+1)$, not uncertainty about a coefficient.
-
-The fit has no divergences (R-hat and ESS in the table above). The curve panels show the fitted mean and precision (black, 95% HDI in orange) against the simulated truth (dashed blue). They recover the daily pattern, although the fitted precision peak is below the simulated one.
-
-
-```{r}
-#| cell-id: "periodic-not-circular-013"
-form <- bf(activity ~ 0 + Intercept + sin24 + cos24,
-  nlf(phi ~ log(log1p_exp(eta))),
-  eta ~ 0 + Intercept + sin24 + cos24,
-  family = brms::Beta(link = "logit", link_phi = "log"))
-priors <- (
-  prior("normal(0, 1)", class = "b", coef = "Intercept") +
-  prior("normal(2, 1)", class = "b", coef = "sin24") +
-  prior("normal(2, 1)", class = "b", coef = "cos24") +
-  prior("normal(1, 1)", class = "b", coef = "Intercept", nlpar = "eta") +
-  prior("normal(1, 1)", class = "b", coef = "sin24", nlpar = "eta") +
-  prior("normal(0, 1)", class = "b", coef = "cos24", nlpar = "eta")
-)
-ITER <- if (quick_run) 1500L else 2000L
-WARMUP <- if (quick_run) 750L else 1000L
-# Execution budgets only; the diagnostic gate applies at either budget.
-stan_code <- make_stancode(form, data = data, prior = priors)
-stopifnot(grepl("log1p_exp", stan_code, fixed = TRUE))
-cat("Beta model: generated Stan code validated (softplus precision present).\n")
-set.seed(42)
-fit <- unwrap_load_fit_cache("periodic_fit", 42L, ITER, WARMUP)
-if (is.null(fit)) {
-  fit <- brm(form, data = data, prior = priors, backend = "cmdstanr",
-    chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-    seed = 42, control = list(adapt_delta = 0.95))
-  unwrap_save_fit_cache("periodic_fit", fit, 42L, ITER, WARMUP)
-}
-parameters <- c("b_Intercept", "b_sin24", "b_cos24",
-                "b_eta_Intercept", "b_eta_sin24", "b_eta_cos24")
-summary_frame <- diagnose_fit(fit, parameters = parameters)
-summary_frame
-
-```
-
-```{r}
-#| cell-id: "periodic-not-circular-014"
-p_trace <- trace_plot(fit, parameters)
-save_figure(p_trace, "trace", 9, 6)
-
-```
-
-```{r}
-#| cell-id: "periodic-not-circular-015"
-# Explicit [grid x draws] linear predictors; no recycled outer callback.
-d <- draw_matrix(fit, parameters)
-G <- length(time)
-lin_mu <- matrix(rep(d$b_Intercept, each = G), nrow = G) +
-  outer(sin24, d$b_sin24) + outer(cos24, d$b_cos24)
-lin_phi <- matrix(rep(d$b_eta_Intercept, each = G), nrow = G) +
-  outer(sin24, d$b_eta_sin24) + outer(cos24, d$b_eta_cos24)
-mu_draws <- plogis(lin_mu)
-phi_draws <- softplus_stable(lin_phi)
-stopifnot(identical(dim(mu_draws), c(G, nrow(d))), identical(dim(phi_draws), dim(mu_draws)))
-latent <- rbind(curve_table(mu_draws, mu_true, "mean activity"),
-                 curve_table(phi_draws, phi_true, "precision phi"))
-
-p_latent <- latent_curves_plot(time, mu_draws, phi_draws, mu_true, phi_true)
-save_figure(p_latent, "periodic_beta_latent_curves", 9, 4)
-
-```
-
-## 3. Reading the figure
-
-Points are the simulated observations. The line is the posterior predictive median and the bands are central 50% and 90% predictive intervals at each time. The median is not the mean $\mu(t)$, because the Beta distribution can be strongly skewed. The bands include variation among observations, so a wide band does not mean the average is poorly known.
-
-We use percentile rather than highest-density intervals because for much of the day the predictive Beta piles up against 0 or 1. Near 10.5 and 20.7 hours the edge it piles against switches, and the shortest interval would jump from top to bottom between neighbouring times.
-
-
-```{r}
-#| cell-id: "periodic-not-circular-017"
-set.seed(42)
-p_ppc <- ppc_fit(time, data$activity, mu_draws, phi_draws, quick_run)
-save_figure(p_ppc, "periodic_beta_fit", 7, 4)
-
-```
-
-## 4. A real rhythm: black bear activity
+## 1. Black bear activity
 
 Iannarilli et al. (2025) estimate the daily activity of American black bears (*Ursus americanus*) from camera traps at 100 sites in northern Minnesota, in the springs and falls of 2016 to 2018. Deployments are cut into one-hour occasions, each a success if a bear was recorded. The notebook reads their table ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) from a byte-for-byte copy in [`unwrap-data`](https://github.com/jgraving/unwrap-data) (`black_bears/`), taken from [their GitHub repository](https://github.com/FabiolaIannarilli/HMs_Activity) at one commit and checked by MD5. Each row is one site, hour and season, with counts of occasions with (`success`) and without (`failure`) a detection, so the likelihood is binomial.
 
@@ -291,7 +142,7 @@ cat(nrow(bears), "rows:", nlevels(bears$Site), "sites x 24 hours x 2 seasons\n")
 aggregate(cbind(success, trials) ~ Season, data = bears, FUN = sum)
 ```
 
-## 5. A trigonometric binomial model
+## 2. A trigonometric binomial model
 
 Following Iannarilli et al. (2025, Tutorial 5), the detection probability uses a 24-hour and a 12-hour harmonic, so it can have one or two daily peaks:
 
@@ -314,7 +165,7 @@ bear_priors <- (
   prior("normal(0, 1)", class = "b") +
   prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
 )
-# 4000 iterations with 2000 warmup (the notebook's default budget). At 2000/1000
+# 4000 iterations with 2000 warmup. At 2000/1000
 # (seed 42) b_Intercept failed the R-hat gate: 1.0116, bulk ESS 587, 0 divergences.
 BEAR_ITER <- 4000L
 BEAR_WARMUP <- 2000L
@@ -334,7 +185,7 @@ bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_ar
 diagnose_fit(bear_fit, parameters = bear_parameters)
 ```
 
-## 6. Black bear activity through the day
+## 3. Black bear activity through the day
 
 Fitted detections per 1,000 camera-hours for a typical site (random intercept zero): posterior medians with 90% HDIs.
 

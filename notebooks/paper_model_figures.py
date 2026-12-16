@@ -3,8 +3,10 @@
 * ``vonmises_navigation.pdf``: the von Mises steering policy figure of
   ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
   trajectories; no model fit is involved).
-* ``periodic_beta_fit.pdf``: the periodic Beta fit of
-  ``periodic_not_circular.ipynb``. The simulated data are regenerated with
+* ``periodic_beta_fit.pdf``: the periodic Beta fit that
+  ``periodic_not_circular.ipynb`` used to open with (the notebook now
+  covers only the black bear data, so this script is the figure's only
+  source; the cells it reproduces are copied below). The simulated data are regenerated with
   the notebook's seed, the posterior is read from the stored fit
   ``fit_cache/periodic_not_circular_fit.nc`` in a pinned ``jgraving/unwrap-data``
   checkout (checked against SHA-256), and the posterior predictive draws are
