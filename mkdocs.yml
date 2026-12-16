@@ -73,6 +73,7 @@ plugins:
           - regression-basics.md: Visual guide to circular regression and partial pooling
           - heading-windows.md: Probability of heading within a sector around a goal, computed from mean direction and concentration together, choosing the sector, and which animal a prediction is for
           - mcmc.md: How MCMC explores a posterior
+          - glossary.md: Visual glossary of circular, regression, Bayesian and model-comparison terms, each linked to the page that explains it
         Mathematical guide:
           - math/von-mises.md: The von Mises likelihood
           - math/glms.md: Circular GLMs
@@ -144,6 +145,7 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
+  - md_in_html
 # Six top-level sections for the tab bar; each opens on an overview page.
 nav:
   - Overview: index.md
@@ -165,6 +167,7 @@ nav:
       - Probability of heading toward a goal: heading-windows.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
+      - Visual glossary: glossary.md
   - Mathematical guide:
       - Overview: sections/math.md
       - 1. Von Mises distribution: math/von-mises.md
