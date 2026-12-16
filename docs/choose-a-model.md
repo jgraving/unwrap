@@ -21,18 +21,40 @@ The case studies use repeated headings grouped by animal or recording.
 | **Treatment groups.** Does a treatment change the preferred heading or how consistently individuals orient? | [Multilevel circular GLM](math/glmms.md). Estimate treatment effects on mean direction, concentration, or both while accounting for repeated measurements. | Beetle light pollution ([Python](../notebooks/beetle_light_pollution.ipynb) · [R](../notebooks_r/beetle_light_pollution.ipynb)) tests how artificial light changes exit bearings. Zebra group escape ([Python](../notebooks/zebra_group_escape.ipynb) · [R](../notebooks_r/zebra_group_escape.ipynb)) combines a before/after factor with a continuous predictor (see the next row). |
 | **Continuous predictors.** Does directional alignment change along a gradient or with several continuous predictors? | [Multilevel circular GLM](math/glmms.md). Relate mean direction or concentration to continuous predictors, with group effects for repeated observations. | Locust marching ([Python](../notebooks/locust_marching.ipynb) · [R](../notebooks_r/locust_marching.ipynb)) asks whether a marching locust's heading depends more on how coherently neighbors move or on how closely the virtual neighbors are spaced. Zebra group escape ([Python](../notebooks/zebra_group_escape.ipynb) · [R](../notebooks_r/zebra_group_escape.ipynb)) measures headings from the group direction (an offset in the mean direction) and asks how concentration depends on the alignment of the others, adjusted for speed and neighbor distance, and how that changes after an approach (a treatment × alignment interaction). |
 | **Mixtures.** Could headings reflect distinct movement processes or competing preferred directions? | [Multilevel mixture GLM](math/mixtures.md). Estimate separate heading components and their weights within a multilevel model. | Bat homing ([Python](../notebooks/bat_homing.ipynb) · [R](../notebooks_r/bat_homing.ipynb)) for directed and uniform components. Locust decision ([Python](../notebooks/locust_decision.ipynb) · [R](../notebooks_r/locust_decision.ipynb)) for optic flow versus vectorial encoding. |
+| **Periodic predictors.** Does the outcome rise and fall over the day or the year? | [Sine and cosine terms](#periodic-predictors) of time of day or season in the model for whatever you measured: a circular GLM if the outcome is an angle, an ordinary GLM if it is a count, a rate or a proportion. | Black bear activity ([Python](../notebooks/periodic_not_circular.ipynb) · [R](../notebooks_r/periodic_not_circular.ipynb)) fits camera-trap detections with a binomial GLMM whose 24-hour and 12-hour harmonics describe spring and fall activity, after recovering a simulated daily rhythm with a Beta GLM. |
 
 For a single set of headings with no predictors, start with a
 [von Mises distribution](math/von-mises.md) to estimate mean direction and
-concentration. If the thing you measure is a rate or a count that varies
-with time of day, time is periodic but your outcome is not an angle. The
-[daily activity example](examples.md#periodic-but-not-circular-a-24-hour-activity-rhythm)
-shows how to put the periodicity in the predictor.
+concentration.
 
 Let the sampling design guide the grouping structure. Repeated observations
 from the same animal share animal-level variation. Closely spaced steps can
 also depend on preceding steps. Use the biological question and predictive
 checks to decide whether another component is warranted.
+
+## Periodic predictors
+
+A predictor such as time of day or day of the year repeats, so 23:59 sits
+next to 00:00. Enter it as a sine and a cosine of its phase,
+$\theta = 2\pi t / T$ with period $T$ (24 hours, 365 days):
+
+$$
+\eta(t) = \beta_0 + \beta_s \sin\theta + \beta_c \cos\theta .
+$$
+
+Together the two terms place a single peak at any phase, and the fitted
+curve joins up at the end of each cycle. Add a second pair at half the
+period ($2\theta$) when the pattern can have two peaks, such as activity
+at dawn and dusk. The terms go into whichever linear predictor varies with
+time: the mean direction or the concentration of a circular GLM, or the
+mean of a binomial, Poisson or Beta GLM.
+
+A periodic predictor does not make the outcome circular. Activity, counts
+and proportions keep their own likelihood, with the periodicity in the
+predictor. Use a von Mises model only when the outcome itself is a
+direction. The
+[daily activity example](examples.md#periodic-but-not-circular-a-24-hour-activity-rhythm)
+works through both a simulated rhythm and the black bear data.
 
 ## Start from what you know
 

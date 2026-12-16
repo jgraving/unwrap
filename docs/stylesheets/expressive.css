@@ -689,7 +689,9 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-map__row--3 p.uw-map__title { margin-bottom: .75rem; }
 .uw-map__row--3 .uw-btn-row { gap: .55rem; }
 .uw-map__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.uw-map__lanes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; align-items: start; }
+/* The GLM lane takes the first row; mixtures and periodic predictors share the second. */
+.uw-map__lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: start; }
+.uw-map__lane--wide { grid-column: 1 / -1; }
 .uw-map__lane { display: grid; gap: .6rem; grid-template-rows: auto auto 1fr; }
 .uw-map__card {
   border: 1px solid var(--uw-outline-variant);
@@ -741,22 +743,26 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .uw-map__question:hover,
 .uw-map:has(.uw-map__example[data-q~="treatment"]:hover) .uw-map__question[data-q="treatment"],
 .uw-map:has(.uw-map__example[data-q~="continuous"]:hover) .uw-map__question[data-q="continuous"],
-.uw-map:has(.uw-map__example[data-q~="mixture"]:hover) .uw-map__question[data-q="mixture"] { border-color: var(--uw-primary); background: var(--uw-surface); }
+.uw-map:has(.uw-map__example[data-q~="mixture"]:hover) .uw-map__question[data-q="mixture"],
+.uw-map:has(.uw-map__example[data-q~="periodic"]:hover) .uw-map__question[data-q="periodic"] { border-color: var(--uw-primary); background: var(--uw-surface); }
 .uw-map:has(.uw-map__question[data-q="treatment"]:hover) .uw-map__example[data-q~="treatment"],
 .uw-map:has(.uw-map__question[data-q="continuous"]:hover) .uw-map__example[data-q~="continuous"],
 .uw-map:has(.uw-map__question[data-q="mixture"]:hover) .uw-map__example[data-q~="mixture"],
+.uw-map:has(.uw-map__question[data-q="periodic"]:hover) .uw-map__example[data-q~="periodic"],
 .uw-map .uw-map__example:hover { border-color: var(--uw-primary); }
 .uw-map:has(.uw-map__question[data-q="treatment"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="treatment"]),
 .uw-map:has(.uw-map__question[data-q="continuous"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="continuous"]),
 .uw-map:has(.uw-map__question[data-q="mixture"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="mixture"]),
+.uw-map:has(.uw-map__question[data-q="periodic"]:hover) :is(.uw-map__example, .uw-map__question):not([data-q~="periodic"]),
 .uw-map__lanes:has(.uw-map__example:hover) .uw-map__example:not(:hover),
 .uw-map:has(.uw-map__example[data-q="treatment"]:hover) .uw-map__question:not([data-q="treatment"]),
 .uw-map:has(.uw-map__example[data-q="continuous"]:hover) .uw-map__question:not([data-q="continuous"]),
 .uw-map:has(.uw-map__example[data-q="mixture"]:hover) .uw-map__question:not([data-q="mixture"]),
-.uw-map:has(.uw-map__example[data-q="treatment continuous"]:hover) .uw-map__question[data-q="mixture"],
-.uw-map:has(.uw-map__example[data-q="mixture treatment"]:hover) .uw-map__question[data-q="continuous"] { opacity: .4; }
-.uw-map__lanes:has([data-lane="glm"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="mixture"] .uw-map__model,
-.uw-map__lanes:has([data-lane="mixture"] :is(.uw-map__question, .uw-map__example):hover) [data-lane="glm"] .uw-map__model { opacity: .4; }
+.uw-map:has(.uw-map__example[data-q="periodic"]:hover) .uw-map__question:not([data-q="periodic"]),
+.uw-map:has(.uw-map__example[data-q="treatment continuous"]:hover) .uw-map__question:not([data-q="treatment"], [data-q="continuous"]),
+.uw-map:has(.uw-map__example[data-q="mixture treatment"]:hover) .uw-map__question:not([data-q="mixture"], [data-q="treatment"]) { opacity: .4; }
+/* Pointing into one lane dims the model buttons of the other lanes. */
+.uw-map__lanes:has(:is(.uw-map__question, .uw-map__example):hover) .uw-map__lane:not(:has(:is(.uw-map__question, .uw-map__example):hover)) .uw-map__model { opacity: .4; }
 @media screen and (max-width: 44.9375em) {
   .uw-map__lanes { grid-template-columns: minmax(0, 1fr); }
   .md-typeset .uw-map .uw-map__examples li { flex-direction: column; align-items: flex-start; }
@@ -1108,15 +1114,6 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-callout { margin: 1.2rem 0 1.6rem; padding: .8rem 1rem .9rem; border-radius: var(--uw-shape-l); background: var(--uw-primary-container); border: 1px solid var(--uw-primary); color: var(--uw-on-surface); }
 .md-typeset .uw-callout p { margin: 0; font-size: .8rem; line-height: 1.5; }
 .md-typeset .uw-callout .uw-callout__title { font-weight: 650; font-size: .9rem; margin-bottom: .25rem; }
-
-/* Home page: two cards that tell a circular outcome from a periodic predictor. */
-.uw-which { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0 1.8rem; font-family: var(--uw-font); }
-.uw-which__card { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); column-gap: .8rem; align-content: center; padding: .6rem .8rem .7rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
-.md-typeset .uw-which__art { grid-row: 1 / span 3; width: 4.4rem; max-width: none; height: auto; align-self: center; overflow: visible; }
-.md-typeset .uw-which__title { margin: 0 0 .15rem; font-weight: 650; font-size: .8rem; line-height: 1.25; color: var(--uw-on-surface); }
-.md-typeset .uw-which__text { margin: 0 0 .45rem; font-size: .72rem; line-height: 1.4; color: var(--uw-on-surface-variant); }
-.md-typeset .uw-which .uw-btn-row { margin: 0; }
-@media (max-width: 44rem) { .uw-which { grid-template-columns: 1fr; } }
 
 /* Python | R switch at the top of an example (docs_hooks/example_languages.py). */
 .uw-lang-switch { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: 999px; background: var(--uw-surface-c); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
