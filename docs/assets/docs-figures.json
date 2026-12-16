@@ -730,6 +730,26 @@
         "docs/assets/regression-shrinkage-dark.png"
       ]
     },
+    "regression-treatment-concentration": {
+      "title": "An additive treatment effect on concentration, before and after softplus",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-treatment-concentration.svg",
+        "docs/assets/regression-treatment-concentration.png",
+        "docs/assets/regression-treatment-concentration-dark.svg",
+        "docs/assets/regression-treatment-concentration-dark.png"
+      ]
+    },
+    "regression-treatment-interaction": {
+      "title": "A treatment can change the intercept, the slope, or both",
+      "script": "tools/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-treatment-interaction.svg",
+        "docs/assets/regression-treatment-interaction.png",
+        "docs/assets/regression-treatment-interaction-dark.svg",
+        "docs/assets/regression-treatment-interaction-dark.png"
+      ]
+    },
     "von-mises-density": {
       "title": "Rotation and concentration of a von Mises density",
       "script": "tools/draw_angle_basics.py",
