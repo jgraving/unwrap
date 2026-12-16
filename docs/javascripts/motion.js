@@ -169,10 +169,106 @@
     }));
   }
   const navPill = () => PILLS.forEach(placePill);
+  /* Navigation drawer on narrow screens. The sheet follows a sideways drag
+     (on the sheet or on the scrim), and when let go it springs open or shut
+     with the drag's speed, so a flick closes it however far it moved. A drag
+     can catch the sheet mid-flight. */
+  const NARROW = window.matchMedia("(max-width: 76.234375em)");
+  function drawerDrag() {
+    const toggle = document.getElementById("__drawer");
+    const side = document.querySelector(".md-sidebar--primary");
+    const scrim = document.querySelector(".md-overlay");
+    if (!toggle || !side || !scrim || side.dataset.uwDrag) return;
+    side.dataset.uwDrag = "1";
+    let drag = null, spring = null, swallowClick = false;
+    const width = () => side.getBoundingClientRect().width || 1;
+    const offset = () => { // how far the sheet is from fully open, in px (<= 0 when shutting)
+      const t = getComputedStyle(side).transform;
+      const x = t && t !== "none" ? new DOMMatrix(t).m41 : 0;
+      return x - width();
+    };
+    const show = (p, w) => {
+      side.style.transform = `translateX(${w + p}px)`;
+      scrim.style.opacity = String(Math.max(0, Math.min(1, 1 + p / w)));
+    };
+    const release = (open) => {
+      // Hand the sheet back to the stylesheet exactly where the spring left it.
+      side.style.transition = scrim.style.transition = "none";
+      if (toggle.checked !== open) {
+        toggle.checked = open;
+        toggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      side.style.transform = scrim.style.opacity = "";
+      void side.offsetWidth;
+      requestAnimationFrame(() => { side.style.transition = scrim.style.transition = ""; });
+    };
+    const ticker = loop((dt) => {
+      if (!spring) return false;
+      const busy = spring.s.step(dt);
+      show(spring.s.value, spring.w);
+      if (!busy) { const open = spring.open; spring = null; release(open); }
+      return busy;
+    });
+    const down = (e) => {
+      if (!NARROW.matches || !toggle.checked || e.pointerType === "mouse" || e.button) return;
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, el: e.currentTarget };
+    };
+    const move = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.on) {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // a scroll, not a drag
+        drag.on = true;
+        drag.w = width();
+        drag.p0 = spring ? spring.s.value : offset();
+        spring = null;
+        drag.samples = [];
+        side.style.transition = scrim.style.transition = "none";
+        try { drag.el.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+      }
+      let p = drag.p0 + e.clientX - drag.x0;
+      if (p > 0) p = drag.w * 0.06 * Math.tanh(p / (drag.w * 0.06)); // resists past fully open
+      drag.p = Math.max(-drag.w, p);
+      drag.samples.push([e.timeStamp, drag.p]);
+      if (drag.samples.length > 6) drag.samples.shift();
+      show(drag.p, drag.w);
+    };
+    const up = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      if (!d.on) return;
+      swallowClick = true;
+      setTimeout(() => { swallowClick = false; }, 0);
+      // Speed over the last 100 ms of the drag, in px/s.
+      const [t1, p1] = d.samples[d.samples.length - 1];
+      const [t0, p0] = d.samples.find(([t]) => t1 - t <= 100) || d.samples[0];
+      const v = e.type === "pointercancel" || t1 - t0 < 1 || e.timeStamp - t1 > 80 ? 0 : ((p1 - p0) / (t1 - t0)) * 1000;
+      // A flick decides by its direction; a slow release by where the sheet is.
+      const open = Math.abs(v) > 300 ? v > 0 : d.p > -d.w / 2;
+      const s = new Spring(d.p, { token: "defaultSpatial" });
+      s.velocity = v;
+      s.set(open ? 0 : -d.w);
+      spring = { s, w: d.w, open };
+      ticker.kick();
+    };
+    [side, scrim].forEach((el) => {
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    });
+    // The scrim is a label for the drawer's checkbox: a drag on it is not a tap.
+    scrim.addEventListener("click", (e) => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+    // Any other way of opening or shutting it takes over from a running spring.
+    toggle.addEventListener("change", () => { if (spring) { spring = null; side.style.transform = scrim.style.opacity = ""; side.style.transition = scrim.style.transition = ""; } });
+  }
+
   // The article is the only thing that changes between pages: a short fade.
   let firstPage = true;
   function pageArrived() {
     motionButton();
+    drawerDrag();
     applyMotion();
     applyLanguage();
     navPill();

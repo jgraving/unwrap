@@ -202,27 +202,151 @@ button {
   .md-header__button[for="__drawer"] { order: -1; }
   .md-header__button.md-logo { display: inline-block; margin-left: 0; padding-left: 0; padding-right: .1rem; }
 }
-/* Drawer on narrow screens: the mark and name in a row on the page surface,
-   not on a filled block. */
-@media screen and (max-width: 76.1875em) {
+/* ---------- Navigation drawer on narrow screens ----------
+   An M3 Expressive modal drawer: a tonal sheet with rounded end corners that
+   comes in on the default spatial spring (a slight overshoot that settles)
+   and leaves faster on the emphasized-accelerate curve, over a 32% scrim.
+   Its rows are full pills with a state layer, the current page sits on a
+   tonal pill, and the rows arrive one after another. Sub-sections slide in
+   on the same spring. motion.js lets the sheet follow a sideways drag and
+   carries the drag's speed into the spring that opens or shuts it. */
+@media screen and (max-width: 76.234375em) {
+  .md-sidebar--primary {
+    background: var(--uw-surface-c-low);
+    border-radius: 0 var(--uw-shape-l) var(--uw-shape-l) 0;
+    touch-action: pan-y;
+    transition: transform .26s cubic-bezier(.3, 0, .8, .15), box-shadow .26s var(--uw-effects);
+  }
+  /* The sheet's own colour past its leading edge, so the overshoot never
+     shows a gap at the screen edge. */
+  .md-sidebar--primary::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 2rem;
+    background: inherit;
+  }
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-sidebar--primary {
+    box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 6px 20px 2px rgb(0 0 0 / .14);
+    transition: transform .5s var(--uw-spring-default), box-shadow .3s var(--uw-effects);
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap { border-radius: inherit; }
+  .md-nav--primary, .md-nav--primary .md-nav { background: var(--uw-surface-c-low); }
+  .md-nav--primary .md-nav__title ~ .md-nav__list { background: transparent; box-shadow: none; padding: .3rem .5rem .8rem; }
+
+  /* The mark and name in a row at the top, then the GitHub link. */
   .md-nav--primary .md-nav__title[for="__drawer"] {
     display: flex;
     align-items: center;
     gap: .6rem;
     height: auto;
-    padding: .9rem .8rem;
-    background: var(--uw-surface);
+    padding: 1rem .9rem .7rem;
+    background: transparent;
     color: var(--uw-on-surface);
     font: 650 1rem/1 var(--uw-font);
     letter-spacing: -.02em;
-    border-bottom: 1px solid var(--uw-outline-variant);
   }
   .md-nav--primary .md-nav__title .md-nav__button.md-logo { position: static; display: block; margin: 0; padding: 0; }
   .md-nav--primary .md-nav__title .md-nav__button.md-logo img { height: 1.9rem; width: auto; display: block; }
-  .md-nav--primary .md-nav__source { background: var(--uw-surface-c-low); color: var(--uw-on-surface); border-bottom: 1px solid var(--uw-outline-variant); }
-  .md-nav--primary .md-nav__title { background: var(--uw-surface-c-low); color: var(--uw-on-surface-variant); }
-  .md-nav--primary .md-nav__title .md-nav__icon { color: var(--uw-on-surface-variant); }
+  .md-nav--primary .md-nav__source {
+    margin: 0 .5rem .2rem;
+    border-radius: var(--uw-shape-m);
+    background: var(--uw-surface-c-high);
+    color: var(--uw-on-surface);
+  }
+  /* A sub-section's header: back arrow and name. */
+  .md-nav--primary .md-nav__title { background: transparent; color: var(--uw-on-surface-variant); }
+  .md-nav--primary .md-nav__title .md-nav__icon { color: var(--uw-on-surface-variant); border-radius: var(--uw-shape-full); }
+
+  /* Rows: pills with no dividers. */
+  .md-nav--primary .md-nav__item { border-top: 0; }
+  .md-nav--primary .md-nav__link {
+    margin: .1rem 0;
+    padding: .62rem .8rem;
+    border-radius: var(--uw-shape-full);
+    transition: background-color .2s var(--uw-effects), color .2s var(--uw-effects),
+                border-radius .42s var(--uw-spring-fast), transform .42s var(--uw-spring-fast);
+  }
+  /* Pressed: the pill squares up a little and gives way, then springs back. */
+  .md-nav--primary .md-nav__link:active {
+    background: color-mix(in srgb, var(--uw-on-surface) 12%, transparent);
+    border-radius: var(--uw-shape-s);
+    transform: scale(.97);
+  }
+  /* The current page sits on the same travelling highlight as on wide
+     screens (motion.js), here as a full pill. */
+  .md-nav--primary .md-nav__item--active > a.md-nav__link--active {
+    position: relative;
+    isolation: isolate;
+    color: var(--uw-on-secondary-container);
+    font-weight: 600;
+  }
+  .md-nav--primary .uw-nav-pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--uw-secondary-container);
+  }
+  .md-nav--primary .md-nav__item--active > .md-nav__link:not(.md-nav__link--active) { color: var(--uw-primary); }
+
+  /* Rows arrive one after another as the sheet opens, and again when a
+     sub-section slides in. */
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__source,
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__list > .md-nav__item,
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary .md-nav__toggle:checked ~ .md-nav > .md-nav__list > .md-nav__item {
+    animation: uw-drawer-row .6s var(--uw-spring-default) backwards;
+    animation-delay: calc(60ms + var(--uw-row, 6) * 28ms);
+  }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(1) { --uw-row: 1; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(2) { --uw-row: 2; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(3) { --uw-row: 3; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(4) { --uw-row: 4; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(5) { --uw-row: 5; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(6) { --uw-row: 6; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(7) { --uw-row: 7; }
+  .md-nav--primary .md-nav__list > .md-nav__item:nth-child(n+8) { --uw-row: 8; }
+  .md-nav--primary > .md-nav__source { --uw-row: 0; }
+
+  /* Sub-sections: in on the spring, out on the accelerate curve. */
+  .md-nav--primary .md-nav__toggle ~ .md-nav {
+    transition: transform .26s cubic-bezier(.3, 0, .8, .15), opacity .1s linear .12s;
+  }
+  .md-nav--primary .md-nav__toggle:checked ~ .md-nav {
+    transition: transform .5s var(--uw-spring-default), opacity .12s linear;
+  }
+
+  /* Scrim: M3's 32% black, faded on the effects curve. */
+  .md-overlay {
+    background-color: rgb(0 0 0 / .32);
+    transition: width 0s .26s, height 0s .26s, opacity .26s var(--uw-effects);
+  }
+  [data-md-toggle="drawer"]:checked ~ .md-overlay { transition: width 0s, height 0s, opacity .35s var(--uw-effects); }
+
+  /* Menu button: a round state layer, and a squash on press. */
+  .md-header__button[for="__drawer"] {
+    border-radius: var(--uw-shape-full);
+    transition: background-color .2s var(--uw-effects), transform .42s var(--uw-spring-fast), border-radius .42s var(--uw-spring-fast);
+  }
+  .md-header__button[for="__drawer"]:active {
+    background: color-mix(in srgb, var(--uw-on-surface) 12%, transparent);
+    border-radius: var(--uw-shape-s);
+    transform: scale(.88);
+  }
 }
+/* Hover state layers only where there is a pointer that hovers, so a tap on
+   a phone does not leave a row lit. */
+@media screen and (max-width: 76.234375em) and (hover: hover) {
+  .md-nav--primary .md-nav__link:hover,
+  .md-header__button[for="__drawer"]:hover { background: color-mix(in srgb, var(--uw-on-surface) 8%, transparent); }
+}
+@keyframes uw-drawer-row {
+  from { opacity: 0; transform: translateX(-1.4rem); }
+}
+:root[data-uw-motion="reduce"] .md-nav--primary .md-nav__link:active,
+:root[data-uw-motion="reduce"] .md-header__button[for="__drawer"]:active { transform: none; }
 [dir] .md-header__title.md-header__title { margin-left: .25rem; font-size: 1.15rem; }
 .md-header__title {
   font-weight: 650;
