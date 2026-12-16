@@ -444,7 +444,7 @@
     const { Spring, loop, reduced } = M();
     const root = document.documentElement;
     const logo = headerLogo(), name = headerName();
-    const img = logo && logo.querySelector("img");
+    let img = logo && logo.querySelector("img");
     const label = name && name.querySelector(".md-ellipsis");
     const plain = () => { root.removeAttribute("data-uw-brand"); headerShow = null; };
     if (!img || !label || reduced() || !window.fetch) return plain();
@@ -486,9 +486,24 @@
       const mark = markUnwinder(strokes, markG, clip);
       mark.reset();
       let t = 0;
+      // Always leaves the plain mark and name, whatever stopped the intro.
       const finish = () => {
         svg.remove(); img.style.display = "";
+        const cur = headerLogo(), curImg = cur && cur.querySelector("img");
+        if (curImg) curImg.style.display = "";
         label.textContent = text;
+      };
+      // An in-place page load swaps the header logo but keeps the site
+      // name, so the mark moves into the new logo and the intro carries on.
+      // Without this the letters stopped where they were, bunched up.
+      const follow = () => {
+        if (svg.isConnected) return true;
+        const cur = headerLogo(), curImg = cur && cur.querySelector("img");
+        if (!curImg || !label.isConnected) return false;
+        img = curImg;
+        img.after(svg);
+        img.style.display = "none";
+        return true;
       };
       const paint = (settled) => {
         mark.paint(settled);
@@ -501,18 +516,26 @@
       };
       paint(false);
       loop((dt) => {
-        if (run !== introRun || !svg.isConnected) { if (svg.isConnected) finish(); return false; }
-        t += dt;
-        let busy = mark.step(dt, t);
-        letters.forEach((L, i) => {
-          if (t < UNWIND_HOLD + 0.3 + i * 0.07) { busy = true; return; }
-          // In header units: the hero's upward flick, scaled to the smaller type.
-          if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -40; L.o.set(1); }
-          busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
-        });
-        paint(!busy);
-        if (!busy) finish();
-        return busy;
+        try {
+          // A newer intro owns the header now: only take this mark away.
+          if (run !== introRun) { svg.remove(); return false; }
+          if (!follow()) { finish(); return false; }
+          t += dt;
+          let busy = mark.step(dt, t);
+          letters.forEach((L, i) => {
+            if (t < UNWIND_HOLD + 0.3 + i * 0.07) { busy = true; return; }
+            // In header units: the hero's upward flick, scaled to the smaller type.
+            if (!L.go) { L.go = true; L.x.set(0); L.y.velocity = -40; L.o.set(1); }
+            busy = L.x.step(dt) || busy; busy = L.y.step(dt) || busy; busy = L.o.step(dt) || busy;
+          });
+          paint(!busy);
+          if (!busy) finish();
+          return busy;
+        } catch (err) {
+          console.error("[unwrap header]", err);
+          finish();
+          return false;
+        }
       }).kick();
     }).catch(plain);
   }
