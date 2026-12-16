@@ -11,7 +11,9 @@
   font-weight: 350 700;
   font-stretch: 95% 108%;
   font-style: oblique 0deg 6deg;
-  font-display: swap;
+  /* Hidden for the moment the preloaded font takes, rather than drawn in a
+     fallback font first (see FONT in docs_hooks/site_visuals.py). */
+  font-display: block;
 }
 
 :root {

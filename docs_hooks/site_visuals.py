@@ -11,6 +11,8 @@ section overview pages and the MCMC explorer.
 - The MCMC explorer page (an iframe) gets the site's stylesheet.
 - Links to the site's own stylesheets and scripts carry a content hash, and
   the tab title puts the site name first.
+- The first paint already has the site's font and, on a first visit, the
+  system's light or dark scheme, so the stock theme never shows first.
 
 Icons are the Material Design icons shipped with the theme. The small
 drawings are generated here and take their colors from the page, so they
@@ -28,6 +30,7 @@ import re
 from pathlib import Path
 
 import material
+from mkdocs.utils import get_relative_url
 
 log = logging.getLogger("mkdocs.hooks.site_visuals")
 
@@ -59,6 +62,21 @@ BRAND_HEAD_PAGE = (
     "<script>try{if(sessionStorage.getItem('uw-brand')==='away')"
     "document.documentElement.setAttribute('data-uw-brand','intro')}catch(e){}</script>"
 )
+
+# Google Sans Flex starts downloading with the page instead of after the
+# stylesheet is parsed, so the first paint already uses it.
+FONT = "assets/fonts/google-sans-flex-v5-web.woff2"
+
+# The first visit (nothing stored yet) under a dark system setting: Material
+# paints its light scheme until its bundle loads at the end of the page.
+# Pick the scheme from the system setting before the first paint; a stored
+# choice is left to Material's own script, which runs just after this one.
+SCHEME_BODY = (
+    "<script>try{if(!__md_get(\"__palette\")&&"
+    "matchMedia(\"(prefers-color-scheme: dark)\").matches)"
+    "document.body.setAttribute(\"data-md-color-scheme\",\"slate\")}catch(e){}</script>"
+)
+BODY_OPEN = re.compile(r"<body[^>]*>")
 
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
@@ -486,7 +504,10 @@ def on_post_page(output, page, config):
     # Set reduced motion before the first paint: the header button's stored
     # choice, or the system setting when there is none (see motion.js).
     brand = BRAND_HEAD_HOME if page.file.src_uri == "index.md" else BRAND_HEAD_PAGE
-    output = output.replace("<head>", "<head>" + MOTION_HEAD + brand, 1)
+    font = get_relative_url(FONT, page.url)
+    preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
+    output = output.replace("<head>", "<head>" + MOTION_HEAD + brand + preload, 1)
+    output = BODY_OPEN.sub(lambda m: m.group(0) + SCHEME_BODY, output, count=1)
     return STAMPED.sub(stamp, output)
 
 
