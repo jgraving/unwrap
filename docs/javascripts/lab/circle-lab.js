@@ -764,11 +764,15 @@
     // Colour runs along the predictor, from blue at the far end through teal
     // to amber at the near end.
     let RAMP = ["blue", "primary", "amber"].map((k) => HUE[k]);
+    // A share for color-mix(), which is invalid outside 0% to 100%: an
+    // invalid colour draws nothing, so a curve whose spring overshoots the
+    // end of the ramp would blink out.
+    const pct = (f) => (100 * Math.min(1, Math.max(0, f))).toFixed(1) + "%";
     const ramp = (t) => (t < 0.5
-      ? `color-mix(in oklab, ${RAMP[1]} ${(200 * t).toFixed(1)}%, ${RAMP[0]})`
-      : `color-mix(in oklab, ${RAMP[2]} ${(200 * t - 100).toFixed(1)}%, ${RAMP[1]})`);
+      ? `color-mix(in oklab, ${RAMP[1]} ${pct(2 * t)}, ${RAMP[0]})`
+      : `color-mix(in oklab, ${RAMP[2]} ${pct(2 * t - 1)}, ${RAMP[1]})`);
     // A curve's colour when it has taken the fraction `f` of its predictor colour.
-    const tint = (base, t, f) => (f < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${(100 * f).toFixed(1)}%, ${base})`);
+    const tint = (base, t, f) => (f < 0.004 ? base : `color-mix(in oklab, ${ramp(t)} ${pct(f)}, ${base})`);
     const gradId = "uw-hero-ramp-" + Math.random().toString(36).slice(2, 8);
     const grad = el("linearGradient", { id: gradId, gradientUnits: "userSpaceOnUse" }, el("defs", {}, svg));
     const stops = RAMP.map((c, i) => el("stop", { offset: i / 2, style: `stop-color: ${c}` }, grad));
@@ -804,6 +808,10 @@
         trace: el("path", { fill: "none", "stroke-width": 0.8, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-opacity": 0.45 }, cg),
         dots: el("path", { stroke: "none", "fill-opacity": 0.5 }, cg),
         pdfs: el("path", { fill: "none", "stroke-width": 0.6, "stroke-opacity": 0.16, "stroke-linejoin": "round" }, cg),
+        // The last model's draws, folding back into their curve.
+        goneDots: el("path", { stroke: "none", "fill-opacity": 0.5 }, cg),
+        gonePdfs: el("path", { fill: "none", "stroke-width": 0.6, "stroke-opacity": 0.16, "stroke-linejoin": "round" }, cg),
+        gone: null,
       };
     });
     // A seeded generator, so the draws are the same on every visit.
@@ -831,7 +839,7 @@
 
     // Springs. Shape and position are spatial, and opacity, weight and colour are effects.
     const first = slotsOf(MODELS[0]);
-    const TOKEN = { m1: "fastSpatial", m2: "fastSpatial", k1: "fastSpatial", k2: "fastSpatial", w: "fastSpatial", u: "fastSpatial", s: "fastSpatial", a: "fastSpatial", l: "fastSpatial", z: "defaultSpatial", px: "defaultSpatial", py: "defaultSpatial", ps: "defaultSpatial", o: "slowEffects", b: "slowEffects" };
+    const TOKEN = { m1: "fastSpatial", m2: "fastSpatial", k1: "fastSpatial", k2: "fastSpatial", w: "fastSpatial", u: "fastSpatial", s: "fastSpatial", a: "defaultSpatial", l: "fastSpatial", z: "defaultSpatial", px: "defaultSpatial", py: "defaultSpatial", ps: "defaultSpatial", o: "slowEffects", b: "slowEffects" };
     const S = first.map(({ c }) => {
       const o = {};
       KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: TOKEN[k], angular: k === "m1" || k === "m2" }); });
@@ -856,7 +864,7 @@
     const slotMix = new Spring(1, { token: "slowEffects" });
     const rayMix = new Spring(1, { token: "slowEffects" });
     const COLOURS = [slotMix, rayMix];
-    const mixHue = (hh, f) => (f > 0.996 || hh.from === hh.to ? HUE[hh.to] : `color-mix(in oklab, ${HUE[hh.to]} ${(100 * Math.max(0, f)).toFixed(1)}%, ${HUE[hh.from]})`);
+    const mixHue = (hh, f) => (f > 0.996 || hh.from === hh.to ? HUE[hh.to] : `color-mix(in oklab, ${HUE[hh.to]} ${pct(f)}, ${HUE[hh.from]})`);
     const retarget = (list, targets, mix, jump) => {
       list.forEach((hh, j) => { hh.from = hh.to; if (targets[j]) hh.to = targets[j]; });
       if (jump) { list.forEach((hh) => { hh.from = hh.to; }); mix.jump(1); } else { mix.jump(0); mix.set(1); }
@@ -878,7 +886,7 @@
       s_.m1.set(c.m1 + off[0]); s_.k1.set(Math.log(c.k1) + off[1]); s_.m2.set(c.m2 + off[2]); s_.k2.set(Math.log(c.k2) + off[3]);
     };
     function sample(dt) {
-      chains.forEach((ch) => ch.marks.forEach((mk) => { mk.age += dt; }));
+      chains.forEach((ch) => { ch.marks.forEach((mk) => { mk.age += dt; }); if (ch.gone && (ch.gone.t += dt) > 1) ch.gone = null; });
       kept.forEach((kp) => { kp.age += dt; });
       noise.forEach((n, p_) => {
         n.t -= dt;
@@ -940,6 +948,8 @@
       chains.forEach((ch, j) => {
         const spec = dr[j];
         if (spec) {
+          // Draws a curve left in the last model fold back into it, rather than vanish.
+          if (ch.marks.length && chainS[j].value > 0.004) ch.gone = { marks: ch.marks, slot: ch.slot, hue: ch.hue, out: chainS[j].value, t: 0 };
           ch.marks = []; ch.hue = spec[4]; ch.slot = spec[5]; ch.on = true; chainS[j].jump(1);
           sd[ch.slot] = [spec[2], spec[3]]; noise[ch.slot].every = 0.1;
         } else { ch.on = false; chainS[j].set(0); if (jump) chainS[j].jump(0); }
@@ -973,6 +983,7 @@
         const r0 = 100 * p0[2] + 4, r1 = 100 * pk[2] + 4;
         if (L <= r0 + r1) { link.setAttribute("display", "none"); return; }
         link.removeAttribute("display");
+        link.setAttribute("stroke-opacity", (0.6 * Math.min(1, (L - r0 - r1) / 60)).toFixed(3)); // grows in from nothing
         link.setAttribute("x1", (p0[0] + ux * r0).toFixed(2)); link.setAttribute("y1", (p0[1] + uy * r0).toFixed(2));
         link.setAttribute("x2", (pk[0] - ux * r1).toFixed(2)); link.setAttribute("y2", (pk[1] - uy * r1).toFixed(2));
       });
@@ -1078,9 +1089,13 @@
       const ring0 = ring3(zero, 0, 0.5 * DEPTH * depth);
       baseRing.setAttribute("d", ring0);
       indRings.forEach((ring) => ring.setAttribute("d", ring0));
-      if (flat) g3.setAttribute("display", "none");
+      // The closed stack lies on the main curve. It thins out over the last
+      // few per cent of closing, so it never blinks on or off.
+      const g3o = Math.min(1, Math.max(Math.abs(depth), Math.abs(yawS.value), Math.abs(tiltS.value)) * 8);
+      if (flat || g3o < 0.004) g3.setAttribute("display", "none");
       else {
         g3.removeAttribute("display");
+        g3.setAttribute("opacity", g3o.toFixed(3));
         rings3.forEach((ring, k) => ring.setAttribute("d", ring3(zero, 0, (k / (K - 1) - 0.5) * DEPTH * depth)));
         const zt = (t) => (t - 0.5) * DEPTH * depth;
         // The surface's curve at t: the regression line's, drawn toward the
@@ -1125,19 +1140,34 @@
       // where the curve is (a dot from the arrow's tip, a density from the
       // curve) and springs out to its own place. When the model moves on, the
       // marks fold back the same way.
-      chains.forEach((ch, j) => {
-        const out = chainS[j].value;
-        if (!ch.marks.length || (!ch.on && out < 0.004)) { ch.g.setAttribute("opacity", 0); return; }
-        ch.g.setAttribute("opacity", 1);
-        const sl_ = S[ch.slot], z = sl_.z.value * DEPTH * depth, col = HUE[ch.hue];
-        const home = [sl_.m1.value, sl_.k1.value];
-        const placed = ({ m, lk, age }) => { const g_ = out * (1 - Math.exp(-9 * age) * Math.cos(14 * age)); return [home[0] + (m - home[0]) * g_, home[1] + (lk - home[1]) * g_]; };
+      const dot = ([x, y], rr) => `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
+      // A chain's marks, placed `f` of the way out from their curve's arrow tip.
+      const marksOf = (marks, slot, f) => {
+        const sl_ = S[slot], z = sl_.z.value * DEPTH * depth, home = [sl_.m1.value, sl_.k1.value];
+        const pts = marks.map(({ m, lk, age }) => { const g_ = f * (1 - Math.exp(-9 * age) * Math.cos(14 * age)); return [home[0] + (m - home[0]) * g_, home[1] + (lk - home[1]) * g_]; });
         const xy = ([m, lk]) => { const len = 0.9 * R0 * A1(Math.exp(lk)); return projN(len * Math.sin(m), -len * Math.cos(m), z); };
-        const dot = ([x, y], rr) => `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
-        const pts = ch.marks.map(placed);
+        return {
+          pts, home, xy,
+          dots: pts.map((q) => dot(xy(q), 1.5)).join(""),
+          pdfs: pts.filter((_, k) => k % KEEP === 0).map(([m, lk]) => { const k = Math.exp(lk); return ring3((a) => vmDensity(a, m, k), SCALE, z, 96); }).join(""),
+        };
+      };
+      chains.forEach((ch, j) => {
+        const out = chainS[j].value, gn = ch.gone;
+        // The last model's draws spring back into their curve.
+        if (gn) {
+          const fold = Math.exp(-9 * gn.t) * Math.cos(14 * gn.t), mk = marksOf(gn.marks, gn.slot, gn.out * Math.max(0, fold));
+          ch.goneDots.style.fill = HUE[gn.hue]; ch.gonePdfs.style.stroke = HUE[gn.hue];
+          ch.goneDots.setAttribute("d", mk.dots); ch.gonePdfs.setAttribute("d", mk.pdfs);
+        } else { ch.goneDots.setAttribute("d", ""); ch.gonePdfs.setAttribute("d", ""); }
+        const live = ch.marks.length && (ch.on || out >= 0.004);
+        if (!live && !gn) { ch.g.setAttribute("opacity", 0); return; }
+        ch.g.setAttribute("opacity", 1);
+        if (!live) { ch.dots.setAttribute("d", ""); ch.pdfs.setAttribute("d", ""); ch.trace.setAttribute("d", ""); return; }
+        const col = HUE[ch.hue], { pts, home, xy, dots, pdfs } = marksOf(ch.marks, ch.slot, out);
         ch.dots.style.fill = col; ch.trace.style.stroke = col; ch.pdfs.style.stroke = col;
-        ch.dots.setAttribute("d", pts.map((q) => dot(xy(q), 1.5)).join(""));
-        ch.pdfs.setAttribute("d", pts.filter((_, k) => k % KEEP === 0).map(([m, lk]) => { const k = Math.exp(lk); return ring3((a) => vmDensity(a, m, k), SCALE, z, 96); }).join(""));
+        ch.dots.setAttribute("d", dots);
+        ch.pdfs.setAttribute("d", pdfs);
         // The trail runs through the last few draws to the arrow's tip.
         ch.trace.setAttribute("d", [...pts.slice(-TRAIL), home].map(xy).map(([x, y], k) => (k ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join(""));
       });
