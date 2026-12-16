@@ -178,16 +178,13 @@ backwards from likelihood to behavior.
 </p>
 
 Time of day repeats every 24 hours, but activity, the quantity of
-interest, is a level between 0 and 1, not an angle. The periodicity belongs
-in the *predictor*, not the outcome. Midnight joins the end of one day to
-the start of the next, but that is continuity in time, not two names for
-the same direction. So the model is a Beta GLM whose mean (logit link) and
-precision (softplus link) each vary sinusoidally across the day, not a von
-Mises model. The notebook simulates a 24-hour rhythm, fits the model, and
-recovers the daily mean and precision curves used to simulate it. It then
-fits real camera-trap detections of American black bears from Iannarilli
-et al. (2025), with a binomial GLMM
-whose sine and cosine terms of the hour describe spring and fall activity.
+interest, is not an angle. The periodicity belongs in the *predictor*, not
+the outcome. Midnight joins the end of one day to the start of the next,
+but that is continuity in time, not two names for the same direction. The
+notebook fits camera-trap detections of American black bears from
+Iannarilli et al. (2025) with a binomial GLMM, not a von Mises model. Its
+24-hour and 12-hour sine and cosine terms of the hour describe spring and
+fall activity, with a random intercept for each camera site.
 
 Data: F. Iannarilli, B. D. Gerber, J. Erb, and J. R. Fieberg, "A 'how-to'
 guide for estimating animal diel activity using hierarchical models,"

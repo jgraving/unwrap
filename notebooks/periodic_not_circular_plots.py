@@ -1,11 +1,15 @@
 """Figure helpers for the periodic_not_circular example notebook.
 
-The notebook keeps the statistical code (simulating the rhythm, building
-and fitting the periodic Beta model); this module holds the matplotlib
+The notebook keeps the statistical code (loading the black bear data,
+building and fitting the binomial model); this module holds the matplotlib
 "how" (axes, bands, cosmetics) and the export of the figure.
-``plot_beta_fit_ppc`` additionally samples the posterior predictive draws
-it needs and summarises them (median and central percentile intervals), so
-its cell is a single call in the notebook.
+
+``plot_beta_fit_ppc`` draws the simulated Beta example that the notebook
+used to open with. The notebook no longer has it, but
+``notebooks/paper_model_figures.py`` still draws the paper figure
+``periodic_beta_fit.pdf`` with it from the stored fit. It samples the
+posterior predictive draws it needs and summarises them (median and
+central percentile intervals).
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
 figures render at display resolution (100 dpi) in the notebook cell and are
