@@ -1238,8 +1238,16 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-data-card__go svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .md-typeset a.uw-data-card:hover .uw-data-card__go { color: var(--uw-primary); transform: translateX(2px); }
 :root[data-uw-motion="reduce"] .md-typeset a.uw-data-card, :root[data-uw-motion="reduce"] .uw-data-card__go { transition: none; }
-.md-typeset pre.uw-cite { position: relative; cursor: copy; }
-.md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: var(--uw-shape-m); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+/* One corner radius per copyable box (--uw-copy-r), shared by the box, its
+   code background, the hover and copied ring, the keyboard focus outline and
+   the tap highlight on touch screens, so every outline follows the corners. */
+.md-typeset pre.uw-cite { --uw-copy-r: var(--uw-shape-m); position: relative; cursor: copy; border-radius: var(--uw-copy-r); }
+.md-typeset pre.uw-cite > code { border-radius: var(--uw-copy-r); }
+/* Notebook input cells paint their background on the wrapper, not the code. */
+.md-typeset .jp-InputArea-editor:has(pre.uw-cite),
+.md-typeset .jp-InputArea-editor:has(pre.uw-cite) :is(.CodeMirror, .highlight-ipynb) { border-radius: var(--uw-shape-m); }
+.md-typeset #python-and-r + .tabbed-set pre.uw-cite { --uw-copy-r: var(--uw-shape-l); }
+.md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: var(--uw-copy-r); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .md-typeset pre.uw-cite:hover::after { opacity: .45; }
 .md-typeset pre.uw-cite.is-copied::after { opacity: 1; }
 .md-typeset pre.uw-cite:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: -2px; }
