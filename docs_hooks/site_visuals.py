@@ -259,6 +259,13 @@ def model_map(base: str) -> str:
         {_example(b, "mixture", "Locust decision-making", "Two preferred directions", "locust_decision")}
       </ul>
     </div>
+    <div class="uw-map__lane" data-lane="periodic">
+      {_question("periodic", "Periodic predictors", "Does the outcome rise and fall over the day or the year?", ART["periodic"])}
+      <a class="uw-map__model" href="{b}choose-a-model/#periodic-predictors">{icon("sine-wave")}Sine and cosine terms</a>
+      <ul class="uw-map__examples">
+        {_example(b, "periodic", "Black bear activity", "Detections over 24 hours", "periodic_not_circular")}
+      </ul>
+    </div>
   </div>
 </div>
 """
