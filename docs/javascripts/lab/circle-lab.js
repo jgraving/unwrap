@@ -1142,9 +1142,11 @@
       // marks fold back the same way.
       const dot = ([x, y], rr) => `M${(x - rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
       // A chain's marks, placed `f` of the way out from their curve's arrow tip.
+      // A direction spring can carry whole turns, so each mark goes out the
+      // short way round from the tip, never the long way round the circle.
       const marksOf = (marks, slot, f) => {
         const sl_ = S[slot], z = sl_.z.value * DEPTH * depth, home = [sl_.m1.value, sl_.k1.value];
-        const pts = marks.map(({ m, lk, age }) => { const g_ = f * (1 - Math.exp(-9 * age) * Math.cos(14 * age)); return [home[0] + (m - home[0]) * g_, home[1] + (lk - home[1]) * g_]; });
+        const pts = marks.map(({ m, lk, age }) => { const g_ = f * (1 - Math.exp(-9 * age) * Math.cos(14 * age)); return [home[0] + Math.atan2(Math.sin(m - home[0]), Math.cos(m - home[0])) * g_, home[1] + (lk - home[1]) * g_]; });
         const xy = ([m, lk]) => { const len = 0.9 * R0 * A1(Math.exp(lk)); return projN(len * Math.sin(m), -len * Math.cos(m), z); };
         return {
           pts, home, xy,
