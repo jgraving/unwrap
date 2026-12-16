@@ -24,6 +24,7 @@ SCRIPTS = (
     "angle_basics",
     "bayes_basics",
     "diagnostics",
+    "glossary",
     "goal_probability",
     "math_guide",
     "prior_choices",

@@ -386,6 +386,7 @@ SECTIONS = {
         ("Probability of heading toward a goal", "heading-windows/", "Combine mean direction and concentration into the chance of heading toward a goal.", "fig:goal-aim-scatter"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
         ("MCMC explorer", "mcmc/", "Watch MCMC chains sample the posterior of circular models.", "pair:mcmc/card"),
+        ("Visual glossary", "glossary/", "Every term used in the docs and the paper, each with a picture and a link.", "fig:glossary/mean-resultant-length"),
     ],
     "math": [
         ("1. Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),

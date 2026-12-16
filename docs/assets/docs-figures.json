@@ -110,6 +110,416 @@
         "docs/assets/glmm-prediction-levels-dark.png"
       ]
     },
+    "glossary/alignment": {
+      "title": "Alignment of a group",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/alignment.svg",
+        "docs/assets/glossary/alignment.png",
+        "docs/assets/glossary/alignment-dark.svg",
+        "docs/assets/glossary/alignment-dark.png"
+      ]
+    },
+    "glossary/autocorrelation": {
+      "title": "Autocorrelation between steps",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/autocorrelation.svg",
+        "docs/assets/glossary/autocorrelation.png",
+        "docs/assets/glossary/autocorrelation-dark.svg",
+        "docs/assets/glossary/autocorrelation-dark.png"
+      ]
+    },
+    "glossary/bessel": {
+      "title": "Modified Bessel functions",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/bessel.svg",
+        "docs/assets/glossary/bessel.png",
+        "docs/assets/glossary/bessel-dark.svg",
+        "docs/assets/glossary/bessel-dark.png"
+      ]
+    },
+    "glossary/circular-data": {
+      "title": "Circular data",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/circular-data.svg",
+        "docs/assets/glossary/circular-data.png",
+        "docs/assets/glossary/circular-data-dark.svg",
+        "docs/assets/glossary/circular-data-dark.png"
+      ]
+    },
+    "glossary/circular-variance": {
+      "title": "Circular variance",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/circular-variance.svg",
+        "docs/assets/glossary/circular-variance.png",
+        "docs/assets/glossary/circular-variance-dark.svg",
+        "docs/assets/glossary/circular-variance-dark.png"
+      ]
+    },
+    "glossary/concentration": {
+      "title": "Concentration kappa",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/concentration.svg",
+        "docs/assets/glossary/concentration.png",
+        "docs/assets/glossary/concentration-dark.svg",
+        "docs/assets/glossary/concentration-dark.png"
+      ]
+    },
+    "glossary/contrast": {
+      "title": "A contrast between conditions",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/contrast.svg",
+        "docs/assets/glossary/contrast.png",
+        "docs/assets/glossary/contrast-dark.svg",
+        "docs/assets/glossary/contrast-dark.png"
+      ]
+    },
+    "glossary/divergence": {
+      "title": "Divergent transitions",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/divergence.svg",
+        "docs/assets/glossary/divergence.png",
+        "docs/assets/glossary/divergence-dark.svg",
+        "docs/assets/glossary/divergence-dark.png"
+      ]
+    },
+    "glossary/elpd": {
+      "title": "ELPD differences",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/elpd.svg",
+        "docs/assets/glossary/elpd.png",
+        "docs/assets/glossary/elpd-dark.svg",
+        "docs/assets/glossary/elpd-dark.png"
+      ]
+    },
+    "glossary/ess": {
+      "title": "Effective sample size",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/ess.svg",
+        "docs/assets/glossary/ess.png",
+        "docs/assets/glossary/ess-dark.svg",
+        "docs/assets/glossary/ess-dark.png"
+      ]
+    },
+    "glossary/glm": {
+      "title": "Generalized linear model",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/glm.svg",
+        "docs/assets/glossary/glm.png",
+        "docs/assets/glossary/glm-dark.svg",
+        "docs/assets/glossary/glm-dark.png"
+      ]
+    },
+    "glossary/goalward": {
+      "title": "Goalward component",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/goalward.svg",
+        "docs/assets/glossary/goalward.png",
+        "docs/assets/glossary/goalward-dark.svg",
+        "docs/assets/glossary/goalward-dark.png"
+      ]
+    },
+    "glossary/hdi": {
+      "title": "Highest density interval",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/hdi.svg",
+        "docs/assets/glossary/hdi.png",
+        "docs/assets/glossary/hdi-dark.svg",
+        "docs/assets/glossary/hdi-dark.png"
+      ]
+    },
+    "glossary/heading-bearing-track": {
+      "title": "Track, heading and goal bearing",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/heading-bearing-track.svg",
+        "docs/assets/glossary/heading-bearing-track.png",
+        "docs/assets/glossary/heading-bearing-track-dark.svg",
+        "docs/assets/glossary/heading-bearing-track-dark.png"
+      ]
+    },
+    "glossary/hierarchical-bootstrap": {
+      "title": "Hierarchical bootstrap",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/hierarchical-bootstrap.svg",
+        "docs/assets/glossary/hierarchical-bootstrap.png",
+        "docs/assets/glossary/hierarchical-bootstrap-dark.svg",
+        "docs/assets/glossary/hierarchical-bootstrap-dark.png"
+      ]
+    },
+    "glossary/interaction": {
+      "title": "An interaction",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/interaction.svg",
+        "docs/assets/glossary/interaction.png",
+        "docs/assets/glossary/interaction-dark.svg",
+        "docs/assets/glossary/interaction-dark.png"
+      ]
+    },
+    "glossary/intercept-slope": {
+      "title": "Intercept and slope",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/intercept-slope.svg",
+        "docs/assets/glossary/intercept-slope.png",
+        "docs/assets/glossary/intercept-slope-dark.svg",
+        "docs/assets/glossary/intercept-slope-dark.png"
+      ]
+    },
+    "glossary/label-switching": {
+      "title": "Label switching in a mixture",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/label-switching.svg",
+        "docs/assets/glossary/label-switching.png",
+        "docs/assets/glossary/label-switching-dark.svg",
+        "docs/assets/glossary/label-switching-dark.png"
+      ]
+    },
+    "glossary/linear-predictor": {
+      "title": "Linear predictor",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/linear-predictor.svg",
+        "docs/assets/glossary/linear-predictor.png",
+        "docs/assets/glossary/linear-predictor-dark.svg",
+        "docs/assets/glossary/linear-predictor-dark.png"
+      ]
+    },
+    "glossary/link-function": {
+      "title": "Inverse link functions",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/link-function.svg",
+        "docs/assets/glossary/link-function.png",
+        "docs/assets/glossary/link-function-dark.svg",
+        "docs/assets/glossary/link-function-dark.png"
+      ]
+    },
+    "glossary/loio": {
+      "title": "Leave-one-individual-out",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/loio.svg",
+        "docs/assets/glossary/loio.png",
+        "docs/assets/glossary/loio-dark.svg",
+        "docs/assets/glossary/loio-dark.png"
+      ]
+    },
+    "glossary/loo": {
+      "title": "Leave-one-out cross-validation",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/loo.svg",
+        "docs/assets/glossary/loo.png",
+        "docs/assets/glossary/loo-dark.svg",
+        "docs/assets/glossary/loo-dark.png"
+      ]
+    },
+    "glossary/mcmc": {
+      "title": "MCMC chains",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/mcmc.svg",
+        "docs/assets/glossary/mcmc.png",
+        "docs/assets/glossary/mcmc-dark.svg",
+        "docs/assets/glossary/mcmc-dark.png"
+      ]
+    },
+    "glossary/mean-direction": {
+      "title": "Mean direction",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/mean-direction.svg",
+        "docs/assets/glossary/mean-direction.png",
+        "docs/assets/glossary/mean-direction-dark.svg",
+        "docs/assets/glossary/mean-direction-dark.png"
+      ]
+    },
+    "glossary/mean-resultant-length": {
+      "title": "Mean resultant length",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/mean-resultant-length.svg",
+        "docs/assets/glossary/mean-resultant-length.png",
+        "docs/assets/glossary/mean-resultant-length-dark.svg",
+        "docs/assets/glossary/mean-resultant-length-dark.png"
+      ]
+    },
+    "glossary/mixture": {
+      "title": "A von Mises–uniform mixture",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/mixture.svg",
+        "docs/assets/glossary/mixture.png",
+        "docs/assets/glossary/mixture-dark.svg",
+        "docs/assets/glossary/mixture-dark.png"
+      ]
+    },
+    "glossary/modality": {
+      "title": "Unimodal, bimodal and axial distributions",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/modality.svg",
+        "docs/assets/glossary/modality.png",
+        "docs/assets/glossary/modality-dark.svg",
+        "docs/assets/glossary/modality-dark.png"
+      ]
+    },
+    "glossary/multilevel": {
+      "title": "Individuals around a population",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/multilevel.svg",
+        "docs/assets/glossary/multilevel.png",
+        "docs/assets/glossary/multilevel-dark.svg",
+        "docs/assets/glossary/multilevel-dark.png"
+      ]
+    },
+    "glossary/pareto-k": {
+      "title": "Pareto k-hat",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/pareto-k.svg",
+        "docs/assets/glossary/pareto-k.png",
+        "docs/assets/glossary/pareto-k-dark.svg",
+        "docs/assets/glossary/pareto-k-dark.png"
+      ]
+    },
+    "glossary/partial-pooling": {
+      "title": "Partial pooling",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/partial-pooling.svg",
+        "docs/assets/glossary/partial-pooling.png",
+        "docs/assets/glossary/partial-pooling-dark.svg",
+        "docs/assets/glossary/partial-pooling-dark.png"
+      ]
+    },
+    "glossary/posterior-predictive-check": {
+      "title": "Posterior predictive check",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/posterior-predictive-check.svg",
+        "docs/assets/glossary/posterior-predictive-check.png",
+        "docs/assets/glossary/posterior-predictive-check-dark.svg",
+        "docs/assets/glossary/posterior-predictive-check-dark.png"
+      ]
+    },
+    "glossary/predictive-density": {
+      "title": "Predictive density and predictive mass",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/predictive-density.svg",
+        "docs/assets/glossary/predictive-density.png",
+        "docs/assets/glossary/predictive-density-dark.svg",
+        "docs/assets/glossary/predictive-density-dark.png"
+      ]
+    },
+    "glossary/prior-posterior": {
+      "title": "Prior, likelihood and posterior",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/prior-posterior.svg",
+        "docs/assets/glossary/prior-posterior.png",
+        "docs/assets/glossary/prior-posterior-dark.svg",
+        "docs/assets/glossary/prior-posterior-dark.png"
+      ]
+    },
+    "glossary/radian": {
+      "title": "One radian",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/radian.svg",
+        "docs/assets/glossary/radian.png",
+        "docs/assets/glossary/radian-dark.svg",
+        "docs/assets/glossary/radian-dark.png"
+      ]
+    },
+    "glossary/rediscretization": {
+      "title": "Rediscretizing a track",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/rediscretization.svg",
+        "docs/assets/glossary/rediscretization.png",
+        "docs/assets/glossary/rediscretization-dark.svg",
+        "docs/assets/glossary/rediscretization-dark.png"
+      ]
+    },
+    "glossary/rhat": {
+      "title": "R-hat for an angle",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/rhat.svg",
+        "docs/assets/glossary/rhat.png",
+        "docs/assets/glossary/rhat-dark.svg",
+        "docs/assets/glossary/rhat-dark.png"
+      ]
+    },
+    "glossary/softplus": {
+      "title": "Softplus compared with exp",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/softplus.svg",
+        "docs/assets/glossary/softplus.png",
+        "docs/assets/glossary/softplus-dark.svg",
+        "docs/assets/glossary/softplus-dark.png"
+      ]
+    },
+    "glossary/uniform": {
+      "title": "Circular uniform distribution",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/uniform.svg",
+        "docs/assets/glossary/uniform.png",
+        "docs/assets/glossary/uniform-dark.svg",
+        "docs/assets/glossary/uniform-dark.png"
+      ]
+    },
+    "glossary/unit-vector": {
+      "title": "A heading as a unit vector",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/unit-vector.svg",
+        "docs/assets/glossary/unit-vector.png",
+        "docs/assets/glossary/unit-vector-dark.svg",
+        "docs/assets/glossary/unit-vector-dark.png"
+      ]
+    },
+    "glossary/von-mises": {
+      "title": "A von Mises density",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/von-mises.svg",
+        "docs/assets/glossary/von-mises.png",
+        "docs/assets/glossary/von-mises-dark.svg",
+        "docs/assets/glossary/von-mises-dark.png"
+      ]
+    },
+    "glossary/wrapping": {
+      "title": "Wrapping with the circular modulo",
+      "script": "tools/draw_glossary.py",
+      "files": [
+        "docs/assets/glossary/wrapping.svg",
+        "docs/assets/glossary/wrapping.png",
+        "docs/assets/glossary/wrapping-dark.svg",
+        "docs/assets/glossary/wrapping-dark.png"
+      ]
+    },
     "goal-aim-scatter": {
       "title": "Aim and scatter together set the goal probability",
       "script": "tools/draw_goal_probability.py",

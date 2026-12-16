@@ -1141,3 +1141,20 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset .uw-data-cite { margin: 0 0 1.4rem; font-family: var(--uw-font); }
 .md-typeset .uw-data-cite a.uw-data-card { padding: .7rem .8rem .7rem .7rem; }
 .md-typeset .uw-data-cite .uw-data-card__name { font-size: .82rem; }
+
+/* Visual glossary (docs/glossary.md, figures by tools/draw_glossary.py):
+   cards with the picture on top, in as many columns as fit. */
+.md-typeset .uw-gloss-index { margin: 1rem 0 1.6rem; font-size: .72rem; line-height: 1.9; color: var(--uw-on-surface-variant); }
+.md-typeset .uw-gloss-index p { margin: 0; }
+.md-typeset .uw-gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1rem 0 2rem; }
+.md-typeset .uw-gloss__entry { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--uw-shape-m); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-gloss__art { display: grid; place-items: center; padding: .5rem; background: #ffffff; border-bottom: 1px solid var(--uw-outline-variant); }
+[data-md-color-scheme="slate"] .md-typeset .uw-gloss__art { background: #121413; }
+.md-typeset .uw-gloss__art p { margin: 0; }
+.md-typeset .uw-gloss__art { padding: .2rem; }
+.md-typeset .uw-gloss__art img { width: 100%; max-width: 15rem; height: auto; }
+.md-typeset .uw-gloss__text { padding: .7rem .9rem .8rem; font-size: .72rem; line-height: 1.5; display: flex; flex-direction: column; flex: 1; }
+.md-typeset .uw-gloss__text h3 { margin: 0 0 .35rem; font-size: .84rem; line-height: 1.3; font-weight: 650; scroll-margin-top: 5rem; }
+.md-typeset .uw-gloss__text p { margin: 0 0 .45rem; }
+.md-typeset .uw-gloss__text p:last-child { margin: auto 0 0; padding-top: .2rem; font-size: .68rem; }
+.md-typeset .uw-gloss__entry:has(h3:target) { border-color: var(--uw-primary); box-shadow: 0 0 0 2px var(--uw-primary); }
