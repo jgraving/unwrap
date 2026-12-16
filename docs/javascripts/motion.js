@@ -263,6 +263,20 @@
     // Any other way of opening or shutting it takes over from a running spring.
     toggle.addEventListener("change", () => { if (spring) { spring = null; side.style.transform = scrim.style.opacity = ""; side.style.transition = scrim.style.transition = ""; } });
   }
+  /* The rows' entrance plays as the sheet opens, and only then: the class
+     that starts it is on the sheet for the length of the entrance. */
+  let enterTimer = 0;
+  document.addEventListener("change", (e) => {
+    if (!e.target || e.target.id !== "__drawer") return;
+    const side = document.querySelector(".md-sidebar--primary");
+    if (!side) return;
+    clearTimeout(enterTimer);
+    side.classList.remove("uw-drawer-enter");
+    if (!e.target.checked || !NARROW.matches || reduced()) return;
+    void side.offsetWidth; // restart the entrance if it was still playing
+    side.classList.add("uw-drawer-enter");
+    enterTimer = setTimeout(() => side.classList.remove("uw-drawer-enter"), 1000);
+  });
 
   // The article is the only thing that changes between pages: a short fade.
   let firstPage = true;
