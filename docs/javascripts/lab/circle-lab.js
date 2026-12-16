@@ -641,15 +641,15 @@
       // takes its own direction and concentration. They fold back in as the
       // next model morphs in.
       { main: C(8, 2.6), ind: IND.map(([m, k]) => C(m, k, 0.75)), indHues: IND_HUES, hier: true, arrows: true, hold: 4200 },
-      // Two directions: a mixture, drawn as its weighted components piled one
-      // on the other (`pile`, from the ring outward), so the outer edge is the
-      // mixture itself.
-      { main: C(35, 3, 0), pile: [3, 4], groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
+      // Two directions: a mixture, drawn as its weighted components, each on
+      // the ring in its own hue, and the mixture (their sum, `mix` names their
+      // slots) as an outline of its own over them.
+      { main: C(35, 3, 0), mix: [3, 4], groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
       stackModel("mean"),
       { main: C(40, 1.5, 0), groups: [[C(-25, 14), "sky"], [C(40, 5), "rose"], [C(-140, 2), "amber"]], arrows: true },
-      // Directed and undirected headings: a tight directed component piled on
-      // a larger uniform floor, so the outer edge is the mixture.
-      { main: C(30, 3, 0), pile: [4, 3], groups: [[part(C(30, 20), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 20), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
+      // Directed and undirected headings: a tight directed component and a
+      // larger uniform one, under the mixture's own outline.
+      { main: C(30, 3, 0), mix: [3, 4], groups: [[part(C(30, 20), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 20), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
     ];
     // Where each slot sits in the hierarchy's tree, as [x, y, scale]: the
     // population above, the individuals in a row below.
@@ -658,8 +658,7 @@
     // Depth of each slot in the stack, from -0.5 (far) to 0.5 (near).
     const zOf = (j) => (j === 0 ? 0.5 : j >= 3 ? (j - 3) / (K - 1) - 0.5 : 0);
     // A slot's curve, then its depth z in the stack and its place (px, py) and scale ps in the tree.
-    // l lifts a curve onto the curves piled under it.
-    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o", "b", "s", "a", "l", "z", "px", "py", "ps"];
+    const KEYS = ["m1", "k1", "w", "m2", "k2", "u", "o", "b", "s", "a", "z", "px", "py", "ps"];
     // Each slot as { c: curve with bold b and arrow a, col: hue name, par }.
     // A slot the model does not use lies inside one that it does (its
     // parent, `par`): the same curve, depth and place, drawn thin in the same
@@ -674,12 +673,11 @@
       (M_.groups || []).forEach(([c, col], k) => { use[3 + k] = { c: { ...c, b: 1, a: ar }, col }; });
       (M_.ind || []).forEach((c, k) => { use[3 + k] = { c: { ...c, b: M_.hier ? 1 : 0, a: M_.hier ? ar : 0 }, col: M_.indHues ? M_.indHues[k] : M_.col || "blue" }; });
       const shown = use.map((x, j) => (x ? j : -1)).filter((j) => j >= 0);
-      const pile = M_.pile || [], below = (j) => pile.slice(0, Math.max(0, pile.indexOf(j)));
       let n = 0;
       return use.map((x, j) => {
-        const par = x ? j : shown[n++ % shown.length], src = use[par], under = below(par);
+        const par = x ? j : shown[n++ % shown.length], src = use[par];
         const t = M_.hier && TREE[par] ? TREE[par] : [0, 0, 1];
-        return { c: { ...src.c, ...(x ? {} : { b: 0, a: 0 }), l: under.length ? 1 : 0, z: zOf(par), px: t[0], py: t[1], ps: t[2] }, col: src.col, par, under };
+        return { c: { ...src.c, ...(x ? {} : { b: 0, a: 0 }), z: zOf(par), px: t[0], py: t[1], ps: t[2] }, col: src.col, par };
       });
     };
     const dens = (c, a) => c.s * ((1 - c.u) * (c.w * vmDensity(a, c.m1, c.k1) + (1 - c.w) * vmDensity(a, c.m2, c.k2)) + c.u / TAU);
@@ -792,6 +790,8 @@
     const rings3 = Array.from({ length: K }, () => el("path", { fill: "none", stroke: RING, "stroke-width": 0.7 }, g3));
     const paths = bands.map(() => el("path", { fill: "none", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }, g));
     g.appendChild(paths[0]); // main curve on top
+    // A mixture's own outline, the sum of its components, over them all.
+    const mixPath = el("path", { fill: "none", stroke: "var(--uw-fig-obs)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-opacity": 0 }, g);
     // Mean resultant arrows, one per slot.
     const arrows = bands.map(() => {
       const ag = el("g", { "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, g);
@@ -846,7 +846,7 @@
 
     // Springs. Shape and position are spatial, and opacity, weight and colour are effects.
     const first = slotsOf(MODELS[0]);
-    const TOKEN = { m1: "fastSpatial", m2: "fastSpatial", k1: "fastSpatial", k2: "fastSpatial", w: "fastSpatial", u: "fastSpatial", s: "fastSpatial", a: "defaultSpatial", l: "fastSpatial", z: "defaultSpatial", px: "defaultSpatial", py: "defaultSpatial", ps: "defaultSpatial", o: "slowEffects", b: "slowEffects" };
+    const TOKEN = { m1: "fastSpatial", m2: "fastSpatial", k1: "fastSpatial", k2: "fastSpatial", w: "fastSpatial", u: "fastSpatial", s: "fastSpatial", a: "defaultSpatial", z: "defaultSpatial", px: "defaultSpatial", py: "defaultSpatial", ps: "defaultSpatial", o: "slowEffects", b: "slowEffects" };
     const S = first.map(({ c }) => {
       const o = {};
       KEYS.forEach((k) => { o[k] = new Spring(k === "k1" || k === "k2" ? Math.log(c[k]) : c[k], { token: TOKEN[k], angular: k === "m1" || k === "m2" }); });
@@ -890,9 +890,10 @@
     const base = first.map(({ c }) => c), par = first.map((x) => x.par), sd = first.map(() => SD);
     const noise = S.map((_, j) => ({ r: rng(31 + 17 * j), a: [0, 0, 0, 0], off: [0, 0, 0, 0], t: 0.04 * j, every: 0.22 }));
     const lineNoise = { r: rng(101), a: [0, 0, 0, 0], v: [0, 0, 0, 0], t: 0, every: 0.2 };
-    // The curves each slot is piled on. It keeps them while it settles back
-    // to the ring, so it comes down off them rather than jumping.
-    const under = first.map((x) => x.under);
+    // A mixture's components, kept while its outline settles back onto the
+    // main curve, and how far the outline is out of it (mixS).
+    let mixOf = [3, 4];
+    const mixS = new Spring(0, { token: "fastSpatial" });
     const aim = (j) => {
       const c = base[j], off = stackV ? [0, 0, 0, 0] : noise[par[j]].off, s_ = S[j];
       s_.m1.set(c.m1 + off[0]); s_.k1.set(Math.log(c.k1) + off[1]); s_.m2.set(c.m2 + off[2]); s_.k2.set(Math.log(c.k2) + off[3]);
@@ -932,6 +933,9 @@
       const M_ = MODELS[i], sl = slotsOf(M_), dr = M_.draws || [];
       depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
       userYaw = 0; userTilt = 0; turnS.set(0);
+      if (M_.mix) mixOf = M_.mix;
+      mixS.set(M_.mix ? 1 : 0);
+      if (jump) mixS.jump(M_.mix ? 1 : 0);
       stackV = null;
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
@@ -947,7 +951,7 @@
       // Every part sets off at once, so nothing appears late.
       sl.forEach((x, j) => {
         const c = x.c, go = () => {
-          base[j] = c; par[j] = x.par; if (x.under.length) under[j] = x.under;
+          base[j] = c; par[j] = x.par;
           KEYS.forEach((k) => {
             const v = k === "k1" || k === "k2" ? Math.log(c[k]) : c[k];
             if (jump) S[j][k].jump(v); else S[j][k].set(v);
@@ -1054,10 +1058,7 @@
         const zs = s_.z.value, z = zs * DEPTH * depth;
         const c = curveOf(j);
         const o = Math.min(1, Math.max(0, s_.o.value));
-        // A piled curve stands on the curves under it.
-        const lift = Math.max(0, s_.l.value), cs_ = lift > 1e-3 ? under[j].map(curveOf) : [];
-        const floor = (a) => lift * cs_.reduce((t_, u_) => t_ + dens(u_, a), 0);
-        const fn = cs_.length ? (a) => floor(a) + dens(c, a) : (a) => dens(c, a);
+        const fn = (a) => dens(c, a);
         paths[j].setAttribute("d", ring3(fn, SCALE, z));
         paths[j].setAttribute("stroke-opacity", o.toFixed(3));
         // On a continuous predictor the curves take the colour of their place along it.
@@ -1071,10 +1072,10 @@
         const ob = o * b;
         if (ob > 0.002) {
           bands[j].style.fill = col;
-          bands[j].setAttribute("d", ring3(fn, SCALE, z) + ring3(cs_.length ? floor : zero, SCALE, z));
+          bands[j].setAttribute("d", ring3(fn, SCALE, z) + ring3(zero, 0, z));
           ECHO.forEach((f, e) => {
             echoes[j][e].style.stroke = col;
-            echoes[j][e].setAttribute("d", ring3(cs_.length ? (a) => floor(a) + f * dens(c, a) : fn, cs_.length ? SCALE : SCALE * f, z));
+            echoes[j][e].setAttribute("d", ring3(fn, SCALE * f, z));
           });
         }
         bands[j].setAttribute("fill-opacity", (0.1 * ob).toFixed(3));
@@ -1149,6 +1150,14 @@
         const half = (0.5 * DEPTH + 0.3) * depth;
         axis3.setAttribute("d", "M" + proj(0, 0, -half) + "L" + proj(0, 0, half));
       }
+      // The mixture outline grows out of the main curve into the sum of the
+      // components, and folds back into it as the next model comes in.
+      const mo = mixS.value;
+      if (Math.abs(mo) > 1e-3) {
+        const main = curveOf(0), parts = mixOf.map(curveOf);
+        mixPath.setAttribute("d", ring3((a) => dens(main, a) + mo * (parts.reduce((t_, c_) => t_ + dens(c_, a), 0) - dens(main, a)), SCALE, 0));
+      }
+      mixPath.setAttribute("stroke-opacity", Math.min(1, Math.max(0, mo)).toFixed(3));
       hub.setAttribute("r", (2.6 * Math.min(1, 4 * arrowOn) * (1 - open)).toFixed(2)); hub.setAttribute("opacity", 0.8);
       setTf(hub, tfOf(p0)); // in the tree it stays with the population's arrow
       // What a sampled curve has left behind. Each mark leaves the curve
@@ -1214,6 +1223,7 @@
         busy = true;
       }
       busy = turnS.step(dt) || busy;
+      busy = mixS.step(dt) || busy;
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
