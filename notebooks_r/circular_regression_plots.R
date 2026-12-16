@@ -191,3 +191,94 @@ ppc_plot <- function(levels, observed, predicted) {
     labs(caption = "Bars enclose 90% of replicated groups at the same cue strength.")
   cue_facets(p, c(A = "Group mean bearing (degrees)", B = "Group mean resultant length"))
 }
+
+# Two groups along the cue (twin of the Python plot_treatment): bearing
+# with each group's fitted curve and 90% HDI, the turn from control to
+# treated, and each group's concentration. group_pred holds, for each
+# group name, list(mu = draws x grid, kappa = draws x grid); true_mu and
+# true_kappa hold the generating curves by group; turn_draws is
+# wrap(mu_treated - mu_control) for each draw.
+treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
+  true_kappa, true_turn) {
+  degrees <- 180 / pi
+  groups <- c("control", "treated")
+  fills <- c(control = "#9e9e9e", treated = "#f4a300")
+  lines <- c(control = "#6b6b6b", treated = "#b77a00")
+  # wrapped_curve stacks one copy per whole-turn shift; number the copies
+  # so a line never joins the end of one copy to the start of the next.
+  pieces <- function(d, g) {
+    d$piece <- paste(g, cumsum(c(1, diff(d$x) < 0)))
+    d$group <- g
+    d
+  }
+  fitted <- do.call(rbind, lapply(groups, function(g) {
+    band <- circular_band(group_pred[[g]]$mu, prob = 0.90)
+    pieces(wrapped_curve(grid_x, degrees * band$center, degrees * band$low,
+      degrees * band$high), g)
+  }))
+  truth <- do.call(rbind, lapply(groups, function(g)
+    pieces(wrapped_curve(grid_x, degrees * unwrap_angles(true_mu[[g]])), g)))
+  observed <- data.frame(x = data$x, value = bearing_degrees(data$y),
+    group = as.character(data$group))
+  turn_band <- circular_band(turn_draws, prob = 0.90)
+  turn <- pieces(wrapped_curve(grid_x, degrees * turn_band$center,
+    degrees * turn_band$low, degrees * turn_band$high, lower = -180), "turn")
+  turn_truth <- pieces(wrapped_curve(grid_x, degrees * unwrap_angles(true_turn),
+    lower = -180), "turn")
+  kappa <- do.call(rbind, lapply(groups, function(g)
+    transform(hdi_band(grid_x, group_pred[[g]]$kappa), truth = true_kappa[[g]],
+      group = g)))
+
+  cue_axes <- function(p) p +
+    scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
+    labs(x = "Cue strength (x)") +
+    theme_classic(base_size = 10) +
+    theme(panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.5),
+      panel.grid.minor = element_blank(), plot.title = element_text(size = 11),
+      legend.position = "bottom")
+  group_scales <- list(
+    scale_colour_manual(name = NULL, values = lines,
+      labels = c(control = "Control (fitted, 90% HDI)",
+        treated = "Treated (fitted, 90% HDI)")),
+    scale_fill_manual(values = fills, guide = "none"))
+
+  p_bearing <- ggplot() +
+    geom_point(data = observed, aes(x, value, fill = group), shape = 21,
+      stroke = 0, size = 0.9, alpha = 0.2) +
+    geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high, fill = group,
+      group = piece), alpha = 0.3) +
+    geom_line(data = fitted, aes(x, value, colour = group, group = piece),
+      linewidth = 0.9) +
+    geom_line(data = truth, aes(x, value, group = piece), colour = "#3a3a3a",
+      linetype = 2, linewidth = 0.5) +
+    group_scales +
+    scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
+    coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
+    labs(title = "Where do animals point?", y = "Bearing (degrees)")
+  p_turn <- ggplot() +
+    geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
+    geom_ribbon(data = turn, aes(x, ymin = low, ymax = high, group = piece),
+      fill = "#f4a300", alpha = 0.3) +
+    geom_line(data = turn, aes(x, value, group = piece), colour = "#b77a00",
+      linewidth = 0.9) +
+    geom_line(data = turn_truth, aes(x, value, group = piece),
+      colour = "#3a3a3a", linetype = 2, linewidth = 0.5) +
+    scale_y_continuous(breaks = c(-180, -90, 0, 90, 180)) +
+    coord_cartesian(ylim = c(-180, 180), expand = FALSE) +
+    labs(title = "Turn from control to treated",
+      y = "Treated minus control (degrees)")
+  p_kappa <- ggplot(kappa, aes(x, value)) +
+    geom_ribbon(aes(ymin = low, ymax = high, fill = group), alpha = 0.3) +
+    geom_line(aes(colour = group), linewidth = 0.9) +
+    geom_line(aes(y = truth, group = group), colour = "#3a3a3a", linetype = 2,
+      linewidth = 0.5) +
+    group_scales +
+    coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
+    labs(title = "How tightly do they align?",
+      y = "Concentration (κ)",
+      caption = "Dashed: generating curves.")
+  patchwork::wrap_plots(cue_axes(p_bearing), cue_axes(p_turn),
+    cue_axes(p_kappa), ncol = 3) +
+    patchwork::plot_layout(guides = "collect") &
+    theme(legend.position = "bottom")
+}
