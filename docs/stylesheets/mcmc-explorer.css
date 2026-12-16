@@ -8,7 +8,7 @@
        url("../assets/fonts/google-sans-flex-v5-web.woff2") format("woff2");
   font-weight: 350 700;
   font-stretch: 95% 108%;
-  font-display: swap;
+  font-display: block;
 }
 
 :root {
