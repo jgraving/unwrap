@@ -834,6 +834,13 @@
       return { len: 0.07 + 0.11 * t, node: el("line", { "stroke-width": (1 + 0.9 * (1 - t)).toFixed(2), "stroke-opacity": (0.45 + 0.45 * t).toFixed(2) }, raysG) };
     });
     right.appendChild(svg);
+    // Previous and next buttons, shown while the pointer is over the figure
+    // (or for a while after a touch). The figure itself can be dragged: an
+    // open stack turns in depth, a flat plot turns about its centre.
+    const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const prevBtn = h("button", { type: "button", class: "uw-hero__nav uw-hero__nav--prev", "aria-label": "Previous model" }, chev("M14.5 5.5 8 12l6.5 6.5"));
+    const nextBtn = h("button", { type: "button", class: "uw-hero__nav uw-hero__nav--next", "aria-label": "Next model" }, chev("M9.5 5.5 16 12l-6.5 6.5"));
+    right.append(prevBtn, nextBtn);
     root.append(left, right);
     mount.replaceWith(root);
 
@@ -857,6 +864,11 @@
     // How far the curves and headings have taken the colours of the predictor.
     const hueS = new Spring(0, { token: "slowEffects" });
     const VIEW = [depthS, yawS, tiltS, hueS];
+    // What the reader has done with a drag: turned a flat plot about its
+    // centre (turnS), or an open stack in depth (userYaw, userTilt). The
+    // next model springs back from it.
+    const turnS = new Spring(0, { token: "defaultSpatial", angular: true });
+    let userYaw = 0, userTilt = 0;
     // Hues of the curves and headings: each fades from its last hue to its
     // new one as a model comes in.
     const slotHue = first.map(({ col }) => ({ from: col || "blue", to: col || "blue" }));
@@ -919,6 +931,7 @@
       current = i;
       const M_ = MODELS[i], sl = slotsOf(M_), dr = M_.draws || [];
       depthS.set(0); yawS.set(0); tiltS.set(0); hueS.set(M_.stack ? 1 : 0);
+      userYaw = 0; userTilt = 0; turnS.set(0);
       stackV = null;
       if (jump) VIEW.forEach((v) => v.jump(0));
       else if (M_.stack) {
@@ -972,6 +985,8 @@
       const tfOf = (q) => (moved(q) ? `translate(${q[0].toFixed(2)} ${q[1].toFixed(2)}) scale(${q[2].toFixed(4)})` : null);
       const setTf = (n, tf) => (tf ? n.setAttribute("transform", tf) : n.removeAttribute("transform"));
       const p0 = at(0);
+      const turn = turnS.value;
+      setTf(g, Math.abs(turn) > 1e-4 ? `rotate(${(turn * 180 / Math.PI).toFixed(3)})` : null);
       setTf(baseRing, tfOf(p0));
       setTf(g3, tfOf(p0)); // what is left of a closing stack goes with the main curve
       indRings.forEach((ring, k) => {
@@ -1194,9 +1209,11 @@
       if (stackV && !reduced()) {
         driftT += dt;
         const way = Math.sign(stackV.yaw);
-        yawS.set(rad(stackV.yaw) + way * rad(-11 + 5.5 * driftT));
+        yawS.set(rad(stackV.yaw) + way * rad(-11 + 5.5 * driftT) + userYaw);
+        tiltS.set(rad(stackV.tilt) + userTilt);
         busy = true;
       }
+      busy = turnS.step(dt) || busy;
       S.forEach((s_) => KEYS.forEach((k) => { busy = s_[k].step(dt) || busy; }));
       dotS.forEach((s_) => { busy = s_.step(dt) || busy; });
       draw();
@@ -1205,6 +1222,57 @@
 
     show(0, true);
     draw();
+    // The reader's controls. While the pointer is over the figure, or a
+    // drag is under way, the figure stays on the model on show.
+    let hold = false, reschedule = () => {};
+    const go = (step) => { show((current + step + MODELS.length) % MODELS.length, reduced()); reschedule(); lp.kick(); };
+    prevBtn.addEventListener("click", () => go(-1));
+    nextBtn.addEventListener("click", () => go(1));
+    let touchTimer;
+    const touched = () => { right.classList.add("is-touched"); clearTimeout(touchTimer); touchTimer = setTimeout(() => right.classList.remove("is-touched"), 4000); };
+    right.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hold = true; });
+    right.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hold = false; reschedule(); } });
+    // A point of the figure in its own units, the plot's centre at 0, 0.
+    const local = (e) => { const m = svg.getScreenCTM(); if (!m) return [0, 0]; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [q.x, q.y]; };
+    let drag = null;
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      if (e.pointerType !== "mouse") touched();
+      const [x, y] = local(e);
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, a: Math.atan2(x, -y), t0: performance.now(), turn0: turnS.target, moved: false };
+      svg.setPointerCapture(e.pointerId);
+      hold = true;
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) { drag.moved = true; svg.classList.add("is-dragging"); }
+      if (!drag.moved) return;
+      if (stackV) {
+        // An open stack turns in depth.
+        userYaw += dx * 0.012;
+        userTilt = Math.max(rad(-75) - rad(stackV.tilt), Math.min(rad(75) - rad(stackV.tilt), userTilt - dy * 0.012));
+      } else if (!MODELS[current].hier) {
+        // A flat plot turns about its centre, following the pointer round.
+        const [x, y] = local(e), a = Math.atan2(x, -y);
+        turnS.set(turnS.target + Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a)));
+        drag.a = a;
+      }
+      lp.kick();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, quick = performance.now() - drag.t0 < 400;
+      svg.classList.remove("is-dragging");
+      // A quick sideways swipe on a touch screen moves to the next or previous model.
+      if (e.pointerType !== "mouse" && quick && Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      drag = null;
+      if (e.pointerType !== "mouse") hold = false;
+      reschedule();
+    };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
     // Move on to the next model while on screen. With reduced motion show()
     // holds the current model, so the motion button takes effect at once.
     if ("IntersectionObserver" in window) {
@@ -1217,7 +1285,7 @@
       };
       const advance = () => {
         if (!root.isConnected) { motionObserver.disconnect(); return; }
-        if (visible && !document.hidden) show((current + 1) % MODELS.length);
+        if (visible && !document.hidden && !hold) show((current + 1) % MODELS.length);
         schedule();
       };
       const motionObserver = new MutationObserver(() => {
@@ -1239,6 +1307,7 @@
         }
       });
       motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-uw-motion"] });
+      reschedule = schedule;
       schedule();
     }
   }

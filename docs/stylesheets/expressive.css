@@ -567,6 +567,28 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .uw-hero__cta { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-typeset .uw-hero__cta .md-button { margin: 0; font-weight: 600; padding: .5em 1.4em; }
 .uw-hero__svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; overflow: visible; }
+/* The reader can drag the figure and step through the models. */
+.uw-hero__figure { position: relative; }
+.uw-hero__svg { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.uw-hero__svg.is-dragging { cursor: grabbing; }
+.uw-hero__nav {
+  position: absolute; top: 50%; z-index: 1;
+  display: grid; place-items: center;
+  width: 2.4rem; height: 2.4rem; padding: 0; border: 0; border-radius: 999px;
+  background: var(--uw-surface-c); color: var(--uw-on-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18);
+  cursor: pointer; opacity: 0; pointer-events: none;
+  transform: translateY(-50%) scale(.6);
+  transition: opacity .2s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
+}
+.uw-hero__nav svg { width: 1.3rem; height: 1.3rem; }
+.uw-hero__nav--prev { left: 0; }
+.uw-hero__nav--next { right: 0; }
+.uw-hero__figure:hover .uw-hero__nav,
+.uw-hero__figure:focus-within .uw-hero__nav,
+.uw-hero__figure.is-touched .uw-hero__nav { opacity: .92; pointer-events: auto; transform: translateY(-50%) scale(1); }
+.uw-hero__nav:hover { background: var(--uw-primary); color: var(--uw-on-primary); }
+.uw-hero__nav:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
 
 
 /* The interactive hero carries the wordmark's role on the overview. */
