@@ -215,6 +215,9 @@ button {
     background: var(--uw-surface-c-low);
     border-radius: 0 var(--uw-shape-l) var(--uw-shape-l) 0;
     touch-action: pan-y;
+    /* Android Chrome flashes a square box on a tapped link; the rows and the
+       menu button draw their own rounded pressed state instead. */
+    -webkit-tap-highlight-color: transparent;
     transition: transform .26s cubic-bezier(.3, 0, .8, .15), box-shadow .26s var(--uw-effects);
   }
   /* The sheet's own colour past its leading edge, so the overshoot never
@@ -283,6 +286,13 @@ button {
     color: var(--uw-on-secondary-container);
     font-weight: 600;
   }
+  /* On a page with a table of contents the current row is the button that
+     opens it (the link itself is hidden), so it carries the pill instead. */
+  .md-nav--primary .md-nav__item--active > label.md-nav__link[for="__toc"] {
+    background: var(--uw-secondary-container);
+    color: var(--uw-on-secondary-container);
+    font-weight: 600;
+  }
   .md-nav--primary .uw-nav-pill {
     position: absolute;
     inset: 0;
@@ -293,10 +303,13 @@ button {
   .md-nav--primary .md-nav__item--active > .md-nav__link:not(.md-nav__link--active) { color: var(--uw-primary); }
 
   /* Rows arrive one after another as the sheet opens, and again when a
-     sub-section slides in. */
+     sub-section slides in. The row's link moves, not the list item: a
+     transform on the item would make it the box that its open sub-section
+     (absolutely positioned over the whole sheet) is laid out in, so the
+     sub-section would be squeezed into the row until the animation ended. */
   [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__source,
-  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__list > .md-nav__item,
-  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary .md-nav__toggle:checked ~ .md-nav > .md-nav__list > .md-nav__item {
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav__link,
+  [data-md-toggle="drawer"]:checked ~ .md-container .md-nav--primary .md-nav__toggle:checked ~ .md-nav > .md-nav__list > .md-nav__item > .md-nav__link {
     animation: uw-drawer-row .6s var(--uw-spring-default) backwards;
     animation-delay: calc(60ms + var(--uw-row, 6) * 28ms);
   }
@@ -327,6 +340,7 @@ button {
 
   /* Menu button: a round state layer, and a squash on press. */
   .md-header__button[for="__drawer"] {
+    -webkit-tap-highlight-color: transparent;
     border-radius: var(--uw-shape-full);
     transition: background-color .2s var(--uw-effects), transform .42s var(--uw-spring-fast), border-radius .42s var(--uw-spring-fast);
   }
