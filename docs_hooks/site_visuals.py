@@ -336,11 +336,26 @@ TAGS = {
     "normative_mechanistic": "",
 }
 
-_FIGURES: dict[str, bytes] = {}
+_FIGURES: dict[str, tuple[str, bytes]] = {}
+
+# Inline figure types in the notebooks' outputs and their file extensions:
+# SVG for most figures, PNG or JPEG for those too dense for vectors.
+_FIGURE_TYPES = {"image/svg+xml": "svg", "image/png": "png", "image/jpeg": "jpg"}
 
 
-def _notebook_figures(config) -> dict[str, bytes]:
-    """The chosen output image of each example's Python notebook, as PNG bytes."""
+def _output_figure(output):
+    """``(extension, bytes)`` of an output's figure, or ``None``."""
+    for mime, ext in _FIGURE_TYPES.items():
+        if mime in output.get("data", {}):
+            data = output["data"][mime]
+            data = "".join(data) if isinstance(data, list) else data
+            return ext, data.encode("utf-8") if ext == "svg" else base64.b64decode(data)
+    return None
+
+
+def _notebook_figures(config) -> dict[str, tuple[str, bytes]]:
+    """The chosen output figure of each example's Python notebook, as
+    ``(extension, bytes)``."""
     if _FIGURES:
         return _FIGURES
     root = Path(config["docs_dir"]).parent / "notebooks"
@@ -351,9 +366,8 @@ def _notebook_figures(config) -> dict[str, bytes]:
             continue
         try:
             cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
-            images = [o["data"]["image/png"] for o in cells[cell].get("outputs", []) if "image/png" in o.get("data", {})]
-            data = images[index]
-            _FIGURES[stem] = base64.b64decode("".join(data) if isinstance(data, list) else data)
+            images = [f for f in map(_output_figure, cells[cell].get("outputs", [])) if f]
+            _FIGURES[stem] = images[index]
         except (IndexError, KeyError, ValueError):
             log.info("site_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
     return _FIGURES
@@ -365,9 +379,10 @@ def example_cards(config) -> str:
     for art, title, question, model, model_icon, stem, anchor, has_r, (_cell, _index, alt) in EXAMPLES:
         more = f'<a class="uw-card__more" href="#{anchor}">About this example</a>' if anchor else ""
         if stem in figures:
+            ext = figures[stem][0]
             visual = (
                 f'<a class="uw-card__art uw-card__art--figure" href="../notebooks/{stem}/" tabindex="-1">'
-                f'<img src="../assets/example-cards/{stem}.png" alt="{alt}" loading="lazy"></a>'
+                f'<img src="../assets/example-cards/{stem}.{ext}" alt="{alt}" loading="lazy"></a>'
             )
         else:
             visual = f'<a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
@@ -516,8 +531,8 @@ def on_post_build(config, **kwargs):
     its own, shown in an iframe) the site's style."""
     cards = Path(config["site_dir"]) / "assets" / "example-cards"
     cards.mkdir(parents=True, exist_ok=True)
-    for stem, data in _notebook_figures(config).items():
-        (cards / f"{stem}.png").write_bytes(data)
+    for stem, (ext, data) in _notebook_figures(config).items():
+        (cards / f"{stem}.{ext}").write_bytes(data)
     page = Path(config["site_dir"]) / "assets" / "mcmc" / "explorer.html"
     text = page.read_text(encoding="utf-8")
     link = '<link rel="stylesheet" href="explorer.css">'

@@ -33,6 +33,15 @@ import numpy as np
 DEFAULT_DISPLAY_DPI = 100
 PUBLICATION_DPI = 300
 
+#: Inline (notebook) figures are shown as SVG, which stays sharp at any zoom
+#: on the docs site, GitHub and Colab. A figure whose SVG would be larger
+#: than this (dense tracks, many thousands of points) is shown as a PNG at
+#: :data:`INLINE_RASTER_SCALE` times the display resolution instead, at the
+#: same on-page size. See :func:`use_vector_display`.
+INLINE_SVG_MAX_BYTES = 500_000
+INLINE_RASTER_SCALE = 2
+INLINE_JPEG_QUALITY = 92
+
 
 def _default_rc(display_dpi: int = DEFAULT_DISPLAY_DPI, publication_dpi: int = PUBLICATION_DPI):
     return {
@@ -44,6 +53,11 @@ def _default_rc(display_dpi: int = DEFAULT_DISPLAY_DPI, publication_dpi: int = P
         "axes.facecolor": "white",
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
+        # Inline SVGs: glyphs as outlines, so they read in Arial on a
+        # machine without it, and a fixed id salt so a rerun that draws the
+        # same figure writes the same bytes (no churn in the notebook diff).
+        "svg.fonttype": "path",
+        "svg.hashsalt": "unwrap",
     }
 
 
@@ -61,8 +75,110 @@ def set_style(figure_dir, extra_rc=None):
     rc = dict(DEFAULT_RC)
     rc.update(extra_rc or {})
     mpl.rcParams.update(rc)
+    use_vector_display()
     print(f"Figures will be saved to: {repo_rel(Path(figure_dir))}")
     return rc
+
+
+def inline_figure(fig, max_svg_bytes=None, raster_scale=None):
+    """Render ``fig`` the way a notebook shows it inline.
+
+    Returns ``(mimetype, data, metadata)``: an ``image/svg+xml`` string when
+    the SVG is at most ``max_svg_bytes`` (default
+    :data:`INLINE_SVG_MAX_BYTES`), otherwise ``image/png`` bytes drawn at
+    ``raster_scale`` (default :data:`INLINE_RASTER_SCALE`) times the
+    figure's dpi, with ``width``/``height`` metadata that keep the on-page
+    size of a ``figure.dpi`` render. A figure with ``fig.unwrap_raster``
+    set skips the SVG: ``True`` or ``"png"`` gives the PNG, ``"jpeg"`` a
+    JPEG (quality :data:`INLINE_JPEG_QUALITY`), the right choice for a map
+    over an aerial photograph. Returns ``None`` for an empty figure, as
+    IPython's own formatter does.
+    """
+    from IPython.core.pylabtools import print_figure
+
+    if not fig.axes and not fig.lines:
+        return None
+    if max_svg_bytes is None:
+        max_svg_bytes = INLINE_SVG_MAX_BYTES
+    if raster_scale is None:
+        raster_scale = INLINE_RASTER_SCALE
+    hi_dpi = fig.dpi * raster_scale
+    raster = getattr(fig, "unwrap_raster", False)
+    if not raster:
+        # dpi only sets the resolution of raster layers inside the SVG
+        # (images, rasterized artists); the vector parts have none.
+        svg = print_figure(fig, "svg", dpi=hi_dpi, metadata={"Date": None})
+        if svg is not None and len(svg.encode("utf-8")) <= max_svg_bytes:
+            return "image/svg+xml", svg, {}
+    if raster == "jpeg":
+        mime = "image/jpeg"
+        data = print_figure(fig, "jpeg", dpi=hi_dpi,
+                            pil_kwargs={"quality": INLINE_JPEG_QUALITY})
+    else:
+        mime = "image/png"
+        data = print_figure(fig, "png", dpi=hi_dpi)
+    if data is None:
+        return None
+    width, height = _pixel_size(data)
+    return mime, data, {"width": round(width / raster_scale),
+                        "height": round(height / raster_scale)}
+
+
+def _pixel_size(data):
+    """Pixel width and height of PNG or JPEG bytes."""
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as image:
+        return image.size
+
+
+def use_vector_display(max_svg_bytes=None, raster_scale=None):
+    """Show matplotlib figures inline as SVG in the running IPython kernel.
+
+    Replaces the inline backend's PNG formatter with :func:`inline_figure`,
+    so each figure is stored in the notebook once: as an SVG, or as a sharp
+    PNG when the SVG would be too large (or the figure is marked
+    ``fig.unwrap_raster = True``). Does nothing outside IPython. Called by
+    :func:`set_style`, so every study notebook gets it.
+    """
+    try:
+        from IPython import get_ipython
+    except ImportError:
+        return False
+    shell = get_ipython()
+    if shell is None:
+        return False
+    from matplotlib.figure import Figure
+
+    formatters = shell.display_formatter.formatters
+    # IPython asks the svg formatter first, then png, then jpeg. The svg one
+    # renders the figure once and the others hand over that result when it
+    # is theirs, so a figure is never drawn or stored twice.
+    rendered = {}
+
+    def render(fig, fresh):
+        if fresh or id(fig) not in rendered:
+            rendered[id(fig)] = inline_figure(fig, max_svg_bytes, raster_scale)
+        return rendered[id(fig)]
+
+    def formatter_for(mime, fresh=False, last=False):
+        def format_figure(fig):
+            result = render(fig, fresh)
+            if last:
+                rendered.pop(id(fig), None)
+            if result is None or result[0] != mime:
+                return None
+            return result[1] if mime == "image/svg+xml" else (result[1], result[2])
+        return format_figure
+
+    for mime in ("application/pdf", "image/svg+xml", "image/png", "image/jpeg"):
+        formatters[mime].pop(Figure, None)
+    formatters["image/svg+xml"].for_type(Figure, formatter_for("image/svg+xml", fresh=True))
+    formatters["image/png"].for_type(Figure, formatter_for("image/png"))
+    formatters["image/jpeg"].for_type(Figure, formatter_for("image/jpeg", last=True))
+    return True
 
 
 def save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False,

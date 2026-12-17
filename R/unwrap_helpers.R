@@ -116,40 +116,63 @@ arial_pdf <- function(filename, ...) {
 }
 
 # The notebook defines FIG_DIR in its Setup before this is first called.
-# Without X11/cairo (most server R installs) the default device cannot
-# rasterise, so each figure renders to a PNG through ragg; a vector PDF is
-# saved alongside as the portable copy. In a Jupyter (ir) kernel the PNG
-# is displayed inline through IRdisplay, exactly as the notebook copies
-# do. Outside Jupyter there is no display channel, so the plot object is
-# returned instead and a native-R renderer (RStudio, Quarto) draws it -
-# the twin of the fallback tools/ipynb_to_qmd.py has always spliced into
-# the generated .qmd files.
+# Each figure renders to a PNG through ragg (which needs no X11) at twice
+# `res`, kept in FIG_DIR, and a vector PDF is saved alongside as the
+# portable copy. In a Jupyter (ir) kernel the figure is displayed inline as
+# an SVG drawn by cairo (glyphs outlined, so it reads in Arial anywhere),
+# which stays sharp at any zoom on the docs site; a figure whose SVG would
+# be larger than `max_svg_bytes`, or one passed with `raster = TRUE`, is
+# displayed as the 2x PNG at its 1x size instead. Outside Jupyter there is
+# no display channel, so the plot object is returned instead and a native-R
+# renderer (RStudio, Quarto) draws it - the twin of the fallback
+# tools/ipynb_to_qmd.py has always spliced into the generated .qmd files.
 #' Render a figure for a notebook
 #'
 #' `show_figure()` renders `plot` to `FIG_DIR/<name>.png` with ragg and
-#' displays it inline in Jupyter (or returns the plot elsewhere).
-#' `save_figure()` also saves a vector PDF. Notebook plumbing: `FIG_DIR`
-#' must be defined in the calling session, and the ragg (and, for Jupyter,
-#' IRdisplay) packages installed. Both set the figure in Arial through
-#' [use_arial()].
+#' displays it inline in Jupyter as an SVG (or as that PNG when the SVG
+#' would be too large), or returns the plot elsewhere. `save_figure()`
+#' also saves a vector PDF. Notebook plumbing: `FIG_DIR` must be defined
+#' in the calling session, and the ragg (and, for Jupyter, IRdisplay)
+#' packages installed. Both set the figure in Arial through [use_arial()].
 #'
-#' @param plot A ggplot or other printable plot.
+#' @param plot A ggplot, gtable or other printable plot.
 #' @param name File name without extension.
 #' @param width,height Size in inches.
-#' @param res PNG resolution.
+#' @param res Display resolution of the PNG; it is drawn at twice this.
+#' @param raster Show the PNG inline even when the SVG would be small.
+#' @param max_svg_bytes Largest SVG shown inline; larger figures show the PNG.
 #' @return `NULL` invisibly in Jupyter, otherwise `plot`.
 #' @export
-show_figure <- function(plot, name, width, height, res = 110) {
+show_figure <- function(plot, name, width, height, res = 110, raster = FALSE,
+                        max_svg_bytes = 500000) {
   use_arial()
+  # gtable objects (such as a grid with a hand-drawn legend row) draw
+  # through the grid engine; a plain print leaves the device blank.
+  draw <- function() {
+    if (inherits(plot, "gtable")) grid::grid.draw(plot) else print(plot)
+  }
   file <- file.path(FIG_DIR, paste0(name, ".png"))
   ragg::agg_png(file, width = width, height = height, units = "in",
-                res = res)
-  print(plot)
+                res = 2 * res)
+  draw()
   invisible(grDevices::dev.off())
-  tryCatch({
-    IRdisplay::display_png(file = file)
-    invisible(NULL)
-  }, error = function(e) plot)
+  if (!isTRUE(getOption("jupyter.in_kernel"))) return(plot)
+  # Without cairo there is no SVG device; the PNG is shown instead.
+  if (!raster && isTRUE(capabilities("cairo"))) {
+    svg_file <- tempfile(fileext = ".svg")
+    on.exit(unlink(svg_file), add = TRUE)
+    grDevices::svg(svg_file, width = width, height = height, family = "Arial",
+                   bg = "white")
+    draw()
+    invisible(grDevices::dev.off())
+    if (file.size(svg_file) <= max_svg_bytes) {
+      IRdisplay::display_svg(file = svg_file)
+      return(invisible(NULL))
+    }
+  }
+  IRdisplay::display_png(file = file, width = round(width * res),
+                         height = round(height * res))
+  invisible(NULL)
 }
 
 # All figure call sites in the current examples pass width and height
