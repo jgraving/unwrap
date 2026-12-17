@@ -1280,6 +1280,11 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
    outputs, Jupyter's copy button, the logo, the hero figure), so no press
    shows sharp corners. Copyable code boxes bring back a rounded one below. */
 html { -webkit-tap-highlight-color: transparent; }
+/* Always reserve room for the vertical scrollbar. On screens where a short
+   page (such as the Reference overview) fits without scrolling, the scrollbar
+   would otherwise vanish and the whole layout would move right by its width
+   when moving between pages. */
+html { scrollbar-gutter: stable; }
 /* One corner radius per copyable box (--uw-copy-r), shared by the box, its
    code background, the hover and copied ring, the keyboard focus outline and
    the tap highlight on touch screens, so every outline follows the corners. */
