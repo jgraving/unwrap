@@ -16,7 +16,8 @@
 # the study's step, whose table is checked against the study notebook's.
 # hac_thin() keeps every k-th step of each run and hac_lag_pairs() finds the
 # pairs of steps k apart along a run. Sourcing needs R/unwrap_helpers.R
-# (ensure_data, wrap, mod_circular) and, for the zebras,
+# (ensure_data, wrap, mod_circular), R/unwrap_preprocess.R
+# (rediscretize_trajectory) and, for the zebras,
 # notebooks_r/zebra_group_escape/data.R.
 
 HAC_STUDIES <- data.frame(
@@ -38,57 +39,31 @@ hac_with_runs <- function(df, animal, run, pos) {
   df
 }
 
-# lapply over animals in forked workers (the rediscretisation is a
-# per-trajectory loop, about 20 minutes serially for the density-order
-# locusts at one step length; the sweep rebuilds each table many times).
-# Results come back in input order, and no random numbers are drawn, so the
-# tables are the same as with lapply. Each worker can hold a few GB (the
-# densified track of a long trajectory), so the default is 4 workers;
-# options(unwrap.cores = 1) runs serially.
-hac_lapply <- function(X, FUN) {
-  cores <- getOption("unwrap.cores", min(4L, max(1L, parallel::detectCores() - 1L)))
-  if (.Platform$OS.type == "windows" || cores <= 1L) return(lapply(X, FUN))
-  out <- parallel::mclapply(X, FUN, mc.cores = cores)
+# lapply over animals in forked workers. Results come back in input order,
+# and no random numbers are drawn, so the tables are the same as with lapply.
+# The rediscretisation no longer holds a densified track in memory, so each
+# worker is small; options(unwrap.cores = 1) runs serially.
+hac_cores <- function() {
+  getOption("unwrap.cores", min(8L, max(1L, parallel::detectCores() - 1L)))
+}
+
+hac_lapply <- function(X, FUN, cores = hac_cores(), preschedule = TRUE) {
+  if (.Platform$OS.type == "windows" || cores <= 1L || length(X) <= 1L) return(lapply(X, FUN))
+  out <- parallel::mclapply(X, FUN, mc.cores = cores,
+                                mc.preschedule = preschedule)
   failed <- vapply(out, inherits, logical(1), "try-error")
   if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
   out
 }
 
 # Fixed-length re-discretisation of a locust trajectory (the locust R
-# notebooks' cell 8 / cell 13; the same algorithm as the Python twin).
+# notebooks' cell 8 / cell 13): rediscretize_trajectory() in
+# R/unwrap_preprocess.R, the same algorithm as the Python twin.
 hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
-  if (length(x) < 2L) return(data.frame(X = x, Y = y))
-  counts <- as.integer(ceiling(sqrt(diff(x)^2 + diff(y)^2) / tolerance)) + 1L
-  n_dense <- sum(counts) - length(counts) + 1L
-  dense_x <- dense_y <- numeric(n_dense)
-  cursor <- 1L
-  for (i in seq_along(counts)) {
-    sx <- seq(x[i], x[i + 1L], length.out = counts[i])
-    sy <- seq(y[i], y[i + 1L], length.out = counts[i])
-    if (i > 1L) {
-      sx <- sx[-1L]
-      sy <- sy[-1L]
-    }
-    take <- cursor + seq_along(sx) - 1L
-    dense_x[take] <- sx
-    dense_y[take] <- sy
-    cursor <- cursor + length(sx)
-  }
-  new_x <- x[1]
-  new_y <- y[1]
-  while (length(dense_x) > 0L) {
-    distances <- sqrt((dense_x - tail(new_x, 1))^2 + (dense_y - tail(new_y, 1))^2)
-    j <- which.min(abs(distances - step_length))
-    if (distances[j] < step_length - tolerance) break
-    new_x <- c(new_x, dense_x[j])
-    new_y <- c(new_y, dense_y[j])
-    keep <- seq.int(j, length(dense_x))
-    dense_x <- dense_x[keep]
-    dense_y <- dense_y[keep]
-    if (j == 1L) break
-  }
-  data.frame(X = new_x, Y = new_y)
+  rediscretize_trajectory(x, y, step_length, tolerance, warn = FALSE)
 }
+# Build the compiled engine now, in this session, so forked workers share it.
+invisible(rediscretize_cpp_engine())
 
 # Locust body length in the trajectories' units (unwrap.preprocess.BODY_LENGTH).
 HAC_BODY_LENGTH <- 0.04

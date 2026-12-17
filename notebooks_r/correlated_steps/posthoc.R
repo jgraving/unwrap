@@ -426,19 +426,28 @@ hac_turning_nulls <- function(df, h, n_perm = HAC_N_PERMUTATIONS, seed = HAC_SEE
 
 # The turning-angle correlation of `study` at each step length, each table
 # rebuilt by hac_load_steps(), with its two permutation nulls. No model.
+# The step lengths run in forked workers (hac_lapply; the tables inside
+# each worker are built serially). Each step length sets its own seeds
+# before drawing, so the rows are the same as with lapply, and the session's
+# random-number state afterwards is the last step length's, as with lapply.
 hac_step_length_sweep <- function(study, lengths = HAC_STEP_LENGTHS[[study]]) {
-  do.call(rbind, lapply(lengths, function(length) {
+  rows <- hac_lapply(lengths, function(length) {
+    op <- options(unwrap.cores = 1L)
+    on.exit(options(op))
     df <- hac_load_steps(study, step_length = length)
     h <- hac_step_headings(study, df)
     tc <- hac_turning_angle_correlation(df, h)
     nulls <- hac_turning_nulls(df, h)
-    data.frame(study = study, step_length = length, turning = tc$r,
+    row <- data.frame(study = study, step_length = length, turning = tc$r,
                turning_lo = tc$lo, turning_hi = tc$hi, turn_pairs = tc$pairs,
                animals = length(unique(hac_unit(df))),
                turns_null = nulls$turns[1], turns_null_lo = nulls$turns[2],
                turns_null_hi = nulls$turns[3], headings_null = nulls$headings[1],
                headings_null_lo = nulls$headings[2], headings_null_hi = nulls$headings[3])
-  }))
+    list(row = row, seed = get(".Random.seed", envir = globalenv()))
+  }, cores = min(hac_cores(), length(lengths)), preschedule = FALSE)
+  assign(".Random.seed", rows[[length(rows)]]$seed, envir = globalenv())
+  do.call(rbind, lapply(rows, `[[`, "row"))
 }
 
 # Per-animal sums behind the four HAC_METRICS at lag 1.

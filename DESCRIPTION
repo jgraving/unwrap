@@ -28,6 +28,7 @@ Imports:
     parallel,
     posterior,
     stats,
+    tools,
     utils
 Suggests:
     cmdstanr,
@@ -35,6 +36,7 @@ Suggests:
     IRdisplay,
     MASS,
     ragg,
+    Rcpp,
     systemfonts,
     testthat (>= 3.0.0)
 Additional_repositories: https://stan-dev.r-universe.dev

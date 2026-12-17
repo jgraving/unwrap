@@ -95,6 +95,7 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) fil
     if (file.exists(file.path("R", "unwrap_family.R"))) "." else
     stop("Run this notebook from notebooks_r/correlated_steps/, notebooks_r/ or from the repository root.")
 for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
+            "R/unwrap_preprocess.R",
             "notebooks_r/locust_marching/posthoc.R",
             "notebooks_r/zebra_group_escape/data.R",
             "notebooks_r/zebra_group_escape/posthoc.R",
