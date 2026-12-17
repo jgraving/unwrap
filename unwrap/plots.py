@@ -37,7 +37,7 @@ PUBLICATION_DPI = 300
 #: on the docs site, GitHub and Colab. A figure whose SVG would be larger
 #: than this (dense tracks, many thousands of points) is shown as a PNG at
 #: :data:`INLINE_RASTER_SCALE` times the display resolution instead, at the
-#: same on-page size. See :func:`use_vector_display`.
+#: same on-page size, with a 256-colour palette to keep it small. See :func:`use_vector_display`.
 INLINE_SVG_MAX_BYTES = 500_000
 INLINE_RASTER_SCALE = 2
 INLINE_JPEG_QUALITY = 92
@@ -117,11 +117,36 @@ def inline_figure(fig, max_svg_bytes=None, raster_scale=None):
     else:
         mime = "image/png"
         data = print_figure(fig, "png", dpi=hi_dpi)
+        if data is not None:
+            data = _palette_png(data)
     if data is None:
         return None
     width, height = _pixel_size(data)
     return mime, data, {"width": round(width / raster_scale),
                         "height": round(height / raster_scale)}
+
+
+def _palette_png(data):
+    """Re-encode a figure PNG with a 256-colour palette.
+
+    Plots use few colours, so this is about four times smaller and looks the
+    same (no dithering; antialiased edges keep enough shades). Transparency
+    is kept when the figure has any.
+    """
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode == "RGBA" and image.getextrema()[3][0] == 255:
+            image = image.convert("RGB")
+        elif image.mode not in ("RGB", "RGBA"):
+            image = image.convert("RGBA")
+        palette = image.quantize(256, method=Image.Quantize.FASTOCTREE,
+                                 dither=Image.Dither.NONE)
+    out = io.BytesIO()
+    palette.save(out, "PNG", optimize=True)
+    return out.getvalue()
 
 
 def _pixel_size(data):
