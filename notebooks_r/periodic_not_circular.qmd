@@ -193,7 +193,7 @@ Fitted detections per 1,000 camera-hours for a typical site (random intercept ze
 ```{r}
 #| cell-id: "1b588628"
 bear_curves <- black_bear_activity(bear_fit)
-save_figure(black_bear_plot(bear_curves), "black_bear_activity_r", 7, 4)
+save_figure(black_bear_plot(bear_curves), "black_bear_activity_r", 4.2, 2.6)
 ```
 
 In spring, bears are recorded mostly around dawn and dusk. At a typical site the curve peaks at about 3 detections per 1,000 camera-hours near 08:00 and about 3.6 near 19:00, with a dip around midday and few detections in the middle of the night. In fall the morning peak is gone, and activity rises to a single evening peak of about 1.7 near 20:00. Iannarilli et al. (2025) report the same patterns by maximum likelihood. The site standard deviation is about 0.9 on the logit scale, so some cameras record bears several times as often as others.

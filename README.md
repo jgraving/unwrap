@@ -435,7 +435,11 @@ checksums, and which figures differ from the copies in `--paper-repo` (whose
 Not every figure in the paper comes from this command:
 
 - Static artwork with no code, kept as is in the paper repository:
-  `locust_vr_schematic.pdf` and the TikZ diagram `unwrap-model-map.tex`.
+  `locust_vr_schematic.pdf`.
+- The getting-started map `unwrap-model-map.pdf` and its link overlay
+  `unwrap-model-map.tex`, drawn by `python tools/draw_starting_model_map.py
+  --paper unwrap-model-map.svg --paper-tex unwrap-model-map.tex` and converted
+  to PDF with Arial installed (for example with CairoSVG).
 - Not reproduced yet: the simulation-appendix figure
   `kappa_reference_points`, redrawn as vectors without committed drawing
   code. All four correlated-steps figures are reproduced

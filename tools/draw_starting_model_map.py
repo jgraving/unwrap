@@ -43,6 +43,29 @@ def link(key, x, y, label, path, *, size=12.5, anchor="start"):
             f'{text(x, y, label, size=size, color=LINK, bold=True, anchor=anchor)}</a>')
 
 
+# Paper labels (circstats elife-template.tex) that the paper overlay links the
+# design titles and example names to, so readers can jump within the PDF.
+PAPER_REFS = {
+    "Treatment groups": "discrete",
+    "Continuous predictors": "continuous",
+    "Mixtures": "sec:mixture-vm",
+    "Periodic predictors": "appsec:periodic-not-circular",
+    "Beetle light pollution": "BeetleLight",
+    "Zebra group escape": "ZebraZebra",
+    "Locust marching": "sec:order-density",
+    "Bat homing": "sec:results-bat-mixture",
+    "Locust decision-making": "sec:results-locust-mixture",
+    "Black bear activity": "appsec:periodic-not-circular",
+}
+
+
+def paper_ref(label, element, paper):
+    """In the paper map, mark a label that links to a section of the paper."""
+    if paper and label in PAPER_REFS:
+        return f'<g data-paper-ref="{PAPER_REFS[label]}">{element}</g>'
+    return element
+
+
 def card(x, y, width, height, *, emphasis=False):
     """Draw a card with softly squared corners and a thin outline."""
     right, bottom = x + width, y + height
@@ -145,41 +168,72 @@ def notebook_links(x, y, notebook):
     ]
 
 
+def periodic_schematic(x):
+    """Sketch a smooth daily rhythm with its interval band."""
+    left, right, top, bottom = x - 40, x + 40, 195, 237
+    count = 40
+    mid, upper, lower = [], [], []
+    for i in range(count + 1):
+        px = left + 5 + (right - left - 10) * i / count
+        py = 216 - 12 * sin(2 * pi * i / count - 1.2)
+        spread = 3.5 + 2.5 * cos(2 * pi * i / count)
+        mid.append((px, py))
+        upper.append((px, py - spread))
+        lower.append((px, py + spread))
+    band = " ".join(f"{a:.2f},{b:.2f}" for a, b in upper + lower[::-1])
+    line = " L".join(f"{a:.2f},{b:.2f}" for a, b in mid)
+    return [
+        f'<path d="M{left} {top}V{bottom}H{right}" stroke="{RULE}" stroke-width="1.2" fill="none"/>',
+        f'<polygon points="{band}" fill="{LINK}" fill-opacity="0.16" stroke="none"/>',
+        f'<path d="M{line}" stroke="{LINK}" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+    ]
+
+
+# Paper layout: four question columns between the outer edges of the entry cards.
+PAPER_HEIGHT = 440
+COLUMN_WIDTH, COLUMN_GAP, COLUMN_LEFT = 163, 10.33, 22
+COLUMNS = [round(COLUMN_LEFT + COLUMN_WIDTH / 2 + i * (COLUMN_WIDTH + COLUMN_GAP), 2) for i in range(4)]
+
+
 def render(paper=False, theme="light"):
+    """Draw the wide map for the paper, with the same lanes as the web map."""
     globals().update(THEMES[theme])
     labels = LABELS["paper" if paper else "docs"]
+    width, height = WIDTH, PAPER_HEIGHT
+    treatment, continuous, mixture, periodic = COLUMNS
+    glm = round((treatment + continuous) / 2, 2)
     topics = (
-        (130, "glm", "Treatment groups",
-         ("Does direction or consistency", "differ between conditions?"),
-         ()),
-        (363, "continuous", "Continuous predictors",
-         ("How does direction or consistency", "change along a gradient?"),
-         ()),
-        (596, "mixture", "Mixtures",
-         ("Directed and undirected travel,", "or two preferred directions?"),
-         (("Bat homing", "bat_homing"), ("Locust decision", "locust_decision"))),
+        (treatment, "glm", "Treatment groups",
+         ("Does direction or", "consistency differ", "between conditions?")),
+        (continuous, "continuous", "Continuous predictors",
+         ("How does direction or", "consistency change", "along a gradient?")),
+        (mixture, "mixture", "Mixtures",
+         ("Directed and undirected", "travel, or two preferred", "directions?")),
+        (periodic, "periodic", "Periodic predictors",
+         ("Does the outcome rise", "and fall over the day", "or the year?")),
     )
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        f'width="178mm" height="{178 * HEIGHT / WIDTH:.2f}mm" viewBox="0 0 {WIDTH} {HEIGHT}" '
+        f'width="178mm" height="{178 * height / width:.2f}mm" viewBox="0 0 {width} {height}" '
         # A matching color-scheme keeps browsers from painting an opaque white
         # backdrop behind the transparent dark map when it is embedded with <object>.
         f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
-        'and a coding-agent prompt. Treatment groups and continuous predictors lead to '
+        'and a coding agent. Treatment groups and continuous predictors lead to '
         f'{labels["models"]}. '
         'An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing '
         'concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the '
-        f'{labels["mixture"]}. The bottom row links to worked examples: beetles for treatment groups, '
-        'zebras for treatment groups combined with a continuous predictor, locusts for a '
-        'continuous predictor, and bats and locusts for mixtures.</desc>',
+        f'{labels["mixture"]}. Periodic predictors lead to sine and cosine terms. The bottom row links to worked '
+        'examples: beetles for treatment groups, zebras for treatment groups combined with a continuous '
+        'predictor, locusts for a continuous predictor, bats and locusts for mixtures, and black bears '
+        'for a periodic predictor.</desc>',
         '<defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" '
         'markerHeight="6" orient="auto" markerUnits="userSpaceOnUse">'
         f'<path d="M1 1 6.5 3.5 1 6" stroke="{EDGE}" stroke-width="1" fill="none"/>'
         '</marker></defs>',
-        f'<rect width="{WIDTH}" height="{HEIGHT}" fill="{BACKGROUND}"/>',
+        f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>',
         '<g font-family="Arial">',
         connector("M363 34V41M130 41H596", arrow=False),
         connector("M130 41V48"),
@@ -187,10 +241,8 @@ def render(paper=False, theme="light"):
         connector("M596 41V48"),
         connector("M130 104V115H596V104M363 104V115", arrow=False),
         connector("M363 115V126"),
-        connector("M363 150V157M130 157H596", arrow=False),
-        connector("M130 157V166"),
-        connector("M363 157V166"),
-        connector("M596 157V166"),
+        connector(f"M363 150V157M{treatment} 157H{periodic}", arrow=False),
+        *[connector(f"M{x} 157V166") for x in COLUMNS],
         card(267, 9, 192, 25, emphasis=True),
         link("docs", 363, 26, "Start with the package guide", "", size=13.2, anchor="middle"),
         card(22, 49, 216, 55),
@@ -215,57 +267,115 @@ def render(paper=False, theme="light"):
         text(596, 96, "Bring your question and data", size=11.65, color=MUTED, anchor="middle"),
         card(248, 127, 230, 23, emphasis=True),
         text(363, 143, "Match your data and question", size=12.8, bold=True, anchor="middle"),
-        connector("M130 268V281H363V268", arrow=False),
-        connector("M246.5 281V295"),
-        connector("M596 268V295"),
-        connector("M93.5 331H399.5", arrow=False),
-        connector("M246.5 322V331"),
-        connector("M93.5 331V340"),
-        connector("M246.5 331V340"),
-        connector("M399.5 331V340"),
-        connector("M596 322V340"),
+        # Question cards to model cards to examples.
+        connector(f"M{treatment} 290V298H{continuous}V290", arrow=False),
+        connector(f"M{glm} 298V307"),
+        connector(f"M{mixture} 290V307"),
+        connector(f"M{periodic} 290V307"),
+        connector(f"M{glm} 333V352"),
+        connector(f"M{mixture} 333V352"),
+        connector(f"M{periodic} 333V352"),
     ]
-    for x, family, data, question, examples in topics:
-        parts.append(card(x - 108, 167, 216, 101))
+    for x, family, data, question in topics:
+        parts.append(card(x - COLUMN_WIDTH / 2, 167, COLUMN_WIDTH, 123))
         if family == "mixture":
-            parts.extend([schematic(x - 31, 215, family, .79), schematic(x + 31, 215, "bimodal", .79)])
+            parts.extend([schematic(x - 29, 215, family, .76), schematic(x + 29, 215, "bimodal", .76)])
         elif family == "continuous":
-            parts.extend(density_schematic(x))
+            parts.append(f'<g transform="translate({x} 215) scale(0.92) translate({-x} -215)">')
+            parts.extend(density_schematic(x - 2))
+            parts.append('</g>')
+        elif family == "periodic":
+            parts.extend(periodic_schematic(x))
         else:
             parts.append(schematic(x, 215, family, .84))
-        parts.extend([
-            text(x, 185, data, size=13.2, bold=True, anchor="middle"),
-            text(x, 246, question[0], size=11.8, color=MUTED, anchor="middle"),
-            text(x, 261, question[1], size=11.8, color=MUTED, anchor="middle"),
-        ])
-        if examples:
-            parts.append(card(x - 108, 341, 216, 58))
-            for line, (title, notebook) in enumerate(examples):
-                y = 365 + line * 18
-                parts.append(text(x - 98, y, title, size=11.65, bold=True))
-                parts.extend(notebook_links(x + 42, y, notebook))
-    glm_examples = (
-        (93.5, "Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
-        (246.5, "Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-        (399.5, "Locust marching", "Continuous predictors", "locust_marching"),
-    )
-    for x, title, design, notebook in glm_examples:
-        parts.extend([
-            card(x - 71.5, 341, 143, 58),
-            text(x, 357, title, size=11.65, bold=True, anchor="middle"),
-            text(x, 371, design, size=10.6, color=MUTED, anchor="middle"),
-            *notebook_links(x - 30, 388, notebook),
-        ])
+        parts.append(paper_ref(data, text(x, 185, data, size=13.2, bold=True, anchor="middle"), paper))
+        for line, words in enumerate(question):
+            parts.append(text(x, 252 + line * 14.5, words, size=11.6, color=MUTED, anchor="middle"))
+
+    # Model cards.
     parts.extend([
-        card(155.5, 296, 182, 26, emphasis=True),
-        link("model-glmm", 246.5, 314, labels["model_card"], "math/glmms/", size=13.5, anchor="middle"),
-        card(488, 296, 216, 26, emphasis=True),
-        link("model-mixture", 596, 314, labels["mixture_card"], "math/mixtures/#add-animal-differences-to-a-mixture", size=13.5, anchor="middle"),
-        '</g>',
-        '</svg>',
+        card(glm - 91, 308, 182, 25, emphasis=True),
+        link("model-glmm", glm, 325, labels["model_card"], "math/glmms/", size=13.2, anchor="middle"),
+        card(mixture - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
+        link("model-mixture", mixture, 325, labels["mixture_card"], "math/mixtures/#add-animal-differences-to-a-mixture", size=12.6, anchor="middle"),
+        card(periodic - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
+        link("model-periodic", periodic, 325, "Sine and cosine terms", "choose-a-model/#periodic-predictors", size=12.6, anchor="middle"),
     ])
+
+    # Worked examples. Multilevel GLM examples sit in one wide card, one row each.
+    left = treatment - COLUMN_WIDTH / 2
+    right = continuous + COLUMN_WIDTH / 2
+    parts.append(card(left, 353, right - left, 77))
+    glm_examples = (
+        ("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
+        ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
+        ("Locust marching", "Continuous predictors", "locust_marching"),
+    )
+    for row, (title, design, notebook) in enumerate(glm_examples):
+        y = 373 + row * 20
+        parts.append(paper_ref(title, text(left + 12, y, title, size=11.65, bold=True), paper))
+        parts.append(text(left + 142, y, design, size=10.6, color=MUTED))
+        parts.extend(notebook_links(right - 70, y, notebook))
+    side_examples = (
+        (mixture, (("Bat homing", "bat_homing"), ("Locust decision-making", "locust_decision"))),
+        (periodic, (("Black bear activity", "periodic_not_circular"),)),
+    )
+    for x, examples in side_examples:
+        parts.append(card(x - COLUMN_WIDTH / 2, 353, COLUMN_WIDTH, 77))
+        top = 372 if len(examples) == 2 else 385
+        for row, (title, notebook) in enumerate(examples):
+            y = top + row * 36
+            parts.append(paper_ref(title, text(x, y, title, size=11.65, bold=True, anchor="middle"), paper))
+            parts.extend(notebook_links(x - 26, y + 16, notebook))
+    parts.extend(['</g>', '</svg>'])
     return "\n".join(parts) + "\n"
 
+
+def paper_link_overlay(svg):
+    """LaTeX picture that puts each link target of the paper SVG over its printed label.
+
+    PDF inclusion drops annotations, so the paper includes the PDF of the map
+    inside a picture and adds an invisible hyperlink box over every link.
+    """
+    import re
+    scale = 1000 / WIDTH
+    rows = []
+    pattern = re.compile(r'<a id="[^"]+" href="([^"]+)"[^>]*><text x="([\d.]+)" y="([\d.]+)" '
+                         r'text-anchor="(\w+)" font-size="([\d.]+)"[^>]*>([^<]+)</text></a>')
+    for url, x, y, anchor, size, label in pattern.findall(svg):
+        x, y, size = float(x), float(y), float(size)
+        label = label.replace("&amp;", "&").replace("&#x27;", "'")
+        w = text_width(label, size, bold=True)
+        left = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
+        bottom = y + 0.3 * size
+        box_h = 1.3 * size
+        url = url.replace("&amp;", "&").replace("#", "\\#").replace("%", "\\%")
+        rows.append(f"\\pickerlink{{{(left - 1.5) * scale:.3f}}}{{{(PAPER_HEIGHT - bottom) * scale:.3f}}}"
+                    f"{{{(w + 3) * scale:.3f}}}{{{box_h * scale:.3f}}}{{{url}}}%")
+    refs = re.compile(r'<g data-paper-ref="([^"]+)"><text x="([\d.]+)" y="([\d.]+)" '
+                      r'text-anchor="(\w+)" font-size="([\d.]+)"[^>]*>([^<]+)</text></g>')
+    sections = []
+    for target, x, y, anchor, size, label in refs.findall(svg):
+        x, y, size = float(x), float(y), float(size)
+        label = label.replace("&amp;", "&").replace("&#x27;", "'")
+        w = text_width(label, size, bold=True)
+        left = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
+        bottom = y + 0.3 * size
+        sections.append(f"\\sectionlink{{{(left - 1.5) * scale:.3f}}}{{{(PAPER_HEIGHT - bottom) * scale:.3f}}}"
+                        f"{{{(w + 3) * scale:.3f}}}{{{1.3 * size * scale:.3f}}}{{{target}}}%")
+    head = [
+        "% Generated by tools/draw_starting_model_map.py --paper (unwrap repository).",
+        "% Include at the current line width. PDF inclusion drops annotations, so",
+        f"% the picture puts the {len(rows)} web links and {len(sections)} links to sections",
+        "% of the paper over their printed labels.",
+        "\\begingroup",
+        "\\setlength{\\unitlength}{0.001\\linewidth}%",
+        "\\newcommand{\\pickerlink}[5]{\\put(#1,#2){\\href{#5}{\\phantom{\\rule{#3\\unitlength}{#4\\unitlength}}}}}%",
+        "\\newcommand{\\sectionlink}[5]{\\put(#1,#2){\\hyperref[#5]{\\phantom{\\rule{#3\\unitlength}{#4\\unitlength}}}}}%",
+        f"\\begin{{picture}}(1000,{1000 * PAPER_HEIGHT / WIDTH:.3f})%",
+        "\\put(0,0){\\includegraphics[width=\\linewidth]{figures/unwrap-model-map.pdf}}%",
+    ]
+    return "\n".join(head + rows + sections + ["\\end{picture}%", "\\endgroup"]) + "\n"
 
 
 # Arial advance widths (per 1000 em) for ASCII 32-126, used to lay out rows
@@ -455,10 +565,15 @@ if __name__ == "__main__":
     parser.add_argument("--paper", type=Path, metavar="SVG",
                         help="write the manuscript copy (absolute links, multilevel GLM labels) here "
                              "instead of the docs asset")
+    parser.add_argument("--paper-tex", type=Path, metavar="TEX",
+                        help="with --paper, also write the LaTeX link overlay that the paper inputs")
     args = parser.parse_args()
     if args.paper:
         DOCS = PAPER_DOCS
-        args.paper.write_text(render(paper=True), encoding="utf-8")
+        svg = render(paper=True)
+        args.paper.write_text(svg, encoding="utf-8")
+        if args.paper_tex:
+            args.paper_tex.write_text(paper_link_overlay(svg), encoding="utf-8")
     else:
         OUTPUT.write_text(render_web(), encoding="utf-8")
         (ASSETS / "unwrap-model-map-dark.svg").write_text(render_web(theme="dark"), encoding="utf-8")
