@@ -13,7 +13,24 @@ black_bear_plot <- function(curves) {
     scale_colour_manual(values = c(Spring = "#f4a300", Fall = "#2f64ad")) +
     scale_fill_manual(values = c(Spring = "#f4a300", Fall = "#2f64ad")) +
     scale_x_continuous(breaks = c(0, 6, 12, 18, 24), limits = c(0, 24)) +
-    expand_limits(y = 0) +
+    scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
     labs(x = "Time (hours)", y = "Hours with a bear detected\n(per 1,000 camera-hours)",
-         colour = NULL, fill = NULL)
+         colour = NULL, fill = NULL) +
+    bear_theme()
+}
+
+# House figure style, as in the Python twin: Arial, 0.6 pt axes (ggplot
+# linewidth is in units of about 2.13 pt), outward 3 pt ticks, no grid, no
+# top or right spines, frameless legend in the top left.
+bear_theme <- function(base_size = 8) {
+  theme_classic(base_size = base_size, base_family = "Arial") +
+    theme(axis.line = element_line(linewidth = 0.6 / 2.13),
+          axis.ticks = element_line(linewidth = 0.6 / 2.13),
+          axis.ticks.length = unit(3, "pt"),
+          axis.text = element_text(colour = "black", size = base_size - 1),
+          legend.text = element_text(size = base_size - 1),
+          legend.background = element_blank(),
+          legend.position = "inside",
+          legend.position.inside = c(0.02, 0.98),
+          legend.justification = c(0, 1))
 }
