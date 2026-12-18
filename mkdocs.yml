@@ -93,6 +93,7 @@ hooks:
   - docs_hooks/site_visuals.py
   - docs_hooks/example_languages.py
   - docs_hooks/dataset_citations.py
+  - docs_hooks/social_cards.py
 edit_uri: blob/main/docs/
 theme:
   name: material
