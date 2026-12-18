@@ -147,7 +147,9 @@
     }, { passive: false });
     stage.addEventListener("pointerdown", (e) => {
       if (e.button) return;
-      stage.setPointerCapture(e.pointerId);
+      // Capture on the element pressed, not the stage: capturing on the stage
+      // retargets the click to it, which reads as a backdrop click and closes.
+      e.target.setPointerCapture(e.pointerId);
       view.pointers.set(e.pointerId, stagePoint(e));
       view.moved = false;
       if (view.pointers.size === 2) {
