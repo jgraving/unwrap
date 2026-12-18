@@ -223,8 +223,10 @@ directions call for a mixture.
 
 Resampling a track into steps of equal length (the **step length**) before
 taking headings. Steps of equal length give each part of the path equal
-weight whatever the animal's speed, and longer steps reduce the
-correlation between successive headings.
+weight whatever the animal's speed. A step long enough that successive
+turning angles are no more correlated than when shuffled no longer
+oversamples the path. Successive headings remain partly dependent, which
+longer steps reduce but do not remove.
 
 [Rediscretizing trajectories](rediscretization.md)
 </div>
