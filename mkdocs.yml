@@ -87,6 +87,7 @@ plugins:
           - development.md: Tests, notebook execution, docs build, R environment maintenance
 hooks:
   - docs_hooks/notebook_css.py
+  - docs_hooks/notebook_figures.py
   - docs_hooks/notebook_links.py
   - docs_hooks/notebook_titles.py
   - docs_hooks/instant_notebooks.py
@@ -230,5 +231,6 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
   - javascripts/mathjax-instant.js
   - javascripts/motion.js
+  - javascripts/figure-zoom.js
   - javascripts/lab/circle-lab.js
 
