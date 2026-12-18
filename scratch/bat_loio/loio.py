@@ -1,11 +1,12 @@
 """PSIS leave-one-bat-out for the vMU treatment codings.
 
-    python loio.py --out OUT_DIR [--codings full pooled null] [--thin 4] [--K 9]
+    python loio.py --out OUT_DIR [--codings full pooled null] [--thin 4] [--float32]
     python loio.py --out OUT_DIR --check     # quadrature checks only
 
 Reads OUT_DIR/post_<coding>.nc (from fit.py). Each bat's three offsets
 (direction, concentration, weight) are integrated over their population
-distributions with 3-D adaptive Gauss-Hermite (vmu_marginal.py), giving an
+distributions with the nested rule of vmu_marginal.py (sinh-mapped trapezoid
+over concentration and weight, adaptive Gauss-Hermite over direction), giving an
 (S, 67) log-likelihood matrix scored by PSIS. Writes
 OUT_DIR/loio_<coding>.csv (per bat: elpd, pareto k, n steps, treatment) and
 OUT_DIR/loio_summary.json.
@@ -28,9 +29,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--out", type=Path, required=True)
 ap.add_argument("--codings", nargs="+", default=list(common.CODINGS))
 ap.add_argument("--thin", type=int, default=4)
-ap.add_argument("--K", type=int, default=9)
-ap.add_argument("--pair-chunk", type=int, default=512)
+ap.add_argument("--K", type=int, default=9, help="Gauss-Hermite nodes (rule gauss_hermite)")
+ap.add_argument("--rule", default="nested", choices=["nested", "gauss_hermite", "qmc"])
+ap.add_argument("--n-t", type=int, default=61, help="nested rule: grid points per axis")
+ap.add_argument("--float32", action="store_true")
+ap.add_argument("--pair-chunk", type=int, default=64)
 ap.add_argument("--check", action="store_true")
+ap.add_argument("--check-brute", action="store_true", help="with --check: also the CPU brute-force grid")
 args = ap.parse_args()
 
 df = common.build_step_table()
@@ -54,37 +59,46 @@ def inputs(coding, thin):
     return common.population_predictors(post, tb, nt, thin=thin), nc
 
 
+RULE = dict(rule=args.rule, K=args.K, n_t=args.n_t, float32=args.float32)
+
 if args.check:
-    # 1) nodes per dimension on every bat, 64 draws of the full model;
-    # 2) dense trapezoid reference on the 3 bats with the most steps, 2 draws.
+    # 64 draws of the full model, every bat:
+    # 1) nested n_t (61, 81, 101) in float64, and float32 at the chosen n_t;
+    # 2) the old 9-node Gauss-Hermite, to show how far off it was;
+    # 3) optionally a dense trapezoid reference (NumPy, slow) on the two bats
+    #    where 61 and 101 disagree most and the bat with the most steps.
     (m, e, l, kb, sa, sc), _ = inputs("full", 250)
     S = min(64, m.shape[0])
+    A = (Y, M, m[:S], e[:S], l[:S], kb[:S], sa[:S], sc[:S])
     res = {}
-    for K in (7, 9, 11):
+    for name, kw in [("n61", dict(n_t=61)), ("n81", dict(n_t=81)), ("n101", dict(n_t=101)),
+                     ("f32", dict(n_t=args.n_t, float32=True)),
+                     ("gh9", dict(rule="gauss_hermite", K=9))]:
         t = time.time()
-        ll, g, _ = vm.marginal_ll(Y, M, m[:S], e[:S], l[:S], kb[:S], sa[:S], sc[:S], K=K,
-                                  pair_chunk=args.pair_chunk)
-        res[K] = ll
-        print(f"K={K}: {time.time() - t:.0f} s, max |grad| at mode {g.max():.1e}", flush=True)
-    for K in (7, 9):
-        d = np.abs(res[K] - res[11])
-        print(f"K={K} vs 11: max per-draw diff {d.max():.2e}, "
-              f"max per-bat mean diff {np.abs((res[K] - res[11]).mean(0)).max():.2e}")
-    for g in np.argsort(-n_steps)[:3]:
-        for s in range(2):
+        res[name], g, _ = vm.marginal_ll(*A, pair_chunk=args.pair_chunk, **kw)
+        print(f"{name}: {time.time() - t:.0f} s, max |grad| at mode {g.max():.1e}", flush=True)
+    for a in ("n61", "n81", "f32", "gh9"):
+        d = res[a] - res["n101"]
+        print(f"{a} - n101: max per-draw {np.abs(d).max():.2e}, "
+              f"max per-bat mean {np.abs(d.mean(0)).max():.2e}, bat {labels[np.abs(d).max(0).argmax()]}")
+    if args.check_brute:
+        worst = list(np.argsort(-np.abs(res["n61"] - res["n101"]).max(0))[:2])
+        for g in worst + [int(np.argmax(n_steps))]:
+            s = int(np.abs(res["n61"][:, g] - res["n101"][:, g]).argmax())
             t = time.time()
             bf = vm.brute_force(Y[g, :n_steps[g]], m[s, g], e[s, g], l[s, g], kb[s], sa[s], sc[s],
-                                nb=1440, nz=301)
-            print(f"bat {labels[g]} ({n_steps[g]} steps) draw {s}: brute {bf:.5f}, "
-                  f"K9 {res[9][s, g]:.5f}, err {res[9][s, g] - bf:.1e} ({time.time() - t:.0f} s)",
-                  flush=True)
+                                nb=1440, nz=321)
+            print(f"bat {labels[g]} ({n_steps[g]} steps) draw {s}: brute {bf:.4f}, "
+                  + ", ".join(f"{k} {res[k][s, g] - bf:+.1e}" for k in res)
+                  + f" ({time.time() - t:.0f} s)", flush=True)
     raise SystemExit
 
 summary = {}
 for coding in args.codings:
     t = time.time()
     (m, e, l, kb, sa, sc), nc = inputs(coding, args.thin)
-    ll, g, modes = vm.marginal_ll(Y, M, m, e, l, kb, sa, sc, K=args.K, pair_chunk=args.pair_chunk)
+    ll, g, modes = vm.marginal_ll(Y, M, m, e, l, kb, sa, sc, pair_chunk=args.pair_chunk,
+                                   progress=True, **RULE)
     secs = time.time() - t
     if not np.all(np.isfinite(ll)):
         raise SystemExit(f"{coding}: non-finite marginal log-likelihood")
@@ -102,7 +116,7 @@ for coding in args.codings:
         "elpd": float(elpd_i.sum()), "se": float(np.sqrt(len(elpd_i) * np.var(elpd_i, ddof=1))),
         "max_k": float(k.max()), "n_k_gt_0.7": int((k > 0.7).sum()),
         "tags_k_gt_0.7": [str(x) for x in labels[k > 0.7]],
-        "draws": int(ll.shape[0]), "K": args.K, "seconds": round(secs),
+        "draws": int(ll.shape[0]), **{k: v for k, v in RULE.items()}, "seconds": round(secs),
         "max_grad_at_mode": float(g.max()),
     }
     print(coding, json.dumps(summary[coding]), flush=True)
