@@ -960,6 +960,10 @@ def plot_escape_map(
     if arrow_post_color is None:
         arrow_post_color = POST_COLOR
     fig, ax = plt.subplots(figsize=figsize)
+    # An aerial photograph under thousands of track segments: an inline SVG
+    # would be about 100 MB, so the notebook shows a 2x JPEG instead (about
+    # 0.6 MB, smaller than the old 1x PNG). The saved PDF is unchanged.
+    fig.unwrap_raster = "jpeg"
     draw_escape_map(
         ax, img, extent, pos, bearings, focal_track,
         other_color=other_color, other_alpha=other_alpha, other_lw=other_lw,

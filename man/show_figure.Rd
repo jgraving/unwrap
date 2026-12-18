@@ -5,27 +5,39 @@
 \alias{save_figure}
 \title{Render a figure for a notebook}
 \usage{
-show_figure(plot, name, width, height, res = 110)
+show_figure(
+  plot,
+  name,
+  width,
+  height,
+  res = 110,
+  raster = FALSE,
+  max_svg_bytes = 5e+05
+)
 
 save_figure(plot, name, width = 8, height = 4)
 }
 \arguments{
-\item{plot}{A ggplot or other printable plot.}
+\item{plot}{A ggplot, gtable or other printable plot.}
 
 \item{name}{File name without extension.}
 
 \item{width, height}{Size in inches.}
 
-\item{res}{PNG resolution.}
+\item{res}{Display resolution of the PNG; it is drawn at twice this.}
+
+\item{raster}{Show the PNG inline even when the SVG would be small.}
+
+\item{max_svg_bytes}{Largest SVG shown inline; larger figures show the PNG.}
 }
 \value{
 \code{NULL} invisibly in Jupyter, otherwise \code{plot}.
 }
 \description{
 \code{show_figure()} renders \code{plot} to \verb{FIG_DIR/<name>.png} with ragg and
-displays it inline in Jupyter (or returns the plot elsewhere).
-\code{save_figure()} also saves a vector PDF. Notebook plumbing: \code{FIG_DIR}
-must be defined in the calling session, and the ragg (and, for Jupyter,
-IRdisplay) packages installed. Both set the figure in Arial through
-\code{\link[=use_arial]{use_arial()}}.
+displays it inline in Jupyter as an SVG (or as that PNG when the SVG
+would be too large), or returns the plot elsewhere. \code{save_figure()}
+also saves a vector PDF. Notebook plumbing: \code{FIG_DIR} must be defined
+in the calling session, and the ragg (and, for Jupyter, IRdisplay)
+packages installed. Both set the figure in Arial through \code{\link[=use_arial]{use_arial()}}.
 }

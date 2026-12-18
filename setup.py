@@ -49,7 +49,8 @@ setup(
         # parquet engine needed by the dataset loader tests; >=16 is the
         # first line compatible with numpy 2, which the minimum-deps CI
         # job resolves
-        "test": ["pytest>=8,<10", "pyarrow>=16"],
+        # ipython: the inline-figure formatter tests (unwrap.plots)
+        "test": ["pytest>=8,<10", "pyarrow>=16", "ipython>=8"],
         # publication-figure generators (zebra/locust/beetles): SVG->PDF
         # raster export, PDF image-object restore, and netcdf fit caches
         "figure": [
