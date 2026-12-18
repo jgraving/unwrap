@@ -188,6 +188,17 @@ The outputs default to `assets/zebra-group-publication/`:
 | `zebra_publication.html` | Self-contained page with the caption |
 | `zebra_publication.json` | Provenance: data/code revisions, input and fit hashes, fonts, packages, the gates, the PSIS-LOIO table, the relative mean directions, the log-κ effects, the predictive-density curves, the density difference, the κ ratio and the observed density bins |
 
+### Panels in the notebook
+
+The notebook (`zebra_group_escape.ipynb`) draws every panel with this
+script's own drawing code, each on a figure of its own that shows that
+panel's window of the page (`_page`): `plot_callouts` (a's two callouts,
+from `load_frame_insets`, with the drone frame drawn under the poses),
+`plot_step_panel` (b, from `load_step_panel`, with its cartoon ground),
+`plot_density_sweeps` (g-i, `_draw_density_sweeps`) and `plot_joint_maps`
+(j-l, `_draw_joint_row`). The composite calls the same functions, so the
+two cannot drift apart.
+
 ### Supplementary figures
 
 The same script draws the paper's two zebra supplementary figures,

@@ -232,3 +232,48 @@ def test_compact_ppc_png_preserves_panels_and_short_gaps(tmp_path):
     before = png.read_bytes()
     figure.compact_ppc_png(png)
     assert png.read_bytes() == before
+
+
+# ---------------------------------------------------------------------------
+# Standalone panels (drawn in the notebook)
+# ---------------------------------------------------------------------------
+
+def test_page_window_maps_to_the_figure_and_restores_the_page():
+    saved = figure.PAGE_W, figure.PAGE_H, figure.PAGE_X0, figure.PAGE_Y0
+    with figure._page(100.0, 50.0, 300.0, 150.0):
+        # the window's top-left quarter, y down on the page
+        assert figure._figure_rect((100.0, 50.0, 200.0, 100.0)) == [0.0, 0.5, 0.5, 0.5]
+        assert figure._figure_point((300.0, 150.0)) == (1.0, 0.0)
+    assert (figure.PAGE_W, figure.PAGE_H, figure.PAGE_X0, figure.PAGE_Y0) == saved
+
+
+def _toy_pose(x, y):
+    """Ten keypoints of a zebra facing +y at (x, y): centre, snout, head,
+    neck, shoulders, hips, tail base, tail tip."""
+    return np.array([[x, y], [x, y + 1.2], [x, y + 1.0], [x, y + 0.6],
+                     [x - 0.2, y + 0.3], [x + 0.2, y + 0.3],
+                     [x - 0.2, y - 0.5], [x + 0.2, y - 0.5],
+                     [x, y - 0.7], [x, y - 1.2]], float)
+
+
+def test_plot_callouts_draws_both_frames_with_their_photographs(tmp_path):
+    import io
+    import matplotlib.pyplot as plt
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.fromarray(np.full((40, 40, 3), 120, np.uint8)).save(buf, "JPEG")
+    inset = {"frame": 1, "extent": [-5.0, 5.0, -5.0, 5.0], "jpeg": buf.getvalue(),
+             "keypoints": {figure.FOCAL_TRACK: _toy_pose(0.0, 0.0),
+                           "other": _toy_pose(1.5, 0.0)},
+             "ghosts": [{figure.FOCAL_TRACK: _toy_pose(0.0, -0.5)}],
+             "future": [{figure.FOCAL_TRACK: _toy_pose(0.0, 0.5)}]}
+    insets = {"pre": dict(inset, key="pre"), "post": dict(inset, key="post")}
+    fig = figure.plot_callouts(insets)
+    frames = [ax for ax in fig.axes if (ax.get_gid() or "").startswith("frame-")]
+    assert [ax.get_gid() for ax in frames] == ["frame-pre", "frame-post"]
+    for ax in frames:
+        assert len(ax.images) == 1 and ax.images[0].get_clip_path() is not None
+        # current poses, earlier and later ones, all as polygons
+        assert len(ax.patches) == 4
+    plt.close(fig)
