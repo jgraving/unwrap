@@ -150,9 +150,10 @@ Every page carries Open Graph and Twitter card tags, so a link to it shows a
 preview image, title and description in Slack, Mastodon, Bluesky, LinkedIn,
 email and so on. `docs_hooks/social_cards.py` writes the tags from
 `docs/assets/social/cards.json`. The 1200 by 630 images next to it, and the
-JSON, are drawn by `tools/draw_social_cards.py` from the logo, the site font
-and the figure on each page's overview tile or example card (the titles,
-descriptions and figures in `docs_hooks/site_visuals.py`). Rerun it after
+JSON, are drawn by `tools/draw_social_cards.py`: the logo and the page title in
+large type, with an example's drawing or a tile's icon where there is one
+(from `docs_hooks/site_visuals.py`). Previews are shown small, so the cards
+leave out descriptions and figures with axis text. Rerun it after
 adding a page or changing a page's title, tile or card figure. It needs
 Chrome or Chromium and Pillow:
 

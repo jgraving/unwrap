@@ -1,20 +1,21 @@
 """Draw the link preview images (Open Graph / Twitter cards) for the docs site.
 
-Each page gets a 1200 x 630 PNG in docs/assets/social/ (the logo, the page
-title and the page's figure; the description goes in the tags, not the image), and
+Each page gets a 1200 x 630 PNG in docs/assets/social/, and
 docs/assets/social/cards.json maps every page to its image, title and
 description. The docs hook docs_hooks/social_cards.py reads that file and
 writes the ``og:`` and ``twitter:`` meta tags, so a link to any page shows a
 preview in Slack, Mastodon, Bluesky, X, LinkedIn, email clients and so on.
 
-The cards use the site's own pieces: the logo, Google Sans Flex (the site
-font, from docs/assets/fonts/), the teal palette of expressive.css, the
-figure on each page's overview tile (docs_hooks/site_visuals.py SECTIONS),
-and the figure on each example's card (site_visuals.EXAMPLES). The figures
-are drawn with their text outlined, so no other font is needed.
+Previews are shown a few hundred pixels wide, often on a phone, so a card
+holds only what reads at that size: the logo, the page title in large type
+and, where there is one, a bold graphic with no text (an example's drawing
+from site_visuals.EXAMPLES, or a tile's icon from site_visuals.SECTIONS).
+The description goes in the tags, which the preview shows as text. The home
+card is the logo and the tagline. Type is Google Sans Flex, the site font,
+from docs/assets/fonts/.
 
-Rerun after changing a page title, a tile figure or an example's card
-figure. Needs Google Chrome or Chromium and Pillow:
+Rerun after adding a page or changing a page title, tile or example card.
+Needs Google Chrome or Chromium and Pillow:
 
     python tools/draw_social_cards.py [path/to/chrome]
 """
@@ -23,9 +24,7 @@ from __future__ import annotations
 
 import base64
 import html
-import io
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -45,14 +44,13 @@ WIDTH, HEIGHT = 1200, 630
 
 # Pages whose card is not drawn from a section tile or an example:
 # page -> (card name, kicker, title, description, visual). The visual is as
-# in site_visuals.SECTIONS, "example:<stem>" for an example's card figure, or
-# "row:<visual>,<visual>,..." for several figures side by side.
+# in site_visuals.SECTIONS (an icon name, or a figure, which the card leaves out).
 EXTRA = {
     "index.md": (
         "home", "", "Bayesian circular regression in Python and R",
         "Model how the mean direction and concentration of animal headings change "
         "with conditions, and how much individuals differ. PyMC, Bambi and brms.",
-        "row:fig:von-mises-density,example:locust_decision",
+        "",
     ),
     "sections/get-started.md": (
         "get-started", "Getting started", "Getting started",
@@ -62,12 +60,12 @@ EXTRA = {
     "sections/foundations.md": (
         "foundations", "Foundations", "Foundations",
         "Circular data, Bayesian inference and circular regression, explained with pictures.",
-        "fig:regression-cue-effects",
+        "compass-outline",
     ),
     "sections/math.md": (
         "math", "Mathematical guide", "Mathematical guide",
         "The von Mises likelihood, circular GLMs, multilevel models, mixtures and diagnostics.",
-        "fig:von-mises-density",
+        "function-variant",
     ),
     "sections/reference.md": (
         "reference", "Reference", "Reference",
@@ -78,7 +76,7 @@ EXTRA = {
         "examples", "Examples", "Worked examples",
         "Analyses of animal headings and other periodic data, from the experiment to the "
         "reported result, each in Python and R.",
-        "row:example:locust_decision,example:normative_mechanistic",
+        "flask-outline",
     ),
     "datasets.md": (
         "datasets", "Examples", "Datasets and citations",
@@ -127,54 +125,15 @@ def _asset(name: str, ext: str) -> str:
     return _data_uri(ext, (DOCS / "assets" / f"{name}.{ext}").read_bytes())
 
 
-def _source(visual: str, figures: dict) -> tuple[str, bytes] | None:
-    """``(extension, bytes)`` of a figure visual, or ``None`` for an icon or drawing."""
+def visual_html(visual: str) -> str:
+    """A bold graphic with no text: the example's drawing or the tile's icon.
+    Figures with axis labels are left out, since a preview is shown a few
+    hundred pixels wide and their text would be unreadable."""
     kind, _, name = visual.partition(":")
-    if kind == "fig":
-        return "svg", (DOCS / "assets" / f"{name}.svg").read_bytes()
-    if kind == "pair":
-        return "png", (DOCS / "assets" / f"{name}.png").read_bytes()
     if kind == "example":
-        return figures.get(name.partition(":")[0])
-    return None
-
-
-def aspect(source: tuple[str, bytes]) -> float:
-    ext, data = source
-    if ext == "svg":
-        box = re.search(rb'viewBox="([-\d. ]+)"', data).group(1).split()
-        return float(box[2]) / float(box[3])
-    with Image.open(io.BytesIO(data)) as image:
-        return image.width / image.height
-
-
-def layout(visual: str, figures: dict) -> str:
-    """"stack" (figure in a band under the text) for wide figures and rows,
-    "side" (figure beside the text) for the rest."""
-    if visual.startswith("row:"):
-        return "stack"
-    source = _source(visual, figures)
-    return "stack" if source and aspect(source) > 1.5 else "side"
-
-
-def visual_html(visual: str, figures: dict) -> str:
-    kind, _, name = visual.partition(":")
-    if kind == "fig":
-        return f'<div class="fig"><img src="{_asset(name, "svg")}"></div>'
-    if kind == "pair":
-        return f'<div class="fig"><img src="{_asset(name, "png")}"></div>'
-    if kind == "example":
-        # The example card's figure, or its drawing when the notebook has no
-        # saved figure where the card expects one (as on the examples page).
-        stem, _, art = name.partition(":")
-        if stem in figures:
-            return f'<div class="fig"><img src="{_data_uri(*figures[stem])}"></div>'
-        return f'<div class="fig art">{site_visuals.ART[art]}</div>'
-    if kind == "row":
-        cells = "".join(
-            f'<div class="fig"><img src="{_data_uri(*_source(v, figures))}"></div>' for v in name.split(",")
-        )
-        return f'<div class="row">{cells}</div>'
+        return f'<div class="art">{site_visuals.ART[name.partition(":")[2]]}</div>'
+    if kind in ("fig", "pair", "row"):
+        return ""
     svg = (site_visuals.ICON_DIR / f"{visual}.svg").read_text(encoding="utf-8")
     return f'<div class="icon">{svg}</div>'
 
@@ -185,62 +144,57 @@ CSS = """
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1200px; height: 630px; overflow: hidden; }
 body { font-family: "Google Sans Flex", sans-serif; background: #fbfbf9; color: #191c1b;
-  display: flex; position: relative; padding: 32px 32px 32px 52px; gap: 32px; }
-body::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; background: #087f7c; }
-.text { display: flex; flex-direction: column; min-width: 0; }
-.logo { height: 64px; width: auto; align-self: flex-start; margin-left: -6px; }
-.kicker { color: #087f7c; font-weight: 600; font-size: 26px; letter-spacing: .01em; }
-h1 { font-weight: 600; font-size: 58px; line-height: 1.06; letter-spacing: -.015em; margin-top: 10px; }
-p { margin-top: 18px; font-size: 26px; line-height: 1.35; color: #444947;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.url { font-size: 22px; color: #6f7975; font-weight: 500; }
-.visual { display: flex; min-height: 0; }
-.fig, .icon { flex: 1; min-width: 0; border-radius: 24px; background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
-  display: flex; align-items: center; justify-content: center; padding: 12px; }
-.fig img { width: 100%; height: 100%; object-fit: contain; }
-.icon { background: #cfeee4; box-shadow: none; }
-.icon svg { width: 220px; height: 220px; fill: #087f7c; }
-.row { flex: 1; display: flex; gap: 16px; }
-.art svg { width: 480px; height: 480px; }
-.uw-art__ring { fill: none; stroke: #c9ccc7; stroke-width: 1; }
-.uw-art__line { fill: none; stroke: #2f64ad; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  display: flex; align-items: stretch; position: relative; padding: 64px 64px 64px 96px; gap: 40px; }
+body::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 28px; background: #087f7c; }
+.text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.logo { height: 120px; width: auto; align-self: flex-start; margin-left: -10px; }
+h1 { font-weight: 650; font-size: 92px; line-height: 1.02; letter-spacing: -.02em; }
+.visual { flex: 0 0 auto; display: flex; align-items: center; }
+.visual:empty { display: none; }
+body:not(.home):has(.visual:empty) h1 { font-size: 108px; }
+.icon { width: 400px; height: 400px; border-radius: 48px; background: #cfeee4;
+  display: flex; align-items: center; justify-content: center; }
+.icon svg { width: 260px; height: 260px; fill: #087f7c; }
+.art svg { width: 420px; height: 420px; display: block; }
+.uw-art__ring { fill: none; stroke: #c9ccc7; stroke-width: 1.2; }
+.uw-art__line { fill: none; stroke: #2f64ad; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .uw-art__line--a1 { opacity: .35; } .uw-art__line--a2 { opacity: .6; }
 .uw-art__line--b { stroke: #f4a300; } .uw-art__line--ref { stroke: #9e9e9e; }
-.uw-art__line--axis { stroke: #c9ccc7; stroke-width: 1; }
+.uw-art__line--axis { stroke: #c9ccc7; stroke-width: 1.2; }
 .uw-art__band { fill: #2f64ad; opacity: .16; } .uw-art__dot { fill: #3a3a3a; }
 
-/* Figure beside the text. */
-.side .text { flex: 1 1 0; justify-content: space-between; padding: 16px 0 8px; }
-.side h1 { font-size: 56px; }
-.side .visual { flex: 0 0 660px; }
-
-/* Wide figure in a band under the title. */
-.stack { flex-direction: column; gap: 20px; padding-top: 24px; }
-.stack .text { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; }
-.stack .logo { order: 2; height: 44px; margin: 0; }
-.stack h1 { font-size: 44px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stack .visual { flex: 1; }
-.stack .fig { padding: 12px 16px; }
-
-/* Home: the logo and figures only. */
-.home .text { justify-content: center; }
-.home .logo { order: 0; height: 64px; margin-left: -6px; }
+/* Home: the logo, as large as the card allows, and the tagline. */
+.home { padding: 0 64px 0 92px; justify-content: center; }
+.home .text { flex: 1 1 0; justify-content: center; align-items: center; gap: 36px; }
+.home .logo { height: 300px; align-self: center; margin: 0; }
+.home h1 { font-size: 52px; white-space: nowrap; align-self: stretch; font-weight: 550; line-height: 1.15; color: #444947; letter-spacing: -.01em; text-align: center; }
 """
 
 
-def page_html(spec: dict, figures: dict) -> str:
-    """The card: the logo, the page title and the figure. The description is
-    left to the preview's own text (og:description), so the image stays short."""
+# Shrink the title until its longest word fits the width and it takes at most
+# three lines.
+FIT = """
+const h = document.querySelector("h1");
+let size = parseFloat(getComputedStyle(h).fontSize);
+const lines = () => h.getBoundingClientRect().height / (size * 1.02);
+while (size > 40 && (h.scrollWidth > h.clientWidth + 1 || lines() > 3.2)) {
+  size -= 2; h.style.fontSize = size + "px";
+}
+"""
+
+
+def page_html(spec: dict) -> str:
+    """The card: the logo, the page title and, where there is one, a bold
+    graphic. The description is left to the preview's own text
+    (og:description), so the image stays legible at the size it is shown."""
     font = (DOCS / "assets" / "fonts" / "google-sans-flex-v5-web.woff2").as_uri()
     logo = _asset("unwrap-logo", "svg")
     home = spec["name"] == "home"
-    classes = layout(spec["visual"], figures) + (" home" if home else "")
-    title = "" if home else f'<h1>{html.escape(spec["title"])}</h1>'
+    visual = "" if home else visual_html(spec["visual"])
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<style>{CSS.replace("{font}", font)}</style></head><body class="{classes}">
-<div class="text"><img class="logo" src="{logo}">{title}</div>
-<div class="visual">{visual_html(spec["visual"], figures)}</div></body></html>"""
+<style>{CSS.replace("{font}", font)}</style></head><body class="{'home' if home else ''}">
+<div class="text"><img class="logo" src="{logo}"><h1>{html.escape(spec["title"])}</h1></div>
+<div class="visual">{visual}</div><script>{FIT}</script></body></html>"""
 
 
 def render(chrome: str, page: Path, png: Path) -> None:
@@ -263,7 +217,6 @@ def main(chrome: str | None) -> None:
     )
     if chrome is None:
         raise SystemExit("Chrome or Chromium is needed.")
-    figures = site_visuals._notebook_figures({"docs_dir": str(DOCS)})
     specs = cards()
     OUT.mkdir(parents=True, exist_ok=True)
     drawn = {}
@@ -272,7 +225,7 @@ def main(chrome: str | None) -> None:
             if spec["name"] in drawn:
                 continue
             page = Path(tmp) / f"{spec['name']}.html"
-            page.write_text(page_html(spec, figures), encoding="utf-8")
+            page.write_text(page_html(spec), encoding="utf-8")
             render(chrome, page, OUT / f"{spec['name']}.png")
             drawn[spec["name"]] = True
             print("drew", spec["name"])
