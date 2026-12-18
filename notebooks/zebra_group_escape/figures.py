@@ -217,10 +217,12 @@ G_GHOST_N = 2
 G_GHOST_NEIGHBORS = {"pre": False, "post": True}
 #: Callout poses, drawn as b's outlines (:func:`_pose_outline`): the current
 #: poses filled white with a dark edge, the focal zebra's edge in the period
-#: colour; earlier and later poses unfilled, edge only (line widths in pt).
+#: colour; earlier and later poses fainter, the focal zebra's filled with a
+#: pale tint of the period colour, the neighbours' edge only (line widths in
+#: pt).
 G_INSET_POSE = dict(fill="white", fill_alpha=0.7, edge="0.15", lw=1.1,
                     focal_lw=1.6, ghost_lw=1.0, ghost_alpha=(0.7, 0.4),
-                    ghost_edge="white")
+                    ghost_edge="white", ghost_fill_alpha=0.45)
 #: A neighbour's earlier (or later) poses are drawn only if its centroid
 #: (kp0) moves at least this far (m) from its current position over that
 #: trail, so standing animals stay uncluttered. The focal trail is always
@@ -514,8 +516,8 @@ GROUP_CAPTION = (
     "focal individual, north up, with every tracked individual's posture drawn "
     'on it as an outline from its keypoints as in b (snout, head, neck, '
     'shoulders, hips, tail base and tail tip), the focal individual in colour. '
-    'Fainter unfilled outlines behind and ahead of the focal individual (and, '
-    'after the approach, its neighbours) show its poses 0.8 and 1.6 s earlier '
+    'Fainter outlines behind and ahead of the focal individual (tinted in its '
+    'colour) and, after the approach, its neighbours show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
     "(b) How one step's predictors come from the pose data: every tracked "
@@ -1376,7 +1378,7 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     posture drawn as in b (:func:`_pose_outline`, :data:`G_INSET_POSE`):
     filled white with a dark edge, the focal zebra's edge in the period
     colour, and its earlier and later poses (:data:`G_GHOST_STEP`,
-    :data:`G_GHOST_N`) as fading unfilled outlines."""
+    :data:`G_GHOST_N`) as fading outlines, tinted in the period colour."""
     cx, cy = spec["center"]
     r = spec["r"]
     ax = fig.add_axes(_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
@@ -1416,7 +1418,9 @@ def _draw_frame_inset(fig, key, spec, inset, color):
                                                       and track in keep)):
                     continue
                 _pose_outline(ax, kp, color if focal else style["ghost_edge"],
-                              z=3 if focal else 2, alpha=alpha, fill="none",
+                              z=3 if focal else 2, alpha=alpha,
+                              fill=color if focal else "none",
+                              fill_alpha=style["ghost_fill_alpha"] if focal else None,
                               lw=style["ghost_lw"], tail_lw=0.8 * style["ghost_lw"],
                               clip=clip)
     for track, kp in now.items():

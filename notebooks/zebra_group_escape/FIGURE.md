@@ -17,7 +17,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   white with a dark edge (the focal zebra's in the period colour), and the
   focal zebra's (after the approach also its moving neighbors') poses two
   steps either way every 24 frames (`G_GHOST_N`, `G_GHOST_STEP`) as
-  fading unfilled outlines; the cone
+  fading outlines (the focal zebra's filled with a pale tint of the period
+  colour, the neighbors' unfilled); the cone
   tangents connect the focal animal's position in those frames to the
   callout rings.
 - a, top right: the species photograph (author-provided asset), as an inset
