@@ -49,10 +49,14 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 
 import matplotlib as mpl
 
-mpl.use("Agg")
+# Headless rendering for the command line; in a notebook kernel (which
+# imports this module for the standalone panels) keep the inline backend.
+if "ipykernel" not in sys.modules:
+    mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
@@ -168,6 +172,9 @@ MAP_VERTEX_SPACING_M = 1.0
 # measured from the reference PDF and widened; see FIGURE.md).
 # ---------------------------------------------------------------------------
 PAGE_W, PAGE_H = 900.0, 1080.0
+#: Page point at the figure's top-left corner: (0, 0) for the composite; the
+#: standalone panels (:func:`_page`) draw a window of the page.
+PAGE_X0, PAGE_Y0 = 0.0, 0.0
 MAP_RECT = (15.9, 12.3, 365.8, 1073.0)
 MAP_FRAME_RECT = (13.7, 10.1, 367.9, 1075.2)
 GRID_BACKING_RECT = (376.0, 370.7, 872.2, 1074.4)
@@ -1071,13 +1078,39 @@ def _downsample_side(img, max_side):
 def _figure_rect(rect):
     """PDF page rect (x0, y0, x1, y1, y down) -> matplotlib figure fraction."""
     x0, y0, x1, y1 = rect
+    x0, x1 = x0 - PAGE_X0, x1 - PAGE_X0
+    y0, y1 = y0 - PAGE_Y0, y1 - PAGE_Y0
     return [x0 / PAGE_W, (PAGE_H - y1) / PAGE_H,
             (x1 - x0) / PAGE_W, (y1 - y0) / PAGE_H]
 
 
 def _figure_point(point):
     """PDF page point (x, y, y down) -> matplotlib figure fraction."""
-    return point[0] / PAGE_W, (PAGE_H - point[1]) / PAGE_H
+    return (point[0] - PAGE_X0) / PAGE_W, (PAGE_H - (point[1] - PAGE_Y0)) / PAGE_H
+
+
+@contextmanager
+def _page(x0, y0, x1, y1):
+    """Draw the page window ``(x0, y0, x1, y1)`` (pt, y down) on a figure of
+    its own size: the standalone panels reuse the composite's page layout."""
+    global PAGE_W, PAGE_H, PAGE_X0, PAGE_Y0
+    saved = PAGE_W, PAGE_H, PAGE_X0, PAGE_Y0
+    PAGE_X0, PAGE_Y0, PAGE_W, PAGE_H = x0, y0, x1 - x0, y1 - y0
+    try:
+        yield
+    finally:
+        PAGE_W, PAGE_H, PAGE_X0, PAGE_Y0 = saved
+
+
+def _page_figure(x0, y0, x1, y1):
+    """A figure one page point per point, with a page-coordinate overlay
+    axes for arrows and labels."""
+    fig = plt.figure(figsize=((x1 - x0) / 72.0, (y1 - y0) / 72.0))
+    overlay = fig.add_axes([0.0, 0.0, 1.0, 1.0], zorder=10)
+    overlay.set_xlim(x0, x1)
+    overlay.set_ylim(y1, y0)
+    overlay.axis("off")
+    return fig, overlay
 
 
 def _tangent_endpoints(apex, center, radius):
@@ -1373,12 +1406,14 @@ def _draw_step_panel(fig, overlay, sp, sizes):
             for key, rect, half, _ in _step_tiles()}
 
 
-def _draw_frame_inset(fig, key, spec, inset, color):
+def _draw_frame_inset(fig, key, spec, inset, color, *, image=False):
     """A real drone frame in a callout circle, with every tracked zebra's
     posture drawn as in b (:func:`_pose_outline`, :data:`G_INSET_POSE`):
     filled white with a dark edge, the focal zebra's edge in the period
     colour, and its earlier and later poses (:data:`G_GHOST_STEP`,
-    :data:`G_GHOST_N`) as fading outlines, tinted in the period colour."""
+    :data:`G_GHOST_N`) as fading outlines, tinted in the period colour.
+    In the composite the frame is placed as its source JPEG by
+    :func:`_embed_artwork`; ``image`` draws it here instead (standalone)."""
     cx, cy = spec["center"]
     r = spec["r"]
     ax = fig.add_axes(_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
@@ -1390,6 +1425,16 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     ax.set_aspect("equal")
     ax.axis("off")
     clip = Circle((0.5, 0.5), 0.5, transform=ax.transAxes)
+    if image:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(inset["jpeg"])) as im:
+            pixels = np.asarray(im.convert("RGB"))
+        photo = ax.imshow(pixels, extent=inset["extent"], origin="upper",
+                          interpolation="antialiased", zorder=1)
+        photo.set_clip_path(clip)
+        ax.set_xlim(vx, vx + side)
+        ax.set_ylim(vy, vy + side)
     style = G_INSET_POSE
     now = inset["keypoints"]
     trails = (inset["ghosts"], inset.get("future") or [])
@@ -1550,33 +1595,10 @@ def _muted_mosaic(img):
 
 
 def _draw_group_panels(fig, g, sizes):
-    """Panels c-i (see :data:`GROUP_CAPTION`)."""
+    """Panels c-i (see :data:`GROUP_CAPTION`); g-i by :func:`_draw_density_sweeps`."""
     from zebra_group_escape import plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
-    rel, eff, bins = g["rel"], g["effects"], g["bins"]
-    grid = {"grid_color": "0.81", "grid_lw": 0.85}
-    marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
-             ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
-
-    def polar_axes(center, e=G_POLAR_EDGE_PT):
-        cx, cy = center
-        ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
-                          projection="polar", zorder=5)
-        # Relative headings: zero (the other zebras' direction) at the top,
-        # clockwise; spokes every 90 deg.
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-        ax.set_rlim(0, POLAR_RMAX)
-        ax.set_rticks(POLAR_RTICKS)
-        ax.set_xticks(np.deg2rad([0.0, 90.0, 180.0, 270.0]))
-        ax.set_xticklabels([""] * 4)
-        ax.set_yticklabels([])
-        ax.grid(True, color=grid["grid_color"], linewidth=grid["grid_lw"])
-        ax.spines["polar"].set_edgecolor(grid["grid_color"])
-        ax.spines["polar"].set_linewidth(grid["grid_lw"])
-        ax.tick_params(axis="both", which="major", length=0, pad=0)
-        return ax
 
     def line_axes(rect):
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
@@ -1670,6 +1692,39 @@ def _draw_group_panels(fig, g, sizes):
     ax_e.spines["left"].set_visible(False)
     ax_e.set_xlabel("ELPD difference", fontsize=sizes["axis"],
                     labelpad=4)
+
+    _draw_density_sweeps(fig, g, sizes)
+
+
+def _draw_density_sweeps(fig, g, sizes):
+    """Panels g-i, on the page (see :func:`plot_density_sweeps` for the
+    standalone version and the keys of ``g``)."""
+    from zebra_group_escape import plots
+
+    pre, post = plots.PRE_COLOR, plots.POST_COLOR
+    rel = g["rel"]
+    grid = {"grid_color": "0.81", "grid_lw": 0.85}
+    marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
+             ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
+
+    def polar_axes(center, e=G_POLAR_EDGE_PT):
+        cx, cy = center
+        ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
+                          projection="polar", zorder=5)
+        # Relative headings: zero (the other zebras' direction) at the top,
+        # clockwise; spokes every 90 deg.
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_rlim(0, POLAR_RMAX)
+        ax.set_rticks(POLAR_RTICKS)
+        ax.set_xticks(np.deg2rad([0.0, 90.0, 180.0, 270.0]))
+        ax.set_xticklabels([""] * 4)
+        ax.set_yticklabels([])
+        ax.grid(True, color=grid["grid_color"], linewidth=grid["grid_lw"])
+        ax.spines["polar"].set_edgecolor(grid["grid_color"])
+        ax.spines["polar"].set_linewidth(grid["grid_lw"])
+        ax.tick_params(axis="both", which="major", length=0, pad=0)
+        return ax
 
     # g, h, i: predictive density at the neighbor direction (heading 0,
     # per radian) for a new individual against
@@ -2074,6 +2129,125 @@ def _upper_period(curves, logx):
                              np.log(curves[k][0]) if logx else curves[k][0],
                              curves[k][1])) for k in ("pre", "post")}
     return max(at, key=at.get)
+
+
+# ---------------------------------------------------------------------------
+# Standalone panels (the notebook draws these on figures of their own)
+# ---------------------------------------------------------------------------
+# Each draws one part of the composite with the composite's own drawing
+# code, on a figure that shows that part's window of the page (one page
+# point per point; :func:`_page`).
+
+
+def _standalone_rc():
+    """The composite's type sizes, in the current font family."""
+    return mpl.rc_context({"font.size": FS["tick"],
+                           "mathtext.default": "regular"})
+
+
+def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=26.0):
+    """The two callouts of a: the drone frames at the pre- and
+    post-approach callout frames (:data:`G_INSET_FRAMES`) with every tracked
+    zebra's pose drawn as in b and the focal zebra's earlier and later
+    poses, tinted in the period colour (:func:`_draw_frame_inset`).
+
+    ``insets`` is :func:`load_frame_insets`'s output. Returns the figure.
+    """
+    from zebra_group_escape import plots
+
+    colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
+    x1, y1 = 2.0 * pad + 4.0 * r + gap, 2.0 * pad + 2.0 * r + title_h
+    with _standalone_rc(), _page(0.0, 0.0, x1, y1):
+        fig, overlay = _page_figure(0.0, 0.0, x1, y1)
+        for i, key in enumerate(("pre", "post")):
+            centre = (pad + r + i * (2.0 * r + gap), pad + title_h + r)
+            _draw_frame_inset(fig, key, {"center": centre, "r": r}, insets[key],
+                              colors[key], image=True)
+            overlay.add_patch(Circle(centre, r, fill=False, ec=colors[key],
+                                     lw=G_MAP["ring_lw"], zorder=9))
+            label = "Pre-approach" if key == "pre" else "Post-approach"
+            overlay.text(centre[0], pad + title_h / 2.0 - 2.0,
+                         f"{label}, frame {insets[key]['frame']:,}",
+                         color=colors[key], ha="center", va="center", weight="bold")
+    return fig
+
+
+def plot_step_panel(step_panel):
+    """b: one step's predictors from the pose data (the pose view and the
+    speed, distance, alignment and heading tiles; :func:`_draw_step_panel`).
+
+    ``step_panel`` is :func:`load_step_panel`'s output. Returns the figure.
+    """
+    rects = [rect for _, rect, *_ in _step_tiles()]
+    x0 = min(r[0] for r in rects) - 8.0
+    y0 = min(r[1] for r in rects) - 22.0
+    x1 = max(r[2] for r in rects) + 8.0
+    y1 = max(r[3] for r in rects) + 8.0
+    with _standalone_rc(), _page(x0, y0, x1, y1):
+        fig, overlay = _page_figure(x0, y0, x1, y1)
+        tiles = _draw_step_panel(fig, overlay, step_panel, FS)
+    # The cartoon ground map under each tile's marks (the composite places
+    # it as a JPEG in the SVG, :func:`_embed_artwork`).
+    from PIL import Image
+
+    with Image.open(io.BytesIO(step_panel["ground"])) as im:
+        ground = np.asarray(im.convert("RGB"))
+    for ax in fig.axes:
+        key = (ax.get_gid() or "").removeprefix("step-")
+        if key in tiles:
+            ax.imshow(ground, extent=step_panel["extent"], origin="upper",
+                      interpolation="antialiased", zorder=0)
+            (lx0, lx1), (ly0, ly1) = tiles[key]["lims"]
+            ax.set_xlim(lx0, lx1)
+            ax.set_ylim(ly0, ly1)
+            ax.set_aspect("auto")
+    return fig
+
+
+def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
+                        speed_rel, distance_rel, align_rel):
+    """g-i: the predictive density at the neighbor direction against speed,
+    neighbor distance and neighbor alignment, with the steps' kernel
+    densities under each and the predicted relative headings as small
+    polars (:func:`_draw_density_sweeps`, the composite's code).
+
+    The arguments are the summaries :func:`load_group_context` computes from
+    the "+ neighbor alignment" fit with ``posthoc``:
+    ``relative_heading_densities`` (``rel``), ``speed_density_curves``
+    (``min_speed=G_MIN_SPEED``), ``predictor_density_curves`` (distance),
+    ``approach_effects`` and ``relative_densities_over_range`` for speed,
+    distance and alignment; ``df`` is the step table (for the kernel
+    densities). Returns the figure.
+    """
+    g = {"df": df, "rel": rel, "speed_curves": speed_curves,
+         "distance_curves": distance_curves, "effects": effects,
+         "speed_rel": speed_rel, "distance_rel": distance_rel, "align_rel": align_rel}
+    lay = _group_layout(g)
+    x0, x1 = G_CURVES[0][0] - 62.0, G_CURVES[-1][2] + 8.0
+    y0 = min(G_MINI_ROWS) - G_MINI_EDGE / 2.0 - 6.0
+    y1 = lay["gi_bottom"] + G_GI_LABEL_BELOW + 6.0
+    with _standalone_rc(), _page(x0, y0, x1, y1):
+        fig, _ = _page_figure(x0, y0, x1, y1)
+        _draw_density_sweeps(fig, g, FS)
+    return fig
+
+
+def plot_joint_maps(df, joint):
+    """j-l: the predictive density at the neighbor direction over each pair
+    of predictors, before and after the approach, with the steps' kernel
+    densities beside each map and the shared colour bars
+    (:func:`_draw_joint_row`, the composite's code).
+
+    ``joint`` maps each pair in :data:`G_JOINT_PAIRS` to
+    ``posthoc.joint_density_grid``'s output; ``df`` is the step table.
+    Returns the figure.
+    """
+    x0, x1 = G_JOINT_X0[0] - 62.0, G_PAGE_W - 6.0
+    y0, y1 = G_JOINT_CBAR[1] - 8.0, G_JOINT_Y[1] + G_JOINT_STRIP + 50.0
+    with _standalone_rc(), _page(x0, y0, x1, y1):
+        fig, _ = _page_figure(x0, y0, x1, y1)
+        _draw_joint_row(fig, {"df": df, "joint": joint}, FS)
+    return fig
 
 
 def draw_figure(ctx, *, family="Arial"):
