@@ -77,7 +77,7 @@ instructions if your platform does not already provide it).
 The same script draws the paper's supplementary posterior predictive
 check, `beetle_ppc_OFF_ON.pdf`, with `plots.plot_ppc` on the pinned
 treatment fit (`beetles_fit` in `jgraving/unwrap-data` revision
-`93d80967f2f9f2ec030bc8e480fb0c7b075e154d`; the model is built from
+`e1fb83f9ea854da8a16e40d826c28ee4bd782f61`; the model is built from
 `models.treatment_model` and never fitted):
 
 ```bash

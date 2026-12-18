@@ -62,10 +62,10 @@ DATA_REPO = "jgraving/unwrap-data"
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
 #: the whole checkout is pinned to this commit (jgraving/unwrap-data#41,
-#: then a6699ee, which only extends the panel-a pose snippet to frame
+#: then bbf3949, which only extends the panel-a pose snippet to frame
 #: 13,159) and the fit files are checked against these hashes.
 LOCUST_DECISION_PIN = {
-    "revision": "a6699ee1cbc8803891daca25c32461b73b7029d3",
+    "revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
             "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",

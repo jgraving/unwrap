@@ -68,7 +68,7 @@ jobs:
         run: |
           git init -q /tmp/unwrap-data
           git -C /tmp/unwrap-data remote add origin https://github.com/jgraving/unwrap-data.git
-          git -C /tmp/unwrap-data fetch -q --depth 1 origin 93d80967f2f9f2ec030bc8e480fb0c7b075e154d
+          git -C /tmp/unwrap-data fetch -q --depth 1 origin e1fb83f9ea854da8a16e40d826c28ee4bd782f61
           git -C /tmp/unwrap-data checkout -q --detach FETCH_HEAD
       - name: Refresh exports twice and compare (Liberation Sans)
         # The first run computes the summaries, the second reads them from

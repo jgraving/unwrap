@@ -44,7 +44,7 @@ CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix()
 #: sampled at unwrap 946c5da on jake-MS-7977 (seed 42, 4 x 2,000 draws, tune
 #: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0081, min bulk ESS
 #: 781), and the SHA-256 of each file.
-PIN_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
+PIN_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
 PIN_SHA256 = {
     "fit_cache/zebra_masked5m_k3_M0.meta.json":
         "0b716744e0ddea319fe5253582f701a253ff8129dd03dc45653fa67ab7c2d133",
@@ -69,7 +69,7 @@ PIN_SHA256 = {
 }
 #: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``, the
 #: sensitivity analysis) and their files.
-PIN_REVISION_ALL = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_REVISION_ALL = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 PIN_SHA256_ALL = {
     "fit_cache/zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
@@ -107,7 +107,7 @@ ZEBRA_STEP_TABLE_SHA256_ALL = "3a42a3998bca232422df69e58ea985d83cff665d83c18677a
 ZEBRA_STEP_TABLE_SHA256 = "6a9a5b86cea2aa27399741d5fd0493d813f647db5fa445199bc07591463e6d13"
 #: unwrap-data commit holding the stored rows of both tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "a98d9f547ff7b20aa7fab7a697c9ffdeece3fa0e"
+ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77.json.gz":
         "de74dad21d53ee5e57dc023ab0c09c88cf68d0b4110a43980491b7b2481dba02",

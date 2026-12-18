@@ -24,7 +24,7 @@ from unwrap import pinned
 from unwrap.link.numpy import circular_modulo
 
 #: unwrap-data commit holding ``periwinkles/periwinkles.csv``
-DATA_REVISION = "557cec559775f4e5ef8f0824566ef765c15192f2"
+DATA_REVISION = "6bbc7aa7541d4f85b90032ff8e48fb1857bbdb46"
 DATA_FILE = "periwinkles/periwinkles.csv"
 #: SHA-256 of the file; identical to Bambi's ``periwinkles.csv``
 #: (figshare file 34446077)

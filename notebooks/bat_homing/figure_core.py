@@ -41,7 +41,7 @@ PAGE_H = 626.0          # points
 #: jgraving/unwrap-data revision carrying the bats data and the cached
 #: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
 #: fields.
-DATA_REVISION = "94062a988565e6ed4bad566377457a5f2a74977c"
+DATA_REVISION = "5f43ea53911dd6fa5fd8d3a05da0c057d337e16e"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {

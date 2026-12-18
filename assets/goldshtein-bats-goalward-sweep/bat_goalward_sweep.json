@@ -3298,7 +3298,7 @@
  "provenance": {
   "fit": "fit_cache/bats_vmu_h2.nc",
   "sha256": "0a458c6b7a2bd5b5dc56ef572559d625bfbbb6453648d4f4d66b62fd007c2ad0",
-  "data_revision": "9c36e65f7b1f8585396ff095e8bfca490015c028",
+  "data_revision": "5eb7070b3a42925887270ea193a168a31724187b",
   "hdi_prob": 0.9
  },
  "largest_difference_half_width_degrees": {

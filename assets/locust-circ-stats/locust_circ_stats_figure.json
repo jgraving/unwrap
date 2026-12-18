@@ -6,7 +6,7 @@
   ],
   "code_revision": "40c23b535c58dfbf27a6259fc12d3475e570fa0b",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "d8b7d32845332c7293dec6ea54b0002516a18a0d",
+  "data_revision": "df425cc5feca1e05644c63e20e116f69f7268398",
   "font_family": "Arial",
   "fonts": {
     "normal": "arial.ttf",
@@ -34,7 +34,7 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/d8b7d32845332c7293dec6ea54b0002516a18a0d/unwrap-data/fit_cache/locust_direction_bimodal.nc",
+      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/df425cc5feca1e05644c63e20e116f69f7268398/unwrap-data/fit_cache/locust_direction_bimodal.nc",
       "sha256": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
       "draws": 1000,
       "mean_link": "identity",
@@ -44,7 +44,7 @@
       "tune": 2000
     },
     "locust_direction_unimodal": {
-      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/d8b7d32845332c7293dec6ea54b0002516a18a0d/unwrap-data/fit_cache/locust_direction_unimodal.nc",
+      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/df425cc5feca1e05644c63e20e116f69f7268398/unwrap-data/fit_cache/locust_direction_unimodal.nc",
       "sha256": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
       "draws": 1000,
       "mean_link": "identity",

@@ -47,7 +47,7 @@ SEED = 123
 
 #: unwrap-data commit holding the snapshots the paper's numbers come from,
 #: and the SHA-256 of each file.
-PIN_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 PIN_SHA256 = {
     "fit_cache/locust_density_hier.meta.json":
         "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
@@ -97,7 +97,7 @@ SCREEN_DATA_SHA256 = "57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e
 HIER_DATA_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
 #: unwrap-data commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "a98d9f547ff7b20aa7fab7a697c9ffdeece3fa0e"
+ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95.json.gz":
         "301c195b9ba44b550930f38b26e1fc6ee37dd3e5c3be56fdf2d8cc976e94cdfc",

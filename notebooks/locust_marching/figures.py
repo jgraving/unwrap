@@ -168,7 +168,7 @@ NB = ROOT / "notebooks"
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
 ASSETS = NB / "assets/locust_density_order"
-DATA_REVISION = "8298752a3e5ca6af4032c3809ba60f60c8abfb77"
+DATA_REVISION = "32388a4fa045701b67115cdfa6e4fb2dfca3da42"
 INPUT_HASHES = {
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
@@ -668,7 +668,7 @@ SUPP_STEM = "locust_density_supplement_figures"
 STEP_CACHE = ROOT / ".cache" / SUPP_STEM
 
 DATA_REPO = "jgraving/unwrap-data"
-SUPP_DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 FIT_NAME = "locust_density_hier"
 #: The notebook's fit metadata for ``locust_density_hier`` (cell
 #: ``fit_cache.load_or_fit("locust_density_hier", ...)``); checked on load.
@@ -994,7 +994,7 @@ def read_raw_tracks(data_root):
     columns stored as categoricals. The full table peaks near 6 GB; this one
     near 4 GB. The re-discretized step table built from it is identical
     (``pandas.testing.assert_frame_equal(..., check_exact=True)``) to the one
-    built from ``load_locust_marching`` (checked on unwrap-data 93d80967)."""
+    built from ``load_locust_marching`` (checked on unwrap-data e1fb83f9)."""
     import ctypes
     import pandas as pd
     from pandas.api.types import union_categoricals
