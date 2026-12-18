@@ -62,7 +62,7 @@ FIGURES = ("vonmises_navigation", "periodic_beta_fit")
 
 #: unwrap-data revision the stored fit comes from, and the SHA-256 of every
 #: file read from it.
-DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 DATA_SHA256 = {
     "fit_cache/periodic_not_circular_fit.nc":
         "5c2a7ce25f70a62889140a05b098c7941556bd2de6a37600233c9c720624d728",

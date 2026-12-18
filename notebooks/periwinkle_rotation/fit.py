@@ -50,7 +50,7 @@ SAMPLER = dict(tune=1000, draws=1000, chains=4)
 CORES = 4
 
 #: unwrap-data commit holding the snapshots, and the SHA-256 of each file.
-PIN_REVISION = "557cec559775f4e5ef8f0824566ef765c15192f2"
+PIN_REVISION = "6bbc7aa7541d4f85b90032ff8e48fb1857bbdb46"
 PIN_SHA256 = {
     "fit_cache/periwinkles_original_gaussian.meta.json":
         "25c64892a8f7e65d5be30251eca622401595dc746d66c58d99ed5ec3888db59d",

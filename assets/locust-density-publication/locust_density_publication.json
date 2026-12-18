@@ -1,6 +1,6 @@
 {
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "8298752a3e5ca6af4032c3809ba60f60c8abfb77",
+  "data_revision": "32388a4fa045701b67115cdfa6e4fb2dfca3da42",
   "inputs_sha256": {
     "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
     "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201"
@@ -118,7 +118,7 @@
   },
   "individual_sd_source": {
     "data_repository": "jgraving/unwrap-data",
-    "data_revision": "6c45f7304e309f2084704c490545de8a156c11d9",
+    "data_revision": "daacf6134e8cd050d5b8d04c24b0203f4ba9c7fd",
     "variable": "kappa_1|animal_id_sigma",
     "basis": "Standard deviation of the individual concentration random intercepts (pre-softplus scale) in each of the five gated Bambi fits of the step-level hierarchical model that panel f scores (444 individuals, 23,740 headings; one treatment per individual). mean is the posterior mean; low and high bound the 90% highest-density interval. variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only].",
     "hdi_probability": 0.9,

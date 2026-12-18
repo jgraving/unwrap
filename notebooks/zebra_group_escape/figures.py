@@ -74,13 +74,13 @@ ASSETS = NB / "assets" / "zebra_publication"
 #: fit blobs are byte-identical to those of revision
 #: 31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc (the beetle/locust figures'
 #: data pin).
-DATA_REVISION = "d8b7d32845332c7293dec6ea54b0002516a18a0d"
+DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 #: The panel a callout frames and postures (``zebra_panel_a/``: two single
 #: drone video frames, cropped, their map extents, and the keypoints drawn
 #: on them). The postures were extended to frame 13,159 (the end of b's
-#: step) in a6699ee; the other files are unchanged from
+#: step) in bbf3949; the other files are unchanged from
 #: :data:`DATA_REVISION`.
-PANEL_A_REVISION = "a6699ee1cbc8803891daca25c32461b73b7029d3"
+PANEL_A_REVISION = "bbf3949f60a7066f4411c1cdd87748b2280f737d"
 #: ``zebra_bearings/scare_frames.csv`` and ``spp_ids.csv`` (read by
 #: ``data.load_scare_frames``) are fetched from :data:`PANEL_A_REVISION`.
 LATER_REVISION_FILES = ("zebra_bearings/scare_frames.csv",
@@ -296,8 +296,8 @@ SCARE_FRAME_NOTE = (
 #: (:data:`GROUP_FIT_REVISION`; all five, so ``GROUP_FIT_M3_REVISION`` is the
 #: same commit).
 GROUP_FIT_PREFIX = "zebra_masked5m_k3"
-GROUP_FIT_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
-GROUP_FIT_M3_REVISION = "5caca459ad28675c7b7e4946fb9f03bbeb61bec9"
+GROUP_FIT_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
+GROUP_FIT_M3_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
 GROUP_FIT_M3_BRANCH = "fit-cache/zebra-k3"
 GROUP_FIT_HASHES = {
     "zebra_masked5m_k3_M0.meta.json":
@@ -324,9 +324,9 @@ GROUP_FIT_HASHES = {
 #: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the
 #: sensitivity analysis), as published before the switch to 3 neighbors:
 GROUP_FIT_PREFIX_ALL = "zebra_masked5m"
-GROUP_FIT_REVISION_ALL = "a83c354f1c51ee74594d2f9fa40d0e6b1ec7beb3"
+GROUP_FIT_REVISION_ALL = "b00ff2f1a41120ec2bda7829941b23f5a1781199"
 GROUP_FIT_M3_BRANCH_ALL = "zebra-masked5m-m3"
-GROUP_FIT_M3_REVISION_ALL = "1fc058c43fc83ca9b7d50bceb52bb72ee34017bc"
+GROUP_FIT_M3_REVISION_ALL = "c11771c5dbc8e9c3ca96306c8fa2ad78eaf66d2b"
 GROUP_FIT_HASHES_ALL = {
     "zebra_masked5m_M0.meta.json":
         "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
@@ -2518,7 +2518,7 @@ code revision and output hashes.
 """
 
 #: jgraving/unwrap-data revision every data and fit file below comes from.
-SUPP_DATA_REVISION = "d8b7d32845332c7293dec6ea54b0002516a18a0d"
+SUPP_DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 SUPP_STEM = "zebra_group_escape_supplements"
 SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png")
 #: The zebra figures' draws and bootstraps use the posthoc functions'

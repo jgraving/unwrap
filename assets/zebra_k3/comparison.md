@@ -10,7 +10,7 @@ seed 42, PyMC on CPU.
 The k = 3 fits were made on jake-MS-7977 and live in `~/zebra_k3/fit_cache`. The
 paper column is taken from the committed outputs of
 `notebooks/zebra_group_escape/zebra_group_escape.ipynb`, and its kappa
-coefficients from the pinned fit `zebra_masked5m_M2.nc` (unwrap-data 56dfcfb).
+coefficients from the pinned fit `zebra_masked5m_M2.nc` (unwrap-data 2315878).
 The `GroupHeading` offset enters the mean of every model, so even "Approach only"
 changes with k.
 

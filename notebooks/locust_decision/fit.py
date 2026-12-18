@@ -52,7 +52,7 @@ FITS = {
 
 #: unwrap-data commit holding the snapshots the paper's numbers come from,
 #: and the SHA-256 of each file (the same pins as tools/reproduce_paper.py).
-PIN_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 PIN_SHA256 = {
     "fit_cache/locust_direction_bimodal.nc":
         "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",

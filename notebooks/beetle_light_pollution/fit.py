@@ -41,7 +41,7 @@ SEED = 42
 
 #: unwrap-data commit holding the snapshots the notebook's numbers come
 #: from, and the SHA-256 of each file.
-PIN_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 PIN_SHA256 = {
     "fit_cache/beetles_baseline_fit.meta.json":
         "c3f6412a9c094116938218402bd70efa5fd06d556c57f6692c5ae99e87794856",

@@ -43,7 +43,7 @@ from unwrap import fit_cache, pinned
 from correlated_steps import data, models
 
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
-PIN_REVISION = "666490c0ee7adb5819aae546103d3e099dee6308"
+PIN_REVISION = "a8ff4dd962685653263706f16ed0f0c8373157fb"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
         "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
@@ -95,7 +95,7 @@ PIN_SHA256 = {
 #: thinned table's exact fingerprint differs from the one its pinned refit
 #: records (last-bit drift of ``arctan2`` between machines), it is compared
 #: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
-ROWS_REVISION = "a98d9f547ff7b20aa7fab7a697c9ffdeece3fa0e"
+ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/7fe42c7e157ef32b529a6623335f5525ec5d3be1e0811706deda36d36e3f28d8.json.gz":
         "e6e79d056364dea3af9bf44421cb866c0739cbce049967797aa65ff0b6a8a5e6",

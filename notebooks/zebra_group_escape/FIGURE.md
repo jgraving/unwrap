@@ -134,7 +134,7 @@ python notebooks/zebra_group_escape/figures.py composite \
 
 The figure builds its step table from every zebra observation, so
 `--data-root` is a full `jgraving/unwrap-data` checkout (the one
-`tools/reproduce_paper.py` pins, `d8b7d32845332c7293dec6ea54b0002516a18a0d`,
+`tools/reproduce_paper.py` pins, `df425cc5feca1e05644c63e20e116f69f7268398`,
 holds the data and the five fits). The map's own inputs (the mosaic
 manifest and eight crop tiles, the 18 position and 18 raw-bearing parquets
 of `observation088`, the scare frames and the two callout frames) are
@@ -152,11 +152,11 @@ Cairo system library.
 The fits are the `zebra_masked5m_k3_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
 come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), all five in
-`jgraving/unwrap-data` at `GROUP_FIT_REVISION` (5caca45, branch
+`jgraving/unwrap-data` at `GROUP_FIT_REVISION` (10b10ab, branch
 `fit-cache/zebra-k3`). With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the former all-neighbor version instead, from the `zebra_masked5m_M0..M4`
-fits (`GROUP_FIT_HASHES_ALL`: M0–M2 at a83c354, jgraving/unwrap-data#26, M3
-and M4 at 1fc058c); `knn_sweep.py` compares the two by leave-one-zebra-out
+fits (`GROUP_FIT_HASHES_ALL`: M0–M2 at b00ff2f, jgraving/unwrap-data#26, M3
+and M4 at c11771c); `knn_sweep.py` compares the two by leave-one-zebra-out
 ELPD (`assets/zebra_knn/`). Each fit must pass the notebook
 gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400 with circular diagnostics
 on angular parameters) before the figure is drawn.

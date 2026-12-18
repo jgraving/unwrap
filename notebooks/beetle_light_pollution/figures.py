@@ -710,7 +710,7 @@ code revision and output hashes.
 """
 
 #: jgraving/unwrap-data revision every supplement input comes from.
-SUPP_DATA_REVISION = "93d80967f2f9f2ec030bc8e480fb0c7b075e154d"
+SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 SUPP_STEM = "beetle_light_pollution_supplements"
 SUPP_FIGURES = ("beetle_ppc_OFF_ON.pdf",)
 #: Seed of the notebook (the fit's seed; ``plot_ppc``'s bootstraps use their

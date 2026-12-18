@@ -97,7 +97,7 @@
         ],
         "share_of_total": 0.25885652050310276
       },
-      "source": "pinned snapshot, unwrap-data 5caca459 (fit.PIN_SHA256), k = 3 nearest neighbors"
+      "source": "pinned snapshot, unwrap-data 10b10ab2 (fit.PIN_SHA256), k = 3 nearest neighbors"
     },
     "+ neighbor alignment (linear speed)": {
       "model": "+ neighbor alignment (linear speed)",
