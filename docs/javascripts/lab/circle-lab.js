@@ -672,7 +672,7 @@
       { main: C(40, 1.5, 0), groups: [[C(-25, 14), "sky"], [C(40, 5), "rose"], [C(-140, 2), "amber"]], arrows: true },
       // Directed and undirected headings: a tight directed component and a
       // larger uniform one, under the mixture's own outline.
-      { main: C(30, 3, 0), mix: [3, 4], groups: [[part(C(30, 20), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 20), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
+      { main: C(30, 3, 0), mix: [3, 4], groups: [[part(C(30, 60), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 60), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
     ];
     // Where each slot sits in the hierarchy's tree, as [x, y, scale]: the
     // population above, the individuals in a row below.
