@@ -1,0 +1,252 @@
+{
+  "angle-basics.md": {
+    "image": "assets/social/angle-basics.png",
+    "title": "Circular data basics",
+    "description": "Why angles need their own mean and their own measure of spread."
+  },
+  "api-matlab.md": {
+    "image": "assets/social/api-matlab.png",
+    "title": "MATLAB",
+    "description": "The MATLAB examples."
+  },
+  "api-r.md": {
+    "image": "assets/social/api-r.png",
+    "title": "R API",
+    "description": "Functions in the R package."
+  },
+  "api.md": {
+    "image": "assets/social/api.png",
+    "title": "Python API",
+    "description": "Functions in the Python package."
+  },
+  "bayes-basics.md": {
+    "image": "assets/social/bayes-basics.png",
+    "title": "Bayesian basics",
+    "description": "How a prior and the observed headings combine into a posterior."
+  },
+  "choose-a-model.md": {
+    "image": "assets/social/choose-a-model.png",
+    "title": "Choose a circular model",
+    "description": "Match your data and question to a model and a worked example."
+  },
+  "classical-tests.md": {
+    "image": "assets/social/classical-tests.png",
+    "title": "Coming from classical tests",
+    "description": "Find the model term that replaces each classical circular test."
+  },
+  "coding-agents.md": {
+    "image": "assets/social/coding-agents.png",
+    "title": "Use a coding agent",
+    "description": "An Agent Skill and a prompt for analysing your own data."
+  },
+  "datasets.md": {
+    "image": "assets/social/datasets.png",
+    "title": "Datasets and citations",
+    "description": "The citation, data deposit and licence of every dataset in the examples."
+  },
+  "development.md": {
+    "image": "assets/social/development.png",
+    "title": "Development",
+    "description": "Set up the repository, run the tests and build the docs."
+  },
+  "examples.md": {
+    "image": "assets/social/examples.png",
+    "title": "Worked examples",
+    "description": "Analyses of animal headings and other periodic data, from the experiment to the reported result, each in Python and R."
+  },
+  "getting-started-r.md": {
+    "image": "assets/social/getting-started-r.png",
+    "title": "R setup",
+    "description": "Install the R package and fit a first model with brms."
+  },
+  "getting-started.md": {
+    "image": "assets/social/getting-started.png",
+    "title": "Python setup",
+    "description": "Install the package and fit a first model with PyMC or Bambi."
+  },
+  "glossary.md": {
+    "image": "assets/social/glossary.png",
+    "title": "Visual glossary",
+    "description": "Every term used in the docs and the paper, each with a picture and a link."
+  },
+  "heading-windows.md": {
+    "image": "assets/social/heading-windows.png",
+    "title": "Probability of heading toward a goal",
+    "description": "Combine mean direction and concentration into the chance of heading toward a goal."
+  },
+  "index.md": {
+    "image": "assets/social/home.png",
+    "title": "Bayesian circular regression in Python and R",
+    "description": "Model how the mean direction and concentration of animal headings change with conditions, and how much individuals differ. PyMC, Bambi and brms."
+  },
+  "links.md": {
+    "image": "assets/social/links.png",
+    "title": "Links and wrapping",
+    "description": "Link functions for the two parameters, and wrapping for reports."
+  },
+  "math/diagnostics.md": {
+    "image": "assets/social/math-diagnostics.png",
+    "title": "Circular diagnostics",
+    "description": "R-hat and effective sample size for angular parameters."
+  },
+  "math/glmms.md": {
+    "image": "assets/social/math-glmms.png",
+    "title": "Multilevel circular GLMs",
+    "description": "Individual differences in direction and concentration."
+  },
+  "math/glms.md": {
+    "image": "assets/social/math-glms.png",
+    "title": "Circular GLMs",
+    "description": "Linear predictors for mean direction and for concentration."
+  },
+  "math/mixtures.md": {
+    "image": "assets/social/math-mixtures.png",
+    "title": "Mixture extensions",
+    "description": "Directed and undirected headings, or two preferred directions."
+  },
+  "math/von-mises.md": {
+    "image": "assets/social/math-von-mises.png",
+    "title": "Von Mises distribution",
+    "description": "The density, its mean direction and its concentration."
+  },
+  "mcmc.md": {
+    "image": "assets/social/mcmc.png",
+    "title": "MCMC explorer",
+    "description": "Watch MCMC chains sample the posterior of circular models."
+  },
+  "notebooks/bat_homing.ipynb": {
+    "image": "assets/social/example-bat_homing.png",
+    "title": "Bat homing",
+    "description": "Does sensory deprivation change how directly bats head for home?"
+  },
+  "notebooks/beetle_light_pollution.ipynb": {
+    "image": "assets/social/example-beetle_light_pollution.png",
+    "title": "Beetle light pollution",
+    "description": "Does a floodlight pull night-active dung beetles off course?"
+  },
+  "notebooks/circular_regression.ipynb": {
+    "image": "assets/social/example-circular_regression.png",
+    "title": "Regression tutorial",
+    "description": "Recover a direction and a concentration that both change with a cue."
+  },
+  "notebooks/correlated_steps.ipynb": {
+    "image": "assets/social/example-correlated_steps.png",
+    "title": "Correlated steps",
+    "description": "How much does each step's direction depend on the step before?"
+  },
+  "notebooks/locust_decision.ipynb": {
+    "image": "assets/social/example-locust_decision.png",
+    "title": "Locust decision-making",
+    "description": "Does a marching locust keep going with the optic flow or turn to join one of two swarms?"
+  },
+  "notebooks/locust_marching.ipynb": {
+    "image": "assets/social/example-locust_marching.png",
+    "title": "Locust marching",
+    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?"
+  },
+  "notebooks/normative_mechanistic.ipynb": {
+    "image": "assets/social/example-normative_mechanistic.png",
+    "title": "Normative and mechanistic interpretations",
+    "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
+  },
+  "notebooks/periodic_not_circular.ipynb": {
+    "image": "assets/social/example-periodic_not_circular.png",
+    "title": "Periodic but not circular",
+    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
+  },
+  "notebooks/zebra_group_escape.ipynb": {
+    "image": "assets/social/example-zebra_group_escape.png",
+    "title": "Zebra group escape",
+    "description": "Do zebras move the way their group faces, and does an approaching person change that?"
+  },
+  "notebooks_r/bat_homing.ipynb": {
+    "image": "assets/social/example-bat_homing.png",
+    "title": "Bat homing",
+    "description": "Does sensory deprivation change how directly bats head for home?"
+  },
+  "notebooks_r/beetle_light_pollution.ipynb": {
+    "image": "assets/social/example-beetle_light_pollution.png",
+    "title": "Beetle light pollution",
+    "description": "Does a floodlight pull night-active dung beetles off course?"
+  },
+  "notebooks_r/circular_regression.ipynb": {
+    "image": "assets/social/example-circular_regression.png",
+    "title": "Regression tutorial",
+    "description": "Recover a direction and a concentration that both change with a cue."
+  },
+  "notebooks_r/correlated_steps.ipynb": {
+    "image": "assets/social/example-correlated_steps.png",
+    "title": "Correlated steps",
+    "description": "How much does each step's direction depend on the step before?"
+  },
+  "notebooks_r/locust_decision.ipynb": {
+    "image": "assets/social/example-locust_decision.png",
+    "title": "Locust decision-making",
+    "description": "Does a marching locust keep going with the optic flow or turn to join one of two swarms?"
+  },
+  "notebooks_r/locust_marching.ipynb": {
+    "image": "assets/social/example-locust_marching.png",
+    "title": "Locust marching",
+    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?"
+  },
+  "notebooks_r/normative_mechanistic.ipynb": {
+    "image": "assets/social/example-normative_mechanistic.png",
+    "title": "Normative and mechanistic interpretations",
+    "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
+  },
+  "notebooks_r/periodic_not_circular.ipynb": {
+    "image": "assets/social/example-periodic_not_circular.png",
+    "title": "Periodic but not circular",
+    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
+  },
+  "notebooks_r/zebra_group_escape.ipynb": {
+    "image": "assets/social/example-zebra_group_escape.png",
+    "title": "Zebra group escape",
+    "description": "Do zebras move the way their group faces, and does an approaching person change that?"
+  },
+  "priors.md": {
+    "image": "assets/social/priors.png",
+    "title": "Choosing priors",
+    "description": "Priors for directions, concentrations and mixture weights."
+  },
+  "rediscretization.md": {
+    "image": "assets/social/rediscretization.png",
+    "title": "Rediscretizing trajectories",
+    "description": "Turn a tracked path into steps of equal length before modeling headings."
+  },
+  "regression-basics.md": {
+    "image": "assets/social/regression-basics.png",
+    "title": "Visual guide to circular regression",
+    "description": "Separate effects on mean direction and on concentration."
+  },
+  "reporting.md": {
+    "image": "assets/social/reporting.png",
+    "title": "Report your analysis",
+    "description": "What to state about the model, the fit and the results."
+  },
+  "sections/foundations.md": {
+    "image": "assets/social/foundations.png",
+    "title": "Foundations",
+    "description": "Circular data, Bayesian inference and circular regression, explained with pictures."
+  },
+  "sections/get-started.md": {
+    "image": "assets/social/get-started.png",
+    "title": "Getting started",
+    "description": "Set up unwrap in Python or R, choose a model for your question, and report what it shows."
+  },
+  "sections/math.md": {
+    "image": "assets/social/math.png",
+    "title": "Mathematical guide",
+    "description": "The von Mises likelihood, circular GLMs, multilevel models, mixtures and diagnostics."
+  },
+  "sections/reference.md": {
+    "image": "assets/social/reference.png",
+    "title": "Reference",
+    "description": "The Python, R and MATLAB APIs, and how to develop and test the package."
+  },
+  "workflow.md": {
+    "image": "assets/social/workflow.png",
+    "title": "Analysis workflow",
+    "description": "The four stages of an analysis, from the experiment to the conclusions."
+  }
+}

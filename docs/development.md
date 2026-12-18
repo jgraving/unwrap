@@ -144,6 +144,27 @@ is the newest release and still contains it. To drop the hook, bump
 `mkdocs.yml`, rebuild, and check that no footer text appears at the
 bottom of a notebook page.
 
+### Link previews
+
+Every page carries Open Graph and Twitter card tags, so a link to it shows a
+preview image, title and description in Slack, Mastodon, Bluesky, LinkedIn,
+email and so on. `docs_hooks/social_cards.py` writes the tags from
+`docs/assets/social/cards.json`. The 1200 by 630 images next to it, and the
+JSON, are drawn by `tools/draw_social_cards.py` from the logo, the site font
+and the figure on each page's overview tile or example card (the titles,
+descriptions and figures in `docs_hooks/site_visuals.py`). Rerun it after
+adding a page or changing a page's title, tile or card figure. It needs
+Chrome or Chromium and Pillow:
+
+```bash
+uv pip install --python .venv-docs pillow
+uv run --no-project --python .venv-docs python tools/draw_social_cards.py
+```
+
+A page without a card of its own uses the home page's image, and the build
+log names it. A `description:` in a page's front matter replaces its card's
+description.
+
 The documentation workflow builds with strict link validation and uploads the
 static site as a GitHub Actions artifact for every PR. Pushes to `main` also
 publish the site to <https://circularstats.org/unwrap/> through GitHub Pages.

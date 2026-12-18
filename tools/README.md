@@ -82,3 +82,8 @@ UNWRAP_DOCS_THEME=dark python tools/draw_bayes_basics.py
 
 The scripts are deterministic: re-running them without code changes leaves
 the assets unchanged.
+
+`draw_social_cards.py` draws the link preview images in `docs/assets/social/`
+and their index `cards.json`, which `docs_hooks/social_cards.py` turns into
+Open Graph and Twitter card tags (see "Link previews" in
+`docs/development.md`). It renders each card in headless Chrome.
