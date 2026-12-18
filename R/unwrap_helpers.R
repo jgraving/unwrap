@@ -116,40 +116,129 @@ arial_pdf <- function(filename, ...) {
 }
 
 # The notebook defines FIG_DIR in its Setup before this is first called.
-# Without X11/cairo (most server R installs) the default device cannot
-# rasterise, so each figure renders to a PNG through ragg; a vector PDF is
-# saved alongside as the portable copy. In a Jupyter (ir) kernel the PNG
-# is displayed inline through IRdisplay, exactly as the notebook copies
-# do. Outside Jupyter there is no display channel, so the plot object is
-# returned instead and a native-R renderer (RStudio, Quarto) draws it -
-# the twin of the fallback tools/ipynb_to_qmd.py has always spliced into
-# the generated .qmd files.
+# Each figure renders to a PNG through ragg (which needs no X11) at twice
+# `res`, kept in FIG_DIR, and a vector PDF is saved alongside as the
+# portable copy. In a Jupyter (ir) kernel the figure is displayed inline as
+# an SVG drawn by cairo (glyphs outlined, so it reads in Arial anywhere),
+# which stays sharp at any zoom on the docs site; a figure whose SVG would
+# be larger than `max_svg_bytes`, or one passed with `raster = TRUE`, is
+# displayed as the 2x PNG at its 1x size instead, re-encoded with a
+# 256-colour palette (see palette_png). Outside Jupyter there is
+# no display channel, so the plot object is returned instead and a native-R
+# renderer (RStudio, Quarto) draws it - the twin of the fallback
+# tools/ipynb_to_qmd.py has always spliced into the generated .qmd files.
 #' Render a figure for a notebook
 #'
 #' `show_figure()` renders `plot` to `FIG_DIR/<name>.png` with ragg and
-#' displays it inline in Jupyter (or returns the plot elsewhere).
-#' `save_figure()` also saves a vector PDF. Notebook plumbing: `FIG_DIR`
-#' must be defined in the calling session, and the ragg (and, for Jupyter,
-#' IRdisplay) packages installed. Both set the figure in Arial through
-#' [use_arial()].
+#' displays it inline in Jupyter as an SVG (or as that PNG when the SVG
+#' would be too large), or returns the plot elsewhere. `save_figure()`
+#' also saves a vector PDF. Notebook plumbing: `FIG_DIR` must be defined
+#' in the calling session, and the ragg (and, for Jupyter, IRdisplay)
+#' packages installed. Both set the figure in Arial through [use_arial()].
 #'
-#' @param plot A ggplot or other printable plot.
+#' @param plot A ggplot, gtable or other printable plot.
 #' @param name File name without extension.
 #' @param width,height Size in inches.
-#' @param res PNG resolution.
+#' @param res Display resolution of the PNG; it is drawn at twice this.
+#' @param raster Show the PNG inline even when the SVG would be small.
+#' @param max_svg_bytes Largest SVG shown inline; larger figures show the PNG.
 #' @return `NULL` invisibly in Jupyter, otherwise `plot`.
 #' @export
-show_figure <- function(plot, name, width, height, res = 110) {
+show_figure <- function(plot, name, width, height, res = 110, raster = FALSE,
+                        max_svg_bytes = 500000) {
   use_arial()
+  # gtable objects (such as a grid with a hand-drawn legend row) draw
+  # through the grid engine; a plain print leaves the device blank.
+  draw <- function() {
+    if (inherits(plot, "gtable")) grid::grid.draw(plot) else print(plot)
+  }
   file <- file.path(FIG_DIR, paste0(name, ".png"))
   ragg::agg_png(file, width = width, height = height, units = "in",
-                res = res)
-  print(plot)
+                res = 2 * res)
+  draw()
   invisible(grDevices::dev.off())
-  tryCatch({
-    IRdisplay::display_png(file = file)
-    invisible(NULL)
-  }, error = function(e) plot)
+  if (!isTRUE(getOption("jupyter.in_kernel"))) return(plot)
+  # Without cairo there is no SVG device; the PNG is shown instead.
+  if (!raster && isTRUE(capabilities("cairo"))) {
+    svg_file <- tempfile(fileext = ".svg")
+    on.exit(unlink(svg_file), add = TRUE)
+    grDevices::svg(svg_file, width = width, height = height, family = "Arial",
+                   bg = "white")
+    draw()
+    invisible(grDevices::dev.off())
+    if (file.size(svg_file) <= max_svg_bytes) {
+      IRdisplay::display_svg(file = svg_file)
+      return(invisible(NULL))
+    }
+  }
+  if (requireNamespace("png", quietly = TRUE)) palette_png(file)
+  IRdisplay::display_png(file = file, width = round(width * res),
+                         height = round(height * res))
+  invisible(NULL)
+}
+
+# Dense figures that fall back to a PNG are re-encoded with a 256-colour
+# palette, as the Python notebooks do (unwrap.plots._palette_png): plots use
+# few colours, so the file is several times smaller and looks the same. The
+# palette is a 32-step grey ramp (antialiased text and axes) plus the most
+# frequent colours; every pixel maps to its nearest palette colour, with no
+# dithering. Written with base R, png and digest (crc32), since no package in
+# the pinned environment writes indexed PNGs.
+#' Re-encode a PNG file with a 256-colour palette
+#'
+#' @param file Path of an RGB PNG, rewritten in place. Files with
+#'   transparency, or that are already grey or indexed, are left as they are.
+#' @param colors Palette size, at most 256.
+#' @return `file`, invisibly.
+#' @keywords internal
+palette_png <- function(file, colors = 256L) {
+  img <- png::readPNG(file, native = FALSE)
+  dims <- dim(img)
+  if (length(dims) == 2L) return(invisible(file))
+  h <- dims[1]; w <- dims[2]; ch <- dims[3]
+  if (ch == 4L && any(img[, , 4] < 1)) return(invisible(file))
+  to8 <- function(k) as.integer(round(img[, , k] * 255))
+  # row-major pixel order (PNG scanlines), as packed 24-bit RGB keys
+  r <- t(matrix(to8(1), h, w)); g <- t(matrix(to8(2), h, w)); b <- t(matrix(to8(3), h, w))
+  key <- as.integer(r) * 65536L + as.integer(g) * 256L + as.integer(b)
+  counts <- tabulate(match(key, uniq <- unique(key)), length(uniq))
+  if (length(uniq) <= colors) {
+    pal <- uniq
+  } else {
+    # a grey ramp for antialiased text and axes, then the most frequent colours
+    grey <- round(seq(0, 255, length.out = 32L))
+    grey <- grey * 65536L + grey * 256L + grey
+    frequent <- uniq[order(counts, decreasing = TRUE)]
+    pal <- c(grey, head(frequent[!frequent %in% grey], colors - length(grey)))
+  }
+  # nearest palette colour for each distinct colour
+  ur <- uniq %/% 65536L; ug <- (uniq %/% 256L) %% 256L; ub <- uniq %% 256L
+  pr <- pal %/% 65536L; pg <- (pal %/% 256L) %% 256L; pb <- pal %% 256L
+  nearest <- integer(length(uniq))
+  chunk <- 4096L
+  for (s in seq(1L, length(uniq), by = chunk)) {
+    i <- s:min(s + chunk - 1L, length(uniq))
+    d <- outer(ur[i], pr, "-")^2 + outer(ug[i], pg, "-")^2 + outer(ub[i], pb, "-")^2
+    nearest[i] <- max.col(-d, ties.method = "first")
+  }
+  index <- nearest[match(key, uniq)] - 1L
+  rows <- matrix(as.raw(index), nrow = w)          # one column per scanline
+  scan <- rbind(as.raw(0L), rows)                   # filter byte 0 per row
+  be32 <- function(x) as.raw(c(x %/% 16777216, (x %/% 65536) %% 256, (x %/% 256) %% 256, x %% 256))
+  chunk_raw <- function(type, data) {
+    body <- c(charToRaw(type), data)
+    crc <- digest::digest(body, algo = "crc32", serialize = FALSE)
+    crc <- sprintf("%08s", crc); crc <- gsub(" ", "0", crc)
+    c(be32(length(data)), body, as.raw(strtoi(substring(crc, seq(1, 7, 2), seq(2, 8, 2)), 16L)))
+  }
+  plte <- as.raw(rbind(pal %/% 65536L, (pal %/% 256L) %% 256L, pal %% 256L))
+  out <- c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+           chunk_raw("IHDR", c(be32(w), be32(h), as.raw(c(8L, 3L, 0L, 0L, 0L)))),
+           chunk_raw("PLTE", plte),
+           chunk_raw("IDAT", memCompress(as.vector(scan), "gzip")),
+           chunk_raw("IEND", raw(0)))
+  writeBin(out, file)
+  invisible(file)
 }
 
 # All figure call sites in the current examples pass width and height

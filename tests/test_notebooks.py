@@ -110,8 +110,10 @@ def test_notebook_executes(path, kernel_name):
     client.execute()
     nbformat.validate(notebook)
     # Every committed notebook renders at least one inline figure.
+    # Figures are inline SVGs, or PNG/JPEG when too dense for vectors.
+    figure_types = {"image/svg+xml", "image/png", "image/jpeg"}
     assert any(
-        "image/png" in output.get("data", {})
+        figure_types & set(output.get("data", {}))
         for cell in notebook.cells
         for output in cell.get("outputs", [])
     ), f"no inline figures in {path}"

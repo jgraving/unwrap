@@ -87,3 +87,61 @@ def test_plot_wrapped_band_draws_shifted_copies_without_jumps():
     labels = [h.get_label() for h in ax.get_legend_handles_labels()[0]]
     assert labels == ["90% HDI", "fit"] or sorted(labels) == ["90% HDI", "fit"]
     plt.close(fig)
+
+
+def test_inline_figure_is_svg_for_ordinary_figures():
+    pytest.importorskip("IPython")
+    fig, ax = plt.subplots(figsize=(3, 2))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    with plt.rc_context(plots.DEFAULT_RC):
+        mime, data, metadata = plots.inline_figure(fig)
+        again = plots.inline_figure(fig)[1]
+    assert mime == "image/svg+xml" and data.lstrip().startswith("<?xml")
+    assert metadata == {}
+    # fixed id salt and no date: a rerun writes the same bytes
+    assert data == again
+    plt.close(fig)
+
+
+def test_inline_figure_falls_back_to_sharp_raster():
+    pytest.importorskip("IPython")
+    fig, ax = plt.subplots(figsize=(3, 2), dpi=100)
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    # too large for an SVG: a 2x PNG shown at its 1x size
+    mime, data, metadata = plots.inline_figure(fig, max_svg_bytes=10)
+    assert mime == "image/png" and data[:4] == b"\x89PNG"
+    width, height = plots._pixel_size(data)
+    assert (metadata["width"], metadata["height"]) == (round(width / 2), round(height / 2))
+    # a figure can ask for a JPEG (a map over an aerial photograph)
+    fig.unwrap_raster = "jpeg"
+    mime, data, metadata = plots.inline_figure(fig)
+    assert mime == "image/jpeg" and data[:2] == b"\xff\xd8"
+    plt.close(fig)
+
+
+def test_vector_display_stores_each_figure_once():
+    pytest.importorskip("IPython")
+    from IPython.core.formatters import DisplayFormatter
+
+    class Shell:
+        display_formatter = DisplayFormatter()
+
+    shell = Shell()
+    shell.display_formatter.active_types = list(shell.display_formatter.formatters)
+    import IPython
+
+    original = IPython.get_ipython
+    IPython.get_ipython = lambda: shell
+    try:
+        assert plots.use_vector_display()
+    finally:
+        IPython.get_ipython = original
+    fig, ax = plt.subplots(figsize=(3, 2))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    data, _ = shell.display_formatter.format(fig)
+    assert set(data) == {"text/plain", "image/svg+xml"}
+    fig.unwrap_raster = True
+    data, metadata = shell.display_formatter.format(fig)
+    assert set(data) == {"text/plain", "image/png"}
+    assert "width" in metadata["image/png"]
+    plt.close(fig)
