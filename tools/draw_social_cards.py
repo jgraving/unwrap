@@ -1,6 +1,7 @@
 """Draw the link preview images (Open Graph / Twitter cards) for the docs site.
 
-Each page gets a 1200 x 630 PNG in docs/assets/social/, and
+Each page gets a 1200 x 630 PNG in docs/assets/social/ (the logo, the page
+title and the page's figure; the description goes in the tags, not the image), and
 docs/assets/social/cards.json maps every page to its image, title and
 description. The docs hook docs_hooks/social_cards.py reads that file and
 writes the ``og:`` and ``twitter:`` meta tags, so a link to any page shows a
@@ -51,7 +52,7 @@ EXTRA = {
         "home", "", "Bayesian circular regression in Python and R",
         "Model how the mean direction and concentration of animal headings change "
         "with conditions, and how much individuals differ. PyMC, Bambi and brms.",
-        "row:example:locust_decision,fig:von-mises-density,fig:goal-aim-scatter",
+        "row:fig:von-mises-density,example:locust_decision",
     ),
     "sections/get-started.md": (
         "get-started", "Getting started", "Getting started",
@@ -184,7 +185,7 @@ CSS = """
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1200px; height: 630px; overflow: hidden; }
 body { font-family: "Google Sans Flex", sans-serif; background: #fbfbf9; color: #191c1b;
-  display: flex; position: relative; padding: 56px 56px 52px 72px; gap: 48px; }
+  display: flex; position: relative; padding: 32px 32px 32px 52px; gap: 32px; }
 body::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; background: #087f7c; }
 .text { display: flex; flex-direction: column; min-width: 0; }
 .logo { height: 64px; width: auto; align-self: flex-start; margin-left: -6px; }
@@ -194,14 +195,14 @@ p { margin-top: 18px; font-size: 26px; line-height: 1.35; color: #444947;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .url { font-size: 22px; color: #6f7975; font-weight: 500; }
 .visual { display: flex; min-height: 0; }
-.fig, .icon { flex: 1; min-width: 0; border-radius: 32px; background: #ffffff;
+.fig, .icon { flex: 1; min-width: 0; border-radius: 24px; background: #ffffff;
   box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
-  display: flex; align-items: center; justify-content: center; padding: 24px; }
-.fig img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  display: flex; align-items: center; justify-content: center; padding: 12px; }
+.fig img { width: 100%; height: 100%; object-fit: contain; }
 .icon { background: #cfeee4; box-shadow: none; }
 .icon svg { width: 220px; height: 220px; fill: #087f7c; }
-.row { flex: 1; display: flex; gap: 20px; }
-.art svg { width: 400px; height: 400px; }
+.row { flex: 1; display: flex; gap: 16px; }
+.art svg { width: 480px; height: 480px; }
 .uw-art__ring { fill: none; stroke: #c9ccc7; stroke-width: 1; }
 .uw-art__line { fill: none; stroke: #2f64ad; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .uw-art__line--a1 { opacity: .35; } .uw-art__line--a2 { opacity: .6; }
@@ -210,39 +211,35 @@ p { margin-top: 18px; font-size: 26px; line-height: 1.35; color: #444947;
 .uw-art__band { fill: #2f64ad; opacity: .16; } .uw-art__dot { fill: #3a3a3a; }
 
 /* Figure beside the text. */
-.side .text { flex: 1 1 0; }
-.side .kicker { margin-top: auto; }
-.side .url { margin-top: auto; padding-top: 24px; }
-.side .visual { flex: 0 0 480px; }
+.side .text { flex: 1 1 0; justify-content: space-between; padding: 16px 0 8px; }
+.side h1 { font-size: 56px; }
+.side .visual { flex: 0 0 660px; }
 
-/* Wide figure in a band under the text. */
-.stack { flex-direction: column; gap: 26px; padding-top: 48px; padding-bottom: 44px; }
-.stack .text { flex: none; padding-right: 250px; }
-.stack .logo { position: absolute; top: 48px; right: 56px; height: 52px; margin: 0; }
-.stack .url { position: absolute; top: 108px; right: 58px; font-size: 20px; }
-.stack h1 { font-size: 52px; margin-top: 6px; }
-.stack p { font-size: 24px; margin-top: 12px; -webkit-line-clamp: 2; }
+/* Wide figure in a band under the title. */
+.stack { flex-direction: column; gap: 20px; padding-top: 24px; }
+.stack .text { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; }
+.stack .logo { order: 2; height: 44px; margin: 0; }
+.stack h1 { font-size: 44px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stack .visual { flex: 1; }
-.stack .fig { padding: 18px 28px; }
+.stack .fig { padding: 12px 16px; }
 
-/* Home: the logo leads. */
-.home .text { padding-right: 0; }
-.home .logo { position: static; height: 92px; margin-left: -6px; }
-.home h1 { font-size: 48px; margin-top: 18px; }
-.home .url { top: 56px; }
+/* Home: the logo and figures only. */
+.home .text { justify-content: center; }
+.home .logo { order: 0; height: 64px; margin-left: -6px; }
 """
 
 
 def page_html(spec: dict, figures: dict) -> str:
+    """The card: the logo, the page title and the figure. The description is
+    left to the preview's own text (og:description), so the image stays short."""
     font = (DOCS / "assets" / "fonts" / "google-sans-flex-v5-web.woff2").as_uri()
     logo = _asset("unwrap-logo", "svg")
-    kicker = f'<div class="kicker">{html.escape(spec["kicker"])}</div>' if spec["kicker"] else ""
-    classes = layout(spec["visual"], figures) + (" home" if spec["name"] == "home" else "")
+    home = spec["name"] == "home"
+    classes = layout(spec["visual"], figures) + (" home" if home else "")
+    title = "" if home else f'<h1>{html.escape(spec["title"])}</h1>'
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>{CSS.replace("{font}", font)}</style></head><body class="{classes}">
-<div class="text"><img class="logo" src="{logo}">{kicker}
-<h1>{html.escape(spec["title"])}</h1><p>{html.escape(spec["description"])}</p>
-<div class="url">circularstats.org/unwrap</div></div>
+<div class="text"><img class="logo" src="{logo}">{title}</div>
 <div class="visual">{visual_html(spec["visual"], figures)}</div></body></html>"""
 
 
