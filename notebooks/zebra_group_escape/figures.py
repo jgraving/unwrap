@@ -54,7 +54,6 @@ import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
 import numpy as np
@@ -205,21 +204,23 @@ G_INSET_VIEW_BODIES = 5.33
 #: postures read (page pt; the post circle is nudged up off the track).
 G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
             "post": dict(center=(115.04, 735.0), r=92.0)}
-#: Earlier and later poses drawn fading behind and ahead of each callout
-#: zebra: twelve poses each way, every 4 frames (30 fps; 1.6 s either side)
-#: around 13100 (a fast walk) and 76470 (the group walking, packed, after the
-#: approach), the nearest nearly solid and the farthest nearly clear. Earlier
-#: poses are drawn only where they lie behind the current tail base, later
-#: ones only ahead of the current snout, so neither covers the current body.
-#: Later poses past the end of a track are left out. Before the approach the
-#: neighbours barely move, so only the focal trail is drawn.
-G_GHOST_STEP = {"pre": 4, "post": 4}
-G_GHOST_N = 12
+#: Earlier and later poses drawn behind and ahead of each callout zebra, as
+#: in b: two poses each way, every 24 frames (30 fps; 0.8 s apart, 1.6 s
+#: either side) around 13100 (a fast walk) and 76470 (the group walking,
+#: packed, after the approach), so each trail is five poses about as far
+#: apart as b's five through the step. The nearer pose is fainter than the
+#: current one and the farther fainter still. Later poses past the end of a
+#: track are left out. Before the approach the neighbours barely move, so
+#: only the focal trail is drawn.
+G_GHOST_STEP = {"pre": 24, "post": 24}
+G_GHOST_N = 2
 G_GHOST_NEIGHBORS = {"pre": False, "post": True}
-#: Zebra skeleton (DeepPoseKit-Data datasets/zebra/skeleton.csv), as
-#: pairs of posture keypoints: kp1 snout, kp2 head, kp3 neck, kp4/kp5
-#: shoulders, kp6/kp7 hips, kp8 tail base, kp9 tail tip (kp0 is the centroid).
-G_SKELETON = ((1, 2), (2, 3), (3, 4), (3, 5), (8, 6), (8, 7), (8, 9))
+#: Callout poses, drawn as b's outlines (:func:`_pose_outline`): the current
+#: poses filled white with a dark edge, the focal zebra's edge in the period
+#: colour; earlier and later poses unfilled, edge only (line widths in pt).
+G_INSET_POSE = dict(fill="white", fill_alpha=0.7, edge="0.15", lw=1.1,
+                    focal_lw=1.6, ghost_lw=1.0, ghost_alpha=(0.7, 0.4),
+                    ghost_edge="white")
 #: A neighbour's earlier (or later) poses are drawn only if its centroid
 #: (kp0) moves at least this far (m) from its current position over that
 #: trail, so standing animals stay uncluttered. The focal trail is always
@@ -510,11 +511,12 @@ GROUP_CAPTION = (
     'within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal '
     'individual\'s trunk length, shoulders to hips, so it is drawn the same '
     'length in both) and centred on the '
-    "focal individual, north up, with every tracked individual's posture (nine "
-    'keypoints: snout, head, neck, shoulders, hips, tail base and tail tip) '
-    'drawn on it, the focal individual in colour. Fading skeletons behind and ahead of '
-    'the focal individual (and, after the approach, its neighbours) show '
-    'its earlier and later poses over 1.6 s either side. The photograph '
+    "focal individual, north up, with every tracked individual's posture drawn "
+    'on it as an outline from its keypoints as in b (snout, head, neck, '
+    'shoulders, hips, tail base and tail tip), the focal individual in colour. '
+    'Fainter unfilled outlines behind and ahead of the focal individual (and, '
+    'after the approach, its neighbours) show its poses 0.8 and 1.6 s earlier '
+    'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
     "(b) How one step's predictors come from the pose data: every tracked "
     "individual at the moment of the upper callout of a, drawn as an outline "
@@ -1190,6 +1192,46 @@ def _step_view(sp, key, half):
     return (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
 
 
+def _pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
+                  lw=1.0, tail_lw=0.8, clip=None):
+    """A zebra as a polygon through its keypoints ``k`` (10 x 2, map m):
+    snout, the sides of the head and neck (offset from the midline),
+    shoulders, hips and tail base, filled ``fill`` with an ``edge`` outline,
+    plus the tail. Used by b and by the callouts of a."""
+    from matplotlib.colors import to_rgba
+
+    if not np.isfinite(k[1:10]).all():
+        return
+    u = k[3] - k[8]
+    u = u / np.hypot(*u)
+    n = np.array([-u[1], u[0]])               # left of the body axis
+    centre = 0.5 * (k[3] + k[8])
+    # each side's shoulder and hip, whichever keypoint lies to that side
+    sh = sorted((k[4], k[5]), key=lambda p: -(p - centre) @ n)
+    hp = sorted((k[6], k[7]), key=lambda p: -(p - centre) @ n)
+
+    def side(p, sign):
+        # at least the half-width of a Grevy's zebra's trunk (0.2 m)
+        d = (p - centre) @ n
+        return p + (sign * max(sign * d, 0.2) - d) * n
+
+    left = [k[2] + 0.09 * n, k[3] + 0.14 * n, side(sh[0], 1), side(hp[0], 1)]
+    right = [side(hp[1], -1), side(sh[1], -1), k[3] - 0.14 * n, k[2] - 0.09 * n]
+    ring = np.array([k[1], *left, k[8], *right])
+    if fill_alpha is None or fill == "none":
+        patch = Polygon(ring, closed=True, fc=fill, ec=edge, lw=lw, alpha=alpha,
+                        joinstyle="round", zorder=z)
+    else:   # a see-through fill under an opaque edge
+        patch = Polygon(ring, closed=True, fc=to_rgba(fill, fill_alpha * alpha),
+                        ec=to_rgba(edge, alpha), lw=lw, joinstyle="round", zorder=z)
+    ax.add_patch(patch)
+    tail, = ax.plot(*k[[8, 9]].T, color=edge, lw=tail_lw, alpha=alpha,
+                    solid_capstyle="round", zorder=z)
+    if clip is not None:
+        patch.set_clip_path(clip)
+        tail.set_clip_path(clip)
+
+
 def _draw_step_panel(fig, overlay, sp, sizes):
     """b: the pose data of one frame and the four predictors of the focal
     zebra's step through it, with each zebra drawn as an outline from its
@@ -1224,30 +1266,7 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                 ha="right" if right else "left", va="bottom", zorder=10)
 
     def outline(ax, k, edge, z=3, alpha=1.0, fill="white"):
-        """A zebra as a polygon through its keypoints: snout, the sides of
-        the head and neck (offset from the midline), shoulders, hips and
-        tail base, filled white with a coloured edge, plus the tail."""
-        if not np.isfinite(k[1:10]).all():
-            return
-        u = k[3] - k[8]
-        u = u / np.hypot(*u)
-        n = np.array([-u[1], u[0]])               # left of the body axis
-        centre = 0.5 * (k[3] + k[8])
-        # each side's shoulder and hip, whichever keypoint lies to that side
-        sh = sorted((k[4], k[5]), key=lambda p: -(p - centre) @ n)
-        hp = sorted((k[6], k[7]), key=lambda p: -(p - centre) @ n)
-        def side(p, sign):
-            # at least the half-width of a Grevy's zebra's trunk (0.2 m)
-            d = (p - centre) @ n
-            return p + (sign * max(sign * d, 0.2) - d) * n
-
-        left = [k[2] + 0.09 * n, k[3] + 0.14 * n, side(sh[0], 1), side(hp[0], 1)]
-        right = [side(hp[1], -1), side(sh[1], -1), k[3] - 0.14 * n, k[2] - 0.09 * n]
-        ring = np.array([k[1], *left, k[8], *right])
-        ax.add_patch(Polygon(ring, closed=True, fc=fill, ec=edge, lw=1.0, alpha=alpha,
-                             joinstyle="round", zorder=z))
-        ax.plot(*k[[8, 9]].T, color=edge, lw=0.8, alpha=alpha, solid_capstyle="round",
-                zorder=z)
+        _pose_outline(ax, k, edge, z=z, alpha=alpha, fill=fill)
 
     def outlines(ax, highlight=True):
         # The feature tiles show only the focal zebra and its 3 nearest.
@@ -1354,11 +1373,10 @@ def _draw_step_panel(fig, overlay, sp, sizes):
 
 def _draw_frame_inset(fig, key, spec, inset, color):
     """A real drone frame in a callout circle, with every tracked zebra's
-    posture: the skeleton (:data:`G_SKELETON`) in white, the focal zebra's
-    in the period colour, each on a thin dark outline so it reads on the
-    ground."""
-    import matplotlib.patheffects as pe
-
+    posture drawn as in b (:func:`_pose_outline`, :data:`G_INSET_POSE`):
+    filled white with a dark edge, the focal zebra's edge in the period
+    colour, and its earlier and later poses (:data:`G_GHOST_STEP`,
+    :data:`G_GHOST_N`) as fading unfilled outlines."""
     cx, cy = spec["center"]
     r = spec["r"]
     ax = fig.add_axes(_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
@@ -1370,52 +1388,9 @@ def _draw_frame_inset(fig, key, spec, inset, color):
     ax.set_aspect("equal")
     ax.axis("off")
     clip = Circle((0.5, 0.5), 0.5, transform=ax.transAxes)
-    pt_per_m = 2.0 * r / side
-
-    def behind(kp):
-        """Tail base and unit vector towards the neck of a current pose."""
-        u = kp[3] - kp[8]
-        return kp[8], u / np.hypot(*u)
-
-    def ahead(kp):
-        """Snout and unit vector towards the tail: keeps what lies in front."""
-        u = kp[3] - kp[8]
-        return kp[1], -u / np.hypot(*u)
-
-    def segments(kp, edges, cut):
-        out = []
-        for a, b in edges:
-            seg = kp[[a, b]].copy()
-            if cut is not None:
-                origin, u = cut
-                d = (seg - origin) @ u
-                if d.min() >= 0:
-                    continue
-                if d.max() > 0:      # trim the part ahead of the tail base
-                    i = int(d.argmax())
-                    seg[i] = seg[1 - i] + (seg[i] - seg[1 - i]) * (-d[1 - i]) / (d[i] - d[1 - i])
-            out.append(seg)
-        return out
-
-    def skeleton(kp, c, lw, alpha, zorder, *, outline=0.0, edges=G_SKELETON, cut=None):
-        if not np.isfinite(kp[1:]).all():
-            return
-        segs = segments(kp, edges, cut)
-        if not segs:
-            return
-        effects = ([pe.Stroke(linewidth=lw + outline, foreground="black", alpha=0.6 * alpha),
-                    pe.Normal()] if outline else None)
-        lines = LineCollection(segs, colors=[c], linewidths=lw, alpha=alpha,
-                               capstyle="round", joinstyle="round",
-                               zorder=zorder, path_effects=effects)
-        lines.set_clip_path(clip)
-        ax.add_collection(lines)
-
-    # Line widths scale with the zoom so a skeleton keeps its weight.
-    base = pt_per_m / 34.0
+    style = G_INSET_POSE
     now = inset["keypoints"]
-    n = len(inset["ghosts"])
-    trails = ((inset["ghosts"], behind), (inset.get("future") or [], ahead))
+    trails = (inset["ghosts"], inset.get("future") or [])
 
     def moves(poses, track):
         """Largest centroid displacement (m) from the current pose over a trail."""
@@ -1424,32 +1399,32 @@ def _draw_frame_inset(fig, key, spec, inset, color):
         d = [v for v in d if np.isfinite(v)]
         return max(d) if d else 0.0
 
-    moved = {id(poses): {t for t in now if t != FOCAL_TRACK
-                         and moves(poses, t) >= G_GHOST_MIN_MOVE}
-             for poses, _ in trails}
+    moved = [{t for t in now if t != FOCAL_TRACK and moves(poses, t) >= G_GHOST_MIN_MOVE}
+             for poses in trails]
     if G_GHOST_NEIGHBORS[inset["key"]]:
-        for (poses, _), name in zip(trails, ("earlier", "later")):
+        for poses, keep, name in zip(trails, moved, ("earlier", "later")):
             dropped = sorted(t for t in now if t != FOCAL_TRACK
-                             and t not in moved[id(poses)] and any(t in p for p in poses))
+                             and t not in keep and any(t in p for p in poses))
             print(f"callout {inset['key']}: {name} trails left out (moved < "
                   f"{G_GHOST_MIN_MOVE:g} m): {', '.join(dropped) or 'none'}")
-    for poses, side in trails:
+    for poses, keep in zip(trails, moved):
         for age, ghost in reversed(list(enumerate(poses, start=1))):
-            # Farthest pose nearly clear, the nearest nearly solid.
-            alpha = 0.9 * (1.0 - age / (n + 1)) ** 1.3
+            alpha = style["ghost_alpha"][min(age, len(style["ghost_alpha"])) - 1]
             for track, kp in ghost.items():
                 focal = track == FOCAL_TRACK
-                if track not in now or not (focal or G_GHOST_NEIGHBORS[inset["key"]]):
+                if track not in now or not (focal or (G_GHOST_NEIGHBORS[inset["key"]]
+                                                      and track in keep)):
                     continue
-                if not focal and track not in moved[id(poses)]:
-                    continue
-                skeleton(kp, color if focal else "white", (1.5 if focal else 0.9) * base,
-                         alpha * (1.0 if focal else 0.7), 3 if focal else 2,
-                         edges=G_SKELETON + ((3, 8),), cut=side(now[track]))
+                _pose_outline(ax, kp, color if focal else style["ghost_edge"],
+                              z=3 if focal else 2, alpha=alpha, fill="none",
+                              lw=style["ghost_lw"], tail_lw=0.8 * style["ghost_lw"],
+                              clip=clip)
     for track, kp in now.items():
-        if track != FOCAL_TRACK:
-            skeleton(kp, "white", 1.5 * base, 1.0, 6, outline=1.0 * base)
-    skeleton(now[FOCAL_TRACK], color, 2.4 * base, 1.0, 8, outline=1.4 * base)
+        focal = track == FOCAL_TRACK
+        lw = style["focal_lw"] if focal else style["lw"]
+        _pose_outline(ax, kp, color if focal else style["edge"], z=8 if focal else 6,
+                      fill=style["fill"], fill_alpha=style["fill_alpha"], lw=lw,
+                      tail_lw=0.8 * lw, clip=clip)
 
 
 def _style_bar(ax, *, tick_color, tick_lw):

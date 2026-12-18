@@ -12,7 +12,12 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (orange before the approach, purple after it, split at the flight's
   approach frame in `scare_frames.csv`, as the models do). The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
-  `zebra_panel_a/` in unwrap-data) with the postures drawn on them; the cone
+  `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in b
+  (`_pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
+  white with a dark edge (the focal zebra's in the period colour), and the
+  focal zebra's (after the approach also its moving neighbors') poses two
+  steps either way every 24 frames (`G_GHOST_N`, `G_GHOST_STEP`) as
+  fading unfilled outlines; the cone
   tangents connect the focal animal's position in those frames to the
   callout rings.
 - a, top right: the species photograph (author-provided asset), as an inset
