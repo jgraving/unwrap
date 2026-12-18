@@ -1,21 +1,16 @@
 # Build the Python distributions and publish them with PyPI trusted
 # publishing (OpenID Connect, no API tokens).
 #
-# - Publishing a GitHub release (tag vX.Y.Z) uploads to PyPI, in the
-#   `pypi` environment.
-# - Running the workflow by hand (Actions > Publish to PyPI > Run workflow)
-#   uploads to TestPyPI, in the `testpypi` environment.
-#
-# The trusted publishers registered on pypi.org and test.pypi.org must
-# match: project unwrap-circular, owner jgraving, repository unwrap,
-# workflow publish.yml, environment pypi / testpypi.
+# Publishing a GitHub release (tag vX.Y.Z) uploads to PyPI, in the `pypi`
+# environment. The trusted publisher registered on pypi.org must match:
+# project unwrap-circular, owner jgraving, repository unwrap, workflow
+# publish.yml, environment pypi.
 
 name: Publish to PyPI
 
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -58,7 +53,6 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -75,24 +69,3 @@ jobs:
       - name: Publish
         run: uv publish --trusted-publishing always
 
-  testpypi:
-    name: Publish to TestPyPI
-    if: github.event_name == 'workflow_dispatch'
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/project/unwrap-circular/
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-      - uses: astral-sh/setup-uv@v7
-      - name: Publish
-        run: >-
-          uv publish --trusted-publishing always
-          --publish-url https://test.pypi.org/legacy/
-          --check-url https://test.pypi.org/simple/
