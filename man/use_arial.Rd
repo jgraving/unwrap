@@ -10,7 +10,7 @@ use_arial()
 arial_pdf(filename, ...)
 }
 \arguments{
-\item{filename, ...}{Passed to \code{\link[grDevices:cairo_pdf]{grDevices::cairo_pdf()}}.}
+\item{filename, ...}{Passed to \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}}.}
 }
 \value{
 \code{use_arial()} returns the paths of the regular, bold, italic
@@ -22,6 +22,6 @@ notebook PNGs), of plots that IRkernel renders itself, and of text
 that names no font family. It stops if Arial is not installed rather
 than fall back to another typeface. It is safe to call more than once;
 \code{show_figure()} and \code{save_figure()} call it themselves.
-\code{arial_pdf()} is \code{\link[grDevices:cairo_pdf]{grDevices::cairo_pdf()}} with Arial as its default
+\code{arial_pdf()} is \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}} with Arial as its default
 family, for \code{ggplot2::ggsave(device = arial_pdf)}.
 }
