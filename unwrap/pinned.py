@@ -35,7 +35,7 @@ DATA_REPO = "jgraving/unwrap-data"
 #: (jgraving/unwrap#467). Same ``fit_cache/`` layout.
 FITS_REPO = "jgraving/unwrap-fits"
 #: unwrap-fits commit tried first for every ``fit_cache/`` file.
-FITS_REVISION = "FITS_REVISION_PLACEHOLDER"
+FITS_REVISION = "0fb035db678dc481caebeda95afc30fadc3839d5"
 #: Paths under this prefix are fit snapshots.
 FITS_PREFIX = "fit_cache/"
 
