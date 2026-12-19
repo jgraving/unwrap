@@ -399,7 +399,7 @@ G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: in the upper part, leaving a strip along the bottom for the value.
 G_STEP_VIEW_SHIFT = {"speed": (0.0, -0.9), "distance": (0.0, -0.9),
                      "alignment": (0.0, -0.9), "heading": (0.3, -1.0)}
-G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
+G_DAG_RECT = (640.0, 16.5, 880.0, 170.5)    # c: causal diagram (top in line with b)
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
@@ -468,7 +468,7 @@ G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
 G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
-             ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
+             ("c", 640.0, 22.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
              ("i", 734.0, 716.0, "black")]
@@ -2077,6 +2077,16 @@ def _map_rect(rect, scale):
     return (*_map_point(rect[:2], scale), *_map_point(rect[2:], scale))
 
 
+def _photo_rect(map_ax, scale):
+    """Page rect of a's photograph: :data:`G_PHOTO_INSET`'s size (scaled with
+    the map), its top-right corner on the drawn map's top-right corner."""
+    px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, scale)
+    pos = map_ax.get_position()
+    right = PAGE_X0 + pos.x1 * PAGE_W
+    top = PAGE_Y0 + (1.0 - pos.y1) * PAGE_H
+    return (right - (px1 - px0), top, right, top + (py1 - py0))
+
+
 def _curve_xlim(curves, logx):
     """The x limits of a g-i panel (as set when it is drawn)."""
     lo = min(c[0][0] for c in curves.values())
@@ -2356,13 +2366,14 @@ def draw_figure(ctx, *, family="Arial"):
                         ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
             _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key], color)
         ctx["_step_tiles"] = _draw_step_panel(fig, overlay, ctx["step_panel"], sizes)
-        # a: the photograph, an inset in the map (placed by _embed_artwork)
-        px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, ms)
-        photo_ax = fig.add_axes(_figure_rect((px0, py0, px1, py1)), zorder=9)
+        # a: the photograph, an inset in the map (placed by _embed_artwork),
+        # flush with the top-right corner of the drawn (aspect-adjusted) map,
+        # with no border.
+        photo_rect = _photo_rect(map_ax, ms)
+        ctx["_photo_rect"] = photo_rect
+        photo_ax = fig.add_axes(_figure_rect(photo_rect), zorder=9)
         photo_ax.set_gid("photo-inset")
         photo_ax.axis("off")
-        overlay.add_patch(Rectangle((px0, py0), px1 - px0, py1 - py0, facecolor="none",
-                                    edgecolor="white", linewidth=1.6, zorder=9))
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             # Scaled with the map, so the bar still spans 20 m.
@@ -2408,7 +2419,7 @@ def draw_figure(ctx, *, family="Arial"):
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
     return _embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
-                          map_scale=ms, photo_rect=_map_rect(G_PHOTO_INSET, ms))
+                          map_scale=ms, photo_rect=ctx["_photo_rect"])
 
 
 # ---------------------------------------------------------------------------
@@ -2695,12 +2706,8 @@ PNG_DPI = 150
 
 #: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
 #: only the best model is read).
-ZEBRA_FIT_INPUTS = {
-    "zebra_masked5m_k3_M2.nc":
-        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
-    "zebra_masked5m_k3_M2.meta.json":
-        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
-}
+ZEBRA_FIT_INPUTS = {f"{GROUP_FIT_PREFIX}_M2{ext}": GROUP_FIT_HASHES[f"{GROUP_FIT_PREFIX}_M2{ext}"]
+                    for ext in (".nc", ".meta.json")}
 #: Files under --font-dir.
 FONT_INPUTS = {
     "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
@@ -3161,7 +3168,7 @@ def main_supplements(argv=None):
     parser.add_argument("--data-root", type=Path, required=True,
                         help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
     parser.add_argument("--zebra-fit-dir", type=Path,
-                        help="directory with zebra_masked5m_M2.nc (default: <data-root>/fit_cache)")
+                        help=f"directory with {GROUP_FIT_PREFIX}_M2.nc (default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path, required=True,
                         help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
     parser.add_argument("--only", nargs="+", choices=SUPP_FIGURES, default=list(SUPP_FIGURES),

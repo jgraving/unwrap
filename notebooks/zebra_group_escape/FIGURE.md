@@ -155,11 +155,14 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_masked5m_k3_M0..M4` caches of the notebook
+The fits are the `zebra_masked5m_k3_log_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
-come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), all five in
-`jgraving/unwrap-data` at `GROUP_FIT_REVISION` (10b10ab, branch
-`fit-cache/zebra-k3`). With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
+come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
+speed, neighbor speed (a shifted geometric mean) and neighbor distance on
+the log scale, all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
+`GROUP_FIT_REVISION` (eab0d6c, branch `zebra-log-fits`). The earlier
+log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
+10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the former all-neighbor version instead, from the `zebra_masked5m_M0..M4`
 fits (`GROUP_FIT_HASHES_ALL`: M0–M2 at b00ff2f, jgraving/unwrap-data#26, M3
 and M4 at c11771c); `knn_sweep.py` compares the two by leave-one-zebra-out
@@ -204,7 +207,7 @@ two cannot drift apart.
 The same script draws the paper's two zebra supplementary figures,
 `zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
 (`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
-alignment" fit (`zebra_masked5m_k3_M2`):
+alignment" fit (`zebra_masked5m_k3_log_M2`):
 
 ```bash
 python notebooks/zebra_group_escape/figures.py supplements \

@@ -1302,11 +1302,14 @@ def _dag_icon(ax, key, color):
                 ax.plot([cx + k * x0, cx], [cy + k * y] * 2, color=color,
                         lw=lw * (1.0 if k == 1.0 else 0.7), solid_capstyle="round")
     elif key == "spacing":       # two animals and the gap between them
-        for x in (-0.78, 0.78):
-            ax.add_patch(Circle((x, 0.0), 0.2, color=color, lw=0))
-        ax.plot([-0.42, 0.42], [0.0, 0.0], color=color, lw=lw)
+        # The animals above, the double-headed gap across the full width
+        # below, so the glyph fills its box like the other icons.
+        for x in (-0.72, 0.72):
+            ax.add_patch(Circle((x, 0.42), 0.24, color=color, lw=0))
+        ax.plot([-0.6, 0.6], [-0.38, -0.38], color=color, lw=lw * 1.3)
         for sgn in (-1, 1):      # arrowheads at both ends of the gap
-            ax.add_patch(Polygon([(sgn * 0.52, 0.0), (sgn * 0.26, 0.2), (sgn * 0.26, -0.2)],
+            ax.add_patch(Polygon([(sgn * 0.95, -0.38), (sgn * 0.5, -0.06),
+                                  (sgn * 0.5, -0.70)],
                                  closed=True, color=color, lw=0))
     elif key == "align":         # three headings pointing the same way
         for dx, dy in ((-0.55, 0.15), (0.0, -0.15), (0.55, 0.15)):
