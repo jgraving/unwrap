@@ -95,7 +95,8 @@ def _clean_axis(ax):
 
 
 def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
-                    R_policy=1.75, amp=1.0, *, save=True,
+                    R_policy=1.75, amp=1.0, *, label_column=None,
+                    top_target=True, save=True,
                     save_path="figures/normative_mechanistic/vonmises_navigation.pdf"):
     """Two-row figure: the exact von Mises density as a radial modulation
     (top) and 10 stepwise Monte-Carlo trajectories (bottom), one column per
@@ -113,6 +114,12 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         Radii of the density modulation at each ``theta_grid`` value.
     trajectories : list of K arrays of shape (T_steps + 1, M, 2)
         Simulated trajectories for each concentration.
+    label_column : int or None
+        Trajectory panel to label "Target g" and "Start x" (the paper labels
+        the second column); ``None`` draws no labels.
+    top_target : bool
+        Mark the goal direction with a triangle above each density curve
+        (the paper's figure has none).
     """
     n = len(kappas)
     mu0 = np.arctan2(target[1] - x_start[1], target[0] - x_start[0])
@@ -131,8 +138,9 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         ax.add_patch(Circle(xy=x_start, radius=R_policy, fill=False, lw=AX_LW,
                             ec="k", alpha=0.95))
         ax.plot(x_start[0], x_start[1], "o", ms=2.2, c="k", zorder=5)
-        ax.plot(target_top[0], target_top[1], "^", ms=3.5, c="k", zorder=5)
-        ax.set_title(rf"$\kappa={float(kappa):g}$", pad=2)
+        if top_target:
+            ax.plot(target_top[0], target_top[1], "^", ms=3.5, c="k", zorder=5)
+        ax.set_title(rf"$\kappa$ = {float(kappa):g}", pad=2)
         ax.set_aspect("equal", adjustable="box")
         _clean_axis(ax)
         pad = 0.30
@@ -156,6 +164,13 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         _clean_axis(ax)
         ax.set_xlim(-7.5, 7.5)
         ax.set_ylim(-3.5, 10.8)
+        if i == label_column:
+            ax.annotate(r"Target $\mathbf{g}$", xy=(target[0], target[1]),
+                        xytext=(7, 0), textcoords="offset points",
+                        ha="left", va="center", annotation_clip=False)
+            ax.annotate(r"Start $\mathbf{x}$", xy=(x_start[0], x_start[1]),
+                        xytext=(7, 0), textcoords="offset points",
+                        ha="left", va="center", annotation_clip=False)
 
     axes[0, 0].set_ylabel("Policy density", labelpad=4)
     axes[1, 0].set_ylabel("Trajectories", labelpad=4)

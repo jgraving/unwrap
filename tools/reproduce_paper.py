@@ -197,22 +197,16 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
 def model_figure_fits(cache: Path, offline: bool) -> Path:
     """The pinned inputs ``paper_model_figures.py`` reads, by themselves.
 
-    The script pins its own unwrap-data revision (``DATA_REVISION``) and
-    checks that a git checkout it is given is at that revision, so it gets a
-    plain directory holding only its pinned files, downloaded and checked
-    instead of the locust-decision checkout: the periodic Beta fit
-    (``DATA_SHA256``, from unwrap-fits or unwrap-data's history), the black
-    bear fit (``BEAR_FIT_SHA256``, from unwrap-fits at
+    A plain directory holding only the script's pinned files, downloaded and
+    checked: the black bear fit (``BEAR_FIT_SHA256``, from unwrap-fits at
     ``BEAR_FITS_REVISION``) and the bear occasion table
     (``BEAR_DATA_SHA256``, from unwrap-data at ``BEAR_DATA_REVISION``).
     """
-    const = module_constants(NB / "paper_model_figures.py", "DATA_REVISION", "DATA_SHA256",
+    const = module_constants(NB / "paper_model_figures.py",
                              "BEAR_FITS_REVISION", "BEAR_FIT_SHA256",
                              "BEAR_DATA_REVISION", "BEAR_DATA_SHA256")
-    root = cache / "model-figures" / const["DATA_REVISION"]
+    root = cache / "model-figures"
     try:
-        pinned.fetch(root, const["DATA_SHA256"], const["DATA_REVISION"],
-                     download=not offline)
         pinned.fetch(root, const["BEAR_FIT_SHA256"], const["BEAR_FITS_REVISION"],
                      download=not offline, repo=pinned.FITS_REPO)
         pinned.fetch(root, const["BEAR_DATA_SHA256"], const["BEAR_DATA_REVISION"],
@@ -439,8 +433,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                numbers=("locust_direction_supplement_figures.json",),
                subcommand="supplements"),
         Target("model-figures", "paper_model_figures.py",
-               {n: n for n in ("vonmises_navigation.pdf", "periodic_beta_fit.pdf",
-                                "black_bear_activity.pdf")},
+               {n: n for n in ("vonmises_navigation.pdf", "black_bear_activity.pdf")},
                numbers=("paper_model_figures.json",)),
         Target("example-figures", "paper_example_figures.py",
                {n: n for n in ("vonmises_gaussian.pdf", "link-functions-and-gradients.pdf")},
