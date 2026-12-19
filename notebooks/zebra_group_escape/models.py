@@ -71,11 +71,17 @@ import numpy as np
 #: 59), kappa_SpeedSq is -0.065 [-0.166, 0.045], and the two forms give the
 #: same decomposition: total +0.920 under both, direct -0.135 [-0.265, 0.000]
 #: (quadratic) and -0.170 [-0.289, -0.048] (straight line)
-#: (assets/zebra-group/linear_speed_decomposition.json). So own speed now
-#: enters as a straight line in every model (fit names ``_log_lin``), and the
-#: quadratic is kept as the "(quadratic speed)" sensitivity variants (the
-#: step table keeps ``SpeedSq``). The comparisons above used 4 x 2,000 draws,
-#: tune 2,000, target_accept 0.95 and seed 42 (jgraving/unwrap#485).
+#: (first log-scale refits, in jgraving/unwrap-fits 426f921). So own speed
+#: now enters as a straight line in every model (fit names ``_log_lin``), and
+#: the quadratic is kept as the "(quadratic speed)" sensitivity variants (the
+#: step table keeps ``SpeedSq``). Refit that way (``_log_lin_M*`` against
+#: ``_log_lin_Q*``), quadratic minus straight line is -1.8 +/- 2.5 ELPD for
+#: "+ neighbor alignment", -3.5 +/- 4.4 for "Self" and -1.4 +/- 2.3 for
+#: "+ others' motion"; total +0.920 (linear) and +0.921 (quadratic), direct
+#: -0.165 [-0.272, -0.045] and -0.129 [-0.274, 0.003]
+#: (assets/zebra-group/quadratic_speed_decomposition.json). The comparisons
+#: above used 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed 42
+#: (jgraving/unwrap#485).
 _BASE = []
 _SELF = ["SpeedZ"]
 _NSPEED = ["SpeedZ", "NeighborSpeedZ"]
