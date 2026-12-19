@@ -204,7 +204,7 @@ driver calls the notebooks' plot functions on the stored fits):
 uv venv --python 3.12
 uv pip install -e ".[figure]"
 uv run --no-project python tools/reproduce_paper.py \
-    --font-dir /path/to/arial --paper-repo /path/to/circstats
+    --font-dir /path/to/arial --paper-repo /path/to/paper
 ```
 
 Each figure script reads its data from
