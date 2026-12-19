@@ -31,6 +31,7 @@ def plan(driver, tmp_path_factory, monkeypatch_module):
     monkeypatch_module.setattr(driver, "locust_decision_checkout",
                                lambda c, o: cache / "checkout")
     monkeypatch_module.setattr(driver, "zebra_group_fits", lambda c, o: cache / "fits")
+    monkeypatch_module.setattr(driver, "model_figure_fits", lambda c, o: cache / "model-fits")
     monkeypatch_module.setattr(driver, "simulation_runs", lambda c: cache / "runs")
     return driver.targets(cache, offline=True, only=None)
 
@@ -195,9 +196,10 @@ def test_pinned_fit_hashes_reads_the_scripts(driver):
     assert len(hashes) > 50
 
 
-def test_model_figures_get_their_own_pinned_fit_dir(driver, tmp_path, monkeypatch):
+def test_model_figures_get_their_own_pinned_fit_dir(tmp_path, monkeypatch):
     """model-figures reads its fit from a plain directory fetched at its own
     pinned revision, not the locust-decision checkout."""
+    driver = _load(ROOT / "tools" / "reproduce_paper.py", "reproduce_paper_model_figures")
     calls = []
 
     def fake_fetch(root, hashes, revision, *, download=False, **kwargs):
