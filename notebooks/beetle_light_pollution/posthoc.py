@@ -411,7 +411,7 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
 
 
 # ---------------------------------------------------------------------------
-# Leave-one-beetle-out comparison of the light model with a baseline model.
+# LOIO comparison of the light model with a baseline model.
 # ---------------------------------------------------------------------------
 def _flat(idata, name):
     return idata.posterior[name].values.reshape(-1)
@@ -427,7 +427,7 @@ def _default_backend():
 
 
 def loio_baseline(idata, df):
-    """PSIS leave-one-beetle-out of the baseline model (no light terms).
+    """PSIS LOIO of the baseline model (no light terms).
 
     The held-out beetle's direction offset (von Mises) is integrated in
     closed form and its concentration offset (Normal) by adaptive
@@ -496,7 +496,7 @@ def _group_loo(idata, ll, labels, threshold=0.7):
 
 
 def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
-    """PSIS leave-one-beetle-out of the light model; see
+    """PSIS LOIO of the light model; see
     :func:`light_group_log_likelihood`."""
     ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
                                             backend=backend)
@@ -504,7 +504,7 @@ def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
 
 
 def loio_comparison(idata_baseline, idata_treat, df, **kw):
-    """Leave-one-beetle-out ELPD of both models, ranked with paired
+    """LOIO ELPD of both models, ranked with paired
     differences across beetles. Returns ``(table, results)``."""
     results = {
         "Light (direction and concentration)": loio_light(idata_treat, df, **kw),
