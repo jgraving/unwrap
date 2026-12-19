@@ -20,10 +20,13 @@ their own data, so there is nothing to cite for them beyond unwrap.
 ## The unwrap-data repository
 
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) holds the
-copies of the datasets above that the examples download, and the saved
-model fits. Its data are licensed under CC BY 4.0 unless a dataset above
-says otherwise. Cite it when you use the reformatted files, the zebra
-flights that are first released there, or the saved fits.
+copies of the datasets above that the examples download. Its data are
+licensed under CC BY 4.0 unless a dataset above says otherwise. Cite it
+when you use the reformatted files, the zebra flights that are first
+released there, or the saved fits. The saved model fits (`fit_cache/`)
+now live in [`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits),
+under the same paths; snapshots made before the split also stay in
+unwrap-data's history at the commits the figure scripts pin.
 
 === "Plain text"
 

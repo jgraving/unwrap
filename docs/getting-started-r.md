@@ -271,21 +271,21 @@ gives the commands to rerun a notebook locally.
 ## Skip the refit with the saved fits
 
 The fit cells are seeded, and the fits they produce are published in
-the `jgraving/unwrap-data` repository under `fit_cache/` (one RDS
-file per model and draw budget). The data checkout the notebooks
-create is sparse (one study at a time), so add that directory
-first (a full clone already has it):
+the `jgraving/unwrap-fits` repository under `fit_cache/` (one RDS
+file per model and draw budget). Clone only the snapshots you need,
+for example the locust ones:
 
-    git -C <data-root> sparse-checkout add fit_cache
+    git clone --depth 1 --filter=blob:none --sparse \
+        https://github.com/jgraving/unwrap-fits.git <fits-root>
+    git -C <fits-root> sparse-checkout set --no-cone 'fit_cache/locust_*'
 
-Then start RStudio or Jupyter with
+(leave out the `sparse-checkout` line to get all of them, about
+3.3 GB). Then start RStudio or Jupyter with
 
     UNWRAP_R_FIT_CACHE=1
-    UNWRAP_R_FIT_CACHE_DIR=<data-root>/fit_cache
+    UNWRAP_R_FIT_CACHE_DIR=<fits-root>/fit_cache
 
-where `<data-root>` is the data checkout (by default the
-`unwrap-data/` directory inside this repository, or the path you
-hand to `UNWRAP_DATA_ROOT`). A snapshot is reused only when its
+A snapshot is reused only when its
 model name, seed, draw budget, and warmup all match the fit cell,
 and the fixed-effects size is unchanged. Otherwise the cell says the
 cache entry is stale and refits as usual. Leave the cache unset for

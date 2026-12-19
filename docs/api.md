@@ -528,7 +528,11 @@ emit a `DeprecationWarning`; they are removed after 1.0.
 ### Pinned files: `unwrap.pinned`
 
 Paper figures read their data and fits at a fixed unwrap-data commit, and
-check every file against a SHA-256 checksum.
+check every file against a SHA-256 checksum. The fits (`fit_cache/...`)
+moved to `jgraving/unwrap-fits` (`FITS_REPO`) under the same paths: a
+missing fit is downloaded from unwrap-fits at `FITS_REVISION` when the
+checksum matches there, and otherwise from unwrap-data at the pinned
+revision.
 
 - `fetch(root, hashes, revision, *, download=False, revisions=None)` checks
   each `{relative path: sha256}` file under `root`. With `download=True`,
@@ -541,7 +545,7 @@ check every file against a SHA-256 checksum.
 
 The notebooks save each fit once and reload it on later runs. The cache is
 off unless `UNWRAP_PY_FIT_CACHE=1`. `UNWRAP_PY_FIT_CACHE_DIR` points it at
-a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
+a directory of snapshots, such as the `fit_cache/` folder of unwrap-fits.
 
 - `load_or_fit(name, fit_fn, *, meta=None, data=None, pick=None, label=None)` returns
   the snapshot `<name>.nc` when its checksum, `meta` and input-data
@@ -567,7 +571,7 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-data.
   drift between machines changed the hash, row by row against stored rows
   that reproduce it (`write_data_rows` stores them as
   `data_rows/<hash>.json.gz`). `unwrap.pinned.check_table` fetches those
-  rows from unwrap-data first. The study notebooks check their pinned fits
+  rows from unwrap-fits (or unwrap-data's history) first. The study notebooks check their pinned fits
   this way, because tables derived with trigonometry or interpolation (the
   headings of the [locust decision-making notebook](../notebooks/locust_decision.ipynb)
   and the bearings of the [zebra group escape notebook](../notebooks/zebra_group_escape.ipynb))
