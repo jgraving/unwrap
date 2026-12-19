@@ -1239,35 +1239,35 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-typeset.md-content__inner > .tabbed-set .tabbed-labels { max-width: 100%; margin: 0; padding: .2rem; scroll-padding-inline-start: 0; }
 .md-typeset .tabbed-content { margin-top: .7rem; }
 /* ---------- Home page: install card ---------- */
-.md-typeset #python-and-r + .tabbed-set {
+.md-typeset #get-started + .tabbed-set {
   margin: 1rem 0 2rem;
   padding: 1rem 1.1rem 1.1rem;
   border-radius: var(--uw-shape-xl);
   background: var(--uw-surface-c-low);
   border: 1px solid var(--uw-outline-variant);
 }
-.md-typeset #python-and-r + .tabbed-set .tabbed-labels { background: var(--uw-surface-c-high); border-color: transparent; }
-.md-typeset #python-and-r + .tabbed-set .tabbed-block > p:first-child { margin: .2rem 0 .7rem; font-size: .8rem; color: var(--uw-on-surface-variant); }
-.md-typeset #python-and-r + .tabbed-set .highlight { margin: 0 0 .9rem; border-radius: var(--uw-shape-l); }
-.md-typeset #python-and-r + .tabbed-set pre > code {
+.md-typeset #get-started + .tabbed-set .tabbed-labels { background: var(--uw-surface-c-high); border-color: transparent; }
+.md-typeset #get-started + .tabbed-set .tabbed-block > p:first-child { margin: .2rem 0 .7rem; font-size: .8rem; color: var(--uw-on-surface-variant); }
+.md-typeset #get-started + .tabbed-set .highlight { margin: 0 0 .9rem; border-radius: var(--uw-shape-l); }
+.md-typeset #get-started + .tabbed-set pre > code {
   padding: .85rem 3rem .85rem 1.2rem;
   border-radius: var(--uw-shape-l);
   background: var(--uw-surface-c-highest);
   font-size: .78rem;
   color: var(--uw-on-surface);
 }
-.md-typeset #python-and-r + .tabbed-set .md-code__nav { top: .5rem; right: .6rem; background: var(--uw-surface-c-highest); border-radius: var(--uw-shape-full); }
-.md-typeset #python-and-r + .tabbed-set .md-code__button { color: var(--uw-primary); }
-.md-typeset #python-and-r + .tabbed-set .uw-btn-row { margin: 0; }
+.md-typeset #get-started + .tabbed-set .md-code__nav { top: .5rem; right: .6rem; background: var(--uw-surface-c-highest); border-radius: var(--uw-shape-full); }
+.md-typeset #get-started + .tabbed-set .md-code__button { color: var(--uw-primary); }
+.md-typeset #get-started + .tabbed-set .uw-btn-row { margin: 0; }
 /* The first step is the filled button, the rest are tonal. */
-.md-typeset #python-and-r + .tabbed-set a.uw-btn { border-color: transparent; background: var(--uw-secondary-container); color: var(--uw-on-secondary-container); }
-.md-typeset #python-and-r + .tabbed-set a.uw-btn:first-child { background: var(--uw-primary); color: var(--uw-on-primary); }
-.md-typeset #python-and-r + .tabbed-set a.uw-btn:hover { background: color-mix(in srgb, var(--uw-on-surface) 12%, var(--uw-secondary-container)); }
-.md-typeset #python-and-r + .tabbed-set a.uw-btn:first-child:hover { background: color-mix(in srgb, var(--uw-on-primary) 12%, var(--uw-primary)); color: var(--uw-on-primary); }
+.md-typeset #get-started + .tabbed-set a.uw-btn { border-color: transparent; background: var(--uw-secondary-container); color: var(--uw-on-secondary-container); }
+.md-typeset #get-started + .tabbed-set a.uw-btn:first-child { background: var(--uw-primary); color: var(--uw-on-primary); }
+.md-typeset #get-started + .tabbed-set a.uw-btn:hover { background: color-mix(in srgb, var(--uw-on-surface) 12%, var(--uw-secondary-container)); }
+.md-typeset #get-started + .tabbed-set a.uw-btn:first-child:hover { background: color-mix(in srgb, var(--uw-on-primary) 12%, var(--uw-primary)); color: var(--uw-on-primary); }
 
 @media (max-width: 30em) {
-  .md-typeset #python-and-r + .tabbed-set { padding: .8rem .8rem .9rem; }
-  .md-typeset #python-and-r + .tabbed-set pre > code { font-size: .68rem; padding-left: .9rem; padding-right: 2.4rem; white-space: pre-wrap; overflow-wrap: break-word; }
+  .md-typeset #get-started + .tabbed-set { padding: .8rem .8rem .9rem; }
+  .md-typeset #get-started + .tabbed-set pre > code { font-size: .68rem; padding-left: .9rem; padding-right: 2.4rem; white-space: pre-wrap; overflow-wrap: break-word; }
 }
 
 /* Copyable boxes (citations, commands, code): a click or tap anywhere copies,
@@ -1312,7 +1312,7 @@ html { scrollbar-gutter: stable; }
 /* Notebook input cells paint their background on the wrapper, not the code. */
 .md-typeset .jp-InputArea-editor:has(pre.uw-cite),
 .md-typeset .jp-InputArea-editor:has(pre.uw-cite) :is(.CodeMirror, .highlight-ipynb) { border-radius: var(--uw-shape-m); }
-.md-typeset #python-and-r + .tabbed-set pre.uw-cite { --uw-copy-r: var(--uw-shape-l); }
+.md-typeset #get-started + .tabbed-set pre.uw-cite { --uw-copy-r: var(--uw-shape-l); }
 .md-typeset pre.uw-cite::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--uw-primary); border-radius: var(--uw-copy-r); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .md-typeset pre.uw-cite:hover::after { opacity: .45; }
 .md-typeset pre.uw-cite.is-copied::after { opacity: 1; }
