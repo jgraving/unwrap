@@ -292,13 +292,8 @@ SCARE_FRAME_NOTE = (
 #: a quadratic (tracking glitches masked, see ``data.mask_glitches``). They
 #: are read from ``--group-fit-dir`` (default: ``<data-root>/fit_cache``);
 #: nothing is refit, and the files are checked against these hashes. The
-#: former all-neighbor fits (``zebra_masked5m_M0..M4``) come from the run of
-#: d8227af on 161 (seed 42, 4 x 2,000 draws, target_accept 0.95)
-#: and were merged into unwrap-data in jgraving/unwrap-data#26
-#: (:data:`GROUP_FIT_REVISION`). M3 ("+ neighbor speed", the same spec and
-#: seed) was fitted later on 161 and added on the unwrap-data branch
-#: :data:`GROUP_FIT_M3_BRANCH_ALL` (:data:`GROUP_FIT_M3_REVISION_ALL`), and so was
-#: M4 ("Approach only": no concentration predictors but the approach) after it.
+#: earlier all-neighbor fits (``zebra_masked5m_M0..M4``, log1p) are in
+#: unwrap-data (jgraving/unwrap-data#26 and the branch zebra-masked5m-m3).
 #: The default fits take their group predictors from each step's 3 nearest
 #: neighbors (``data.NEIGHBOR_K``) and enter own speed, neighbor speed (a
 #: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
@@ -336,39 +331,39 @@ GROUP_FIT_HASHES = {
     "zebra_masked5m_k3_log_lin_M4.nc":
         "1439b32bf95e56a8b28fa41053d1a33e20c0608399ffc285cb63512789436cdf",
 }
-#: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the
-#: sensitivity analysis), as published before the switch to 3 neighbors:
-GROUP_FIT_PREFIX_ALL = "zebra_masked5m"
-GROUP_FIT_REVISION_ALL = "b00ff2f1a41120ec2bda7829941b23f5a1781199"
-GROUP_FIT_M3_BRANCH_ALL = "zebra-masked5m-m3"
-GROUP_FIT_M3_REVISION_ALL = "c11771c5dbc8e9c3ca96306c8fa2ad78eaf66d2b"
+#: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
+#: analysis) with the same log-scale, linear-speed predictors, pinned in
+#: unwrap-fits on the branch zebra-log-fits (all five in one commit):
+GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin"
+GROUP_FIT_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
+GROUP_FIT_M3_BRANCH_ALL = "zebra-log-fits"
+GROUP_FIT_M3_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
 GROUP_FIT_HASHES_ALL = {
-    "zebra_masked5m_M0.meta.json":
-        "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
-    "zebra_masked5m_M0.nc":
-        "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
-    "zebra_masked5m_M1.meta.json":
-        "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
-    "zebra_masked5m_M1.nc":
-        "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
-    "zebra_masked5m_M2.meta.json":
-        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
-    "zebra_masked5m_M2.nc":
-        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
-    "zebra_masked5m_M3.meta.json":
-        "f5ff73664f4d6fdb0baed9b6c4e07636657cc8c255de0127d6f0f762763b794f",
-    "zebra_masked5m_M3.nc":
-        "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0",
-    "zebra_masked5m_M4.meta.json":
-        "b1acc78a883baa346c57d6bb12a2b4ec3f0a769c02fde5dadfaa8afe8826b6e9",
-    "zebra_masked5m_M4.nc":
-        "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
+    "zebra_masked5m_log_lin_M0.meta.json":
+        "a382cbc22821b07655f9d3699fb61eb4fe335b5f0cceede0cbc15920f68a25fd",
+    "zebra_masked5m_log_lin_M0.nc":
+        "220a99258d9a96f70ea19d245abf582ad228f9e99f5322aa9563364ca8003071",
+    "zebra_masked5m_log_lin_M1.meta.json":
+        "fcef04f714ef316c04969ceeac2310565e670293b121e8c9d29c2c5d2e9e47aa",
+    "zebra_masked5m_log_lin_M1.nc":
+        "2448dbe2ddb221ee1cf96368a619e6495cbf1bfed9ad382a6295d37a84995833",
+    "zebra_masked5m_log_lin_M2.meta.json":
+        "44c5f36bb45ee91412c66cdaa957ee6d6df1c34297f410619fb2c010a0a0f1e1",
+    "zebra_masked5m_log_lin_M2.nc":
+        "6e79deaa1f1481657bbc583efa8a36850502a1ed3616227727b93d7c0f274f94",
+    "zebra_masked5m_log_lin_M3.meta.json":
+        "8e37b4794897f6eaac6cdcde43c20058f6c00ba9185d1a4f7cdd2ed755e587c1",
+    "zebra_masked5m_log_lin_M3.nc":
+        "e7f051eb97af903f850339d82b3e532204957197c28c2ef5d42450105618249b",
+    "zebra_masked5m_log_lin_M4.meta.json":
+        "605330073cd6e856d92c563788598f9fe996fb3b74842391e987075df30c8377",
+    "zebra_masked5m_log_lin_M4.nc":
+        "1679e4bcff701af012675451b4375a2a38cf27b21a90f73475eb4794d71cff51",
 }
 if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
     GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
     GROUP_FIT_M3_REVISION, GROUP_FIT_HASHES = GROUP_FIT_M3_REVISION_ALL, GROUP_FIT_HASHES_ALL
     GROUP_FIT_M3_BRANCH = GROUP_FIT_M3_BRANCH_ALL
-    GROUP_FIT_REPO = "jgraving/unwrap-data"
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
@@ -558,18 +553,23 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (d) One approach: speed, neighbor '
-    'distance (geometric-mean distance to the 3 nearest neighbors) and '
-    'neighbor alignment (resultant length of the 3 nearest neighbors\' '
-    'orientations) of each individual (thin lines; thick, the median) in '
-    '5 s bins, in '
-    'minutes from the approach (dashed line), and in blue heading alignment: the '
-    'mean cosine of relative headings (each step\'s heading minus the '
-    'direction of its 3 nearest neighbors; 1 when every step follows the neighbors, 0 when '
-    'headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the '
-    'spatial steps are (by steps per second), over centred 30 s windows, per '
-    'individual (thin) and pooled (thick); for illustration, the models use '
-    'the spatial steps. '
+    'adjust for them. (d) One approach, measured as the models measure a '
+    'step: every second, each individual gets a 5 m step centred on that '
+    'moment (the frame window is widened equally both ways until its ends '
+    'are 5 m apart; none while it stands or across a tracking gap), and the '
+    "step's speed (5 m over its duration), neighbor distance "
+    '(geometric-mean distance to its 3 nearest neighbors over the step), '
+    "neighbor alignment (resultant length of those neighbors' "
+    'orientations) and heading are computed with the step-table code. Speed, '
+    'distance and alignment are averaged per individual (thin lines; thick, '
+    'the median) in 5 s bins on the model scale and converted back: '
+    'geometric means of speed (m/s) and distance (m), and the mean log '
+    'neighbor concentration shown as a resultant length. Heading alignment '
+    "(blue) is the mean cosine of the steps' headings relative to their "
+    "neighbors' direction (1 when steps follow the neighbors, 0 when "
+    'unrelated to them, negative when they point away) over centred 30 s '
+    'windows, per individual (thin) and pooled (thick). Time is in minutes '
+    'from the approach (dashed line). '
     '(e-l) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction, neighbor alignment, neighbor distance and neighbors' speed are "

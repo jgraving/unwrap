@@ -77,59 +77,63 @@ PIN_SHA256 = {
     "fit_cache/zebra_masked5m_k3_log_lin_M4.nc":
         "1439b32bf95e56a8b28fa41053d1a33e20c0608399ffc285cb63512789436cdf",
 }
-#: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``, the
-#: sensitivity analysis) and their files.
-PIN_REVISION_ALL = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
+#: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``, the sensitivity
+#: analysis) with the same log-scale, linear-speed predictors
+#: (``zebra_masked5m_log_lin_M0..M4``), sampled on 161 (seed 42, 4 x 2,000
+#: draws, tune 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0048,
+#: min bulk ESS 1,619) and pinned in unwrap-fits, and the SHA-256 of each file.
+#: The earlier all-neighbor fits (``zebra_masked5m_M0..M4``, log1p) are in
+#: unwrap-data e1fb83f.
+PIN_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
 PIN_SHA256_ALL = {
-    "fit_cache/zebra_masked5m_M0.meta.json":
-        "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
-    "fit_cache/zebra_masked5m_M0.nc":
-        "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
-    "fit_cache/zebra_masked5m_M1.meta.json":
-        "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
-    "fit_cache/zebra_masked5m_M1.nc":
-        "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
-    "fit_cache/zebra_masked5m_M2.meta.json":
-        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
-    "fit_cache/zebra_masked5m_M2.nc":
-        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
-    "fit_cache/zebra_masked5m_M3.meta.json":
-        "f5ff73664f4d6fdb0baed9b6c4e07636657cc8c255de0127d6f0f762763b794f",
-    "fit_cache/zebra_masked5m_M3.nc":
-        "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0",
-    "fit_cache/zebra_masked5m_M4.meta.json":
-        "b1acc78a883baa346c57d6bb12a2b4ec3f0a769c02fde5dadfaa8afe8826b6e9",
-    "fit_cache/zebra_masked5m_M4.nc":
-        "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
+    "fit_cache/zebra_masked5m_log_lin_M0.meta.json":
+        "a382cbc22821b07655f9d3699fb61eb4fe335b5f0cceede0cbc15920f68a25fd",
+    "fit_cache/zebra_masked5m_log_lin_M0.nc":
+        "220a99258d9a96f70ea19d245abf582ad228f9e99f5322aa9563364ca8003071",
+    "fit_cache/zebra_masked5m_log_lin_M1.meta.json":
+        "fcef04f714ef316c04969ceeac2310565e670293b121e8c9d29c2c5d2e9e47aa",
+    "fit_cache/zebra_masked5m_log_lin_M1.nc":
+        "2448dbe2ddb221ee1cf96368a619e6495cbf1bfed9ad382a6295d37a84995833",
+    "fit_cache/zebra_masked5m_log_lin_M2.meta.json":
+        "44c5f36bb45ee91412c66cdaa957ee6d6df1c34297f410619fb2c010a0a0f1e1",
+    "fit_cache/zebra_masked5m_log_lin_M2.nc":
+        "6e79deaa1f1481657bbc583efa8a36850502a1ed3616227727b93d7c0f274f94",
+    "fit_cache/zebra_masked5m_log_lin_M3.meta.json":
+        "8e37b4794897f6eaac6cdcde43c20058f6c00ba9185d1a4f7cdd2ed755e587c1",
+    "fit_cache/zebra_masked5m_log_lin_M3.nc":
+        "e7f051eb97af903f850339d82b3e532204957197c28c2ef5d42450105618249b",
+    "fit_cache/zebra_masked5m_log_lin_M4.meta.json":
+        "605330073cd6e856d92c563788598f9fe996fb3b74842391e987075df30c8377",
+    "fit_cache/zebra_masked5m_log_lin_M4.nc":
+        "1679e4bcff701af012675451b4375a2a38cf27b21a90f73475eb4794d71cff51",
 }
 #: Fingerprint (:func:`unwrap.fit_cache.data_fingerprint`) of the step table
-#: (:func:`data.build_zebra_step_table` with all neighbors at
-#: :data:`PIN_REVISION_ALL`, 5,862 steps) that all five all-neighbor fits
-#: were sampled on, as their snapshots record it. The bearings and headings
+#: built with all neighbors (:func:`data.build_zebra_step_table` with
+#: ``neighbor_k="all"``, 5,862 steps) and the log-scale predictors, which the
+#: k-neighbor sweep (``knn_sweep.py``) checks its "all" table against. The bearings and headings
 #: come from ``arctan2``, whose last bits differ between CPUs and NumPy builds
 #: (an older Xeon builds the same table as ``414f5657fe4e``), so a table with
 #: another fingerprint is compared row by row with the stored rows of the
 #: pinned one (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`):
 #: non-float values exactly, float values to 1e-9 in every row.
-ZEBRA_STEP_TABLE_SHA256_ALL = "3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77"
+ZEBRA_STEP_TABLE_SHA256_ALL = "d5522be317d14ba39b50230f19e193223b935c641b7b8917ff4f16509bf4fb86"
 #: The same for the default 3-nearest-neighbor table with the log-scale
 #: predictors, which the pinned fits were sampled on.
 ZEBRA_STEP_TABLE_SHA256 = "fc624e8aff6d83c4241e6ae5bb891d248b1e62659f4941807ff0914ef3f3ff98"
 #: unwrap-fits commit holding the stored rows of both tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = PIN_REVISION
+ROWS_REVISION = "c05bc758762175da3a641f863f02ef35c1d09dbd"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/3a42a3998bca232422df69e58ea985d83cff665d83c18677ae31f74eaaf44e77.json.gz":
-        "de74dad21d53ee5e57dc023ab0c09c88cf68d0b4110a43980491b7b2481dba02",
+    "fit_cache/data_rows/d5522be317d14ba39b50230f19e193223b935c641b7b8917ff4f16509bf4fb86.json.gz":
+        "b1de35615cd3d48c2265e8a173d9e7c0e913864ff93292cccfdfddcbf0b4c61a",
     "fit_cache/data_rows/fc624e8aff6d83c4241e6ae5bb891d248b1e62659f4941807ff0914ef3f3ff98.json.gz":
         "311d37031b094af1f8dea400e8d8c079d1748eb17459554db4afc4f9244d5ffa",
 }
 
 
 if data.NEIGHBOR_K is None:
-    # UNWRAP_ZEBRA_NEIGHBOR_K=all: the former all-neighbor fits and table.
+    # UNWRAP_ZEBRA_NEIGHBOR_K=all: the all-neighbor fits and table.
     PIN_REVISION, PIN_SHA256 = PIN_REVISION_ALL, PIN_SHA256_ALL
-    PIN_REPO = pinned.DATA_REPO
     ZEBRA_STEP_TABLE_SHA256 = ZEBRA_STEP_TABLE_SHA256_ALL
 
 #: where the snapshots are downloaded when no checkout holds them

@@ -3,8 +3,9 @@
 The final zebra model ("+ neighbor alignment", :data:`models.MODELS`) takes
 four predictors from a zebra's group mates over each step's frames: the group
 heading (the mean-direction offset), the group alignment, the neighbor
-distance and the neighbors' speed. The paper uses every other tracked
-Grevy's zebra of the flight. This script rebuilds those four predictors from
+distance and the neighbors' speed. The study now takes them from the 3
+nearest neighbors (:data:`data.NEIGHBOR_K`), chosen with this sweep; it was
+every other tracked Grevy's zebra of the flight. This script rebuilds those four predictors from
 each step's ``k`` nearest neighbors, refits the same model for every ``k``
 (same priors, sampler settings and seed) and compares the fits by
 leave-one-zebra-out ELPD (:func:`posthoc.loio_comparison`).
@@ -16,7 +17,8 @@ to the focal animal over the step's frames, and the ``k`` nearest are kept.
 A step with fewer than ``k`` such neighbors uses all of them
 (``min(available, k)``), so every ``k`` is fitted to the same 5,862 steps as
 the paper's model and the ELPDs are directly comparable. With
-``k = "all"`` the paper's own predictors are used unchanged.
+``k = "all"`` the all-neighbor table (:func:`data.build_zebra_step_table`
+with ``neighbor_k="all"``) is used unchanged.
 
 Over the chosen neighbors:
 
@@ -185,8 +187,8 @@ def build_tables(out, data_root=None, ks=K_GRID):
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
                            download=True, label="paper step table", repo=pinned.FITS_REPO)
     except fit_cache.CacheMismatch as exc:
-        raise SystemExit(f"paper step table differs from the pinned one: {exc}") from None
-    print(f"paper step table: {len(paper)} rows, matches the pinned table")
+        raise SystemExit(f"all-neighbor step table differs from the pinned one: {exc}") from None
+    print(f"all-neighbor step table: {len(paper)} rows, matches the pinned table")
 
     pieces = {k: [] for k in ks}
     avail = []
@@ -207,6 +209,19 @@ def build_tables(out, data_root=None, ks=K_GRID):
             pieces[k].append(feats[k])
         avail.append(n_avail)
     n_avail = pd.concat(avail).reindex(paper.index)
+    # Self-check: the k = 3 features are the study's own 3-nearest-neighbor
+    # predictors (data.build_zebra_step_table's default).
+    if 3 in ks:
+        study = data.build_zebra_step_table(data_root=data_root, neighbor_k=3)
+        k3 = pd.concat(pieces[3]).reindex(paper.index)
+        dh = np.abs(data.wrap_pi(k3["GroupHeading"].to_numpy()
+                                 - study["GroupHeading"].to_numpy())).max()
+        dr = max(float(np.max(np.abs(k3[c].to_numpy() / study[c].to_numpy() - 1)))
+                 for c in FEATURES[1:])
+        print(f"k = 3 against the study table: max |d heading| {dh:.2e}, "
+              f"max relative difference {dr:.2e}")
+        if dh > 1e-9 or dr > 1e-9:
+            raise SystemExit("kNN code does not reproduce the study's 3-nearest predictors")
     # Every step must have its paper neighbors in the pool.
     if not (n_avail >= data.MIN_NEIGHBORS).all():
         raise SystemExit(f"{int((n_avail < data.MIN_NEIGHBORS).sum())} steps have fewer "
@@ -436,7 +451,7 @@ def figure(out):
     ax.minorticks_off()
     ax.set_xlabel("Nearest neighbors used (k)")
     ax.set_ylabel("ELPD difference from all neighbors\n(leave one zebra out)")
-    ax.text(x[-1], 25, "all neighbors (paper)", ha="right", va="bottom",
+    ax.text(x[-1], 25, "all neighbors", ha="right", va="bottom",
             color=grey, fontsize=7)
     hyb = [("3", "both"), ("head3", "heading\nonly"), ("conc3", "κ terms\nonly")]
     hyb = [(k, lab) for k, lab in hyb if k in res.index]
