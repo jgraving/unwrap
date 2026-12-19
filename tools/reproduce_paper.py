@@ -209,6 +209,13 @@ NOT_REPRODUCED = {
     "kappa_reference_points.pdf": (
         "simulation appendix (manuscript): vector redraw of the archived "
         "simulation figure; the code that drew it is not committed"),
+    # drawn by notebooks/periodic_not_circular.ipynb from the fit
+    # periodic_black_bear_fit, which is not yet published in unwrap-fits;
+    # once it is, give this figure a target (as model-figures does for
+    # periodic_beta_fit.pdf)
+    "black_bear_activity.pdf": (
+        "black bear example: drawn by the periodic_not_circular notebook; its "
+        "fit (periodic_black_bear_fit) is not yet in jgraving/unwrap-fits"),
 }
 
 
