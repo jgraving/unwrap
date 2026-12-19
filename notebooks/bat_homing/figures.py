@@ -31,7 +31,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, ConnectionPatch, Patch, PathPatch
 from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextToPath
-from matplotlib.ticker import FuncFormatter, MultipleLocator, StrMethodFormatter
+from matplotlib.ticker import MultipleLocator, StrMethodFormatter
 from matplotlib.transforms import Affine2D, ScaledTranslation
 import numpy as np
 from PIL import Image
@@ -488,22 +488,22 @@ def loio_treatment_summary(loio_dir):
 
 
 def draw_loio_treatment(ax, summary):
-    """Leave-one-individual-out (LOIO) ELPD of each treatment coding with its
-    standard error, ranked best first as in the other ELPD rankings, in the
-    row layout of the neighbouring vMU − vM panel. The codings differ by far
-    less than their standard errors, so the ELPDs themselves are shown."""
+    """Leave-one-individual-out (LOIO) ELPD of each treatment coding, relative to the best,
+    in the row layout of the neighbouring vMU − vM panel, best first as in the
+    other ELPD rankings."""
     labels = dict(LOIO_CODINGS)
-    order = sorted(labels, key=lambda c: -summary[c]["elpd"])
+    order = sorted(labels, key=lambda c: -summary[c]["delta_elpd"])
     for y, coding in enumerate(order):
         row = summary[coding]
-        ax.errorbar(row["elpd"], y, xerr=row["se"],
+        ax.errorbar(row["delta_elpd"], y, xerr=row["se_delta_elpd"] or None,
                     fmt=LOIO_MARKERS[coding], color=LOIO_INKS[coding], ms=4.2,
                     elinewidth=1, capsize=2.2, capthick=.8)
-    ax.set_ylim(len(order) - .4, -.6)
+    ax.axvline(0, ls="--", lw=1, color="k", zorder=0)
+    ax.set_ylim(len(LOIO_CODINGS) - .4, -.6)
     ax.set_yticks(range(len(order)), [labels[c] for c in order])
-    ax.xaxis.set_major_locator(MultipleLocator(2000))
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:,.0f}".replace("-", "\u2212")))
-    ax.set_xlabel("ELPD", fontsize=8.2)
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
+    ax.set_xlabel("ELPD difference", fontsize=8.2)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(axis="y", length=0, pad=5, labelsize=8.2)
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
