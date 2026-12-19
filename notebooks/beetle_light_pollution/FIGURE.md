@@ -26,11 +26,15 @@ receives unique IDs. All placement, path construction, and recolouring are in
 
 The figure retains Arial and the existing grey/gold palette
 (`#9e9e9e` / `#f4a300`), with concise panel headings centred over the plotting
-areas and measurement labels on the c–f y-axes.
+areas. Panels c–g run horizontally: values on the x-axis with the
+measurement label beneath, and the categories (Off/On, On − off, or
+Treatment/No treatment) as rows on the y-axis, Off above On.
 The polar plot has light crosshairs and N/E/S/W labels. A condition legend
 sits above the plot, while a separate key beside it distinguishes the
 population-level mean curves from the individual-level mean points.
-White space separates the two rows.
+White space separates the two rows. The bottom row needs less height
+than the former vertical panels, so the figure is 7.2 × 4.3 inches; the top
+row keeps its earlier placement (`_top` converts its 4.8-inch layout).
 The statistical panels have ticked axes with only zero and uniform reference
 lines. Explanatory details live in the caption. The statistical
 estimands and 90% highest-density intervals match `plots.py`.
@@ -132,30 +136,32 @@ environment replication, preserve the JSON and pin those versions.
   centred on the nominal south-southwest bearing (202.5°). It uses the
   population direction and concentration, with individual
   offsets set to zero; it is not a predictive distribution averaged over
-  individuals. The uniform reference is 0.25. Small points show each
+  individuals. The uniform reference is 0.25. Small points below each row show each
   beetle's posterior mean probability, computed from its own fitted
   direction and concentration (fixed effects plus that beetle's offsets on
   both `mu` and `kappa`).
 - **f:** On-minus-off sector probability, paired within posterior draw. Zero
   indicates no change. Small points are the same paired difference for each
-  beetle. Its axis expands below zero if the displayed mean, interval or an
-  individual mean extends below zero.
-- **g:** LOIO comparison of the light model with the baseline
-  model without light terms (`loio/beetle_light/` in unwrap-data, made by
+  beetle. Its axis expands left of zero if the displayed mean, interval or an
+  individual mean extends below zero; the zero line then replaces the
+  category spine.
+- **g:** LOIO comparison of the treatment model (rows labelled
+  "Treatment") with the baseline model without treatment terms
+  ("No treatment") (`loio/beetle_light/` in unwrap-data, made by
   `scratch/beetle_loio/run.py`). Each beetle is held out whole and its exits
   are scored with all of its offsets integrated out (PSIS from the pinned
   fits, as in the notebook). The one beetle with Pareto k̂ > 0.7 (beetle 7,
   light model, k̂ 0.74) is scored by an exact refit without it (−27.27
   against −27.22 by PSIS). Points are each model's ELPD, summed over the ten
-  beetles, and bars one standard error: light −180.5 (SE 16.8), no light
-  −271.7 (SE 33.2). With two models whose intervals don't overlap, each
+  beetles, and bars one standard error: treatment −180.5 (SE 16.8), no
+  treatment −271.7 (SE 33.2). With two models whose intervals don't overlap, each
   model's own ELPD is shown; only when the intervals overlap does the panel
   switch to the paired difference from the better model
-  (`loio_intervals_overlap`). The paired difference, light ahead by 91.1
+  (`loio_intervals_overlap`). The paired difference, treatment ahead by 91.1
   (SE 31.8), is in the provenance JSON. Neutral black and grey
   markers keep the models apart from the light-off/light-on colours. With panel g, the bottom row is laid out from the measured widths of each
   panel's labels and heading (`draw_five_panel_row`), and f's axis reads
-  "Probability difference (±45°)".
+  "Change in exit probability (±45°)".
 
 Panels c–f show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,

@@ -269,15 +269,16 @@ def _mean_hdi(samples, hdi_prob=0.89):
     return float(s.mean()), float(lo), float(hi)
 
 
-def _errorbar_mean_hdi(ax, x, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
+def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
                        label=None):
+    """Posterior mean and HDI as a horizontal error bar in row ``y``."""
     m, lo, hi = _mean_hdi(samples, hdi_prob=hdi_prob)
     # A mean can lie outside a shortest HDI (or a roundoff-width interval).
-    # Draw the interval independently instead of inventing negative yerr.
+    # Draw the interval independently instead of inventing negative xerr.
     midpoint = (lo + hi) / 2
-    ax.errorbar([x], [midpoint], yerr=[(hi - lo) / 2], fmt="none",
+    ax.errorbar([midpoint], [y], xerr=[(hi - lo) / 2], fmt="none",
                 ecolor=color, elinewidth=lw, capsize=capsize, zorder=5)
-    ax.plot([x], [m], "o", color=color, markersize=ms, label=label, zorder=6)
+    ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6)
 
 
 def _vonmises_interval_mass(mu, kappa, a, b):
@@ -336,14 +337,28 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     }
 
 
-def _individual_means(ax, x, draws, color, width=0.16, size=14):
-    """Posterior means for each beetle, spread in a narrow strip at ``x``."""
+def _individual_means(ax, y, draws, color, width=0.16, size=14):
+    """Posterior means for each beetle, spread in a narrow strip at row ``y``."""
     means = np.asarray(draws).mean(axis=0)
     order = np.argsort(np.argsort(means))
     spread = (order / max(len(means) - 1, 1) - 0.5) * width
-    ax.scatter(x + spread, means, s=size, color=color, alpha=0.85,
+    ax.scatter(means, y + spread, s=size, color=color, alpha=0.85,
                edgecolor="white", linewidth=0.4, zorder=4)
     return means
+
+
+#: Rows of the off/on panels, top to bottom, the offset of the strip of
+#: individual means below each population estimate, and the shared y range.
+ROWS = (0, 1)
+INDIVIDUAL_OFFSET = 0.3
+ROW_LIMITS = (1.55, -0.5)
+
+
+def _rows(ax, labels, rows=ROWS):
+    """Category rows on the y-axis (first on top)."""
+    ax.set_yticks(rows, labels)
+    ax.set_ylim(*ROW_LIMITS)
+    ax.tick_params(axis="y", length=0)
 
 
 def plot_concentration(idata_treat, df, circular_modulo, softplus,
@@ -392,65 +407,57 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     individual = None
     if show_individuals:
         individual = floodlight_estimands(post, circular_modulo, softplus, flood_dir)["mass_individual"]
-    # Population estimates sit right of centre when individuals are shown.
-    shift = 0.15 if show_individuals else 0.0
 
-    fig, axes = plt.subplots(1, 4, figsize=(8.0, 3.0), sharey=False)
+    # Values run horizontally, with the light-off and light-on rows on the
+    # y-axis; each beetle's mean sits in a strip below its population row.
+    fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.4))
+    centre = sum(ROWS) / 2
 
     ax = axes[0]
     ax.set_title("Within-individual\nconcentration")
-    _errorbar_mean_hdi(ax, 0, mrl_within_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, 1, mrl_within_on, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xticks([0, 1], ["Off", "On"])
-    ax.set_ylim(0, 1.0)
+    _errorbar_mean_hdi(ax, ROWS[0], mrl_within_off, OFF, hdi_prob=hdi_prob, capsize=3)
+    _errorbar_mean_hdi(ax, ROWS[1], mrl_within_on, ON, hdi_prob=hdi_prob, capsize=3)
 
     ax = axes[1]
     ax.set_title("Between-individual\nconcentration")
-    _errorbar_mean_hdi(ax, 0, mrl_between_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, 1, mrl_between_on, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xticks([0, 1], ["Off", "On"])
-    ax.set_ylim(0, 1.0)
+    _errorbar_mean_hdi(ax, ROWS[0], mrl_between_off, OFF, hdi_prob=hdi_prob, capsize=3)
+    _errorbar_mean_hdi(ax, ROWS[1], mrl_between_on, ON, hdi_prob=hdi_prob, capsize=3)
 
     ax = axes[2]
     ax.set_title("Floodlight\nattraction")
     if individual is not None:
-        _individual_means(ax, -0.2, individual[0], OFF)
-        _individual_means(ax, 0.8, individual[1], ON)
-    _errorbar_mean_hdi(ax, shift, mass_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, 1 + shift, mass_on, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xticks([0, 1], ["Off", "On"])
-    ax.set_ylabel("Predictive mass (+-45 deg)")
+        _individual_means(ax, ROWS[0] + INDIVIDUAL_OFFSET, individual[0], OFF)
+        _individual_means(ax, ROWS[1] + INDIVIDUAL_OFFSET, individual[1], ON)
+    _errorbar_mean_hdi(ax, ROWS[0], mass_off, OFF, hdi_prob=hdi_prob, capsize=3)
+    _errorbar_mean_hdi(ax, ROWS[1], mass_on, ON, hdi_prob=hdi_prob, capsize=3)
+    ax.set_xlabel("Predictive mass (+-45 deg)")
     uniform_mass = (2 * halfwidth) / (2 * np.pi)
-    ax.axhline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), alpha=1.0, zorder=1)
-    ax.set_ylim(0.0, 1.0)
-    ax.text(0.98, uniform_mass - 0.03, "Uniform",
-            transform=ax.get_yaxis_transform(), ha="right", va="top",
-            fontsize=10, color="k", alpha=1.0)
+    ax.axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), alpha=1.0, zorder=1)
+    ax.set_xlim(0.0, 1.0)
+    ax.text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top",
+            fontsize=10, color="k")
 
     ax = axes[3]
     ax.set_title("Floodlight\ntreatment effect")
     floor = min(_mean_hdi(mass_diff, hdi_prob))
     if individual is not None:
-        means = _individual_means(ax, -0.2, individual[1] - individual[0], ON)
+        means = _individual_means(ax, centre + INDIVIDUAL_OFFSET, individual[1] - individual[0], ON)
         floor = min(floor, means.min())
-    _errorbar_mean_hdi(ax, shift, mass_diff, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xticks([0], ["On - Off"])
-    ax.set_ylabel("Difference in\npredictive mass (+-45 deg)")
+    _errorbar_mean_hdi(ax, centre, mass_diff, ON, hdi_prob=hdi_prob, capsize=3)
+    ax.set_xlabel("Difference in\npredictive mass (+-45 deg)")
     lower = min(0.0, floor - 0.025)
-    ax.set_ylim(lower, 1.0)
+    ax.set_xlim(lower, 1.0)
     if lower < 0:
-        ax.axhline(0, color="k", lw=0.6, zorder=1)
+        # The zero line takes the place of the category spine.
+        ax.axvline(0, color="k", lw=0.6, zorder=1)
+        ax.spines["left"].set_visible(False)
 
-    yt_mrl = np.linspace(0, 1.0, 6)
-    for i in [0, 1]:
-        axes[i].set_yticks(yt_mrl)
-        axes[i].tick_params(axis="y", which="both", left=True, labelleft=True)
-        axes[i].set_ylabel("Mean resultant length")
-
-    for ax in axes:
-        ax.margins(x=0.25)
-        if ax is not axes[0]:
-            ax.tick_params(axis="y", which="both", left=True, labelleft=True)
+    for i in (0, 1):
+        axes[i].set_xlim(0, 1.0)
+        axes[i].set_xlabel("Mean resultant length")
+    for ax in axes[:3]:
+        _rows(ax, ["Off", "On"])
+    _rows(axes[3], ["On - Off"], rows=[centre])
 
     fig.tight_layout()
     _save(fig, save, save_path)
@@ -472,36 +479,34 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     est = floodlight_estimands(idata_treat.posterior, circular_modulo, softplus, flood_dir)
     pop, ind = est["density"], est["density_individual"]
     uniform = 1 / (2 * np.pi)
-    fig, axes = plt.subplots(1, 2, figsize=(4.4, 3.0))
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4))
+    centre = sum(ROWS) / 2
 
     ax = axes[0]
     ax.set_title("Density at\nthe floodlight")
     top = 0.0
-    for x, color in ((0, OFF), (1, ON)):
-        means = _individual_means(ax, x - 0.2, ind[x], color)
-        _errorbar_mean_hdi(ax, x + 0.15, pop[x], color, hdi_prob=hdi_prob, capsize=3)
-        top = max(top, means.max(), _mean_hdi(pop[x], hdi_prob)[2])
-    ax.axhline(uniform, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
-    ax.text(0.98, uniform, "Uniform", transform=ax.get_yaxis_transform(),
-            ha="right", va="bottom", fontsize=10)
-    ax.set_xticks([0, 1], ["Off", "On"])
-    ax.set_ylabel("Predictive density at lamp\nbearing (per radian)")
-    ax.set_ylim(0, top * 1.05)
+    for row, color in zip(ROWS, (OFF, ON)):
+        means = _individual_means(ax, row + INDIVIDUAL_OFFSET, ind[row], color)
+        _errorbar_mean_hdi(ax, row, pop[row], color, hdi_prob=hdi_prob, capsize=3)
+        top = max(top, means.max(), _mean_hdi(pop[row], hdi_prob)[2])
+    ax.axvline(uniform, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
+    ax.text(uniform + 0.02 * top, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
+    _rows(ax, ["Off", "On"])
+    ax.set_xlabel("Predictive density at lamp\nbearing (per radian)")
+    ax.set_xlim(0, top * 1.05)
 
     ax = axes[1]
     ax.set_title("Floodlight\ntreatment effect")
     diff = pop[1] - pop[0]
-    means = _individual_means(ax, -0.2, ind[1] - ind[0], ON)
-    _errorbar_mean_hdi(ax, 0.15, diff, ON, hdi_prob=hdi_prob, capsize=3)
+    means = _individual_means(ax, centre + INDIVIDUAL_OFFSET, ind[1] - ind[0], ON)
+    _errorbar_mean_hdi(ax, centre, diff, ON, hdi_prob=hdi_prob, capsize=3)
     _, lo, hi = _mean_hdi(diff, hdi_prob)
-    ax.axhline(0, color="k", lw=0.6, zorder=1)
-    ax.set_xticks([0], ["On - Off"])
-    ax.set_ylabel("Difference in predictive\ndensity (per radian)")
-    ax.set_ylim(min(0.0, lo, means.min()) * 1.1, max(hi, means.max()) * 1.05)
+    ax.axvline(0, color="k", lw=0.6, zorder=1)
+    ax.spines["left"].set_visible(False)  # the zero line marks the axis
+    _rows(ax, ["On - Off"], rows=[centre])
+    ax.set_xlabel("Difference in predictive\ndensity (per radian)")
+    ax.set_xlim(min(0.0, lo, means.min()) * 1.1, max(hi, means.max()) * 1.05)
 
-    for ax in axes:
-        ax.margins(x=0.25)
-        ax.set_xlim(-0.6, 1.5) if ax is axes[0] else ax.set_xlim(-0.6, 0.6)
     fig.tight_layout()
     _save(fig, save, save_path)
     return fig
@@ -755,7 +760,7 @@ def plot_loio_comparison(table, results, *, save=True,
                          save_path="figures/beetles/loio_elpd.pdf"):
     """(a) ELPD difference of each model from the best, +/- 1 SE paired
     across beetles; (b) each beetle's ELPD difference, light minus
-    baseline. ``table`` and ``results`` are
+    baseline (treatment minus no treatment). ``table`` and ``results`` are
     ``posthoc.loio_comparison``'s outputs (light model first in
     ``results``)."""
     _ensure_style()
@@ -784,7 +789,7 @@ def plot_loio_comparison(table, results, *, save=True,
     b.axhline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
     b.set_xticks(beetle)
     b.set_xlabel("Beetle")
-    b.set_ylabel("ELPD difference\n(light − baseline)")
+    b.set_ylabel("ELPD difference\n(treatment − no treatment)")
     b.set_title("b  Per-beetle difference", loc="left", fontweight="bold")
     for ax in (a, b):
         ax.spines[["top", "right"]].set_visible(False)
