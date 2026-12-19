@@ -249,7 +249,7 @@ mathematical conventions.
 The [example guide](examples.md) organizes the notebooks into the
 circular regression tutorial (simulated toy data, not a biological
 study), five biological studies, and two method examples (periodic
-but not circular, and the von Mises navigation policy). After the
+predictors, and the von Mises navigation policy). After the
 tutorial, try `beetle_light_pollution`, `locust_marching`, or `zebra_group_escape`,
 in RStudio or Jupyter.
 

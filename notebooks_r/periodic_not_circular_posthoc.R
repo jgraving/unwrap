@@ -1,4 +1,4 @@
-# Periodic but not circular: post-fit computation.
+# Periodic predictors: post-fit computation.
 #
 # Sourced by notebooks_r/periodic_not_circular.ipynb (no standalone
 # output). R twin of the Python notebook's local helpers: the circular

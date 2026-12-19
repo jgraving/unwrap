@@ -60,7 +60,7 @@ the checkpoint summaries into the deliverable instead.
   - A non-angular outcome with a periodic predictor (activity over a
     24-hour day, for example) is not a circular outcome. Put the
     periodicity in the predictor with sine and cosine terms, as in
-    unwrap's "Periodic but not circular" example.
+    unwrap's "Periodic predictors" example.
 - Plot the raw angles on the circle, per condition and per group, before
   modelling. Note multiple modes, a near-uniform spread, or one animal
   dominating the data.

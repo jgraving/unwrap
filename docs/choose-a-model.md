@@ -53,7 +53,7 @@ A periodic predictor does not make the outcome circular. Activity, counts
 and proportions keep their own likelihood, with the periodicity in the
 predictor. Use a von Mises model only when the outcome itself is a
 direction. The
-[daily activity example](examples.md#periodic-but-not-circular-activity-rhythms)
+[daily activity example](examples.md#periodic-predictors-activity-rhythms)
 works through the black bear data.
 
 ## Start from what you know
