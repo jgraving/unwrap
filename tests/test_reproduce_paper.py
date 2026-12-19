@@ -208,9 +208,12 @@ def test_model_figures_get_their_own_pinned_fit_dir(tmp_path, monkeypatch):
 
     monkeypatch.setattr(driver.pinned, "fetch", fake_fetch)
     const = driver.module_constants(driver.NB / "paper_model_figures.py",
-                                    "DATA_REVISION", "DATA_SHA256")
+                                    "DATA_REVISION", "DATA_SHA256", "BEAR_FITS_REVISION",
+                                    "BEAR_FIT_SHA256", "BEAR_DATA_REVISION", "BEAR_DATA_SHA256")
     root = driver.model_figure_fits(tmp_path, offline=False)
     assert root == tmp_path / "model-figures" / const["DATA_REVISION"]
-    assert calls == [(root, const["DATA_SHA256"], const["DATA_REVISION"], True)]
+    assert calls == [(root, const["DATA_SHA256"], const["DATA_REVISION"], True),
+                     (root, const["BEAR_FIT_SHA256"], const["BEAR_FITS_REVISION"], True),
+                     (root, const["BEAR_DATA_SHA256"], const["BEAR_DATA_REVISION"], True)]
     driver.model_figure_fits(tmp_path, offline=True)
     assert calls[-1][3] is False
