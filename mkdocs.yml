@@ -57,7 +57,7 @@ plugins:
           - choose-a-model.md: Pick a model and worked example from the data and question
           - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
           - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
-          - coding-agents.md: Agent Skill, prompt and guidelines for analysing data with a coding agent
+          - coding-agents.md: One prompt that sets up a coding agent (via the Agent Skill) to analyse your own data
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: R install, pinned environment, CmdStan, running examples
@@ -96,8 +96,13 @@ hooks:
   - docs_hooks/dataset_citations.py
   - docs_hooks/social_cards.py
 edit_uri: blob/main/docs/
+copyright: >-
+  &copy; 2025&ndash;2026 Jake Graving and James Foster.
+  Code under the <a href="https://github.com/jgraving/unwrap/blob/main/LICENSE.md">Apache License 2.0</a>.
 theme:
   name: material
+  # Footer partial (copyright and institute logos).
+  custom_dir: overrides
   # The mark without its tile; the stylesheet swaps in the dark variant.
   logo: assets/unwrap-mark-plain.svg
   favicon: assets/unwrap-favicon.svg

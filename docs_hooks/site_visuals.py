@@ -253,7 +253,7 @@ def model_map(base: str) -> str:
   <div class="uw-map__row uw-map__row--3">
     {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
-    {_step("robot-outline", "Use a coding agent", _buttons(b, ("Agent Skill", "coding-agents/#install-the-skill", "creation-outline"), ("Prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
+    {_step("robot-outline", "Use a coding agent", _buttons(b, ("Copy the prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>
   <p class="uw-map__stage">{icon("help-circle-outline")}Match your data and question</p>
   <div class="uw-map__lanes">
@@ -416,7 +416,7 @@ SECTIONS = {
         ("R setup", "getting-started-r/", "Install the R package and fit a first model with brms.", "language-r"),
         ("Coming from classical tests", "classical-tests/", "Find the model term that replaces each classical circular test.", "swap-horizontal"),
         ("Report your analysis", "reporting/", "What to state about the model, the fit and the results.", "text-box-outline"),
-        ("Use a coding agent", "coding-agents/", "An Agent Skill and a prompt for analysing your own data.", "robot-outline"),
+        ("Use a coding agent", "coding-agents/", "One prompt that sets up an agent to analyse your own data.", "robot-outline"),
     ],
     "foundations": [
         ("Circular data basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
