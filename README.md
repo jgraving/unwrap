@@ -62,7 +62,7 @@ The repository also includes a limited set of [MATLAB examples](#matlab).
   <a href="https://circularstats.org/unwrap/choose-a-model/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-model-map-dark.svg">
-      <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use an AI agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="600">
+      <img src="docs/assets/unwrap-model-map.svg" alt="Getting started with unwrap: learn the foundations, set up Python or R, or use an agent, then match your data and question to a multilevel GLM or a multilevel mixture GLM and its worked examples. The same links are in the table below." width="600">
     </picture>
   </a>
 </p>
@@ -74,7 +74,7 @@ The same links are here:
 | --- | --- |
 | Learn the foundations | [Biological questions](docs/choose-a-model.md#start-from-your-data-and-question) · [Angles](docs/angle-basics.md) · [GLMs](docs/regression-basics.md) · [Bayesian basics](docs/bayes-basics.md) |
 | Set up to run a notebook | [Python setup](docs/getting-started.md) · [R setup](docs/getting-started-r.md) · simulated regression in [Python](notebooks/circular_regression.ipynb) or [R](notebooks_r/circular_regression.ipynb) |
-| Use an AI agent | [Prompt](docs/coding-agents.md#copyable-prompt) |
+| Use an agent | [Prompt](docs/coding-agents.md#copyable-prompt) |
 | Match your data and question | [Choose a model](docs/choose-a-model.md) · [Multilevel GLM](docs/math/glmms.md) · [Multilevel mixture GLM](docs/math/mixtures.md) |
 | Treatment groups | Beetle light pollution ([Python](notebooks/beetle_light_pollution/beetle_light_pollution.ipynb) · [R](notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb)) |
 | Treatment + continuous predictors | Zebra group escape ([Python](notebooks/zebra_group_escape/zebra_group_escape.ipynb) · [R](notebooks_r/zebra_group_escape/zebra_group_escape.ipynb)) |

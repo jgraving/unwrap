@@ -221,7 +221,7 @@ def render(paper=False, theme="light"):
         f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
-        'and an AI agent. Treatment groups and continuous predictors lead to '
+        'and an agent. Treatment groups and continuous predictors lead to '
         f'{labels["models"]}. '
         'An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing '
         'concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the '
@@ -260,7 +260,7 @@ def render(paper=False, theme="light"):
         text(380, 81, "·", size=11.65, color=MUTED),
         link("setup-r", 390, 81, "R setup", "getting-started-r/", size=11.65),
         link("intro-tutorial", 363, 96, "Try a simulated regression", "examples/#the-tutorial", size=11.65, anchor="middle"),
-        text(596, 65, "Use an AI agent", size=12.5, bold=True, anchor="middle"),
+        text(596, 65, "Use an agent", size=12.5, bold=True, anchor="middle"),
         link("entry-skill", 541, 81, "Agent Skill", "coding-agents/#copyable-prompt", size=11.65),
         text(606, 81, "·", size=11.65, color=MUTED),
         link("entry-agent", 616, 81, "Prompt", "coding-agents/#copyable-prompt", size=11.65),
@@ -435,7 +435,7 @@ def render_web(theme="light"):
         f'style="color-scheme: {theme}" aria-labelledby="figure-title figure-desc">',
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
-        'and an AI agent. These lead to matching your data and question. Treatment groups and '
+        'and an agent. These lead to matching your data and question. Treatment groups and '
         f'continuous predictors lead to {labels["models"]}, with worked examples for beetles, zebras '
         'and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while '
         'reducing concentration; three marked points on the line for density at 0° match the three polar '
@@ -473,7 +473,7 @@ def render_web(theme="light"):
             ("setup-python", "Python setup", "getting-started/"),
             ("setup-r", "R setup", "getting-started-r/"),
             ("intro-tutorial", "Try a simulated regression", "examples/#the-tutorial")]),
-        ("Use an AI agent", [
+        ("Use an agent", [
             ("entry-skill", "Agent Skill", "coding-agents/#copyable-prompt"),
             ("entry-agent", "Prompt", "coding-agents/#copyable-prompt"),
             (None, "bring your question and data", None)]),

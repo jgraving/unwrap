@@ -1,6 +1,6 @@
-# Use unwrap with an AI agent
+# Use unwrap with an agent
 
-Open an AI agent (Claude Code, Codex, Cursor, GitHub Copilot or similar)
+Open an agent (Claude Code, Codex, Cursor, GitHub Copilot or similar)
 in the folder that holds your data, and paste this prompt.
 
 ## Copyable prompt
