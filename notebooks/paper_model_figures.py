@@ -1,4 +1,4 @@
-"""Two paper paper figures drawn from the model notebooks, without the notebooks.
+"""Three paper figures drawn from the model notebooks, without the notebooks.
 
 * ``vonmises_navigation.pdf``: the von Mises steering policy figure of
   ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
@@ -12,8 +12,15 @@
   checkout (checked against SHA-256), and the posterior predictive draws are
   taken from that stored posterior with a fixed seed. Nothing is sampled
   from the model's posterior or refit.
+* ``black_bear_activity.pdf``: the black bear figure of
+  ``periodic_not_circular.ipynb``. The model is rebuilt from the pinned
+  occasion table, and the posterior is the stored fit
+  ``fit_cache/periodic_black_bear_fit.nc`` from ``jgraving/unwrap-fits``
+  (both checked against SHA-256, and the table against the rows the fit
+  was sampled on). The curves are posterior medians and HDIs, so no random
+  draws are taken.
 
-Both figures are drawn by the notebooks' own helpers
+The figures are drawn by the notebooks' own helpers
 (``normative_mechanistic_plots.plot_navigation`` and
 ``periodic_not_circular_plots.plot_beta_fit_ppc``) with the notebooks'
 arguments. Differences from the notebook run, all for reproducibility:
@@ -30,7 +37,10 @@ Usage::
         --data-root .cache/paper/locust-decision/<rev>/unwrap-data \
         --font-dir /path/to/arial [--only vonmises_navigation periodic_beta_fit]
 
-``--data-root`` is the unwrap-data checkout itself (it holds ``fit_cache/``).
+``--data-root`` is a directory holding the pinned files under their
+repository paths (``fit_cache/`` and ``black_bears/``), such as the one
+``tools/reproduce_paper.py`` prepares; an unwrap-data checkout must be at
+``DATA_REVISION``.
 A ``paper_model_figures.json`` provenance file is written next to the figures.
 """
 from __future__ import annotations
@@ -58,7 +68,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(HERE))
 
-FIGURES = ("vonmises_navigation", "periodic_beta_fit")
+FIGURES = ("vonmises_navigation", "periodic_beta_fit", "black_bear_activity")
 
 #: unwrap-data revision the stored fit comes from, and the SHA-256 of every
 #: file read from it.
@@ -69,6 +79,27 @@ DATA_SHA256 = {
     "fit_cache/periodic_not_circular_fit.meta.json":
         "2c95d10e5d564d0a74c806b40d3da20bddf413608b0312c8c1f38a9a653ab323",
 }
+
+#: The black bear fit of periodic_not_circular.ipynb, published in
+#: jgraving/unwrap-fits after the fits moved there (jgraving/unwrap#467),
+#: and the occasion table it was fit to, from unwrap-data.
+BEAR_FITS_REPO = "jgraving/unwrap-fits"
+BEAR_FITS_REVISION = "f3bf1ade958c07bf865e6670ed346fc27e81b8a3"
+BEAR_FIT_SHA256 = {
+    "fit_cache/periodic_black_bear_fit.nc":
+        "2ef11d6e49d419657e69b45834d967c662eac09581ab0b59beee666b2c594aca",
+    "fit_cache/periodic_black_bear_fit.meta.json":
+        "9ec32eaaee09d797698e9c8a60aa66bb6c38ae6961ece3f8778e8e00cdb120d8",
+    "fit_cache/periodic_black_bear_fit.rows.json.gz":
+        "55b7053f0d4f5880aa6adc1fa8ef7dab1e6cfb299936f3c8c6b180827f584502",
+}
+BEAR_DATA_REVISION = "e803ab6f44a3a722b852ea62d21bf8bcc7812c0c"
+BEAR_DATA_SHA256 = {
+    "black_bears/occasions_cbind_Ursus_americanus_seasons.csv":
+        "92fbf587583e29871734cfdf37ddec9b47a4a499d78197d84dab63f5fdd5a8e5",
+}
+#: The notebook's bear fit settings (``SEED``, ``BEAR_TUNE``, ``BEAR_DRAWS``).
+BEAR_META = {"model": "periodic_black_bear", "seed": 42, "tune": 1000, "draws": 1000}
 
 #: Seed of the notebook's simulated data (``SEED`` in periodic_not_circular.ipynb).
 PERIODIC_SEED = 42
@@ -287,6 +318,78 @@ def periodic_beta_fit(out: Path, data_root: Path) -> dict:
             **pinned}
 
 
+# ---------------------------------------------------------------------------
+# black_bear_activity.pdf  (periodic_not_circular.ipynb)
+# ---------------------------------------------------------------------------
+def check_files(root: Path, hashes: dict, label: str) -> dict:
+    found = {}
+    for rel, expected in hashes.items():
+        p = Path(root) / rel
+        if not p.is_file():
+            raise InputError(f"missing pinned input {p}")
+        got = sha256(p)
+        if got != expected:
+            raise InputError(f"checksum mismatch for {p}: {got} != {expected}")
+        found[f"{label}:{rel}"] = got
+    return found
+
+
+def black_bear_activity(out: Path, data_root: Path) -> dict:
+    """The notebook's black bear model and figure cells, on the stored fit."""
+    import bambi as bmb
+
+    import periodic_not_circular_plots as plots
+    import periodic_not_circular_preprocess as preprocess
+    from unwrap import fit_cache
+
+    if data_root is None:
+        raise InputError("--data-root (holding fit_cache/ and black_bears/) is required "
+                         "for black_bear_activity")
+    data_root = Path(data_root).resolve()
+    inputs = {**check_files(data_root, BEAR_FIT_SHA256,
+                            f"{BEAR_FITS_REPO}@{BEAR_FITS_REVISION}"),
+              **check_files(data_root, BEAR_DATA_SHA256,
+                            f"jgraving/unwrap-data@{BEAR_DATA_REVISION}")}
+
+    mpl.rcdefaults()
+    plots.set_style()
+
+    # Cells "Read the authors' occasion table" and the model cell, verbatim.
+    bears = preprocess.load_black_bear_occasions(data_root)
+    bear_priors = {
+        "Intercept": bmb.Prior("Normal", mu=-6, sigma=2),
+        "common": bmb.Prior("Normal", mu=0, sigma=1),
+        "1|Site": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1)),
+    }
+    bear_model = bmb.Model(
+        "p(success, trials) ~ (cos24 + sin24 + cos12 + sin12) * Season + (1|Site)",
+        bears,
+        family="binomial",
+        priors=bear_priors,
+    )
+
+    # The stored fit, checked against the table it was sampled on.
+    table = bears[["Site", "Time", "Season", "success", "trials"]].astype({"Season": str})
+    fits = data_root / "fit_cache"
+    meta = json.loads((fits / "periodic_black_bear_fit.meta.json").read_text())
+    fit_cache.check_data(table, meta["data_sha256"],
+                         rows_path=fits / "periodic_black_bear_fit.rows.json.gz",
+                         label="black bear occasions")
+    trace = fit_cache.load_snapshot("periodic_black_bear_fit", expect=BEAR_META,
+                                    directory=fits)
+    bear_model.build()
+
+    # Cell "bear_curves = ..." (posterior median and HDI; no random draws).
+    curves = plots.black_bear_activity(bear_model, trace)
+    fig = plots.plot_black_bear_activity(curves, save=False)
+    path = out / "black_bear_activity.pdf"
+    save_pdf(fig, path)
+    plt.close(fig)
+    return {"source": "notebooks/periodic_not_circular.ipynb via "
+                      "periodic_not_circular_plots.plot_black_bear_activity",
+            "fit_meta": BEAR_META, "inputs": inputs}
+
+
 def git_revision() -> dict:
     try:
         rev = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"],
@@ -316,8 +419,12 @@ def main(argv=None):
     for name in FIGURES:
         if name not in a.only:
             continue
-        info = (vonmises_navigation(out) if name == "vonmises_navigation"
-                else periodic_beta_fit(out, a.data_root))
+        if name == "vonmises_navigation":
+            info = vonmises_navigation(out)
+        elif name == "periodic_beta_fit":
+            info = periodic_beta_fit(out, a.data_root)
+        else:
+            info = black_bear_activity(out, a.data_root)
         pdf = out / f"{name}.pdf"
         info["output"] = pdf.name
         info["sha256"] = sha256(pdf)
@@ -330,7 +437,8 @@ def main(argv=None):
         "font_family": "Arial",
         "font_files": {Path(f).name: sha256(Path(f)) for f in fonts},
         "versions": {p: version(p) for p in ("numpy", "matplotlib", "pymc", "pytensor",
-                                             "arviz", "xarray", "unwrap-circular")},
+                                             "arviz", "xarray", "bambi",
+                                             "unwrap-circular")},
         "python": platform.python_version(),
         "figures": figures,
     }

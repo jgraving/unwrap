@@ -232,9 +232,7 @@ Not every figure in the paper comes from this command:
   to PDF with Arial installed (for example with CairoSVG).
 - Not reproduced yet: the simulation-appendix figure
   `kappa_reference_points`, redrawn as vectors without committed drawing
-  code, and the black bear figure `black_bear_activity`, drawn by the
-  `periodic_not_circular` notebook from a fit not yet published in
-  `unwrap-fits`. All four correlated-steps figures are reproduced
+  code. All four correlated-steps figures are reproduced
   (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
 
 With `--paper-repo`, the run fails if the manuscript includes a figure that
