@@ -506,19 +506,24 @@ def draw_loio_treatment(ax, summary):
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
 
 
-def draw_population_directedness(plots, ax, population, colors, distance_limits, distance_ticks):
-    """Plot the full-range treatment means on the heatmaps' distance scale."""
+def draw_population_directedness(plots, ax, population, colors, distance_limits):
+    """Plot the treatment means against path distance remaining, over the
+    distances where the curves are drawn (bins with POPULATION_MIN_TAGS bats)."""
     levels = list(colors)
     curves = {}
     for level, label in zip(levels, LABELS, strict=True):
         series = population[level]
         curves[level] = {**series, "x_mid": -np.asarray(series["x_mid"]) / 1000, "label": label}
+    # The axis ends half a kilometre past the farthest drawn bin's outer edge.
+    half_bin = POPULATION_BIN_M / 2000
+    reach = max(float(np.max(c["x_mid"][np.isfinite(c["mean"])])) for c in curves.values())
+    far = np.ceil((reach + half_bin) * 2) / 2
     plots.plot_population_curve_smooth_compact(
         curves, levels, xlabel="Path distance remaining (km)", ylabel="Mean posterior\ndirectedness",
-        xlim=distance_limits, axis_label_fs=8.7, tick_label_fs=7.8, y_labelpad=3,
+        xlim=(far, distance_limits[1]), axis_label_fs=8.7, tick_label_fs=7.8, y_labelpad=3,
         x_labelpad=3, save=False, ax=ax, treatment_colors=colors,
     )
-    ax.set(xticks=distance_ticks, yticks=(0, .5, 1), yticklabels=("0", "0.5", "1"))
+    ax.set(xticks=np.arange(int(far), -1, -1), yticks=(0, .5, 1), yticklabels=("0", "0.5", "1"))
     ax.legend(loc="lower right", bbox_to_anchor=(.99, .04), frameon=False,
               ncols=2, fontsize=7.5, labelcolor="linecolor", handlelength=1.55, handletextpad=.42,
               columnspacing=1.0, borderaxespad=0, labelspacing=.25)
@@ -913,7 +918,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     distance_ticks = (6, 3, 0)
     population_x = 221
     population_ax = axes_at(population_x, grid_top, tile_x + right_width - population_x, 69)
-    draw_population_directedness(plots, population_ax, population, colors, distance_limits, distance_ticks)
+    draw_population_directedness(plots, population_ax, population, colors, distance_limits)
 
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
         row, col = divmod(i, 2)
