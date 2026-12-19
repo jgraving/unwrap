@@ -333,3 +333,71 @@ zebra_decomposition_plot <- function(dec) {
     zebra_theme() +
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank())
 }
+
+# Speed, neighbor distance, neighbor alignment and heading alignment over one
+# flight (twin of Python's plot_time_series, panel d of the publication
+# figure), from zebra_flight_time_series: thin lines are single zebras and
+# thick lines the median (speed, distance, neighbor alignment) or the pooled
+# heading alignment, the mean cosine of headings measured from the neighbor
+# direction. Time in minutes from the approach (dashed line); orange before
+# and purple after, heading alignment in blue.
+ZEBRA_ESTIMATE <- "#0173B2"   # seaborn colorblind[0], Python ESTIMATE_COLOR
+zebra_time_series_plot <- function(ts) {
+  sp <- ts$speeds; gr <- ts$group
+  sp$minute <- sp$time_s / 60; gr$minute <- gr$time_s / 60
+  period <- function(t) factor(ifelse(t < 0, "pre", "post"), levels = c("pre", "post"))
+  sp$period <- period(sp$time_s); gr$period <- period(gr$time_s)
+  sp$line <- interaction(sp$Track, sp$period, drop = TRUE)
+  # Speed lines above the axis are cut at its top (the panel is unclipped
+  # for the period labels).
+  top_cap <- function(v, hi) ifelse(v > hi, hi, v)
+  med <- function(col) {
+    m <- tapply(sp[[col]], sp$time_s, function(v) {
+      v <- v[!is.na(v)]; if (length(v)) stats::median(v) else NA_real_ })
+    t <- as.numeric(names(m))
+    data.frame(minute = t / 60, value = as.numeric(m), period = period(t))
+  }
+  ticks3 <- function(hi) {
+    step <- max(c(0.5, 1, 2, 2.5, 5, 10, 20, 25, 50)[c(0.5, 1, 2, 2.5, 5, 10, 20, 25, 50) * 2 <= hi |
+                                                       c(TRUE, rep(FALSE, 8))])
+    c(0, step, 2 * step)
+  }
+  row <- function(col, ylab, ylim, breaks, labels = waiver(), thick = med(col)) {
+    ggplot() +
+      geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
+      geom_line(data = sp, aes(minute, .data[[col]], group = line, colour = period),
+                linewidth = 0.2, alpha = 0.35, na.rm = TRUE) +
+      geom_line(data = thick, aes(minute, value, colour = period), linewidth = 0.7,
+                na.rm = TRUE) +
+      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
+      scale_y_continuous(breaks = breaks, labels = labels) +
+      coord_cartesian(ylim = ylim, clip = if (col == "speed") "off" else "on") +
+      labs(x = NULL, y = ylab) + zebra_theme() +
+      theme(axis.text.x = element_blank())
+  }
+  m_s <- med("speed"); m_d <- med("distance")
+  top_s <- max(stats::quantile(sp$speed, 0.995, na.rm = TRUE), 1.08 * max(m_s$value, na.rm = TRUE), 0.5)
+  top_d <- max(stats::quantile(sp$distance, 0.995, na.rm = TRUE), 1.08 * max(m_d$value, na.rm = TRUE))
+  sp$speed <- top_cap(sp$speed, top_s); m_s$value <- top_cap(m_s$value, top_s)
+  p_s <- row("speed", "Speed\n(m/s)", c(0, top_s), ticks3(top_s), thick = m_s) +
+    ggtitle(NULL, subtitle = " ") +
+    annotate("text", x = c(-20, 5), y = Inf, vjust = -0.6, label = c("Pre-approach", "Post-approach"),
+             colour = c(ZEBRA_PRE, ZEBRA_POST), fontface = "bold", size = 7 / .pt,
+             family = "Arial")
+  p_d <- row("distance", "Neighbor\ndistance (m)", c(0, top_d), ticks3(top_d), thick = m_d)
+  g_a <- data.frame(minute = gr$minute, value = gr$alignment, period = gr$period)
+  p_a <- row("alignment", "Neighbor\nalignment", c(0, 1.05), c(0, 0.5, 1),
+             c("0", "0.5", "1.0"), thick = g_a)
+  p_f <- ggplot() +
+    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
+    geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.25, linetype = "22") +
+    geom_line(data = sp, aes(minute, following, group = Track), colour = ZEBRA_ESTIMATE,
+              linewidth = 0.16, alpha = 0.35, na.rm = TRUE) +
+    geom_line(data = gr, aes(minute, following), colour = ZEBRA_ESTIMATE, linewidth = 0.55,
+              na.rm = TRUE) +
+    scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0")) +
+    coord_cartesian(ylim = c(-0.5, 1.05)) +
+    labs(x = "Time from approach (min)", y = "Heading\nalignment") + zebra_theme()
+  (p_s / p_d / p_a / p_f) + plot_annotation(tag_levels = list(c("a.", "b.", "c.", "d."))) &
+    theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
+}
