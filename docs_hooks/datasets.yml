@@ -21,14 +21,27 @@
 unwrap_data:
   text: >-
     Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-    Foster, J. J. unwrap-data: datasets and model fits for *Unwrapping
+    Foster, J. J. unwrap-data: datasets for *Unwrapping
     Circular Statistics with Bayesian Multilevel Models*.
     [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
   bibtex: |-
     @misc{unwrap_data,
       author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
-      title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+      title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
       url    = {https://github.com/jgraving/unwrap-data}
+    }
+
+unwrap_fits:
+  text: >-
+    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
+    Foster, J. J. unwrap-fits: model fits for *Unwrapping Circular
+    Statistics with Bayesian Multilevel Models*.
+    [github.com/jgraving/unwrap-fits](https://github.com/jgraving/unwrap-fits).
+  bibtex: |-
+    @misc{unwrap_fits,
+      author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+      title  = {unwrap-fits: model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+      url    = {https://github.com/jgraving/unwrap-fits}
     }
 
 datasets:
@@ -60,7 +73,7 @@ datasets:
         bibtex: |-
           @misc{unwrap_data,
             author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
-            title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+            title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
             url    = {https://github.com/jgraving/unwrap-data}
           }
       - role: Study
@@ -289,7 +302,7 @@ datasets:
         bibtex: |-
           @misc{unwrap_data,
             author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
-            title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+            title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
             url    = {https://github.com/jgraving/unwrap-data}
           }
 

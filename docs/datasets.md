@@ -22,16 +22,13 @@ their own data, so there is nothing to cite for them beyond unwrap.
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) holds the
 copies of the datasets above that the examples download. Its data are
 licensed under CC BY 4.0 unless a dataset above says otherwise. Cite it
-when you use the reformatted files, the zebra flights that are first
-released there, or the saved fits. The saved model fits (`fit_cache/`)
-now live in [`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits),
-under the same paths; snapshots made before the split also stay in
-unwrap-data's history at the commits the figure scripts pin.
+when you use the reformatted files or the zebra flights that are first
+released there.
 
 === "Plain text"
 
     ```text
-    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J. unwrap-data: datasets and model fits for Unwrapping Circular Statistics with Bayesian Multilevel Models. https://github.com/jgraving/unwrap-data
+    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J. unwrap-data: datasets for Unwrapping Circular Statistics with Bayesian Multilevel Models. https://github.com/jgraving/unwrap-data
     ```
 
 === "BibTeX"
@@ -39,7 +36,33 @@ unwrap-data's history at the commits the figure scripts pin.
     ```bibtex
     @misc{unwrap_data,
       author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
-      title  = {unwrap-data: datasets and model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+      title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
       url    = {https://github.com/jgraving/unwrap-data}
+    }
+    ```
+
+<a id="unwrap-fits"></a>
+
+## The unwrap-fits repository
+
+[`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits) holds the
+saved model fits (`fit_cache/`) that the notebooks and paper figures load
+instead of refitting, licensed under CC BY 4.0. They moved there from
+unwrap-data, which keeps them in its history at the commits the figure
+scripts pin. Cite it when you use the saved fits.
+
+=== "Plain text"
+
+    ```text
+    Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J. unwrap-fits: model fits for Unwrapping Circular Statistics with Bayesian Multilevel Models. https://github.com/jgraving/unwrap-fits
+    ```
+
+=== "BibTeX"
+
+    ```bibtex
+    @misc{unwrap_fits,
+      author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+      title  = {unwrap-fits: model fits for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+      url    = {https://github.com/jgraving/unwrap-fits}
     }
     ```
