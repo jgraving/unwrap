@@ -19,7 +19,7 @@ from matplotlib.textpath import TextToPath  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
-import circstats_graphical_abstract as ga  # noqa: E402
+import graphical_abstract as ga  # noqa: E402
 
 SVG_NS = "http://www.w3.org/2000/svg"
 

@@ -222,7 +222,7 @@ def prepare_inputs(root, *, download=False):
 ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = "#1f77b4", "#ff7f0e"
 
 
-# Native superscript metrics measured in the original circstats PDF:
+# Native superscript metrics measured in the original manuscript PDF:
 # 7 1/3-point exponent on 11-point type, raised 2.626465 points.
 SUPERSCRIPT_SCALE = 2/3
 SUPERSCRIPT_RISE = 2.626465/11
@@ -625,7 +625,7 @@ def main_composite(argv=None):
 
 SUPPLEMENTS_DOC = """Rebuild the locust density/order supplementary figures without sampling.
 
-Draws the seven supplementary figures of the circstats paper that
+Draws the seven supplementary figures of the paper that
 ``locust_marching.ipynb`` makes, by calling the same
 ``plots`` functions with the notebook's arguments:
 

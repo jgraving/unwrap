@@ -3,7 +3,7 @@
     python notebooks/periwinkle_rotation/figures.py [--download] [--data-root DIR]
         [--output-dir DIR] [--font-dir DIR]
 
-Writes ``periwinkles_multipanel.pdf`` (the circstats supplement figure,
+Writes ``periwinkles_multipanel.pdf`` (the paper supplement figure,
 file name as in the paper repository's ``figures/``), a PNG render of it,
 and ``periwinkles_multipanel.json``: the numbers quoted with the figure
 (convergence gate, residual bias, ELPD differences) and the provenance

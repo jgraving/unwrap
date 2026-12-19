@@ -13,7 +13,7 @@ is on ``sys.path``)::
 * ``posthoc``: concentration of the individual means, posterior predictive
                statistics and leave-one-beetle-out;
 * ``plots``:   the notebook's figures;
-* ``figures``: the circstats paper figures (CLI).
+* ``figures``: the paper figures (CLI).
 
 ``study.json`` holds the floodlight sector shared with the R twin.
 """

@@ -1,6 +1,6 @@
 # Reproduce the zebra group-escape figure
 
-`notebooks/zebra_group_escape/figures.py` rebuilds the circstats paper's
+`notebooks/zebra_group_escape/figures.py` rebuilds the paper's
 zebra figure from stored data and stored fits only: no fitting, sampling or
 notebook execution. The page geometry (900 × 1080 points) and panel a's
 layout were measured from the author-supplied composite, a reduced copy of

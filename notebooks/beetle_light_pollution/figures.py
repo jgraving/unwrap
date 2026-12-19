@@ -693,7 +693,7 @@ is pinned below, and every other input file (observations, fonts) is pinned
 the same way. The command stops before any work if a pinned file is missing
 or differs.
 
-* ``beetle_ppc_OFF_ON.pdf`` (file name as in the circstats paper repository,
+* ``beetle_ppc_OFF_ON.pdf`` (file name as in the paper repository,
   ``figures/``): ``plots.plot_ppc(idata_treat, model_treat, df)``, called as
   in ``beetle_light_pollution.ipynb``. The Bambi model is
   ``models.treatment_model`` (built, never fitted) and the posterior is the

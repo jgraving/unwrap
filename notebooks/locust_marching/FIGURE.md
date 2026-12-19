@@ -86,7 +86,7 @@ the recorded package versions to reproduce a rendering environment exactly.
 
 Seven **native rasters** back panels a–e. The framing and PDF object numbers
 come from page 1 of `figures/locust_density_order_figure.pdf` in
-`jgraving/circstats`, revision `9bef710eb44fd8d20a61a7119a12e4933d02ce6d`
+the manuscript repository, revision `9bef710eb44fd8d20a61a7119a12e4933d02ce6d`
 (SHA-256 `48609fdc9185e20227ae0b1c20dd377301d5aa962c7d57078ef1bf5873d0bf21`),
 whose checked-in JPEG streams were originally 144–216 effective dpi. The
 files now carry the higher-resolution pixels of the author's Keynote export
@@ -225,7 +225,7 @@ original scale-label backing/mask; statistical content remains vector.
 ## Source image fidelity
 
 `notebooks/assets/locust_density_order/reference.pdf` is the checksum-pinned
-original figure from circstats at the revision above. It allows offline
+original figure from the manuscript repository at the revision above. It allows offline
 comparison of typography, crops, interpolation and the originally embedded
 low-resolution image streams; the virtual swarm embedded in that original was
 445 × 445 pixels at 144 effective dpi.

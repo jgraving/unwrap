@@ -43,7 +43,7 @@ def link(key, x, y, label, path, *, size=12.5, anchor="start"):
             f'{text(x, y, label, size=size, color=LINK, bold=True, anchor=anchor)}</a>')
 
 
-# Paper labels (circstats elife-template.tex) that the paper overlay links the
+# Paper labels (manuscript elife-template.tex) that the paper overlay links the
 # design titles and example names to, so readers can jump within the PDF.
 PAPER_REFS = {
     "Treatment groups": "discrete",

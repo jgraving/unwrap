@@ -3,7 +3,7 @@
     python notebooks/zebra_group_escape/figures.py [composite] --data-root DIR --group-fit-dir DIR ...
     python notebooks/zebra_group_escape/figures.py supplements --output-dir DIR ...
 
-``composite`` (the default) rebuilds the circstats paper's zebra figure from
+``composite`` (the default) rebuilds the paper's zebra figure from
 stored data only: the aerial mosaic, the posture trajectories, the per-frame
 bearings, two drone frames, and the five step-level group fits of the
 notebook, all pinned to ``jgraving/unwrap-data`` revisions with SHA-256
@@ -293,15 +293,15 @@ SCARE_FRAME_NOTE = (
 #: are read from ``--group-fit-dir`` (default: ``<data-root>/fit_cache``);
 #: nothing is refit, and the files are checked against these hashes. The
 #: former all-neighbor fits (``zebra_masked5m_M0..M4``) come from the run of
-#: d8227af on kn-cgpu01 (seed 42, 4 x 2,000 draws, target_accept 0.95)
+#: d8227af on 161 (seed 42, 4 x 2,000 draws, target_accept 0.95)
 #: and were merged into unwrap-data in jgraving/unwrap-data#26
 #: (:data:`GROUP_FIT_REVISION`). M3 ("+ neighbor speed", the same spec and
-#: seed) was fitted later on kn-cgpu01 and added on the unwrap-data branch
+#: seed) was fitted later on 161 and added on the unwrap-data branch
 #: :data:`GROUP_FIT_M3_BRANCH_ALL` (:data:`GROUP_FIT_M3_REVISION_ALL`), and so was
 #: M4 ("Approach only": no concentration predictors but the approach) after it.
 #: The default fits take their group predictors from each step's 3 nearest
 #: neighbors (``data.NEIGHBOR_K``; ``zebra_masked5m_k3_M0..M4``), sampled at
-#: unwrap 946c5da on jake-MS-7977 (seed 42, 4 x 2,000 draws, target_accept
+#: unwrap 946c5da on 171 (seed 42, 4 x 2,000 draws, target_accept
 #: 0.95) and pinned on the unwrap-data branch fit-cache/zebra-k3
 #: (:data:`GROUP_FIT_REVISION`; all five, so ``GROUP_FIT_M3_REVISION`` is the
 #: same commit).
@@ -2654,7 +2654,7 @@ is read from a stored posterior whose SHA-256 is pinned below, and every
 other input file (observations, fonts) is pinned the same way. The command
 stops before any work if a pinned file is missing or differs.
 
-Figures (file names as in the circstats paper repository, ``figures/``):
+Figures (file names as in the paper repository, ``figures/``):
 
 * ``zebra_ppc.png``: ``plots.plot_ppc``, called as in
   ``zebra_group_escape.ipynb``;

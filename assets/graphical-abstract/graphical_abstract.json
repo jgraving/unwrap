@@ -1,5 +1,5 @@
 {
-  "figure": "circstats_graphical_abstract",
+  "figure": "graphical_abstract",
   "caption": "Overview of a modern Bayesian workflow for circular GLMs. In panel B, the faint polar curves are von Mises densities at individual prior and posterior draws of \u03bc and \u03ba. The blue curve is the posterior mean and the grey circle marks the uniform reference. Zero density starts on the inner ring. The 16 illustrative observations use 70% of the angles\u2019 original offsets from their circular mean. Each lane shows 400 consecutive unconstrained draws from three MCMC chains. The direction predictor uses the identity link, so each chain stays on the turn where it started; its draws are wrapped to \u2212180\u00b0 \u2264 \u03bc < 180\u00b0 (one ring per chain), and softplus maps concentration draws to \u03ba > 0. In panel C, unrolled on a line the direction chains sit a turn apart and a standard R\u0302 fails, while on the circle they overlap and the circular R\u0302 passes; \u03ba uses the standard R\u0302. In panel D, individual estimates are illustrative and partially pooled toward the population; H\u2080 is the uniform (null) reference and H\u2081 and H\u2082 are two hypothesized directions.",
   "page_pt": [
     599.0,
@@ -101,6 +101,6 @@
     "svg_sha256": "6776d9337883c006c5fd3157c9a52d88c2b75942084729502acf0dd7de147a31",
     "pdf_sha256": "94001e970439a488fd976528287c2d96b9dd9b2d3bce53c491775eb03ebe681d",
     "png_sha256": "eb1291f0cb7a4c82da5a84cd46be4d1887c2cc890ca8124d30dfc222a75b8aa1",
-    "html_sha256": "94dd18643c49c660f591bf976c5c1ed374563e1221bb0b7e76609536849c76f4"
+    "html_sha256": "97ae2dad45013e5668302c084ac50c82692218335bbf7f96841065c3b581f7ba"
   }
 }

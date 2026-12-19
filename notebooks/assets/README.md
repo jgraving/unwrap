@@ -4,7 +4,7 @@
 panel a of the beetle figure. It retains the original colours and paths;
 the panel text is supplied by `../beetle_light_pollution/figures.py`.
 
-Source: `figures/BeetlesModel.svg` in the author's `jgraving/circstats`
+Source: `figures/BeetlesModel.svg` in the author's
 manuscript repository, revision `9bef710eb44fd8d20a61a7119a12e4933d02ce6d`.
 Only paths `path2` through `path42` were extracted, with a view box of
 `20 8 262 122`. No manuscript text, fitted plot paths, or other figure

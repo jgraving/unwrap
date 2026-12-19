@@ -359,7 +359,7 @@ def estimate_kappa_from_Rbar(Rbar: float, n: int | None = None) -> float:
     else:
         kappa = 1.0 / (Rbar**3 - 4*Rbar**2 + 3*Rbar)
 
-    # small-sample correction (common in circstats implementations)
+    # small-sample correction (common in circular-statistics implementations)
     if n is not None and np.isfinite(n) and n > 1:
         n = int(n)
         if kappa < 2:

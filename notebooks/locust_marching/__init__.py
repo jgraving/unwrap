@@ -14,6 +14,6 @@ is on ``sys.path``)::
 * ``posthoc``: modelling tables, sampling gates, PSIS leave-one-individual-
                out, alignment and predictive summaries;
 * ``plots``:   the notebook's figures;
-* ``figures``: the circstats paper figures (CLI; ``composite`` needs no
+* ``figures``: the paper figures (CLI; ``composite`` needs no
                Bambi).
 """
