@@ -2,8 +2,10 @@
   "inputs_sha256": {
     "fit_cache/bats_vm_h2.meta.json": "a08322b5e10fbcfc180477f717a09e190101dfd7839f4f628d20ddf532396501",
     "fit_cache/bats_vm_h2.nc": "d0fbbef8985d2434892c4ee26422f42df66b95df3a7e5beb1b8b0696cf9ac195",
+    "fit_cache/bats_vm_h2.rows.json.gz": "70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631",
     "fit_cache/bats_vmu_h2.meta.json": "bb29ef666f6c4676cb0aee2d13552b521c32930d5eb82820df667c44a7d66f35",
     "fit_cache/bats_vmu_h2.nc": "0a458c6b7a2bd5b5dc56ef572559d625bfbbb6453648d4f4d66b62fd007c2ad0",
+    "fit_cache/bats_vmu_h2.rows.json.gz": "70fa20926849d5d29673116141290b5661e55a485d8f3ba05093c658b3a3e631",
     "fit_cache/bats_vm_sd_v1.meta.json": "e7b5a0c85c8b15c0513ad8470eb718c24e8a7647c81e0367c01fbcb28ba84a05",
     "fit_cache/bats_vm_sd_v1.nc": "24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4",
     "fit_cache/bats_vmu_sd_v1.meta.json": "8dee5fe0edc55047e2b66c2ca26d60262501269e3963b38db58aa10b65f7409f",
@@ -12,7 +14,7 @@
     "goldshtein_bats/all_bats_info.xls": "9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad",
     "goldshtein_bats/dataAll_trackDest.xls": "1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036"
   },
-  "data_revision": "5eb7070b3a42925887270ea193a168a31724187b",
+  "data_revision": "5f43ea53911dd6fa5fd8d3a05da0c057d337e16e",
   "basemap": {
     "vector_extract": "notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz",
     "vector_extract_sha256": "f8eecc4a968875ada1dace186651d49239aeb94955a832b453bd63f16c4392d7",
@@ -22,11 +24,11 @@
   },
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arial_Bold.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -40,33 +42,59 @@
   "elpd": {
     "vmu": {
       "elpd": -18401.82079407735,
-      "se": 95.00379119858391
+      "se": 95.00379119858376
     },
     "vm": {
-      "elpd": -18589.539930351624,
-      "se": 94.30874773509518
+      "elpd": -18589.53993035162,
+      "se": 94.30874773509493
     }
   },
   "elpd_difference_vmu_minus_vm": {
     "total": {
-      "delta_elpd": 187.7191362742754,
-      "se": 21.835959717190303
+      "delta_elpd": 187.7191362742694,
+      "se": 21.835959717190242
     },
     "3": {
-      "delta_elpd": 65.88091480021532,
-      "se": 11.61205190282158
+      "delta_elpd": 65.8809148002105,
+      "se": 11.612051902821465
     },
     "1": {
-      "delta_elpd": 67.53199798997463,
+      "delta_elpd": 67.53199798997258,
       "se": 14.552720061624584
     },
     "2": {
-      "delta_elpd": 51.980937001706835,
-      "se": 10.728596327259387
+      "delta_elpd": 51.98093700170756,
+      "se": 10.728596327259392
     },
     "4": {
-      "delta_elpd": 2.3252864823786172,
-      "se": 3.8047888988448935
+      "delta_elpd": 2.3252864823787363,
+      "se": 3.804788898844892
+    }
+  },
+  "loio_treatment_codings": {
+    "full": {
+      "elpd": -18662.326303041584,
+      "se": 1688.423911764626,
+      "delta_elpd": -0.5562581841100993,
+      "se_delta_elpd": 5.898430618543305,
+      "max_pareto_k": 0.5317800143009989,
+      "n_pareto_k_above_0.7": 0
+    },
+    "pooled": {
+      "elpd": -18661.770044857476,
+      "se": 1688.7415355755422,
+      "delta_elpd": 0.0,
+      "se_delta_elpd": 0.0,
+      "max_pareto_k": 0.319385705387584,
+      "n_pareto_k_above_0.7": 0
+    },
+    "null": {
+      "elpd": -18663.283237919153,
+      "se": 1688.9525245186521,
+      "delta_elpd": -1.5131930616731832,
+      "se_delta_elpd": 2.8533043480716924,
+      "max_pareto_k": 0.2717374386417002,
+      "n_pareto_k_above_0.7": 0
     }
   },
   "panel_c_hdi_probability": 0.9,
@@ -589,7 +617,7 @@
     "2": [
       -0.11938283302753863,
       -0.22005723162484647,
-      -0.016723031962870727
+      -0.01672303196287095
     ],
     "3": [
       -0.1341337639727442,
@@ -597,7 +625,7 @@
       -0.035075155617795395
     ],
     "4": [
-      -0.19593048130428142,
+      -0.1959304813042814,
       -0.3188881000427044,
       -0.07904404585938063
     ]
