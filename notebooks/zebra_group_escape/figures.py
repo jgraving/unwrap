@@ -2010,7 +2010,12 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
         cb.solids.set_rasterized(False)   # vector, like the maps
         cb.ax.tick_params(length=2, width=0.6, labelsize=sizes["tick"] * 0.7,
                           labelbottom=(i == 1), labeltop=False, bottom=(i == 1))
-        cb.set_ticks([0.0, 0.5, 1.0, 1.5] if vmax > 1.5 else [0.0, 0.5, 1.0])
+        # Label the whole bar: whole-number ticks up to its top (half steps
+        # when the densities stay below 2).
+        step = 1.0 if vmax >= 2.0 else 0.5
+        cb.set_ticks(np.arange(0.0, vmax + 1e-9, step))
+        cb.ax.xaxis.set_major_formatter(
+            "{x:.0f}" if step == 1.0 else "{x:.1f}")
         fig.text(*_figure_point((cx0 - 4.0, top + h / 2.0)),
                  "Pre" if k == "pre" else "Post", color=colors[k], ha="right",
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")

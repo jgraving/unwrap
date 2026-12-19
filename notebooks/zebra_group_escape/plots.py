@@ -1367,7 +1367,8 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
     if stack_speeds:
         nodes["speed"] = (0.14, 0.74, "Focal\nspeed")
         nodes["nspeed"] = (0.14, 0.38, "Neighbor\nspeed")
-        nodes["align"] = (0.69, 0.42, "Neighbor\nalignment")
+        nodes["align"] = (0.64, 0.40, "Neighbor\nalignment")
+        nodes["spacing"] = (0.915, 0.73, "Neighbor\ndistance")
     boxes = {}
     if icons:
         fig = ax.figure
