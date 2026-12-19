@@ -107,6 +107,11 @@ def onset_kind(start, usable, gaps):
 #: Panel d population curve: average the smoothed step scores in bins of this
 #: many metres of path, counted back from the end of each flight.
 POPULATION_BIN_M = 200.0
+# Population curves are drawn only where at least this many bats contribute,
+# so the ends of the distance axis are not set by two or three long flights.
+POPULATION_MIN_TAGS = 5
+# Seed for the Bayesian bootstrap over bats behind the population bands.
+POPULATION_BOOTSTRAP_SEED = 20261219
 
 
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
@@ -139,8 +144,13 @@ def flight_directedness(ctx, posthoc, levels):
         heatmap = np.full((len(rows), n_steps), np.nan)
         heatmaps[level] = heatmap
         onsets[level] = []
-        sums = np.zeros((n_steps, mu.shape[0]))
-        counts = np.zeros(n_steps, dtype=int)
+        # Smoothed scores summed per bat and POPULATION_BIN_M bin, counted
+        # back from the end of each flight.
+        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
+        block = (n_steps - 1 - np.arange(n_steps)) // width
+        n_blocks = int(block.max()) + 1
+        bat_sums = np.zeros((len(rows), n_blocks, mu.shape[0]))
+        bat_counts = np.zeros((len(rows), n_blocks))
         for row, (tag, flight) in enumerate(rows):
             theta = headings.loc[flight.index].to_numpy()
             valid = np.isfinite(theta)
@@ -156,8 +166,8 @@ def flight_directedness(ctx, posthoc, levels):
             offset = n_steps - len(positions)
             heatmap[row, offset:] = means[positions]
             bins = offset + np.flatnonzero(usable[positions])
-            sums[bins] += smoothed[usable]
-            counts[bins] += 1
+            np.add.at(bat_sums[row], block[bins], smoothed[usable])
+            np.add.at(bat_counts[row], block[bins], 1)
 
             # Match the model card's first sustained goalward bout rule.
             starts = first_directed_bout(smoothed, usable & (np.abs(theta) < np.pi / 2))
@@ -170,23 +180,24 @@ def flight_directedness(ctx, posthoc, levels):
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
-        # Average the smoothed step scores over POPULATION_BIN_M bins counted
-        # back from the end of each flight (aggregation within a bin, not a
-        # second smoother), so the population curve is not dominated by
-        # step-to-step changes in which bats contribute.
-        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
-        block = (n_steps - 1 - np.arange(n_steps)) // width
-        n_blocks = int(block.max()) + 1
-        block_sums = np.zeros((n_blocks, sums.shape[1]))
-        block_counts = np.zeros(n_blocks)
-        block_tags = np.zeros(n_blocks, dtype=int)
-        np.add.at(block_sums, block, sums)
-        np.add.at(block_counts, block, counts)
-        np.maximum.at(block_tags, block, counts)
-        average = np.full_like(block_sums, np.nan)
-        supported = block_tags >= 2
-        average[supported] = block_sums[supported] / block_counts[supported, None]
-        lo, hi = posthoc.hdi_along_samples(average.T, prob=.90)
+        # Average the smoothed step scores within each bin (aggregation within
+        # a bin, not a second smoother), so the population curve is not
+        # dominated by step-to-step changes in which bats contribute. The
+        # band adds bat-to-bat variation to the posterior uncertainty: each
+        # posterior draw is paired with Bayesian bootstrap weights over the
+        # treatment's bats, so it shows where the mean of a new set of
+        # similar bats would fall, not only the uncertainty for these bats.
+        block_tags = (bat_counts > 0).sum(axis=0)
+        supported = block_tags >= POPULATION_MIN_TAGS
+        average = np.full((n_blocks, mu.shape[0]), np.nan)
+        average[supported] = (bat_sums.sum(axis=0)[supported]
+                              / bat_counts.sum(axis=0)[supported, None])
+        rng = np.random.default_rng(POPULATION_BOOTSTRAP_SEED)
+        weights = rng.dirichlet(np.ones(len(rows)), size=mu.shape[0])
+        boot = np.full_like(average, np.nan)
+        boot[supported] = (np.einsum("sb,bks->ks", weights, bat_sums[:, supported])
+                           / np.einsum("sb,bk->ks", weights, bat_counts[:, supported]))
+        lo, hi = posthoc.hdi_along_samples(boot.T, prob=.90)
         block_mid = -(np.arange(n_blocks) + .5) * width * source.STEP_LENGTH_M
         order = np.argsort(block_mid)
         population[level] = {"x_mid": block_mid[order], "mean": average.mean(axis=1)[order],
