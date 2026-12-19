@@ -114,7 +114,7 @@ def main(argv=None):
         relative = path.relative_to(ROOT).as_posix()
         metadata["source_sha256"][relative] = figure.sha256(path)
     metadata["artwork_refresh"] = {
-        "source": "Original circstats PDF",
+        "source": "Original manuscript PDF",
         "source_font": "Embedded ArialMT (xref 10), used for the h label",
         "font_sha256": hashlib.sha256(font_bytes).hexdigest(),
         "superscript_scale": figure.SUPERSCRIPT_SCALE,

@@ -1,4 +1,4 @@
-"""Render the correlated-steps figures of the circstats paper from pinned fits.
+"""Render the correlated-steps figures of the paper from pinned fits.
 
 Nothing is refitted. The full fits are each study's pinned snapshot and the
 refits on thinned steps are this study's (``fit.PIN_SHA256``):

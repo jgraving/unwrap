@@ -1,6 +1,6 @@
 """Regenerate the figures for docs/priors.md using NumPy, SciPy and Matplotlib.
 
-Source: jgraving/circstats, elife-template.tex at 9bef710, sections
+Source: the manuscript, elife-template.tex at 9bef710, sections
 "Priors for Circular GLMs" and "Mixture weights — priors and identifiability".
 """
 

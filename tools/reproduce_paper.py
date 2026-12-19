@@ -1,8 +1,8 @@
-"""Rebuild the circstats paper's figures and numbers from pinned fit caches.
+"""Rebuild the paper's figures and numbers from pinned fit caches.
 
 One command (issue #259):
 
-    python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../circstats
+    python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../paper
 
 Every figure is drawn by a script in ``notebooks/``: the publication-figure
 scripts, and for the figures the notebooks draw (supplements, examples) a
@@ -24,7 +24,7 @@ manifest and the run summary.
 Outputs go to ``--out`` (default ``build/paper``):
 
 * ``figures/``  the figures under the file names the paper uses
-  (``jgraving/circstats``, ``figures/``); with ``--paper-repo`` they are
+  (its ``figures/`` folder); with ``--paper-repo`` they are
   also copied into that checkout's ``figures/``;
 * ``numbers/``  each script's provenance and summary JSON (the numbers
   quoted in the text);
@@ -203,11 +203,11 @@ STATIC_ARTWORK = {
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
 NOT_REPRODUCED = {
-    # redrawn as Arial vectors in circstats #72 from the archived simulation
+    # redrawn as Arial vectors in the manuscript from the archived simulation
     # report and Matlab/circular_datasets; the drawing code is not committed
     # (pending from James, #259)
     "kappa_reference_points.pdf": (
-        "simulation appendix (circstats #72): vector redraw of the archived "
+        "simulation appendix (manuscript): vector redraw of the archived "
         "simulation figure; the code that drew it is not committed"),
 }
 
@@ -283,10 +283,10 @@ def targets(cache: Path, offline: bool, only: set | None,
                                 "DATA_REVISION")["DATA_REVISION"]
     want = (lambda name: only is None or name in only)
     out = [
-        Target("graphical-abstract", "circstats_graphical_abstract.py",
-               {f"circstats_graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
+        Target("graphical-abstract", "graphical_abstract.py",
+               {f"graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
                 for ext in ("pdf", "png", "svg")},
-               numbers=("circstats_graphical_abstract.json",)),
+               numbers=("graphical_abstract.json",)),
         Target("beetle-light-pollution", "beetle_light_pollution/figures.py",
                {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
                    for ext in ("pdf", "png", "svg")},
@@ -465,7 +465,7 @@ def main(argv=None) -> int:
     parser.add_argument("--cache", type=Path, default=REPO / ".cache" / "paper",
                         help="where pinned inputs fetched by this driver are kept")
     parser.add_argument("--paper-repo", type=Path,
-                        help="jgraving/circstats checkout: copy the figures into its "
+                        help="manuscript repository checkout: copy the figures into its "
                              "figures/ and record which ones changed")
     parser.add_argument("--font-dir", type=Path,
                         help="directory with licensed Arial regular/bold .ttf files")

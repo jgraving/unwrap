@@ -15,5 +15,5 @@ on ``sys.path``)::
                      decomposition and the posterior predictive statistics;
 * ``plots``:         the notebook's figures;
 * ``summary_cache``: an on-disk cache of the paper figure's summaries;
-* ``figures``:       the circstats paper figures (CLI).
+* ``figures``:       the paper figures (CLI).
 """

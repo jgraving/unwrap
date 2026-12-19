@@ -11,5 +11,5 @@ The notebook ``locust_decision.ipynb``, the fit script
                and a CLI that refits;
 * ``posthoc``: LOO, population and individual summaries, hypothesis tests;
 * ``plots``:   the notebook's figures;
-* ``figures``: the circstats paper figures (CLI; imports the rest).
+* ``figures``: the paper figures (CLI; imports the rest).
 """

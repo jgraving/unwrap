@@ -1,4 +1,4 @@
-"""Rebuild the circstats graphical abstract with an executable model example.
+"""Rebuild the paper's graphical abstract with an executable model example.
 
 The illustrations, surrounding panels, and code window use vector artwork
 and typography from the paper. Panel B's plots are regenerated from a
@@ -29,17 +29,17 @@ from matplotlib.patches import PathPatch  # noqa: E402
 from matplotlib.textpath import TextToPath  # noqa: E402
 from matplotlib.transforms import Affine2D, Bbox, TransformedBbox  # noqa: E402
 
-import circstats_abstract_model as model  # noqa: E402
+import graphical_abstract_model as model  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DIR = Path(__file__).resolve().parent / "assets" / \
-    "circstats_graphical_abstract"
+    "graphical_abstract"
 REFERENCE_PDF = ASSET_DIR / "reference.pdf"
 ARTWORK_PATH = ASSET_DIR / "artwork.json"
 
 PAGE_W = 599.0          # points
 PAGE_H = 342.0          # points
-FIGURE_NAME = "circstats_graphical_abstract"
+FIGURE_NAME = "graphical_abstract"
 CAPTION = (
     "Overview of a modern Bayesian workflow for circular GLMs. In panel B, "
     "the faint polar curves are von Mises densities at individual prior and "
@@ -644,7 +644,7 @@ def draw_figure(asset, *, family=None):
     fig.patch.set_facecolor("white")
     # deterministic SVG emission: fixed glyph/clip ids, no wall-clock date
     mpl.rcParams["svg.fonttype"] = "none"  # keep text editable
-    mpl.rcParams["svg.hashsalt"] = "unwrap-circstats-graphical-abstract-v1"
+    mpl.rcParams["svg.hashsalt"] = "unwrap-graphical-abstract-v1"
 
     drawings = asset["drawings"]
     editor_shapes = set(asset["regions"]["code_window"])
@@ -715,7 +715,7 @@ def _html_page(svg: str) -> str:
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
         "<meta charset=\"utf-8\">\n"
-        f"<title>circstats graphical abstract</title>\n"
+        f"<title>graphical abstract</title>\n"
         "<style>\n"
         "body{margin:0;background:#fff;display:flex;flex-direction:"
         "column;align-items:center;justify-content:center;min-height:"
@@ -832,7 +832,7 @@ def main(argv=None):
         description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path,
                         default=ROOT / "assets"
-                        / "circstats-graphical-abstract")
+                        / "graphical-abstract")
     parser.add_argument("--font-family", default=None,
                         help="override the first family in proportional text "
                              "(CI uses 'Liberation Sans')")

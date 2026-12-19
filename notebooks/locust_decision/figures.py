@@ -1508,7 +1508,7 @@ def main_composite(argv=None):
 # ===========================================================================
 # Supplementary locust direction-mixture figures from the pinned fits.
 #
-# Redraws three figures of the circstats paper's supplement from the
+# Redraws three figures of the paper's supplement from the
 # ``locust_decision`` notebook, calling the notebook's own
 # plotting functions (``plots``) with the notebook's
 # arguments:

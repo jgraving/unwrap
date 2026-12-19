@@ -15,5 +15,5 @@ is on ``sys.path``)::
                model comparisons with the animal as the unit, and the
                turning-angle correlation against step length;
 * ``plots``:   the notebook's figures;
-* ``figures``: the circstats paper figures (CLI).
+* ``figures``: the paper figures (CLI).
 """

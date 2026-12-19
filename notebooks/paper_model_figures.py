@@ -1,4 +1,4 @@
-"""Two circstats paper figures drawn from the model notebooks, without the notebooks.
+"""Two paper paper figures drawn from the model notebooks, without the notebooks.
 
 * ``vonmises_navigation.pdf``: the von Mises steering policy figure of
   ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
