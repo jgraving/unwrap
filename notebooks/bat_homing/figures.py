@@ -489,15 +489,18 @@ def loio_treatment_summary(loio_dir):
 
 def draw_loio_treatment(ax, summary):
     """Leave-one-individual-out (LOIO) ELPD of each treatment coding, relative to the best,
-    in the row layout of the neighbouring vMU − vM panel."""
-    for y, (coding, _) in enumerate(LOIO_CODINGS):
+    in the row layout of the neighbouring vMU − vM panel, best first as in the
+    other ELPD rankings."""
+    labels = dict(LOIO_CODINGS)
+    order = sorted(labels, key=lambda c: -summary[c]["delta_elpd"])
+    for y, coding in enumerate(order):
         row = summary[coding]
         ax.errorbar(row["delta_elpd"], y, xerr=row["se_delta_elpd"] or None,
                     fmt=LOIO_MARKERS[coding], color=LOIO_INKS[coding], ms=4.2,
                     elinewidth=1, capsize=2.2, capthick=.8)
     ax.axvline(0, ls="--", lw=1, color="k", zorder=0)
     ax.set_ylim(len(LOIO_CODINGS) - .4, -.6)
-    ax.set_yticks(range(len(LOIO_CODINGS)), [label for _, label in LOIO_CODINGS])
+    ax.set_yticks(range(len(order)), [labels[c] for c in order])
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
     ax.set_xlabel("ELPD difference", fontsize=8.2)
