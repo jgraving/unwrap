@@ -88,7 +88,7 @@ With the specified links, the corresponding Bambi formula is
 `bmb.Formula("heading ~ cue", "kappa ~ cue")`. The
 [Python API guide](../api.md#model-formulas-with-bambi) connects
 this formula to Bambi and PyMC, and the
-[README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python)
+[circular regression tutorial](../notebooks/circular_regression.ipynb)
 shows a complete model specification with priors.
 
 ## Bayesian fitting
