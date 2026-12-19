@@ -202,7 +202,7 @@ treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
       labs(x = NULL, y = ylab, title = title) +
       theme_classic(base_size = 10) +
       theme(plot.title = element_text(hjust = 0.5, size = 11),
-        axis.ticks.y = element_blank())
+        axis.ticks.y = element_blank(), axis.line.y = element_blank())
     if (y_min < 0) p <- p + geom_hline(yintercept = 0, linewidth = 0.3)
     p
   }
@@ -292,7 +292,7 @@ floodlight_density_plot <- function(population_density, individual_density,
       labs(x = NULL, y = ylab, title = title) +
       theme_classic(base_size = 10) +
       theme(plot.title = element_text(hjust = 0.5, size = 11),
-        axis.ticks.y = element_blank())
+        axis.ticks.y = element_blank(), axis.line.y = element_blank())
     if (!is.null(reference)) p <- p +
       geom_hline(yintercept = reference, linetype = "dashed",
         linewidth = 0.35, colour = "black") +

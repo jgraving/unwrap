@@ -411,16 +411,16 @@ def individual_jitter(n, row=0.0, width=JITTER_WIDTH):
 
 
 def style_row_axes(ax):
-    """Outward ticks, bottom (value) and left (category) spines only."""
+    """Outward ticks and a bottom (value) spine only; the category rows
+    need no axis line."""
     ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=3,
                    labelsize=8, colors=INK)
     ax.tick_params(axis="y", length=0, pad=4)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_visible(True)
-        ax.spines[side].set_linewidth(0.7)
-        ax.spines[side].set_color(INK)
+    ax.spines["bottom"].set_visible(True)
+    ax.spines["bottom"].set_linewidth(0.7)
+    ax.spines["bottom"].set_color(INK)
     ax.grid(False)
 
 
@@ -447,14 +447,16 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     if difference:
         floor = min([min(_mean_hdi(samples, HDI_PROB))]
                     + [np.asarray(ind).mean(axis=0).min() for *_, ind in series if ind is not None])
-        lower = min(0.0, floor - 0.04 * top)
+        # A point barely below zero fits in the axis padding; only a real
+        # negative value extends the axis (and adds a zero line).
+        lower = 0.0 if floor > -0.03 * top else floor - 0.04 * top
     ticks = list(ticks)
     if lower < -step:
         ticks = list(np.arange(-step, lower, -step)[::-1]) + ticks
     # A little room past the outer ticks keeps end points clear of the spine.
     pad = 0.03 * (top - lower)
-    # The category spine sits just left of the lowest value, so a mean,
-    # interval cap or beetle at zero stays visible in front of it.
+    # A little room left of the lowest value keeps a cap or beetle at zero
+    # clear of the axis end.
     ax.set_xlim(lower - pad, top + pad)
     ax.set_ylim(*ROW_LIMITS)
     # Label every other tick of a crowded axis; the rest stay as minor ticks.
@@ -467,9 +469,7 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
     ax.spines["bottom"].set_bounds(min(lower, ticks[0]), ticks[-1])
     if lower < 0:
-        # The zero line takes the place of the category spine.
         ax.axvline(0, color=MUTED, lw=0.7, zorder=1)
-        ax.spines["left"].set_visible(False)
     ax.set_xlabel(label, fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     if uniform is not None:
         ax.axvline(uniform, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
@@ -494,7 +494,6 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                    zorder=4, clip_on=False)
     rows = [row for row, *_ in series]
     ax.set_yticks(rows, (["On − off"] if difference else ["Off", "On"]) if categories else [])
-    ax.spines["left"].set_bounds(min(rows) - 0.3, max(rows) + 0.3 + (INDIVIDUAL_OFFSET if individuals is not None else 0))
     return ax
 
 
@@ -568,7 +567,6 @@ def draw_loio(fig, rect, summary):
         ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
     ax.set_yticks(ROWS[:len(LOIO_MODELS)], [label for _, label in LOIO_MODELS])
-    ax.spines["left"].set_bounds(ROWS[0] - 0.3, ROWS[-1] + 0.3)
     ax.set_xlabel("ELPD difference from best" if difference else "ELPD (± 1 SE)",
                   fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax

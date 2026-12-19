@@ -363,6 +363,7 @@ def _rows(ax, labels, rows=ROWS):
     ax.set_yticks(rows, labels)
     ax.set_ylim(*ROW_LIMITS)
     ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)  # category rows need no axis line
 
 
 def plot_concentration(idata_treat, df, circular_modulo, softplus,
@@ -449,12 +450,12 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
         floor = min(floor, means.min())
     _errorbar_mean_hdi(ax, centre, mass_diff, ON, hdi_prob=hdi_prob, capsize=3)
     ax.set_xlabel("Difference in\npredictive mass (+-45 deg)")
-    lower = min(0.0, floor - 0.025)
+    # A point barely below zero fits in the axis padding; only a real
+    # negative value extends the axis and adds a zero line.
+    lower = -0.03 if floor > -0.03 else floor - 0.025
     ax.set_xlim(lower, 1.0)
-    if lower < 0:
-        # The zero line takes the place of the category spine.
+    if lower < -0.03:
         ax.axvline(0, color="k", lw=0.6, zorder=1)
-        ax.spines["left"].set_visible(False)
 
     for i in (0, 1):
         axes[i].set_xlim(-0.03, 1.0)
@@ -506,7 +507,6 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     _errorbar_mean_hdi(ax, centre, diff, ON, hdi_prob=hdi_prob, capsize=3)
     _, lo, hi = _mean_hdi(diff, hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
-    ax.spines["left"].set_visible(False)  # the zero line marks the axis
     _rows(ax, ["On - Off"], rows=[centre])
     ax.set_xlabel("Difference in predictive\ndensity (per radian)")
     ax.set_xlim(min(0.0, lo, means.min()) * 1.1, max(hi, means.max()) * 1.05)

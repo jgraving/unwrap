@@ -143,8 +143,8 @@ environment replication, preserve the JSON and pin those versions.
 - **f:** On-minus-off sector probability, paired within posterior draw. Zero
   indicates no change. Small points are the same paired difference for each
   beetle. Its axis expands left of zero if the displayed mean, interval or an
-  individual mean extends below zero; the zero line then replaces the
-  category spine.
+  individual mean extends clearly below zero, and only then draws a zero
+  line. The category rows of c–g have no axis line.
 - **g:** LOIO comparison of the treatment model (rows labelled
   "Treatment") with the baseline model without treatment terms
   ("No treatment") (`loio/beetle_light/` in unwrap-data, made by

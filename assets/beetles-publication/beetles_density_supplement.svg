@@ -179,9 +179,6 @@
     </g>
    </g>
    <g id="patch_3">
-    <path d="M 44.928 56.281263  L 44.928 103.801263  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
-   </g>
-   <g id="patch_4">
     <path d="M 48.057962 100.8  L 152.390038 100.8  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="text_8">
@@ -271,7 +268,7 @@
    </g>
   </g>
   <g id="axes_2">
-   <g id="patch_5">
+   <g id="patch_4">
     <path d="M 217.728 100.8  L 328.32 100.8  L 328.32 53.28  L 217.728 53.28  z " style="fill: #ffffff" />
    </g>
    <g id="line2d_14">
@@ -409,7 +406,7 @@
      </g>
     </g>
    </g>
-   <g id="patch_6">
+   <g id="patch_5">
     <path d="M 220.857962 100.8  L 325.190038 100.8  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="PathCollection_5">
