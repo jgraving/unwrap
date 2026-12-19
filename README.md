@@ -452,9 +452,10 @@ With `--paper-repo`, the run fails if the manuscript includes a figure that
 is none of these, so a new figure cannot drop out of the reproduction.
 
 Requirements: Python 3.12 with the `figure` extra, git, network access to
-GitHub for the first run (about 5.2 GB: a 5.0 GB checkout of
+GitHub for the first run (about 3 GB: a 1.4 GB sparse checkout of
 `unwrap-data` at the pinned commit, which the locust decision and zebra
-figures read, plus about 180 MB of other fits and data, cached under
+figures read, the 1.4 GB of fits the scripts pin, downloaded from
+`unwrap-fits` into it, and about 180 MB of other fits and data, cached under
 `.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
 Arial (see [AGENTS.md](AGENTS.md#figure-fonts-arial-only)). `--list` shows the
 figures and `--only NAME ...` runs some of them.
