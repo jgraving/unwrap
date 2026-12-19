@@ -84,7 +84,7 @@ plugins:
         Examples:
           - examples.md: All worked examples and what each demonstrates
         Optional:
-          - development.md: Tests, notebook execution, docs build, R environment maintenance
+          - development.md: Tests, notebook execution, docs build, R environment maintenance, reproducing the paper figures
 hooks:
   - docs_hooks/notebook_css.py
   - docs_hooks/notebook_figures.py

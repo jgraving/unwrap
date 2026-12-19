@@ -38,7 +38,7 @@ changes mean direction, and `kappa ~ cue` asks whether it changes
 directional consistency. The formula only specifies the relationships. Pass
 it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for the mean direction, `softplus` for concentration) and
 suitable priors, as in the
-[README quick start](https://github.com/jgraving/unwrap#quick-start-circular-regression-in-python).
+[circular regression tutorial](notebooks/circular_regression.ipynb).
 
 When each animal is measured several times, add animal-specific effects to
 make a multilevel GLM:
