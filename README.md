@@ -420,9 +420,12 @@ uv run --no-project python tools/reproduce_paper.py \
     --font-dir /path/to/arial --paper-repo /path/to/circstats
 ```
 
-Each figure script reads its fits from
+Each figure script reads its data from
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) at a
-pinned commit and checks every file against a SHA-256 checksum. A missing
+pinned commit, and its fits from
+[`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits) (or from
+unwrap-data's history at that commit), and checks every file against a
+SHA-256 checksum. A missing
 file, a checksum mismatch, a failing script, or a non-Arial font in a PDF
 fails that figure and the run exits with an error; nothing is ever refit,
 and posterior-predictive draws use fixed seeds. A second run writes

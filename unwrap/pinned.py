@@ -1,4 +1,5 @@
-"""Pinned inputs from the ``jgraving/unwrap-data`` repository.
+"""Pinned inputs from the ``jgraving/unwrap-data`` and ``jgraving/unwrap-fits``
+repositories.
 
 A figure or analysis that must be reproducible names the unwrap-data
 revision it reads and the SHA-256 of every file. :func:`fetch` downloads
@@ -10,17 +11,33 @@ error, never a silent refresh::
 
     root = pinned.fetch(".cache/beetles", BEETLE_HASHES, revision=REVISION,
                         download=True)
+
+The model fit snapshots (``fit_cache/``) moved from unwrap-data to
+:data:`FITS_REPO`, at the same relative paths and byte for byte. Pins keep
+naming unwrap-data revisions; a ``fit_cache/`` file is downloaded from
+unwrap-fits at :data:`FITS_REVISION` when its checksum matches there, and
+otherwise from unwrap-data's history at the pinned revision. The checksum
+decides, so the bytes are the same either way.
 """
 from __future__ import annotations
 
 import hashlib
+import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
-__all__ = ["DATA_REPO", "raw_url", "sha256", "fetch", "rows_relpath", "check_table"]
+__all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
+           "fetch", "rows_relpath", "check_table"]
 
 DATA_REPO = "jgraving/unwrap-data"
+#: Repository holding the model fit snapshots, split out of unwrap-data
+#: (jgraving/unwrap#467). Same ``fit_cache/`` layout.
+FITS_REPO = "jgraving/unwrap-fits"
+#: unwrap-fits commit tried first for every ``fit_cache/`` file.
+FITS_REVISION = "0fb035db678dc481caebeda95afc30fadc3839d5"
+#: Paths under this prefix are fit snapshots.
+FITS_PREFIX = "fit_cache/"
 
 
 def raw_url(revision: str, relative: str, repo: str = DATA_REPO) -> str:
@@ -66,11 +83,8 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
         if not path.exists():
             if not download:
                 raise FileNotFoundError(f"Missing {path}; supply --download or --data-root")
-            url = raw_url(revisions.get(relative, revision), relative, repo)
-            with urllib.request.urlopen(url, timeout=timeout) as response:
-                data = response.read()
-            if hashlib.sha256(data).hexdigest() != expected:
-                raise ValueError(f"Downloaded checksum mismatch: {relative}")
+            data = _download(relative, expected, revisions.get(relative, revision),
+                             repo, timeout)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         if sha256(path) != expected:
@@ -80,20 +94,50 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
     return root
 
 
+def _sources(relative: str, revision: str, repo: str) -> list[tuple[str, str]]:
+    """``(repo, revision)`` pairs to try, in order, for one pinned file."""
+    sources = [(repo, revision)]
+    if repo == DATA_REPO and relative.startswith(FITS_PREFIX):
+        sources.insert(0, (FITS_REPO, FITS_REVISION))
+    return sources
+
+
+def _download(relative: str, expected: str, revision: str, repo: str,
+              timeout: float) -> bytes:
+    """The bytes of ``relative`` with SHA-256 ``expected``, from the first
+    source (:func:`_sources`) that serves them. Only the last source may
+    raise a network error; any mismatch raises ``ValueError``."""
+    sources = _sources(relative, revision, repo)
+    for i, (src_repo, src_revision) in enumerate(sources):
+        last = i == len(sources) - 1
+        try:
+            with urllib.request.urlopen(raw_url(src_revision, relative, src_repo),
+                                        timeout=timeout) as response:
+                data = response.read()
+        except urllib.error.URLError:
+            if last:
+                raise
+            continue
+        if hashlib.sha256(data).hexdigest() == expected:
+            return data
+    raise ValueError(f"Downloaded checksum mismatch: {relative}")
+
+
 def rows_relpath(data_sha256: str) -> str:
-    """Path, within unwrap-data, of the stored rows of the table with
+    """Path, within unwrap-fits (and unwrap-data's history), of the stored rows of the table with
     fingerprint ``data_sha256`` (see :func:`unwrap.fit_cache.data_rows_path`)."""
     return f"fit_cache/data_rows/{data_sha256}.json.gz"
 
 
 def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
-                revision: str, download: bool = False, label: str = "data") -> None:
+                revision: str, download: bool = False, label: str = "data",
+                repo: str = DATA_REPO) -> None:
     """Check a model's input table against the one a pinned fit was sampled on.
 
     Passes when ``data`` has exactly the fingerprint ``data_sha256``
     (:func:`unwrap.fit_cache.data_fingerprint`). Otherwise the stored rows
     of that table (:func:`rows_relpath`, pinned in ``rows_hashes`` and
-    fetched from ``revision``) are compared with ``data`` row by row
+    fetched from ``revision`` of ``repo``) are compared with ``data`` row by row
     (:func:`unwrap.fit_cache.check_data`), which lets through last-bit
     floating-point drift between machines and nothing else. Raises
     :class:`unwrap.fit_cache.CacheMismatch`.
@@ -104,6 +148,7 @@ def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
     relative = rows_relpath(data_sha256)
     rows_path = None
     if fit_cache.data_fingerprint(data) != data_sha256 and relative in rows_hashes:
-        fetch(root, {relative: rows_hashes[relative]}, revision, download=download)
+        fetch(root, {relative: rows_hashes[relative]}, revision, download=download,
+              repo=repo)
         rows_path = root / relative
     fit_cache.check_data(data, data_sha256, rows_path=rows_path, label=label)

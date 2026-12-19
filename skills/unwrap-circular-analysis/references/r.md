@@ -120,6 +120,6 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 
 ## Saved fits
 
-The repository's own study fits are published in `jgraving/unwrap-data`
+The repository's own study fits are published in `jgraving/unwrap-fits`
 under `fit_cache/`. See "Skip the refit with the saved fits" on the R
 setup page. Use them to reproduce the worked examples, not for new data.

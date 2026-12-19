@@ -137,6 +137,14 @@ by hand.
 - The study datasets are not in this repository. They come from
   `jgraving/unwrap-data` through `unwrap.datasets` (Python) or
   `ensure_data` and `UNWRAP_DATA_ROOT` (R).
+- Saved model fits (`fit_cache/`) live in `jgraving/unwrap-fits`, not in
+  unwrap-data (jgraving/unwrap#467). Push new snapshots there, under the
+  same `fit_cache/` paths. Existing pins name unwrap-data revisions and
+  keep working: `unwrap.pinned.fetch` tries unwrap-fits at
+  `FITS_REVISION` first and falls back to unwrap-data's history, and the
+  SHA-256 decides. Pin a fit made after the split to an unwrap-fits
+  commit with `repo=pinned.FITS_REPO`. Do not rewrite unwrap-data's
+  history: the pins depend on it.
 
 ## Model priors and sampling specifications
 

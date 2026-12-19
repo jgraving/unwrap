@@ -64,3 +64,55 @@ def test_resolve_fonts_never_substitutes():
 
     with pytest.raises(ValueError, match="unavailable"):
         resolve_fonts(family="AnIntentionallyMissingFigureFont")
+
+
+def test_fit_snapshots_come_from_unwrap_fits_first(tmp_path):
+    urls = []
+
+    def fake_urlopen(url, timeout):
+        urls.append(url)
+        return io.BytesIO(b"fit")
+
+    hashes = {"fit_cache/x.nc": _digest(b"fit")}
+    with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
+        pinned.fetch(tmp_path, hashes, "rev", download=True)
+    assert urls == [pinned.raw_url(pinned.FITS_REVISION, "fit_cache/x.nc", pinned.FITS_REPO)]
+    assert (tmp_path / "fit_cache" / "x.nc").read_bytes() == b"fit"
+
+
+def test_fit_snapshot_falls_back_to_unwrap_data_history(tmp_path):
+    urls = []
+
+    def fake_urlopen(url, timeout):
+        urls.append(url)
+        if pinned.FITS_REPO in url:
+            return io.BytesIO(b"newer fit")
+        return io.BytesIO(b"old fit")
+
+    hashes = {"fit_cache/x.nc": _digest(b"old fit")}
+    with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
+        pinned.fetch(tmp_path, hashes, "rev", download=True)
+    assert urls == [pinned.raw_url(pinned.FITS_REVISION, "fit_cache/x.nc", pinned.FITS_REPO),
+                    pinned.raw_url("rev", "fit_cache/x.nc")]
+    assert (tmp_path / "fit_cache" / "x.nc").read_bytes() == b"old fit"
+
+    def missing_in_fits(url, timeout):
+        if pinned.FITS_REPO in url:
+            raise pinned.urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        return io.BytesIO(b"old fit")
+
+    with patch.object(pinned.urllib.request, "urlopen", missing_in_fits):
+        pinned.fetch(tmp_path / "b", hashes, "rev", download=True)
+    assert (tmp_path / "b" / "fit_cache" / "x.nc").read_bytes() == b"old fit"
+
+
+def test_data_files_never_come_from_unwrap_fits(tmp_path):
+    urls = []
+
+    def fake_urlopen(url, timeout):
+        urls.append(url)
+        return io.BytesIO(b"data")
+
+    with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
+        pinned.fetch(tmp_path, {"directional/a.csv": _digest(b"data")}, "rev", download=True)
+    assert urls == [pinned.raw_url("rev", "directional/a.csv")]

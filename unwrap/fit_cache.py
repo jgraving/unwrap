@@ -13,7 +13,7 @@ Environment control
 
 ``UNWRAP_PY_FIT_CACHE_DIR``
     Directory holding the snapshots (default: ``<repo>/fit_cache``,
-    mirroring the R fit caches pushed to the unwrap-data repo).
+    mirroring the R fit caches in the unwrap-fits repo).
 
 ``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH``
     Migration switch for snapshots saved before input-data hashing
@@ -452,7 +452,7 @@ def data_rows_path(data_sha256: str, directory=None) -> Path:
     ``<directory>/data_rows/<data_sha256>.json.gz``, named by content so
     that the fits sharing one table share one file. ``directory`` is a
     fit-cache directory (default :func:`cache_dir`), such as the
-    ``fit_cache/`` folder of unwrap-data."""
+    ``fit_cache/`` folder of unwrap-fits."""
     return ((Path(directory) if directory is not None else cache_dir())
             / "data_rows" / f"{data_sha256}.json.gz")
 
