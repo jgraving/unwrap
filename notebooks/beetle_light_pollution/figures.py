@@ -66,10 +66,10 @@ LOIO_HASHES = {
     "loio/beetle_light/loio_light.csv": "ec050ab7838eeec24565abda57f7c57d5ef8893c1775d6068ecbd8b696e52862",
     "loio/beetle_light/loio_baseline.csv": "0b11ddf063609aae17beaa3ad6d68dc312a3bd3fa5d3b965ede2f91490a90719",
 }
-#: Panel g rows, left to right, with their tick labels, inks and markers
+#: Panel g rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Light\nterms"), ("baseline", "No light\nterms"))
+LOIO_MODELS = (("light", "Treatment"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "baseline": "s"}
 INK = "#262626"
@@ -110,11 +110,11 @@ CAPTION = (
     "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
     "difference in this probability, on minus off. Large points and bars show "
     "population-level posterior means and 90% highest-density intervals. "
-    "Small points in e and f show each beetle's posterior mean, computed from "
+    "Small points below the bars in e and f show each beetle's posterior mean, computed from "
     "its own fitted direction and concentration. "
     "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation "
-    "of the model with light terms (direction and concentration) and the same "
-    "model without them: expected log predictive density (ELPD) of a held-out "
+    "of the treatment model (light effects on direction and concentration) and "
+    "the same model without treatment terms: expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles. Points show ELPD and bars one standard error. The one "
     "beetle with Pareto k̂ > 0.7 is scored by an exact refit."
@@ -353,7 +353,9 @@ def schematic_lamp_position():
 
 
 def draw_polar(fig, arrays, df):
-    ax = fig.add_axes([0.66, 0.54, 0.32, 0.375], projection="polar")
+    scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
+    ax = fig.add_axes([0.66, _top(0.54 + 0.375) - 0.375 * scale, 0.32, 0.375 * scale],
+                      projection="polar")
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
     ax.set_axis_off()
@@ -390,72 +392,108 @@ def draw_polar(fig, arrays, df):
     return fig.transFigure.inverted().transform(point)
 
 
-def draw_summary(fig, x, samples, ylabel, *, difference=False, uniform=None,
-                 individuals=None, ylim=(0.0, 1.025), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None):
-    """Population posterior mean and HDI, with individual posterior means beside it.
+#: Category rows of c-f, top to bottom, and the vertical extent shared by
+#: every row panel so that the Off and On rows line up across panels.
+ROWS = (0.0, 1.0)
+ROW_LIMITS = (1.48, -0.42)  # inverted: the first category on top
+#: Offset of the individual-level strip below its population estimate.
+INDIVIDUAL_OFFSET = 0.3
 
+
+#: Seed and height of the random vertical jitter of individual-level means.
+JITTER_SEED, JITTER_WIDTH = 20261219, 0.16
+
+
+def individual_jitter(n, row=0.0, width=JITTER_WIDTH):
+    """Reproducible uniform jitter in a strip ``width`` tall, one draw per beetle."""
+    rng = np.random.default_rng([JITTER_SEED, int(round(10 * row))])
+    return rng.uniform(-0.5, 0.5, n) * width
+
+
+def style_row_axes(ax):
+    """Outward ticks and a bottom (value) spine only; the category rows
+    need no axis line."""
+    ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=3,
+                   labelsize=8, colors=INK)
+    ax.tick_params(axis="y", length=0, pad=4)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.spines["bottom"].set_visible(True)
+    ax.spines["bottom"].set_linewidth(0.7)
+    ax.spines["bottom"].set_color(INK)
+    ax.grid(False)
+
+
+def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
+                 individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
+                 rect=None, categories=True):
+    """Population posterior mean and HDI, with individual posterior means below it.
+
+    Values run horizontally (the measurement is the x-axis label), and the
+    light-off and light-on rows are the categories on the y-axis.
     ``uniform`` is the reference level for a uniform heading distribution.
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
-    (draw, beetle) for a difference.
+    (draw, beetle) for a difference. ``categories=False`` hides the row
+    labels, for a panel that shares the rows of its left neighbour.
     """
-    left, bottom, width, height = rect or (x + 0.079, 0.105, 0.135, 0.27)
+    left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
-    ax.set_xlim(-0.52, 1.52)
-    series = [(0.5, samples, ON, None if individuals is None else individuals)] if difference else [
-        (0, samples[0], OFF, None if individuals is None else individuals[0]),
-        (1, samples[1], ON, None if individuals is None else individuals[1])]
-    lower, top = ylim
+    centre = sum(ROWS) / 2
+    series = [(centre, samples, ON, individuals)] if difference else [
+        (ROWS[0], samples[0], OFF, None if individuals is None else individuals[0]),
+        (ROWS[1], samples[1], ON, None if individuals is None else individuals[1])]
+    lower, top = lim
     step = ticks[1] - ticks[0]
     if difference:
         floor = min([min(_mean_hdi(samples, HDI_PROB))]
                     + [np.asarray(ind).mean(axis=0).min() for *_, ind in series if ind is not None])
-        lower = min(0.0, floor - 0.04 * top)
-    ax.set_ylim(lower, top)
+        # A point barely below zero fits in the axis padding; only a real
+        # negative value extends the axis (and adds a zero line).
+        lower = 0.0 if floor > -0.03 * top else floor - 0.04 * top
     ticks = list(ticks)
     if lower < -step:
         ticks = list(np.arange(-step, lower, -step)[::-1]) + ticks
-    ax.set_yticks(ticks, [f"{v:g}" for v in ticks])
-    ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=4,
-                   labelsize=8, colors=INK)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_visible(True)
-        ax.spines[side].set_linewidth(0.7)
-        ax.spines[side].set_color(INK)
-    ax.spines["left"].set_bounds(lower, ticks[-1])
+    # A little room past the outer ticks keeps end points clear of the spine.
+    pad = 0.03 * (top - lower)
+    # A little room left of the lowest value keeps a cap or beetle at zero
+    # clear of the axis end.
+    ax.set_xlim(lower - pad, top + pad)
+    ax.set_ylim(*ROW_LIMITS)
+    # Label every other tick of a crowded axis; the rest stay as minor ticks.
+    labelled = ticks[::2] if len(ticks) > 3 and np.isclose(ticks[-1], 1.0) else ticks
+    if not any(np.isclose(labelled, 0.0)) and any(np.isclose(ticks, 0.0)):
+        labelled = ticks[1::2]
+    ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
+    ax.set_xticks([v for v in ticks if not np.any(np.isclose(v, labelled))], minor=True)
+    style_row_axes(ax)
+    ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
+    ax.spines["bottom"].set_bounds(min(lower, ticks[0]), ticks[-1])
     if lower < 0:
-        # Keep category labels clear of negative values: axis at the bottom,
-        # with a light zero reference line.
-        ax.axhline(0, color=MUTED, lw=0.7, zorder=1)
-    else:
-        ax.spines["bottom"].set_position(("data", 0))
-    ax.grid(False)
-    ax.set_ylabel(ylabel, fontsize=8, color=INK, labelpad=7, linespacing=1.25)
+        ax.axvline(0, color=MUTED, lw=0.7, zorder=1)
+    ax.set_xlabel(label, fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     if uniform is not None:
-        ax.axhline(uniform, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-        ax.text(1.49, uniform - 0.03 * (top - lower), "Uniform", ha="right", va="top",
+        ax.axvline(uniform, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+        ax.text(uniform, ROW_LIMITS[1], "Uniform", ha="center", va="bottom",
                 color=INK, fontsize=7.5)
-    for location, draws, color, ind in series:
-        offset = 0.0
+    for row, draws, color, ind in series:
         if ind is not None:
-            # Individual posterior means, spread deterministically in a narrow
-            # strip to the left of the population estimate.
+            # Individual posterior means, jittered at random (fixed seed) in a
+            # narrow strip below the population estimate. Random rather than
+            # rank-ordered offsets, which would suggest a trend.
             means = np.asarray(ind).mean(axis=0)
-            order = np.argsort(np.argsort(means))
-            spread = (order / max(len(means) - 1, 1) - 0.5) * 0.16
-            ax.scatter(location - 0.2 + spread, means, s=11, color=color, alpha=0.85,
-                       edgecolor="white", linewidth=0.35, zorder=2)
-            offset = 0.13
+            spread = individual_jitter(len(means), row)
+            ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
+                       edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
         mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
-        at = location + offset
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
-        ax.plot([at, at], [lo, hi], color=color, lw=1.5, zorder=3)
-        ax.plot([at - 0.075, at + 0.075], [lo, lo], color=color, lw=1.5)
-        ax.plot([at - 0.075, at + 0.075], [hi, hi], color=color, lw=1.5)
-        ax.scatter([at], [mean], s=32, color=color, edgecolor="white", linewidth=0.45, zorder=4)
-    ax.set_xticks([0.5] if difference else [0, 1], ["On − off"] if difference else ["Off", "On"])
+        ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3.5, clip_on=False)
+        for end in (lo, hi):
+            ax.plot([end, end], [row - 0.13, row + 0.13], color=color, lw=1.5,
+                    zorder=3.5, clip_on=False)
+        ax.scatter([mean], [row], s=32, color=color, edgecolor="white", linewidth=0.45,
+                   zorder=4, clip_on=False)
+    rows = [row for row, *_ in series]
+    ax.set_yticks(rows, (["On − off"] if difference else ["Off", "On"]) if categories else [])
     return ax
 
 
@@ -495,7 +533,7 @@ def loio_intervals_overlap(summary):
 
 
 def draw_loio(fig, rect, summary):
-    """LOIO ELPD of each model (± 1 SE across beetles), in the
+    """LOIO ELPD of each model (± 1 SE across beetles) as rows, in the
     axes style of c-f. Where the intervals overlap, the paired differences
     from the best model are shown instead (± 1 SE of the difference)."""
     ax = fig.add_axes(rect)
@@ -504,46 +542,55 @@ def draw_loio(fig, rect, summary):
     rows = [(summary[m][key], summary[m][se_key]) for m, _ in LOIO_MODELS]
     lo = min(v - e for v, e in rows)
     hi = 0.0 if difference else max(v + e for v, e in rows)
-    step = 25 if hi - lo <= 100 else 50
-    # Ticks inside the data range; the axis runs a little past the bars.
-    lower, upper = step * np.ceil(lo / step), step * np.ceil(hi / step)
-    bottom = min(lower, lo) - 0.1 * step
-    ax.set_xlim(-0.6, len(LOIO_MODELS) - 0.4)
-    ax.set_ylim(bottom, upper + (0.6 if difference else 0.04) * step)
+    step = 25 if hi - lo <= 60 else 50
+    # Ticks span the data, labelled every other one; the axis runs a little
+    # past the bars.
+    lower, upper = step * np.floor(lo / step), step * np.ceil(hi / step)
     ticks = np.arange(lower, upper + 0.5 * step, step)
-    ax.set_yticks(ticks, [f"{v:g}".replace("-", "−") for v in ticks])
-    ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=4,
-                   labelsize=8, colors=INK)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_linewidth(0.7)
-        ax.spines[side].set_color(INK)
-    ax.spines["left"].set_bounds(bottom, ticks[-1])
+    labelled = [v for v in ticks if np.isclose(v / (2 * step), round(v / (2 * step)))]
+    pad = 0.03 * (upper - lower)
+    ax.set_xlim(lower - pad, upper + pad)
+    ax.set_ylim(*ROW_LIMITS)
+    ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
+    ax.set_xticks([v for v in ticks if not np.any(np.isclose(v, labelled))], minor=True)
+    style_row_axes(ax)
+    ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
+    ax.spines["bottom"].set_bounds(ticks[0], ticks[-1])
     if difference:
-        ax.axhline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-    for x, ((m, _), (mean, se)) in enumerate(zip(LOIO_MODELS, rows)):
+        ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+    for y, ((m, _), (mean, se)) in zip(ROWS, zip(LOIO_MODELS, rows)):
         color = LOIO_INKS[m]
         if se:
-            ax.plot([x, x], [mean - se, mean + se], color=color, lw=1.5, zorder=3)
+            ax.plot([mean - se, mean + se], [y, y], color=color, lw=1.5, zorder=3)
             for end in (mean - se, mean + se):
-                ax.plot([x - 0.075, x + 0.075], [end, end], color=color, lw=1.5)
-        ax.scatter([x], [mean], s=32, marker=LOIO_MARKERS[m], color=color,
-                   edgecolor="white", linewidth=0.45, zorder=4)
-    ax.set_xticks(range(len(LOIO_MODELS)), [label for _, label in LOIO_MODELS],
-                  linespacing=1.1)
-    ax.set_ylabel("ELPD difference from best" if difference else "ELPD",
-                  fontsize=8, color=INK, labelpad=5, linespacing=1.25)
+                ax.plot([end, end], [y - 0.13, y + 0.13], color=color, lw=1.5)
+        ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
+                   edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
+    ax.set_yticks(ROWS[:len(LOIO_MODELS)], [label for _, label in LOIO_MODELS])
+    ax.set_xlabel("ELPD difference from best" if difference else "ELPD (± 1 SE)",
+                  fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax
 
 
-#: Bottom-row axes widths (figure fraction) with panel g, and the label of
-#: f there (the shorter row leaves f less height for a long label).
-FIVE_PANEL_WIDTHS = {"within": 0.085, "between": 0.085, "mass": 0.115, "difference": 0.06,
-                     "loio": 0.11}
-FIVE_PANEL_LABELS = {"difference": "Probability\ndifference (±45°)"}
-# Headings and letters of the row share one baseline.
-ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = 0.105, 0.27, 0.405
+#: Figure size (inches). The top row (a, b) was laid out on a 4.8-inch
+#: figure; :func:`_top` keeps it in place now that the bottom row of
+#: horizontal panels needs less height.
+FIG_WIDTH, FIG_HEIGHT = 7.2, 4.3
+TOP_LAYOUT_HEIGHT = 4.8
+
+
+def _top(y):
+    """Figure fraction of a top-row position given on the 4.8-inch layout."""
+    return 1 - (1 - y) * TOP_LAYOUT_HEIGHT / FIG_HEIGHT
+
+
+#: Bottom-row axes widths (figure fraction, the value axis) with panel g,
+#: and the axis label of f there.
+FIVE_PANEL_WIDTHS = {"within": 0.105, "between": 0.105, "mass": 0.13, "difference": 0.105,
+                     "loio": 0.115}
+FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
+# Headings and letters of the row share one baseline (inches from the bottom).
+ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.6, 0.66, 1.44))
 ROW_TITLES = {"Floodlight attraction": "Attraction"}
 HEADING_SIZE = 9.0  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
@@ -628,23 +675,23 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
     }
     arena_lamp_xy = schematic_lamp_position()
     with mpl.rc_context(style):
-        fig = plt.figure(figsize=(7.2, 4.8), dpi=160)
-        panel_heading(fig, 0.025, 0.973, "a", "Repeated exit bearings",
+        fig = plt.figure(figsize=(FIG_WIDTH, FIG_HEIGHT), dpi=160)
+        panel_heading(fig, 0.025, _top(0.973), "a", "Repeated exit bearings",
                       0.27)
         for centre, label in ((75 / 518.4, "Light off"), (200 / 518.4, "Light on")):
-            fig.text(centre, 0.845, label, ha="center", va="top",
+            fig.text(centre, _top(0.845), label, ha="center", va="top",
                      fontsize=9, weight="bold", color=INK)
-        fig.text(arena_lamp_xy[0] / 518.4, 1 - (arena_lamp_xy[1] + 16) / 345.6,
+        fig.text(arena_lamp_xy[0] / 518.4, 1 - (arena_lamp_xy[1] + 16) / (FIG_HEIGHT * 72),
                  "Floodlight", ha="center",
                  va="top", fontsize=8, color=INK)
-        panel_heading(fig, 0.545, 0.973, "b", "Reorientation", 0.82)
+        panel_heading(fig, 0.545, _top(0.973), "b", "Reorientation", 0.82)
         lamp_xy = draw_polar(fig, arrays, df)
-        fig.text(lamp_xy[0], lamp_xy[1] - 0.052, "Floodlight", ha="center",
+        fig.text(lamp_xy[0], lamp_xy[1] - 0.052 * TOP_LAYOUT_HEIGHT / FIG_HEIGHT, "Floodlight", ha="center",
                  va="top", fontsize=8.5, color=INK)
         handles = [Line2D([], [], color=c, marker="s", linestyle="none", ms=6,
                           markeredgewidth=0, label=t)
                    for c, t in ((OFF, "Light off"), (ON, "Light on"))]
-        fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.82, 0.918),
+        fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.82, _top(0.918)),
                    ncol=2, frameon=False, fontsize=8, handlelength=0.9,
                    handletextpad=0.5, columnspacing=1.7)
         levels = [
@@ -652,7 +699,7 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
             Line2D([], [], color=INK, lw=0, marker="o", ms=4,
                    label="Individual-level\nmeans"),
         ]
-        fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, 0.82),
+        fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, _top(0.82)),
                    frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
                    borderaxespad=0, handletextpad=0.8)
         panels = (
@@ -692,7 +739,7 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
     root.append(placed_vector(FLOODLIGHT_ASSET, "arena-floodlight",
                               x=arena_lamp_xy[0] - 10, y=arena_lamp_xy[1] - 10,
                               width=20, height=20))
-    width, height = 7.2 * 72, 4.8 * 72
+    width, height = FIG_WIDTH * 72, FIG_HEIGHT * 72
     root.append(placed_vector(FLOODLIGHT_ASSET, "polar-floodlight",
                               x=lamp_xy[0] * width - 13,
                               y=(1 - lamp_xy[1]) * height - 13, width=26, height=26))
@@ -735,18 +782,18 @@ def build_density_svg(arrays, *, family="Arial"):
     while ticks[-1] < top:
         ticks = (*ticks, ticks[-1] + ticks[1])
     with mpl.rc_context(style):
-        fig = plt.figure(figsize=(4.8, 2.6), dpi=160)
+        fig = plt.figure(figsize=(4.8, 2.0), dpi=160)
         for x, letter, title, ylabel, key, ind, kwargs in (
-            (0.02, "a", "Density at the floodlight", "Predictive density\n(per radian)",
+            (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
              "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
-            (0.52, "b", "Treatment effect", "Change in predictive\ndensity (per radian)",
+            (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
              "density_difference", "density_difference_individual", dict(difference=True)),
         ):
             ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
-                              ylim=(0.0, ticks[-1] * 1.025), ticks=ticks,
-                              rect=(x + 0.17, 0.13, 0.29, 0.62), **kwargs)
+                              lim=(0.0, ticks[-1]), ticks=ticks,
+                              rect=(x + 0.11, 0.3, 0.32, 0.33), **kwargs)
             box = ax.get_position()
-            panel_heading(fig, x, 0.95, letter, title, box.x0 + box.width / 2, letter_gap=4)
+            panel_heading(fig, x, 0.86, letter, title, box.x0 + box.width / 2, letter_gap=4)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
         plt.close(fig)

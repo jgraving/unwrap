@@ -507,8 +507,8 @@ def loio_comparison(idata_baseline, idata_treat, df, **kw):
     """LOIO ELPD of both models, ranked with paired
     differences across beetles. Returns ``(table, results)``."""
     results = {
-        "Light (direction and concentration)": loio_light(idata_treat, df, **kw),
-        "Baseline (no light terms)": loio_baseline(idata_baseline, df),
+        "Treatment (direction and concentration)": loio_light(idata_treat, df, **kw),
+        "No treatment (baseline)": loio_baseline(idata_baseline, df),
     }
     return compare_group_loo(results), results
 

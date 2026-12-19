@@ -469,15 +469,15 @@ mass <- flood_mass
 treatment_statistics <- list("within-individual R(kappa)" = within_R,
   "between-individual alignment" = group_alignment,
   "probability within 45 degrees of floodlight" = mass)
-# Python-twin treatment figure: one row of four 8 x 3 panels --
+# Python-twin treatment figure: one row of four panels (10 x 2.4) --
 # within-individual concentration, between-individual concentration,
 # floodlight attraction (dashed Uniform reference at the 25% sector
-# mass) and the ON-minus-Off change in that mass. Vertical error bars
-# per condition (Off grey / On gold), mean marker + 89% HDI with caps,
-# value on a 0-1 y axis.
+# mass) and the ON-minus-Off change in that mass. Horizontal error bars
+# in one row per condition (Off grey on top, On gold below), mean marker +
+# 90% HDI with caps, value on a 0-1 x axis.
 p_concentration <- treatment_hdi_row(population_kappa, group_alignment,
   flood_mass, condition_colors, mass_individual = mass_individual)
-save_figure(p_concentration, "treat_concentration_plus_floodlight", 8, 3)
+save_figure(p_concentration, "treat_concentration_plus_floodlight", 10, 2.4)
 mass_delta <- data.frame(delta = mass[, 2] - mass[, 1])
 p_mass_delta <- mass_delta_plot(mass_delta)
 save_figure(p_mass_delta, "floodlight_mass_change", 6, 3)
@@ -505,7 +505,7 @@ individual_density <- list(
   on = exp(vm_logpdf(FLOOD_DIR, mu[, post], kappa[, post])))
 p_density <- floodlight_density_plot(population_density, individual_density,
   condition_colors)
-save_figure(p_density, "floodlight_point_density", 4.4, 3.0)
+save_figure(p_density, "floodlight_point_density", 6.4, 2.4)
 ```
 
 ## Check the circular summaries against the observations
@@ -656,8 +656,8 @@ LOIO_CORES <- max(1L, parallel::detectCores() - 1L)
 # quiet_group_loo drops loo's per-call Pareto k warning; the table reports
 # pareto_k_max and n_k_over_threshold per model and k per beetle.
 loio_results <- quiet_group_loo(list(
-  "Light (direction and concentration)" = loio_light(fit, data, cores = LOIO_CORES),
-  "Baseline (no light terms)" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
+  "Treatment (direction and concentration)" = loio_light(fit, data, cores = LOIO_CORES),
+  "No treatment (baseline)" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
 print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
 loio_by_beetle(loio_results)
 ```

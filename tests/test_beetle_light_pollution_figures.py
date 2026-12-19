@@ -100,14 +100,14 @@ def test_negative_difference_interval_is_visible(posterior):
     assert arrays["difference"].max() < 0
     fig = plt.figure()
     ax = figure.draw_summary(fig, 0, arrays["difference"], "Change", difference=True)
-    assert ax.get_ylim()[0] <= arrays["difference"].min()
+    assert ax.get_xlim()[0] <= arrays["difference"].min()
     plt.close(fig)
     with patch.object(beetles_plots, "_ensure_style"):
         fig = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=shifted), None,
             figure.circular_modulo, figure.softplus, save=False,
         )
-    assert fig.axes[-1].get_ylim()[0] <= min(figure._mean_hdi(arrays["difference"], .89))
+    assert fig.axes[-1].get_xlim()[0] <= min(figure._mean_hdi(arrays["difference"], .89))
     plt.close(fig)
 
 
