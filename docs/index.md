@@ -60,7 +60,7 @@ animals differ.
 
     <p class="uw-btn-row"><a class="uw-btn" href="getting-started-r/">R setup</a><a class="uw-btn" href="notebooks_r/circular_regression/">Tutorial</a><a class="uw-btn" href="api-r/">R API guide</a></p>
 
-=== "Coding agent"
+=== "Agents"
 
     Paste this into Claude Code, Codex, Cursor or Copilot, opened in the folder with your data.
 
