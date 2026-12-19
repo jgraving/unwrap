@@ -16,5 +16,5 @@ is on ``sys.path``)::
 * ``posthoc``: the convergence gate, predicted mean directions, residual
                bias and PSIS-LOO;
 * ``plots``:   the notebook's figures and the published multi-panel figure;
-* ``figures``: the circstats supplement figure (CLI).
+* ``figures``: the paper supplement figure (CLI).
 """

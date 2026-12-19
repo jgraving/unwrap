@@ -64,7 +64,7 @@ works through the black bear data.
 - **I know regression and GLMs.** Circular data basics covers what is different about a response on a circle. The visual regression guide shows the separate effects on direction and concentration, and the links page shows how linear predictors map to mean direction and concentration. Next: [Circular data basics](angle-basics.md), [visual regression guide](regression-basics.md), [circular and positive links](links.md).
 - **I know circular statistics.** Each classical test corresponds to a term in the model. Bayesian basics shows what changes after you observe headings, and the visual regression guide shows where predictors enter the model. Next: [which model term replaces each classical test](classical-tests.md), [Bayesian basics](bayes-basics.md), [where predictors enter](regression-basics.md#two-equations-one-set-of-headings).
 - **I’m new to statistical modeling.** Start with the biological questions that the models answer, then work through the first two lessons. Next: [biological questions](#start-from-your-data-and-question), [Circular data basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
-- **I’m using a coding agent.** Paste one prompt. The agent installs the unwrap Skill, asks about your question and your data, adapts a worked example and checks the fit. Next: [copyable prompt](coding-agents.md#copyable-prompt).
+- **I’m using an agent.** Paste one prompt. The agent installs the unwrap Skill, asks about your question and your data, adapts a worked example and checks the fit. Next: [copyable prompt](coding-agents.md#copyable-prompt).
 
 ## Fit a first model
 

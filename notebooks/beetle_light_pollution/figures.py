@@ -3,7 +3,7 @@
     python notebooks/beetle_light_pollution/figures.py [composite] [--download] ...
     python notebooks/beetle_light_pollution/figures.py supplements --output-dir DIR ...
 
-``composite`` (the default) rebuilds the six-panel beetle figure and the
+``composite`` (the default) rebuilds the seven-panel beetle figure and the
 floodlight-density supplement from observed bearings and a saved fit (see
 FIGURE.md in this folder). ``supplements`` draws the posterior predictive
 check ``beetle_ppc_OFF_ON.pdf`` (see the section of that name below). No
@@ -59,6 +59,19 @@ INPUT_HASHES = {
     "fit_cache/beetles_fit.meta.json":
         "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
 }
+#: LOIO ELPD per beetle (``scratch/beetle_loio/run.py``),
+#: added to unwrap-data after :data:`DATA_REVISION`.
+LOIO_REVISION = "8bed2af9adbe242f395d04cdd457101cf1344b4e"
+LOIO_HASHES = {
+    "loio/beetle_light/loio_light.csv": "ec050ab7838eeec24565abda57f7c57d5ef8893c1775d6068ecbd8b696e52862",
+    "loio/beetle_light/loio_baseline.csv": "0b11ddf063609aae17beaa3ad6d68dc312a3bd3fa5d3b965ede2f91490a90719",
+}
+#: Panel g rows, left to right, with their tick labels, inks and markers
+#: (neutral, as in the bat figure's LOIO panel, so they don't
+#: read as the light-off/light-on colours).
+LOIO_MODELS = (("light", "Light\nterms"), ("baseline", "No light\nterms"))
+LOIO_INKS = {"light": "#262626", "baseline": "#a8a8a8"}
+LOIO_MARKERS = {"light": "o", "baseline": "s"}
 INK = "#262626"
 MUTED = "#686868"
 RULE = "#dededc"
@@ -98,14 +111,22 @@ CAPTION = (
     "difference in this probability, on minus off. Large points and bars show "
     "population-level posterior means and 90% highest-density intervals. "
     "Small points in e and f show each beetle's posterior mean, computed from "
-    "its own fitted direction and concentration."
+    "its own fitted direction and concentration. "
+    "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation "
+    "of the model with light terms (direction and concentration) and the same "
+    "model without them: expected log predictive density (ELPD) of a held-out "
+    "individual's exits, with all of its offsets integrated out, summed over "
+    "the ten beetles. Points show ELPD and bars one standard error. The one "
+    "beetle with Pareto k̂ > 0.7 is scored by an exact refit."
 )
 
 
 def prepare_inputs(root, *, download=False):
     """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
-    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
+    pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
+    return pinned.fetch(root, LOIO_HASHES, DATA_REVISION, download=download,
+                        revisions=dict.fromkeys(LOIO_HASHES, LOIO_REVISION))
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
@@ -161,8 +182,10 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     }
 
 
-def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_gap=None):
-    heading = fig.text(title_x, y - 0.003, title, fontsize=9.5, weight="bold", va="top",
+def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_gap=None,
+                  fontsize=9.5, va="top"):
+    heading = fig.text(title_x, y - (0.003 if va == "top" else 0), title, fontsize=fontsize,
+                       weight="bold", va=va,
                        ha=align, color=INK, linespacing=1.2)
     letter_align = "left"
     if letter_gap is not None:
@@ -172,7 +195,7 @@ def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_g
         left = fig.transFigure.inverted().transform((box.x0, 0))[0]
         x = left - letter_gap / (72 * fig.get_figwidth())
         letter_align = "right"
-    fig.text(x, y, letter + ".", fontsize=13, weight="bold", va="top",
+    fig.text(x, y, letter + ".", fontsize=13, weight="bold", va=va,
              ha=letter_align, color=INK)
 
 
@@ -436,7 +459,167 @@ def draw_summary(fig, x, samples, ylabel, *, difference=False, uniform=None,
     return ax
 
 
-def build_svg(arrays, df, *, family="Arial"):
+def loio_summary(root):
+    """Total LOIO ELPD of each model and its paired difference
+    from the best model, with the standard error across beetles."""
+    import pandas as pd
+
+    frames = {m: pd.read_csv(Path(root) / f"loio/beetle_light/loio_{m}.csv", dtype={"beetle": str})
+              for m, _ in LOIO_MODELS}
+    beetles = frames["light"]["beetle"].to_numpy()
+    for m, f in frames.items():
+        if not (f["beetle"].to_numpy() == beetles).all():
+            raise ValueError(f"loio_{m}.csv lists the beetles in a different order")
+    elpd = {m: f["elpd"].to_numpy(float) for m, f in frames.items()}
+    best = max(elpd, key=lambda m: elpd[m].sum())
+    n = beetles.size
+    out = {}
+    for m, f in frames.items():
+        diff = elpd[m] - elpd[best]
+        out[m] = {"elpd": float(elpd[m].sum()),
+                  "se": float(np.sqrt(n * np.var(elpd[m], ddof=1))),
+                  "delta_elpd": float(diff.sum()),
+                  "se_delta_elpd": 0.0 if m == best else float(np.sqrt(n * np.var(diff, ddof=1))),
+                  "max_pareto_k": float(f["pareto_k"].max()),
+                  "n_pareto_k_above_0.7": int((f["pareto_k"] > 0.7).sum()),
+                  "exact_refits": f.loc[f["method"] != "psis", "beetle"].tolist()}
+    return out
+
+
+def loio_intervals_overlap(summary):
+    """Whether the models' ELPD ± 1 SE intervals overlap; only then does g
+    show paired differences from the best model instead of each ELPD."""
+    bounds = [(summary[m]["elpd"] - summary[m]["se"], summary[m]["elpd"] + summary[m]["se"])
+              for m, _ in LOIO_MODELS]
+    return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
+
+
+def draw_loio(fig, rect, summary):
+    """LOIO ELPD of each model (± 1 SE across beetles), in the
+    axes style of c-f. Where the intervals overlap, the paired differences
+    from the best model are shown instead (± 1 SE of the difference)."""
+    ax = fig.add_axes(rect)
+    difference = loio_intervals_overlap(summary)
+    key, se_key = ("delta_elpd", "se_delta_elpd") if difference else ("elpd", "se")
+    rows = [(summary[m][key], summary[m][se_key]) for m, _ in LOIO_MODELS]
+    lo = min(v - e for v, e in rows)
+    hi = 0.0 if difference else max(v + e for v, e in rows)
+    step = 25 if hi - lo <= 100 else 50
+    # Ticks inside the data range; the axis runs a little past the bars.
+    lower, upper = step * np.ceil(lo / step), step * np.ceil(hi / step)
+    bottom = min(lower, lo) - 0.1 * step
+    ax.set_xlim(-0.6, len(LOIO_MODELS) - 0.4)
+    ax.set_ylim(bottom, upper + (0.6 if difference else 0.04) * step)
+    ticks = np.arange(lower, upper + 0.5 * step, step)
+    ax.set_yticks(ticks, [f"{v:g}".replace("-", "−") for v in ticks])
+    ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=4,
+                   labelsize=8, colors=INK)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_linewidth(0.7)
+        ax.spines[side].set_color(INK)
+    ax.spines["left"].set_bounds(bottom, ticks[-1])
+    if difference:
+        ax.axhline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+    for x, ((m, _), (mean, se)) in enumerate(zip(LOIO_MODELS, rows)):
+        color = LOIO_INKS[m]
+        if se:
+            ax.plot([x, x], [mean - se, mean + se], color=color, lw=1.5, zorder=3)
+            for end in (mean - se, mean + se):
+                ax.plot([x - 0.075, x + 0.075], [end, end], color=color, lw=1.5)
+        ax.scatter([x], [mean], s=32, marker=LOIO_MARKERS[m], color=color,
+                   edgecolor="white", linewidth=0.45, zorder=4)
+    ax.set_xticks(range(len(LOIO_MODELS)), [label for _, label in LOIO_MODELS],
+                  linespacing=1.1)
+    ax.set_ylabel("ELPD difference from best" if difference else "ELPD",
+                  fontsize=8, color=INK, labelpad=5, linespacing=1.25)
+    return ax
+
+
+#: Bottom-row axes widths (figure fraction) with panel g, and the label of
+#: f there (the shorter row leaves f less height for a long label).
+FIVE_PANEL_WIDTHS = {"within": 0.085, "between": 0.085, "mass": 0.115, "difference": 0.06,
+                     "loio": 0.11}
+FIVE_PANEL_LABELS = {"difference": "Probability\ndifference (±45°)"}
+# Headings and letters of the row share one baseline.
+ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = 0.105, 0.27, 0.405
+ROW_TITLES = {"Floodlight attraction": "Attraction"}
+HEADING_SIZE = 9.0  # the five headings of the row need a little less than a and b
+LETTER_GAP = 4  # points between a panel letter and its heading
+
+
+def _heading_width(fig, renderer, letter, title):
+    """Width (figure fraction) of a letter, its gap and a heading."""
+    texts = [fig.text(0, 0, title, fontsize=HEADING_SIZE, weight="bold"),
+             fig.text(0, 0, letter + ".", fontsize=13, weight="bold")]
+    width = sum(t.get_window_extent(renderer).width for t in texts)
+    for t in texts:
+        t.remove()
+    return (width + LETTER_GAP * fig.dpi / 72) / (fig.get_figwidth() * fig.dpi)
+
+
+def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
+    """Bottom row c-g. Each axes is drawn, its tick and axis labels and its
+    heading are measured, and the panels are then spaced so that equal gaps
+    separate the widest of (labels + axes) and heading of neighbours."""
+    renderer = fig.canvas.get_renderer()
+    items = []
+    for letter, title, ylabel, key in panels:
+        ax = draw_summary(fig, None, arrays[key], FIVE_PANEL_LABELS.get(key, ylabel),
+                          difference=(key == "difference"),
+                          uniform=0.25 if key == "mass" else None,
+                          individuals=individuals_of(arrays, key),
+                          rect=(0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS[key], ROW_HEIGHT))
+        items.append((ax, letter, title))
+    ax = draw_loio(fig, (0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS["loio"], ROW_HEIGHT), loio)
+    items.append((ax, "g", "Model comparison"))
+    # The row's headings, shortened where five do not fit across the page.
+    items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
+    # Headings sit above the axes, so a heading only has to clear the
+    # neighbouring headings and the axes (with their labels) only the
+    # neighbouring axes. Each pair of centres is at least as far apart as the
+    # wider of the two needs; the slack is shared equally between the pairs.
+    to_fig = fig.transFigure.inverted()
+    axes_extent, title_half = [], []
+    for ax, letter, title in items:
+        box = ax.get_position()
+        tight = to_fig.transform(ax.get_tightbbox(renderer).get_points())
+        centre = box.x0 + box.width / 2
+        axes_extent.append((centre - tight[0, 0], tight[1, 0] - centre))
+        # The letter sits left of the centred heading: half the heading
+        # width to the right, the rest to the left.
+        heading = _heading_width(fig, renderer, letter, title)
+        words = _heading_width(fig, renderer, "", title) - LETTER_GAP / (72 * fig.get_figwidth())
+        title_half.append((heading - words / 2, words / 2))
+    pad_axes, pad_title = 0.012, 0.02
+    first = max(axes_extent[0][0], title_half[0][0])
+    last = max(axes_extent[-1][1], title_half[-1][1])
+    steps = [max(axes_extent[i][1] + axes_extent[i + 1][0] + pad_axes,
+                 title_half[i][1] + title_half[i + 1][0] + pad_title)
+             for i in range(len(items) - 1)]
+    slack = (right - left) - first - last - sum(steps)
+    if slack < 0:
+        # Only with a wider typeface than Arial (the tests use DejaVu Sans).
+        import warnings
+        warnings.warn(f"bottom row is {-slack:.3f} of the width too wide; neighbours may touch")
+        slack = 0.0
+    centre = left + first
+    for i, (ax, letter, title) in enumerate(items):
+        box = ax.get_position()
+        ax.set_position([centre - box.width / 2, box.y0, box.width, box.height])
+        panel_heading(fig, None, ROW_TITLE_Y, letter, title, centre, letter_gap=LETTER_GAP,
+                      fontsize=HEADING_SIZE, va="baseline")
+        if i < len(steps):
+            centre += steps[i] + slack / len(steps)
+
+
+def individuals_of(arrays, key):
+    return {"mass": arrays.get("mass_individual"),
+            "difference": arrays.get("difference_individual")}.get(key)
+
+
+def build_svg(arrays, df, *, family="Arial", loio=None):
     """Compose a vector figure; text outlines preserve the exact chosen font."""
     style = {
         "font.family": family, "font.size": 8, "text.color": INK,
@@ -472,21 +655,23 @@ def build_svg(arrays, df, *, family="Arial"):
         fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, 0.82),
                    frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
                    borderaxespad=0, handletextpad=0.8)
-        for x, letter, title, ylabel, key in (
-            (0.025, "c", "Within-individual", "Mean resultant length", "within"),
-            (0.270, "d", "Between-individual", "Mean resultant length", "between"),
-            (0.515, "e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-            (0.760, "f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
-        ):
-            individuals = {"mass": arrays.get("mass_individual"),
-                           "difference": arrays.get("difference_individual")}.get(key)
-            ax = draw_summary(fig, x, arrays[key], ylabel,
-                              difference=(key == "difference"),
-                              uniform=0.25 if key == "mass" else None,
-                              individuals=individuals)
-            box = ax.get_position()
-            panel_heading(fig, x, 0.431, letter, title, box.x0 + box.width / 2,
-                          letter_gap=4)
+        panels = (
+            ("c", "Within-individual", "Mean resultant length", "within"),
+            ("d", "Between-individual", "Mean resultant length", "between"),
+            ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
+            ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
+        )
+        if loio is None:
+            for x, (letter, title, ylabel, key) in zip((0.025, 0.270, 0.515, 0.760), panels):
+                ax = draw_summary(fig, x, arrays[key], ylabel,
+                                  difference=(key == "difference"),
+                                  uniform=0.25 if key == "mass" else None,
+                                  individuals=individuals_of(arrays, key))
+                box = ax.get_position()
+                panel_heading(fig, x, 0.431, letter, title, box.x0 + box.width / 2,
+                              letter_gap=4)
+        else:
+            draw_five_panel_row(fig, arrays, panels, loio)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
         plt.close(fig)
@@ -577,14 +762,14 @@ def build_density_svg(arrays, *, family="Arial"):
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
 
 
-def write_outputs(output, arrays, df, metadata, *, family="Arial"):
+def write_outputs(output, arrays, df, metadata, *, family="Arial", loio=None):
     import cairosvg
     from stable_pdf import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     stem = output / "beetles_publication"
-    svg = build_svg(arrays, df, family=family)
+    svg = build_svg(arrays, df, family=family, loio=loio)
     stem.with_suffix(".svg").write_text(svg, encoding="utf-8")
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     stabilize_pdf(stem.with_suffix(".pdf"))
@@ -653,6 +838,7 @@ def main_composite(argv=None):
     if divergences:
         raise ValueError(f"Saved fit has {divergences} divergent transitions; review before plotting.")
     arrays = posterior_arrays(post)
+    loio = loio_summary(data_root)
     observed_ids = {str(value) for value in df.Individual.unique()}
     fitted_ids = set(post["Individual__factor_dim"].values.astype(str))
     if observed_ids != fitted_ids or df.groupby("Light").size().to_dict() != {0: 100, 1: 96}:
@@ -663,7 +849,8 @@ def main_composite(argv=None):
         code_revision = None
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "inputs_sha256": INPUT_HASHES, "code_revision": code_revision,
+        "inputs_sha256": {**INPUT_HASHES, **LOIO_HASHES}, "loio_revision": LOIO_REVISION,
+        "loio": loio, "code_revision": code_revision,
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
                            HERE / "data.py",
@@ -679,7 +866,7 @@ def main_composite(argv=None):
         **STUDY,
         "caption": CAPTION,
     }
-    stem = write_outputs(args.output_dir, arrays, df, metadata, family=args.font_family)
+    stem = write_outputs(args.output_dir, arrays, df, metadata, family=args.font_family, loio=loio)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 
@@ -693,7 +880,7 @@ is pinned below, and every other input file (observations, fonts) is pinned
 the same way. The command stops before any work if a pinned file is missing
 or differs.
 
-* ``beetle_ppc_OFF_ON.pdf`` (file name as in the circstats paper repository,
+* ``beetle_ppc_OFF_ON.pdf`` (file name as in the paper repository,
   ``figures/``): ``plots.plot_ppc(idata_treat, model_treat, df)``, called as
   in ``beetle_light_pollution.ipynb``. The Bambi model is
   ``models.treatment_model`` (built, never fitted) and the posterior is the

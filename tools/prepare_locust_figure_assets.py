@@ -105,7 +105,7 @@ def main():
                                  sha256=digest(image["image"]))
     original_svg, changed = extract_original_panels(doc)
     (args.output_dir / "original_panels.svg").write_text(original_svg)
-    manifest = {"source_repository": "jgraving/circstats", "source_revision": PAPER_REV,
+    manifest = {"source_repository": "manuscript", "source_revision": PAPER_REV,
                 "source_path": "figures/locust_density_order_figure.pdf",
                 "source_sha256": PDF_SHA, "page": 1, "images": images,
                 "original_panels": {"file": "original_panels.svg", "sha256": digest(original_svg.encode()),

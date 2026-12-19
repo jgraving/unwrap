@@ -2,7 +2,7 @@
 
 Seven photo/rendering rasters for the author's manuscript figure. Each file
 matches the image checked in at
-`jgraving/circstats/figures/locust_density_order_figure.pdf` (revision
+`figures/locust_density_order_figure.pdf` in the manuscript repository (revision
 `9bef710eb44fd8d20a61a7119a12e4933d02ce6d`) in content and placement, but
 carries the higher-resolution pixels of the author's Keynote export of the
 same figure (`locust_density_order_figure.pdf`, SHA-256 recorded in

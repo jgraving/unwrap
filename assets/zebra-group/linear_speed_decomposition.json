@@ -194,7 +194,7 @@
         ],
         "share_of_total": 0.2852272556975099
       },
-      "source": "refit on jake-MS-7977 2026-12-13 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS), k = 3 nearest neighbors; not pinned",
+      "source": "refit on 171 2026-12-13 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS), k = 3 nearest neighbors; not pinned",
       "gates": {
         "divergences": 0,
         "max_r_hat": 1.0034,

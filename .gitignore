@@ -155,5 +155,5 @@ figures/
 .Rprofile
 
 # Regenerated paper-figure outputs from the examples/ notebooks
-# (authoritative PDFs live in the circstats paper repository)
+# (authoritative PDFs live in the paper repository)
 examples/figures/

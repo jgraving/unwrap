@@ -7,7 +7,7 @@ step's 3 nearest neighbors, using all of them when fewer than 3 are available
 the same as the paper's: tune 2000, draws 2000, 4 chains, target_accept 0.95,
 seed 42, PyMC on CPU.
 
-The k = 3 fits were made on jake-MS-7977 and live in `~/zebra_k3/fit_cache`. The
+The k = 3 fits were made on 171 and live in `~/zebra_k3/fit_cache`. The
 paper column is taken from the committed outputs of
 `notebooks/zebra_group_escape/zebra_group_escape.ipynb`, and its kappa
 coefficients from the pinned fit `zebra_masked5m_M2.nc` (unwrap-data 2315878).

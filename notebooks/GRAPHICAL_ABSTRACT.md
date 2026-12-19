@@ -1,7 +1,7 @@
-# Reproduce the circstats graphical abstract
+# Reproduce the paper's graphical abstract
 
 The renderer uses the 599 × 342 pt graphical abstract from
-[jgraving/circstats](https://github.com/jgraving/circstats/blob/main/figures/Graphical%20Abstract.pdf).
+the paper (`figures/Graphical Abstract.pdf` in the manuscript repository).
 It keeps the paper's four-panel layout and equally weighted workflow
 arrows. Panel B enlarges the original Mac-style editor window and centers
 `model.py` in its title bar. It also uses a polar predictive plot and a compact
@@ -92,11 +92,11 @@ From the repository root, with Python 3.12 or newer:
 
 ```bash
 python -m pip install -e '.[figure]'
-python notebooks/circstats_graphical_abstract.py --font-family Arial --font-dir /path/to/arial-fonts
+python notebooks/graphical_abstract.py --font-family Arial --font-dir /path/to/arial-fonts
 ```
 
 Rendering runs offline with the committed reference PDF and vector asset.
-The five exports go to `assets/circstats-graphical-abstract/`: editable
+The five exports go to `assets/graphical-abstract/`: editable
 SVG text and vector paths, vector PDF, 1797 × 1026 px PNG, self-contained
 HTML, and a JSON record of source and export hashes, fonts, and sampling
 settings. Use `--output-dir` to choose another location. The checked-in

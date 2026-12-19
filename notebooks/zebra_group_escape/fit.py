@@ -41,7 +41,7 @@ CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix()
 
 #: unwrap-data commit holding the snapshots the notebook's and the paper's
 #: numbers come from: the 3-nearest-neighbor fits (branch fit-cache/zebra-k3),
-#: sampled at unwrap 946c5da on jake-MS-7977 (seed 42, 4 x 2,000 draws, tune
+#: sampled at unwrap 946c5da on 171 (seed 42, 4 x 2,000 draws, tune
 #: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0081, min bulk ESS
 #: 781), and the SHA-256 of each file.
 PIN_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"

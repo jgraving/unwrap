@@ -1,7 +1,7 @@
 # Paper-figure example notebooks
 
 The notebook here reproduces worked-example figures from the *unwrap*
-paper (jgraving/circstats, eLife supplement). It lives in `examples/`
+paper (eLife supplement). It lives in `examples/`
 rather than `notebooks/` on purpose: it documents the paper, not the
 library API, so it is not synced to the docs site.
 

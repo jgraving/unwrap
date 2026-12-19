@@ -192,3 +192,66 @@ the move, such as `/getting-started/`, to the same page under `/unwrap/`.
 `llms.txt` and `llms-full.txt` are also copied to the root so older agent
 links keep working. Locally, `mkdocs serve` serves the site at
 `http://127.0.0.1:8000/unwrap/` because `site_url` includes the path.
+
+## Reproducing the paper's figures
+
+One command rebuilds the paper's figures and the numbers quoted with them
+from the saved model fits, without refitting anything. That covers the main
+figures and the supplementary and example figures the notebooks draw (the
+driver calls the notebooks' plot functions on the stored fits):
+
+```bash
+uv venv --python 3.12
+uv pip install -e ".[figure]"
+uv run --no-project python tools/reproduce_paper.py \
+    --font-dir /path/to/arial --paper-repo /path/to/paper
+```
+
+Each figure script reads its data from
+[`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data) at a
+pinned commit, and its fits from
+[`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits) (or from
+unwrap-data's history at that commit), and checks every file against a
+SHA-256 checksum. A missing
+file, a checksum mismatch, a failing script, or a non-Arial font in a PDF
+fails that figure and the run exits with an error; nothing is ever refit,
+and posterior-predictive draws use fixed seeds. A second run writes
+byte-identical files. The figures are written
+to `build/paper/figures/` under the file names the paper uses, the numbers to
+`build/paper/numbers/`, and `build/paper/manifest.json` records the commands,
+checksums, and which figures differ from the copies in `--paper-repo` (whose
+`figures/` folder they are copied into).
+
+Not every figure in the paper comes from this command:
+
+- Static artwork with no code, kept as is in the paper repository:
+  `locust_vr_schematic.pdf`.
+- The getting-started map `unwrap-model-map.pdf` and its link overlay
+  `unwrap-model-map.tex`, drawn by `python tools/draw_starting_model_map.py
+  --paper unwrap-model-map.svg --paper-tex unwrap-model-map.tex` and converted
+  to PDF with Arial installed (for example with CairoSVG).
+- Not reproduced yet: the simulation-appendix figure
+  `kappa_reference_points`, redrawn as vectors without committed drawing
+  code. All four correlated-steps figures are reproduced
+  (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
+
+With `--paper-repo`, the run fails if the manuscript includes a figure that
+is none of these, so a new figure cannot drop out of the reproduction.
+
+Requirements: Python 3.12 with the `figure` extra, git, network access to
+GitHub for the first run (about 3 GB: a sparse checkout of the data in
+`unwrap-data` at the pinned commit, which the locust decision and zebra
+figures read, the 1.4 GB of fits the scripts pin, downloaded from
+`unwrap-fits` into it, and about 180 MB of other fits and data, cached under
+`.cache/paper/` and `.cache/*-figure/`; `--offline` then reuses them), and
+Arial (see [AGENTS.md](https://github.com/jgraving/unwrap/blob/main/AGENTS.md#figure-fonts-arial-only)). `--list` shows the
+figures and `--only NAME ...` runs some of them.
+
+The zebra figure computes its leave-one-zebra-out comparison and density
+grids from the fits (no sampling) and keeps them in
+`.cache/zebra-figure/summaries/`. Install JAX to run that on a GPU
+(`uv pip install "jax[cuda12]"`); with NumPy alone it takes hours. On a
+20-core workstation with a GTX 1080 Ti a full run with the fits and the
+zebra summaries already cached takes about 10 minutes, with or without
+`--offline`. The first run also downloads the fits and computes the zebra
+summaries, which adds about 7 minutes.

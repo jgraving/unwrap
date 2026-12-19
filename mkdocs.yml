@@ -57,7 +57,7 @@ plugins:
           - choose-a-model.md: Pick a model and worked example from the data and question
           - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
           - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
-          - coding-agents.md: One prompt that sets up a coding agent (via the Agent Skill) to analyse your own data
+          - coding-agents.md: One prompt that sets up an agent (via the Agent Skill) to analyse your own data
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: R install, pinned environment, CmdStan, running examples
@@ -84,7 +84,7 @@ plugins:
         Examples:
           - examples.md: All worked examples and what each demonstrates
         Optional:
-          - development.md: Tests, notebook execution, docs build, R environment maintenance
+          - development.md: Tests, notebook execution, docs build, R environment maintenance, reproducing the paper figures
 hooks:
   - docs_hooks/notebook_css.py
   - docs_hooks/notebook_figures.py
@@ -164,7 +164,7 @@ nav:
       - R setup: getting-started-r.md
       - Coming from classical tests: classical-tests.md
       - Report your analysis: reporting.md
-      - Use a coding agent: coding-agents.md
+      - Use an agent: coding-agents.md
   - Foundations:
       - Overview: sections/foundations.md
       - Circular data basics: angle-basics.md
