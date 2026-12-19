@@ -193,3 +193,22 @@ def test_pinned_fit_hashes_reads_the_scripts(driver):
     assert set(driver.LOCUST_DECISION_PIN["sha256"]) <= set(hashes)
     assert all(k.startswith("fit_cache/") and len(v) == 64 for k, v in hashes.items())
     assert len(hashes) > 50
+
+
+def test_model_figures_get_their_own_pinned_fit_dir(driver, tmp_path, monkeypatch):
+    """model-figures reads its fit from a plain directory fetched at its own
+    pinned revision, not the locust-decision checkout."""
+    calls = []
+
+    def fake_fetch(root, hashes, revision, *, download=False, **kwargs):
+        calls.append((Path(root), dict(hashes), revision, download))
+        return Path(root)
+
+    monkeypatch.setattr(driver.pinned, "fetch", fake_fetch)
+    const = driver.module_constants(driver.NB / "paper_model_figures.py",
+                                    "DATA_REVISION", "DATA_SHA256")
+    root = driver.model_figure_fits(tmp_path, offline=False)
+    assert root == tmp_path / "model-figures" / const["DATA_REVISION"]
+    assert calls == [(root, const["DATA_SHA256"], const["DATA_REVISION"], True)]
+    driver.model_figure_fits(tmp_path, offline=True)
+    assert calls[-1][3] is False

@@ -194,6 +194,25 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     return data_root
 
 
+def model_figure_fits(cache: Path, offline: bool) -> Path:
+    """The stored fit ``paper_model_figures.py`` reads, by itself.
+
+    The script pins its own unwrap-data revision (``DATA_REVISION``) and
+    checks that a git checkout it is given is at that revision, so it gets a
+    plain directory holding only its pinned files (``DATA_SHA256``),
+    downloaded from unwrap-fits (or unwrap-data's history) and checked,
+    instead of the locust-decision checkout.
+    """
+    const = module_constants(NB / "paper_model_figures.py", "DATA_REVISION", "DATA_SHA256")
+    root = cache / "model-figures" / const["DATA_REVISION"]
+    try:
+        pinned.fetch(root, const["DATA_SHA256"], const["DATA_REVISION"],
+                     download=not offline)
+    except (FileNotFoundError, ValueError) as exc:
+        raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
+    return root
+
+
 def zebra_group_fits(cache: Path, offline: bool) -> Path:
     """The five step-level zebra fits the zebra figure reads.
 
@@ -444,7 +463,9 @@ def targets(cache: Path, offline: bool, only: set | None,
                              "--group-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
-        elif t.name in ("locust-marching-supplements", "model-figures",
+        elif t.name == "model-figures":
+            t.extra_args = t.extra_args + ["--data-root", str(model_figure_fits(cache, offline))]
+        elif t.name in ("locust-marching-supplements",
                         "beetle-light-pollution-supplements", "heading-autocorrelation",
                         "heading-autocorrelation-step-length"):
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
