@@ -599,7 +599,7 @@ GROUP_CAPTION = (
     'and neighbor alignment (lighter bars), and the total effect from before '
     'to after the approach, under the line. Speed '
     "combines the focal individual's speed and its neighbors' speed: the two "
-    'rise together when the group flees (correlation 0.91 over all steps), so '
+    'rise together when the group flees (correlation {speed_corr} over all steps), so '
     'the data cannot separate their '
     'contributions and they are moved as one. {decomposition} The split '
     'follows causal Shapley values (Heskes et al. 2020) under the ordering '
@@ -667,12 +667,14 @@ GROUP_CAPTION = (
 def group_caption(g):
     """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
     in from the group context ``g``: panel f's total, direct and indirect
-    effects (posterior mean and 90% HDI) and panel g's median neighbor
-    alignment of each period."""
+    effects (posterior mean and 90% HDI), panel g's median neighbor
+    alignment of each period and the Pearson correlation of own and
+    neighbors' speed (``SpeedZ``, ``NeighborSpeedZ``) over all steps."""
     c = g["decomposition"]["contrib"].set_index("factor")
     df = g["df"]
     med = [float(np.median(df.loc[df["Approach"] == post, "GroupAlignment"]))
            for post in (0, 1)]
+    speed_corr = float(np.corrcoef(df["SpeedZ"], df["NeighborSpeedZ"])[0, 1])
 
     def fmt(k):
         m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
@@ -682,7 +684,8 @@ def group_caption(g):
             f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
             "mean [90% HDI]).")
     return (GROUP_CAPTION.replace("{decomposition}", text)
-            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
+            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after")
+            .replace("{speed_corr}", f"{speed_corr:.2f}"))
 
 
 def prepare_inputs(root, *, download=False):

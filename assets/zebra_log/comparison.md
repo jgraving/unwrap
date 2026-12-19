@@ -147,3 +147,18 @@ The coefficient on SpeedSq is near 0. So own speed is now a straight line, and t
 | Alignment thirds inside (PPC panel f) | 86% | 87% |
 | Speed share of the total approach effect | about two thirds | about 70% |
 | PPC direction numbers (5.8°, −35.5°, −44.6°) | observed data | unchanged |
+
+## Numbers for the paper
+
+| quantity | old (log1p, quadratic) | new (log scale, linear speed) |
+|---|---|---|
+| Pearson correlation of SpeedZ and NeighborSpeedZ, all 5,862 steps | 0.93 | 0.81 |
+| the same, pre-approach / post-approach | 0.67 / 0.94 | 0.59 / 0.86 |
+| Alignment PPC bins (panel a, 8 per period) outside their 90% interval, pre / post | 4 / 2 | 3 / 2 |
+
+The composite caption used to hard-code "correlation 0.91 over all steps". It is now computed from the step table (`figures.group_caption`) and reads 0.81.
+
+The k-neighbor sweep was not rerun on the log predictors. These figures still come from the log1p fits (`zebra_group_escape/knn_sweep.py`, `assets/zebra_knn/`):
+
+- k = 3 against all neighbors: +1,014 ± 108 ELPD.
+- The all-neighbor decomposition: total +0.43, direct −0.26.
