@@ -64,12 +64,16 @@ REFITS = {
     # The zebra model has group predictors from the 3 nearest neighbors
     # (zebra_group_escape.data.NEIGHBOR_K); the all-neighbor every-second-step
     # refit (hac_zebra_masked5m_M2_every2 in unwrap-data) is superseded.
-    "hac_zebra_masked5m_k3_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment",
+    # ``_log``: speed, neighbor speed and neighbor distance on the log scale,
+    # neighbor speed a shifted geometric mean (zebra_group_escape.data); the
+    # fits without ``_log`` used log1p and an arithmetic-mean neighbor speed.
+    # ``_lin``: own speed as a straight line (no SpeedSq), as in the study.
+    "hac_zebra_masked5m_k3_log_lin_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment",
                                              2, 0),
     # The same model on all steps of the 2 m table (step-length appendix):
     # same formulas, priors, sampler settings and seed as the 5 m fit, with
     # the predictors standardized within the 2 m table.
-    "hac_zebra_masked2m_k3_M2": Refit("zebra_group_escape", "+ neighbor alignment", 1, 0,
+    "hac_zebra_masked2m_k3_log_lin_M2": Refit("zebra_group_escape", "+ neighbor alignment", 1, 0,
                                       step_length=2.0),
 }
 

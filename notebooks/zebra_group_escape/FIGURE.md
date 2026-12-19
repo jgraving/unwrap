@@ -63,17 +63,22 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   black. Each node carries a small vector icon (`plots._dag_icon`), and the
   response, heading concentration, is blue as in d.
 - d: four rows over flight 088, in minutes from the approach
-  (`data.flight_time_series`, `plots.draw_time_series`):
-  speed, neighbor distance and neighbor alignment of each individual, the
-  last two from its 3 nearest neighbors per frame (`neighbor_k`, the
-  neighbors the models' group predictors use; thick, the median),
-  and heading alignment in blue: the mean cosine of relative headings
-  (heading minus the neighbor direction; 1 when every step follows the
-  neighbors, 0 when unrelated, negative when they point away) of 5 m steps started every second, weighted
-  by steps per second (as the spatial steps weight them), over centred
-  30 s windows, per individual (thin) and pooled (thick)
-  (`data.following_samples`). For illustration only: the
-  models use the spatial step table.
+  (`data.flight_time_series`, `plots.draw_time_series`). Every second,
+  each individual gets a 5 m step centred on that moment
+  (`data.centered_steps`: the frame window widens one frame each side at a
+  time until its ends are 5 m apart; no step while the animal stands, up to
+  the longest step of the 5 m table or 60 s, or across a tracking gap).
+  Each step is measured with the step-table code: speed is 5 m over its
+  duration, and the neighbor direction, alignment and distance come from
+  its 3 nearest neighbors by mean log distance over the step
+  (`knn_sweep.knn_features`). Rows: speed, neighbor distance and neighbor
+  alignment of each individual (thin; thick, the median) in 5 s bins,
+  averaged on the model scale and converted back (geometric means of
+  speed and distance; the mean log neighbor concentration shown as a
+  resultant length), and heading alignment in blue: the mean cosine of
+  the step's heading minus its neighbor direction (1 when steps follow the
+  neighbors, 0 when unrelated, negative when they point away), over
+  centred 30 s windows, per individual (thin) and pooled (thick).
 - e: model comparison by PSIS leave-one-individual-out cross-validation
   (`posthoc.loio_comparison`): ELPD difference from the best model
   ± 1 SE of the paired difference, for "Approach only", "+ Focal speed",
@@ -155,11 +160,14 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_masked5m_k3_M0..M4` caches of the notebook
+The fits are the `zebra_masked5m_k3_log_lin_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
-come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), all five in
-`jgraving/unwrap-data` at `GROUP_FIT_REVISION` (10b10ab, branch
-`fit-cache/zebra-k3`). With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
+come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
+speed, neighbor speed (a shifted geometric mean) and neighbor distance on
+the log scale, all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
+`GROUP_FIT_REVISION` (eab0d6c, branch `zebra-log-fits`). The earlier
+log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
+10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the former all-neighbor version instead, from the `zebra_masked5m_M0..M4`
 fits (`GROUP_FIT_HASHES_ALL`: M0–M2 at b00ff2f, jgraving/unwrap-data#26, M3
 and M4 at c11771c); `knn_sweep.py` compares the two by leave-one-zebra-out
@@ -204,7 +212,7 @@ two cannot drift apart.
 The same script draws the paper's two zebra supplementary figures,
 `zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
 (`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
-alignment" fit (`zebra_masked5m_k3_M2`):
+alignment" fit (`zebra_masked5m_k3_log_lin_M2`):
 
 ```bash
 python notebooks/zebra_group_escape/figures.py supplements \

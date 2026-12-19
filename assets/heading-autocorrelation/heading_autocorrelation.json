@@ -1,6 +1,7 @@
 {
-  "code_revision": "008b1fe6a4702550992cb4afa5937bdfee07ba45",
+  "code_revision": "cc6675c5427a47309ea45ddbd890763f4223f927",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
+  "fit_pin_revision_unwrap_fits": "f71a592f7137e9a8a0bae3d4b94c745d0230a403",
   "fit_pins": {
     "fit_cache/hac_locust_density_hier_every2.meta.json": "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
     "fit_cache/hac_locust_density_hier_every2.nc": "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
@@ -20,10 +21,10 @@
     "fit_cache/hac_locust_direction_bimodal_every2.nc": "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_h2_every2.meta.json": "9a386942e37731b4cd4f22f8c9f7d119818f8aa55d05ea577db57fbde863b0ca",
     "fit_cache/hac_bats_vmu_h2_every2.nc": "9e43f25a406626068d087f483aa4037f65e281c4ceb20341ca490a0e3fabfc35",
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json": "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc": "9fc867e6d74235bce2a205d88ae41f04c667d137cda4805bcf9a373b58ac4526",
-    "fit_cache/hac_zebra_masked2m_k3_M2.meta.json": "d10a33db18480e03a392996729a5191fe1baadbe6cf280a2436c4f5a057c1c31",
-    "fit_cache/hac_zebra_masked2m_k3_M2.nc": "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e"
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json": "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc": "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json": "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc": "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69"
   },
   "fonts": {
     "font_family": "Arial",
@@ -72,15 +73,15 @@
         "heading": 0.747
       },
       "zebra_group_escape": {
-        "residual": 0.419,
+        "residual": 0.418,
         "residual_interval": [
-          0.415,
-          0.423
+          0.413,
+          0.422
         ],
-        "null_mean": 0.049,
+        "null_mean": 0.048,
         "null_interval": [
-          0.034,
-          0.064
+          0.032,
+          0.065
         ],
         "heading": 0.782
       },
@@ -99,14 +100,14 @@
       }
     },
     "zebra_residual_lags_1_to_4": [
-      0.419,
+      0.418,
       0.214,
       0.126,
-      0.089
+      0.091
     ],
     "zebra_design_effect": [
-      2.697,
-      1.642
+      2.698,
+      1.643
     ],
     "zebra_last_lag_above_null": 6,
     "effects": [
@@ -665,200 +666,200 @@
         "fit": "All steps",
         "effect": "\u03ba: approach",
         "kind": "kappa",
-        "mean": -0.2693,
-        "lo": -0.4628,
-        "hi": -0.0612,
-        "sd": 0.1225
+        "mean": -0.4209,
+        "lo": -0.5517,
+        "hi": -0.2945,
+        "sd": 0.0783
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: speed",
         "kind": "kappa",
-        "mean": -0.2192,
-        "lo": -0.4553,
-        "hi": -0.003,
-        "sd": 0.137
+        "mean": 0.3143,
+        "lo": 0.2406,
+        "hi": 0.3879,
+        "sd": 0.0446
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: neighbor speed",
         "kind": "kappa",
-        "mean": 1.2805,
-        "lo": 1.1188,
-        "hi": 1.4352,
-        "sd": 0.0958
+        "mean": 0.7028,
+        "lo": 0.6055,
+        "hi": 0.8018,
+        "sd": 0.0601
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: distance",
         "kind": "kappa",
-        "mean": -0.3319,
-        "lo": -0.4106,
-        "hi": -0.2534,
-        "sd": 0.0479
+        "mean": -0.3183,
+        "lo": -0.3993,
+        "hi": -0.2344,
+        "sd": 0.0502
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: alignment",
         "kind": "kappa",
-        "mean": 0.4879,
-        "lo": 0.4208,
-        "hi": 0.5559,
-        "sd": 0.0416
+        "mean": 0.5094,
+        "lo": 0.4402,
+        "hi": 0.5817,
+        "sd": 0.0434
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: approach \u00d7 speed",
         "kind": "kappa",
-        "mean": 0.5298,
-        "lo": 0.2862,
-        "hi": 0.787,
-        "sd": 0.1535
+        "mean": 0.1557,
+        "lo": 0.0248,
+        "hi": 0.2861,
+        "sd": 0.0792
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: appr. \u00d7 nbr speed",
         "kind": "kappa",
-        "mean": -0.698,
-        "lo": -0.8884,
-        "hi": -0.5022,
-        "sd": 0.1186
+        "mean": -0.186,
+        "lo": -0.3315,
+        "hi": -0.0395,
+        "sd": 0.0896
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: appr. \u00d7 distance",
         "kind": "kappa",
-        "mean": -0.156,
-        "lo": -0.2506,
-        "hi": -0.0606,
-        "sd": 0.058
+        "mean": -0.1426,
+        "lo": -0.2404,
+        "hi": -0.044,
+        "sd": 0.0595
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03ba: appr. \u00d7 alignment",
         "kind": "kappa",
-        "mean": 0.2538,
-        "lo": 0.1655,
-        "hi": 0.3432,
-        "sd": 0.0542
+        "mean": 0.2566,
+        "lo": 0.1641,
+        "hi": 0.3497,
+        "sd": 0.0566
       },
       {
         "study": "zebra_group_escape",
         "fit": "All steps",
         "effect": "\u03bc: approach",
         "kind": "mu",
-        "mean": -0.3461,
-        "lo": -1.3857,
-        "hi": 0.7075,
-        "sd": 0.6347
+        "mean": -0.5198,
+        "lo": -1.5835,
+        "hi": 0.5602,
+        "sd": 0.651
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: approach",
         "kind": "kappa",
-        "mean": -0.2976,
-        "lo": -0.5645,
-        "hi": -0.0086,
-        "sd": 0.1691
+        "mean": -0.4762,
+        "lo": -0.6307,
+        "hi": -0.3212,
+        "sd": 0.0939
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: speed",
         "kind": "kappa",
-        "mean": -0.1332,
-        "lo": -0.4761,
-        "hi": 0.1635,
-        "sd": 0.196
+        "mean": 0.314,
+        "lo": 0.2115,
+        "hi": 0.4169,
+        "sd": 0.0624
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: neighbor speed",
         "kind": "kappa",
-        "mean": 1.1839,
-        "lo": 0.9721,
-        "hi": 1.3929,
-        "sd": 0.1286
+        "mean": 0.7292,
+        "lo": 0.5949,
+        "hi": 0.8615,
+        "sd": 0.0813
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: distance",
         "kind": "kappa",
-        "mean": -0.3033,
-        "lo": -0.4055,
-        "hi": -0.2018,
-        "sd": 0.0617
+        "mean": -0.3086,
+        "lo": -0.4116,
+        "hi": -0.2026,
+        "sd": 0.0638
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: alignment",
         "kind": "kappa",
-        "mean": 0.5198,
-        "lo": 0.4302,
-        "hi": 0.6115,
-        "sd": 0.0549
+        "mean": 0.5057,
+        "lo": 0.4132,
+        "hi": 0.5995,
+        "sd": 0.0566
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: approach \u00d7 speed",
         "kind": "kappa",
-        "mean": 0.404,
-        "lo": 0.0677,
-        "hi": 0.7807,
-        "sd": 0.2165
+        "mean": 0.1169,
+        "lo": -0.064,
+        "hi": 0.2908,
+        "sd": 0.1078
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: appr. \u00d7 nbr speed",
         "kind": "kappa",
-        "mean": -0.5786,
-        "lo": -0.8374,
-        "hi": -0.321,
-        "sd": 0.1581
+        "mean": -0.1874,
+        "lo": -0.3893,
+        "hi": 0.0135,
+        "sd": 0.123
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: appr. \u00d7 distance",
         "kind": "kappa",
-        "mean": -0.1596,
-        "lo": -0.2887,
-        "hi": -0.0276,
-        "sd": 0.0787
+        "mean": -0.1525,
+        "lo": -0.2823,
+        "hi": -0.0214,
+        "sd": 0.0793
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03ba: appr. \u00d7 alignment",
         "kind": "kappa",
-        "mean": 0.2577,
-        "lo": 0.13,
-        "hi": 0.3866,
-        "sd": 0.0774
+        "mean": 0.283,
+        "lo": 0.1548,
+        "hi": 0.4106,
+        "sd": 0.0789
       },
       {
         "study": "zebra_group_escape",
         "fit": "Every 2nd step",
         "effect": "\u03bc: approach",
         "kind": "mu",
-        "mean": -0.0173,
-        "lo": -1.4128,
-        "hi": 1.4154,
-        "sd": 0.8649
+        "mean": -0.2104,
+        "lo": -1.6026,
+        "hi": 1.183,
+        "sd": 0.8473
       },
       {
         "study": "locust_marching",
@@ -1128,7 +1129,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: alignment",
         "kind": "kappa",
-        "Every 2nd step": 1.322,
+        "Every 2nd step": 1.306,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1136,7 +1137,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: appr. \u00d7 alignment",
         "kind": "kappa",
-        "Every 2nd step": 1.427,
+        "Every 2nd step": 1.394,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1144,7 +1145,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: appr. \u00d7 distance",
         "kind": "kappa",
-        "Every 2nd step": 1.358,
+        "Every 2nd step": 1.333,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1152,7 +1153,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: appr. \u00d7 nbr speed",
         "kind": "kappa",
-        "Every 2nd step": 1.333,
+        "Every 2nd step": 1.372,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1160,7 +1161,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: approach",
         "kind": "kappa",
-        "Every 2nd step": 1.38,
+        "Every 2nd step": 1.198,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1168,7 +1169,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: approach \u00d7 speed",
         "kind": "kappa",
-        "Every 2nd step": 1.411,
+        "Every 2nd step": 1.361,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1176,7 +1177,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: distance",
         "kind": "kappa",
-        "Every 2nd step": 1.288,
+        "Every 2nd step": 1.273,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1184,7 +1185,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: neighbor speed",
         "kind": "kappa",
-        "Every 2nd step": 1.343,
+        "Every 2nd step": 1.353,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1192,7 +1193,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03ba: speed",
         "kind": "kappa",
-        "Every 2nd step": 1.431,
+        "Every 2nd step": 1.397,
         "Every 3rd step": null,
         "Other half": null
       },
@@ -1200,7 +1201,7 @@
         "study": "zebra_group_escape",
         "effect": "\u03bc: approach",
         "kind": "mu",
-        "Every 2nd step": 1.363,
+        "Every 2nd step": 1.302,
         "Every 3rd step": null,
         "Other half": null
       }
@@ -1324,9 +1325,9 @@
       },
       "zebra_group_escape: Every 2nd step": {
         "divergences": 0,
-        "max_rhat": 1.0051,
-        "min_ess_bulk": 1135,
-        "min_ess_tail": 1041
+        "max_rhat": 1.0034,
+        "min_ess_bulk": 1025,
+        "min_ess_tail": 940
       },
       "locust_marching candidate Intercept-only: every 3rd step": {
         "divergences": 0,
@@ -1427,9 +1428,9 @@
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "0766de40166a5ae283b0e7bf6632412cadd6e8e47cdaa967e7450e6be8b001f0",
-    "supp_autocorrelation.png": "18e96b0a59c7953d732a82efbf34739af49280322dadaec5e441fd52dc270d93",
-    "supp_thinning_robustness.pdf": "59c6ab1aaefd86d4cd427b4666477e22c754861b5387988affe9fed13311bb19",
-    "supp_thinning_robustness.png": "d879971e2616de24397340b311195e7e20a2badf31c297013684bba441e0aac7"
+    "supp_autocorrelation.pdf": "ce39949e49be78cec0be69d1194c3e828c3d311079721784efa629ece5f57938",
+    "supp_autocorrelation.png": "177da4681f586003ead765a20a253cebe191bcea6a4ea0885bbbce02c5d803ed",
+    "supp_thinning_robustness.pdf": "4dc0efd16d4381ec1b24566d9c6f479d43c82b99c0ea2cd3acabb63fc584167e",
+    "supp_thinning_robustness.png": "31eb817ad392baf06db5294a0fff95086e70cce03d6815776edc2896204eba64"
   }
 }

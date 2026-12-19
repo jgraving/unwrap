@@ -20,7 +20,7 @@ import numpy as np
 #: coefficient of 1, so a zebra's mean direction is the group direction plus
 #: a fitted shift) and adjusts the concentration for the approach (0
 #: before, 1 after), the flight and the zebra's speed (``SpeedZ``,
-#: standardized log1p of m/s: moving animals travel straighter, and moving
+#: standardized log of m/s: moving animals travel straighter, and moving
 #: groups are aligned, so speed is a likely common cause of both). The
 #: second model adds group alignment to the concentration and the third its
 #: interaction with the approach. Alignment enters as ``AlignmentZ``, the
@@ -39,9 +39,11 @@ import numpy as np
 #: the neighbor distance too; "+ neighbor alignment" adds the alignment of
 #: the others. Each step adds one predictor, so leave-one-zebra-out judges
 #: each on its own.
-#: Own speed enters as a quadratic in SpeedZ (``SpeedSq``, population-level
-#: with its approach interaction, no per-zebra slope), so its effect can
-#: level off at flight speeds, which the pre-approach steps hardly cover.
+#: Own speed enters as a straight line in SpeedZ (the standardized log of
+#: m/s). The models used to add its square (``SpeedSq``, population-level
+#: with its approach interaction, no per-zebra slope), so that its effect
+#: could level off at flight speeds; with log-scale speed that is not needed
+#: (last paragraph), and the quadratic forms remain as MODEL_VARIANTS.
 #: Tested on the glitch-masked 5 m steps (seed 42, 4 x 2,000 draws,
 #: target_accept 0.95; the "(linear speed)" variants in MODEL_VARIANTS):
 #: leave-one-zebra-out prefers the quadratic modestly, by +15.8 +/- 9.0 ELPD
@@ -61,7 +63,25 @@ import numpy as np
 #: approach effect is again the same (+0.916 quadratic, +0.932 linear), and
 #: the direct effect is -0.124 [-0.287, 0.042] with the quadratic against
 #: -0.509 [-0.702, -0.318] with the straight line
-#: (assets/zebra-group/linear_speed_decomposition.json).
+#: (log1p predictors).
+#: With the log-scale predictors (``zebra_masked5m_k3_log_*``; same settings,
+#: seed 42) the quadratic no longer helps: quadratic minus straight line is
+#: -1.0 +/- 2.4 ELPD for "+ neighbor alignment" (34 of 59 zebras), -3.5 +/-
+#: 4.4 for "Self" (38 of 59) and -1.4 +/- 2.2 for "+ others' motion" (31 of
+#: 59), kappa_SpeedSq is -0.065 [-0.166, 0.045], and the two forms give the
+#: same decomposition: total +0.920 under both, direct -0.135 [-0.265, 0.000]
+#: (quadratic) and -0.170 [-0.289, -0.048] (straight line)
+#: (first log-scale refits, in jgraving/unwrap-fits 426f921). So own speed
+#: now enters as a straight line in every model (fit names ``_log_lin``), and
+#: the quadratic is kept as the "(quadratic speed)" sensitivity variants (the
+#: step table keeps ``SpeedSq``). Refit that way (``_log_lin_M*`` against
+#: ``_log_lin_Q*``), quadratic minus straight line is -1.8 +/- 2.5 ELPD for
+#: "+ neighbor alignment", -3.5 +/- 4.4 for "Self" and -1.4 +/- 2.3 for
+#: "+ others' motion"; total +0.920 (linear) and +0.921 (quadratic), direct
+#: -0.165 [-0.272, -0.045] and -0.129 [-0.274, 0.003]
+#: (assets/zebra-group/quadratic_speed_decomposition.json). The comparisons
+#: above used 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed 42
+#: (jgraving/unwrap#485).
 _BASE = []
 _SELF = ["SpeedZ"]
 _NSPEED = ["SpeedZ", "NeighborSpeedZ"]
@@ -71,7 +91,7 @@ _ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
-def _kappa_rhs(terms, curved_speed=True):
+def _kappa_rhs(terms, curved_speed=False):
     if not terms:
         return "Approach + (1 + Approach | Track)"
     t = " + ".join(terms)
@@ -137,18 +157,19 @@ def _kappa_of(eta):
 #: the "Approach only" baseline after that, M4.
 CACHE_CODES = {"Approach only": "M4", "Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
                "+ neighbor alignment": "M2"}
-#: The concentration predictors of each model (with own speed's square).
+#: The concentration predictors of each model (own speed as a straight line).
 MODEL_TERMS = {"Approach only": _BASE, "Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
                "+ neighbor alignment": _ALL}
 
-#: The same models with own speed as a straight line (no ``SpeedSq``): the
-#: comparison that justifies the quadratic. Not fitted by default; pass
-#: their names to :func:`fit.fit_models` and :func:`posthoc.loio_comparison`.
+#: The same models with own speed as a quadratic (``SpeedSq`` and its
+#: approach interaction added): the sensitivity check for the straight
+#: line. Not fitted by default; pass their names to :func:`fit.fit_models`
+#: and :func:`posthoc.loio_comparison`.
 MODEL_VARIANTS = {
-    f"{name} (linear speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=False),
-                               question)
+    f"{name} (quadratic speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=True),
+                                  question)
     for name, (resp, mu, _, question) in MODELS.items() if "SpeedZ" in MODEL_TERMS[name]}
-CACHE_CODES.update({f"{name} (linear speed)": "L" + code[1:]
+CACHE_CODES.update({f"{name} (quadratic speed)": "Q" + code[1:]
                     for name, code in CACHE_CODES.items() if "SpeedZ" in MODEL_TERMS[name]})
 ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 

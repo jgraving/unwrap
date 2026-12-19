@@ -81,14 +81,6 @@ PIN_SHA256 = {
         "9a386942e37731b4cd4f22f8c9f7d119818f8aa55d05ea577db57fbde863b0ca",
     "fit_cache/hac_bats_vmu_h2_every2.nc":
         "9e43f25a406626068d087f483aa4037f65e281c4ceb20341ca490a0e3fabfc35",
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json":
-        "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc":
-        "9fc867e6d74235bce2a205d88ae41f04c667d137cda4805bcf9a373b58ac4526",
-    "fit_cache/hac_zebra_masked2m_k3_M2.meta.json":
-        "d10a33db18480e03a392996729a5191fe1baadbe6cf280a2436c4f5a057c1c31",
-    "fit_cache/hac_zebra_masked2m_k3_M2.nc":
-        "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e",
 }
 #: unwrap-data commit holding the stored rows of the thinned tables, and the
 #: SHA-256 of each file (``fit_cache/data_rows/<data hash>.json.gz``). When a
@@ -111,6 +103,33 @@ PIN_ROWS_SHA256 = {
         "ed2de1eda24cf9b90235ff16a8926173f6553e857c5a699bf4698330fb03d700",
     "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
         "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
+}
+#: unwrap-fits commit (:data:`FITS_PIN_REPO`, branch zebra-log-fits) holding the
+#: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
+#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_M2``), sampled at
+#: unwrap 5993b6a on 161 with the study's sampler settings and seed 42: every
+#: second 5 m step (2,980 steps; 0 divergences, max R-hat 1.0034, min bulk ESS
+#: 1,025) and all steps of the 2 m table (15,548 steps; 0 divergences, max
+#: R-hat 1.0066, min bulk ESS 923). They replace ``hac_zebra_masked5m_k3_M2_every2``
+#: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
+FITS_PIN_REPO = pinned.FITS_REPO
+FITS_PIN_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
+FITS_PIN_SHA256 = {
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json":
+        "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc":
+        "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json":
+        "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc":
+        "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69",
+}
+#: The stored rows of their two tables, at the same commit.
+FITS_PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/0e95ae8d5ad4f198755e8344b72ab652e672f2966703d4bdd5db052e4d28bd60.json.gz":
+        "295a990c52113772d08cca9bf4ae2d8a4b41c74243d797c4a5734db7681366e9",
+    "fit_cache/data_rows/4856f84438a535802ea3bf5554e73e6f011650dd46f5ca756ca7048cc4f757a0.json.gz":
+        "340e41c3624ee2f8f756026adc0d3b17cc2fa40af94f9fdce1a08bf172e3dea5",
 }
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
@@ -242,10 +261,21 @@ def _pinned_root():
     return PIN_CACHE_ROOT / PIN_REVISION
 
 
+def _pin(name):
+    """``(hashes, revision, repo, rows hashes, rows revision)`` of the pinned
+    refit ``name``: :data:`FITS_PIN_SHA256` in unwrap-fits, or
+    :data:`PIN_SHA256` in unwrap-data."""
+    if f"fit_cache/{name}.nc" in FITS_PIN_SHA256:
+        return (FITS_PIN_SHA256, FITS_PIN_REVISION, FITS_PIN_REPO, FITS_PIN_ROWS_SHA256,
+                FITS_PIN_REVISION)
+    return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, PIN_ROWS_SHA256, ROWS_REVISION
+
+
 def _pinned_data_sha256(root, name):
     """The input-data fingerprint recorded by the pinned refit ``name``."""
+    hashes, revision, repo, _, _ = _pin(name)
     relative = f"fit_cache/{name}.meta.json"
-    pinned.fetch(root, {relative: PIN_SHA256[relative]}, PIN_REVISION, download=DOWNLOAD)
+    pinned.fetch(root, {relative: hashes[relative]}, revision, download=DOWNLOAD, repo=repo)
     return json.loads((Path(root) / relative).read_text())["data_sha256"]
 
 
@@ -256,19 +286,22 @@ def load_pinned(name, *, columns, root=None):
     metadata against :func:`meta`, and the thinned table against the data
     fingerprint the snapshot records: exactly, or, when last-bit drift of
     the trajectory step tables between machines (``arctan2``) changes that
-    hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`)."""
+    hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`). The
+    zebra refits come from unwrap-fits instead (:data:`FITS_PIN_SHA256`,
+    :data:`FITS_PIN_ROWS_SHA256`)."""
     root = Path(root) if root is not None else _pinned_root()
+    hashes, revision, repo, rows_hashes, rows_revision = _pin(name)
     try:
         pinned.check_table(root, columns, _pinned_data_sha256(root, name),
-                           rows_hashes=PIN_ROWS_SHA256, revision=ROWS_REVISION,
-                           download=DOWNLOAD, label=name)
+                           rows_hashes=rows_hashes, revision=rows_revision,
+                           download=DOWNLOAD, label=name, repo=repo)
     except fit_cache.CacheMismatch as exc:
         raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
                          f"was sampled on: {exc}") from None
-    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, download=DOWNLOAD)
+    files = {k: v for k, v in hashes.items() if Path(k).name.startswith(name + ".")}
+    pinned.fetch(root, files, revision, download=DOWNLOAD, repo=repo)
     obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")
-    print(f"Pinned fit: {name} <- unwrap-data {PIN_REVISION[:8]}")
+    print(f"Pinned fit: {name} <- {repo.split('/')[-1]} {revision[:8]}")
     return obj
 
 

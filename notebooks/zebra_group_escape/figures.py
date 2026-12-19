@@ -292,72 +292,73 @@ SCARE_FRAME_NOTE = (
 #: a quadratic (tracking glitches masked, see ``data.mask_glitches``). They
 #: are read from ``--group-fit-dir`` (default: ``<data-root>/fit_cache``);
 #: nothing is refit, and the files are checked against these hashes. The
-#: former all-neighbor fits (``zebra_masked5m_M0..M4``) come from the run of
-#: d8227af on 161 (seed 42, 4 x 2,000 draws, target_accept 0.95)
-#: and were merged into unwrap-data in jgraving/unwrap-data#26
-#: (:data:`GROUP_FIT_REVISION`). M3 ("+ neighbor speed", the same spec and
-#: seed) was fitted later on 161 and added on the unwrap-data branch
-#: :data:`GROUP_FIT_M3_BRANCH_ALL` (:data:`GROUP_FIT_M3_REVISION_ALL`), and so was
-#: M4 ("Approach only": no concentration predictors but the approach) after it.
+#: earlier all-neighbor fits (``zebra_masked5m_M0..M4``, log1p) are in
+#: unwrap-data (jgraving/unwrap-data#26 and the branch zebra-masked5m-m3).
 #: The default fits take their group predictors from each step's 3 nearest
-#: neighbors (``data.NEIGHBOR_K``; ``zebra_masked5m_k3_M0..M4``), sampled at
-#: unwrap 946c5da on 171 (seed 42, 4 x 2,000 draws, target_accept
-#: 0.95) and pinned on the unwrap-data branch fit-cache/zebra-k3
-#: (:data:`GROUP_FIT_REVISION`; all five, so ``GROUP_FIT_M3_REVISION`` is the
-#: same commit).
-GROUP_FIT_PREFIX = "zebra_masked5m_k3"
-GROUP_FIT_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
-GROUP_FIT_M3_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
-GROUP_FIT_M3_BRANCH = "fit-cache/zebra-k3"
+#: neighbors (``data.NEIGHBOR_K``) and enter own speed, neighbor speed (a
+#: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
+#: neighbor distance on the log scale, with own speed as a straight line
+#: (``zebra_masked5m_k3_log_lin_M0..M4``), sampled at unwrap 5993b6a on 161 (seed 42, 4 x 2,000 draws, target_accept
+#: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`) on the
+#: branch zebra-log-fits (:data:`GROUP_FIT_REVISION`; all five, so
+#: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
+#: ``zebra_masked5m_k3_M0..M4`` (log1p, arithmetic-mean neighbor speed) are
+#: in unwrap-data 10b10ab.
+GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin"
+GROUP_FIT_REPO = "jgraving/unwrap-fits"
+GROUP_FIT_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
+GROUP_FIT_M3_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
+GROUP_FIT_M3_BRANCH = "zebra-log-fits"
 GROUP_FIT_HASHES = {
-    "zebra_masked5m_k3_M0.meta.json":
-        "0b716744e0ddea319fe5253582f701a253ff8129dd03dc45653fa67ab7c2d133",
-    "zebra_masked5m_k3_M0.nc":
-        "ac8bb40c7aca8bfe1890a83e3c817aa71fb5f1e13b03010f95723b34e33e2e21",
-    "zebra_masked5m_k3_M1.meta.json":
-        "d542d763882daa305ee29fc51f3c60b48d142d03e9535788b9b518ece5bad961",
-    "zebra_masked5m_k3_M1.nc":
-        "af56125c1c76fe404cd4b28d53aa79fcc2ed8d7444a42c3c3d6c0251e4e0dde1",
-    "zebra_masked5m_k3_M2.meta.json":
-        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
-    "zebra_masked5m_k3_M2.nc":
-        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
-    "zebra_masked5m_k3_M3.meta.json":
-        "cb10c244a0d1c8ae39455390f5012fddb7bdb165e83115d3ca57588733d2bbfa",
-    "zebra_masked5m_k3_M3.nc":
-        "8cf93468f55ccfef26f962374ed1c31b65dbf20bf490c0ec712d0e9c572ffad8",
-    "zebra_masked5m_k3_M4.meta.json":
-        "8e27e9acf4f6f5bcd06dbc2be8d0fc8d38133846f14422f32059b7b9cd0dafc0",
-    "zebra_masked5m_k3_M4.nc":
-        "57a8138dc6c7c0d8dfab73b6d085a2bd2f8fdf491d09c2ba6533292c6020a355",
+    "zebra_masked5m_k3_log_lin_M0.meta.json":
+        "b80ea799e8b835bbf95a870a027cf654b79cd1964bd4b92f3a83fcbc5bd4b141",
+    "zebra_masked5m_k3_log_lin_M0.nc":
+        "483272c7afd981aaaeddb5b83f2d536c3dacc5766cc4be300318fc4b4928119c",
+    "zebra_masked5m_k3_log_lin_M1.meta.json":
+        "e5beb59fdcc0df2097b307cf9162190a0ff1951b2c0c402e03594f49b1ee4ec6",
+    "zebra_masked5m_k3_log_lin_M1.nc":
+        "d1e2a83bf80bdbaa44562423e4812b5191dc6cdb4a0f2a3b2804332c468a1bca",
+    "zebra_masked5m_k3_log_lin_M2.meta.json":
+        "08afc4c3cafa1eeafa716eb80650cc3a257f4e3d641aa8aaa3e6bc0445e16357",
+    "zebra_masked5m_k3_log_lin_M2.nc":
+        "6435077b90ee88a32d2f3e452e9f079b0e77c73fad7b476d85fb1d766359ca98",
+    "zebra_masked5m_k3_log_lin_M3.meta.json":
+        "35b877b0d2749d643487daacd0b22cf29b0d71e176efe0cc9fbebc0ba0fb2a1e",
+    "zebra_masked5m_k3_log_lin_M3.nc":
+        "7b09a6e9e397f9db9726f2d91353cc4865333517568548e52245f78b7c34c46c",
+    "zebra_masked5m_k3_log_lin_M4.meta.json":
+        "5364e1fe37c80b307f90cd8665f74e1a5bedf8788f87c5c40d9be72922946c7b",
+    "zebra_masked5m_k3_log_lin_M4.nc":
+        "1439b32bf95e56a8b28fa41053d1a33e20c0608399ffc285cb63512789436cdf",
 }
-#: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the
-#: sensitivity analysis), as published before the switch to 3 neighbors:
-GROUP_FIT_PREFIX_ALL = "zebra_masked5m"
-GROUP_FIT_REVISION_ALL = "b00ff2f1a41120ec2bda7829941b23f5a1781199"
-GROUP_FIT_M3_BRANCH_ALL = "zebra-masked5m-m3"
-GROUP_FIT_M3_REVISION_ALL = "c11771c5dbc8e9c3ca96306c8fa2ad78eaf66d2b"
+#: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
+#: analysis) with the same log-scale, linear-speed predictors, pinned in
+#: unwrap-fits on the branch zebra-log-fits (all five in one commit):
+GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin"
+GROUP_FIT_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
+GROUP_FIT_M3_BRANCH_ALL = "zebra-log-fits"
+GROUP_FIT_M3_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
 GROUP_FIT_HASHES_ALL = {
-    "zebra_masked5m_M0.meta.json":
-        "c0e26e0f071b2fdc2f5199ceea15342a1727a6a1fddae6ab756354595253af61",
-    "zebra_masked5m_M0.nc":
-        "f45ccbdeb5616c875b1c984817a32e8a4f51070757192c81de30109e796f38d9",
-    "zebra_masked5m_M1.meta.json":
-        "e8d59a851478cdcc32e12f280ca9fa33110da8d95211d0336548f8c73ae04fd5",
-    "zebra_masked5m_M1.nc":
-        "ceb377124547fb8d1ab169d72c15dce2d0625bf970dfb211e225f13ae98cc4b0",
-    "zebra_masked5m_M2.meta.json":
-        "94b79bf977d40f4033ae130373e07f7ed80ac0703ca4dbe2e46c7567eecff092",
-    "zebra_masked5m_M2.nc":
-        "610f002332abb623282de141e6e020baf1905201a7f190e3e5b9731b5f073b9a",
-    "zebra_masked5m_M3.meta.json":
-        "f5ff73664f4d6fdb0baed9b6c4e07636657cc8c255de0127d6f0f762763b794f",
-    "zebra_masked5m_M3.nc":
-        "14cb9cc225b585729b96dbfb692cdf6f6b1cd86bee11b6277b5dfb771a4503e0",
-    "zebra_masked5m_M4.meta.json":
-        "b1acc78a883baa346c57d6bb12a2b4ec3f0a769c02fde5dadfaa8afe8826b6e9",
-    "zebra_masked5m_M4.nc":
-        "73cb7a976a951f30a347059b63f3016a78602b227b71bbc450f408cce60c6c08",
+    "zebra_masked5m_log_lin_M0.meta.json":
+        "a382cbc22821b07655f9d3699fb61eb4fe335b5f0cceede0cbc15920f68a25fd",
+    "zebra_masked5m_log_lin_M0.nc":
+        "220a99258d9a96f70ea19d245abf582ad228f9e99f5322aa9563364ca8003071",
+    "zebra_masked5m_log_lin_M1.meta.json":
+        "fcef04f714ef316c04969ceeac2310565e670293b121e8c9d29c2c5d2e9e47aa",
+    "zebra_masked5m_log_lin_M1.nc":
+        "2448dbe2ddb221ee1cf96368a619e6495cbf1bfed9ad382a6295d37a84995833",
+    "zebra_masked5m_log_lin_M2.meta.json":
+        "44c5f36bb45ee91412c66cdaa957ee6d6df1c34297f410619fb2c010a0a0f1e1",
+    "zebra_masked5m_log_lin_M2.nc":
+        "6e79deaa1f1481657bbc583efa8a36850502a1ed3616227727b93d7c0f274f94",
+    "zebra_masked5m_log_lin_M3.meta.json":
+        "8e37b4794897f6eaac6cdcde43c20058f6c00ba9185d1a4f7cdd2ed755e587c1",
+    "zebra_masked5m_log_lin_M3.nc":
+        "e7f051eb97af903f850339d82b3e532204957197c28c2ef5d42450105618249b",
+    "zebra_masked5m_log_lin_M4.meta.json":
+        "605330073cd6e856d92c563788598f9fe996fb3b74842391e987075df30c8377",
+    "zebra_masked5m_log_lin_M4.nc":
+        "1679e4bcff701af012675451b4375a2a38cf27b21a90f73475eb4794d71cff51",
 }
 if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
     GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
@@ -393,7 +394,7 @@ G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: in the upper part, leaving a strip along the bottom for the value.
 G_STEP_VIEW_SHIFT = {"speed": (0.0, -0.9), "distance": (0.0, -0.9),
                      "alignment": (0.0, -0.9), "heading": (0.3, -1.0)}
-G_DAG_RECT = (640.0, 22.0, 880.0, 176.0)    # c: causal diagram
+G_DAG_RECT = (640.0, 16.5, 880.0, 170.5)    # c: causal diagram (top in line with b)
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
@@ -462,7 +463,7 @@ G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
 G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
-             ("c", 640.0, 30.0, "black"), ("d", 390.6, 202.0, "black"),
+             ("c", 640.0, 22.0, "black"), ("d", 390.6, 202.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
              ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
              ("i", 734.0, 716.0, "black")]
@@ -534,7 +535,7 @@ GROUP_CAPTION = (
     'neighbors (dark grey, by mean log distance over the step). The tiles, zoomed '
     'on these four, show the step and its values: speed (the focal '
     "individual's step, blue, and each neighbor's net displacement over the "
-    "same frames, dark grey, with the neighbors' mean speed), the neighbor "
+    "same frames, dark grey, with the neighbors' geometric-mean speed), the neighbor "
     'distance (geometric mean over the step), the neighbor alignment (each '
     "neighbor's mean body orientation over the step, and the resultant length "
     'R of the three) and the relative heading (the step, blue, against the '
@@ -552,18 +553,23 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (d) One approach: speed, neighbor '
-    'distance (geometric-mean distance to the 3 nearest neighbors) and '
-    'neighbor alignment (resultant length of the 3 nearest neighbors\' '
-    'orientations) of each individual (thin lines; thick, the median) in '
-    '5 s bins, in '
-    'minutes from the approach (dashed line), and in blue heading alignment: the '
-    'mean cosine of relative headings (each step\'s heading minus the '
-    'direction of its 3 nearest neighbors; 1 when every step follows the neighbors, 0 when '
-    'headings are unrelated to them, negative when they point away) of 5 m steps started every second, weighted as the '
-    'spatial steps are (by steps per second), over centred 30 s windows, per '
-    'individual (thin) and pooled (thick); for illustration, the models use '
-    'the spatial steps. '
+    'adjust for them. (d) One approach, measured as the models measure a '
+    'step: every second, each individual gets a 5 m step centred on that '
+    'moment (the frame window is widened equally both ways until its ends '
+    'are 5 m apart; none while it stands or across a tracking gap), and the '
+    "step's speed (5 m over its duration), neighbor distance "
+    '(geometric-mean distance to its 3 nearest neighbors over the step), '
+    "neighbor alignment (resultant length of those neighbors' "
+    'orientations) and heading are computed with the step-table code. Speed, '
+    'distance and alignment are averaged per individual (thin lines; thick, '
+    'the median) in 5 s bins on the model scale and converted back: '
+    'geometric means of speed (m/s) and distance (m), and the mean log '
+    'neighbor concentration shown as a resultant length. Heading alignment '
+    "(blue) is the mean cosine of the steps' headings relative to their "
+    "neighbors' direction (1 when steps follow the neighbors, 0 when "
+    'unrelated to them, negative when they point away) over centred 30 s '
+    'windows, per individual (thin) and pooled (thick). Time is in minutes '
+    'from the approach (dashed line). '
     '(e-l) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction, neighbor alignment, neighbor distance and neighbors' speed are "
@@ -571,19 +577,19 @@ GROUP_CAPTION = (
     "distance over those frames; all of them when fewer were tracked). "
     'The mean direction is the neighbor direction '
     'plus a shift for the approach and the individual (flights pooled). log '
-    'kappa is linear in the approach, the standardised log(1 + speed) and its '
-    "square, the standardised log(1 + neighbors' speed), the standardised "
-    'log(1 + neighbor distance) (the geometric-mean distance to the 3 '
-    'nearest neighbors) and the standardised log group concentration (the von '
+    'kappa is linear in the approach, the standardised log speed, the '
+    "standardised log neighbors' speed (the geometric-mean speed "
+    'of the 3 nearest neighbors), the standardised log neighbor distance (the '
+    'geometric-mean distance to the 3 nearest neighbors) and the standardised '
+    'log group concentration (the von '
     'Mises kappa whose mean resultant length is the neighbor alignment), each '
     'with its approach interaction, with a per-individual intercept and '
-    'per-individual slopes on the approach and each predictor except the '
-    'squared speed. (e) Model comparison by PSIS leave-one-individual-out '
-    'cross-validation: the difference in expected log predictive density '
+    'per-individual slopes on the approach and each predictor. (e) Model '
+    'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density '
     '(ELPD) from the best model, +/- 1 SE of the paired difference across '
     'individuals, from a model with the approach only, adding one at a time the focal '
-    'individual\'s speed (with its square), the neighbors\' speed, the '
-    'neighbor distance and the neighbor alignment.'
+    'individual\'s speed, the neighbors\' speed, the neighbor distance and '
+    'the neighbor alignment.'
     ' (f) What drives the approach response: the predictive density at the '
     'neighbor direction (heading 0) for a new individual before '
     'and after the approach (points, 90% HDI), and the parts of the change '
@@ -593,7 +599,7 @@ GROUP_CAPTION = (
     'and neighbor alignment (lighter bars), and the total effect from before '
     'to after the approach, under the line. Speed '
     "combines the focal individual's speed and its neighbors' speed: the two "
-    'rise together when the group flees (correlation 0.91 over all steps), so '
+    'rise together when the group flees (correlation {speed_corr} over all steps), so '
     'the data cannot separate their '
     'contributions and they are moved as one. {decomposition} The split '
     'follows causal Shapley values (Heskes et al. 2020) under the ordering '
@@ -661,12 +667,14 @@ GROUP_CAPTION = (
 def group_caption(g):
     """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
     in from the group context ``g``: panel f's total, direct and indirect
-    effects (posterior mean and 90% HDI) and panel g's median neighbor
-    alignment of each period."""
+    effects (posterior mean and 90% HDI), panel g's median neighbor
+    alignment of each period and the Pearson correlation of own and
+    neighbors' speed (``SpeedZ``, ``NeighborSpeedZ``) over all steps."""
     c = g["decomposition"]["contrib"].set_index("factor")
     df = g["df"]
     med = [float(np.median(df.loc[df["Approach"] == post, "GroupAlignment"]))
            for post in (0, 1)]
+    speed_corr = float(np.corrcoef(df["SpeedZ"], df["NeighborSpeedZ"])[0, 1])
 
     def fmt(k):
         m, lo, hi = c.loc[k, ["mean", "lo", "hi"]]
@@ -676,7 +684,8 @@ def group_caption(g):
             f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
             "mean [90% HDI]).")
     return (GROUP_CAPTION.replace("{decomposition}", text)
-            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after"))
+            .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after")
+            .replace("{speed_corr}", f"{speed_corr:.2f}"))
 
 
 def prepare_inputs(root, *, download=False):
@@ -1018,11 +1027,13 @@ def load_step_panel(root):
         if str(r.track_number) in keep:
             ghosts.setdefault(str(r.track_number), []).append(np.array(
                 [[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)], float))
-    # Neighbor speed: the mean net displacement of the 3 nearest over the
-    # step's frames (knn_sweep.knn_features).
+    # Neighbor speed: the shifted geometric mean of the net displacements of
+    # the 3 nearest over the step's frames (data.shifted_geometric_speed,
+    # knn_sweep.knn_features).
     move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
             if np.isfinite(xy[j, [a, b]]).all()}
-    nspeed = np.mean([np.hypot(*v) for v in move.values()]) / (max(b - a, 1) / data.FPS)
+    nspeed = data.shifted_geometric_speed([np.hypot(*v) for v in move.values()],
+                                          max(b - a, 1) / data.FPS)
     if not np.isclose(nspeed, float(step["NeighborSpeed"]), atol=1e-9):
         raise ValueError(f"step panel neighbor speed {nspeed} != step table "
                          f"{step['NeighborSpeed']}")
@@ -1999,7 +2010,12 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
         cb.solids.set_rasterized(False)   # vector, like the maps
         cb.ax.tick_params(length=2, width=0.6, labelsize=sizes["tick"] * 0.7,
                           labelbottom=(i == 1), labeltop=False, bottom=(i == 1))
-        cb.set_ticks([0.0, 0.5, 1.0, 1.5] if vmax > 1.5 else [0.0, 0.5, 1.0])
+        # Label the whole bar: whole-number ticks up to its top (half steps
+        # when the densities stay below 2).
+        step = 1.0 if vmax >= 2.0 else 0.5
+        cb.set_ticks(np.arange(0.0, vmax + 1e-9, step))
+        cb.ax.xaxis.set_major_formatter(
+            "{x:.0f}" if step == 1.0 else "{x:.1f}")
         fig.text(*_figure_point((cx0 - 4.0, top + h / 2.0)),
                  "Pre" if k == "pre" else "Post", color=colors[k], ha="right",
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
@@ -2066,6 +2082,16 @@ def _map_point(p, scale):
 
 def _map_rect(rect, scale):
     return (*_map_point(rect[:2], scale), *_map_point(rect[2:], scale))
+
+
+def _photo_rect(map_ax, scale):
+    """Page rect of a's photograph: :data:`G_PHOTO_INSET`'s size (scaled with
+    the map), its top-right corner on the drawn map's top-right corner."""
+    px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, scale)
+    pos = map_ax.get_position()
+    right = PAGE_X0 + pos.x1 * PAGE_W
+    top = PAGE_Y0 + (1.0 - pos.y1) * PAGE_H
+    return (right - (px1 - px0), top, right, top + (py1 - py0))
 
 
 def _curve_xlim(curves, logx):
@@ -2347,13 +2373,14 @@ def draw_figure(ctx, *, family="Arial"):
                         ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
             _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key], color)
         ctx["_step_tiles"] = _draw_step_panel(fig, overlay, ctx["step_panel"], sizes)
-        # a: the photograph, an inset in the map (placed by _embed_artwork)
-        px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, ms)
-        photo_ax = fig.add_axes(_figure_rect((px0, py0, px1, py1)), zorder=9)
+        # a: the photograph, an inset in the map (placed by _embed_artwork),
+        # flush with the top-right corner of the drawn (aspect-adjusted) map,
+        # with no border.
+        photo_rect = _photo_rect(map_ax, ms)
+        ctx["_photo_rect"] = photo_rect
+        photo_ax = fig.add_axes(_figure_rect(photo_rect), zorder=9)
         photo_ax.set_gid("photo-inset")
         photo_ax.axis("off")
-        overlay.add_patch(Rectangle((px0, py0), px1 - px0, py1 - py0, facecolor="none",
-                                    edgecolor="white", linewidth=1.6, zorder=9))
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             # Scaled with the map, so the bar still spans 20 m.
@@ -2399,7 +2426,7 @@ def draw_figure(ctx, *, family="Arial"):
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
     return _embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
-                          map_scale=ms, photo_rect=_map_rect(G_PHOTO_INSET, ms))
+                          map_scale=ms, photo_rect=ctx["_photo_rect"])
 
 
 # ---------------------------------------------------------------------------
@@ -2686,12 +2713,8 @@ PNG_DPI = 150
 
 #: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
 #: only the best model is read).
-ZEBRA_FIT_INPUTS = {
-    "zebra_masked5m_k3_M2.nc":
-        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
-    "zebra_masked5m_k3_M2.meta.json":
-        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
-}
+ZEBRA_FIT_INPUTS = {f"{GROUP_FIT_PREFIX}_M2{ext}": GROUP_FIT_HASHES[f"{GROUP_FIT_PREFIX}_M2{ext}"]
+                    for ext in (".nc", ".meta.json")}
 #: Files under --font-dir.
 FONT_INPUTS = {
     "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
@@ -3152,7 +3175,7 @@ def main_supplements(argv=None):
     parser.add_argument("--data-root", type=Path, required=True,
                         help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
     parser.add_argument("--zebra-fit-dir", type=Path,
-                        help="directory with zebra_masked5m_M2.nc (default: <data-root>/fit_cache)")
+                        help=f"directory with {GROUP_FIT_PREFIX}_M2.nc (default: <data-root>/fit_cache)")
     parser.add_argument("--font-dir", type=Path, required=True,
                         help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
     parser.add_argument("--only", nargs="+", choices=SUPP_FIGURES, default=list(SUPP_FIGURES),

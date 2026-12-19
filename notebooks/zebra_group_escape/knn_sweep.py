@@ -3,8 +3,9 @@
 The final zebra model ("+ neighbor alignment", :data:`models.MODELS`) takes
 four predictors from a zebra's group mates over each step's frames: the group
 heading (the mean-direction offset), the group alignment, the neighbor
-distance and the neighbors' speed. The paper uses every other tracked
-Grevy's zebra of the flight. This script rebuilds those four predictors from
+distance and the neighbors' speed. The study now takes them from the 3
+nearest neighbors (:data:`data.NEIGHBOR_K`), chosen with this sweep; it was
+every other tracked Grevy's zebra of the flight. This script rebuilds those four predictors from
 each step's ``k`` nearest neighbors, refits the same model for every ``k``
 (same priors, sampler settings and seed) and compares the fits by
 leave-one-zebra-out ELPD (:func:`posthoc.loio_comparison`).
@@ -16,7 +17,8 @@ to the focal animal over the step's frames, and the ``k`` nearest are kept.
 A step with fewer than ``k`` such neighbors uses all of them
 (``min(available, k)``), so every ``k`` is fitted to the same 5,862 steps as
 the paper's model and the ELPDs are directly comparable. With
-``k = "all"`` the paper's own predictors are used unchanged.
+``k = "all"`` the all-neighbor table (:func:`data.build_zebra_step_table`
+with ``neighbor_k="all"``) is used unchanged.
 
 Over the chosen neighbors:
 
@@ -26,8 +28,9 @@ Over the chosen neighbors:
 * ``GroupDistance``: per frame the mean log distance to the chosen neighbors
   tracked in that frame, averaged over frames and exponentiated (as in
   :func:`data.step_group_distance`);
-* ``NeighborSpeed``: mean net displacement over the step's duration of the
-  chosen neighbors tracked at both ends (as in :func:`data.step_neighbor_speed`).
+* ``NeighborSpeed``: shifted geometric mean of the chosen neighbors' net
+  displacement over the step's duration, of those tracked at both ends
+  (:func:`data.shifted_geometric_speed`, as in :func:`data.step_neighbor_speed`).
 
 The derived columns (``LogGroupKappa``, ``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
@@ -144,7 +147,7 @@ def knn_features(tracks, positions, bearings, steps, ks):
                     if good.any() else np.nan)
             dd = disp[sel]
             dd = dd[np.isfinite(dd)]
-            speed = float(dd.mean() / dt[r]) if dd.size else np.nan
+            speed = data.shifted_geometric_speed(dd, dt[r]) if dd.size else np.nan
             out[k][r] = (np.arctan2(mx, my), np.hypot(mx, my), dist, speed)
     frames = {k: pd.DataFrame(v, columns=list(FEATURES), index=steps.index)
               for k, v in out.items()}
@@ -160,13 +163,13 @@ def derive_columns(df, step_length=data.STEP_LENGTH_M):
     df["LogGroupKappa"] = np.log(data.vonmises_kappa_from_R(a))
     df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / data.FPS)
-    log_speed = np.log1p(df["Speed"])
+    log_speed = np.log(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
     speed_sq = df["SpeedZ"] ** 2
     df["SpeedSq"] = (speed_sq - speed_sq.mean()) / speed_sq.std()
-    log_dist = np.log1p(df["GroupDistance"])
+    log_dist = np.log(df["GroupDistance"])
     df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
-    log_nspeed = np.log1p(df["NeighborSpeed"])
+    log_nspeed = np.log(df["NeighborSpeed"])
     df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
     return df
 
@@ -182,10 +185,10 @@ def build_tables(out, data_root=None, ks=K_GRID):
     try:
         pinned.check_table(zfit._pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
-                           download=True, label="paper step table")
+                           download=True, label="paper step table", repo=pinned.FITS_REPO)
     except fit_cache.CacheMismatch as exc:
-        raise SystemExit(f"paper step table differs from the pinned one: {exc}") from None
-    print(f"paper step table: {len(paper)} rows, matches the pinned table")
+        raise SystemExit(f"all-neighbor step table differs from the pinned one: {exc}") from None
+    print(f"all-neighbor step table: {len(paper)} rows, matches the pinned table")
 
     pieces = {k: [] for k in ks}
     avail = []
@@ -206,6 +209,19 @@ def build_tables(out, data_root=None, ks=K_GRID):
             pieces[k].append(feats[k])
         avail.append(n_avail)
     n_avail = pd.concat(avail).reindex(paper.index)
+    # Self-check: the k = 3 features are the study's own 3-nearest-neighbor
+    # predictors (data.build_zebra_step_table's default).
+    if 3 in ks:
+        study = data.build_zebra_step_table(data_root=data_root, neighbor_k=3)
+        k3 = pd.concat(pieces[3]).reindex(paper.index)
+        dh = np.abs(data.wrap_pi(k3["GroupHeading"].to_numpy()
+                                 - study["GroupHeading"].to_numpy())).max()
+        dr = max(float(np.max(np.abs(k3[c].to_numpy() / study[c].to_numpy() - 1)))
+                 for c in FEATURES[1:])
+        print(f"k = 3 against the study table: max |d heading| {dh:.2e}, "
+              f"max relative difference {dr:.2e}")
+        if dh > 1e-9 or dr > 1e-9:
+            raise SystemExit("kNN code does not reproduce the study's 3-nearest predictors")
     # Every step must have its paper neighbors in the pool.
     if not (n_avail >= data.MIN_NEIGHBORS).all():
         raise SystemExit(f"{int((n_avail < data.MIN_NEIGHBORS).sum())} steps have fewer "
@@ -435,7 +451,7 @@ def figure(out):
     ax.minorticks_off()
     ax.set_xlabel("Nearest neighbors used (k)")
     ax.set_ylabel("ELPD difference from all neighbors\n(leave one zebra out)")
-    ax.text(x[-1], 25, "all neighbors (paper)", ha="right", va="bottom",
+    ax.text(x[-1], 25, "all neighbors", ha="right", va="bottom",
             color=grey, fontsize=7)
     hyb = [("3", "both"), ("head3", "heading\nonly"), ("conc3", "κ terms\nonly")]
     hyb = [(k, lab) for k, lab in hyb if k in res.index]

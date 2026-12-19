@@ -221,25 +221,27 @@ def zebra_group_fits(cache: Path, offline: bool) -> Path:
 
     Their hashes and revisions are the ones ``zebra_group_escape/figures.py``
     pins (``GROUP_FIT_HASHES``; M0-M2 at ``GROUP_FIT_REVISION``, M3 and M4
-    at ``GROUP_FIT_M3_REVISION``), so the figure script checks them again.
+    at ``GROUP_FIT_M3_REVISION``, of ``GROUP_FIT_REPO``), so the figure
+    script checks them again.
     """
     const = module_constants(NB / "zebra_group_escape" / "figures.py", "GROUP_FIT_HASHES",
-                             "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION")
+                             "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION", "GROUP_FIT_REPO")
     revisions = (const["GROUP_FIT_REVISION"], const["GROUP_FIT_M3_REVISION"])
+    repo = const["GROUP_FIT_REPO"]
     root = cache / "zebra-group-fits"
     fit_dir = root / "fit_cache"
     for name, expected in const["GROUP_FIT_HASHES"].items():
         files = {f"fit_cache/{name}": expected}
         if offline or (fit_dir / name).exists():
             try:
-                pinned.fetch(root, files, revisions[0])
+                pinned.fetch(root, files, revisions[0], repo=repo)
             except (FileNotFoundError, ValueError) as exc:
                 raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
             continue
         errors = []
         for revision in revisions:
             try:
-                pinned.fetch(root, files, revision, download=True)
+                pinned.fetch(root, files, revision, download=True, repo=repo)
                 break
             except Exception as exc:  # 404 at one revision, try the next
                 errors.append(f"{revision}: {exc}")

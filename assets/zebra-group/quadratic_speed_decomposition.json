@@ -1,0 +1,231 @@
+{
+  "description": "Approach decomposition of the zebra heading concentration, linear (the main model) vs quadratic own speed (the sensitivity variant: SpeedSq and Approach:SpeedSq added). Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' (population predictive density of headings at the neighbor direction, heading 0, per radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, within='interventional'. Intervals are 90% HDIs. direct.mediators_at_pre = approach effect with all three mediators at the pre-approach step's values; direct.mediators_at_post = the same with them at the post-approach step's values; direct is their average.",
+  "unwrap_commit": "a1e34726bef26646b1bd34e2ef8f0d4dca2f76c8",
+  "fits": {
+    "+ neighbor alignment": {
+      "model": "+ neighbor alignment",
+      "fit": "zebra_masked5m_k3_log_lin_M2",
+      "levels": {
+        "pre": {
+          "mean": 0.7857419885814508,
+          "hdi90": [
+            0.685427662572022,
+            0.876758400238143
+          ]
+        },
+        "post": {
+          "mean": 1.705692204384797,
+          "hdi90": [
+            1.4823499768233557,
+            1.977883854035258
+          ]
+        },
+        "approach_on_mediators_pre": {
+          "mean": 0.6365869814816658,
+          "hdi90": [
+            0.5409183244861733,
+            0.7228218169381104
+          ]
+        },
+        "approach_off_mediators_post": {
+          "mean": 1.8867807565671872,
+          "hdi90": [
+            1.5987108482598285,
+            2.131405599677685
+          ]
+        }
+      },
+      "total": {
+        "mean": 0.9199502158033461,
+        "hdi90": [
+          0.7269000788040485,
+          1.153356238559133
+        ],
+        "share_of_total": 1.0
+      },
+      "direct": {
+        "mean": -0.16512177964108785,
+        "hdi90": [
+          -0.2717409941826174,
+          -0.04543865054660101
+        ],
+        "share_of_total": -0.1794899080456167,
+        "mediators_at_pre": {
+          "mean": -0.14915500709978513,
+          "hdi90": [
+            -0.20746979919417874,
+            -0.09037526941703966
+          ]
+        },
+        "mediators_at_post": {
+          "mean": -0.1810885521823905,
+          "hdi90": [
+            -0.3419986844119911,
+            0.022329989393152117
+          ]
+        }
+      },
+      "indirect": {
+        "mean": 1.085071995444434,
+        "hdi90": [
+          0.8991166100683938,
+          1.2837604663136513
+        ],
+        "share_of_total": 1.1794899080456167
+      },
+      "speed": {
+        "mean": 0.6403883161970185,
+        "hdi90": [
+          0.5036366681202907,
+          0.7532532794786456
+        ],
+        "share_of_total": 0.6961119256195833
+      },
+      "neighbor_distance": {
+        "mean": 0.19998906581175668,
+        "hdi90": [
+          0.1257121331198619,
+          0.2675741971945412
+        ],
+        "share_of_total": 0.21739118310561656
+      },
+      "neighbor_alignment": {
+        "mean": 0.24469461343565876,
+        "hdi90": [
+          0.18524463764697713,
+          0.29060412571560523
+        ],
+        "share_of_total": 0.2659867993204168
+      },
+      "source": "pinned fit (jgraving/unwrap-fits f71a592)",
+      "gates": {
+        "divergences": 0,
+        "max_r_hat": 1.0038,
+        "min_ess_bulk": 1326
+      }
+    },
+    "+ neighbor alignment (quadratic speed)": {
+      "model": "+ neighbor alignment (quadratic speed)",
+      "fit": "zebra_masked5m_k3_log_lin_Q2",
+      "levels": {
+        "pre": {
+          "mean": 0.7823956913650499,
+          "hdi90": [
+            0.6958733623327484,
+            0.883194139092812
+          ]
+        },
+        "post": {
+          "mean": 1.7034214386227677,
+          "hdi90": [
+            1.4655692395065203,
+            1.963524002323087
+          ]
+        },
+        "approach_on_mediators_pre": {
+          "mean": 0.6288787785800865,
+          "hdi90": [
+            0.5412221857239419,
+            0.7190771627577336
+          ]
+        },
+        "approach_off_mediators_post": {
+          "mean": 1.8076385753418607,
+          "hdi90": [
+            1.5456615759892904,
+            2.1086304401405154
+          ]
+        }
+      },
+      "total": {
+        "mean": 0.9210257472577177,
+        "hdi90": [
+          0.6815848135451907,
+          1.1344682552962944
+        ],
+        "share_of_total": 1.0
+      },
+      "direct": {
+        "mean": -0.12886702475202816,
+        "hdi90": [
+          -0.27402261149847207,
+          0.002993192525576227
+        ],
+        "share_of_total": -0.13991685372066923,
+        "mediators_at_pre": {
+          "mean": -0.15351691278496338,
+          "hdi90": [
+            -0.21290992137729048,
+            -0.08735931157834664
+          ]
+        },
+        "mediators_at_post": {
+          "mean": -0.10421713671909291,
+          "hdi90": [
+            -0.3019677117758153,
+            0.1571280528858907
+          ]
+        }
+      },
+      "indirect": {
+        "mean": 1.0498927720097457,
+        "hdi90": [
+          0.8261856444036831,
+          1.2428478645971412
+        ],
+        "share_of_total": 1.1399168537206692
+      },
+      "speed": {
+        "mean": 0.6073203364012157,
+        "hdi90": [
+          0.46963984228393296,
+          0.7420352635488926
+        ],
+        "share_of_total": 0.6593956121307842
+      },
+      "neighbor_distance": {
+        "mean": 0.20225229675162656,
+        "hdi90": [
+          0.13090733130649565,
+          0.2694434255920908
+        ],
+        "share_of_total": 0.21959461758134016
+      },
+      "neighbor_alignment": {
+        "mean": 0.24032013885690343,
+        "hdi90": [
+          0.17843984023607234,
+          0.28244564864805155
+        ],
+        "share_of_total": 0.2609266240085447
+      },
+      "source": "refit on 161 2026-12-19 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS), k = 3 nearest neighbors, log-scale speed and distance, shifted geometric-mean neighbor speed; in jgraving/unwrap-fits f71a592, not pinned",
+      "gates": {
+        "divergences": 0,
+        "max_r_hat": 1.0032,
+        "min_ess_bulk": 1477
+      }
+    }
+  },
+  "loio_quadratic_minus_linear": {
+    "description": "PSIS leave-one-zebra-out (posthoc.loio_comparison defaults, JAX backend): ELPD of the model with SpeedSq minus the same model with own speed as a straight line, summed over zebras; se from the paired per-zebra differences (sqrt(n) * sd); zebras_better = zebras the quadratic predicts better.",
+    "Self": {
+      "delta_elpd": -3.51,
+      "se": 4.37,
+      "zebras_better": 38,
+      "zebras": 59
+    },
+    "+ others' motion": {
+      "delta_elpd": -1.43,
+      "se": 2.3,
+      "zebras_better": 36,
+      "zebras": 59
+    },
+    "+ neighbor alignment": {
+      "delta_elpd": -1.8,
+      "se": 2.47,
+      "zebras_better": 32,
+      "zebras": 59
+    }
+  }
+}
