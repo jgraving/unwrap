@@ -40,7 +40,7 @@ PAGE_H = 626.0          # points
 
 #: jgraving/unwrap-data revision carrying the bats data and the cached
 #: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
-#: fields, and the leave-one-bat-out treatment comparison (loio/bat_treatment/).
+#: fields, and the leave-one-individual-out (LOIO) treatment comparison (loio/bat_treatment/).
 DATA_REVISION = "9a216041d403e04ec4861bde0093e31792e9e6e1"
 
 #: SHA-256 pins for every data/fit input (see the asset README).

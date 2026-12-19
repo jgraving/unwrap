@@ -454,7 +454,7 @@ def draw_elpd_difference(plots, delta, ax, colors):
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
 
 
-#: Leave-one-bat-out treatment codings, top to bottom, with their axis
+#: Leave-one-individual-out (LOIO) treatment codings, top to bottom, with their axis
 #: labels. Drawn in neutral inks so they don't read as treatment groups.
 LOIO_CODINGS = (("full", "4 groups"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
 LOIO_INKS = {"full": INK, "pooled": "#6e6e6e", "null": "#a8a8a8"}
@@ -462,7 +462,7 @@ LOIO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone
 
 
 def loio_treatment_summary(loio_dir):
-    """Total leave-one-bat-out ELPD of each treatment coding, and its paired
+    """Total leave-one-individual-out (LOIO) ELPD of each treatment coding, and its paired
     difference from the best coding with the standard error across bats."""
     import pandas as pd
 
@@ -488,7 +488,7 @@ def loio_treatment_summary(loio_dir):
 
 
 def draw_loio_treatment(ax, summary):
-    """Leave-one-bat-out ELPD of each treatment coding, relative to the best,
+    """Leave-one-individual-out (LOIO) ELPD of each treatment coding, relative to the best,
     in the row layout of the neighbouring vMU − vM panel."""
     for y, (coding, _) in enumerate(LOIO_CODINGS):
         row = summary[coding]
@@ -878,16 +878,16 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
         delta_ax = axes_at(320, 182, 193, 49)
         draw_elpd_difference(plots, delta, delta_ax, colors)
     else:
-        # Likelihood (leave one heading out) beside the treatment predictor
-        # (leave one bat out): two questions, two held-out units.
+        # Likelihood (LOO, one heading held out) beside the treatment predictor
+        # (LOIO, one individual held out): two questions, two held-out units.
         delta_ax = axes_at(222, 188, 122, 43)
         draw_elpd_difference(plots, delta, delta_ax, colors)
         delta_ax.xaxis.label.set_size(8.2)
-        page_text(222 + 122 / 2 - 20, 177, "Likelihood: leave one heading out",
+        page_text(222 + 122 / 2 - 20, 177, "Likelihood (LOO)",
                   ha="center", fontsize=8.4)
         loio_ax = axes_at(440, 188, 72, 43)
         draw_loio_treatment(loio_ax, loio)
-        page_text(440 + 72 / 2 - 36, 177, "Treatment: leave one bat out",
+        page_text(440 + 72 / 2 - 36, 177, "Treatment (LOIO)",
                   ha="center", fontsize=8.4)
 
     letter(18, 268, "c")
@@ -992,7 +992,7 @@ def main(argv=None):
     parser.add_argument("--font-family", default="Arial")
     parser.add_argument("--photo", type=Path)
     parser.add_argument("--loio-dir", type=Path,
-                        help="folder with loio_{full,pooled,null}.csv (leave-one-bat-out "
+                        help="folder with loio_{full,pooled,null}.csv (leave-one-individual-out (LOIO) "
                              "per bat); default: the pinned data root's loio/bat_treatment/")
     args = parser.parse_args(argv)
     root = source.prepare_inputs(args.data_root, download=args.download)
