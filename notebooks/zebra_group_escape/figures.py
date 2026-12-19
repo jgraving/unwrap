@@ -540,7 +540,7 @@ GROUP_CAPTION = (
     'neighbors (dark grey, by mean log distance over the step). The tiles, zoomed '
     'on these four, show the step and its values: speed (the focal '
     "individual's step, blue, and each neighbor's net displacement over the "
-    "same frames, dark grey, with the neighbors' mean speed), the neighbor "
+    "same frames, dark grey, with the neighbors' geometric-mean speed), the neighbor "
     'distance (geometric mean over the step), the neighbor alignment (each '
     "neighbor's mean body orientation over the step, and the resultant length "
     'R of the three) and the relative heading (the step, blue, against the '
@@ -1025,11 +1025,13 @@ def load_step_panel(root):
         if str(r.track_number) in keep:
             ghosts.setdefault(str(r.track_number), []).append(np.array(
                 [[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)], float))
-    # Neighbor speed: the mean net displacement of the 3 nearest over the
-    # step's frames (knn_sweep.knn_features).
+    # Neighbor speed: the shifted geometric mean of the net displacements of
+    # the 3 nearest over the step's frames (data.shifted_geometric_speed,
+    # knn_sweep.knn_features).
     move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
             if np.isfinite(xy[j, [a, b]]).all()}
-    nspeed = np.mean([np.hypot(*v) for v in move.values()]) / (max(b - a, 1) / data.FPS)
+    nspeed = data.shifted_geometric_speed([np.hypot(*v) for v in move.values()],
+                                          max(b - a, 1) / data.FPS)
     if not np.isclose(nspeed, float(step["NeighborSpeed"]), atol=1e-9):
         raise ValueError(f"step panel neighbor speed {nspeed} != step table "
                          f"{step['NeighborSpeed']}")
