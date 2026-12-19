@@ -61,6 +61,14 @@ import numpy as np
 #: approach effect is again the same (+0.916 quadratic, +0.932 linear), and
 #: the direct effect is -0.124 [-0.287, 0.042] with the quadratic against
 #: -0.509 [-0.702, -0.318] with the straight line
+#: (log1p predictors).
+#: With the log-scale predictors (``zebra_masked5m_k3_log_*``; same settings,
+#: seed 42) the quadratic no longer helps: quadratic minus straight line is
+#: -1.0 +/- 2.4 ELPD for "+ neighbor alignment" (34 of 59 zebras), -3.5 +/-
+#: 4.4 for "Self" (38 of 59) and -1.4 +/- 2.2 for "+ others' motion" (31 of
+#: 59), kappa_SpeedSq is -0.065 [-0.166, 0.045], and the two forms give the
+#: same decomposition: total +0.920 under both, direct -0.135 [-0.265, 0.000]
+#: (quadratic) and -0.170 [-0.289, -0.048] (straight line)
 #: (assets/zebra-group/linear_speed_decomposition.json).
 _BASE = []
 _SELF = ["SpeedZ"]
