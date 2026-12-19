@@ -1016,20 +1016,20 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
 
 def neighbor_speed_to_z(df, speed):
     """The model's neighbor-speed predictor (``NeighborSpeedZ``) at speeds in m/s."""
-    ls = np.log1p(df["NeighborSpeed"].to_numpy(float))
+    ls = np.log(df["NeighborSpeed"].to_numpy(float))
     z = df["NeighborSpeedZ"].to_numpy(float)
     sd = float(np.std(ls) / np.std(z))
     mean = float(ls.mean() - sd * z.mean())
-    return (np.log1p(np.asarray(speed, float)) - mean) / sd
+    return (np.log(np.asarray(speed, float)) - mean) / sd
 
 
 def distance_to_z(df, distance):
     """The model's neighbor-distance predictor (``DistanceZ``) at distances in m."""
-    ld = np.log1p(df["GroupDistance"].to_numpy(float))
+    ld = np.log(df["GroupDistance"].to_numpy(float))
     z = df["DistanceZ"].to_numpy(float)
     sd = float(np.std(ld) / np.std(z))
     mean = float(ld.mean() - sd * z.mean())
-    return (np.log1p(np.asarray(distance, float)) - mean) / sd
+    return (np.log(np.asarray(distance, float)) - mean) / sd
 
 
 #: Predictors swept by :func:`predictor_density_curves`: raw column and the
@@ -1266,14 +1266,14 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
 def speed_to_z(df, speed):
     """The model's speed predictor (``SpeedZ``) at speeds in m/s.
 
-    ``SpeedZ`` standardizes ``log1p(Speed)``; the standardization is read
+    ``SpeedZ`` standardizes ``log(Speed)``; the standardization is read
     back from the two columns, as in :func:`_alignment_to_z`.
     """
-    ls = np.log1p(df["Speed"].to_numpy(float))
+    ls = np.log(df["Speed"].to_numpy(float))
     z = df["SpeedZ"].to_numpy(float)
     sd = float(np.std(ls) / np.std(z))
     mean = float(ls.mean() - sd * z.mean())
-    return (np.log1p(np.asarray(speed, float)) - mean) / sd
+    return (np.log(np.asarray(speed, float)) - mean) / sd
 
 
 def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),

@@ -20,7 +20,7 @@ import numpy as np
 #: coefficient of 1, so a zebra's mean direction is the group direction plus
 #: a fitted shift) and adjusts the concentration for the approach (0
 #: before, 1 after), the flight and the zebra's speed (``SpeedZ``,
-#: standardized log1p of m/s: moving animals travel straighter, and moving
+#: standardized log of m/s: moving animals travel straighter, and moving
 #: groups are aligned, so speed is a likely common cause of both). The
 #: second model adds group alignment to the concentration and the third its
 #: interaction with the approach. Alignment enters as ``AlignmentZ``, the

@@ -26,8 +26,9 @@ Over the chosen neighbors:
 * ``GroupDistance``: per frame the mean log distance to the chosen neighbors
   tracked in that frame, averaged over frames and exponentiated (as in
   :func:`data.step_group_distance`);
-* ``NeighborSpeed``: mean net displacement over the step's duration of the
-  chosen neighbors tracked at both ends (as in :func:`data.step_neighbor_speed`).
+* ``NeighborSpeed``: geometric mean of the chosen neighbors' net displacement
+  (clipped at :data:`data.DISPLACEMENT_CLIP_M`) over the step's duration, of
+  those tracked at both ends (as in :func:`data.step_neighbor_speed`).
 
 The derived columns (``LogGroupKappa``, ``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
@@ -144,7 +145,8 @@ def knn_features(tracks, positions, bearings, steps, ks):
                     if good.any() else np.nan)
             dd = disp[sel]
             dd = dd[np.isfinite(dd)]
-            speed = float(dd.mean() / dt[r]) if dd.size else np.nan
+            speed = (float(np.exp(np.log(np.maximum(dd, data.DISPLACEMENT_CLIP_M)).mean()) / dt[r])
+                     if dd.size else np.nan)
             out[k][r] = (np.arctan2(mx, my), np.hypot(mx, my), dist, speed)
     frames = {k: pd.DataFrame(v, columns=list(FEATURES), index=steps.index)
               for k, v in out.items()}
@@ -160,13 +162,13 @@ def derive_columns(df, step_length=data.STEP_LENGTH_M):
     df["LogGroupKappa"] = np.log(data.vonmises_kappa_from_R(a))
     df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / data.FPS)
-    log_speed = np.log1p(df["Speed"])
+    log_speed = np.log(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
     speed_sq = df["SpeedZ"] ** 2
     df["SpeedSq"] = (speed_sq - speed_sq.mean()) / speed_sq.std()
-    log_dist = np.log1p(df["GroupDistance"])
+    log_dist = np.log(df["GroupDistance"])
     df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
-    log_nspeed = np.log1p(df["NeighborSpeed"])
+    log_nspeed = np.log(df["NeighborSpeed"])
     df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
     return df
 

@@ -571,10 +571,11 @@ GROUP_CAPTION = (
     "distance over those frames; all of them when fewer were tracked). "
     'The mean direction is the neighbor direction '
     'plus a shift for the approach and the individual (flights pooled). log '
-    'kappa is linear in the approach, the standardised log(1 + speed) and its '
-    "square, the standardised log(1 + neighbors' speed), the standardised "
-    'log(1 + neighbor distance) (the geometric-mean distance to the 3 '
-    'nearest neighbors) and the standardised log group concentration (the von '
+    'kappa is linear in the approach, the standardised log speed and its '
+    "square, the standardised log neighbors' speed (the geometric-mean speed "
+    'of the 3 nearest neighbors), the standardised log neighbor distance (the '
+    'geometric-mean distance to the 3 nearest neighbors) and the standardised '
+    'log group concentration (the von '
     'Mises kappa whose mean resultant length is the neighbor alignment), each '
     'with its approach interaction, with a per-individual intercept and '
     'per-individual slopes on the approach and each predictor except the '

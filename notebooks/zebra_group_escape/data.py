@@ -146,6 +146,12 @@ def _cumulative(a):
 #: Distances below this (metres) are clipped before taking logs in
 #: :func:`step_group_distance` (a few frames have coincident positions).
 DISTANCE_CLIP_M = 0.1
+#: Floor (m) on a neighbor's net displacement over a step before it enters
+#: the geometric-mean neighbor speed: a zebra standing still moves only by
+#: tracking jitter (7 of the 17,548 neighbor displacements of the 5 m k = 3
+#: table are exactly zero), and the log of that would dominate the mean. The
+#: same 0.1 m as :data:`DISTANCE_CLIP_M`.
+DISPLACEMENT_CLIP_M = DISTANCE_CLIP_M
 
 
 def step_group_distance(tracks, positions, steps):
@@ -180,13 +186,14 @@ def step_group_distance(tracks, positions, steps):
 
 
 def step_neighbor_speed(tracks, positions, steps):
-    """Mean speed (m/s) of each step's tracked group mates over the step's frames.
+    """Geometric-mean speed (m/s) of each step's tracked group mates over the step's frames.
 
     Each other animal tracked at the step's first and last frame
     (``FrameStart``, ``FrameEnd``) moves the straight-line distance between
-    those positions over the step's duration (at least one frame), the same
-    net-displacement speed as the focal animal's step speed; the step's
-    value is the mean over those animals. ``positions`` is ``(n_tracks,
+    those positions (clipped at :data:`DISPLACEMENT_CLIP_M`) over the step's
+    duration (at least one frame), the same net-displacement speed as the
+    focal animal's step speed; the step's value is the geometric mean over
+    those animals, as :func:`step_group_distance` averages distances. ``positions`` is ``(n_tracks,
     n_frames, 2)`` as in :func:`build_step_table_from_arrays`. Steps with
     no other animal tracked at both ends get NaN.
     """
@@ -201,7 +208,7 @@ def step_neighbor_speed(tracks, positions, steps):
         d = np.sqrt(((others[:, 1] - others[:, 0]) ** 2).sum(-1))
         d = d[np.isfinite(d)]
         if d.size:
-            out[r] = float(d.mean() / dt[r])
+            out[r] = float(np.exp(np.log(np.maximum(d, DISPLACEMENT_CLIP_M)).mean()) / dt[r])
     return out
 
 
@@ -484,25 +491,26 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     df["LogGroupKappa"] = np.log(vonmises_kappa_from_R(a))
     df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
     # Step speed (m/s): the step length over the step's duration, at least
-    # one frame (a few steps cross 2 m within a single frame, tracking
-    # jumps). SpeedZ standardizes log1p(speed), the scale it enters the
-    # concentration model on.
+    # one frame (a few steps cross the step length within a single frame,
+    # tracking jumps). SpeedZ standardizes log(speed), the scale it enters
+    # the concentration model on: a slope is per doubling of speed whatever
+    # the unit. Speed is never zero (every step covers the step length).
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
-    log_speed = np.log1p(df["Speed"])
+    log_speed = np.log(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
     # The square of SpeedZ, standardized, lets the speed effect level off:
     # pre-approach steps are almost all slow, and a straight line on
     # SpeedZ fitted to them overshoots at flight speeds.
     speed_sq = df["SpeedZ"] ** 2
     df["SpeedSq"] = (speed_sq - speed_sq.mean()) / speed_sq.std()
-    # Local group density as the geometric-mean distance (m) to the tracked
-    # group mates over the step's frames, on the same scale as speed:
-    # DistanceZ standardizes log1p(distance). Larger is a looser group.
-    log_dist = np.log1p(df["GroupDistance"])
+    # Local group density as the geometric-mean distance (m) to the
+    # neighbors over the step's frames, on the same scale as speed:
+    # DistanceZ standardizes log(distance). Larger is a looser group.
+    log_dist = np.log(df["GroupDistance"])
     df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
-    # The group mates' mean speed over the same frames, on the scale of the
-    # focal speed: NeighborSpeedZ standardizes log1p(m/s).
-    log_nspeed = np.log1p(df["NeighborSpeed"])
+    # The neighbors' geometric-mean speed over the same frames, on the scale
+    # of the focal speed: NeighborSpeedZ standardizes log(m/s).
+    log_nspeed = np.log(df["NeighborSpeed"])
     df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
     return df.reset_index(drop=True)
 

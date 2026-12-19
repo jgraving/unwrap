@@ -35,9 +35,12 @@ from unwrap import fit_cache, pinned
 from zebra_group_escape import data, models
 
 SEED = 42
-#: ``zebra_masked5m_k3`` with the default 3-nearest-neighbor predictors
-#: (:data:`data.NEIGHBOR_K`), ``zebra_masked5m`` with all neighbors.
-CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix()
+#: ``zebra_masked5m_k3_log`` with the default 3-nearest-neighbor predictors
+#: (:data:`data.NEIGHBOR_K`), ``zebra_masked5m_log`` with all neighbors.
+#: ``_log``: speed, neighbor speed and neighbor distance enter on the log
+#: scale, and neighbor speed is a geometric mean (the fits without ``_log``
+#: used log1p and an arithmetic-mean neighbor speed).
+CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix() + "_log"
 
 #: unwrap-data commit holding the snapshots the notebook's and the paper's
 #: numbers come from: the 3-nearest-neighbor fits (branch fit-cache/zebra-k3),

@@ -181,9 +181,11 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
     # setting changes (the cache keys on name, seed, iter, warmup and a
     # hash of the input data).
     # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
+    # "log_": speeds and distance on the log scale, neighbor speed a
+    # geometric mean (the fits without it used log1p).
     cache_name <- paste0("zebra_masked5m_",
                          if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                         ZEBRA_MODELS[[name]]$code, "_v1")
+                         "log_", ZEBRA_MODELS[[name]]$code, "_v1")
     fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
@@ -303,7 +305,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 
 # zebra_loio_comparison through the development fit cache: with
 # UNWRAP_R_FIT_CACHE=1 the comparison table (with its per-zebra ELPDs and
-# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_loio_v1 for
+# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_loio_v1 for
 # the 3-nearest-neighbor table) and reused while the
 # key matches: a hash of the input data, of every fit's posterior draws
 # and of the integration settings. The integrals take hours for the larger
@@ -312,7 +314,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 zebra_loio_comparison_cached <- function(fits, data,
                                          name = paste0("zebra_masked5m_",
                                            if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                                           "loio_v1"), ...) {
+                                           "log_loio_v1"), ...) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) return(zebra_loio_comparison(fits, data, ...))
   args <- list(...)
@@ -483,9 +485,9 @@ zebra_alignment_response <- function(fit, data, grid_size = 60L, prob = 0.9) {
 # The model's SpeedZ at speeds in m/s (twin of speed_to_z); SpeedSq at SpeedZ
 # values (speed_sq_of). Standardizations are read back from the columns.
 zebra_speed_to_z <- function(data, speed) {
-  ls <- log1p(data$Speed); z <- data$SpeedZ
+  ls <- log(data$Speed); z <- data$SpeedZ
   s <- sd(ls) / sd(z); m <- mean(ls) - s * mean(z)
-  (log1p(speed) - m) / s
+  (log(speed) - m) / s
 }
 zebra_speed_sq_of <- function(data, z) {
   sq <- data$SpeedZ^2; q <- data$SpeedSq
