@@ -1,17 +1,32 @@
-{#- Footer: where unwrap is built, the copyright notice, and the theme credit.
-    Each logo is an inline SVG in partials/logos/ with fill="currentColor",
-    so it follows the light and dark colour schemes. -#}
-{%- set orgs = [
-  ("uni-konstanz", "https://www.uni-konstanz.de/en/"),
+{#- Footer: where unwrap is built, its funding, the copyright notice, and the
+    theme credit. The logos in docs/assets/logos/ are one-colour SVGs used as
+    CSS masks (see "Footer" in expressive.css), so they take the footer text
+    colour in light and dark mode. The funding sentence is the wording the
+    Cluster of Excellence asks for (EXC 2117, CASCB). -#}
+{%- set built_at = [
+  ("uni-konstanz", "University of Konstanz", "https://www.uni-konstanz.de/en/", 2.600),
+  ("mpiab", "Max Planck Institute of Animal Behavior", "https://www.ab.mpg.de/", 4.483),
 ] -%}
+{%- macro logo(file, name, href, ratio) -%}
+<a class="uw-footer__org" href="{{ href }}" target="_blank" rel="noopener" title="{{ name }}">
+  <span class="uw-footer__logo" role="img" aria-label="{{ name }}" style="--uw-logo: url('{{ ('assets/logos/' ~ file ~ '.svg') | url }}'); aspect-ratio: {{ ratio }}"></span>
+</a>
+{%- endmacro -%}
 <div class="md-copyright uw-footer">
-  <div class="uw-footer__built">
+  <div class="uw-footer__row">
     <span class="uw-footer__label">Built at</span>
-    {%- for name, href in orgs %}
-    <a class="uw-footer__org uw-footer__org--{{ name }}" href="{{ href }}" target="_blank" rel="noopener">
-      {%- include "partials/logos/" ~ name ~ ".svg" -%}
-    </a>
+    {%- for file, name, href, ratio in built_at %}
+    {{ logo(file, name, href, ratio) }}
     {%- endfor %}
+  </div>
+  <div class="uw-footer__row uw-footer__row--funding">
+    {{ logo("dfg", "Deutsche Forschungsgemeinschaft (DFG, German Research Foundation)", "https://www.dfg.de/en/", 7.838) }}
+    <p class="uw-footer__funding">
+      Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research
+      Foundation) under Germany's Excellence Strategy &ndash; EXC 2117 &ndash;
+      422037984, through the
+      <a href="https://www.exc.uni-konstanz.de/collective-behaviour/" target="_blank" rel="noopener">Centre for the Advanced Study of Collective Behaviour</a>.
+    </p>
   </div>
   {%- if config.copyright %}
   <div class="md-copyright__highlight">{{ config.copyright }}</div>
