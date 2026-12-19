@@ -11,9 +11,9 @@ is on ``sys.path``)::
 * ``fit``:     seed, sampler settings, fit-cache keys, loading the pinned
                fits, and a CLI that refits;
 * ``posthoc``: concentration of the individual means, posterior predictive
-               statistics and leave-one-beetle-out;
+               statistics and LOIO;
 * ``plots``:   the notebook's figures;
-* ``figures``: the circstats paper figures (CLI).
+* ``figures``: the paper figures (CLI).
 
 ``study.json`` holds the floodlight sector shared with the R twin.
 """

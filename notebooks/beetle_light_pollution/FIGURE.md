@@ -1,6 +1,6 @@
 # Reproduce the beetle publication figure
 
-The six-panel figure combines the original arena and floodlight illustrations with newly
+The seven-panel figure combines the original arena and floodlight illustrations with newly
 rendered statistical panels. Panel a composes matched light-off and light-on
 arenas from the original SVG artwork at the same scale, with the floodlight
 beside the light-on arena. Dispersed grey exits contrast with gold exits
@@ -48,10 +48,12 @@ python -m pip install -e '.[figure]'
 python notebooks/beetle_light_pollution/figures.py --download
 ```
 
-The command downloads only the raw beetle table, cached fit, and fit metadata
-(about 4 MB). It pins `jgraving/unwrap-data` revision
-`31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc` and verifies all three SHA-256
-checksums before reading them. It does not sample or execute the notebook.
+The command downloads only the raw beetle table, cached fit, fit metadata
+(about 4 MB) and the two per-beetle LOIO tables. It pins
+`jgraving/unwrap-data` revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`
+(the LOIO tables, added later, revision
+`8bed2af9adbe242f395d04cdd457101cf1344b4e`) and verifies every SHA-256
+checksum before reading them. It does not sample or execute the notebook.
 Subsequent runs work offline. Existing files are never replaced by a download.
 
 To use an existing copy of that data revision:
@@ -138,6 +140,22 @@ environment replication, preserve the JSON and pin those versions.
   indicates no change. Small points are the same paired difference for each
   beetle. Its axis expands below zero if the displayed mean, interval or an
   individual mean extends below zero.
+- **g:** LOIO comparison of the light model with the baseline
+  model without light terms (`loio/beetle_light/` in unwrap-data, made by
+  `scratch/beetle_loio/run.py`). Each beetle is held out whole and its exits
+  are scored with all of its offsets integrated out (PSIS from the pinned
+  fits, as in the notebook). The one beetle with Pareto k̂ > 0.7 (beetle 7,
+  light model, k̂ 0.74) is scored by an exact refit without it (−27.27
+  against −27.22 by PSIS). Points are each model's ELPD, summed over the ten
+  beetles, and bars one standard error: light −180.5 (SE 16.8), no light
+  −271.7 (SE 33.2). With two models whose intervals don't overlap, each
+  model's own ELPD is shown; only when the intervals overlap does the panel
+  switch to the paired difference from the better model
+  (`loio_intervals_overlap`). The paired difference, light ahead by 91.1
+  (SE 31.8), is in the provenance JSON. Neutral black and grey
+  markers keep the models apart from the light-off/light-on colours. With panel g, the bottom row is laid out from the measured widths of each
+  panel's labels and heading (`draw_five_panel_row`), and f's axis reads
+  "Probability difference (±45°)".
 
 Panels c–f show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,
