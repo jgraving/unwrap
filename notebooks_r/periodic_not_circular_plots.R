@@ -1,4 +1,4 @@
-# Periodic but not circular: figure construction.
+# Periodic predictors: figure construction.
 #
 # Sourced by notebooks_r/periodic_not_circular.ipynb (no standalone
 # output). R twin of notebooks/periodic_not_circular_plots.py.

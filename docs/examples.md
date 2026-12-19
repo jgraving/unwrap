@@ -170,7 +170,7 @@ Two further notebooks round out the framework: one shows when a circular
 model is *not* the right tool, and one works the von Mises distribution
 backwards from likelihood to behavior.
 
-### Periodic but not circular: activity rhythms
+### Periodic predictors: activity rhythms
 
 <p class="unwrap-lang-row">
   <a class="unwrap-lang unwrap-lang-py" href="../notebooks/periodic_not_circular.ipynb">Python</a>

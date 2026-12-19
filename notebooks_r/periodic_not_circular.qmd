@@ -1,6 +1,6 @@
 ---
 engine: r
-title: "Periodic but not circular: activity rhythms"
+title: "Periodic predictors: activity rhythms"
 format: html
 ---
 
@@ -21,7 +21,7 @@ format: html
 knitr::opts_chunk$set(dev = "ragg_png")
 ```
 
-# Periodic but not circular: activity rhythms
+# Periodic predictors: activity rhythms
 
 Time of day is periodic: midnight at the end of one day is the same phase as midnight at the start. Activity is not: a level near 0 is very different from one near 1. So the daily cycle belongs in the predictors, as sine and cosine terms, while the likelihood follows the response. A periodic predictor does not make the response circular.
 

@@ -151,7 +151,7 @@
   },
   "notebooks/periodic_not_circular.ipynb": {
     "image": "assets/social/example-periodic_not_circular.png",
-    "title": "Periodic but not circular",
+    "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
   "notebooks/zebra_group_escape.ipynb": {
@@ -196,7 +196,7 @@
   },
   "notebooks_r/periodic_not_circular.ipynb": {
     "image": "assets/social/example-periodic_not_circular.png",
-    "title": "Periodic but not circular",
+    "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
   "notebooks_r/zebra_group_escape.ipynb": {
