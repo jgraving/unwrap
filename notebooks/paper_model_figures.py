@@ -330,7 +330,7 @@ def main(argv=None):
         "font_family": "Arial",
         "font_files": {Path(f).name: sha256(Path(f)) for f in fonts},
         "versions": {p: version(p) for p in ("numpy", "matplotlib", "pymc", "pytensor",
-                                             "arviz", "xarray", "unwrap")},
+                                             "arviz", "xarray", "unwrap-circular")},
         "python": platform.python_version(),
         "figures": figures,
     }
