@@ -34,7 +34,8 @@ def test_ladder_formulas_add_one_term():
         kappa = zp.MODELS[name][2]
         for term in zp.MODEL_TERMS[name]:
             assert term in kappa
-        assert "SpeedSq" in kappa
+        assert "SpeedSq" not in kappa
+        assert "SpeedSq" in zp.MODEL_VARIANTS[f"{name} (quadratic speed)"][2]
 
 
 def test_cache_codes_and_labels():

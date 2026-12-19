@@ -40,8 +40,11 @@ SEED = 42
 #: ``_log``: speed, neighbor speed and neighbor distance enter on the log
 #: scale, and neighbor speed is a shifted geometric mean
 #: (:data:`data.NEIGHBOR_DISPLACEMENT_SHIFT_M`; the fits without ``_log``
-#: used log1p and an arithmetic-mean neighbor speed).
-CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix() + "_log" + data.shift_suffix()
+#: used log1p and an arithmetic-mean neighbor speed). ``_lin``: own speed as a
+#: straight line, without ``SpeedSq`` (the ``_log`` fits without ``_lin`` had
+#: it; see :mod:`models`).
+CACHE_PREFIX = ("zebra_masked5m" + data.neighbor_suffix() + "_log_lin"
+                + data.shift_suffix())
 
 #: unwrap-fits commit (:data:`PIN_REPO`, branch zebra-log-fits) holding the
 #: snapshots the notebook's and the paper's numbers come from: the
