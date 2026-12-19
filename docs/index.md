@@ -38,7 +38,7 @@ animals differ.
 - **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Circular data basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
 - **I’m using a coding agent.** Paste one prompt and the agent sets itself up, then asks about your question and your data. Next: [copyable prompt](coding-agents.md#copyable-prompt).
 
-## Python and R
+## Get started
 
 === "Python"
 
@@ -59,6 +59,26 @@ animals differ.
     ```
 
     <p class="uw-btn-row"><a class="uw-btn" href="getting-started-r/">R setup</a><a class="uw-btn" href="notebooks_r/circular_regression/">Tutorial</a><a class="uw-btn" href="api-r/">R API guide</a></p>
+
+=== "Coding agent"
+
+    Paste this into Claude Code, Codex, Cursor or Copilot, opened in the folder with your data.
+
+    <!-- Same prompt as docs/coding-agents.md; change both together. -->
+    ```text
+    Help me analyse my circular data with unwrap.
+
+    Install its Agent Skill in this project with
+      npx skills add jgraving/unwrap --skill unwrap-circular-analysis
+    If you can't install skills, read and follow
+    skills/unwrap-circular-analysis/SKILL.md in
+    https://github.com/jgraving/unwrap instead.
+
+    Then ask me what you need to know about my study, and stop at
+    each checkpoint for me to confirm.
+    ```
+
+    <p class="uw-btn-row"><a class="uw-btn" href="coding-agents/">Coding agent guide</a></p>
 
 ## Learn the foundations
 
