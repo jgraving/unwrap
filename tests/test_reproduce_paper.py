@@ -136,3 +136,60 @@ def test_unaccounted_figures(driver, tmp_path):
         "\\includegraphics{figures/kappa_reference_points.pdf}\n"
         "\\includegraphics{figures/new_figure.pdf}\n")
     assert driver.unaccounted_figures(tmp_path, plan) == ["new_figure.pdf"]
+
+
+def test_new_checkout_is_sparse_and_gets_the_pinned_fits(tmp_path, monkeypatch):
+    """A new checkout leaves out fit_cache/, the pinned fits are fetched into
+    it, and they are not reported as local changes."""
+    fresh = _load(ROOT / "tools" / "reproduce_paper.py", "reproduce_paper_sparse")
+    origin = tmp_path / "origin"
+    (origin / "fit_cache").mkdir(parents=True)
+    (origin / "directional").mkdir()
+    (origin / "fit_cache" / "fit.nc").write_bytes(b"pinned fit")
+    (origin / "directional" / "a.csv").write_text("x\n1\n")
+    _git("init", "-q", cwd=origin)
+    _git("config", "uploadpack.allowFilter", "true", cwd=origin)
+    _git("config", "uploadpack.allowAnySHA1InWant", "true", cwd=origin)
+    _git("add", ".", cwd=origin)
+    _git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "pin", cwd=origin)
+    revision = _git("rev-parse", "HEAD", cwd=origin)
+    digest = fresh.sha256(origin / "fit_cache" / "fit.nc")
+    monkeypatch.setattr(fresh, "LOCUST_DECISION_PIN",
+                        {"revision": revision, "sha256": {"fit_cache/fit.nc": digest}})
+    monkeypatch.setattr(fresh, "DATA_REPO", "unused")
+    real_run = fresh.subprocess.run
+
+    def run(cmd, *args, **kwargs):
+        cmd = [f"file://{origin}" if str(c).endswith("unused.git") else c for c in cmd]
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(fresh.subprocess, "run", run)
+    fetched = {}
+
+    def fake_fetch(root, hashes, revision, *, download=False, **kwargs):
+        fetched.update(hashes)
+        for relative in hashes:
+            (Path(root) / relative).parent.mkdir(parents=True, exist_ok=True)
+            (Path(root) / relative).write_bytes(b"pinned fit" if relative == "fit_cache/fit.nc"
+                                                else b"other")
+        return Path(root)
+
+    monkeypatch.setattr(fresh.pinned, "fetch", fake_fetch)
+    monkeypatch.setattr(fresh, "pinned_fit_hashes",
+                        lambda: {"fit_cache/fit.nc": digest, "fit_cache/other.nc": "0" * 64})
+    cache = tmp_path / "cache"
+    data_root = fresh.locust_decision_checkout(cache, offline=False)
+    checkout = data_root / "unwrap-data"
+    assert (checkout / "directional" / "a.csv").exists()
+    assert set(fetched) == {"fit_cache/fit.nc", "fit_cache/other.nc"}
+    assert fresh.locust_decision_checkout(cache, offline=True) == data_root
+    (checkout / "directional" / "a.csv").write_text("changed\n")
+    with pytest.raises(fresh.ReproductionError, match="local changes"):
+        fresh.locust_decision_checkout(cache, offline=True)
+
+
+def test_pinned_fit_hashes_reads_the_scripts(driver):
+    hashes = driver.pinned_fit_hashes()
+    assert set(driver.LOCUST_DECISION_PIN["sha256"]) <= set(hashes)
+    assert all(k.startswith("fit_cache/") and len(v) == 64 for k, v in hashes.items())
+    assert len(hashes) > 50

@@ -7,10 +7,11 @@ One command (issue #259):
 Every figure is drawn by a script in ``notebooks/``: the publication-figure
 scripts, and for the figures the notebooks draw (supplements, examples) a
 script that calls the notebook's own plot functions on the stored fits.
-Each script reads model fits from ``jgraving/unwrap-data`` at a pinned
-revision and checks them against SHA-256 checksums: the scripts that pin
-their inputs fetch them with ``--download``, and this driver pins the rest
-(a full unwrap-data checkout and the zebra group fits) in
+Each script reads its data from ``jgraving/unwrap-data`` and its model fits
+from ``jgraving/unwrap-fits`` (or unwrap-data's history) at pinned revisions,
+and checks them against SHA-256 checksums: the scripts that pin their inputs
+fetch them with ``--download``, and this driver pins the rest (a sparse
+unwrap-data checkout holding the pinned fits, and the zebra group fits) in
 :data:`LOCUST_DECISION_PIN` and :func:`zebra_group_fits`. Nothing is
 sampled or refit; posterior-predictive draws use fixed seeds. A missing
 file, a checksum mismatch, a failing script, a missing output, or a
@@ -111,11 +112,44 @@ def module_constants(path: Path, *names: str) -> dict:
 # ---------------------------------------------------------------------------
 # inputs this driver pins itself
 # ---------------------------------------------------------------------------
+def pinned_fit_hashes() -> dict[str, str]:
+    """Every ``fit_cache/`` file the study scripts pin, ``{path: sha256}``.
+
+    Read from the literal ``"fit_cache/...": "<sha256>"`` entries in
+    ``notebooks/`` (and :data:`LOCUST_DECISION_PIN`), so a pin added to a
+    script is picked up here. A path pinned to two different hashes is an
+    error.
+    """
+    import re
+
+    entry = re.compile(r"""["'](fit_cache/[^"']+)["']\s*:\s*["']([0-9a-f]{64})["']""")
+    found: dict[str, str] = dict(LOCUST_DECISION_PIN["sha256"])
+    for path in sorted(NB.rglob("*.py")):
+        for relative, digest in entry.findall(path.read_text(encoding="utf-8")):
+            if found.setdefault(relative, digest) != digest:
+                raise ReproductionError(f"{relative} is pinned to two checksums "
+                                        f"(second in {path.relative_to(REPO)})")
+    return found
+
+
+def _is_sparse(checkout: Path) -> bool:
+    out = subprocess.run(["git", "-C", str(checkout), "config", "--bool",
+                          "core.sparseCheckout"], capture_output=True, text=True)
+    return out.stdout.strip() == "true"
+
+
 def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     """A checkout of unwrap-data at :data:`LOCUST_DECISION_PIN`.
 
     Returns the directory to use as ``UNWRAP_DATA_ROOT`` (the checkout is
     its ``unwrap-data`` child, the layout ``unwrap.datasets`` expects).
+
+    The fits moved to ``jgraving/unwrap-fits`` (jgraving/unwrap#467), so a
+    new checkout is sparse: it holds the data at the pinned revision but no
+    ``fit_cache/`` (about 1.4 GB instead of 5 GB). The fits the scripts pin
+    (:func:`pinned_fit_hashes`) are then downloaded into its ``fit_cache/``
+    by :func:`unwrap.pinned.fetch`, from unwrap-fits, and checked. A full
+    checkout cached by an earlier run is used as it is.
     """
     pin = LOCUST_DECISION_PIN
     data_root = cache / CHECKOUT_CACHE_KEY / pin["revision"]
@@ -128,16 +162,32 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
         subprocess.run([*git, "init", "-q"], check=True)
         subprocess.run([*git, "remote", "add", "origin",
                         f"https://github.com/{DATA_REPO}.git"], check=True)
-        subprocess.run([*git, "fetch", "--depth", "1", "origin", pin["revision"]], check=True)
+        subprocess.run([*git, "config", "remote.origin.promisor", "true"], check=True)
+        subprocess.run([*git, "config", "remote.origin.partialclonefilter", "blob:none"],
+                       check=True)
+        subprocess.run([*git, "sparse-checkout", "set", "--no-cone", "/*", "!/fit_cache/"],
+                       check=True)
+        subprocess.run([*git, "fetch", "--depth", "1", "--filter=blob:none", "origin",
+                        pin["revision"]], check=True)
         subprocess.run([*git, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
     head = subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "HEAD"],
                                    text=True).strip()
     if head != pin["revision"]:
         raise ReproductionError(f"{checkout} is at {head}, expected {pin['revision']}")
+    sparse = _is_sparse(checkout)
+    # in a sparse checkout fit_cache/ holds the downloaded fits, which are
+    # checked against their pins below rather than against the revision
+    scope = ["--", ".", ":(exclude)fit_cache"] if sparse else []
     dirty = subprocess.check_output(["git", "-C", str(checkout), "status", "--porcelain",
-                                     "--untracked-files=no"], text=True).strip()
+                                     "--untracked-files=no", *scope], text=True).strip()
     if dirty:
         raise ReproductionError(f"{checkout} has local changes:\n{dirty}")
+    if sparse:
+        try:
+            pinned.fetch(checkout, pinned_fit_hashes(), pin["revision"],
+                         download=not offline)
+        except (FileNotFoundError, ValueError) as exc:
+            raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
     for relative, expected in pin["sha256"].items():
         if sha256(checkout / relative) != expected:
             raise ReproductionError(f"Checksum mismatch: {checkout / relative}")
