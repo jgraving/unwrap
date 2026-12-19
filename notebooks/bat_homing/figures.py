@@ -107,6 +107,11 @@ def onset_kind(start, usable, gaps):
 #: Panel d population curve: average the smoothed step scores in bins of this
 #: many metres of path, counted back from the end of each flight.
 POPULATION_BIN_M = 200.0
+# Population curves are drawn only where at least this many bats contribute,
+# so the ends of the distance axis are not set by two or three long flights.
+POPULATION_MIN_TAGS = 5
+# Seed for the Bayesian bootstrap over bats behind the population bands.
+POPULATION_BOOTSTRAP_SEED = 20261219
 
 
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
@@ -139,8 +144,13 @@ def flight_directedness(ctx, posthoc, levels):
         heatmap = np.full((len(rows), n_steps), np.nan)
         heatmaps[level] = heatmap
         onsets[level] = []
-        sums = np.zeros((n_steps, mu.shape[0]))
-        counts = np.zeros(n_steps, dtype=int)
+        # Smoothed scores summed per bat and POPULATION_BIN_M bin, counted
+        # back from the end of each flight.
+        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
+        block = (n_steps - 1 - np.arange(n_steps)) // width
+        n_blocks = int(block.max()) + 1
+        bat_sums = np.zeros((len(rows), n_blocks, mu.shape[0]))
+        bat_counts = np.zeros((len(rows), n_blocks))
         for row, (tag, flight) in enumerate(rows):
             theta = headings.loc[flight.index].to_numpy()
             valid = np.isfinite(theta)
@@ -156,8 +166,8 @@ def flight_directedness(ctx, posthoc, levels):
             offset = n_steps - len(positions)
             heatmap[row, offset:] = means[positions]
             bins = offset + np.flatnonzero(usable[positions])
-            sums[bins] += smoothed[usable]
-            counts[bins] += 1
+            np.add.at(bat_sums[row], block[bins], smoothed[usable])
+            np.add.at(bat_counts[row], block[bins], 1)
 
             # Match the model card's first sustained goalward bout rule.
             starts = first_directed_bout(smoothed, usable & (np.abs(theta) < np.pi / 2))
@@ -170,23 +180,24 @@ def flight_directedness(ctx, posthoc, levels):
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
-        # Average the smoothed step scores over POPULATION_BIN_M bins counted
-        # back from the end of each flight (aggregation within a bin, not a
-        # second smoother), so the population curve is not dominated by
-        # step-to-step changes in which bats contribute.
-        width = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
-        block = (n_steps - 1 - np.arange(n_steps)) // width
-        n_blocks = int(block.max()) + 1
-        block_sums = np.zeros((n_blocks, sums.shape[1]))
-        block_counts = np.zeros(n_blocks)
-        block_tags = np.zeros(n_blocks, dtype=int)
-        np.add.at(block_sums, block, sums)
-        np.add.at(block_counts, block, counts)
-        np.maximum.at(block_tags, block, counts)
-        average = np.full_like(block_sums, np.nan)
-        supported = block_tags >= 2
-        average[supported] = block_sums[supported] / block_counts[supported, None]
-        lo, hi = posthoc.hdi_along_samples(average.T, prob=.90)
+        # Average the smoothed step scores within each bin (aggregation within
+        # a bin, not a second smoother), so the population curve is not
+        # dominated by step-to-step changes in which bats contribute. The
+        # band adds bat-to-bat variation to the posterior uncertainty: each
+        # posterior draw is paired with Bayesian bootstrap weights over the
+        # treatment's bats, so it shows where the mean of a new set of
+        # similar bats would fall, not only the uncertainty for these bats.
+        block_tags = (bat_counts > 0).sum(axis=0)
+        supported = block_tags >= POPULATION_MIN_TAGS
+        average = np.full((n_blocks, mu.shape[0]), np.nan)
+        average[supported] = (bat_sums.sum(axis=0)[supported]
+                              / bat_counts.sum(axis=0)[supported, None])
+        rng = np.random.default_rng(POPULATION_BOOTSTRAP_SEED)
+        weights = rng.dirichlet(np.ones(len(rows)), size=mu.shape[0])
+        boot = np.full_like(average, np.nan)
+        boot[supported] = (np.einsum("sb,bks->ks", weights, bat_sums[:, supported])
+                           / np.einsum("sb,bk->ks", weights, bat_counts[:, supported]))
+        lo, hi = posthoc.hdi_along_samples(boot.T, prob=.90)
         block_mid = -(np.arange(n_blocks) + .5) * width * source.STEP_LENGTH_M
         order = np.argsort(block_mid)
         population[level] = {"x_mid": block_mid[order], "mean": average.mean(axis=1)[order],
@@ -443,19 +454,76 @@ def draw_elpd_difference(plots, delta, ax, colors):
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
 
 
-def draw_population_directedness(plots, ax, population, colors, distance_limits, distance_ticks):
-    """Plot the full-range treatment means on the heatmaps' distance scale."""
+#: Leave-one-individual-out (LOIO) treatment codings, top to bottom, with their axis
+#: labels. Drawn in neutral inks so they don't read as treatment groups.
+LOIO_CODINGS = (("full", "4 groups"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
+LOIO_INKS = {"full": INK, "pooled": "#6e6e6e", "null": "#a8a8a8"}
+LOIO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
+
+
+def loio_treatment_summary(loio_dir):
+    """Total leave-one-individual-out (LOIO) ELPD of each treatment coding, and its paired
+    difference from the best coding with the standard error across bats."""
+    import pandas as pd
+
+    frames = {c: pd.read_csv(Path(loio_dir) / f"loio_{c}.csv", dtype={"tag": str})
+              for c, _ in LOIO_CODINGS}
+    tags = frames["full"]["tag"].to_numpy()
+    for c, f in frames.items():
+        if not (f["tag"].to_numpy() == tags).all():
+            raise ValueError(f"loio_{c}.csv lists the bats in a different order")
+    elpd = {c: f["elpd"].to_numpy(float) for c, f in frames.items()}
+    best = max(elpd, key=lambda c: elpd[c].sum())
+    n = tags.size
+    out = {}
+    for c, f in frames.items():
+        diff = elpd[c] - elpd[best]
+        out[c] = {"elpd": float(elpd[c].sum()),
+                  "se": float(np.sqrt(n * np.var(elpd[c], ddof=1))),
+                  "delta_elpd": float(diff.sum()),
+                  "se_delta_elpd": 0.0 if c == best else float(np.sqrt(n * np.var(diff, ddof=1))),
+                  "max_pareto_k": float(f["pareto_k"].max()),
+                  "n_pareto_k_above_0.7": int((f["pareto_k"] > .7).sum())}
+    return out
+
+
+def draw_loio_treatment(ax, summary):
+    """Leave-one-individual-out (LOIO) ELPD of each treatment coding, relative to the best,
+    in the row layout of the neighbouring vMU − vM panel."""
+    for y, (coding, _) in enumerate(LOIO_CODINGS):
+        row = summary[coding]
+        ax.errorbar(row["delta_elpd"], y, xerr=row["se_delta_elpd"] or None,
+                    fmt=LOIO_MARKERS[coding], color=LOIO_INKS[coding], ms=4.2,
+                    elinewidth=1, capsize=2.2, capthick=.8)
+    ax.axvline(0, ls="--", lw=1, color="k", zorder=0)
+    ax.set_ylim(len(LOIO_CODINGS) - .4, -.6)
+    ax.set_yticks(range(len(LOIO_CODINGS)), [label for _, label in LOIO_CODINGS])
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
+    ax.set_xlabel("ELPD difference from best", fontsize=8.2)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(axis="y", length=0, pad=5, labelsize=8.2)
+    ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
+
+
+def draw_population_directedness(plots, ax, population, colors, distance_limits):
+    """Plot the treatment means against path distance remaining, over the
+    distances where the curves are drawn (bins with POPULATION_MIN_TAGS bats)."""
     levels = list(colors)
     curves = {}
     for level, label in zip(levels, LABELS, strict=True):
         series = population[level]
         curves[level] = {**series, "x_mid": -np.asarray(series["x_mid"]) / 1000, "label": label}
+    # The axis ends half a kilometre past the farthest drawn bin's outer edge.
+    half_bin = POPULATION_BIN_M / 2000
+    reach = max(float(np.max(c["x_mid"][np.isfinite(c["mean"])])) for c in curves.values())
+    far = np.ceil((reach + half_bin) * 2) / 2
     plots.plot_population_curve_smooth_compact(
         curves, levels, xlabel="Path distance remaining (km)", ylabel="Mean posterior\ndirectedness",
-        xlim=distance_limits, axis_label_fs=8.7, tick_label_fs=7.8, y_labelpad=3,
+        xlim=(far, distance_limits[1]), axis_label_fs=8.7, tick_label_fs=7.8, y_labelpad=3,
         x_labelpad=3, save=False, ax=ax, treatment_colors=colors,
     )
-    ax.set(xticks=distance_ticks, yticks=(0, .5, 1), yticklabels=("0", "0.5", "1"))
+    ax.set(xticks=np.arange(int(far), -1, -1), yticks=(0, .5, 1), yticklabels=("0", "0.5", "1"))
     ax.legend(loc="lower right", bbox_to_anchor=(.99, .04), frameon=False,
               ncols=2, fontsize=7.5, labelcolor="linecolor", handlelength=1.55, handletextpad=.42,
               columnspacing=1.0, borderaxespad=0, labelspacing=.25)
@@ -718,7 +786,7 @@ def draw_onsets(ax, onsets):
         ax.plot(median, y, marker="o", ms=size, mfc=fill, mec=edge, mew=.5, zorder=6)
 
 
-def draw_composite(data, delta, flights, plots, *, photo_path=None):
+def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     """Place the model panels above two matching grids of flight views."""
     route_scores, heatmaps, onsets, population = flights
     levels = data["levels"]
@@ -785,7 +853,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None):
     body_top = 170
     letter(18, body_top, "b")
     page_text(39, body_top, "Model selection", weight="bold", fontsize=11)
-    vm_center, vmu_center = 48, 134
+    vm_center, vmu_center = (48, 134) if loio is None else (44, 118)
     model_top, model_size = 197, POPULATION_POLAR_SIZE
     page_text(vm_center, 190, "von Mises (vM)", fontsize=8.7, ha="center")
     page_text(vmu_center, 190, "vM–Uniform mixture", fontsize=8.7, ha="center")
@@ -793,13 +861,34 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None):
         axes_at(vm_center - model_size / 2, model_top, model_size, model_size, projection="polar"),
         axes_at(vmu_center - model_size / 2, model_top, model_size, model_size, projection="polar"),
     )
-    fig.legend(handles=[Patch(facecolor=DIRECTED_FILL, label="Directed"),
-                        Patch(facecolor=UNDIRECTED_FILL, label="Undirected")],
-               frameon=False, loc="center left",
-               bbox_to_anchor=(177 / PAGE_W, 1 - (model_top + model_size / 2) / PAGE_H),
-               fontsize=8.6, handlelength=1.3, handletextpad=.45, borderaxespad=0)
-    delta_ax = axes_at(320, 182, 193, 49)
-    draw_elpd_difference(plots, delta, delta_ax, colors)
+    components = [Patch(facecolor=DIRECTED_FILL, label="Directed"),
+                  Patch(facecolor=UNDIRECTED_FILL, label="Undirected")]
+    if loio is None:
+        fig.legend(handles=components, frameon=False, loc="center left",
+                   bbox_to_anchor=(177 / PAGE_W, 1 - (model_top + model_size / 2) / PAGE_H),
+                   fontsize=8.6, handlelength=1.3, handletextpad=.45, borderaxespad=0)
+    else:
+        # One row under the two diagrams, to leave room for both comparisons.
+        fig.legend(handles=components, frameon=False, loc="center", ncols=2,
+                   bbox_to_anchor=((vm_center + vmu_center) / 2 / PAGE_W,
+                                   1 - (model_top + model_size + 9) / PAGE_H),
+                   fontsize=8.2, handlelength=1.2, handletextpad=.4, columnspacing=1.2,
+                   borderaxespad=0)
+    if loio is None:
+        delta_ax = axes_at(320, 182, 193, 49)
+        draw_elpd_difference(plots, delta, delta_ax, colors)
+    else:
+        # Likelihood (LOO, one heading held out) beside the treatment predictor
+        # (LOIO, one individual held out): two questions, two held-out units.
+        delta_ax = axes_at(222, 188, 122, 43)
+        draw_elpd_difference(plots, delta, delta_ax, colors)
+        delta_ax.xaxis.label.set_size(8.2)
+        page_text(222 + 122 / 2 - 20, 177, "Likelihood (LOO)",
+                  ha="center", fontsize=8.4)
+        loio_ax = axes_at(440, 188, 72, 43)
+        draw_loio_treatment(loio_ax, loio)
+        page_text(440 + 72 / 2 - 36, 177, "Treatment (LOIO)",
+                  ha="center", fontsize=8.4)
 
     letter(18, 268, "c")
     page_text(39, 268, "Goal-relative headings", weight="bold", fontsize=11)
@@ -829,7 +918,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None):
     distance_ticks = (6, 3, 0)
     population_x = 221
     population_ax = axes_at(population_x, grid_top, tile_x + right_width - population_x, 69)
-    draw_population_directedness(plots, population_ax, population, colors, distance_limits, distance_ticks)
+    draw_population_directedness(plots, population_ax, population, colors, distance_limits)
 
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
         row, col = divmod(i, 2)
@@ -902,6 +991,9 @@ def main(argv=None):
     parser.add_argument("--font-dir", type=Path)
     parser.add_argument("--font-family", default="Arial")
     parser.add_argument("--photo", type=Path)
+    parser.add_argument("--loio-dir", type=Path,
+                        help="folder with loio_{full,pooled,null}.csv (leave-one-individual-out (LOIO) "
+                             "per bat); default: the pinned data root's loio/bat_treatment/")
     args = parser.parse_args(argv)
     root = source.prepare_inputs(args.data_root, download=args.download)
     fonts = source.resolve_fonts(args.font_dir, args.font_family)
@@ -916,7 +1008,10 @@ def main(argv=None):
              "text.color": INK, "axes.labelcolor": INK,
              "axes.edgecolor": INK, "axes.linewidth": .65}
     with mpl.rc_context(style):
-        fig = draw_composite(data, ctx["delta_df"], flights, plots, photo_path=args.photo)
+        loio_dir = args.loio_dir or root / "loio" / "bat_treatment"
+        loio = loio_treatment_summary(loio_dir)
+        fig = draw_composite(data, ctx["delta_df"], flights, plots, photo_path=args.photo,
+                             loio=loio)
         save_figure(fig, args.output_dir, STEM)
     summary = {
         "inputs_sha256": source.INPUT_HASHES,
@@ -940,6 +1035,7 @@ def main(argv=None):
             }
             for row in ctx["delta_df"].itertuples()
         },
+        "loio_treatment_codings": loio,
         "panel_c_hdi_probability": PANEL_C_HDI_PROB,
         "goal_window_by_bat": data["goal_window_by_bat"],
         "individual_density_tags_by_treatment": {

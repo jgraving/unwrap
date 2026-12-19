@@ -40,8 +40,8 @@ PAGE_H = 626.0          # points
 
 #: jgraving/unwrap-data revision carrying the bats data and the cached
 #: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
-#: fields.
-DATA_REVISION = "5f43ea53911dd6fa5fd8d3a05da0c057d337e16e"
+#: fields, and the leave-one-individual-out (LOIO) treatment comparison (loio/bat_treatment/).
+DATA_REVISION = "9a216041d403e04ec4861bde0093e31792e9e6e1"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
 INPUT_HASHES = {
@@ -55,6 +55,9 @@ INPUT_HASHES = {
     'fit_cache/bats_vm_sd_v1.nc': '24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4',
     'fit_cache/bats_vmu_sd_v1.meta.json': '8dee5fe0edc55047e2b66c2ca26d60262501269e3963b38db58aa10b65f7409f',
     'fit_cache/bats_vmu_sd_v1.nc': '7bacdea894ea6fa422e5dae077ab2b37e7ffcd26f81c9b9c39d3a232d92c2f7a',
+    'loio/bat_treatment/loio_full.csv': 'fa102b6cf234111adc008fa7735a32233a54d2358e77df0dda107ba3d382e97c',
+    'loio/bat_treatment/loio_null.csv': 'c06d14c837bd339c71c7e9c9a9533ff470a721a7de77ac8a97541f637bdd3d8c',
+    'loio/bat_treatment/loio_pooled.csv': 'ae68867a85fa8b33967f817162cb8bbf2ff77d7f6f505f137a85748732b0342a',
     'goldshtein_bats/agamon_hula_lake_outline.geojson': 'dfbb1ebe1bb862250275b9784db0250e48b29068ea3cbfb3810826644ec7bbc2',
     'goldshtein_bats/all_bats_info.xls': '9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad',
     'goldshtein_bats/dataAll_trackDest.xls': '1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036',
