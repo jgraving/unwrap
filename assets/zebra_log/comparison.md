@@ -150,6 +150,30 @@ The coefficient on SpeedSq is near 0. So own speed is now a straight line, and t
 
 ## Numbers for the paper
 
+### Main model, at a glance (new)
+
+Each quantity's old value is in the tables above.
+
+| quantity | new |
+|---|---|
+| LOIO ladder steps (Δ ± SE, zebras better) | focal speed +718 ± 86 (54); neighbor speed +413 ± 58 (49); distance +174 ± 38 (44); alignment +341 ± 50 (55) |
+| "Approach only" behind the full model | 1,647 ± 156 |
+| Pareto k > 0.7 | only 083-8, in "Approach only" (0.99) and "Self" (0.88) |
+| Decomposition, total | +0.920 [0.727, 1.153] |
+| Decomposition, direct | −0.165 [−0.272, −0.045] |
+| Decomposition, indirect | +1.085 [0.899, 1.284] |
+| Decomposition, speed | +0.640 (70% of total) |
+| Decomposition, distance | +0.200 |
+| Decomposition, alignment | +0.245 |
+| Mean resultant length at alignment 0.6 / 0.8 | 0.588 / 0.653 before; 0.744 / 0.810 after |
+| Quadratic − linear LOIO | −1.8 ± 2.5 (32 of 59) |
+| Quadratic SpeedSq coefficient | −0.064 [−0.167, 0.045] |
+| Quadratic variant, direct / total | −0.129 [−0.274, 0.003] / +0.921 |
+| 0.1 m shift | every kappa coefficient within 0.033; direct −0.164 [−0.270, −0.041] |
+| R twin (brms), total / direct | +0.978 [0.730, 1.211] / −0.168 [−0.292, −0.031] |
+| R twin (brms), LOIO steps | +718.5, +412.5, +175.0, +340.7 |
+
+
 | quantity | old (log1p, quadratic) | new (log scale, linear speed) |
 |---|---|---|
 | Pearson correlation of SpeedZ and NeighborSpeedZ, all 5,862 steps | 0.93 | 0.81 |
@@ -158,7 +182,102 @@ The coefficient on SpeedSq is near 0. So own speed is now a straight line, and t
 
 The composite caption used to hard-code "correlation 0.91 over all steps". It is now computed from the step table (`figures.group_caption`) and reads 0.81.
 
-The k-neighbor sweep was not rerun on the log predictors. These figures still come from the log1p fits (`zebra_group_escape/knn_sweep.py`, `assets/zebra_knn/`):
+### k-neighbor sweep (`knn_sweep.py`, `assets/zebra_knn/`)
 
-- k = 3 against all neighbors: +1,014 ± 108 ELPD.
-- The all-neighbor decomposition: total +0.43, direct −0.26.
+These are PSIS leave-one-zebra-out ELPD gains of the final model over the all-neighbor version, as Δ ± SE (zebras better), for each set of nearest neighbors. Old fits use log1p predictors and quadratic speed; new fits use log-scale predictors and linear speed. `head3` takes only the neighbor direction from the 3 nearest neighbors; `conc3` takes only the concentration predictors from them.
+
+| k | old | new |
+|---|---|---|
+| 2 | +1,034 ± 118 (57) | +1,017 ± 115 (57) |
+| 3 | +1,014 ± 108 (56) | +1,015 ± 106 (56) |
+| 4 | +872 ± 96 (57) | +864 ± 94 (57) |
+| 6 | +619 ± 85 (54) | +622 ± 83 (54) |
+| 8 | +414 ± 78 (52) | +410 ± 77 (50) |
+| 12 | +162 ± 41 (44) | +160 ± 40 (49) |
+| head3 | +696 ± 99 (51) | +691 ± 98 (51) |
+| conc3 | −178 ± 49 (19) | −167 ± 47 (17) |
+
+On the new fits, k = 3 against k = 2 is −2 ± 43 ELPD (27 of 59 zebras); on the old fits it was −20 ± 45. New-fit gates: k = 6 has 1 divergence, and every other fit has 0. Max R-hat is ≤ 1.0038 and min bulk ESS ≥ 1,277.
+
+### All-neighbor approach decomposition ("+ neighbor alignment" on the all-neighbor table)
+
+| | old (log1p, quadratic) | new (`zebra_masked5m_log_lin_M2`) |
+|---|---|---|
+| Total | +0.433 [0.249, 0.615] | +0.440 [0.236, 0.618] |
+| Direct | −0.261 [−0.437, −0.103] | −0.326 [−0.488, −0.201] |
+| Indirect | — | +0.766 [0.594, 0.980] |
+| Speed (share of total) | +0.278 [0.114, 0.417] | +0.338 [0.201, 0.459] (77%) |
+
+The five all-neighbor ladder fits (`zebra_masked5m_log_lin_M0..M4`, unwrap-fits e213b85) have 0 divergences, max R-hat ≤ 1.0048 and min bulk ESS ≥ 1,619.
+
+### Panel d (time series)
+
+Panel d now uses 5 m steps centred on each second, measured with the model's code (see the caption).
+
+**Heading alignment below 0** (per-zebra 30 s values, flight 088):
+
+| | before the approach | after the approach |
+|---|---|---|
+| Per-zebra values | 14% | 2% |
+| Pooled line | 4% of bins | none |
+
+**5 s bins with neighbor distance above 20 m:** 172 in total.
+
+| zebra | bins |
+|---|---|
+| 088-9 | 112 |
+| 088-2 | 31 |
+| 088-17 | 12 |
+| 088-3 | 10 |
+| 088-10 | 4 |
+| 088-13 | 3 |
+
+088-9 is a real straggler, not a tracking error:
+
+- It is tracked in 100% of frames, in 4 pieces.
+- Its largest per-frame move is 0.42 m.
+- Its 3 nearest neighbors are a median 11.4, 17.2 and 20.7 m away (95th percentile 23.5, 33.4 and 47.6 m).
+- Its nearest neighbor is more than 15 m away in 24% of frames before the approach and 47% after.
+
+### Correlated-steps appendix (zebra), main → new
+
+**Dependence remaining at 5 m**
+
+| Quantity | Now (main) | This branch |
+| --- | --- | --- |
+| Lag-1 residual autocorrelation (null mean, 90%) | 0.419 (null 0.049, 0.034–0.064) | 0.418 (null 0.048, 0.032–0.065) |
+| ρ1…ρ4 | 0.419, 0.214, 0.126, 0.089 | 0.418, 0.214, 0.126, 0.091 |
+| Design effect (√) | 2.70 (√ 1.64) | 2.70 (√ 1.64) |
+| Last lag above the null | 6 (30 m) | 6 (30 m) |
+| SD ratio, every 2nd / all steps, zebra step-level effects | 1.29–1.43 | 1.20–1.40 |
+| Neighbor distance, all steps → every 2nd | −0.33 (−0.41 to −0.25) → −0.30 (−0.41 to −0.20) | −0.32 (−0.40 to −0.23) → −0.31 (−0.41 to −0.20) |
+| Approach × distance, all steps → every 2nd | −0.16 (−0.25 to −0.06) → −0.16 (−0.29 to −0.03) | −0.14 (−0.24 to −0.04) → −0.15 (−0.28 to −0.02) |
+
+**2 m vs 5 m** (posterior mean, 90% interval; concentration on the log link, per SD of the predictor in that table)
+
+| Effect | 2 m | 5 m (paper fit) | 5 m, every 2nd step |
+| --- | --- | --- | --- |
+| Neighbor alignment | 0.55 (0.50 to 0.61) | 0.51 (0.44 to 0.58) | 0.51 (0.41 to 0.60) |
+| Approach | −0.21 (−0.30 to −0.13) | −0.42 (−0.55 to −0.29) | −0.48 (−0.63 to −0.32) |
+| Neighbor speed | 0.73 (0.65 to 0.82) | 0.70 (0.61 to 0.80) | 0.73 (0.60 to 0.86) |
+| Approach × neighbor speed | −0.17 (−0.26 to −0.08) | −0.19 (−0.33 to −0.04) | −0.19 (−0.39 to 0.01) |
+| Neighbor distance | −0.30 (−0.37 to −0.23) | −0.32 (−0.40 to −0.23) | −0.31 (−0.41 to −0.20) |
+| Own speed | 0.17 (0.11 to 0.22) | 0.31 (0.24 to 0.39) | 0.31 (0.21 to 0.42) |
+| Approach × own speed | 0.17 (0.10 to 0.25) | 0.16 (0.03 to 0.29) | 0.12 (−0.06 to 0.29) |
+| Approach × distance | −0.15 (−0.22 to −0.09) | −0.14 (−0.24 to −0.04) | −0.15 (−0.28 to −0.02) |
+| Approach × alignment | 0.13 (0.08 to 0.19) | 0.26 (0.16 to 0.35) | 0.28 (0.15 to 0.41) |
+| Approach, mean direction (°) | −0.3 (−1.1 to 0.4) | −0.5 (−1.6 to 0.6) | −0.2 (−1.6 to 1.2) |
+
+| Quantity | Now (main) | This branch |
+| --- | --- | --- |
+| Lag-1 residual autocorrelation, 2 m / 5 m | 0.660 / 0.419 | 0.658 / 0.418 |
+| Residual correlation 10 m apart, 2 m (lag 5) / 5 m (lag 2) | 0.176 / 0.214 | 0.175 / 0.214 |
+
+The rows the appendix takes from the data alone do not change:
+
+- heading autocorrelations;
+- step counts and durations;
+- post-approach steps;
+- turning-angle correlations.
+
+Every effect still has the same sign at 2 m and 5 m.
