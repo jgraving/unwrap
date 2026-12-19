@@ -500,7 +500,7 @@ def draw_loio_treatment(ax, summary):
     ax.set_yticks(range(len(LOIO_CODINGS)), [label for _, label in LOIO_CODINGS])
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
-    ax.set_xlabel("ELPD difference from best", fontsize=8.2)
+    ax.set_xlabel("ELPD difference", fontsize=8.2)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(axis="y", length=0, pad=5, labelsize=8.2)
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
