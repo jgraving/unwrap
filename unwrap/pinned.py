@@ -37,7 +37,7 @@ FITS_REPO = "jgraving/unwrap-fits"
 #: unwrap-fits commit tried first for every ``fit_cache/`` file: it must hold
 #: every fit a script pins to an unwrap-data revision or to unwrap-fits (the
 #: zebra ``_log`` fits of jgraving/unwrap#485, branch zebra-log-fits).
-FITS_REVISION = "426f9214a359d250e80563023963960f9f989dfa"
+FITS_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
 #: Paths under this prefix are fit snapshots.
 FITS_PREFIX = "fit_cache/"
 

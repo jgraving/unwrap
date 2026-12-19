@@ -105,24 +105,24 @@ PIN_ROWS_SHA256 = {
         "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
 }
 #: unwrap-fits commit (:data:`FITS_PIN_REPO`, branch zebra-log-fits) holding the
-#: zebra refits of the log-scale "+ neighbor alignment" model
-#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_M2``), sampled at unwrap
-#: 1bbc358 on 161 with the study's sampler settings and seed 42: every second
-#: 5 m step (2,980 steps; 0 divergences, max R-hat 1.0031, min bulk ESS 1,907)
-#: and all steps of the 2 m table (15,548 steps; 0 divergences, max R-hat
-#: 1.0053, min bulk ESS 1,005). They replace ``hac_zebra_masked5m_k3_M2_every2``
+#: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
+#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_M2``), sampled at
+#: unwrap 5993b6a on 161 with the study's sampler settings and seed 42: every
+#: second 5 m step (2,980 steps; 0 divergences, max R-hat 1.0034, min bulk ESS
+#: 1,025) and all steps of the 2 m table (15,548 steps; 0 divergences, max
+#: R-hat 1.0066, min bulk ESS 923). They replace ``hac_zebra_masked5m_k3_M2_every2``
 #: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "426f9214a359d250e80563023963960f9f989dfa"
+FITS_PIN_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
 FITS_PIN_SHA256 = {
-    "fit_cache/hac_zebra_masked5m_k3_log_M2_every2.meta.json":
-        "96712ef8312dd37615c66fb1d5ae0d5dcb4ee8d9a013b1361b6ff19dec24f380",
-    "fit_cache/hac_zebra_masked5m_k3_log_M2_every2.nc":
-        "11a00a3fe2825a301cd08ad10828750668448bcc8c28907446598b80254cfc7e",
-    "fit_cache/hac_zebra_masked2m_k3_log_M2.meta.json":
-        "9f8183a04bf22f7b579a0dbb17cb8ce51a2097258a4ef9d1ab6c0a34799452e6",
-    "fit_cache/hac_zebra_masked2m_k3_log_M2.nc":
-        "390686c4e3a5386faef47e6fa428c04916b13fd7bef83b51c29cad2033d03fe7",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json":
+        "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc":
+        "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json":
+        "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc":
+        "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69",
 }
 #: The stored rows of their two tables, at the same commit.
 FITS_PIN_ROWS_SHA256 = {

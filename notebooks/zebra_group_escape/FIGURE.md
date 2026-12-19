@@ -155,7 +155,7 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_masked5m_k3_log_M0..M4` caches of the notebook
+The fits are the `zebra_masked5m_k3_log_lin_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
 come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
 speed, neighbor speed (a shifted geometric mean) and neighbor distance on
@@ -207,7 +207,7 @@ two cannot drift apart.
 The same script draws the paper's two zebra supplementary figures,
 `zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
 (`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
-alignment" fit (`zebra_masked5m_k3_log_M2`):
+alignment" fit (`zebra_masked5m_k3_log_lin_M2`):
 
 ```bash
 python notebooks/zebra_group_escape/figures.py supplements \
