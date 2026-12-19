@@ -445,7 +445,7 @@ def draw_elpd_difference(plots, delta, ax, colors):
 
 #: Leave-one-bat-out treatment codings, top to bottom, with their axis
 #: labels. Drawn in neutral inks so they don't read as treatment groups.
-LOIO_CODINGS = (("full", "4 groups"), ("pooled", "Control vs\neye cover"), ("null", "No\ntreatment"))
+LOIO_CODINGS = (("full", "4 groups"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
 LOIO_INKS = {"full": INK, "pooled": "#6e6e6e", "null": "#a8a8a8"}
 LOIO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
 
@@ -477,21 +477,22 @@ def loio_treatment_summary(loio_dir):
 
 
 def draw_loio_treatment(ax, summary):
-    """Leave-one-bat-out ELPD of each treatment coding, relative to the best."""
-    for x, (coding, _) in enumerate(LOIO_CODINGS):
+    """Leave-one-bat-out ELPD of each treatment coding, relative to the best,
+    in the row layout of the neighbouring vMU − vM panel."""
+    for y, (coding, _) in enumerate(LOIO_CODINGS):
         row = summary[coding]
-        ax.errorbar(x, row["delta_elpd"], yerr=row["se_delta_elpd"] or None,
+        ax.errorbar(row["delta_elpd"], y, xerr=row["se_delta_elpd"] or None,
                     fmt=LOIO_MARKERS[coding], color=LOIO_INKS[coding], ms=4.2,
                     elinewidth=1, capsize=2.2, capthick=.8)
-    ax.axhline(0, ls="--", lw=.8, color="k", zorder=0)
-    ax.set_xlim(-.6, len(LOIO_CODINGS) - .4)
-    ax.set_xticks(range(len(LOIO_CODINGS)), [label for _, label in LOIO_CODINGS])
-    ax.yaxis.set_major_locator(MultipleLocator(5))
-    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
-    ax.set_ylabel("ΔELPD from best", fontsize=8.2, labelpad=2)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.tick_params(axis="x", length=0, labelsize=7.4, pad=3)
-    ax.tick_params(axis="y", length=3, width=.65, labelsize=8, pad=2)
+    ax.axvline(0, ls="--", lw=1, color="k", zorder=0)
+    ax.set_ylim(len(LOIO_CODINGS) - .4, -.6)
+    ax.set_yticks(range(len(LOIO_CODINGS)), [label for _, label in LOIO_CODINGS])
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
+    ax.set_xlabel("ELPD difference from best", fontsize=8.2)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(axis="y", length=0, pad=5, labelsize=8.2)
+    ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
 
 
 def draw_population_directedness(plots, ax, population, colors, distance_limits, distance_ticks):
@@ -836,10 +837,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     body_top = 170
     letter(18, body_top, "b")
     page_text(39, body_top, "Model selection", weight="bold", fontsize=11)
-    if loio is None:
-        vm_center, vmu_center, legend_x = 48, 134, 177
-    else:
-        vm_center, vmu_center, legend_x = 42, 114, 141
+    vm_center, vmu_center = (48, 134) if loio is None else (44, 118)
     model_top, model_size = 197, POPULATION_POLAR_SIZE
     page_text(vm_center, 190, "von Mises (vM)", fontsize=8.7, ha="center")
     page_text(vmu_center, 190, "vM–Uniform mixture", fontsize=8.7, ha="center")
@@ -847,24 +845,34 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
         axes_at(vm_center - model_size / 2, model_top, model_size, model_size, projection="polar"),
         axes_at(vmu_center - model_size / 2, model_top, model_size, model_size, projection="polar"),
     )
-    fig.legend(handles=[Patch(facecolor=DIRECTED_FILL, label="Directed"),
-                        Patch(facecolor=UNDIRECTED_FILL, label="Undirected")],
-               frameon=False, loc="center left",
-               bbox_to_anchor=(legend_x / PAGE_W, 1 - (model_top + model_size / 2) / PAGE_H),
-               fontsize=8.6, handlelength=1.3, handletextpad=.45, borderaxespad=0)
+    components = [Patch(facecolor=DIRECTED_FILL, label="Directed"),
+                  Patch(facecolor=UNDIRECTED_FILL, label="Undirected")]
+    if loio is None:
+        fig.legend(handles=components, frameon=False, loc="center left",
+                   bbox_to_anchor=(177 / PAGE_W, 1 - (model_top + model_size / 2) / PAGE_H),
+                   fontsize=8.6, handlelength=1.3, handletextpad=.45, borderaxespad=0)
+    else:
+        # One row under the two diagrams, to leave room for both comparisons.
+        fig.legend(handles=components, frameon=False, loc="center", ncols=2,
+                   bbox_to_anchor=((vm_center + vmu_center) / 2 / PAGE_W,
+                                   1 - (model_top + model_size + 9) / PAGE_H),
+                   fontsize=8.2, handlelength=1.2, handletextpad=.4, columnspacing=1.2,
+                   borderaxespad=0)
     if loio is None:
         delta_ax = axes_at(320, 182, 193, 49)
         draw_elpd_difference(plots, delta, delta_ax, colors)
     else:
         # Likelihood (leave one heading out) beside the treatment predictor
         # (leave one bat out): two questions, two held-out units.
-        delta_ax = axes_at(262, 188, 118, 43)
+        delta_ax = axes_at(222, 188, 122, 43)
         draw_elpd_difference(plots, delta, delta_ax, colors)
         delta_ax.xaxis.label.set_size(8.2)
-        page_text(262 + 118 / 2 - 30, 178, "Likelihood: leave one heading out", ha="center", fontsize=8.4)
-        loio_ax = axes_at(430, 188, 88, 43)
+        page_text(222 + 122 / 2 - 20, 177, "Likelihood: leave one heading out",
+                  ha="center", fontsize=8.4)
+        loio_ax = axes_at(440, 188, 72, 43)
         draw_loio_treatment(loio_ax, loio)
-        page_text(430 + 88 / 2 - 8, 178, "Treatment: leave one bat out", ha="center", fontsize=8.4)
+        page_text(440 + 72 / 2 - 36, 177, "Treatment: leave one bat out",
+                  ha="center", fontsize=8.4)
 
     letter(18, 268, "c")
     page_text(39, 268, "Goal-relative headings", weight="bold", fontsize=11)
