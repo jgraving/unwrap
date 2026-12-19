@@ -300,36 +300,41 @@ SCARE_FRAME_NOTE = (
 #: :data:`GROUP_FIT_M3_BRANCH_ALL` (:data:`GROUP_FIT_M3_REVISION_ALL`), and so was
 #: M4 ("Approach only": no concentration predictors but the approach) after it.
 #: The default fits take their group predictors from each step's 3 nearest
-#: neighbors (``data.NEIGHBOR_K``; ``zebra_masked5m_k3_M0..M4``), sampled at
-#: unwrap 946c5da on 171 (seed 42, 4 x 2,000 draws, target_accept
-#: 0.95) and pinned on the unwrap-data branch fit-cache/zebra-k3
-#: (:data:`GROUP_FIT_REVISION`; all five, so ``GROUP_FIT_M3_REVISION`` is the
-#: same commit).
-GROUP_FIT_PREFIX = "zebra_masked5m_k3"
-GROUP_FIT_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
-GROUP_FIT_M3_REVISION = "10b10ab253ef7bf1e2742d9063b967a3f4972f32"
-GROUP_FIT_M3_BRANCH = "fit-cache/zebra-k3"
+#: neighbors (``data.NEIGHBOR_K``) and enter own speed, neighbor speed (a
+#: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
+#: neighbor distance on the log scale (``zebra_masked5m_k3_log_M0..M4``),
+#: sampled at unwrap 1bbc358 on 161 (seed 42, 4 x 2,000 draws, target_accept
+#: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`) on the
+#: branch zebra-log-fits (:data:`GROUP_FIT_REVISION`; all five, so
+#: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
+#: ``zebra_masked5m_k3_M0..M4`` (log1p, arithmetic-mean neighbor speed) are
+#: in unwrap-data 10b10ab.
+GROUP_FIT_PREFIX = "zebra_masked5m_k3_log"
+GROUP_FIT_REPO = "jgraving/unwrap-fits"
+GROUP_FIT_REVISION = "eab0d6ca7b101d376449371c2907a57c874eae8d"
+GROUP_FIT_M3_REVISION = "eab0d6ca7b101d376449371c2907a57c874eae8d"
+GROUP_FIT_M3_BRANCH = "zebra-log-fits"
 GROUP_FIT_HASHES = {
-    "zebra_masked5m_k3_M0.meta.json":
-        "0b716744e0ddea319fe5253582f701a253ff8129dd03dc45653fa67ab7c2d133",
-    "zebra_masked5m_k3_M0.nc":
-        "ac8bb40c7aca8bfe1890a83e3c817aa71fb5f1e13b03010f95723b34e33e2e21",
-    "zebra_masked5m_k3_M1.meta.json":
-        "d542d763882daa305ee29fc51f3c60b48d142d03e9535788b9b518ece5bad961",
-    "zebra_masked5m_k3_M1.nc":
-        "af56125c1c76fe404cd4b28d53aa79fcc2ed8d7444a42c3c3d6c0251e4e0dde1",
-    "zebra_masked5m_k3_M2.meta.json":
-        "0097e14b9d73862dff7af5d4f94a149a5249bdd0172dd43a5cc5c2604898e5da",
-    "zebra_masked5m_k3_M2.nc":
-        "78e2aa0ab1d1cb9c22bff7f4b4684203574f0f71e5fcc0836c3ceb9b6a496130",
-    "zebra_masked5m_k3_M3.meta.json":
-        "cb10c244a0d1c8ae39455390f5012fddb7bdb165e83115d3ca57588733d2bbfa",
-    "zebra_masked5m_k3_M3.nc":
-        "8cf93468f55ccfef26f962374ed1c31b65dbf20bf490c0ec712d0e9c572ffad8",
-    "zebra_masked5m_k3_M4.meta.json":
-        "8e27e9acf4f6f5bcd06dbc2be8d0fc8d38133846f14422f32059b7b9cd0dafc0",
-    "zebra_masked5m_k3_M4.nc":
-        "57a8138dc6c7c0d8dfab73b6d085a2bd2f8fdf491d09c2ba6533292c6020a355",
+    "zebra_masked5m_k3_log_M0.meta.json":
+        "4f8f7090f0976198311cbdc04a89ef9cc3faa26938bf33f78f47d8fcc0bdc12a",
+    "zebra_masked5m_k3_log_M0.nc":
+        "02fd7d6c4784b4f9f73519700206cbee0ff3ca5bc2d351b3993a110b6a3b4733",
+    "zebra_masked5m_k3_log_M1.meta.json":
+        "5e291ef00fee681b6c98f7d4bc240febb6263612f74f171188ac4c5b04b91b52",
+    "zebra_masked5m_k3_log_M1.nc":
+        "f898d0ae5a004c70d085f7d6227b7aeaed2b57d36a3ed19500057818f1c7709b",
+    "zebra_masked5m_k3_log_M2.meta.json":
+        "65a1f84f3189d6a9a16011a9e647c7251aa6a67ed3094a168b8e53c22d81143a",
+    "zebra_masked5m_k3_log_M2.nc":
+        "d2ea613e6953abe13838da9dd6b847b6b0f2e17133a16139d6d5072331e806fe",
+    "zebra_masked5m_k3_log_M3.meta.json":
+        "05b2c573c399e4c12f0aad59e4f91c122b77cf75427e030aa56595ebc2264207",
+    "zebra_masked5m_k3_log_M3.nc":
+        "8e91f4513263448e5eb93d895cd2c034444cd141489f11ec74c8de2590e97905",
+    "zebra_masked5m_k3_log_M4.meta.json":
+        "f946e86305e16a1fdcbd5c4c5ad0c09bdeeab54499643df68c0cfbd4619710ee",
+    "zebra_masked5m_k3_log_M4.nc":
+        "fadeaafe719539ee369264d38a00317d96e897766c8183fdcded2e0bae12ab44",
 }
 #: The former all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the
 #: sensitivity analysis), as published before the switch to 3 neighbors:
@@ -363,6 +368,7 @@ if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
     GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
     GROUP_FIT_M3_REVISION, GROUP_FIT_HASHES = GROUP_FIT_M3_REVISION_ALL, GROUP_FIT_HASHES_ALL
     GROUP_FIT_M3_BRANCH = GROUP_FIT_M3_BRANCH_ALL
+    GROUP_FIT_REPO = "jgraving/unwrap-data"
 #: Flight whose compass directions panels d-g show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid

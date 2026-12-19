@@ -183,7 +183,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
     try:
         pinned.check_table(zfit._pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
-                           download=True, label="paper step table")
+                           download=True, label="paper step table", repo=pinned.FITS_REPO)
     except fit_cache.CacheMismatch as exc:
         raise SystemExit(f"paper step table differs from the pinned one: {exc}") from None
     print(f"paper step table: {len(paper)} rows, matches the pinned table")
