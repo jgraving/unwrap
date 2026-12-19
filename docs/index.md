@@ -36,7 +36,7 @@ animals differ.
 - **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Circular data basics](angle-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
 - **I know circular statistics.** Each classical test corresponds to a term in the model. Next: [which term replaces each test](classical-tests.md), [Bayesian basics](bayes-basics.md).
 - **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Circular data basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
-- **I’m using a coding agent.** Paste one prompt and the agent sets itself up, then asks about your question and your data. Next: [copyable prompt](coding-agents.md#copyable-prompt).
+- **I’m using an AI agent.** Paste one prompt and the agent sets itself up, then asks about your question and your data. Next: [copyable prompt](coding-agents.md#copyable-prompt).
 
 ## Get started
 
@@ -60,7 +60,7 @@ animals differ.
 
     <p class="uw-btn-row"><a class="uw-btn" href="getting-started-r/">R setup</a><a class="uw-btn" href="notebooks_r/circular_regression/">Tutorial</a><a class="uw-btn" href="api-r/">R API guide</a></p>
 
-=== "Agents"
+=== "AI agent"
 
     Paste this into Claude Code, Codex, Cursor or Copilot, opened in the folder with your data.
 
@@ -78,7 +78,7 @@ animals differ.
     each checkpoint for me to confirm.
     ```
 
-    <p class="uw-btn-row"><a class="uw-btn" href="coding-agents/">Coding agent guide</a></p>
+    <p class="uw-btn-row"><a class="uw-btn" href="coding-agents/">AI agent guide</a></p>
 
 ## Learn the foundations
 

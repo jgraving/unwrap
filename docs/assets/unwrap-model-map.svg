@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="968" viewBox="0 0 600 968" style="color-scheme: light" aria-labelledby="figure-title figure-desc">
 <title id="figure-title">Getting started with unwrap</title>
-<desc id="figure-desc">The package guide branches to foundations, setup instructions, and a coding agent. These lead to matching your data and question. Treatment groups and continuous predictors lead to multilevel circular GLMs, with worked examples for beetles, zebras and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration; three marked points on the line for density at 0° match the three polar curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the multilevel mixture GLM, with worked examples for bats and locusts.</desc>
+<desc id="figure-desc">The package guide branches to foundations, setup instructions, and an AI agent. These lead to matching your data and question. Treatment groups and continuous predictors lead to multilevel circular GLMs, with worked examples for beetles, zebras and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration; three marked points on the line for density at 0° match the three polar curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the multilevel mixture GLM, with worked examples for bats and locusts.</desc>
 <defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 6.5 3.5 1 6" stroke="#738782" stroke-width="1.2" fill="none"/></marker></defs>
 <rect width="600" height="968" fill="white"/>
 <g font-family="Arial">
@@ -30,7 +30,7 @@
 <text x="224.9" y="190" text-anchor="start" font-size="15" fill="#455655">·</text>
 <a id="intro-tutorial" href="../examples/#the-tutorial" xlink:href="../examples/#the-tutorial" target="_top"><text x="237.4" y="190" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Try a simulated regression</text></a>
 <path d="M38 216H562Q572 216 572 226V268Q572 278 562 278H38Q28 278 28 268V226Q28 216 38 216Z" fill="white" stroke="#c6d3d0" stroke-width="1"/>
-<text x="46" y="241" text-anchor="start" font-size="16.5" fill="#1f2827" font-weight="bold">Use a coding agent</text>
+<text x="46" y="241" text-anchor="start" font-size="16.5" fill="#1f2827" font-weight="bold">Use an AI agent</text>
 <a id="entry-skill" href="../coding-agents/#copyable-prompt" xlink:href="../coding-agents/#copyable-prompt" target="_top"><text x="46" y="264" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Agent Skill</text></a>
 <text x="131.8" y="264" text-anchor="start" font-size="15" fill="#455655">·</text>
 <a id="entry-agent" href="../coding-agents/#copyable-prompt" xlink:href="../coding-agents/#copyable-prompt" target="_top"><text x="144.2" y="264" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Prompt</text></a>
