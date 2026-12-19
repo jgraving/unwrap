@@ -146,12 +146,41 @@ def _cumulative(a):
 #: Distances below this (metres) are clipped before taking logs in
 #: :func:`step_group_distance` (a few frames have coincident positions).
 DISTANCE_CLIP_M = 0.1
-#: Floor (m) on a neighbor's net displacement over a step before it enters
-#: the geometric-mean neighbor speed: a zebra standing still moves only by
-#: tracking jitter (7 of the 17,548 neighbor displacements of the 5 m k = 3
-#: table are exactly zero), and the log of that would dominate the mean. The
-#: same 0.1 m as :data:`DISTANCE_CLIP_M`.
-DISPLACEMENT_CLIP_M = DISTANCE_CLIP_M
+#: Shift (m) added to each neighbor's net displacement over a step before
+#: the log in the neighbor speed, ``exp(mean(log((d + shift) / dt)))``, a
+#: shifted geometric mean. A zebra standing still moves only by tracking
+#: jitter: the smoothed centres move on a grid of about 0.026 m, and the
+#: radial residual about a centred 1 s mean has median 0.022 m and 90th
+#: percentile 0.056 m. 7 of the 17,548 neighbor displacements of the 5 m
+#: k = 3 table are exactly 0 and 3.6% are under 0.1 m, so a plain log would
+#: let jitter dominate the mean. The shift is that jitter, 0.05 m; the
+#: standardized predictor at 0.025 m and 0.1 m correlates 0.9997 and 0.9994
+#: with this one. The focal speed needs none: its displacement is always the
+#: step length.
+NEIGHBOR_DISPLACEMENT_SHIFT_M = 0.05
+#: ``UNWRAP_ZEBRA_NEIGHBOR_SHIFT_M`` overrides the shift (the sensitivity
+#: refit); the fit-cache names then record it (:func:`shift_suffix`).
+_ENV_SHIFT = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_SHIFT_M", "").strip()
+if _ENV_SHIFT:
+    NEIGHBOR_DISPLACEMENT_SHIFT_M = float(_ENV_SHIFT)
+
+
+def shift_suffix():
+    """Fit-cache suffix of the neighbor-speed shift: ``""`` at the default
+    0.05 m, else e.g. ``"_shift0p1"``."""
+    if NEIGHBOR_DISPLACEMENT_SHIFT_M == 0.05:
+        return ""
+    return "_shift" + f"{NEIGHBOR_DISPLACEMENT_SHIFT_M:g}".replace(".", "p")
+
+
+def shifted_geometric_speed(displacements, seconds,
+                            shift=None):
+    """``exp(mean(log((d + shift) / seconds)))`` (m/s) of net displacements
+    ``d`` (m) over ``seconds``: the neighbor speed of a step
+    (:data:`NEIGHBOR_DISPLACEMENT_SHIFT_M` by default)."""
+    shift = NEIGHBOR_DISPLACEMENT_SHIFT_M if shift is None else shift
+    d = np.asarray(displacements, float)
+    return float(np.exp(np.log((d + shift) / seconds).mean()))
 
 
 def step_group_distance(tracks, positions, steps):
@@ -190,10 +219,12 @@ def step_neighbor_speed(tracks, positions, steps):
 
     Each other animal tracked at the step's first and last frame
     (``FrameStart``, ``FrameEnd``) moves the straight-line distance between
-    those positions (clipped at :data:`DISPLACEMENT_CLIP_M`) over the step's
-    duration (at least one frame), the same net-displacement speed as the
-    focal animal's step speed; the step's value is the geometric mean over
-    those animals, as :func:`step_group_distance` averages distances. ``positions`` is ``(n_tracks,
+    those positions over the step's duration (at least one frame), the same
+    net-displacement speed as the focal animal's step speed; the step's value
+    is the geometric mean over those animals of their displacement plus
+    :data:`NEIGHBOR_DISPLACEMENT_SHIFT_M` (the tracking jitter, so a standing
+    animal counts as slow, not as minus infinity on the log scale) over the
+    step's duration. ``positions`` is ``(n_tracks,
     n_frames, 2)`` as in :func:`build_step_table_from_arrays`. Steps with
     no other animal tracked at both ends get NaN.
     """
@@ -208,7 +239,7 @@ def step_neighbor_speed(tracks, positions, steps):
         d = np.sqrt(((others[:, 1] - others[:, 0]) ** 2).sum(-1))
         d = d[np.isfinite(d)]
         if d.size:
-            out[r] = float(np.exp(np.log(np.maximum(d, DISPLACEMENT_CLIP_M)).mean()) / dt[r])
+            out[r] = shifted_geometric_speed(d, dt[r])
     return out
 
 
@@ -508,8 +539,9 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     # DistanceZ standardizes log(distance). Larger is a looser group.
     log_dist = np.log(df["GroupDistance"])
     df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
-    # The neighbors' geometric-mean speed over the same frames, on the scale
-    # of the focal speed: NeighborSpeedZ standardizes log(m/s).
+    # The neighbors' shifted geometric-mean speed over the same frames
+    # (step_neighbor_speed), on the scale of the focal speed: NeighborSpeedZ
+    # standardizes its log, the mean of log((d + shift) / dt).
     log_nspeed = np.log(df["NeighborSpeed"])
     df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
     return df.reset_index(drop=True)

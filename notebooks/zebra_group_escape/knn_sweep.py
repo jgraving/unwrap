@@ -26,9 +26,9 @@ Over the chosen neighbors:
 * ``GroupDistance``: per frame the mean log distance to the chosen neighbors
   tracked in that frame, averaged over frames and exponentiated (as in
   :func:`data.step_group_distance`);
-* ``NeighborSpeed``: geometric mean of the chosen neighbors' net displacement
-  (clipped at :data:`data.DISPLACEMENT_CLIP_M`) over the step's duration, of
-  those tracked at both ends (as in :func:`data.step_neighbor_speed`).
+* ``NeighborSpeed``: shifted geometric mean of the chosen neighbors' net
+  displacement over the step's duration, of those tracked at both ends
+  (:func:`data.shifted_geometric_speed`, as in :func:`data.step_neighbor_speed`).
 
 The derived columns (``LogGroupKappa``, ``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
@@ -145,8 +145,7 @@ def knn_features(tracks, positions, bearings, steps, ks):
                     if good.any() else np.nan)
             dd = disp[sel]
             dd = dd[np.isfinite(dd)]
-            speed = (float(np.exp(np.log(np.maximum(dd, data.DISPLACEMENT_CLIP_M)).mean()) / dt[r])
-                     if dd.size else np.nan)
+            speed = data.shifted_geometric_speed(dd, dt[r]) if dd.size else np.nan
             out[k][r] = (np.arctan2(mx, my), np.hypot(mx, my), dist, speed)
     frames = {k: pd.DataFrame(v, columns=list(FEATURES), index=steps.index)
               for k, v in out.items()}

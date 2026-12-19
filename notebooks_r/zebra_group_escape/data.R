@@ -28,10 +28,15 @@ ZEBRA_TOLERANCE_M <- 0.01
 ZEBRA_MIN_NEIGHBORS <- 3L
 ZEBRA_ALIGN_CLIP <- c(1e-3, 0.99)
 ZEBRA_DISTANCE_CLIP_M <- 0.1
-# Floor (m) on a neighbor's net displacement before the geometric-mean
-# neighbor speed (data.py, DISPLACEMENT_CLIP_M): standing zebras move only by
-# tracking jitter, some exactly 0.
-ZEBRA_DISPLACEMENT_CLIP_M <- ZEBRA_DISTANCE_CLIP_M
+# Shift (m) added to each neighbor's net displacement before the log in the
+# neighbor speed, exp(mean(log((d + shift) / dt))), a shifted geometric mean
+# (data.py, NEIGHBOR_DISPLACEMENT_SHIFT_M): the tracking jitter of a
+# standing zebra, whose displacement can be exactly 0.
+ZEBRA_NEIGHBOR_DISPLACEMENT_SHIFT_M <- 0.05
+zebra_shifted_geometric_speed <- function(d, seconds,
+                                          shift = ZEBRA_NEIGHBOR_DISPLACEMENT_SHIFT_M) {
+  exp(mean(log((d + shift) / seconds)))
+}
 # Group predictors from each step's 3 nearest neighbors (data.py,
 # NEIGHBOR_K; leave-one-zebra-out preferred 3 over all neighbors by about
 # 1,000 ELPD, zebra_group_escape/knn_sweep.py). NULL uses every tracked
@@ -234,8 +239,8 @@ step_group_distance <- function(tracks, pos_x, pos_y, steps) {
 # Geometric-mean speed (m/s) of each step's tracked group mates
 # (zebra_group_escape/data.py, step_neighbor_speed): each other zebra tracked at the
 # step's first and last frame moves the straight-line distance between those
-# positions (clipped at ZEBRA_DISPLACEMENT_CLIP_M) over the step's duration (at
-# least one frame); the step's value is the geometric mean over those zebras. NA when none is tracked at both ends.
+# positions over the step's duration (at least one frame); the step's value is
+# the shifted geometric mean over those zebras (zebra_shifted_geometric_speed). NA when none is tracked at both ends.
 step_neighbor_speed <- function(tracks, pos_x, pos_y, steps) {
   ti <- match(as.character(steps$Track), tracks)
   f0 <- steps$FrameStart + 1L
@@ -247,7 +252,7 @@ step_neighbor_speed <- function(tracks, pos_x, pos_y, steps) {
     d <- sqrt((pos_x[-t, f1[r]] - pos_x[-t, f0[r]])^2 +
               (pos_y[-t, f1[r]] - pos_y[-t, f0[r]])^2)
     d <- d[is.finite(d)]
-    if (length(d)) out[r] <- exp(mean(log(pmax(d, ZEBRA_DISPLACEMENT_CLIP_M)))) / dt[r]
+    if (length(d)) out[r] <- zebra_shifted_geometric_speed(d, dt[r])
   }
   out
 }
@@ -291,8 +296,8 @@ zebra_grevys_tracks <- function(data_dir, observation) {
 # min(k, available) give GroupHeading and GroupAlignment (circular mean and
 # resultant length of their mean orientations), GroupDistance (per frame the
 # mean log distance to those tracked, averaged over frames, exponentiated)
-# and NeighborSpeed (geometric mean of the net displacements, clipped at
-# ZEBRA_DISPLACEMENT_CLIP_M, of those tracked at both ends over the step's
+# and NeighborSpeed (shifted geometric mean, zebra_shifted_geometric_speed,
+# of the net displacements of those tracked at both ends over the step's
 # duration). Returns a data frame with those four columns.
 zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
   valid_b <- is.finite(bearings)
@@ -338,7 +343,7 @@ zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
                  (pos_y[others[sel], b] - pos_y[others[sel], a])^2)
     disp <- disp[is.finite(disp)]
     speed <- if (length(disp)) {
-      exp(mean(log(pmax(disp, ZEBRA_DISPLACEMENT_CLIP_M)))) / dt[r]
+      zebra_shifted_geometric_speed(disp, dt[r])
     } else NA_real_
     out[r, ] <- c(atan2(mx, my), sqrt(mx^2 + my^2), dist, speed)
   }
@@ -434,8 +439,8 @@ build_zebra_step_table <- function(data_dir,
   # flight speeds, which the pre-approach steps hardly reach.
   df$SpeedSq <- zscore(df$SpeedZ^2)
   df$DistanceZ <- zscore(log(df$GroupDistance))
-  # The neighbors' geometric-mean speed, on the scale of the focal speed:
-  # NeighborSpeedZ standardizes log(m/s).
+  # The neighbors' shifted geometric-mean speed, on the scale of the focal
+  # speed: NeighborSpeedZ standardizes its log.
   df$NeighborSpeedZ <- zscore(log(df$NeighborSpeed))
   df
 }

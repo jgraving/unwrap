@@ -38,9 +38,10 @@ SEED = 42
 #: ``zebra_masked5m_k3_log`` with the default 3-nearest-neighbor predictors
 #: (:data:`data.NEIGHBOR_K`), ``zebra_masked5m_log`` with all neighbors.
 #: ``_log``: speed, neighbor speed and neighbor distance enter on the log
-#: scale, and neighbor speed is a geometric mean (the fits without ``_log``
+#: scale, and neighbor speed is a shifted geometric mean
+#: (:data:`data.NEIGHBOR_DISPLACEMENT_SHIFT_M`; the fits without ``_log``
 #: used log1p and an arithmetic-mean neighbor speed).
-CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix() + "_log"
+CACHE_PREFIX = "zebra_masked5m" + data.neighbor_suffix() + "_log" + data.shift_suffix()
 
 #: unwrap-data commit holding the snapshots the notebook's and the paper's
 #: numbers come from: the 3-nearest-neighbor fits (branch fit-cache/zebra-k3),
