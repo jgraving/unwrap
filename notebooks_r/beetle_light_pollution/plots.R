@@ -136,6 +136,17 @@ polar_mu_kde_plot <- function(mu_kde, theta, r_pts, flood_arc, flood_ticks,
 # each beetle's posterior mean in a narrow strip left of the population
 # bar, and the population bars shift right to make room (Python twin:
 # floodlight_estimands + _individual_means).
+# Reproducible uniform jitter of n individual-level points in a strip of
+# the given width around their row, without touching the session's RNG.
+jitter_strip <- function(n, row, width = 0.16) {
+  old <- if (exists(".Random.seed", envir = globalenv()))
+    get(".Random.seed", envir = globalenv()) else NULL
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv())
+    else assign(".Random.seed", old, envir = globalenv()))
+  set.seed(20261219 + round(10 * row))
+  (stats::runif(n) - 0.5) * width
+}
+
 treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
   condition_colors, mass_individual = NULL) {
   off_idx <- 1L
@@ -157,13 +168,13 @@ treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
     names(vals) <- keys
     vals
   }
-  # Rank-spread strip of per-beetle posterior means (twin of Python's
-  # _individual_means): beetles sit at row x plus a rank-proportional offset
-  # inside a 0.16-wide strip, ordered by value.
+  # Strip of per-beetle posterior means (twin of Python's _individual_means):
+  # beetles sit at row x plus a random offset (fixed seed) inside a
+  # 0.16-wide strip; rank-ordered offsets would suggest a trend.
   indiv_strip <- function(mat, cond, x) {
     means <- colMeans(as.matrix(mat))
-    spread <- (order(order(means)) - 1) / max(length(means) - 1, 1) * 0.16
-    data.frame(pos = x + spread - 0.08, value = as.numeric(means), cond = cond)
+    spread <- jitter_strip(length(means), x)
+    data.frame(pos = x + spread, value = as.numeric(means), cond = cond)
   }
   hdi_bar <- function(rows, title, ylab, cols, xlims, indiv = NULL) {
     rows$key <- paste(rows$kind, rows$cond, sep = "_")
@@ -182,7 +193,7 @@ treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
       # (first on top), as in the Python figure.
       scale_x_reverse(limits = rev(xlims), breaks = unique(rows$pos),
         labels = rows$cond[order(rows$pos)], expand = c(0, 0)) +
-      scale_y_continuous(limits = c(y_min, 1), expand = c(0, 0),
+      scale_y_continuous(limits = c(y_min, 1), expand = expansion(mult = c(0.03, 0)),
         breaks = seq(y_min, 1, by = 0.25),
         labels = function(v) format(v, digits = 2)) +
       coord_flip() +
@@ -250,8 +261,8 @@ floodlight_density_plot <- function(population_density, individual_density,
   uniform <- 1 / (2 * pi)
   strip <- function(mat, cond, x) {
     means <- colMeans(as.matrix(mat))
-    spread <- (order(order(means)) - 1) / max(length(means) - 1, 1) * 0.16
-    data.frame(pos = x + spread - 0.08, value = as.numeric(means), cond = cond)
+    spread <- jitter_strip(length(means), x)
+    data.frame(pos = x + spread, value = as.numeric(means), cond = cond)
   }
   point_range <- function(x, cond, pos) {
     iv <- interval_row(x, prob = 0.90)
@@ -276,7 +287,7 @@ floodlight_density_plot <- function(population_density, individual_density,
       # Values horizontal, Off and On rows on the y-axis (first on top).
       scale_x_reverse(limits = rev(xlims), breaks = rows$pos,
         labels = rows$cond, expand = c(0, 0)) +
-      scale_y_continuous(limits = ylims, expand = c(0, 0)) +
+      scale_y_continuous(limits = ylims, expand = expansion(mult = c(0.03, 0))) +
       coord_flip() +
       labs(x = NULL, y = ylab, title = title) +
       theme_classic(base_size = 10) +

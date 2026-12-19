@@ -31,13 +31,13 @@
       "exact_refits": []
     }
   },
-  "code_revision": "6ca188185503c28df4372e9a1787f46a8bc5aec2",
+  "code_revision": "1954642dbe081e014872e010bc590269230c39d7",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "3a4ab2809cb0ab6b4cd0d9212d21c23533af140f906591b468f9ac7d9b98059a",
+    "notebooks/beetle_light_pollution/figures.py": "4dca959563503a170b472117fe09fab3899050e99eb4ae977b8ab583d5819709",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "7643e66fa4acb1fa1dd0ec33b8c5a8007cc18d8c4ed22282d697b22739e01ced",
+    "notebooks/beetle_light_pollution/plots.py": "4e0ebf0e693594e3fcdb9e45fee275a1a6d347b2704b2cb5421623af12292b3e",
     "notebooks/beetle_light_pollution/data.py": "71420d998dd3e784b785f9cc2a4c7749c75777ef1e5c9124711ec119f76e509e",
     "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
@@ -201,14 +201,14 @@
   },
   "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector centre instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "2b36f0f78d632605f4f029cce640c817f6c3f5cde5bc3aa92a10a5aac9592f59",
-    ".pdf": "46a7312e3759f38080ac2712f9bf5658bcfabb674b833061f2ba4d65a808008e",
-    ".png": "292d719d2b61cfa354cfe04077a239b3a68de3d93ad4b4cc34265b834de0fad4",
-    ".html": "8f566539aac6a0938eeeae21288fd740b0305c23775daee318be18a4785eba5b"
+    ".svg": "3919f1d4a96ac29bd0979def099dd43438fd211f5c03e479dcf7b349120127e1",
+    ".pdf": "7e83df6e68bb7566099bd3dbfc09c0d871e3d6aa471a1b8dde621bed68376687",
+    ".png": "d682522ddd7cde12ea47afaa204ebd8fe074833e581e324293f6553985a7adb2",
+    ".html": "df993c643d7a80e1eb6b4a60fc9da30c8450f6cd3943175c63b0af69aec32fdb"
   },
   "supplement_outputs_sha256": {
-    ".svg": "68fa0a8aa74acd1ab79fd7803f677b3f73ba594a15d925a797b2e3f41a907c38",
-    ".pdf": "bd801ead9cd2a193dbb5007430f882686b94f263febec8cdb7a613c716078159",
-    ".png": "815bd64b5917fd95c63900ca2f629931f2ca805e7e4e68e6f8ba08d3b7ee8994"
+    ".svg": "7e4458a3363578e7edc08e84fee00b380af2ef71747b50381b835da257fd343e",
+    ".pdf": "ff30d12813c8e1c177f977f98591245417da36a2b814ae0f2f09f51843618f5e",
+    ".png": "abbafed3e2bd091999f51da99124003cef0bcc41b80edb150fdda732abff3467"
   }
 }

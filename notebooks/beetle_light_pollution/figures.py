@@ -400,6 +400,16 @@ ROW_LIMITS = (1.48, -0.42)  # inverted: the first category on top
 INDIVIDUAL_OFFSET = 0.3
 
 
+#: Seed and height of the random vertical jitter of individual-level means.
+JITTER_SEED, JITTER_WIDTH = 20261219, 0.16
+
+
+def individual_jitter(n, row=0.0, width=JITTER_WIDTH):
+    """Reproducible uniform jitter in a strip ``width`` tall, one draw per beetle."""
+    rng = np.random.default_rng([JITTER_SEED, int(round(10 * row))])
+    return rng.uniform(-0.5, 0.5, n) * width
+
+
 def style_row_axes(ax):
     """Outward ticks, bottom (value) and left (category) spines only."""
     ax.tick_params(axis="both", length=3, width=0.7, direction="out", pad=3,
@@ -443,7 +453,9 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
         ticks = list(np.arange(-step, lower, -step)[::-1]) + ticks
     # A little room past the outer ticks keeps end points clear of the spine.
     pad = 0.03 * (top - lower)
-    ax.set_xlim(lower - (pad if lower < 0 else 0.0), top + pad)
+    # The category spine sits just left of the lowest value, so a mean,
+    # interval cap or beetle at zero stays visible in front of it.
+    ax.set_xlim(lower - pad, top + pad)
     ax.set_ylim(*ROW_LIMITS)
     # Label every other tick of a crowded axis; the rest stay as minor ticks.
     labelled = ticks[::2] if len(ticks) > 3 and np.isclose(ticks[-1], 1.0) else ticks
@@ -465,18 +477,19 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                 color=INK, fontsize=7.5)
     for row, draws, color, ind in series:
         if ind is not None:
-            # Individual posterior means, spread deterministically in a narrow
-            # strip below the population estimate.
+            # Individual posterior means, jittered at random (fixed seed) in a
+            # narrow strip below the population estimate. Random rather than
+            # rank-ordered offsets, which would suggest a trend.
             means = np.asarray(ind).mean(axis=0)
-            order = np.argsort(np.argsort(means))
-            spread = (order / max(len(means) - 1, 1) - 0.5) * 0.16
+            spread = individual_jitter(len(means), row)
             ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
-                       edgecolor="white", linewidth=0.35, zorder=2, clip_on=False)
+                       edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
         mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
-        ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3)
+        ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3.5, clip_on=False)
         for end in (lo, hi):
-            ax.plot([end, end], [row - 0.13, row + 0.13], color=color, lw=1.5)
+            ax.plot([end, end], [row - 0.13, row + 0.13], color=color, lw=1.5,
+                    zorder=3.5, clip_on=False)
         ax.scatter([mean], [row], s=32, color=color, edgecolor="white", linewidth=0.45,
                    zorder=4, clip_on=False)
     rows = [row for row, *_ in series]

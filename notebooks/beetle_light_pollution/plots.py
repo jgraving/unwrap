@@ -276,9 +276,12 @@ def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms
     # A mean can lie outside a shortest HDI (or a roundoff-width interval).
     # Draw the interval independently instead of inventing negative xerr.
     midpoint = (lo + hi) / 2
-    ax.errorbar([midpoint], [y], xerr=[(hi - lo) / 2], fmt="none",
-                ecolor=color, elinewidth=lw, capsize=capsize, zorder=5)
-    ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6)
+    # Above the spines and unclipped, so a cap at an axis limit stays visible.
+    bars = ax.errorbar([midpoint], [y], xerr=[(hi - lo) / 2], fmt="none",
+                       ecolor=color, elinewidth=lw, capsize=capsize, zorder=5)
+    for artist in (*bars.lines[1], *bars.lines[2]):
+        artist.set_clip_on(False)
+    ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6, clip_on=False)
 
 
 def _vonmises_interval_mass(mu, kappa, a, b):
@@ -338,12 +341,13 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
 
 
 def _individual_means(ax, y, draws, color, width=0.16, size=14):
-    """Posterior means for each beetle, spread in a narrow strip at row ``y``."""
+    """Posterior means for each beetle, jittered at random (fixed seed) in a
+    narrow strip at row ``y``; rank-ordered offsets would suggest a trend."""
     means = np.asarray(draws).mean(axis=0)
-    order = np.argsort(np.argsort(means))
-    spread = (order / max(len(means) - 1, 1) - 0.5) * width
+    rng = np.random.default_rng([20261219, int(round(10 * y))])
+    spread = rng.uniform(-0.5, 0.5, len(means)) * width
     ax.scatter(means, y + spread, s=size, color=color, alpha=0.85,
-               edgecolor="white", linewidth=0.4, zorder=4)
+               edgecolor="white", linewidth=0.4, zorder=4, clip_on=False)
     return means
 
 
@@ -433,7 +437,7 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     ax.set_xlabel("Predictive mass (+-45 deg)")
     uniform_mass = (2 * halfwidth) / (2 * np.pi)
     ax.axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), alpha=1.0, zorder=1)
-    ax.set_xlim(0.0, 1.0)
+    ax.set_xlim(-0.03, 1.0)
     ax.text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top",
             fontsize=10, color="k")
 
@@ -453,7 +457,7 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
         ax.spines["left"].set_visible(False)
 
     for i in (0, 1):
-        axes[i].set_xlim(0, 1.0)
+        axes[i].set_xlim(-0.03, 1.0)
         axes[i].set_xlabel("Mean resultant length")
     for ax in axes[:3]:
         _rows(ax, ["Off", "On"])
@@ -493,7 +497,7 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     ax.text(uniform + 0.02 * top, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
     _rows(ax, ["Off", "On"])
     ax.set_xlabel("Predictive density at lamp\nbearing (per radian)")
-    ax.set_xlim(0, top * 1.05)
+    ax.set_xlim(-0.03 * top, top * 1.05)
 
     ax = axes[1]
     ax.set_title("Floodlight\ntreatment effect")
