@@ -694,13 +694,12 @@ def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
 
 
 #: The concentration terms of the zebra "+ neighbor alignment" model (all of
-#: them, own speed's square included), with the labels of the step-length
-#: figure.
+#: them; own speed is a straight line on the log scale, so there is no
+#: ``SpeedSq``), with the labels of the step-length figure.
 ZEBRA_MODEL_KAPPA_TERMS = (
-    ("Approach", "Approach"), ("SpeedZ", "Own speed"), ("SpeedSq", "Own speed²"),
+    ("Approach", "Approach"), ("SpeedZ", "Own speed"),
     ("NeighborSpeedZ", "Neighbor speed"), ("DistanceZ", "Neighbor distance"),
     ("AlignmentZ", "Neighbor alignment"), ("Approach:SpeedZ", "Approach × own speed"),
-    ("Approach:SpeedSq", "Approach × own speed²"),
     ("Approach:NeighborSpeedZ", "Approach × neighbor speed"),
     ("Approach:DistanceZ", "Approach × distance"),
     ("Approach:AlignmentZ", "Approach × alignment"))

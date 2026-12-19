@@ -1,11 +1,12 @@
 {
-  "code_revision": "921b2a2e2cd3a4341d6158178f0509a5209c7b7a",
-  "fit_pin_revision": "900a234bab149a68d48d6492ff53d0bd9e07f759",
+  "code_revision": "cc6675c5427a47309ea45ddbd890763f4223f927",
+  "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
+  "fit_pin_revision_unwrap_fits": "f71a592f7137e9a8a0bae3d4b94c745d0230a403",
   "fit_pins": {
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.meta.json": "e867759a54cbe2c436da94881b7c180caf5a5bd89bfc51b66648560ae8adf5d6",
-    "fit_cache/hac_zebra_masked5m_k3_M2_every2.nc": "9fc867e6d74235bce2a205d88ae41f04c667d137cda4805bcf9a373b58ac4526",
-    "fit_cache/hac_zebra_masked2m_k3_M2.meta.json": "d10a33db18480e03a392996729a5191fe1baadbe6cf280a2436c4f5a057c1c31",
-    "fit_cache/hac_zebra_masked2m_k3_M2.nc": "792596dab494c1382a51892693327c6d83f36ef498add611fc38679ceb241b9e"
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json": "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc": "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json": "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc": "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69"
   },
   "fonts": {
     "font_family": "Arial",
@@ -16,7 +17,7 @@
     "fits": {
       "2 m": {
         "step_length": 2.0,
-        "fit": "hac_zebra_masked2m_k3_M2"
+        "fit": "hac_zebra_masked2m_k3_log_lin_M2"
       },
       "5 m (paper)": {
         "step_length": 5.0,
@@ -24,96 +25,82 @@
       },
       "5 m, every 2nd step": {
         "step_length": 5.0,
-        "fit": "hac_zebra_masked5m_k3_M2_every2"
+        "fit": "hac_zebra_masked5m_k3_log_lin_M2_every2"
       }
     },
     "effects": {
       "2 m": {
         "kappa": {
           "Approach": {
-            "mean": -0.187,
+            "mean": -0.211,
             "interval": [
-              -0.312,
-              -0.065
+              -0.297,
+              -0.129
             ]
           },
           "Own speed": {
-            "mean": -0.156,
+            "mean": 0.169,
             "interval": [
-              -0.277,
-              -0.039
-            ]
-          },
-          "Own speed\u00b2": {
-            "mean": -0.358,
-            "interval": [
-              -0.44,
-              -0.278
+              0.113,
+              0.224
             ]
           },
           "Neighbor speed": {
-            "mean": 1.159,
+            "mean": 0.732,
             "interval": [
-              1.049,
-              1.271
+              0.647,
+              0.817
             ]
           },
           "Neighbor distance": {
-            "mean": -0.322,
+            "mean": -0.297,
             "interval": [
-              -0.395,
-              -0.25
+              -0.368,
+              -0.226
             ]
           },
           "Neighbor alignment": {
-            "mean": 0.534,
+            "mean": 0.551,
             "interval": [
-              0.476,
-              0.592
+              0.496,
+              0.607
             ]
           },
           "Approach \u00d7 own speed": {
-            "mean": 0.385,
+            "mean": 0.17,
             "interval": [
-              0.252,
-              0.521
-            ]
-          },
-          "Approach \u00d7 own speed\u00b2": {
-            "mean": 0.229,
-            "interval": [
-              0.142,
-              0.317
+              0.095,
+              0.245
             ]
           },
           "Approach \u00d7 neighbor speed": {
-            "mean": -0.584,
+            "mean": -0.168,
             "interval": [
-              -0.704,
-              -0.465
+              -0.259,
+              -0.077
             ]
           },
           "Approach \u00d7 distance": {
-            "mean": -0.149,
+            "mean": -0.151,
             "interval": [
-              -0.217,
-              -0.081
+              -0.216,
+              -0.085
             ]
           },
           "Approach \u00d7 alignment": {
-            "mean": 0.124,
+            "mean": 0.134,
             "interval": [
-              0.067,
-              0.181
+              0.078,
+              0.19
             ]
           }
         },
         "mean_direction_deg": {
           "Approach": {
-            "mean": -0.117,
+            "mean": -0.33,
             "interval": [
-              -0.864,
-              0.627
+              -1.08,
+              0.422
             ]
           }
         }
@@ -121,89 +108,75 @@
       "5 m (paper)": {
         "kappa": {
           "Approach": {
-            "mean": -0.269,
+            "mean": -0.421,
             "interval": [
-              -0.463,
-              -0.061
+              -0.552,
+              -0.294
             ]
           },
           "Own speed": {
-            "mean": -0.219,
+            "mean": 0.314,
             "interval": [
-              -0.455,
-              -0.003
-            ]
-          },
-          "Own speed\u00b2": {
-            "mean": -0.496,
-            "interval": [
-              -0.68,
-              -0.335
+              0.241,
+              0.388
             ]
           },
           "Neighbor speed": {
-            "mean": 1.281,
+            "mean": 0.703,
             "interval": [
-              1.119,
-              1.435
+              0.606,
+              0.802
             ]
           },
           "Neighbor distance": {
-            "mean": -0.332,
+            "mean": -0.318,
             "interval": [
-              -0.411,
-              -0.253
+              -0.399,
+              -0.234
             ]
           },
           "Neighbor alignment": {
-            "mean": 0.488,
+            "mean": 0.509,
             "interval": [
-              0.421,
-              0.556
+              0.44,
+              0.582
             ]
           },
           "Approach \u00d7 own speed": {
-            "mean": 0.53,
+            "mean": 0.156,
             "interval": [
-              0.286,
-              0.787
-            ]
-          },
-          "Approach \u00d7 own speed\u00b2": {
-            "mean": 0.336,
-            "interval": [
-              0.166,
-              0.531
+              0.025,
+              0.286
             ]
           },
           "Approach \u00d7 neighbor speed": {
-            "mean": -0.698,
+            "mean": -0.186,
             "interval": [
-              -0.888,
-              -0.502
+              -0.331,
+              -0.04
             ]
           },
           "Approach \u00d7 distance": {
-            "mean": -0.156,
+            "mean": -0.143,
             "interval": [
-              -0.251,
-              -0.061
+              -0.24,
+              -0.044
             ]
           },
           "Approach \u00d7 alignment": {
-            "mean": 0.254,
+            "mean": 0.257,
             "interval": [
-              0.166,
-              0.343
+              0.164,
+              0.35
             ]
           }
         },
         "mean_direction_deg": {
           "Approach": {
-            "mean": -0.346,
+            "mean": -0.52,
             "interval": [
-              -1.386,
-              0.707
+              -1.584,
+              0.56
             ]
           }
         }
@@ -211,89 +184,75 @@
       "5 m, every 2nd step": {
         "kappa": {
           "Approach": {
-            "mean": -0.298,
+            "mean": -0.476,
             "interval": [
-              -0.564,
-              -0.009
-            ]
-          },
-          "Own speed": {
-            "mean": -0.133,
-            "interval": [
-              -0.476,
-              0.163
-            ]
-          },
-          "Own speed\u00b2": {
-            "mean": -0.475,
-            "interval": [
-              -0.743,
-              -0.25
-            ]
-          },
-          "Neighbor speed": {
-            "mean": 1.184,
-            "interval": [
-              0.972,
-              1.393
-            ]
-          },
-          "Neighbor distance": {
-            "mean": -0.303,
-            "interval": [
-              -0.405,
-              -0.202
-            ]
-          },
-          "Neighbor alignment": {
-            "mean": 0.52,
-            "interval": [
-              0.43,
-              0.611
-            ]
-          },
-          "Approach \u00d7 own speed": {
-            "mean": 0.404,
-            "interval": [
-              0.068,
-              0.781
-            ]
-          },
-          "Approach \u00d7 own speed\u00b2": {
-            "mean": 0.294,
-            "interval": [
-              0.055,
-              0.573
-            ]
-          },
-          "Approach \u00d7 neighbor speed": {
-            "mean": -0.579,
-            "interval": [
-              -0.837,
+              -0.631,
               -0.321
             ]
           },
-          "Approach \u00d7 distance": {
-            "mean": -0.16,
+          "Own speed": {
+            "mean": 0.314,
             "interval": [
-              -0.289,
-              -0.028
+              0.212,
+              0.417
+            ]
+          },
+          "Neighbor speed": {
+            "mean": 0.729,
+            "interval": [
+              0.595,
+              0.861
+            ]
+          },
+          "Neighbor distance": {
+            "mean": -0.309,
+            "interval": [
+              -0.412,
+              -0.203
+            ]
+          },
+          "Neighbor alignment": {
+            "mean": 0.506,
+            "interval": [
+              0.413,
+              0.599
+            ]
+          },
+          "Approach \u00d7 own speed": {
+            "mean": 0.117,
+            "interval": [
+              -0.064,
+              0.291
+            ]
+          },
+          "Approach \u00d7 neighbor speed": {
+            "mean": -0.187,
+            "interval": [
+              -0.389,
+              0.014
+            ]
+          },
+          "Approach \u00d7 distance": {
+            "mean": -0.153,
+            "interval": [
+              -0.282,
+              -0.021
             ]
           },
           "Approach \u00d7 alignment": {
-            "mean": 0.258,
+            "mean": 0.283,
             "interval": [
-              0.13,
-              0.387
+              0.155,
+              0.411
             ]
           }
         },
         "mean_direction_deg": {
           "Approach": {
-            "mean": -0.017,
+            "mean": -0.21,
             "interval": [
-              -1.413,
-              1.415
+              -1.603,
+              1.183
             ]
           }
         }
@@ -301,59 +260,59 @@
     },
     "approach_mean_direction_deg": {
       "2 m": {
-        "mean": -0.117,
+        "mean": -0.33,
         "interval": [
-          -0.864,
-          0.627
+          -1.08,
+          0.422
         ]
       },
       "5 m (paper)": {
-        "mean": -0.346,
+        "mean": -0.52,
         "interval": [
-          -1.386,
-          0.707
+          -1.584,
+          0.56
         ]
       },
       "5 m, every 2nd step": {
-        "mean": -0.017,
+        "mean": -0.21,
         "interval": [
-          -1.413,
-          1.415
+          -1.603,
+          1.183
         ]
       }
     },
     "residual": {
       "2 m": {
-        "lag1": 0.66,
+        "lag1": 0.658,
         "lag1_interval": [
-          0.659,
-          0.662
+          0.657,
+          0.66
         ],
         "lag1_null_interval": [
-          0.031,
-          0.051
+          0.03,
+          0.049
         ],
-        "at_10m": 0.176,
+        "at_10m": 0.175,
         "at_10m_lag": 5,
         "at_10m_interval": [
-          0.173,
-          0.179
+          0.172,
+          0.178
         ]
       },
       "5 m": {
-        "lag1": 0.419,
+        "lag1": 0.418,
         "lag1_interval": [
-          0.415,
-          0.423
+          0.413,
+          0.422
         ],
         "lag1_null_interval": [
-          0.034,
-          0.064
+          0.032,
+          0.065
         ],
         "at_10m": 0.214,
         "at_10m_lag": 2,
         "at_10m_interval": [
-          0.209,
+          0.208,
           0.219
         ]
       }
@@ -365,20 +324,20 @@
     "diagnostics": {
       "2 m": {
         "divergences": 0,
-        "max_rhat": 1.0024,
-        "min_ess_bulk": 1195,
-        "min_ess_tail": 1288
+        "max_rhat": 1.0066,
+        "min_ess_bulk": 923,
+        "min_ess_tail": 1081
       },
       "5 m, every 2nd step": {
         "divergences": 0,
-        "max_rhat": 1.0051,
-        "min_ess_bulk": 1135,
-        "min_ess_tail": 1041
+        "max_rhat": 1.0034,
+        "min_ess_bulk": 1025,
+        "min_ess_tail": 940
       }
     }
   },
   "outputs": {
-    "supp_zebra_step_length.pdf": "878d3e32e0ec9957b9323643889387a06235b4e0b7fad2961dd52751a445993a",
-    "supp_zebra_step_length.png": "ff17e67823519dbbc396dcaaae34ee624e141270ff806ab0fd26204cde6f145f"
+    "supp_zebra_step_length.pdf": "d1b3f38301b6d95933da8455a4c4fa84b46c3d7c4c412ec563785f097f8359d7",
+    "supp_zebra_step_length.png": "b90d8cabedabb88cffeb1b8d38c05641582e7ffacee596251277670923a97f5a"
   }
 }
