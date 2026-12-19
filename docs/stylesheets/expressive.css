@@ -554,8 +554,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-footer__link { color: var(--uw-on-surface); }
 .md-footer-meta { background: var(--uw-surface-c-high); }
 /* Copyright block: "Built at" and funding logos above the notice. The logos
-   are one-colour SVGs drawn as masks over currentColor, so they take the
-   footer text colour in light and dark mode. */
+   are black one-colour SVGs shown as <img>, so they stay vector-sharp; they
+   are toned down here and inverted in dark mode to sit with the footer text. */
 .uw-footer, .md-footer-meta.md-typeset .uw-footer a { color: var(--uw-on-surface-variant); }
 .md-footer-meta.md-typeset .uw-footer a:hover { color: var(--uw-on-surface); }
 .uw-footer { width: 100%; }
@@ -564,17 +564,12 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .uw-footer__row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; margin-bottom: .8rem; }
 .uw-footer__label { font-size: .7rem; letter-spacing: .02em; }
 .uw-footer__org { display: inline-flex; transition: color .15s; }
-.uw-footer__logo { display: block; height: 2.6rem; background: currentColor;
-  -webkit-mask: var(--uw-logo) center / contain no-repeat; mask: var(--uw-logo) center / contain no-repeat; }
-/* The URLs live here, not in an inline style: a url() inside a custom
-   property resolves against the stylesheet that reads it, so an inline
-   relative path broke on every page. */
-.uw-footer__logo--uni-konstanz { --uw-logo: url("../assets/logos/uni-konstanz.svg"); }
-.uw-footer__logo--mpiab { --uw-logo: url("../assets/logos/mpiab.svg"); }
-.uw-footer__logo--collective-behaviour { --uw-logo: url("../assets/logos/collective-behaviour.svg"); }
-.uw-footer__logo--dfg { --uw-logo: url("../assets/logos/dfg.svg"); }
+.md-typeset .uw-footer__logo { display: block; height: 2.6rem; max-width: none; width: auto; opacity: .72; transition: opacity .15s; }
+.uw-footer__org:hover .uw-footer__logo { opacity: 1; }
+[data-md-color-scheme="slate"] .uw-footer__logo { filter: invert(1); opacity: .78; }
+[data-md-color-scheme="slate"] .uw-footer__org:hover .uw-footer__logo { opacity: 1; }
 .uw-footer__row--funding { flex-wrap: nowrap; gap: 1.2rem; }
-.uw-footer__row--funding .uw-footer__logo { height: 1.3rem; }
+.md-typeset .uw-footer__row--funding .uw-footer__logo { height: 1.3rem; }
 .md-typeset .uw-footer__funding { margin: 0; max-width: 34rem; font-size: .6rem; line-height: 1.5; }
 @media screen and (max-width: 44.984375em) {
   .uw-footer__row--funding { flex-wrap: wrap; }

@@ -1,16 +1,18 @@
 {#- Footer: where unwrap is built, its funding, the copyright notice, and the
-    theme credit. The logos in docs/assets/logos/ are one-colour SVGs used as
-    CSS masks (see "Footer" in expressive.css, which also holds their URLs), so they take the footer text
-    colour in light and dark mode. The funding sentence is the wording the
+    theme credit. The logos in docs/assets/logos/ are one-colour vector SVGs,
+    shown as images so the browser draws them sharp at any zoom; the
+    stylesheet tones them for light mode and inverts them for dark mode
+    ("Footer" in expressive.css). The funding sentence is the wording the
     Cluster of Excellence asks for (EXC 2117, CASCB). -#}
 {%- set built_at = [
   ("uni-konstanz", "University of Konstanz", "https://www.uni-konstanz.de/en/", 2.600),
+  ("cascb", "Centre for the Advanced Study of Collective Behaviour", "https://www.exc.uni-konstanz.de/collective-behaviour/", 4.708),
   ("mpiab", "Max Planck Institute of Animal Behavior", "https://www.ab.mpg.de/", 4.483),
   ("collective-behaviour", "Department of Collective Behaviour, Max Planck Institute of Animal Behavior and University of Konstanz", "https://www.ab.mpg.de/couzin", 4.087),
 ] -%}
 {%- macro logo(file, name, href, ratio) -%}
 <a class="uw-footer__org" href="{{ href }}" target="_blank" rel="noopener" title="{{ name }}">
-  <span class="uw-footer__logo uw-footer__logo--{{ file }}" role="img" aria-label="{{ name }}" style="aspect-ratio: {{ ratio }}"></span>
+  <img class="uw-footer__logo" src="{{ ('assets/logos/' ~ file ~ '.svg') | url }}" alt="{{ name }}" style="aspect-ratio: {{ ratio }}" decoding="async">
 </a>
 {%- endmacro -%}
 <div class="md-copyright uw-footer">
