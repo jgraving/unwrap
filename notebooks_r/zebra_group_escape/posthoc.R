@@ -16,10 +16,10 @@
 # concentration through explicit target priors, as in the other R twins).
 # The concentration has the approach and, from the second model on, one more
 # predictor per model, each with its approach interaction: the focal speed
-# (SpeedZ, with its square SpeedSq), the neighbors' speed (NeighborSpeedZ),
+# (SpeedZ, a straight line), the neighbors' speed (NeighborSpeedZ),
 # the neighbor distance (DistanceZ) and the neighbor alignment (AlignmentZ).
 # Per zebra it has an intercept and slopes on the approach and on every
-# predictor except the squared speed. The zebra terms are independent (|| in
+# predictor. The zebra terms are independent (|| in
 # brms), as in Bambi, which has no correlated group-level terms; brms could
 # correlate them, but then the twins would fit different models. Flights are
 # pooled with no flight terms: every model measures direction from the
@@ -68,9 +68,12 @@ zebra_vm_prior <- function(coef, center, kappa, vector = FALSE) {
 ZEBRA_KAPPA_TERMS <- c("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 # The concentration formula of a model with predictors `terms` (each with its
-# approach interaction, and a per-zebra slope on each; own speed also enters
-# as its square SpeedSq, population-level only), twin of Python's _kappa_rhs.
-zebra_kappa_rhs <- function(terms, curved_speed = TRUE) {
+# approach interaction, and a per-zebra slope on each), twin of Python's
+# _kappa_rhs. Own speed is a straight line in SpeedZ (the standardized log
+# of m/s); curved_speed = TRUE adds its square SpeedSq, population-level
+# only, the "(quadratic speed)" sensitivity form of models.py (on the log
+# scale it changes LOIO by -1.0 +/- 2.4 ELPD for the full model).
+zebra_kappa_rhs <- function(terms, curved_speed = FALSE) {
   if (!length(terms)) return("0 + Intercept + Approach + (1 + Approach || Track)")
   fixed <- c(if (curved_speed && "SpeedZ" %in% terms) "SpeedSq", terms)
   paste0("0 + Intercept + Approach * (", paste(fixed, collapse = " + "),
@@ -123,7 +126,7 @@ zebra_stanvars <- function(name) {
 # zero, so a normal prior is half-normal).
 zebra_priors <- function(name) {
   spec <- ZEBRA_MODELS[[name]]
-  fixed <- c(if ("SpeedZ" %in% spec$terms) "SpeedSq", spec$terms)
+  fixed <- c(if (grepl("SpeedSq", spec$kappa, fixed = TRUE)) "SpeedSq", spec$terms)
   p <- zebra_vm_prior("b_beta0[1]", "0", "1e-6") +
     zebra_vm_prior("b_beta0[2]", "0", "2") +
     zebra_vm_prior("b_bias0", "0", "kmu_intercept", vector = TRUE) +
@@ -182,10 +185,12 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
     # hash of the input data).
     # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
     # "log_": speeds and distance on the log scale, neighbor speed a
-    # geometric mean (the fits without it used log1p).
+    # shifted geometric mean (the fits without it used log1p).
+    # "lin_": own speed as a straight line, no SpeedSq (the "log_" fits
+    # without it had the square).
     cache_name <- paste0("zebra_masked5m_",
                          if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                         "log_", ZEBRA_MODELS[[name]]$code, "_v1")
+                         "log_lin_", ZEBRA_MODELS[[name]]$code, "_v1")
     fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
       brm(zebra_formula(name), data = data,
         prior = zebra_priors(name), stanvars = zebra_stanvars(name),
@@ -305,7 +310,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 
 # zebra_loio_comparison through the development fit cache: with
 # UNWRAP_R_FIT_CACHE=1 the comparison table (with its per-zebra ELPDs and
-# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_loio_v1 for
+# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_lin_loio_v1 for
 # the 3-nearest-neighbor table) and reused while the
 # key matches: a hash of the input data, of every fit's posterior draws
 # and of the integration settings. The integrals take hours for the larger
@@ -314,7 +319,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 zebra_loio_comparison_cached <- function(fits, data,
                                          name = paste0("zebra_masked5m_",
                                            if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                                           "log_loio_v1"), ...) {
+                                           "log_lin_loio_v1"), ...) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) return(zebra_loio_comparison(fits, data, ...))
   args <- list(...)
