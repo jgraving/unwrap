@@ -35,6 +35,8 @@ import gc
 import numpy as np
 import arviz as az
 import pymc as pm
+
+from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
 from scipy.stats import vonmises
 
 __all__ = [
@@ -791,8 +793,11 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                                   direction_sigma=None, concentration_sigma=None,
                                   concentration_slopes=None,
                                   kappa_link="softplus", n_nodes=40, chunk=256,
-                                  method="adaptive", step=0.25, reach=10.0,
-                                  rule=None, n_qmc=1024, backend="numpy", float32=False):
+                                  method="adaptive", step=0.25, reach=None,
+                                  rule=None, n_qmc=None, backend=None, float32=False,
+                                  weight_eta=None, uniform=None, effects=None,
+                                  effect_cholesky=None, n_t=61, n_b=9, qmc_tol=1e-2,
+                                  pair_batch=128, return_info=False):
     """Each group's joint log-likelihood with its own effects integrated out.
 
     For every posterior draw ``s`` and group ``g`` this returns
@@ -888,11 +893,91 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         faster on consumer GPUs, at an ELPD error of about 1e-3 (default
         False, double precision).
 
+    weight_eta : (S, n) or (S, n, K) array or None
+        Mixture logits, without the group's own effects. With one von Mises
+        component it makes the likelihood a von Mises-uniform mixture,
+        ``w VonMises(y | mu, kappa) + (1 - w) / (2 pi)`` with
+        ``w = sigmoid(weight_eta)``. With ``K`` components (``mu`` and
+        ``eta`` of shape (S, n, K)) the weights are the softmax of the K
+        logits, plus a uniform component with logit 0 if ``uniform``.
+    uniform : bool or None
+        Add a uniform component. Default: True with one component and
+        ``weight_eta``, otherwise False.
+    effects : list of :class:`GroupEffect` or None
+        The group's effects, for any combination the other arguments do not
+        cover: direction, concentration and mixture-weight effects of any
+        component, as intercepts or slopes on a covariate, with Normal (or,
+        for a direction intercept, von Mises) populations. The scalar
+        arguments ``direction_kappa``, ``direction_sigma``,
+        ``concentration_sigma`` and ``concentration_slopes`` are added to
+        this list. See "General group effects" below.
+    effect_cholesky : (S, En, En) array or None
+        Cholesky factor of the covariance of the Normal effects, in the
+        order they are listed, for correlated effects within a group (an
+        ``lkj`` prior). None: independent, with the effects' ``sigma``.
+    n_t, n_b, qmc_tol, pair_batch, return_info :
+        General group effects only: outer nodes per axis and inner
+        Gauss-Hermite nodes of the nested rule, the largest acceptable
+        difference between the two quasi-Monte Carlo point sets, (draw,
+        group) pairs per compiled batch, and whether to return a third
+        value, a dict with the rule used and its diagnostics.
+
+    General group effects
+    ---------------------
+    The original path above covers a single von Mises likelihood with
+    a direction offset and concentration intercept and slopes. Anything else
+    (``effects``, ``weight_eta``, several components) goes through
+    :mod:`unwrap.group_integral`, which takes the integral numerically
+    around each draw's and group's mode, found by a coarse scan and Newton's
+    method (Liu and Pierce 1994, Biometrika 81:624):
+
+    * up to 3 effects, with at most 2 direction and 2 other effects: the
+      nested rule. A trapezoid rule on ``a = mode + s sinh(t)`` over the
+      concentration and weight effects (``n_t`` nodes per axis, reaching
+      ``reach`` population SDs, default 7), which covers the long tail where
+      a mixture weight goes to 1 or the concentration to 0, and at each of
+      those nodes adaptive Gauss-Hermite (``n_b`` nodes) over the direction
+      effects around their conditional mode. On the bat vMU (three
+      effects, up to 614 observations per group) it is within 2e-3 per draw
+      of a brute-force grid.
+    * more effects: defensive importance sampling with randomized
+      quasi-Monte Carlo points (``n_qmc``, default 4096) from a Student-t on
+      the mode mixed with the population distribution, run on two
+      independent point sets. It warns, and ``info["qmc_max_diff"]``
+      reports the largest per-draw difference between the two sets; raise
+      ``n_qmc`` if it exceeds ``qmc_tol``.
+
+    The JAX backend (``backend="jax"``, the default for these when JAX is
+    installed) compiles each batch and runs on a GPU; ``float32=True``
+    integrates in single precision after refining the mode in double
+    precision, and redoes any pair that comes out non-finite in double precision.
+    The NumPy backend runs the same code, with finite-difference
+    derivatives, and is much slower.
+
+    Crossed grouping factors are integrated one factor at a time: pass the
+    fitted effects of the other factors inside ``mu``, ``eta`` and
+    ``weight_eta``.
+
     Returns
     -------
     ll : (S, G) array
     labels : (G,) sorted unique group labels, the column order of ``ll``.
+    info : dict, with ``return_info=True``.
     """
+    general = (effects is not None or weight_eta is not None
+               or np.ndim(mu) == 3 or np.ndim(eta) == 3)
+    if general:
+        return _general_group_ll(
+            y, group, mu, eta, weight_eta=weight_eta, uniform=uniform, effects=effects,
+            effect_cholesky=effect_cholesky, direction_kappa=direction_kappa,
+            direction_sigma=direction_sigma, concentration_sigma=concentration_sigma,
+            concentration_slopes=concentration_slopes, kappa_link=kappa_link, backend=backend,
+            float32=float32, rule=rule, n_t=n_t, reach=7.0 if reach is None else reach, n_b=n_b,
+            n_qmc=4096 if n_qmc is None else n_qmc, qmc_tol=qmc_tol, pair_batch=pair_batch,
+            return_info=return_info)
+    reach = 10.0 if reach is None else reach
+    n_qmc = 1024 if n_qmc is None else n_qmc
+    backend = "numpy" if backend is None else backend
     from scipy.special import logsumexp
 
     if direction_kappa is not None and direction_sigma is not None:
@@ -1032,7 +1117,80 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                 ll = norm + C
             per_a[q] = ll
         out[sl] = logsumexp(per_a + logwa[:, None, None], axis=0)
+    if return_info:
+        return out, labels, {"rule": "adaptive" if adaptive else method}
     return out, labels
+
+
+def _as_draws_obs_comp(a, S, n, name):
+    """(S, n, K) float array from (S, n, K), (S, n), (S, 1) or (n,)."""
+    a = np.asarray(a, float)
+    if a.ndim == 1:
+        a = a[None, :]
+    if a.ndim == 2:
+        a = a[:, :, None]
+    if a.ndim != 3 or a.shape[1] not in (1, n) or a.shape[0] not in (1, S):
+        raise ValueError(f"{name} must have shape (S, n, K), (S, n), (S, 1) or (n,)")
+    return np.broadcast_to(a, (S, n, a.shape[2])).copy()
+
+
+def _general_group_ll(y, group, mu, eta, *, weight_eta, uniform, effects, effect_cholesky,
+                      direction_kappa, direction_sigma, concentration_sigma,
+                      concentration_slopes, kappa_link, backend, float32, rule, n_t, reach,
+                      n_b, n_qmc, qmc_tol, pair_batch, return_info):
+    """:func:`group_marginal_log_likelihood` for general group effects."""
+    import warnings
+    from unwrap.group_integral import marginal_log_likelihood
+
+    if not isinstance(kappa_link, str):
+        raise ValueError("general group effects need kappa_link by name")
+    if direction_kappa is not None and direction_sigma is not None:
+        raise ValueError("give at most one of direction_kappa and direction_sigma")
+    y = np.asarray(y, float).reshape(-1)
+    n = y.size
+    if np.asarray(group).reshape(-1).size != n:
+        raise ValueError("group must have one label per observation")
+    S = max(np.atleast_2d(np.asarray(a)).shape[0] if np.ndim(a) > 1 else 1
+            for a in (mu, eta) + (() if weight_eta is None else (weight_eta,)))
+    mu = _as_draws_obs_comp(mu, S, n, "mu")
+    eta = _as_draws_obs_comp(eta, S, n, "eta")
+    K = max(mu.shape[2], eta.shape[2])
+    mu = np.broadcast_to(mu, (S, n, K)).copy()
+    eta = np.broadcast_to(eta, (S, n, K)).copy()
+    logit = None
+    if weight_eta is not None:
+        logit = np.broadcast_to(_as_draws_obs_comp(weight_eta, S, n, "weight_eta"), (S, n, K)).copy()
+    if uniform is None:
+        uniform = K == 1 and logit is not None
+
+    eff = []
+    if direction_kappa is not None:
+        eff.append(GroupEffect("mu", kappa=direction_kappa))
+    if direction_sigma is not None:
+        eff.append(GroupEffect("mu", sigma=direction_sigma))
+    if concentration_sigma is not None:
+        eff.append(GroupEffect("kappa", sigma=concentration_sigma))
+    for sd_c, x_c in (concentration_slopes or ()):
+        eff.append(GroupEffect("kappa", x=x_c, sigma=sd_c))
+    eff += list(effects or ())
+    scales = {}
+    for i, e in enumerate(eff):
+        if e.x is not None and np.asarray(e.x).reshape(-1).size != n:
+            raise ValueError(f"{e.label}: x needs one value per observation")
+        scales[i] = _per_draw(e.kappa if e.circular else e.sigma, S, e.label)
+    if backend is None:
+        try:
+            import jax  # noqa: F401
+            backend = "jax"
+        except ImportError:
+            warnings.warn("general group effects run much faster with JAX "
+                          "(pip install 'unwrap[jax]'); using NumPy", stacklevel=3)
+            backend = "numpy"
+    ll, labels, info = marginal_log_likelihood(
+        y, group, mu, eta, logit, eff, scales, effect_cholesky, uniform=uniform,
+        kappa_link=kappa_link, backend=backend, float32=float32, rule=rule, n_t=n_t,
+        reach=reach, n_b=n_b, n_qmc=n_qmc, qmc_tol=qmc_tol, pair_batch=pair_batch)
+    return (ll, labels, info) if return_info else (ll, labels)
 
 
 class GroupLOO:
@@ -1042,7 +1200,8 @@ class GroupLOO:
     ``elpd_i`` and ``pareto_k`` (per group), ``groups`` (labels),
     ``threshold``, ``needs_refit`` (labels with ``pareto_k > threshold``,
     whose PSIS score is unreliable), ``log_lik`` (``(chain, draw, group)``
-    DataArray) and ``loo`` (the ArviZ PSIS result).
+    DataArray), ``loo`` (the ArviZ PSIS result) and ``info`` (the
+    integration rule and its diagnostics).
     """
 
     def __init__(self, elpd_i, pareto_k, groups, log_lik, loo, threshold):
@@ -1052,6 +1211,7 @@ class GroupLOO:
         self.log_lik = log_lik
         self.loo = loo
         self.threshold = float(threshold)
+        self.info = {}
 
     @property
     def elpd(self):
@@ -1087,8 +1247,10 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                        direction_kappa=None, direction_sigma=None,
                        concentration_sigma=None, concentration_slopes=None,
                        kappa_link="softplus", n_nodes=40,
-                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=10.0,
-                       rule=None, n_qmc=1024, backend="numpy", float32=False):
+                       threshold=0.7, chunk=256, method="adaptive", step=0.25, reach=None,
+                       rule=None, n_qmc=None, backend=None, float32=False,
+                       weight_eta=None, uniform=None, effects=None, effect_cholesky=None,
+                       n_t=61, n_b=9, qmc_tol=1e-2, pair_batch=128):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
     Scores every group (an individual, track or recording) as if it had
@@ -1126,6 +1288,12 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     backend, float32 :
         ``backend="jax"`` runs the adaptive rule in JAX (GPU if available);
         see :func:`group_marginal_log_likelihood`.
+    weight_eta, uniform, effects, effect_cholesky, n_t, n_b, qmc_tol, pair_batch :
+        General group effects (mixtures, slopes and correlated effects);
+        see :func:`group_marginal_log_likelihood`. ``weight_eta`` and
+        ``effect_cholesky`` may be posterior variable names, and so may the
+        ``sigma`` and ``kappa`` of each :class:`GroupEffect`. The rule used
+        and its diagnostics are in ``result.info``.
 
     Arrays may be NumPy arrays, ``(chain, draw, ...)`` DataArrays or
     already flattened ``(chain * draw, ...)``. For a Bambi model,
@@ -1169,10 +1337,23 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     if concentration_slopes:
         slopes = [(_posterior_value(idata, sd, sample_dims=dims), x)
                   for sd, x in concentration_slopes]
-    ll, labels = group_marginal_log_likelihood(
+    if effects is not None:
+        from dataclasses import replace
+
+        def resolved(v):
+            return None if v is None else _posterior_value(idata, v, sample_dims=dims)
+
+        effects = [replace(e, sigma=resolved(e.sigma), kappa=resolved(e.kappa)) for e in effects]
+    if weight_eta is not None:
+        weight_eta = _posterior_value(idata, weight_eta, sample_dims=dims)
+    if effect_cholesky is not None:
+        effect_cholesky = _posterior_value(idata, effect_cholesky, sample_dims=dims)
+    ll, labels, info = group_marginal_log_likelihood(
         y, group, mu_a, eta_a, kappa_link=kappa_link, n_nodes=n_nodes, chunk=chunk,
         concentration_slopes=slopes, method=method, step=step, reach=reach,
-        rule=rule, n_qmc=n_qmc, backend=backend, float32=float32, **scales)
+        rule=rule, n_qmc=n_qmc, backend=backend, float32=float32, weight_eta=weight_eta,
+        uniform=uniform, effects=effects, effect_cholesky=effect_cholesky, n_t=n_t, n_b=n_b,
+        qmc_tol=qmc_tol, pair_batch=pair_batch, return_info=True, **scales)
     import xarray as xr
 
     ll_da = xr.DataArray(ll.reshape(nc, nd, labels.size), dims=("chain", "draw", "group"),
@@ -1181,7 +1362,9 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                         "log_likelihood": {"group": ll_da.values}},
                        dims={"group": ["group"]}, coords={"group": labels})
     elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
-    return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
+    out = GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
+    out.info = info
+    return out
 
 
 def compare_group_loo(results):

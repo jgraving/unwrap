@@ -450,6 +450,49 @@ log-likelihood for concentration offsets with SD up to about 1. Wider
 offsets, or a Normal direction offset together with a concentration
 offset, need more (60 to 100).
 
+#### General group effects
+
+The arguments above cover one von Mises likelihood with a direction offset
+and concentration intercept and slopes. For anything else, pass `effects`,
+a list of `GroupEffect`s (from `unwrap.inference`), and for mixtures the
+component weights' logits as `weight_eta`. `group_marginal_log_likelihood`
+then integrates every listed effect jointly, with the module
+`unwrap.group_integral`, and `loo_group_marginal` takes the same arguments.
+
+```python
+from unwrap.inference import GroupEffect, loo_group_marginal
+
+# von Mises-uniform mixture with direction, concentration and weight offsets
+res = loo_group_marginal(
+    idata, bat_id, mu=mu, eta=eta, weight_eta=logit,       # without the bat's own effects
+    effects=[GroupEffect("mu", kappa="mu_bat_kappa"),         # b ~ VonMises(0, kappa)
+             GroupEffect("kappa", sigma="kappa_bat_sigma"),   # a ~ Normal(0, sigma)
+             GroupEffect("weight", sigma="w_bat_sigma")])     # c ~ Normal(0, sigma)
+res.info                                                    # rule used and its diagnostics
+```
+
+| Element | Supported |
+| --- | --- |
+| Likelihood | von Mises; von Mises–uniform mixture (`weight_eta` with one component); mixtures of K von Mises components (`mu`, `eta`, `weight_eta` of shape `(chain, draw, observation, K)`), with a uniform component if `uniform=True` |
+| Target (`GroupEffect.target`) | `"mu"` (mean direction), `"kappa"` (concentration predictor, before the inverse link), `"weight"` (a component's logit), of any `component` |
+| Form | intercept (`x=None`) or slope on a covariate `x` (one value per observation) |
+| Population | Normal (`sigma`) for any effect; von Mises (`kappa`) for a direction intercept |
+| Correlation | Normal effects of one factor may be correlated: `effect_cholesky`, the `(chain, draw, En, En)` Cholesky factor of their covariance in the order listed (an `lkj` prior) |
+| Grouping factors | one at a time: integrate one factor's effects and pass the fitted effects of other, crossed factors inside `mu`, `eta` and `weight_eta` |
+
+The rule is chosen from the number of effects (`info["rule"]`):
+
+- a von Mises direction intercept with concentration intercept and slopes and nothing else: the closed-form direction integral of the original path, unchanged;
+- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and adaptive Gauss–Hermite quadrature (`n_b` nodes) over the direction effects at each of those nodes. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
+- more than 3 effects: defensive importance sampling with randomized quasi-Monte Carlo points (`n_qmc`, default 4096) around the mode, on two independent point sets. It warns, and `info["qmc_max_diff"]` is the largest per-draw difference between the two sets. Raise `n_qmc` if it exceeds `qmc_tol` (default 0.01).
+
+These run in JAX (on a GPU if JAX has one) when JAX is installed, and in
+NumPy otherwise (much slower). `float32=True` integrates in single precision
+after refining the mode in double precision, and redoes in double precision
+any (draw, group) pair that comes out non-finite. Each call compiles its
+functions once (seconds to a minute). The R package does not have these
+general effects.
+
 Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
 unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
