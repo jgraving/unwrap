@@ -261,7 +261,7 @@ def render(paper=False, theme="light"):
         link("setup-r", 390, 81, "R setup", "getting-started-r/", size=11.65),
         link("intro-tutorial", 363, 96, "Try a simulated regression", "examples/#the-tutorial", size=11.65, anchor="middle"),
         text(596, 65, "Use a coding agent", size=12.5, bold=True, anchor="middle"),
-        link("entry-skill", 541, 81, "Agent Skill", "coding-agents/#install-the-skill", size=11.65),
+        link("entry-skill", 541, 81, "Agent Skill", "coding-agents/#copyable-prompt", size=11.65),
         text(606, 81, "·", size=11.65, color=MUTED),
         link("entry-agent", 616, 81, "Prompt", "coding-agents/#copyable-prompt", size=11.65),
         text(596, 96, "Bring your question and data", size=11.65, color=MUTED, anchor="middle"),
@@ -474,7 +474,7 @@ def render_web(theme="light"):
             ("setup-r", "R setup", "getting-started-r/"),
             ("intro-tutorial", "Try a simulated regression", "examples/#the-tutorial")]),
         ("Use a coding agent", [
-            ("entry-skill", "Agent Skill", "coding-agents/#install-the-skill"),
+            ("entry-skill", "Agent Skill", "coding-agents/#copyable-prompt"),
             ("entry-agent", "Prompt", "coding-agents/#copyable-prompt"),
             (None, "bring your question and data", None)]),
     )

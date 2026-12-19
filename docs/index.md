@@ -36,7 +36,7 @@ animals differ.
 - **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Circular data basics](angle-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
 - **I know circular statistics.** Each classical test corresponds to a term in the model. Next: [which term replaces each test](classical-tests.md), [Bayesian basics](bayes-basics.md).
 - **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Circular data basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
-- **I’m using a coding agent.** Give the agent your question and your data, with the Agent Skill or the prompt. Next: [Agent Skill](coding-agents.md), [copyable prompt](coding-agents.md#copyable-prompt).
+- **I’m using a coding agent.** Paste one prompt and the agent sets itself up, then asks about your question and your data. Next: [copyable prompt](coding-agents.md#copyable-prompt).
 
 ## Python and R
 

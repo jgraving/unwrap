@@ -553,6 +553,25 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-footer, .md-footer-meta { background: var(--uw-surface-c); color: var(--uw-on-surface-variant); }
 .md-footer__link { color: var(--uw-on-surface); }
 .md-footer-meta { background: var(--uw-surface-c-high); }
+/* Copyright block: "Built at" and funding logos above the notice. The logos
+   are one-colour SVGs drawn as masks over currentColor, so they take the
+   footer text colour in light and dark mode. */
+.uw-footer, .md-footer-meta.md-typeset .uw-footer a { color: var(--uw-on-surface-variant); }
+.md-footer-meta.md-typeset .uw-footer a:hover { color: var(--uw-on-surface); }
+.uw-footer { width: 100%; }
+.uw-footer .md-copyright__highlight { color: var(--uw-on-surface); }
+.uw-footer .md-copyright__highlight a, .uw-footer__funding a { text-decoration: underline; text-underline-offset: .15em; }
+.uw-footer__row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; margin-bottom: .8rem; }
+.uw-footer__label { font-size: .7rem; letter-spacing: .02em; }
+.uw-footer__org { display: inline-flex; transition: color .15s; }
+.uw-footer__logo { display: block; height: 2.6rem; background: currentColor;
+  -webkit-mask: var(--uw-logo) center / contain no-repeat; mask: var(--uw-logo) center / contain no-repeat; }
+.uw-footer__row--funding { flex-wrap: nowrap; gap: 1.2rem; }
+.uw-footer__row--funding .uw-footer__logo { height: 1.3rem; }
+.md-typeset .uw-footer__funding { margin: 0; max-width: 34rem; font-size: .6rem; line-height: 1.5; }
+@media screen and (max-width: 44.984375em) {
+  .uw-footer__row--funding { flex-wrap: wrap; }
+}
 
 /* ---------- Page-to-page continuity ---------- */
 /* Pages load in place (navigation.instant in mkdocs.yml), so the

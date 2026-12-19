@@ -31,7 +31,7 @@
 <a id="intro-tutorial" href="../examples/#the-tutorial" xlink:href="../examples/#the-tutorial" target="_top"><text x="237.4" y="190" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Try a simulated regression</text></a>
 <path d="M38 216H562Q572 216 572 226V268Q572 278 562 278H38Q28 278 28 268V226Q28 216 38 216Z" fill="white" stroke="#c6d3d0" stroke-width="1"/>
 <text x="46" y="241" text-anchor="start" font-size="16.5" fill="#1f2827" font-weight="bold">Use a coding agent</text>
-<a id="entry-skill" href="../coding-agents/#install-the-skill" xlink:href="../coding-agents/#install-the-skill" target="_top"><text x="46" y="264" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Agent Skill</text></a>
+<a id="entry-skill" href="../coding-agents/#copyable-prompt" xlink:href="../coding-agents/#copyable-prompt" target="_top"><text x="46" y="264" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Agent Skill</text></a>
 <text x="131.8" y="264" text-anchor="start" font-size="15" fill="#455655">·</text>
 <a id="entry-agent" href="../coding-agents/#copyable-prompt" xlink:href="../coding-agents/#copyable-prompt" target="_top"><text x="144.2" y="264" text-anchor="start" font-size="15" fill="#13665e" font-weight="bold">Prompt</text></a>
 <text x="204.9" y="264" text-anchor="start" font-size="15" fill="#455655">·</text>
