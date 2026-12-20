@@ -115,11 +115,11 @@ CAPTION = (
     "same beetles. Illustrative exits are dispersed with the light off and "
     "cluster toward the floodlight with the light on. Paths and beetle "
     "positions are schematic, not observed trajectories or a fitted sample. "
-    "(b) Where a new beetle exits: its predictive heading density in each "
+    "(b) Where a new individual exits: its predictive heading density in each "
     "condition, integrating its direction and concentration offsets over "
     "their fitted population distributions (lines, posterior means; bands, "
     "pointwise 90% intervals). With the light off the selected model has no "
-    "shared direction, so a new beetle's exits are uniform (justified in g). "
+    "shared direction, so a new individual's exits are uniform (justified in f). "
     "Dots show each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
     f"centered at {STUDY['sector_center_degrees']:g}° with a "
@@ -127,20 +127,19 @@ CAPTION = (
     "south-southwest bearing reported by Foster et al. (2021), rather than a "
     "surveyed azimuth. Sector probabilities and intervals are conditional on "
     "this approximate center. "
-    "In c-f, filled points and bars are the population (posterior means and "
+    "In c-e, filled points and bars are the population (posterior means and "
     "90% highest-density intervals) and small points each beetle's posterior "
     "mean, from its own fitted direction and concentration. "
-    "(c) Within-individual concentration of a typical beetle (offsets at "
+    "(c) Within-individual concentration of a typical individual (offsets at "
     "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
-    "(d) Between-individual agreement: the agreement of a new beetle's "
+    "(d) Between-individual agreement: the agreement of a new individual's "
     "direction with the population direction, A(κ_μ), which is 0 with the "
     "light off (no shared direction). "
-    "(e) Probability of an exit within the marked sector for a typical beetle; "
-    "with the light off it is the uniform 0.25 (dashed line). (f) The paired "
-    "draw-wise difference, on minus off. "
-    "(g) Leave-one-individual-out (LOIO) cross-validation justifies the "
+    "(e) Probability of an exit within the marked sector for a typical individual; "
+    "with the light off it is the uniform 0.25 (dashed line). "
+    "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
     "uniform light-off assumption: the selected model, in which each beetle has "
-    "its own light-off direction (uniform for a new beetle) and light-on "
+    "its own light-off direction (uniform for a new individual) and light-on "
     "directions are pooled, against the same model with the light-off "
     "directions pooled around a shared direction, the additive-offsets model "
     "(each beetle's light-on direction is its light-off offset plus a light "
@@ -149,7 +148,7 @@ CAPTION = (
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
     "model (bars, one standard error of the difference across beetles); "
-    "below zero means worse predictions for a new beetle. No beetle "
+    "below zero means worse predictions for a new individual. No beetle "
     "has Pareto k̂ above 0.7 under the selected model."
 )
 
@@ -726,15 +725,14 @@ def _top(y):
 
 #: Bottom-row axes widths (figure fraction, the value axis) with panel g,
 #: and the axis label of f there.
-FIVE_PANEL_WIDTHS = {"within": 0.092, "between": 0.092, "mass": 0.118, "difference": 0.092,
-                     "loio": 0.125}
+FIVE_PANEL_WIDTHS = {"within": 0.14, "between": 0.14, "mass": 0.16, "difference": 0.12,
+                     "loio": 0.15}
 FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 # Headings and letters of the row share one baseline (inches from the bottom).
 ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
-ROW_TITLES = {"Floodlight attraction": "Attraction", "Treatment effect": "Light effect",
-              "Model comparison": "Model fit"}
+ROW_TITLES = {}
 HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
 
@@ -784,7 +782,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
         items.append((ax, letter, title))
     if loio is not None:
         ax = draw_loio(fig, (0.4, bottom, FIVE_PANEL_WIDTHS["loio"], height), loio)
-        items.append((ax, "g", "Model comparison"))
+        items.append((ax, chr(ord(panels[-1][0]) + 1), "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
     # Headings sit above the axes, so a heading only has to clear the
@@ -856,7 +854,6 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
                 ("c", "Within individuals", "Mean resultant length", "within"),
                 ("d", "Between individuals", "Mean resultant length", "between"),
                 ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-                ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
             )
             draw_five_panel_row(fig, arrays, panels, loio)
             draw_levels_key(fig, LEVELS_KEY_Y / FIG_HEIGHT)
@@ -1019,7 +1016,6 @@ def summary_panels(idata, *, loio_results=None, family="Arial"):
         ("c", "Within individuals", "Mean resultant length", "within"),
         ("d", "Between individuals", "Mean resultant length", "between"),
         ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-        ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
     )
     bottom, height, title_y = (v / SUMMARY_HEIGHT for v in SUMMARY_LAYOUT)
     with mpl.rc_context(_notebook_style(family)):
