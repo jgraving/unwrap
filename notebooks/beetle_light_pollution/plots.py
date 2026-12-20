@@ -444,40 +444,49 @@ def _population_point(ax, y, samples, color, hdi_prob):
 
 
 def _level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
-    """One summary panel: the fitted beetles (filled, mean and HDI), each
-    beetle (small points below) and the population (open, above) where the
-    model defines it."""
-    if difference:
-        series = [(sum(ROWS) / 2, levels[key], levels.get(f"{key}_individual"),
-                   levels.get(f"{key}_population"), ON)]
+    """One summary panel: the population (filled, mean and HDI), each beetle
+    (small points below), and for between-individual agreement the ten
+    beetles together (open, below)."""
+    pop = levels[f"{key}_population"]
+    if key == "between":
+        if any(p is None for p in pop):  # the additive model: the ten beetles only
+            pop, sample = list(levels["between"]), None
+        else:
+            sample = levels["between"]
     else:
-        series = [(row, levels[key][c],
-                   None if f"{key}_individual" not in levels else levels[f"{key}_individual"][c],
-                   levels[f"{key}_population"][c], color)
+        sample = None
+    if difference:
+        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, ON)]
+    else:
+        series = [(row, pop[c],
+                   levels[f"{key}_individual"][c] if f"{key}_individual" in levels else None,
+                   None if sample is None else sample[c], color)
                   for c, (row, color) in enumerate(zip(ROWS, (OFF, ON)))]
-    for row, sample, ind, pop, color in series:
+    for row, draws, ind, together, color in series:
         if individuals and ind is not None:
             _individual_means(ax, row + INDIVIDUAL_OFFSET, ind, color)
-        if pop is not None:
-            _population_point(ax, row + POPULATION_OFFSET, pop, color, hdi_prob)
-        _errorbar_mean_hdi(ax, row, sample, color, hdi_prob=hdi_prob, capsize=3)
+        if together is not None:
+            _population_point(ax, row + INDIVIDUAL_OFFSET, together, color, hdi_prob)
+        _errorbar_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
 
 
 def plot_concentration(idata_treat, df, circular_modulo, softplus,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
-    """Four panels, each at two levels (:func:`level_summaries`):
-    within-individual concentration (mean resultant length), between-individual
-    agreement, the probability of an exit within +/-45 deg of the floodlight,
-    and the on-minus-off change in that probability.
+    """Four panels (:func:`level_summaries`): within-individual concentration
+    (mean resultant length), between-individual agreement, the probability of
+    an exit within +/-45 deg of the floodlight, and the on-minus-off change in
+    that probability.
 
-    Filled points and capped bars (posterior mean, 90% HDI) summarise the ten
-    fitted beetles; with ``show_individuals`` each beetle's posterior mean sits
-    in a strip below. Open points above are the population (a typical beetle,
-    or a new beetle's agreement) where the model defines one: the treatment
-    model has no light-off population direction, so light-off population
-    points are drawn only for within-individual concentration."""
+    Filled points and capped bars (posterior mean, 90% HDI) are the
+    population: a typical beetle, or in the agreement panel a new beetle's
+    agreement with the population direction. With the treatment model there
+    is no light-off population direction (LOIO prefers it to a shared one),
+    so a typical beetle's light-off exits are uniform: agreement 0,
+    probability 0.25. With ``show_individuals`` each beetle's posterior mean
+    sits in a strip below; open points there are the ten beetles' agreement
+    with each other."""
     _ensure_style()
     levels = level_summaries(idata_treat.posterior, flood_dir)
     fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.6))
@@ -497,16 +506,16 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     uniform_mass = 2 * FLOOD_HALFWIDTH / (2 * np.pi)
     axes[2].axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     axes[2].text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
-    floor = min(_mean_hdi(levels["difference"], hdi_prob)[1],
+    floor = min(_mean_hdi(levels["difference_population"], hdi_prob)[1],
                 levels["difference_individual"].mean(axis=0).min())
     if floor < -0.03:
         axes[3].set_xlim(floor - 0.025, 1.0)
         axes[3].axvline(0, color="k", lw=0.6, zorder=1)
     handles = [
-        Line2D([], [], color="k", marker="o", ms=5, lw=1, label="These ten beetles"),
+        Line2D([], [], color="k", marker="o", ms=5, lw=1, label="Population (typical or new beetle)"),
         Line2D([], [], color="k", marker="o", ms=3, lw=0, alpha=0.85, label="Each beetle"),
         Line2D([], [], color="k", marker="o", ms=5, lw=1, markerfacecolor="white",
-               label="Population (typical or new beetle)"),
+               label="The ten beetles together"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
                bbox_to_anchor=(0.5, -0.02))
@@ -522,9 +531,9 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     the lamp bearing itself instead of probability within the +/-45 sector.
 
     Left: density at ``flood_dir`` by condition. Right: the paired on-minus-off
-    change. As :func:`plot_concentration`: filled points and bars summarise
-    the ten fitted beetles (posterior mean, 90% HDI), small points are each
-    beetle and the open point is a typical beetle with the light on. Density
+    change. As :func:`plot_concentration`: filled points and bars are a
+    typical beetle (posterior mean, 90% HDI; uniform with the light off under
+    the treatment model) and small points are each beetle. Density
     is per radian, so the dashed line marks the uniform value 1/(2 pi).
     """
     _ensure_style()
@@ -548,7 +557,7 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     ax.set_title("Floodlight\ntreatment effect")
     _level_panel(ax, levels, "density_difference", hdi_prob, difference=True)
     ind = levels["density_difference_individual"].mean(axis=0)
-    _, lo, hi = _mean_hdi(levels["density_difference"], hdi_prob)
+    _, lo, hi = _mean_hdi(levels["density_difference_population"], hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
     _rows(ax, ["On - Off"], rows=[centre])
     ax.set_xlabel("Difference in predictive\ndensity (per radian)")

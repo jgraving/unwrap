@@ -203,8 +203,11 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     out["density_difference"] = out["density"][1] - out["density"][0]
     # d: a new beetle's agreement with the population (filled), and the ten
     # beetles' agreement with each other (open).
-    out["between_sample"] = levels["between"]
-    out["between"] = np.stack(levels["between_population"])
+    if any(p is None for p in levels["between_population"]):  # the additive model
+        out["between_sample"] = None
+    else:
+        out["between_sample"] = levels["between"]
+        out["between"] = np.stack(levels["between_population"])
     out["mu"] = [None if m is None else m.ravel() for m in population_directions(post)]
     out["predictive"] = (new_beetle_density(post, PREDICTIVE_THETA)
                          if free_light_off(post) or pooled_light_off(post)

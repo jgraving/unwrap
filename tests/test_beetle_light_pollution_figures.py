@@ -282,7 +282,7 @@ def test_five_panel_svg_with_loio(posterior, tmp_path):
     svg = figure.build_svg(arrays, data, family="DejaVu Sans", loio=loio)
     assert svg == figure.build_svg(arrays, data, family="DejaVu Sans", loio=loio)
     assert svg != figure.build_svg(arrays, data, family="DejaVu Sans")
-    assert "(g) Model comparison by leave-one-individual-out (LOIO)" in figure.CAPTION
+    assert "(g) Leave-one-individual-out (LOIO) cross-validation" in figure.CAPTION
 
 
 def test_loio_panel_shows_differences_only_when_intervals_overlap():
@@ -322,22 +322,24 @@ def test_treatment_estimands(treatment_posterior):
     post = treatment_posterior
     arrays = figure.posterior_arrays(post)
     assert arrays["mu"][0] is None
-    # No light-off population: no typical-beetle light-off probability and no
-    # population difference; the fitted beetles are summarised in both.
-    assert arrays["mass_population"][0] is None and arrays["difference_population"] is None
-    assert arrays["between_population"][0] is None
-    np.testing.assert_allclose(arrays["mass"], arrays["mass_individual"].mean(axis=-1))
-    np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - arrays["mass"][0])
-    np.testing.assert_allclose(arrays["between"][0],
+    # No light-off population direction: a typical (and new) beetle's
+    # light-off exits are uniform, while each fitted beetle keeps its own.
+    np.testing.assert_allclose(arrays["mass"][0], 0.25)
+    np.testing.assert_allclose(arrays["density"][0], 1 / (2 * np.pi))
+    np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - 0.25)
+    np.testing.assert_allclose(arrays["between"][0], 0.0)
+    np.testing.assert_allclose(arrays["between"][1],
+                               A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
+    np.testing.assert_allclose(arrays["between_sample"][0],
                                resultant_length_angles(np.array([0.2, 2.5, -1.4])))
     on = figure.circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
-    np.testing.assert_allclose(arrays["between"][1], resultant_length_angles(on, axis=1))
-    np.testing.assert_allclose(arrays["between_population"][1],
-                               A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
-    # The fitted beetles' density integrates to one in both conditions.
+    np.testing.assert_allclose(arrays["between_sample"][1], resultant_length_angles(on, axis=1))
+    # A new beetle: uniform with the light off, and a density that
+    # integrates to one with it on.
     pred = arrays["predictive"]
+    np.testing.assert_allclose(pred[0], 1 / (2 * np.pi))
     step = 2 * np.pi / figure.PREDICTIVE_THETA.size
-    np.testing.assert_allclose(pred.sum(axis=2) * step, 1.0, atol=1e-3)
+    np.testing.assert_allclose(pred[1].sum(axis=1) * step, 1.0, atol=1e-3)
 
 
 def test_pooled_model_estimands(treatment_posterior):
