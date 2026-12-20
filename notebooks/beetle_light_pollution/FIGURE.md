@@ -1,6 +1,6 @@
 # Reproduce the beetle publication figure
 
-The seven-panel figure combines the original arena and floodlight illustrations with newly
+The six-panel figure combines the original arena and floodlight illustrations with newly
 rendered statistical panels. Panel a composes matched light-off and light-on
 arenas from the original SVG artwork at the same scale, with the floodlight
 beside the light-on arena. Dispersed grey exits contrast with gold exits
@@ -125,50 +125,49 @@ environment replication, preserve the JSON and pin those versions.
   is reused, with light-on exits clustered toward the lamp. Exit paths and
   beetle positions are illustrative, not observed trajectories or fitted draws.
   Each beetle has ten trials per condition; four light-on bearings are missing.
-- **b:** A von Mises kernel density of the posterior light-on population mean
-  direction (the treatment model has no light-off population direction, so no
-  light-off curve is drawn), using the notebook's bandwidth concentration of 80 and a common
-  radial density scale. Dots are **observed circular mean bearings per beetle**,
-  as in the notebook, not fitted individual means. The curve width represents
-  uncertainty about the population direction, not the dispersion of exits.
+- **b:** The population's predictive heading density in each condition:
+  the exits of a new beetle, with its direction and concentration offsets
+  drawn from their fitted population distributions (`posthoc.new_beetle_density`;
+  posterior mean line and pointwise 90% band). The selected model has no
+  light-off population direction, so the light-off density is uniform, a flat
+  ring; panel f is the evidence for that. Dots are **observed circular mean
+  bearings per beetle**, as in the notebook, not fitted individual means. The
+  legend labels these "Population" and "Individual".
 - **c:** Population-level within-individual concentration, expressed as
-  `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed effects.
-- **d:** The resultant length across the ten fitted individual mean directions,
-  calculated separately for every posterior draw and condition. Open points
-  are the agreement expected for a new beetle: zero with the light off (no
-  shared direction) and `A(kappa_mu)` of the light-on offsets.
+  `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed
+  effects (a typical beetle, offsets at zero). Small points are each beetle's
+  own value.
+- **d:** Population-level between-individual agreement: a new beetle's
+  agreement with the population direction, `A(kappa_mu)` of the light-on
+  offsets, and zero with the light off (no shared direction). The ten fitted
+  beetles' own agreement (0.21 off, 0.95 on) is reported in the notebook, not
+  drawn.
 - **e:** Von Mises probability within the 157.5°–247.5° analysis sector,
-  centred on the nominal south-southwest bearing (202.5°). It uses the
-  population direction and concentration, with individual
-  offsets set to zero; it is not a predictive distribution averaged over
-  individuals. The uniform reference is 0.25; with the light off a typical
-  beetle has no preferred direction, so its probability is exactly 0.25. Small points below each row show each
-  beetle's posterior mean probability, computed from its own fitted
-  direction and concentration (fixed effects plus that beetle's offsets on
-  both `mu` and `kappa`).
-- **f:** On-minus-off sector probability, paired within posterior draw. Zero
-  indicates no change. Small points are the same paired difference for each
-  beetle. Its axis expands left of zero if the displayed mean, interval or an
-  individual mean extends clearly below zero, and only then draws a zero
-  line. The category rows of c–g have no axis line.
-- **g:** LOIO comparison of the treatment model (rows labelled
-  "Treatment") with the baseline model without treatment terms
-  ("No treatment") (`loio/beetle_light/` in unwrap-fits, written by
-  `fit.py --loio`). Each beetle is held out whole and its exits
-  are scored with all of its own terms integrated out (PSIS from the pinned
-  fits, as in the notebook). No beetle has Pareto k̂ above 0.7 (the largest
-  is 0.61, beetle 3, treatment model). Points are each model's ELPD, summed over the ten
-  beetles, and bars one standard error: treatment −180.5 (SE 16.8), no
-  treatment −271.7 (SE 33.2). With two models whose intervals don't overlap, each
-  model's own ELPD is shown; only when the intervals overlap does the panel
-  switch to the paired difference from the better model
-  (`loio_intervals_overlap`). The paired difference, treatment ahead by 91.1
-  (SE 31.8), is in the provenance JSON. Neutral black and grey
-  markers keep the models apart from the light-off/light-on colours. With panel g, the bottom row is laid out from the measured widths of each
-  panel's labels and heading (`draw_five_panel_row`), and f's axis reads
-  "Change in exit probability (±45°)".
+  centred on the nominal south-southwest bearing (202.5°), for a typical
+  beetle (population direction and concentration, offsets at zero). The
+  uniform reference is 0.25; with the light off a typical beetle has no
+  preferred direction, so its probability is exactly 0.25. Small points show
+  each beetle's posterior mean probability, from its own fitted direction and
+  concentration. The on-minus-off change is reported in the notebook; the
+  figure no longer has a panel for it.
+- **f:** LOIO comparison (`loio/beetle_light/` in unwrap-fits, written by
+  `fit.py --loio`) of four models: the selected model ("Uniform light-off":
+  each beetle has its own light-off direction, uniform for a new beetle, and
+  light-on directions are pooled), the same model with the light-off
+  directions pooled around a shared direction ("Shared light-off"), the
+  additive-offsets model ("Additive offsets") and a model with no light
+  effect. Each beetle is held out whole and its exits are scored with all of
+  its own terms integrated out (PSIS from the pinned fits). The axis is the
+  paired ELPD difference from the best model, summed over the ten beetles,
+  with bars of one standard error of the difference: shared light-off −8.6
+  (4.5), additive −22.9 (7.5), no light effect −114.1 (30.1). The axis is
+  broken so the no-light model fits without squashing the others
+  (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
+  model (the largest is 0.61, beetle 3).
+- The key under c–e reads "Population" (filled point and bar) and
+  "Individual" (small points).
 
-Panels c–f show posterior means and 90% highest-density intervals, using the
+Panels c–e show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,
 bootstrap estimates, or refits. The current pinned posterior has four chains
 with 2,000 retained draws each and zero divergent transitions; the generator

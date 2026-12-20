@@ -74,6 +74,8 @@ FITS_PIN_SHA256 = {
 PIN_DATA_SHA256 = {
     "beetles_light_fit":  # HeadingRadians, Light, Individual
         "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
+    "beetles_pooled_light_off_fit":  # HeadingRadians, Light, Individual
+        "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
     "beetles_fit":  # HeadingRadians, Light, Individual
         "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
     "beetles_baseline_fit":  # HeadingRadians, Individual
@@ -90,6 +92,12 @@ PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 #: bulk 1730, tail 1886 (jgraving/unwrap#523).
 TREATMENT = "beetles_light_fit"
 
+#: The treatment model with the light-off directions pooled too
+#: (:func:`models.pooled_offsets_model`, same sampler), for the comparison.
+#: Seed 42: 0 divergences, max circular R-hat 1.0032, min ESS bulk 1006,
+#: tail 1303 (jgraving/unwrap#523).
+POOLED = "beetles_pooled_light_off_fit"
+
 #: The earlier treatment model with additive direction offsets (same sampler).
 ADDITIVE = "beetles_fit"
 TREATMENT_SAMPLER = dict(tune=2000, draws=2000, target_accept=0.9)
@@ -101,6 +109,10 @@ BASELINE_SAMPLER = dict(tune=2000, draws=2000, chains=4, target_accept=0.9)
 
 def treatment_meta(seed=SEED):
     return {"model": "beetles_light_unpooled_off", "seed": int(seed), **TREATMENT_SAMPLER}
+
+
+def pooled_meta(seed=SEED):
+    return {"model": "beetles_condition_offsets", "seed": int(seed), **TREATMENT_SAMPLER}
 
 
 def additive_meta(seed=SEED):
@@ -206,6 +218,13 @@ def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
                               fit_fn=fit_fn)
 
 
+def load_or_fit_pooled(model, seed=SEED):
+    """The pooled light-off fit of ``model`` (:func:`models.pooled_offsets_model`)."""
+    return _load_or_fit_model(model, POOLED, TREATMENT_SAMPLER, pooled_meta(seed),
+                              f"pooled light-off fit ({POOLED})", seed, TREATMENT_COLUMNS,
+                              reference=_reference(model, models.pooled_offsets_model))
+
+
 def load_or_fit_additive(model, seed=SEED):
     """The additive-offsets fit of ``model`` (:func:`models.additive_offsets_model`)."""
     return _load_or_fit_model(model, ADDITIVE, TREATMENT_SAMPLER, additive_meta(seed),
@@ -220,20 +239,22 @@ def load_or_fit_baseline(model, seed=SEED):
 
 
 def write_loio(out, *, data_root=None, backend=None) -> int:
-    """``loio_light.csv``, ``loio_additive.csv`` and ``loio_baseline.csv`` in
-    ``out``: each beetle's LOIO ELPD and Pareto k (``method`` psis)."""
+    """``loio_light.csv``, ``loio_pooled.csv``, ``loio_additive.csv`` and
+    ``loio_baseline.csv`` in ``out``: each beetle's LOIO ELPD and Pareto k
+    (``method`` psis)."""
     from beetle_light_pollution import posthoc
 
     df = data.load_beetle_model_table(data_root=data_root)
     treatment = load_or_fit_treatment(models.treatment_model(df))
     columns = df[TREATMENT_COLUMNS]
+    pooled = load_pinned(POOLED, meta=pooled_meta(), data=columns)
     additive = load_pinned(ADDITIVE, meta=additive_meta(), data=columns)
     baseline = load_pinned(BASELINE, meta=baseline_meta(), data=df[BASELINE_COLUMNS])
-    table, results = posthoc.loio_comparison(baseline, treatment, df, idata_additive=additive,
-                                             backend=backend)
+    table, results = posthoc.loio_comparison(baseline, treatment, df, idata_pooled=pooled,
+                                             idata_additive=additive, backend=backend)
     print(table.to_string())
     out.mkdir(parents=True, exist_ok=True)
-    for key, res in zip(("light", "additive", "baseline"), results.values()):
+    for key, res in zip(("light", "pooled", "additive", "baseline"), results.values()):
         import pandas as pd
 
         pd.DataFrame({"beetle": res.groups, "elpd": res.elpd_i, "pareto_k": res.pareto_k,
@@ -248,12 +269,13 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", choices=("treatment", "additive", "baseline"),
-                        default=["treatment", "additive", "baseline"])
+    parser.add_argument("--only", nargs="+",
+                        choices=("treatment", "pooled", "additive", "baseline"),
+                        default=["treatment", "pooled", "additive", "baseline"])
     parser.add_argument("--loio", metavar="DIR",
                         help="instead of fitting, write the per-beetle LOIO tables of the "
                              "treatment fit (fit cache with UNWRAP_PY_FIT_CACHE=1, else pinned) "
-                             "and the pinned additive and baseline fits to DIR")
+                             "and the pinned pooled, additive and baseline fits to DIR")
     args = parser.parse_args(argv)
     if args.loio:
         return write_loio(Path(args.loio), data_root=args.data_root)
@@ -265,6 +287,9 @@ def main(argv=None) -> int:
     if "treatment" in args.only:
         plan.append((TREATMENT, models.treatment_model(df), treatment_meta(),
                      load_or_fit_treatment))
+    if "pooled" in args.only:
+        plan.append((POOLED, models.pooled_offsets_model(df), pooled_meta(),
+                     load_or_fit_pooled))
     if "additive" in args.only:
         plan.append((ADDITIVE, models.additive_offsets_model(df), additive_meta(),
                      load_or_fit_additive))
