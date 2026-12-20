@@ -59,20 +59,23 @@ from unwrap.plots import resolve_fonts
 ASSET = NB / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
 DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
+#: The observations, from jgraving/unwrap-data at :data:`DATA_REVISION`.
 INPUT_HASHES = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc":
-        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json":
-        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
 }
-#: LOIO ELPD per beetle (``scratch/beetle_loio/run.py``),
-#: added to unwrap-data after :data:`DATA_REVISION`.
-LOIO_REVISION = "8bed2af9adbe242f395d04cdd457101cf1344b4e"
-LOIO_HASHES = {
-    "loio/beetle_light/loio_light.csv": "ec050ab7838eeec24565abda57f7c57d5ef8893c1775d6068ecbd8b696e52862",
-    "loio/beetle_light/loio_baseline.csv": "0b11ddf063609aae17beaa3ad6d68dc312a3bd3fa5d3b965ede2f91490a90719",
+#: The treatment fit and the LOIO ELPD per beetle (``fit.py --loio``), from
+#: jgraving/unwrap-fits at :data:`fit.FITS_PIN_REVISION`.
+FIT_NAME = "beetles_light_fit"
+FITS_HASHES = {
+    "fit_cache/beetles_light_fit.nc":
+        "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_light_fit.meta.json":
+        "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
+    "loio/beetle_light/loio_light.csv":
+        "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+    "loio/beetle_light/loio_baseline.csv":
+        "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
 }
 #: Panel g rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
@@ -129,17 +132,19 @@ CAPTION = (
     "of the treatment model (light effects on direction and concentration) and "
     "the same model without treatment terms: expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
-    "the ten beetles. Points show ELPD and bars one standard error. The one "
-    "beetle with Pareto k̂ > 0.7 is scored by an exact refit."
+    "the ten beetles. Points show ELPD and bars one standard error. No beetle "
+    "has Pareto k̂ above 0.7."
 )
 
 
 def prepare_inputs(root, *, download=False):
     """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
+    from beetle_light_pollution import fit
+
     pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
-    return pinned.fetch(root, LOIO_HASHES, DATA_REVISION, download=download,
-                        revisions=dict.fromkeys(LOIO_HASHES, LOIO_REVISION))
+    return pinned.fetch(root, FITS_HASHES, fit.FITS_PIN_REVISION, download=download,
+                        repo=pinned.FITS_REPO)
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
@@ -1053,6 +1058,12 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
+def _fits_revision():
+    from beetle_light_pollution import fit
+
+    return fit.FITS_PIN_REVISION
+
+
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-root", type=Path, default=REPO / ".cache" / "beetle-figure" / DATA_REVISION)
@@ -1064,7 +1075,7 @@ def main_composite(argv=None):
     fonts = resolve_fonts(args.font_dir, args.font_family)
     data_root = prepare_inputs(args.data_root, download=args.download)
     df = load_beetle_model_table(data_root=data_root)
-    fit_path = data_root / "fit_cache" / "beetles_fit.nc"
+    fit_path = data_root / "fit_cache" / f"{FIT_NAME}.nc"
     with xr.open_dataset(fit_path, group="posterior", engine="h5netcdf") as dataset:
         post = dataset.load()
     with xr.open_dataset(fit_path, group="sample_stats", engine="h5netcdf") as stats:
@@ -1083,7 +1094,8 @@ def main_composite(argv=None):
         code_revision = None
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "inputs_sha256": {**INPUT_HASHES, **LOIO_HASHES}, "loio_revision": LOIO_REVISION,
+        "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
+        "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
         "loio": loio, "code_revision": code_revision,
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
@@ -1118,7 +1130,7 @@ or differs.
   ``figures/``): ``plots.plot_ppc(idata_treat, model_treat, df)``, called as
   in ``beetle_light_pollution.ipynb``. The Bambi model is
   ``models.treatment_model`` (built, never fitted) and the posterior is the
-  notebook's ``beetles_fit`` fit cache. The log-likelihood that ``plot_ppc``
+  notebook's ``beetles_light_fit`` fit cache. The log-likelihood that ``plot_ppc``
   cross-checks against is attached with
   ``unwrap.inference.graph_log_likelihood`` (Bambi's own
   ``compute_log_likelihood``), not by evaluating the PyMC graph directly.
@@ -1137,14 +1149,16 @@ SUPP_FIGURES = ("beetle_ppc_OFF_ON.pdf",)
 #: Seed of the notebook (the fit's seed; ``plot_ppc``'s bootstraps use their
 #: own fixed seeds 123, 1000 + j and 2000 + j).
 SUPP_SEED = 42
-#: Files under --data-root (an unwrap-data checkout at SUPP_DATA_REVISION).
+#: Files under --data-root: the observations from unwrap-data at
+#: SUPP_DATA_REVISION and the treatment fit from unwrap-fits at
+#: fit.FITS_PIN_REVISION, at their repository paths.
 SUPP_INPUTS = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc":
-        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json":
-        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
+    "fit_cache/beetles_light_fit.nc":
+        "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_light_fit.meta.json":
+        "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
 }
 #: Files under --font-dir.
 FONT_INPUTS = {
@@ -1250,7 +1264,7 @@ def render_ppc(data_root, out_dir):
     df = load_beetle_model_table(data_root=data_root)
     model_treat = models.treatment_model(df)
     model_treat.build()  # the PyMC graph, without sampling
-    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / "beetles_fit.nc")
+    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / f"{FIT_NAME}.nc")
     divergences = int(idata_treat.sample_stats.diverging.sum())
     # The pointwise log-likelihood plot_ppc cross-checks the response
     # parameters against (Bambi's compute_log_likelihood, by chunks of draws).
@@ -1264,7 +1278,7 @@ def render_ppc(data_root, out_dir):
     return {"path": path, "divergences": divergences,
             "posterior": {"chains": int(idata_treat.posterior.sizes["chain"]),
                           "draws": int(idata_treat.posterior.sizes["draw"])},
-            "fit_meta": json.loads((Path(data_root) / "fit_cache" / "beetles_fit.meta.json")
+            "fit_meta": json.loads((Path(data_root) / "fit_cache" / f"{FIT_NAME}.meta.json")
                                    .read_text())["extra"]}
 
 
@@ -1285,7 +1299,8 @@ def main_supplements(argv=None):
     parser = argparse.ArgumentParser(description=SUPPLEMENTS_DOC.split("\n\n")[0])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, required=True,
-                        help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
+                        help="directory with the unwrap-data and unwrap-fits inputs "
+                             "(SUPP_INPUTS) at their repository paths")
     parser.add_argument("--font-dir", type=Path, required=True,
                         help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
     args = parser.parse_args(argv)

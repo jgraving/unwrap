@@ -52,19 +52,20 @@ python -m pip install -e '.[figure]'
 python notebooks/beetle_light_pollution/figures.py --download
 ```
 
-The command downloads only the raw beetle table, cached fit, fit metadata
-(about 4 MB) and the two per-beetle LOIO tables. It pins
-`jgraving/unwrap-data` revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`
-(the LOIO tables, added later, revision
-`8bed2af9adbe242f395d04cdd457101cf1344b4e`) and verifies every SHA-256
+The command downloads only the raw beetle table from `jgraving/unwrap-data`
+revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`, and the treatment fit,
+its metadata and the per-beetle LOIO tables from `jgraving/unwrap-fits` at
+`fit.FITS_PIN_REVISION` (about 4 MB in all). It verifies every SHA-256
 checksum before reading them. It does not sample or execute the notebook.
 Subsequent runs work offline. Existing files are never replaced by a download.
 
 To use an existing copy of that data revision:
 
 ```bash
-python notebooks/beetle_light_pollution/figures.py --data-root /path/to/unwrap-data
+python notebooks/beetle_light_pollution/figures.py --data-root /path/to/beetle-inputs
 ```
+
+(a directory holding those files at their repository paths).
 
 Arial regular and bold must be installed, or supplied locally:
 
@@ -82,13 +83,14 @@ instructions if your platform does not already provide it).
 
 The same script draws the paper's supplementary posterior predictive
 check, `beetle_ppc_OFF_ON.pdf`, with `plots.plot_ppc` on the pinned
-treatment fit (`beetles_fit` in `jgraving/unwrap-data` revision
-`e1fb83f9ea854da8a16e40d826c28ee4bd782f61`; the model is built from
-`models.treatment_model` and never fitted):
+treatment fit (`beetles_light_fit` in `jgraving/unwrap-fits` at
+`fit.FITS_PIN_REVISION`; the model is built from
+`models.treatment_model` and never fitted). `--data-root` holds the
+observations and the fit at their repository paths:
 
 ```bash
 python notebooks/beetle_light_pollution/figures.py supplements \
-    --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts \
+    --data-root /path/to/beetle-inputs --font-dir /path/to/arial-fonts \
     --output-dir figures/beetles
 ```
 
@@ -147,12 +149,11 @@ environment replication, preserve the JSON and pin those versions.
   line. The category rows of c–g have no axis line.
 - **g:** LOIO comparison of the treatment model (rows labelled
   "Treatment") with the baseline model without treatment terms
-  ("No treatment") (`loio/beetle_light/` in unwrap-data, made by
-  `scratch/beetle_loio/run.py`). Each beetle is held out whole and its exits
-  are scored with all of its offsets integrated out (PSIS from the pinned
-  fits, as in the notebook). The one beetle with Pareto k̂ > 0.7 (beetle 7,
-  light model, k̂ 0.74) is scored by an exact refit without it (−27.27
-  against −27.22 by PSIS). Points are each model's ELPD, summed over the ten
+  ("No treatment") (`loio/beetle_light/` in unwrap-fits, written by
+  `fit.py --loio`). Each beetle is held out whole and its exits
+  are scored with all of its own terms integrated out (PSIS from the pinned
+  fits, as in the notebook). No beetle has Pareto k̂ above 0.7 (the largest
+  is 0.61, beetle 3, treatment model). Points are each model's ELPD, summed over the ten
   beetles, and bars one standard error: treatment −180.5 (SE 16.8), no
   treatment −271.7 (SE 33.2). With two models whose intervals don't overlap, each
   model's own ELPD is shown; only when the intervals overlap does the panel
@@ -253,7 +254,7 @@ import numpy as np
 import xarray as xr
 from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays, _mean_hdi
 
-path = f".cache/beetle-figure/{DATA_REVISION}/fit_cache/beetles_fit.nc"
+path = f".cache/beetle-figure/{DATA_REVISION}/fit_cache/beetles_light_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
     post = ds.load()
 for degrees in (191.25, 202.5, 213.75, 225):
