@@ -753,9 +753,9 @@ def draw_levels_key(fig, y, *, x=0.36):
     handles = [
         Line2D([0, 1], [0, 0], color=INK, lw=1.5, marker="o", ms=5.5,
                markeredgecolor="white", markeredgewidth=0.45,
-               label="Population (typical or new individual)"),
+               label="Population level"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=3.4, alpha=0.85,
-               markeredgecolor="white", markeredgewidth=0.35, label="Each individual"),
+               markeredgecolor="white", markeredgewidth=0.35, label="Individual level"),
     ]
     fig.legend(handles=handles, loc="center", bbox_to_anchor=(x, y), ncol=3, frameon=False,
                fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
