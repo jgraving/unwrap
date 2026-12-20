@@ -124,13 +124,9 @@ checked against the SHA-256 the Python twin pins
 
 ```{r}
 #| cell-id: "8abe17c2"
-data_file <- file.path(ensure_data("periwinkles"), "periwinkles.csv")
-stopifnot(digest::digest(file = data_file, algo = "sha256") ==
-          "50da9791b7a66fbcc9ea4dd828dc7a3a66d5e067faf10f3bfd143af6c590923a")
-data <- read.csv(data_file)
-data$log_distance <- log1p(data$distance)
-data$direction_unshifted <- wrap(data$direction)
-data$direction_shifted <- wrap(data$direction + PERIWINKLE_ROTATION)
+# The 31 headings and distances, with the headings in both frames (as
+# recorded and rotated by pi/2; periwinkle_table, in posthoc.R).
+data <- periwinkle_table(file.path(ensure_data("periwinkles"), "periwinkles.csv"))
 cat(nrow(data), "periwinkles; distance", min(data$distance), "to", max(data$distance), "\n")
 head(data)
 ```
@@ -164,21 +160,36 @@ uses seed 42 and four chains of 1000 warm-up and 1000 draws. With
 
 ```{r}
 #| cell-id: "3f85bdd0"
-fits <- list()
-for (frame in names(PERIWINKLE_FRAMES)) for (name in PERIWINKLE_MODELS) {
-  response <- PERIWINKLE_FRAMES[[frame]]
-  spec <- periwinkle_spec(name, data, response)
-  model_data <- data[, c(response, "log_distance")]
-  fits[[frame]][[name]] <- unwrap_brms_fit(
-    paste0("periwinkles_", frame, "_", name), SEED, ITER, WARMUP,
-    # brms's own messages and its divergence warning are silenced here: the
-    # gate below reports R-hat, ESS and divergences for every fit.
-    function() suppressWarnings(suppressMessages(brm(spec$formula,
-      data = model_data, prior = spec$prior, stanvars = spec$stanvars,
-      chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
-      backend = "cmdstanr", refresh = 0, silent = 2))),
-    data = model_data)
-}
+# What varies: the family and the mean link. Each model regresses the
+# heading on log1p(distance) and is fitted in both frames.
+periwinkle_model_table()
+```
+
+```{r}
+#| cell-id: "aef2915c"
+# The von Mises regression with the identity mean link on the recorded
+# headings, written out: the unwrap_von_mises family (the likelihood is
+# periodic in mu, so no wrapping link is needed), a circular-uniform
+# intercept and Bambi's default priors on the slope and the concentration,
+# as in the Python twin.
+form_identity <- bf(direction_unshifted ~ log_distance, family = unwrap_von_mises)
+prior_identity <-
+  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept") +
+  prior(normal(0, 2.7435), class = "b") +
+  prior(student_t(4, 0, 1), class = "kappa")
+model_data <- data[, c("direction_unshifted", "log_distance")]
+
+# Reads the saved fit (after checking that its Stan code is that of the
+# model it was sampled from), or samples it with brm(). The helper then
+# reads the other five fits.
+fit_identity <- periwinkle_load_fit("original", "vm_identity", form_identity, prior_identity,
+  stan_unwrap_fun + modulo_circular_fun, data, SEED, ITER, WARMUP,
+  function() brm(form_identity, data = model_data, prior = prior_identity,
+                 stanvars = stan_unwrap_fun + modulo_circular_fun,
+                 chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
+                 backend = "cmdstanr", refresh = 0, silent = 2))
+fits <- periwinkle_fit_all(data, SEED, CHAINS, ITER, WARMUP,
+                           fitted = list(original = list(vm_identity = fit_identity)))
 fits$original$vm_identity$formula
 ```
 
