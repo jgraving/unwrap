@@ -83,13 +83,14 @@ source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "posthoc.R"))
+source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "beetles")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-theme_set(theme_minimal(base_size = 12))
+theme_set(theme_paper())  # the paper's figure style (notebooks_r/paper_style.R)
 
 SEED <- 42
 set.seed(SEED)
@@ -137,7 +138,7 @@ Each beetle starts at the centre of a 1 m arena and the response is the bearing 
 
 ### The observed bearings
 
-One panel per beetle: angle is the exit bearing and radius the trial number. Spokes mark the circular mean (solid) and median (dashed), and the wedge spans one circular SD. Beetle 1 shifts from near north toward the southwest, while beetle 4 was already heading southwest with the lamp off, so the model needs both a baseline and a treatment effect per beetle.
+One ring per beetle, drawn like panel b of the paper figure: bearings run clockwise from north, light-off exits are grey dots on the ring and light-on exits gold dots just outside it. Each arrow is a condition's mean resultant vector, whose length is the mean resultant length (1 at the ring), and the arc marks the ±45° floodlight sector. Beetle 1 shifts from near north toward the southwest, while beetle 4 was already heading southwest with the lamp off, so the model needs both a baseline and a treatment effect per beetle.
 
 
 ```{r}
@@ -163,18 +164,25 @@ head(data)
 
 ```{r}
 #| cell-id: "beetles-08"
-# Polar grid of the raw per-individual headings, light OFF (grey) vs light
-# ON (gold), each condition summarised by its circular mean (solid spoke),
-# circular median (dashed spoke) and a band of mean +/- one normalized
-# circular standard deviation, following the Python twin
-# (beetle_light_pollution/plots.py, plot_data_polar). Each heading sits at (heading, trial
-# number), so the radial axis is the trial order 1-10; the ring labels sit
-# on the 22.5-degree spoke. 0 degrees is at the top and
-# the angle axis runs clockwise with a label every 45 degrees.
-raw_plot <- transform(data, theta = HeadingRadians %% (2 * pi), radius = Trial)
-radial_max <- 10
-p_data <- data_polar_plot(raw_plot, data, radial_max, condition_colors)
-save_figure(p_data, "data_individual_polar_grid", 10, 18)
+# Panel a of the paper figure: the two lighting conditions in the same
+# arena. Paths and beetle positions are schematic, not observed
+# trajectories. (The figure is drawn by the Python twin's figures.py; see
+# assets/beetles-publication/.)
+show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
+  "beetles_publication.svg"), region = c(0, 0, 0.53, 0.595))
+
+# The floodlight sector, shared with the Python notebook and the paper
+# figure. The nominal south-southwest bearing (202.5 degrees) is an
+# approximation from Foster et al. (2021), not a surveyed azimuth or the
+# beetles' 210-degree mean.
+beetle_study <- jsonlite::fromJSON(file.path(repo_root, "notebooks", "beetle_light_pollution", "study.json"))
+FLOOD_DIR <- beetle_study$sector_center_degrees * pi / 180
+FLOOD_HALFWIDTH <- beetle_study$sector_halfwidth_degrees * pi / 180
+# One ring per beetle (twin of beetle_light_pollution/plots.py,
+# plot_data_polar): light-off exits on the ring, light-on exits just
+# outside it, mean resultant vectors and the floodlight sector.
+p_data <- data_polar_plot(data, condition_colors, FLOOD_DIR, FLOOD_HALFWIDTH)
+save_figure(p_data, "data_individual_polar_grid", 7.2, 3.9)
 
 ```
 
@@ -370,7 +378,7 @@ save_figure(p_trace, "trace", 9, 6)
 
 ### Which way did beetles reorient?
 
-With the light on, the posterior of the population mean direction moves toward the south-southwest sector, and the individual beetle means (outer ring) bunch near it. The estimated population shift is about 72°.
+With the light on, the posterior of the population mean direction moves toward the south-southwest sector, and the individual beetle means (dots on the ring) bunch near it. The estimated population shift is about 72°.
 
 ### How much did consistency and agreement change?
 
@@ -416,40 +424,14 @@ FLOOD_HALFWIDTH <- beetle_study$sector_halfwidth_degrees * pi / 180
 fixed <- as.data.frame(posterior::as_draws_df(fit))
 population_mu <- cbind(mod_circular(fixed$b_beta0_Intercept),
   mod_circular(fixed$b_beta0_Intercept + fixed$b_beta0_Light))
-theta <- seq(-pi, pi, length.out = 361)
-mu_kde <- do.call(rbind, lapply(1:2, function(c) {
-  data.frame(theta = theta %% (2 * pi),
-    density = vapply(theta, function(t) mean(exp(vm_logpdf(t, population_mu[, c], 80))), numeric(1)),
-    condition = condition_labels[c])
-}))
-# Polar population-mu KDE following the Python twin (beetle_light_pollution/plots.py,
-# plot_polar_mu_kde): the radius is 0.5 + 0.5 * kde/max_kde, so the
-# density-zero ring sits at radius 0.5 and the shared peak at 1.0. The
-# outer reference ring at radius 1.11 carries each beetle's per-condition
-# circular mean; the approximate floodlight sector is a black
-# arc with end-and-centre ticks. The twin carries no tick labels here.
-max_kde_mu <- max(mu_kde$density)
-ring_base <- 0.5
-mu_kde$base <- ring_base
-mu_kde$r <- ring_base + 0.5 * mu_kde$density / max_kde_mu
-r_pts <- ring_base + 0.5 * 1.22
-# Mark the same sector that is integrated below.
-flood_dir <- FLOOD_DIR
-r_on_max <- max(mu_kde$r[mu_kde$condition == condition_labels[2]])
-r_mark <- r_on_max + 0.4 * (r_pts - r_on_max)
-cap <- 0.03 * r_pts
-flood_arc <- data.frame(theta = seq(flood_dir - FLOOD_HALFWIDTH, flood_dir + FLOOD_HALFWIDTH,
-  length.out = 100L) %% (2 * pi), r = r_mark)
-flood_ticks <- data.frame(theta = c(flood_dir - FLOOD_HALFWIDTH, flood_dir,
-  flood_dir + FLOOD_HALFWIDTH) %% (2 * pi), lo = r_mark - cap, hi = r_mark + cap)
-ind_means <- do.call(rbind, lapply(split(data, list(data$Individual,
-  data$condition), drop = TRUE), function(g) data.frame(
-    theta = circ_mean(g$HeadingRadians) %% (2 * pi),
-    condition = g$condition[1])))
-ind_means$r <- r_pts
-p_mu <- polar_mu_kde_plot(mu_kde, theta, r_pts, flood_arc, flood_ticks,
-  ind_means, condition_colors)
-save_figure(p_mu, "treat_polar_mu_kde_clean", 3.0, 3.0)
+# Panel b of the paper figure (twin of figures.py's draw_polar): kernel
+# density estimates of the posterior population mean direction in each
+# condition on a common scale, drawn outward from a ring, with each
+# beetle's observed circular mean bearing on the outer ring and the
+# floodlight sector as a capped arc.
+p_mu <- polar_mu_kde_plot(population_mu, data, condition_colors, FLOOD_DIR,
+  FLOOD_HALFWIDTH)
+save_figure(p_mu, "treat_polar_mu_kde_clean", 3.2, 3.2)
 
 # Python's main treatment figure uses the fixed-effect (zero individual
 # deviation) concentration and predictive density, not an average over
@@ -469,18 +451,17 @@ mass <- flood_mass
 treatment_statistics <- list("within-individual R(kappa)" = within_R,
   "between-individual alignment" = group_alignment,
   "probability within 45 degrees of floodlight" = mass)
-# Python-twin treatment figure: one row of four panels (10 x 2.4) --
-# within-individual concentration, between-individual concentration,
-# floodlight attraction (dashed Uniform reference at the 25% sector
-# mass) and the ON-minus-Off change in that mass. Horizontal error bars
-# in one row per condition (Off grey on top, On gold below), mean marker +
-# 90% HDI with caps, value on a 0-1 x axis.
+# Panels c-f of the paper figure: within-individual concentration,
+# between-individual concentration, floodlight attraction (dashed line:
+# the uniform 25% sector mass) and its on-minus-off change. Population
+# posterior means with 90% HDIs; the small points are the beetles'
+# posterior means.
 p_concentration <- treatment_hdi_row(population_kappa, group_alignment,
   flood_mass, condition_colors, mass_individual = mass_individual)
-save_figure(p_concentration, "treat_concentration_plus_floodlight", 10, 2.4)
+save_figure(p_concentration, "treat_concentration_plus_floodlight", 7.2, 1.9)
 mass_delta <- data.frame(delta = mass[, 2] - mass[, 1])
 p_mass_delta <- mass_delta_plot(mass_delta)
-save_figure(p_mass_delta, "floodlight_mass_change", 6, 3)
+save_figure(p_mass_delta, "floodlight_mass_change", 4.8, 2.4)
 
 ```
 
@@ -505,7 +486,7 @@ individual_density <- list(
   on = exp(vm_logpdf(FLOOD_DIR, mu[, post], kappa[, post])))
 p_density <- floodlight_density_plot(population_density, individual_density,
   condition_colors)
-save_figure(p_density, "floodlight_point_density", 6.4, 2.4)
+save_figure(p_density, "floodlight_point_density", 5.2, 2.0)
 ```
 
 ## Check the circular summaries against the observations
@@ -665,7 +646,7 @@ loio_by_beetle(loio_results)
 ```{r}
 #| cell-id: "672712d6"
 p_loio <- loio_comparison_plot(compare_group_loo(loio_results), loio_results)
-save_figure(p_loio, "loio_elpd", 7.4, 2.8)
+save_figure(p_loio, "loio_elpd", 6.4, 2.1)
 ```
 
 ### What the comparison shows
@@ -673,3 +654,16 @@ save_figure(p_loio, "loio_elpd", 7.4, 2.8)
 The light model predicts a new beetle much better: ELPD higher by about 91 (SE of the paired difference about 32), the same totals as Python. The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 26 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 4 under both models.
 
 Beetle 6 has Pareto $\hat k$ 0.75 under the baseline (0.70 in Python); under the light model the highest is 0.66. Beetle 6 contributes −2.6 to a total of about 91, so the comparison does not depend on it.
+
+
+## The paper figure
+
+The complete figure as it appears in the paper. It is drawn by the Python twin (`notebooks/beetle_light_pollution/figures.py`) from the Python fit of the same model to the same data, so its numbers can differ slightly from the R fit above.
+
+
+```{r}
+#| cell-id: "9fcfe15b"
+show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
+  "beetles_publication.svg"))
+
+```
