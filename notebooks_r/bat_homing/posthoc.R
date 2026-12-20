@@ -124,19 +124,68 @@ parameter_summary <- function(par, grid) {
   }))
 }
 
-# Treatment summary that sits among the bats it describes: in each draw,
-# the mean of each quantity over the treatment's bats (their fitted
-# offsets kept), summarised as a 90% HDI. The population row of
-# parameter_summary() instead sets every bat offset to zero, a bat that
-# heads straight for the goal, which lies above nearly every real bat.
-treatment_mean_summary <- function(par, grid, prob = 0.90) {
-  do.call(rbind, lapply(levels(grid$treatment), function(t) {
-    jj <- which(grid$treatment == t)
-    per_tag <- lapply(jj, function(j) parameter_values(par, j))
-    do.call(rbind, lapply(setdiff(names(per_tag[[1]]), "mu"), function(q) {
-      draws <- rowMeans(do.call(cbind, lapply(per_tag, `[[`, q)))
-      data.frame(treatment = t, quantity = q, n_individuals = length(jj),
-        as.list(interval(draws, prob = prob)))
+# von Mises(0, kappa) draws by Best and Fisher's (1979) rejection sampler,
+# vectorised over n draws that share one kappa.
+rvm0 <- function(n, kappa) {
+  if (kappa < 1e-8) return(runif(n, -pi, pi))
+  tau <- 1 + sqrt(1 + 4 * kappa^2)
+  rho <- (tau - sqrt(2 * tau)) / (2 * kappa)
+  r <- (1 + rho^2) / (2 * rho)
+  out <- numeric(n)
+  todo <- seq_len(n)
+  while (length(todo)) {
+    m <- length(todo)
+    z <- cos(pi * runif(m))
+    f <- (1 + r * z) / (r + z)
+    cc <- kappa * (r - f)
+    u2 <- runif(m)
+    ok <- (cc * (2 - cc) - u2 > 0) | (log(cc / u2) + 1 - cc >= 0)
+    out[todo[ok]] <- sign(runif(sum(ok)) - 0.5) * acos(f[ok])
+    todo <- todo[!ok]
+  }
+  out
+}
+
+# Per treatment, the expected value of each quantity for a new bat, with a
+# 90% HDI. In each posterior draw, n_new bat offsets are drawn from that
+# draw's fitted between-bat distributions (direction offset von Mises with
+# concentration kmu_tag, concentration and weight offsets Normal with SDs
+# sd_tag__kappa_Intercept and sd_tag__pgoal_Intercept) and the quantity is
+# averaged over them, so the interval carries both the uncertainty in the
+# treatment terms and the spread between bats: the question a treatment
+# comparison asks and leave-one-individual-out scores. The population row
+# of parameter_summary() instead sets every bat offset to zero (one bat
+# heading straight for the goal, above nearly every real bat), and an
+# average over the observed bats describes only those bats, with an
+# interval far narrower than any treatment difference the data support.
+new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
+                            seed = 123) {
+  lp <- function(...) t(posterior_linpred(fit, newdata = grid, re_formula = NA,
+    draw_ids = draw_ids, ...))
+  mu_pop <- lp(nlpar = "mu0") + lp(nlpar = "mutreat")
+  eta_k <- lp(dpar = "kappa")
+  eta_p <- lp(dpar = "pgoal")
+  d <- posterior::as_draws_df(fit)
+  hyper <- as.data.frame(d)[draw_ids, c("kmu_tag", "sd_tag__kappa_Intercept",
+    "sd_tag__pgoal_Intercept")]
+  set.seed(seed)
+  S <- length(draw_ids)
+  # One set of new bats per draw, shared by every treatment.
+  mu_new <- t(vapply(hyper$kmu_tag, function(k) rvm0(n_new, k), numeric(n_new)))
+  zk <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__kappa_Intercept
+  zp <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__pgoal_Intercept
+  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
+  do.call(rbind, lapply(seq_len(nrow(grid)), function(j) {
+    mu <- mu_pop[j, ] + mu_new
+    k <- softplus(eta_k[j, ] + zk)
+    p <- plogis(eta_p[j, ] + zp)
+    f_dir <- exp(vm_logpdf(0, mu, k))
+    values <- list(p = p, kappa = k, mrl = A1_safe(k),
+      dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
+      align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+    do.call(rbind, lapply(names(values), function(q) {
+      data.frame(treatment = grid$treatment[j], quantity = q,
+        as.list(interval(rowMeans(values[[q]]), prob = prob)))
     }))
   }))
 }

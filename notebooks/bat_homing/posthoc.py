@@ -1379,42 +1379,89 @@ def summarize_taglevel_from_model_terms(
     return out, treat_levels
 
 
-def treatment_mean_of_individuals(
+def treatment_new_bat_average(
     idata_mix_full,
     df_fit,
     *,
     treat_col="treatment",
     treat_name_col="treatmentName",
-    individual_col="tag",
     hdi_prob=0.90,
     max_draws=2000,
+    n_new_bats=500,
     kappa_uniform=KAPPA_UNIFORM,
     seed=123,
 ):
-    """Per treatment, the posterior of the average over its bats of each
-    bat's mixture weight ``p``, concentration ``kappa``, predictive density
-    at the goal ``dens0`` and alignment ``align0`` (posterior mean and
-    ``hdi_prob`` HDI), from the same draws as
-    :func:`summarize_taglevel_from_model_terms`.
+    """Per treatment, the expected mixture weight ``p``, concentration
+    ``kappa``, predictive density at the goal ``dens0`` and alignment
+    ``align0`` of a new bat (posterior mean and ``hdi_prob`` HDI).
 
-    This is the summary that belongs beside the per-bat points: it is the
-    mean of the bats shown. The population terms alone (all bat offsets at
-    zero, :func:`pop_summary_by_treatment_from_model_terms`) describe a bat
-    heading straight for the goal, so for the density and the alignment
-    they sit above almost every real bat."""
-    _, treat_levels, draws = summarize_taglevel_from_model_terms(
-        idata_mix_full, df_fit, treat_col=treat_col, treat_name_col=treat_name_col,
-        individual_col=individual_col, hdi_prob=hdi_prob, max_draws=max_draws,
-        kappa_uniform=kappa_uniform, seed=seed, return_draws=True)
+    In each posterior draw, ``n_new_bats`` bat offsets are drawn from the
+    fitted between-bat distributions (direction offset von Mises with
+    concentration ``mu_tag_kappa``, concentration and weight offsets
+    Normal with SDs ``sigma_kappa_tag`` and ``sigma_p_tag``), and each
+    quantity is averaged over them. The interval therefore carries the
+    uncertainty about the treatment terms and the between-bat spread, the
+    question a treatment comparison asks and the one leave-one-individual-out
+    scores. Two other summaries answer different questions: the population
+    terms with every bat offset at zero
+    (:func:`pop_summary_by_treatment_from_model_terms`) describe one bat
+    heading straight for the goal, which lies above nearly every real bat
+    for ``dens0`` and ``align0``; and the average over the observed bats
+    describes only those bats, so its interval is far narrower than any
+    treatment difference the data support."""
+    post = idata_mix_full.posterior
+    treat_levels, labels = _treat_levels_and_labels(
+        df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
+    n_treat = len(treat_levels)
+
+    def _flat(name):
+        return _stack_samples_first(post[name]).reshape(-1)
+
+    def _full_contr(name):
+        if name not in post.data_vars:
+            return None
+        arr = _stack_samples_first(post[name])
+        if arr.ndim == 1:
+            arr = arr[:, None]
+        if arr.shape[1] != n_treat - 1:
+            raise ValueError(f"{name} dim {arr.shape[1]} != n_treat-1={n_treat - 1}")
+        return np.concatenate([np.zeros((arr.shape[0], 1)), arr], axis=1)
+
+    terms = {"mu0": _flat("mu0"), "mu_tag_kappa": _flat("mu_tag_kappa"),
+             "ek0": _flat("eta_kappa0"), "sigk": _flat("sigma_kappa_tag"),
+             "lp0": _flat("logit_p0"), "sigp": _flat("sigma_p_tag")}
+    contr = {k: _full_contr(v) for k, v in
+             (("mu", "mu_treat"), ("kappa", "kappa_treat"), ("p", "beta_treat"))}
+
+    rng = np.random.default_rng(seed)
+    S = terms["mu0"].size
+    if max_draws is not None and S > max_draws:
+        idx = rng.choice(S, size=max_draws, replace=False)
+        terms = {k: v[idx] for k, v in terms.items()}
+        contr = {k: (None if v is None else v[idx]) for k, v in contr.items()}
+        S = max_draws
+
+    # New-bat offsets, one set per draw (S, n_new_bats), shared by every
+    # treatment so the treatments are compared on the same bats.
+    mu_new = np.stack([rng.vonmises(0.0, k, size=n_new_bats) for k in terms["mu_tag_kappa"]])
+    zk = rng.standard_normal((S, n_new_bats))
+    zp = rng.standard_normal((S, n_new_bats))
+
+    f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
+    A_unif = float(A_of_kappa(kappa_uniform))
+
     rows = []
-    for t in treat_levels:
-        bats = [d for d in draws.values() if d["treatment"] == t]
-        if not bats:
-            continue
-        row = {"treatment": t, "treatment_label": bats[0]["treatment_label"],
-               "n_individuals": len(bats)}
-        for q in ("p", "kappa", "dens0", "align0"):
-            x = np.mean([d[q] for d in bats], axis=0)
+    for t_idx, t in enumerate(treat_levels):
+        def _add(name):
+            return 0.0 if contr[name] is None else contr[name][:, t_idx, None]
+        mu_s = terms["mu0"][:, None] + _add("mu") + mu_new
+        kappa_s = softplus(terms["ek0"][:, None] + _add("kappa") + zk * terms["sigk"][:, None])
+        p_s = sigmoid(terms["lp0"][:, None] + _add("p") + zp * terms["sigp"][:, None])
+        dens0_s = p_s * vonmises_pdf_scalar(0.0, mu_s, kappa_s) + (1.0 - p_s) * f0_unif
+        align0_s = p_s * A_of_kappa(kappa_s) * np.cos(mu_s) + (1.0 - p_s) * A_unif
+        row = {"treatment": t, "treatment_label": labels[t_idx]}
+        for q, x in (("p", p_s), ("kappa", kappa_s), ("dens0", dens0_s), ("align0", align0_s)):
+            x = x.mean(axis=1)
             lo, hi = hdi_1d(x, prob=hdi_prob)
             row.update({f"{q}_mean": float(np.mean(x)), f"{q}_lo": lo, f"{q}_hi": hi})
         rows.append(row)

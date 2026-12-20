@@ -869,8 +869,8 @@ mean_hdi_plot <- function(table, quantity, label, reference = NULL, xlimits = NU
 
 # One row of four named panels, animals sorted by value within each,
 # behind them a light-gray band with a solid line: the 90% HDI and mean of
-# the treatment's average over its bats (treat_summary, from
-# treatment_mean_summary()), so the line sits among the dots it summarises.
+# the treatment's expected value for a new bat (treat_summary, from
+# new_bat_summary()), which carries the spread between bats.
 # Optional dashed reference, one shared x-axis.
 tag_hdi_plot <- function(quantity, label, reference = NULL, xlimits = NULL) {
   x <- tag_summary[tag_summary$quantity == quantity, ]

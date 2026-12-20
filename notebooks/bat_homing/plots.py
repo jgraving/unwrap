@@ -5295,8 +5295,8 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
     """Per-bat vMU summaries, one row per quantity (mixture weight,
     concentration, predictive density at the goal, alignment): each bat's
     posterior mean as a small dot in its treatment's row (light jitter), and
-    the treatment's average over its bats
-    (``posthoc.treatment_mean_of_individuals``) as the large point with its
+    the treatment's expected value for a new bat
+    (``posthoc.treatment_new_bat_average``) as the large point with its
     HDI as a capped bar. Dashed lines mark an even mixture (0.5) and the
     uniform density 1/(2*pi). ``colors`` maps each treatment to its colour."""
     rng = np.random.default_rng(0)
