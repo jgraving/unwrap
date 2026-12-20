@@ -1,0 +1,110 @@
+"""Icons beside the entries in the left sidebar.
+
+Every page under a top-bar section gets a Material Design
+icon (shipped with the theme) before its title, so the sidebar can be
+scanned by picture as well as by text. Where the section overview tiles use
+an icon (``SECTIONS`` in ``site_visuals.py``), the sidebar uses the same one.
+
+The theme draws ``meta.icon`` for a sidebar entry. Pages get it after their
+source is read (``on_page_content``, which runs for every page before any
+page is rendered, so each page's sidebar sees every icon). Each example
+gets a picture of its animal or topic. The top-level Overview and FAQ are
+left without one, because the theme would also draw it in the top bar.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import material
+
+log = logging.getLogger("mkdocs.hooks.nav_icons")
+
+ICON_DIR = Path(material.__file__).parent / "templates" / ".icons"
+
+# Pages, by source path.
+PAGES = {
+    # Getting started
+    "sections/get-started.md": "material/view-grid-outline",
+    "workflow.md": "material/sitemap-outline",
+    "choose-a-model.md": "material/compass-outline",
+    "getting-started.md": "material/language-python",
+    "getting-started-r.md": "material/language-r",
+    "classical-tests.md": "material/swap-horizontal",
+    "reporting.md": "material/text-box-outline",
+    "coding-agents.md": "material/robot-outline",
+    # Foundations
+    "sections/foundations.md": "material/view-grid-outline",
+    "angle-basics.md": "material/angle-acute",
+    "rediscretization.md": "material/vector-polyline",
+    "bayes-basics.md": "material/chart-bell-curve-cumulative",
+    "regression-basics.md": "material/chart-scatter-plot",
+    "heading-windows.md": "material/target",
+    "priors.md": "material/tune-variant",
+    "mcmc.md": "material/dice-5-outline",
+    "glossary.md": "material/book-open-variant-outline",
+    # Mathematical guide
+    "sections/math.md": "material/view-grid-outline",
+    "math/von-mises.md": "material/chart-bell-curve",
+    "math/glms.md": "material/function-variant",
+    "math/glmms.md": "material/account-group-outline",
+    "math/mixtures.md": "material/chart-multiple",
+    "math/diagnostics.md": "material/stethoscope",
+    "links.md": "material/link-variant",
+    # Examples (the Python and R notebook pages are matched by folder below)
+    "examples.md": "material/view-grid-outline",
+    "datasets.md": "material/database-outline",
+    # Reference
+    "sections/reference.md": "material/view-grid-outline",
+    "api.md": "material/language-python",
+    "api-r.md": "material/language-r",
+    "api-matlab.md": "material/code-braces",
+    "development.md": "material/wrench-outline",
+}
+
+# Example notebooks, by file name. ``example_languages.py`` makes each
+# Python and R pair one sidebar entry, which shows its Python page; both
+# versions get the example's icon.
+EXAMPLES = {
+    "circular_regression": "material/school-outline",
+    "beetle_light_pollution": "material/ladybug",
+    "locust_marching": "material/bug-outline",
+    "zebra_group_escape": "material/horse",
+    "bat_homing": "material/bat",
+    "locust_decision": "material/arrow-decision-outline",
+    "correlated_steps": "material/shoe-print",
+    "periodic_not_circular": "material/sine-wave",
+    "normative_mechanistic": "material/scale-balance",
+}
+
+
+def _check(name: str, where: str) -> str | None:
+    if (ICON_DIR / f"{name}.svg").is_file():
+        return name
+    log.warning("nav_icons: no icon %s (for %s).", name, where)
+    return None
+
+
+def _page_icon(src: str) -> str | None:
+    if src in PAGES:
+        return PAGES[src]
+    folder, _, name = src.rpartition("/")
+    if folder in ("notebooks", "notebooks_r") and name.endswith(".ipynb"):
+        return EXAMPLES.get(name.removesuffix(".ipynb"))
+    return None
+
+
+def on_nav(nav, config, files):
+    """Warn about a sidebar entry under a top-bar section without an icon."""
+    for page in nav.pages:
+        if page.parent is not None and _page_icon(page.file.src_uri) is None:
+            log.warning("nav_icons: no icon for the sidebar page %s.", page.file.src_uri)
+    return nav
+
+
+def on_page_content(html, page, config, files):
+    name = _page_icon(page.file.src_uri)
+    if name and "icon" not in page.meta:
+        page.meta["icon"] = _check(name, page.file.src_uri)
+    return html
