@@ -19,7 +19,7 @@ Draws2Cont(
 \arguments{
 \item{draws}{A data frame of posterior draws.}
 
-\item{palette, alpha}{Passed to \code{\link[grDevices:palettes]{grDevices::hcl.colors()}}.}
+\item{palette, alpha}{Passed to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}.}
 
 \item{nlevels}{Number of contour levels.}
 

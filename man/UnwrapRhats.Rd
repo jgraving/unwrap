@@ -14,7 +14,7 @@ UnwrapRhats(
 )
 }
 \arguments{
-\item{uwmod}{A brms fit or anything \code{\link[posterior:draws_array]{posterior::as_draws_array()}}
+\item{uwmod}{A brms fit or anything \code{\link[posterior:as_draws_array]{posterior::as_draws_array()}}
 accepts.}
 
 \item{method}{\code{"mean"} or \code{"median"}, as in \code{\link[=Rhat_unwrap]{Rhat_unwrap()}}.}
@@ -24,7 +24,7 @@ accepts.}
 
 \item{digits}{Rounding.}
 
-\item{...}{Passed to \code{\link[posterior:draws_array]{posterior::as_draws_array()}}.}
+\item{...}{Passed to \code{\link[posterior:as_draws_array]{posterior::as_draws_array()}}.}
 }
 \value{
 A named numeric vector of R-hat values.

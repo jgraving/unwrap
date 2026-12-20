@@ -18,7 +18,7 @@ CI_unwrap(
 \arguments{
 \item{data}{Data frame with the response \code{y} (and predictor \code{x}).}
 
-\item{formula}{A \code{\link[brms:brmsformula]{brms::bf()}} formula.}
+\item{formula}{A \code{\link[brms:bf]{brms::bf()}} formula.}
 
 \item{est_kappa}{Return quantiles of \code{kappa}.}
 

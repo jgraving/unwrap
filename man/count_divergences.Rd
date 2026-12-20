@@ -8,7 +8,7 @@ count_divergences(fit)
 }
 \arguments{
 \item{fit}{A brms fit, or a data frame in the long format returned by
-\code{\link[brms:diagnostic-quantities]{brms::nuts_params()}} (columns \code{Parameter} and \code{Value}).}
+\code{\link[brms:nuts_params]{brms::nuts_params()}} (columns \code{Parameter} and \code{Value}).}
 }
 \value{
 The number of divergent transitions, or \code{NA} when the fit
