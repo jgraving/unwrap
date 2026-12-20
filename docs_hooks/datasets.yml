@@ -45,6 +45,123 @@ unwrap_fits:
     }
 
 datasets:
+  - id: beetle-light-pollution
+    name: Dung beetles under artificial light
+    icon: ladybug
+    summary: >-
+      Exit headings of nocturnal dung beetles (*Escarabaeus satyrus*) rolling
+      under natural night light and with a floodlight, from the 2019
+      security-light experiment.
+    notebooks: [beetle_light_pollution]
+    folder: beetle_security_light/
+    licence: CC BY 4.0
+    loaders: [load_beetle_light_pollution]
+    note: >-
+      `SecurityLightBergsig.txt` was shared by the authors (it is also in the
+      `Behaviour/` folder of
+      [JJFosterLab/light-pollution](https://github.com/JJFosterLab/light-pollution))
+      and is released in `unwrap-data` under CC BY 4.0 with their permission.
+    cite:
+      - role: Study
+        text: >-
+          Foster, J. J., Tocco, C., Smolka, J., Khaldy, L., Baird, E., Byrne,
+          M. J., Nilsson, D.-E., and Dacke, M. (2021). Light pollution forces
+          a change in dung beetle orientation behavior. *Current Biology*
+          **31**(17), 3935–3942.e3.
+          [doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
+        bibtex: |-
+          @article{foster2021light,
+            author  = {Foster, James J. and Tocco, Claudia and Smolka, Jochen and Khaldy, Lana and Baird, Emily and Byrne, Marcus J. and Nilsson, Dan-Eric and Dacke, Marie},
+            title   = {Light pollution forces a change in dung beetle orientation behavior},
+            journal = {Current Biology},
+            year    = {2021},
+            volume  = {31},
+            number  = {17},
+            pages   = {3935--3942.e3},
+            doi     = {10.1016/j.cub.2021.06.038}
+          }
+      - role: Data
+        text: >-
+          Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
+          Foster, J. J. unwrap-data, `beetle_security_light/`.
+          [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
+        bibtex: |-
+          @misc{unwrap_data,
+            author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
+            title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
+            url    = {https://github.com/jgraving/unwrap-data}
+          }
+
+  - id: locust-marching
+    name: Locust marching (density and order)
+    icon: locust
+    summary: >-
+      Trajectories of desert locusts (*Schistocerca gregaria*) walking in
+      virtual reality among virtual locusts whose density and alignment
+      (order) were varied.
+    notebooks: [locust_marching, correlated_steps]
+    folder: density_order/
+    licence: CC BY 4.0
+    loaders: [load_locust_marching]
+    cite:
+      - &sayin_study
+        role: Study
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The behavioral mechanisms governing
+          collective motion in swarming locusts. *Science* **387**(6737),
+          995–1000.
+          [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
+        bibtex: |-
+          @article{sayin2025behavioral,
+            author  = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title   = {The behavioral mechanisms governing collective motion in swarming locusts},
+            journal = {Science},
+            year    = {2025},
+            volume  = {387},
+            number  = {6737},
+            pages   = {995--1000},
+            doi     = {10.1126/science.adq7832}
+          }
+      - role: Data
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing
+          Collective Motion in Swarming Locusts. Zenodo, version v1, CC BY 4.0.
+          [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
+          (`VR_DensityOrder_Part1.zip` to `VR_DensityOrder_Part3.zip`).
+        bibtex: |-
+          @misc{sayin2025data,
+            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts},
+            publisher = {Zenodo},
+            version   = {v1},
+            year      = {2025},
+            doi       = {10.5281/zenodo.14353283}
+          }
+
+      - &sayin_subrepo1
+        role: Data
+        text: >-
+          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
+          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
+          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing Collective Motion
+          in Swarming Locusts (Subrepository1). Zenodo, version v1, CC BY 4.0.
+          [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
+          (`VR_DensityOrder_Part4.zip`, `VR_TwoBands_8cm.zip`,
+          `VR_TwoBands_50cm.zip`).
+        bibtex: |-
+          @misc{sayin2025subrepo1,
+            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
+            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts (Subrepository1)},
+            publisher = {Zenodo},
+            version   = {v1},
+            year      = {2025},
+            doi       = {10.5281/zenodo.14354634}
+          }
+
   - id: zebra-group-escape
     name: Grevy's zebra group escape
     icon: horse-variant-fast
@@ -175,76 +292,6 @@ datasets:
             doi       = {10.17632/fr48bmnhxj.1}
           }
 
-  - id: locust-marching
-    name: Locust marching (density and order)
-    icon: locust
-    summary: >-
-      Trajectories of desert locusts (*Schistocerca gregaria*) walking in
-      virtual reality among virtual locusts whose density and alignment
-      (order) were varied.
-    notebooks: [locust_marching, correlated_steps]
-    folder: density_order/
-    licence: CC BY 4.0
-    loaders: [load_locust_marching]
-    cite:
-      - &sayin_study
-        role: Study
-        text: >-
-          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
-          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
-          and Couzin, I. D. (2025). The behavioral mechanisms governing
-          collective motion in swarming locusts. *Science* **387**(6737),
-          995–1000.
-          [doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
-        bibtex: |-
-          @article{sayin2025behavioral,
-            author  = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
-            title   = {The behavioral mechanisms governing collective motion in swarming locusts},
-            journal = {Science},
-            year    = {2025},
-            volume  = {387},
-            number  = {6737},
-            pages   = {995--1000},
-            doi     = {10.1126/science.adq7832}
-          }
-      - role: Data
-        text: >-
-          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
-          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
-          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing
-          Collective Motion in Swarming Locusts. Zenodo, version v1, CC BY 4.0.
-          [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
-          (`VR_DensityOrder_Part1.zip` to `VR_DensityOrder_Part3.zip`).
-        bibtex: |-
-          @misc{sayin2025data,
-            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
-            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts},
-            publisher = {Zenodo},
-            version   = {v1},
-            year      = {2025},
-            doi       = {10.5281/zenodo.14353283}
-          }
-
-      - &sayin_subrepo1
-        role: Data
-        text: >-
-          Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour,
-          M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A.,
-          and Couzin, I. D. (2025). The Behavioral Mechanisms Governing Collective Motion
-          in Swarming Locusts (Subrepository1). Zenodo, version v1, CC BY 4.0.
-          [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
-          (`VR_DensityOrder_Part4.zip`, `VR_TwoBands_8cm.zip`,
-          `VR_TwoBands_50cm.zip`).
-        bibtex: |-
-          @misc{sayin2025subrepo1,
-            author    = {Sayin, Sercan and Couzin-Fuchs, Einat and Petelski, Inga and G{\"u}nzel, Yannick and Salahshour, Mohammad and Lee, Chi-Yu and Graving, Jacob M. and Li, Liang and Deussen, Oliver and Sword, Gregory A. and Couzin, Iain D.},
-            title     = {The Behavioral Mechanisms Governing Collective Motion in Swarming Locusts (Subrepository1)},
-            publisher = {Zenodo},
-            version   = {v1},
-            year      = {2025},
-            doi       = {10.5281/zenodo.14354634}
-          }
-
   - id: locust-decision
     name: Locust decision-making
     icon: locust
@@ -258,53 +305,6 @@ datasets:
     cite:
       - *sayin_study
       - *sayin_subrepo1
-
-  - id: beetle-light-pollution
-    name: Dung beetles under artificial light
-    icon: ladybug
-    summary: >-
-      Exit headings of nocturnal dung beetles (*Escarabaeus satyrus*) rolling
-      under natural night light and with a floodlight, from the 2019
-      security-light experiment.
-    notebooks: [beetle_light_pollution]
-    folder: beetle_security_light/
-    licence: CC BY 4.0
-    loaders: [load_beetle_light_pollution]
-    note: >-
-      `SecurityLightBergsig.txt` was shared by the authors (it is also in the
-      `Behaviour/` folder of
-      [JJFosterLab/light-pollution](https://github.com/JJFosterLab/light-pollution))
-      and is released in `unwrap-data` under CC BY 4.0 with their permission.
-    cite:
-      - role: Study
-        text: >-
-          Foster, J. J., Tocco, C., Smolka, J., Khaldy, L., Baird, E., Byrne,
-          M. J., Nilsson, D.-E., and Dacke, M. (2021). Light pollution forces
-          a change in dung beetle orientation behavior. *Current Biology*
-          **31**(17), 3935–3942.e3.
-          [doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
-        bibtex: |-
-          @article{foster2021light,
-            author  = {Foster, James J. and Tocco, Claudia and Smolka, Jochen and Khaldy, Lana and Baird, Emily and Byrne, Marcus J. and Nilsson, Dan-Eric and Dacke, Marie},
-            title   = {Light pollution forces a change in dung beetle orientation behavior},
-            journal = {Current Biology},
-            year    = {2021},
-            volume  = {31},
-            number  = {17},
-            pages   = {3935--3942.e3},
-            doi     = {10.1016/j.cub.2021.06.038}
-          }
-      - role: Data
-        text: >-
-          Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-          Foster, J. J. unwrap-data, `beetle_security_light/`.
-          [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
-        bibtex: |-
-          @misc{unwrap_data,
-            author = {Graving, J. M. and Sayin, S. and Costelloe, B. R. and Goldshtein, A. and Foster, J. J.},
-            title  = {unwrap-data: datasets for {Unwrapping Circular Statistics with Bayesian Multilevel Models}},
-            url    = {https://github.com/jgraving/unwrap-data}
-          }
 
   - id: black-bear-activity
     name: American black bear daily activity

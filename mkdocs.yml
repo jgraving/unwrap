@@ -189,21 +189,21 @@ nav:
       - Regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
+      - Beetle light pollution:
+          - Python: notebooks/beetle_light_pollution.ipynb
+          - R: notebooks_r/beetle_light_pollution.ipynb
+      - Locust marching:
+          - Python: notebooks/locust_marching.ipynb
+          - R: notebooks_r/locust_marching.ipynb
       - Zebra group escape:
           - Python: notebooks/zebra_group_escape.ipynb
           - R: notebooks_r/zebra_group_escape.ipynb
       - Bat homing:
           - Python: notebooks/bat_homing.ipynb
           - R: notebooks_r/bat_homing.ipynb
-      - Locust marching:
-          - Python: notebooks/locust_marching.ipynb
-          - R: notebooks_r/locust_marching.ipynb
       - Locust decision-making:
           - Python: notebooks/locust_decision.ipynb
           - R: notebooks_r/locust_decision.ipynb
-      - Beetle light pollution:
-          - Python: notebooks/beetle_light_pollution.ipynb
-          - R: notebooks_r/beetle_light_pollution.ipynb
       - Correlated steps:
           - Python: notebooks/correlated_steps.ipynb
           - R: notebooks_r/correlated_steps.ipynb
