@@ -147,6 +147,8 @@ CAPTION = (
     "Additive: each beetle's light-on direction is its light-off offset plus a "
     "light offset, which ties its two directions together, so light-on "
     "agreement cannot exceed light-off agreement. No treatment: no light terms. "
+    "Pooled means partially pooled (hierarchical offsets around a population "
+    "direction); unpooled, a free direction per individual. "
     "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
