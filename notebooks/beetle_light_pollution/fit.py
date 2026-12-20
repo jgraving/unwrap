@@ -5,7 +5,10 @@ fits: the seed and sampler settings, the fit-cache names and metadata, and
 the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 :data:`PIN_SHA256`):
 
-* the treatment fit (:func:`load_or_fit_treatment`, ``beetles_fit``);
+* the treatment fit (:func:`load_or_fit_treatment`,
+  ``beetles_condition_fit``): one direction offset per beetle and condition;
+* the additive-offsets fit (:func:`load_or_fit_additive`, ``beetles_fit``):
+  the earlier treatment model, kept for the comparison;
 * the baseline fit without light terms (:func:`load_or_fit_baseline`,
   ``beetles_baseline_fit``).
 
@@ -52,12 +55,19 @@ PIN_SHA256 = {
     "fit_cache/beetles_fit.nc":
         "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
 }
+#: jgraving/unwrap-fits commit holding the treatment fit
+#: (``beetles_condition_fit``), sampled at seed 42 with
+#: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
+FITS_PIN_REVISION = None
+FITS_PIN_SHA256 = {}
 #: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
 #: (:func:`data.load_beetle_model_table`, 196 rows) built from
 #: ``beetle_security_light/SecurityLightBergsig.txt`` at :data:`PIN_REVISION`
 #: (SHA-256 5a3acd57...), restricted to each model's columns.
 PIN_DATA_SHA256 = {
+    "beetles_condition_fit":  # HeadingRadians, Light, Individual
+        "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
     "beetles_fit":  # HeadingRadians, Light, Individual
         "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
     "beetles_baseline_fit":  # HeadingRadians, Individual
@@ -69,8 +79,13 @@ BASELINE_COLUMNS = ["HeadingRadians", "Individual"]
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
-#: Treatment fit (``model.fit``; Bambi's default sampler, 4 chains).
-TREATMENT = "beetles_fit"
+#: Treatment fit (``model.fit``; Bambi's default sampler, 4 chains). Seed 42
+#: passes every gate: 0 divergences, max R-hat 1.005, min ESS bulk 915,
+#: tail 1369 (jgraving/unwrap#523).
+TREATMENT = "beetles_condition_fit"
+
+#: The earlier treatment model with additive direction offsets (same sampler).
+ADDITIVE = "beetles_fit"
 TREATMENT_SAMPLER = dict(tune=2000, draws=2000, target_accept=0.9)
 
 #: Baseline fit (``model.fit``; Bambi's default sampler).
@@ -79,6 +94,10 @@ BASELINE_SAMPLER = dict(tune=2000, draws=2000, chains=4, target_accept=0.9)
 
 
 def treatment_meta(seed=SEED):
+    return {"model": "beetles_condition_offsets", "seed": int(seed), **TREATMENT_SAMPLER}
+
+
+def additive_meta(seed=SEED):
     return {"model": "beetles_treatment", "seed": int(seed), **TREATMENT_SAMPLER}
 
 
@@ -113,8 +132,20 @@ def load_pinned(name, *, meta, data, label=None, root=None):
             f"{name}: the model's input data (sha256 {found[:12]}) differ from "
             f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
             f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
-    root = Path(root) if root is not None else _pinned_root()
+    fits = {k: v for k, v in FITS_PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
+    if fits:
+        root = Path(root) if root is not None else (
+            Path.home() / ".cache" / "unwrap-fits" / FITS_PIN_REVISION)
+        pinned.fetch(root, fits, FITS_PIN_REVISION, download=True, repo=pinned.FITS_REPO)
+        obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
+        print(f"Pinned fit: {label or name} <- unwrap-fits {FITS_PIN_REVISION[:8]}")
+        return obj
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
+    if not files:
+        raise FileNotFoundError(
+            f"{name} has no pinned snapshot yet; fit it with UNWRAP_PY_FIT_CACHE=1 "
+            "(python notebooks/beetle_light_pollution/fit.py --only treatment).")
+    root = Path(root) if root is not None else _pinned_root()
     pinned.fetch(root, files, PIN_REVISION, download=True)
     obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
     print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
@@ -169,6 +200,13 @@ def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
                               fit_fn=fit_fn)
 
 
+def load_or_fit_additive(model, seed=SEED):
+    """The additive-offsets fit of ``model`` (:func:`models.additive_offsets_model`)."""
+    return _load_or_fit_model(model, ADDITIVE, TREATMENT_SAMPLER, additive_meta(seed),
+                              f"additive-offsets fit ({ADDITIVE})", seed, TREATMENT_COLUMNS,
+                              reference=_reference(model, models.additive_offsets_model))
+
+
 def load_or_fit_baseline(model, seed=SEED):
     """The baseline fit of ``model`` (:func:`models.baseline_model`)."""
     return _load_or_fit_model(model, BASELINE, BASELINE_SAMPLER, baseline_meta(seed),
@@ -181,8 +219,8 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", choices=("treatment", "baseline"),
-                        default=["treatment", "baseline"])
+    parser.add_argument("--only", nargs="+", choices=("treatment", "additive", "baseline"),
+                        default=["treatment", "additive", "baseline"])
     args = parser.parse_args(argv)
 
     if not args.dry_run:
@@ -192,6 +230,9 @@ def main(argv=None) -> int:
     if "treatment" in args.only:
         plan.append((TREATMENT, models.treatment_model(df), treatment_meta(),
                      load_or_fit_treatment))
+    if "additive" in args.only:
+        plan.append((ADDITIVE, models.additive_offsets_model(df), additive_meta(),
+                     load_or_fit_additive))
     if "baseline" in args.only:
         plan.append((BASELINE, models.baseline_model(df), baseline_meta(),
                      load_or_fit_baseline))

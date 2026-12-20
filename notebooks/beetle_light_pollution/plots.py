@@ -40,7 +40,7 @@ from unwrap.circular import (
     von_mises_kde,
 )
 
-from .posthoc import ppc_bootstrap_stats
+from .posthoc import between_agreement, direction_offsets, ppc_bootstrap_stats
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
 #: on this file's location so the output does not depend on the kernel cwd
@@ -300,7 +300,7 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     Population summaries use the fixed effects (individual offsets set to
     zero). Individual summaries use each beetle's fitted direction and
     concentration: the fixed effects plus that beetle's offsets on both
-    ``mu`` and ``kappa``. Returns arrays shaped (condition, draw) for the
+    ``mu`` (its offset in that condition) and ``kappa``. Returns arrays shaped (condition, draw) for the
     population and (condition, draw, beetle) for individuals.
 
     - ``mass``: predictive probability within +/-``halfwidth`` of ``flood_dir``.
@@ -310,20 +310,20 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     def fixed(name):
         return post[name].transpose("chain", "draw").values.reshape(-1)
 
-    dim = [d for d in post["1|Individual"].dims if d not in ("chain", "draw")][0]
+    dim = [d for d in post["kappa_1|Individual"].dims if d not in ("chain", "draw")][0]
 
     def offsets(name):
         values = post[name].transpose("chain", "draw", dim).values
         return values.reshape(-1, values.shape[-1])
 
+    off, on = (o.reshape(-1, o.shape[-1]) for o in direction_offsets(post))
     mu = np.stack([circular_modulo(fixed("Intercept")),
                    circular_modulo(fixed("Intercept") + fixed("Light"))])
     kappa = np.stack([softplus(fixed("kappa_Intercept")),
                       softplus(fixed("kappa_Intercept") + fixed("kappa_Light"))])
     mu_ind = np.stack([
-        circular_modulo(fixed("Intercept")[:, None] + offsets("1|Individual")),
-        circular_modulo((fixed("Intercept") + fixed("Light"))[:, None]
-                        + offsets("1|Individual") + offsets("Light|Individual")),
+        circular_modulo(fixed("Intercept")[:, None] + off),
+        circular_modulo((fixed("Intercept") + fixed("Light"))[:, None] + on),
     ])
     kappa_ind = np.stack([
         softplus(fixed("kappa_Intercept")[:, None] + offsets("kappa_1|Individual")),
@@ -385,18 +385,10 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     mrl_within_off = A_of_kappa(kappa_off)
     mrl_within_on = A_of_kappa(kappa_on)
 
-    # d: between-individual concentration (MRL)
-    mu_I_fixed = post["Intercept"].values
-    mu_L_fixed = post["Light"].values
-    mu_I_rand = post["1|Individual"].values
-    mu_L_rand = post["Light|Individual"].values
-
-    mu_off = circular_modulo(mu_I_fixed[..., None] + mu_I_rand)
-    mu_on = circular_modulo(mu_I_fixed[..., None] + mu_L_fixed[..., None] +
-                           mu_I_rand + mu_L_rand)
-    n_chain, n_draw, n_ind = mu_off.shape
-    mrl_between_off = resultant_length_angles(mu_off.reshape(n_chain * n_draw, n_ind), axis=1)
-    mrl_between_on = resultant_length_angles(mu_on.reshape(n_chain * n_draw, n_ind), axis=1)
+    # d: between-individual agreement (MRL): A(kappa_mu) of each condition's
+    # offset population, the agreement expected for a new beetle
+    # (posthoc.between_agreement).
+    mrl_between_off, mrl_between_on = between_agreement(post)
 
     # e/f: predictive mass within +/-45 of the floodlight
     mu_pop_off = circular_modulo(post["Intercept"].values.reshape(-1))

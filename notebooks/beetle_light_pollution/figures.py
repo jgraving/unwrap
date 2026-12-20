@@ -46,6 +46,9 @@ from beetle_light_pollution.plots import (  # noqa: E402
     _mean_hdi, _vonmises_interval_mass, floodlight_estimands,
 )
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
+from beetle_light_pollution.posthoc import (  # noqa: E402
+    between_agreement, direction_offsets, per_condition,
+)
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
@@ -107,8 +110,9 @@ CAPTION = (
     "this approximate center. "
     "(c) Population-level within-"
     "individual concentration, converted to mean resultant length using "
-    "I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length "
-    "of the ten fitted individual mean directions, calculated in each draw. "
+    "I₁(κ)/I₀(κ). (d) Between-individual agreement: the mean resultant length "
+    "A(κ_μ) = I₁(κ_μ)/I₀(κ_μ) of each condition's population of individual "
+    "direction offsets, the agreement expected for a new beetle. "
     "(e) Probability of an exit within the marked sector, using population "
     "direction and concentration (individual offsets set to zero); the dashed "
     "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
@@ -134,27 +138,31 @@ def prepare_inputs(root, *, download=False):
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
-    """The estimands used by plots.plot_concentration, unchanged.
+    """The estimands of the summary panels (plots.plot_concentration).
 
     Use named dimensions so chain/draw storage order cannot change the result.
-    This intentionally uses fixed effects for within-individual concentration
-    and sector probability, and fitted individual effects for between-individual
-    concentration. It does not average predictive densities across beetles.
+    This intentionally uses fixed effects (a typical beetle, offsets at zero)
+    for within-individual concentration and sector probability. Between-
+    individual agreement is the mean resultant length of each condition's
+    offset population, A(kappa_mu), the agreement expected for a new beetle
+    (posthoc.between_agreement); ``between_observed`` is the resultant length
+    of the ten fitted beetles' directions, a summary of these beetles only.
+    It does not average predictive densities across beetles.
     """
     names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light")
-    random = ("1|Individual", "Light|Individual", "kappa_1|Individual", "kappa_Light|Individual")
+    if per_condition(post):
+        random = ("off|Individual", "on|Individual", "off|Individual_kappa",
+                  "on|Individual_kappa")
+    else:
+        random = ("1|Individual", "Light|Individual")
+    random = (*random, "kappa_1|Individual", "kappa_Light|Individual")
     for name in (*names, *random):
         if name not in post:
             raise ValueError(f"Saved posterior is missing {name!r}")
         if not np.isfinite(post[name]).all():
             raise ValueError(f"Non-finite posterior values in {name!r}")
     fixed = {name: post[name].transpose("chain", "draw").values for name in names}
-    individual_dim = [d for d in post["1|Individual"].dims if d not in ("chain", "draw")]
-    if len(individual_dim) != 1:
-        raise ValueError("Expected one individual dimension in the saved posterior")
-    dim = individual_dim[0]
-    rand_i = post["1|Individual"].transpose("chain", "draw", dim).values
-    rand_l = post["Light|Individual"].transpose("chain", "draw", dim).values
+    off, on = direction_offsets(post)
     mu = np.stack([
         circular_modulo(fixed["Intercept"]).ravel(),
         circular_modulo(fixed["Intercept"] + fixed["Light"]).ravel(),
@@ -164,16 +172,17 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         softplus(fixed["kappa_Intercept"] + fixed["kappa_Light"]).ravel(),
     ])
     mu_individual = np.stack([
-        circular_modulo(fixed["Intercept"][..., None] + rand_i),
-        circular_modulo((fixed["Intercept"] + fixed["Light"])[..., None] + rand_i + rand_l),
-    ]).reshape(2, -1, rand_i.shape[-1])
+        circular_modulo(fixed["Intercept"][..., None] + off),
+        circular_modulo((fixed["Intercept"] + fixed["Light"])[..., None] + on),
+    ]).reshape(2, -1, off.shape[-1])
     mass = _vonmises_interval_mass(mu, kappa, sector_center - HALFWIDTH, sector_center + HALFWIDTH)
     # Individual-level and point-density summaries share the notebook's code.
     extra = floodlight_estimands(post, circular_modulo, softplus, sector_center, HALFWIDTH)
     return {
         "mu": mu,
         "within": A_of_kappa(kappa),
-        "between": resultant_length_angles(mu_individual, axis=-1),
+        "between": between_agreement(post),
+        "between_observed": resultant_length_angles(mu_individual, axis=-1),
         "mass": mass,
         "difference": mass[1] - mass[0],
         "mass_individual": extra["mass_individual"],
@@ -940,9 +949,10 @@ def schematic(*, family="Arial"):
 
 def loio_summary_from_results(results):
     """:func:`loio_summary` from the notebook's ``posthoc.loio_comparison``
-    results (the treatment model first, the baseline second) instead of the
-    pinned per-beetle tables."""
-    treatment, baseline = results.values()
+    results (the treatment model first, the baseline last; an additive-offsets
+    entry in between is not drawn) instead of the pinned per-beetle tables."""
+    values = list(results.values())
+    treatment, baseline = values[0], values[-1]
     elpd = {"light": np.asarray(treatment.elpd_i, float),
             "baseline": np.asarray(baseline.elpd_i, float)}
     best = max(elpd, key=lambda m: elpd[m].sum())
