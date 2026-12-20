@@ -566,7 +566,8 @@ def _array_module(backend):
 
 
 def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
-                         *, n_nodes=48, chunk=2000, backend=None):
+                         *, n_nodes=48, chunk=2000, max_elements=50_000_000,
+                         backend=None):
     """Each group's log-likelihood with its direction and concentration
     offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
 
@@ -581,7 +582,8 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     tensor Gauss-Hermite quadrature with ``n_nodes`` per dimension.
     ``mu`` and ``eta`` are (S, n) population predictors. ``backend`` is
     ``"jax"`` (default when installed; uses a GPU if present) or ``"numpy"``;
-    draws are processed ``chunk`` at a time.
+    draws are processed ``chunk`` at a time, fewer when a call would hold
+    more than ``max_elements`` draw-node-observation values.
     """
     xp, li0, sp, lse = _array_module(backend or _default_backend())
     y = np.asarray(y, float)
@@ -622,8 +624,11 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     out = np.empty((S, labels.size))
     for g, lab in enumerate(labels):
         rows = np.flatnonzero(groups == lab)
-        for s0 in range(0, S, chunk):
-            s = slice(s0, min(S, s0 + chunk))
+        # At most max_elements (draws x nodes x observations) per call, so a
+        # fine rule fits in GPU memory.
+        step = max(1, min(chunk, max_elements // max(1, logw.size * rows.size)))
+        for s0 in range(0, S, step):
+            s = slice(s0, min(S, s0 + step))
             out[s, g] = one(rows, s)
     return out, labels
 
