@@ -59,8 +59,13 @@ PIN_SHA256 = {
 #: jgraving/unwrap-fits commit holding the treatment fit
 #: (``beetles_light_fit``), sampled at seed 42 with
 #: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
-FITS_PIN_REVISION = None
-FITS_PIN_SHA256 = {}
+FITS_PIN_REVISION = "1ee6c4879ffa04964d62e56c9bf9316373e059ee"
+FITS_PIN_SHA256 = {
+    "fit_cache/beetles_light_fit.meta.json":
+        "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
+    "fit_cache/beetles_light_fit.nc":
+        "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+}
 #: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
 #: (:func:`data.load_beetle_model_table`, 196 rows) built from
@@ -81,8 +86,8 @@ BASELINE_COLUMNS = ["HeadingRadians", "Individual"]
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 #: Treatment fit (``model.fit``; Bambi's default sampler, 4 chains). Seed 42
-#: passed every gate in the development run: 0 divergences, max circular
-#: R-hat 1.0028, min ESS bulk 1797, tail 1364 (jgraving/unwrap#523).
+#: passes every gate: 0 divergences, max circular R-hat 1.0022, min ESS
+#: bulk 1730, tail 1886 (jgraving/unwrap#523).
 TREATMENT = "beetles_light_fit"
 
 #: The earlier treatment model with additive direction offsets (same sampler).
