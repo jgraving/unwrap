@@ -13,6 +13,8 @@ models from here, so they cannot drift apart:
   independent light offset. Its between-beetle agreement with the light on,
   ``A(k_1) * A(k_Light)``, can never exceed the light-off ``A(k_1)``, so it
   cannot describe beetles converging on the lamp; kept for the comparison;
+* :func:`pooled_offsets_model`: the light-off directions pooled too, around
+  a light-off population direction; kept for the comparison;
 * :func:`baseline_model`: no light term (each beetle keeps its own bearing
   and concentration).
 
@@ -99,6 +101,40 @@ def treatment_model(df):
         with_condition_indicators(df),
         family="vonmises",
         priors=treatment_priors(),
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
+        noncentered=False,
+        center_predictors=False,
+        dropna=True,
+    )
+
+
+def pooled_offsets_priors():
+    """Priors of :func:`pooled_offsets_model` (Bambi names)."""
+    return {
+        "Intercept": _uniform_direction(),
+        "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
+        # One direction offset per beetle and condition, each condition with
+        # its own concentration (off|Individual_kappa, on|Individual_kappa):
+        "off|Individual": _direction_offsets(),
+        "on|Individual": _direction_offsets(),
+        "kappa": _concentration_priors(),
+    }
+
+
+def pooled_offsets_model(df):
+    """The treatment model with the light-off directions pooled too: a
+    direction offset per beetle and condition around the population direction
+    of that condition, each condition with its own concentration. Kept for
+    the comparison (jgraving/unwrap#523)."""
+    formula = bmb.Formula(
+        "HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
+        "kappa ~ Light + (1 + Light|Individual)",
+    )
+    return bmb.Model(
+        formula,
+        with_condition_indicators(df),
+        family="vonmises",
+        priors=pooled_offsets_priors(),
         link={"mu": "identity", "kappa": LINKS["softplus"]},
         noncentered=False,
         center_predictors=False,

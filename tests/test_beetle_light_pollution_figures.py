@@ -36,6 +36,10 @@ def posterior():
                                np.broadcast_to([0.3, -0.2, 0.5], (*shape, 3))),
         "kappa_Light|Individual": (("chain", "draw", "individual"),
                                    np.broadcast_to([-0.4, 0.2, 0.1], (*shape, 3))),
+        "1|Individual_kappa": (("chain", "draw"), np.full(shape, 4.0)),
+        "Light|Individual_kappa": (("chain", "draw"), np.full(shape, 8.0)),
+        "kappa_1|Individual_sigma": (("chain", "draw"), np.full(shape, 0.5)),
+        "kappa_Light|Individual_sigma": (("chain", "draw"), np.full(shape, 0.4)),
     })
     return ds
 
@@ -57,6 +61,19 @@ def test_matches_existing_notebook_estimands(posterior):
         np.testing.assert_allclose(before, after, atol=1e-14)
 
 
+def _assert_same(a, b, atol=1e-14):
+    if isinstance(a, list):
+        assert len(a) == len(b)
+        for x, y in zip(a, b):
+            assert (x is None) == (y is None)
+            if x is not None:
+                np.testing.assert_allclose(x, y, atol=atol)
+    elif a is None:
+        assert b is None
+    else:
+        np.testing.assert_allclose(a, b, atol=atol)
+
+
 def test_named_dimensions_and_circular_wrap(posterior):
     arrays = figure.posterior_arrays(posterior)
     transposed = figure.posterior_arrays(posterior.transpose("individual", "draw", "chain", missing_dims="ignore"))
@@ -64,8 +81,8 @@ def test_named_dimensions_and_circular_wrap(posterior):
     shifted["Intercept"] += 2 * np.pi
     wrapped = figure.posterior_arrays(shifted)
     for key in arrays:
-        np.testing.assert_allclose(arrays[key], transposed[key], atol=1e-14)
-        np.testing.assert_allclose(arrays[key], wrapped[key], atol=1e-14)
+        _assert_same(arrays[key], transposed[key])
+        _assert_same(arrays[key], wrapped[key], atol=1e-12)
     np.testing.assert_array_equal(arrays["difference"], arrays["mass"][1] - arrays["mass"][0])
 
 
@@ -89,7 +106,7 @@ def test_sector_center_and_independent_quadrature(posterior):
         theta = np.linspace(np.deg2rad(157.5), np.deg2rad(247.5), points)
         density = vonmises.pdf(theta[:, None, None], kappa, loc=arrays["mu"])
         mass = trapezoid(density, theta, axis=0)
-        np.testing.assert_allclose(arrays["mass"], mass, atol=atol, rtol=0)
+        np.testing.assert_allclose(np.stack(arrays["mass_population"]), mass, atol=atol, rtol=0)
 
 
 def test_negative_difference_interval_is_visible(posterior):
@@ -117,10 +134,10 @@ def test_uniform_distribution_and_identical_conditions(posterior):
     uniform["kappa_Light"][:] = 0
     arrays = figure.posterior_arrays(uniform)
     np.testing.assert_allclose(arrays["mass"], 0.25, atol=1e-14)
-    np.testing.assert_array_equal(arrays["within"], 0)
+    np.testing.assert_allclose(arrays["within"], 0, atol=1e-12)
     np.testing.assert_allclose(arrays["difference"], 0, atol=1e-14)
     same = posterior.copy(deep=True)
-    for key in ("Light", "kappa_Light", "Light|Individual"):
+    for key in ("Light", "kappa_Light", "Light|Individual", "kappa_Light|Individual"):
         same[key][:] = 0
     arrays = figure.posterior_arrays(same)
     for key in ("mu", "within", "between", "mass"):
@@ -198,9 +215,12 @@ def test_individual_and_density_estimands(posterior):
     for condition in (0, 1):
         for beetle in range(3):
             np.testing.assert_allclose(arrays["mass_individual"][condition, :, beetle],
-                                       arrays["mass"][condition], atol=1e-12)
+                                       arrays["mass_population"][condition], atol=1e-12)
             np.testing.assert_allclose(arrays["density_individual"][condition, :, beetle],
-                                       arrays["density"][condition], atol=1e-12)
+                                       arrays["density_population"][condition], atol=1e-12)
+            np.testing.assert_allclose(arrays["within_individual"][condition, :, beetle],
+                                       arrays["within_population"][condition], atol=1e-12)
+    np.testing.assert_allclose(arrays["mass"], arrays["mass_individual"].mean(axis=-1))
     arrays = figure.posterior_arrays(posterior)
     assert arrays["mass_individual"].shape == arrays["density_individual"].shape == (2, 80, 3)
     np.testing.assert_allclose(arrays["difference_individual"],
@@ -208,7 +228,8 @@ def test_individual_and_density_estimands(posterior):
     halfwidth = 1e-4
     narrow = beetles_plots.floodlight_estimands(
         posterior, figure.circular_modulo, figure.softplus, figure.FLOOD_DIR, halfwidth)
-    np.testing.assert_allclose(narrow["mass"], 2 * halfwidth * arrays["density"], rtol=1e-4)
+    np.testing.assert_allclose(narrow["mass"], 2 * halfwidth * np.stack(arrays["density_population"]),
+                               rtol=1e-4)
 
 
 def test_density_supplement_export(posterior, tmp_path):
@@ -290,6 +311,8 @@ def treatment_posterior():
                                np.broadcast_to([0.3, -0.2, 0.5], (*shape, 3))),
         "kappa_Light|Individual": (("chain", "draw", "individual"),
                                    np.broadcast_to([-0.4, 0.2, 0.1], (*shape, 3))),
+        "kappa_1|Individual_sigma": (("chain", "draw"), np.full(shape, 0.5)),
+        "kappa_Light|Individual_sigma": (("chain", "draw"), np.full(shape, 0.4)),
     })
 
 
@@ -299,16 +322,37 @@ def test_treatment_estimands(treatment_posterior):
     post = treatment_posterior
     arrays = figure.posterior_arrays(post)
     assert arrays["mu"][0] is None
-    np.testing.assert_allclose(arrays["mass"][0], 0.25)
-    np.testing.assert_allclose(arrays["density"][0], 1 / (2 * np.pi))
-    np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - 0.25)
+    # No light-off population: no typical-beetle light-off probability and no
+    # population difference; the fitted beetles are summarised in both.
+    assert arrays["mass_population"][0] is None and arrays["difference_population"] is None
+    assert arrays["between_population"][0] is None
+    np.testing.assert_allclose(arrays["mass"], arrays["mass_individual"].mean(axis=-1))
+    np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - arrays["mass"][0])
     np.testing.assert_allclose(arrays["between"][0],
                                resultant_length_angles(np.array([0.2, 2.5, -1.4])))
     on = figure.circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
     np.testing.assert_allclose(arrays["between"][1], resultant_length_angles(on, axis=1))
-    np.testing.assert_allclose(arrays["between_new"][0], 0.0)
-    np.testing.assert_allclose(arrays["between_new"][1],
+    np.testing.assert_allclose(arrays["between_population"][1],
                                A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
+    # The fitted beetles' density integrates to one in both conditions.
+    pred = arrays["predictive"]
+    step = 2 * np.pi / figure.PREDICTIVE_THETA.size
+    np.testing.assert_allclose(pred.sum(axis=2) * step, 1.0, atol=1e-3)
+
+
+def test_pooled_model_estimands(treatment_posterior):
+    from unwrap.circular import A_of_kappa
+
+    post = treatment_posterior.drop_vars(["on", "off:Individual"]).assign(
+        Intercept=treatment_posterior["on"] * 0 + 0.3,
+        Light=treatment_posterior["on"] - 0.3,
+        **{"off|Individual": treatment_posterior["on|Individual"] * 2,
+           "off|Individual_kappa": treatment_posterior["on|Individual_kappa"] / 2})
+    arrays = figure.posterior_arrays(post)
+    assert all(m is not None for m in arrays["mu"])
+    np.testing.assert_allclose(arrays["between_population"][0],
+                               A_of_kappa(post["off|Individual_kappa"].values.reshape(-1)))
+    assert arrays["difference_population"] is not None
 
 
 def test_treatment_matches_notebook_estimands(treatment_posterior):

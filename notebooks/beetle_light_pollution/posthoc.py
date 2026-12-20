@@ -74,10 +74,19 @@ ON_OFFSETS = "on|Individual"
 KAPPA_ON = "on|Individual_kappa"
 
 
+KAPPA_OFF = "off|Individual_kappa"
+
+
 def free_light_off(post):
     """True for the treatment model (a free light-off direction per beetle,
-    light-on offsets pooled), False for :func:`models.additive_offsets_model`."""
+    light-on offsets pooled)."""
     return OFF_DIRECTIONS in post
+
+
+def pooled_light_off(post):
+    """True for :func:`models.pooled_offsets_model` (an offset per beetle and
+    condition around each condition's population direction)."""
+    return "off|Individual" in post and not free_light_off(post)
 
 
 def _beetle_values(post, name):
@@ -98,7 +107,7 @@ def population_directions(post):
     if free_light_off(post):
         return None, circular_modulo(_fixed(post, ON_DIRECTION))
     a = _fixed(post, "Intercept")
-    return circular_modulo(a), circular_modulo(a + _fixed(post, "Light"))
+    return circular_modulo(a), circular_modulo(a + _fixed(post, "Light"))  # pooled, additive
 
 
 def beetle_directions(post):
@@ -109,6 +118,9 @@ def beetle_directions(post):
         on = _fixed(post, ON_DIRECTION)[..., None] + _beetle_values(post, ON_OFFSETS)
         return circular_modulo(off), circular_modulo(on)
     a, b = _fixed(post, "Intercept")[..., None], _fixed(post, "Light")[..., None]
+    if pooled_light_off(post):
+        return (circular_modulo(a + _beetle_values(post, "off|Individual")),
+                circular_modulo(a + b + _beetle_values(post, ON_OFFSETS)))
     base = _beetle_values(post, "1|Individual")
     return (circular_modulo(a + base),
             circular_modulo(a + b + base + _beetle_values(post, "Light|Individual")))
@@ -124,16 +136,42 @@ def between_agreement(post):
                      resultant_length_angles(on.reshape(-1, n), axis=1)])
 
 
-def new_beetle_agreement(post):
-    """The agreement expected for a new beetle, per draw, shape (2, S): the
-    mean resultant length of each condition's population of directions. With
-    the light off it is zero (a circular-uniform population); with the light
-    on it is ``A(kappa_on)``. The additive model has no such population with
-    the light on and raises ``ValueError``."""
-    if not free_light_off(post):
-        raise ValueError("new_beetle_agreement needs the treatment model")
-    a_on = A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))
-    return np.stack([np.zeros_like(a_on), a_on])
+def fitted_beetle_density(post, theta, *, n_draws=1000):
+    """The heading density averaged over the fitted beetles, each with its
+    own direction and concentration, at bearings ``theta``, for ``n_draws``
+    evenly spaced posterior draws: shape (2, n_draws, len(theta)), light off
+    and on. A summary of these beetles (as :func:`between_agreement`)."""
+    from scipy.stats import vonmises as _vm
+
+    S = post.sizes["chain"] * post.sizes["draw"]
+    idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
+    mu = [d.reshape(S, -1)[idx] for d in beetle_directions(post)]
+    a0 = _fixed(post, "kappa_Intercept").reshape(-1)[idx, None]
+    a1 = _fixed(post, "kappa_Light").reshape(-1)[idx, None]
+    o0 = _beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
+    o1 = _beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
+    kappa = [softplus(a0 + o0), softplus(a0 + a1 + o0 + o1)]
+    out = np.empty((2, idx.size, theta.size))
+    for c in range(2):
+        for s in range(idx.size):
+            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+                                loc=mu[c][s][None, :]).mean(axis=1)
+    return out
+
+
+def population_agreement(post):
+    """Agreement among a population of beetles, per draw: the mean resultant
+    length ``A(kappa)`` of each condition's population of directions, the
+    agreement a new beetle shares with it. A list (off, on) of (S,) arrays,
+    ``None`` where the model has no such population: the light off under the
+    treatment model (each beetle has its own direction, with no shared one),
+    and the light on under the additive model (its light-on directions are a
+    sum of two offsets)."""
+    if free_light_off(post):
+        return [None, A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))]
+    if pooled_light_off(post):
+        return [A_of_kappa(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
+    return [A_of_kappa(_fixed(post, "1|Individual_kappa").reshape(-1)), None]
 
 
 # ---------------------------------------------------------------------------
@@ -450,15 +488,21 @@ def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk
     Gauss-Hermite quadrature with ``n_nodes`` per dimension. On the baseline
     model 48 nodes agree with the library's adaptive rule to 0.014 ELPD and
     96 to 0.0003 (jgraving/unwrap#523). Returns ``(ll, labels)``, ``ll``
-    (draws, beetles)."""
+    (draws, beetles). With :func:`models.pooled_offsets_model` the light-off
+    offset is instead von Mises around ``Intercept``."""
     y = df["HeadingRadians"].to_numpy(float)
     x = df["Light"].to_numpy(float)
-    on = _flat(idata, ON_DIRECTION)
+    if ON_DIRECTION in idata.posterior:  # the treatment model
+        on = _flat(idata, ON_DIRECTION)
+        mu, k_off = on[:, None] * x[None, :], np.zeros_like(on)
+    else:  # models.pooled_offsets_model
+        mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+        k_off = _flat(idata, KAPPA_OFF)
     eta = (_flat(idata, "kappa_Intercept")[:, None]
            + _flat(idata, "kappa_Light")[:, None] * x[None, :])
     return group_log_likelihood(
-        y, df["Individual"].astype(str).to_numpy(), on[:, None] * x[None, :], eta,
-        direction_blocks=[(np.zeros_like(on), x == 0), (_flat(idata, KAPPA_ON), x == 1)],
+        y, df["Individual"].astype(str).to_numpy(), mu, eta,
+        direction_blocks=[(k_off, x == 0), (_flat(idata, KAPPA_ON), x == 1)],
         concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
                                (_flat(idata, "kappa_Light|Individual_sigma"), x)],
         n_nodes=n_nodes, backend=backend, chunk=chunk)
@@ -483,7 +527,7 @@ def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
     """PSIS LOIO of a light model: the treatment model
     (:func:`condition_group_log_likelihood`) or the additive model
     (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``)."""
-    if free_light_off(idata.posterior):
+    if free_light_off(idata.posterior) or pooled_light_off(idata.posterior):
         ll, labels = condition_group_log_likelihood(idata, df, backend=backend)
     else:
         ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
@@ -491,12 +535,16 @@ def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
     return _group_loo(idata, ll, labels)
 
 
-def loio_comparison(idata_baseline, idata_treat, df, *, idata_additive=None, **kw):
+def loio_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
+                    idata_additive=None, **kw):
     """LOIO ELPD of the models, ranked with paired differences across
-    beetles. With ``idata_additive``, the additive-offsets model is scored
-    too. Returns ``(table, results)``; the treatment model comes first in
-    ``results``."""
+    beetles. With ``idata_pooled`` and ``idata_additive``, the pooled
+    light-off and additive-offsets models are scored too. Returns
+    ``(table, results)``: the treatment model first in ``results``, then the
+    pooled and additive models, the baseline last."""
     results = {"Treatment (direction and concentration)": loio_light(idata_treat, df, **kw)}
+    if idata_pooled is not None:
+        results["Pooled light-off directions"] = loio_light(idata_pooled, df, **kw)
     if idata_additive is not None:
         results["Additive direction offsets"] = loio_light(idata_additive, df, **kw)
     results["No treatment (baseline)"] = loio_baseline(idata_baseline, df)
@@ -540,6 +588,7 @@ def offset_diagnostics(idata):
     and the lowest bulk and tail ESS of each term.
     """
     direction = ([OFF_DIRECTIONS, ON_OFFSETS] if free_light_off(idata.posterior)
+                 else ["off|Individual", ON_OFFSETS] if pooled_light_off(idata.posterior)
                  else ["1|Individual", "Light|Individual"])
     summary = circular_summary(
         idata,
