@@ -83,8 +83,8 @@ FITS_HASHES = {
 #: Panel g rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Treatment"), ("additive", "Additive offsets"),
-               ("baseline", "No treatment"))
+LOIO_MODELS = (("light", "Free light-off"), ("additive", "Additive (original)"),
+               ("baseline", "No light effect"))
 LOIO_INKS = {"light": "#262626", "additive": "#686868", "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "additive": "D", "baseline": "s"}
 
@@ -128,29 +128,24 @@ CAPTION = (
     "south-southwest bearing reported by Foster et al. (2021), rather than a "
     "surveyed azimuth. Sector probabilities and intervals are conditional on "
     "this approximate center. "
-    "Panels c-f show two levels. Filled points and bars summarise the ten "
-    "fitted beetles in each posterior draw (posterior means and 90% "
-    "highest-density intervals); small points below are each beetle's posterior "
-    "mean; open points above are the population where the model defines one. "
+    "In c-f, large points and bars summarise all ten fitted beetles in each "
+    "posterior draw (posterior means and 90% highest-density intervals) and "
+    "small points are each beetle's posterior mean. "
     "(c) Within-individual concentration, converted to mean resultant length "
-    "using I₁(κ)/I₀(κ): averaged over the beetles, and for a typical beetle "
-    "(offsets at zero). "
+    "using I₁(κ)/I₀(κ). "
     "(d) Between-individual agreement: the mean resultant length of the ten "
-    "beetles' fitted mean directions in each condition, and, with the light on, "
-    "the agreement of a new beetle with the population direction, A(κ_μ). "
-    "(e) Probability of an exit within the marked sector, averaged over the "
-    "beetles, and for a typical beetle with the light on; the dashed line marks "
-    "the uniform 0.25. (f) The paired draw-wise difference in the beetles' "
-    "average probability, on minus off. "
-    "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation "
-    "of the treatment model (a free light-off direction per beetle, light-on "
-    "directions pooled), the pooled light-off model (light-off directions also "
-    "pooled, around a population direction), the additive-offsets model (each "
-    "beetle's light-on direction is its light-off offset plus an independent "
-    "light offset) and the model without treatment terms: expected log predictive density (ELPD) of a held-out "
+    "beetles' fitted mean directions. "
+    "(e) Probability of an exit within the marked sector; the dashed line marks "
+    "the uniform 0.25. (f) The paired draw-wise difference, on minus off. "
+    "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation: "
+    "the free light-off model shown in b-f (each beetle has its own light-off "
+    "direction; light-on directions are pooled around a population direction), "
+    "the original additive model (each beetle's light-on direction is its "
+    "light-off offset plus a light offset) and a model with no light effect. "
+    "Higher is better: expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles. Points show ELPD and bars one standard error. No beetle "
-    "has Pareto k̂ above 0.7 under the treatment model."
+    "has Pareto k̂ above 0.7 under the free light-off model."
 )
 
 
@@ -458,7 +453,7 @@ def draw_polar_legends(fig, conditions_at, levels_at):
         Line2D([], [], color=INK, lw=0, marker="o", ms=4,
                label="Observed beetle\nmean bearings"),
         Line2D([0, 1], [0, 0], color=INK, lw=1.4, marker="o", ms=4.5, markevery=[1],
-               markerfacecolor="white", label="Population\ndirection"),
+               markerfacecolor="white", label="Population light-on\ndirection"),
     ]
     fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
                frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
@@ -706,11 +701,9 @@ def draw_levels_key(fig, y, *, x=0.36):
     ``x`` (figure fractions)."""
     handles = [
         Line2D([0, 1], [0, 0], color=INK, lw=1.5, marker="o", ms=5.5,
-               markeredgecolor="white", markeredgewidth=0.45, label="The ten beetles"),
+               markeredgecolor="white", markeredgewidth=0.45, label="All ten beetles (90% HDI)"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=3.4, alpha=0.85,
                markeredgecolor="white", markeredgewidth=0.35, label="Each beetle"),
-        Line2D([0, 1], [0, 0], color=INK, lw=1.0, marker="o", ms=4.8,
-               markerfacecolor="white", label="Population (typical or new beetle)"),
     ]
     fig.legend(handles=handles, loc="center", bbox_to_anchor=(x, y), ncol=3, frameon=False,
                fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
@@ -733,7 +726,6 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=arrays.get(f"{key}_individual"),
-                          population=arrays.get(f"{key}_population"),
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
@@ -869,8 +861,8 @@ def draw_density_figure(arrays):
     """The floodlight-density supplement on a new figure: (a) the predictive
     density at the lamp bearing by condition and (b) its change with the
     light on. Filled points and bars summarise the ten fitted beetles
-    (posterior mean, 90% HDI), small points are each beetle's posterior mean
-    and the open point is a typical beetle with the light on."""
+    (posterior mean, 90% HDI) and small points are each beetle's posterior
+    mean."""
     density, individual = arrays["density"], arrays["density_individual"]
     top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
     ticks = _nice_ticks(top)
@@ -884,7 +876,6 @@ def draw_density_figure(arrays):
          "density_difference", "density_difference_individual", dict(difference=True)),
     ):
         ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
-                          population=arrays.get(f"{key}_population"),
                           lim=(0.0, ticks[-1]), ticks=ticks,
                           rect=(x + 0.11, 0.3, 0.32, 0.33), **kwargs)
         box = ax.get_position()
