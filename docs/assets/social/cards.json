@@ -36,8 +36,8 @@
   },
   "coding-agents.md": {
     "image": "assets/social/coding-agents.png",
-    "title": "Use a coding agent",
-    "description": "An Agent Skill and a prompt for analysing your own data."
+    "title": "Use an agent",
+    "description": "One prompt that sets up an agent to analyse your own data."
   },
   "datasets.md": {
     "image": "assets/social/datasets.png",
@@ -53,6 +53,11 @@
     "image": "assets/social/examples.png",
     "title": "Worked examples",
     "description": "Analyses of animal headings and other periodic data, from the experiment to the reported result, each in Python and R."
+  },
+  "faq.md": {
+    "image": "assets/social/faq.png",
+    "title": "Frequently asked questions",
+    "description": "Short answers to common questions about circular models in unwrap, each linking to the full page."
   },
   "getting-started-r.md": {
     "image": "assets/social/getting-started-r.png",
