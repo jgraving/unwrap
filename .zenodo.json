@@ -1,0 +1,16 @@
+{
+  "title": "unwrap: Bayesian circular regression of headings in Python and R",
+  "upload_type": "software",
+  "description": "<p>unwrap is a Python package and an R package for Bayesian circular regression of animal headings: von Mises generalized linear models, multilevel models and von Mises mixtures, written in Bambi and PyMC (Python) or brms on CmdStan (R). The release also holds the worked analysis notebooks in both languages, the scripts that draw the figures of the paper <em>Unwrapping Circular Statistics with Bayesian Multilevel Models</em>, and the test suite. Documentation: https://circularstats.org/unwrap/. The data are archived in jgraving/unwrap-data and the saved model fits in jgraving/unwrap-fits.</p>",
+  "creators": [
+    {"name": "Graving, Jacob M.", "affiliation": "Max Planck Institute of Animal Behavior"},
+    {"name": "Foster, James J.", "affiliation": "University of Konstanz"}
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["circular statistics", "von Mises", "Bayesian multilevel models", "generalized linear models", "animal movement", "Bambi", "PyMC", "brms", "Stan"],
+  "related_identifiers": [
+    {"identifier": "https://circularstats.org/unwrap/", "relation": "isDocumentedBy", "scheme": "url"},
+    {"identifier": "https://github.com/jgraving/unwrap-data", "relation": "requires", "scheme": "url"},
+    {"identifier": "https://github.com/jgraving/unwrap-fits", "relation": "requires", "scheme": "url"}
+  ]
+}
