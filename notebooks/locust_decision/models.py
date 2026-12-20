@@ -104,3 +104,33 @@ def build_unimodal(df):
 def build_models(df):
     """Both models, ``(bimodal, unimodal)``."""
     return build_bimodal(df), build_unimodal(df)
+
+
+def check_same_model(model, reference, *, n_points=3, seed=0):
+    """Raise ``ValueError`` unless ``model`` is the same PyMC model as ``reference``.
+
+    The notebook writes the mixture out; this checks it against the model the
+    pinned fit was sampled from: the same free, observed and deterministic
+    variables with the same shapes, and the same joint log density at the
+    initial point and at ``n_points`` random points around it.
+    """
+    def names(m, kind):
+        return sorted(v.name for v in getattr(m, kind))
+
+    for kind in ("free_RVs", "observed_RVs", "deterministics"):
+        if names(model, kind) != names(reference, kind):
+            raise ValueError(f"{kind} differ: {names(model, kind)} vs {names(reference, kind)}")
+    start = model.initial_point(random_seed=seed)
+    ref_start = reference.initial_point(random_seed=seed)
+    for name in start:
+        if np.shape(start[name]) != np.shape(ref_start[name]):
+            raise ValueError(f"{name} has shape {np.shape(start[name])}, "
+                             f"expected {np.shape(ref_start[name])}")
+    logp, ref_logp = model.compile_logp(), reference.compile_logp()
+    rng = np.random.default_rng(seed)
+    points = [start] + [{k: v + rng.normal(scale=0.3, size=np.shape(v)) for k, v in start.items()}
+                        for _ in range(n_points)]
+    for point in points:
+        a, b = float(logp(point)), float(ref_logp(point))
+        if not np.isclose(a, b, rtol=1e-9, atol=1e-6):
+            raise ValueError(f"log density differs: {a} vs {b}")

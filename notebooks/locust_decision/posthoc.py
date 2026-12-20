@@ -921,3 +921,66 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         "Bimodal": _bundle(hist_b, pop_b, ind_b),
         "Unimodal": _bundle(hist_u, pop_u, ind_u),
     }
+
+
+def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
+    """The convergence gate of the mixture fit, on its identified quantities.
+
+    Circular R-hat and ESS (``circ_diag="circular"``, the R twin's centred
+    circular diagnostics on circular-mean-centred wrapped deviations) for the
+    directions. Only the sorted, identified quantities are gated: the raw
+    component parameters (``*_unsorted`` and ``weights_logit_pop``, whose
+    sign says which unsorted component carries the larger weight) depend on
+    the labelling, and the two components are exchangeable, so independent
+    chains can settle with the components in either order; their R-hat
+    measures which labelling each chain picked, not mixing. The sorted
+    ``weights_pop`` is the identified version of ``weights_logit_pop``.
+
+    Prints the evidence (number of gated quantities, worst R-hat and bulk
+    ESS) and returns the quantities that fail.
+    """
+    from unwrap.circular import circular_summary
+
+    summary_df = circular_summary(trace_bimodal, circ_var_names=["mu_pop", "mu"],
+                                  circ_diag="circular")
+    names = summary_df.index.astype(str)
+    gated = summary_df.loc[~(names.str.contains("_unsorted", na=False)
+                             | (names == "weights_logit_pop"))]
+    failed = gated.loc[(gated["r_hat"] > max_r_hat) | (gated["ess_bulk"] < min_ess_bulk)]
+    print(f"[gate] {len(gated)} identified quantities: "
+          f"r_hat_max={gated['r_hat'].max():.4f} @{gated['r_hat'].idxmax()} "
+          f"ess_bulk_min={gated['ess_bulk'].min():.0f} @{gated['ess_bulk'].idxmin()} "
+          f"failed={len(failed)}")
+    return failed
+
+
+def unimodal_chain_gate(trace_bimodal, trace_unimodal, *, n_se=4.0):
+    """The mixture against each chain of the one-component fit, by PSIS-LOO.
+
+    The one-component posterior has several modes, so its R-hat and ESS are
+    not gated. Instead each of its chains is scored on its own, and the
+    mixture must beat every one by more than ``n_se`` standard errors of the
+    paired difference (the best chain is the most favourable mode for the
+    baseline); otherwise this raises ``AssertionError``. Prints the
+    mixture's ELPD and returns one row per chain.
+    """
+    from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise
+
+    elpd_i_bimodal, _, _ = loo_pointwise(trace_bimodal)
+    rows = []
+    for chain in trace_unimodal.posterior.chain.values:
+        elpd_i_chain, _, loo_chain = loo_pointwise(trace_unimodal.sel(chain=[chain]))
+        diff, diff_se = elpd_diff_from_pointwise(elpd_i_bimodal, elpd_i_chain)
+        rows.append({
+            "chain": int(chain),
+            "lp_mean": float(trace_unimodal.sample_stats.logp.sel(chain=chain).mean()),
+            "elpd_loo": float(loo_chain.elpd),
+            "se": float(loo_chain.se),
+            "bimodal_minus_chain": diff,
+            "diff_se": diff_se,
+        })
+    table = pd.DataFrame(rows)
+    print("Bimodal elpd_loo (all chains): %.1f" % elpd_i_bimodal.sum())
+    assert (table["bimodal_minus_chain"] > n_se * table["diff_se"]).all(), \
+        f"the mixture does not beat every unimodal chain by > {n_se:g} SE"
+    return table
