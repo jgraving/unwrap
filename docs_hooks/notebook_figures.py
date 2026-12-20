@@ -1,4 +1,4 @@
-"""Show notebook figures larger, and mark them for the figure viewer.
+"""Size notebook figures, and mark them for the figure viewer.
 
 Matplotlib and R save the notebook figures at their print size (figsize in
 inches, 72 pt per inch), and a browser draws an SVG at that size: 1 pt is
@@ -7,10 +7,11 @@ is under 300 px wide. Raster outputs carry their own width.
 
 The notebook template embeds every SVG output as an ``<img>`` with a base64
 ``data:`` URI. This hook reads the ``width`` of each SVG and gives the image
-a CSS width of ``FIGURE_SCALE`` times that size, so the text reaches
-ordinary reading size. The stylesheet caps it at the column width
-(``max-width: 100%``, see ``expressive.css``), so large figures fill the
-column and small ones grow without becoming poster-sized.
+a CSS width of ``FIGURE_SCALE`` times that size. The stylesheet caps it at
+the column width (``max-width: 100%``, see ``expressive.css``). Figures are
+shown at their print size, the size they have in the paper, so they stay
+compact on the page; the figure viewer below shows the vector version at any
+zoom for reading the details.
 
 Every figure output (SVG, PNG, JPEG) also gets the ``uw-nbfig`` class,
 which ``docs/javascripts/figure-zoom.js`` picks up: clicking a figure opens
@@ -23,9 +24,9 @@ import re
 
 from mkdocs.plugins import event_priority
 
-# Display size relative to the figure's print size. 1.5 puts 7-8 pt figure
-# text at about 14-16 px, the size of the page's own text.
-FIGURE_SCALE = 1.5
+# Display size relative to the figure's print size. 1.0 shows the figure at
+# its print size (7-8 pt figure text at about 9-11 px); click to zoom.
+FIGURE_SCALE = 1.0
 PT_TO_PX = 4 / 3
 
 _OUTPUT_IMG = re.compile(
