@@ -282,3 +282,17 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
     patchwork::plot_layout(guides = "collect") &
     theme(legend.position = "bottom")
 }
+
+# Show a committed PNG of the repository (a paper figure) at `width`
+# inches, through the same show_figure() path as the plots, so it renders
+# both in Jupyter and in plain R / Quarto.
+show_paper_png <- function(path, name, width = 7) {
+  img <- png::readPNG(path)
+  aspect <- dim(img)[1] / dim(img)[2]
+  p <- ggplot2::ggplot() +
+    ggplot2::annotation_raster(img, 0, 1, 0, 1) +
+    ggplot2::scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+    ggplot2::theme_void()
+  show_figure(p, name, width, width * aspect, raster = TRUE)
+}

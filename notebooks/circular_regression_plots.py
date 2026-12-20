@@ -236,3 +236,20 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
     fig.tight_layout(rect=(0, 0.10, 1, 1))
     _save(fig, save, save_path)
     return fig
+
+
+def paper_image(path, width=None):
+    """A committed figure of the repository (``path`` relative to its root,
+    e.g. ``assets/interpretation-cartoons/interpretation_cartoons.png``) for
+    display: read from the checkout when there is one, otherwise (on Colab)
+    downloaded from the repository on GitHub. Returns an
+    ``IPython.display.Image``."""
+    from pathlib import Path
+
+    from IPython.display import Image
+
+    local = Path(__file__).resolve().parents[1] / path
+    if local.exists():
+        return Image(filename=str(local), width=width)
+    return Image(url=f"https://raw.githubusercontent.com/jgraving/unwrap/main/{path}",
+                 embed=True, width=width)

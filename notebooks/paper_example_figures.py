@@ -32,9 +32,12 @@ import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
+import sys
+
 import matplotlib
 
-matplotlib.use("Agg")
+if "ipykernel" not in sys.modules:  # keep a notebook's inline backend
+    matplotlib.use("Agg")
 import matplotlib as mpl  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
@@ -96,7 +99,9 @@ def register_arial(font_dir: Path | None) -> list[str]:
 # ---------------------------------------------------------------------------
 # examples/von_mises_gaussian_comparison.ipynb, cell 1 (verbatim up to saving)
 # ---------------------------------------------------------------------------
-def vonmises_gaussian(out: Path) -> Path:
+def draw_vonmises_gaussian():
+    """The von Mises vs normal figure in the paper's style; returns the
+    figure."""
     mpl.rcdefaults()
     # ---- global style (Arial + transparent backgrounds) ----
     plt.rcParams.update({
@@ -205,7 +210,11 @@ def vonmises_gaussian(out: Path) -> Path:
     leg.get_frame().set_facecolor("none")
 
     fig.tight_layout()
+    return fig
 
+
+def vonmises_gaussian(out: Path) -> Path:
+    fig = draw_vonmises_gaussian()
     path = out / "vonmises_gaussian.pdf"
     fig.savefig(path, bbox_inches="tight", transparent=True, metadata=PDF_METADATA)
     plt.close(fig)
@@ -215,7 +224,9 @@ def vonmises_gaussian(out: Path) -> Path:
 # ---------------------------------------------------------------------------
 # examples/von_mises_gaussian_comparison.ipynb, cell 2 (verbatim up to saving)
 # ---------------------------------------------------------------------------
-def link_functions_and_gradients(out: Path) -> Path:
+def draw_link_functions_and_gradients():
+    """The link functions and their gradients in the paper's style;
+    returns the figure."""
     mpl.rcdefaults()
     # ---- global style (Arial + consistent mathtext) ----
     plt.rcParams.update({
@@ -348,11 +359,33 @@ def link_functions_and_gradients(out: Path) -> Path:
         ax.set_xlabel(r"$\eta$")
 
     plt.tight_layout()
+    return fig
 
+
+def link_functions_and_gradients(out: Path) -> Path:
+    fig = draw_link_functions_and_gradients()
     path = out / "link-functions-and-gradients.pdf"
     fig.savefig(path, bbox_inches="tight", transparent=True, metadata=PDF_METADATA)
     plt.close(fig)
     return path
+
+
+def notebook_figure(name):
+    """One of :data:`FIGURES` for display in a notebook, drawn in the
+    paper's style without changing the notebook's matplotlib settings.
+    Returns an ``IPython.display.SVG``."""
+    import io
+
+    from IPython.display import SVG
+
+    draw = {"vonmises_gaussian": draw_vonmises_gaussian,
+            "link-functions-and-gradients": draw_link_functions_and_gradients}[name]
+    with mpl.rc_context():
+        fig = draw()
+        buffer = io.StringIO()
+        fig.savefig(buffer, format="svg", bbox_inches="tight", facecolor="white")
+        plt.close(fig)
+    return SVG(buffer.getvalue())
 
 
 def git_revision() -> dict:
