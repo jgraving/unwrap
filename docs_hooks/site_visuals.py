@@ -265,8 +265,8 @@ def model_map(base: str) -> str:
       <a class="uw-map__model" href="{b}math/glmms/">{icon("function-variant")}Multilevel GLM</a>
       <ul class="uw-map__examples">
         {_example(b, "treatment", "Beetle light pollution", "Treatment groups", "beetle_light_pollution")}
-        {_example(b, "treatment continuous", "Zebra group escape", "Treatment and continuous", "zebra_group_escape")}
         {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_marching")}
+        {_example(b, "treatment continuous", "Zebra group escape", "Treatment and continuous", "zebra_group_escape")}
       </ul>
     </div>
     <div class="uw-map__lane" data-lane="mixture">
@@ -292,26 +292,27 @@ def model_map(base: str) -> str:
 # ---- example cards --------------------------------------------------------
 
 # (drawing, title, question, model, model icon, notebook stem, anchor, has R,
-#  figure). The figure is (code cell index, image index within that cell) in
-# the Python notebook's saved outputs, with a description for alt text. If the
-# notebook no longer has an image there, the card falls back to the drawing.
+#  figure). The figure is (cell index, counting markdown cells, image index
+# within that cell) in the Python notebook's saved outputs, with a description
+# for alt text. If the notebook no longer has an image there, the card falls
+# back to the drawing and the docs build warns.
 EXAMPLES = [
     ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True,
      (13, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
-    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
-     (26, 2, "Heading densities before and after the approach, and the approach effect split into direct and mediated parts.")),
-    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,
-     (62, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
-    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
-     (20, 0, "Directional alignment against order for each density, and against density for each order.")),
-    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True,
-     (26, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
+    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
+     (20, 0, "Directional alignment against order for each density, and against density for each order.")),
+    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
+     (42, 0, "Model comparison, then mean directions and the neighbor-alignment effect on concentration before and after the approach, for the group and for each zebra.")),
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,
+     (48, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
+    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True,
+     (27, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True,
-     (18, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
+     (11, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
@@ -326,11 +327,11 @@ TAG_NAMES = {
 }
 TAGS = {
     "circular_regression": "continuous",
+    "beetle_light_pollution": "groups random",
+    "locust_marching": "continuous random",
     "zebra_group_escape": "groups continuous random",
     "bat_homing": "groups random mixture",
-    "locust_marching": "continuous random",
     "locust_decision": "random mixture",
-    "beetle_light_pollution": "groups random",
     "correlated_steps": "",
     "periodic_not_circular": "continuous",
     "normative_mechanistic": "",
@@ -369,7 +370,9 @@ def _notebook_figures(config) -> dict[str, tuple[str, bytes]]:
             images = [f for f in map(_output_figure, cells[cell].get("outputs", [])) if f]
             _FIGURES[stem] = images[index]
         except (IndexError, KeyError, ValueError):
-            log.info("site_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
+            # A warning, so the strict docs build fails when a notebook rerun moves
+            # the figure and the card would silently fall back to the drawing.
+            log.warning("site_visuals: no saved figure at cell %s of %s; using the drawing.", cell, path.name)
     return _FIGURES
 
 
