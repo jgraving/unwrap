@@ -273,10 +273,10 @@ zebra_ppc_plot <- function(ppc) {
   ord <- c(ord, setdiff(unique(ind$Track), ord))
   ind$pos <- match(ind$Track, ord) + ifelse(ind$condition == "pre-approach", -0.2, 0.2)
   p_b <- ggplot() + layer(long(ind, "pos", 0.09)) +
-    scale_x_continuous(breaks = seq_along(ord), labels = seq_along(ord)) +
+    # Every tenth zebra labelled: one label per zebra overlaps at this size.
+    scale_x_continuous(breaks = unique(c(1, seq(10, length(ord), by = 10)))) +
     labs(x = "Zebra (ordered by pre-approach alignment)",
-         y = "Mean resultant length", title = "Individuals", tag = "b.") +
-    theme(axis.text.x = element_text(size = 5.5))
+         y = "Mean resultant length", title = "Individuals", tag = "b.")
   patchwork::wrap_plots(p_a, p_b, ncol = 1) &
     theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
@@ -286,52 +286,99 @@ zebra_ppc_plot <- function(ppc) {
 # contributions of the approach itself (Direct) and of the three mediators
 # (blue bars, posterior mean; black lines, 90% HDI), and the post-approach
 # level (purple point). Total, direct and indirect are written top right.
+ZEBRA_NEGATIVE <- "#D55E00"   # seaborn colorblind[3], Python NEGATIVE_COLOR
+ZEBRA_MEDIATOR_ALPHA <- 0.6   # Python MEDIATOR_ALPHA
+# The approach-effect waterfall (twin of Python's draw_decomposition, panel f
+# of the publication figure): the pre-approach level (orange point); the
+# direct effect and the joint effect of the mediators as bars, each
+# mediator's share as a lighter bar under them; the post-approach level
+# (purple point); and the total effect, a bar from the pre- to the
+# post-approach level under a rule. Bars carry their 90% HDI at the bar's
+# end and are blue when they raise the density, red when they lower it;
+# each row's label has the colour of its bar or point.
 zebra_decomposition_plot <- function(dec) {
-  rows <- c("Pre-approach", "Direct", "Speed", "Neighbor distance",
-            "Neighbor alignment", "Post-approach")
-  shown <- c("Pre-approach", "Direct effect", "Speed (focal & neighbors)",
-             "Neighbor distance", "Neighbor alignment", "Post-approach")
   c <- dec$contrib
   rownames(c) <- c$factor
   R <- dec$R
   rownames(R) <- R$state
-  steps <- rows[2:5]
-  start <- R["pre", "mean"] + c(0, cumsum(c[steps, "mean"]))[seq_along(steps)]
-  bars <- data.frame(row = steps, y = 6 - match(steps, rows) + 1,
-                     xmin = pmin(start, start + c[steps, "mean"]),
-                     xmax = pmax(start, start + c[steps, "mean"]),
-                     end = start + c[steps, "mean"],
-                     lo = start + c[steps, "lo"], hi = start + c[steps, "hi"])
-  ends <- data.frame(row = rows[c(1, 6)], y = c(6, 1), state = c("pre", "post"),
+  mediators <- setdiff(c$factor, c("Total", "Indirect", "Direct"))
+  shown <- ifelse(mediators == "Speed", "Speed (focal & neighbors)", mediators)
+  rows <- c("Pre-approach", "Direct effect", "Mediators", shown, "Post-approach", "Total effect")
+  y <- stats::setNames(rev(seq_along(rows)), rows)
+  lighten <- function(col) {
+    v <- grDevices::col2rgb(col) / 255
+    grDevices::rgb(t(1 - ZEBRA_MEDIATOR_ALPHA * (1 - v)))
+  }
+  bar <- function(row, key, left, light = FALSE) {
+    m <- c[key, "mean"]
+    col <- if (m >= 0) ZEBRA_ESTIMATE else ZEBRA_NEGATIVE
+    if (light) col <- lighten(col)
+    h <- if (light) 0.22 else 0.275
+    data.frame(row = row, y = y[[row]], xmin = min(left, left + m), xmax = max(left, left + m),
+               end = left + m, lo = left + c[key, "lo"], hi = left + c[key, "hi"],
+               half = h, colour = col)
+  }
+  pre <- R["pre", "mean"]
+  bars <- bar("Direct effect", "Direct", pre)
+  level <- bars$end
+  bars <- rbind(bars, bar("Mediators", "Indirect", level))
+  for (k in seq_along(mediators)) {
+    b <- bar(shown[k], mediators[k], level, light = TRUE)
+    bars <- rbind(bars, b)
+    level <- b$end
+  }
+  bars <- rbind(bars, bar("Total effect", "Total", pre))
+  ends <- data.frame(row = c("Pre-approach", "Post-approach"), state = c("pre", "post"),
+                     y = y[c("Pre-approach", "Post-approach")],
                      x = R[c("pre", "post"), "mean"],
                      lo = R[c("pre", "post"), "lo"], hi = R[c("pre", "post"), "hi"])
-  fmt <- function(k) gsub("-", "\u2212", sprintf("%s %+.2f [%.2f, %.2f]", k,
+  ends$colour <- zebra_condition_colors[ends$state]
+  # Grey connectors from each step's end down to the next row.
+  top <- function(r) y[[r]] + bars$half[bars$row == r]
+  bottom <- function(r) y[[r]] - bars$half[bars$row == r]
+  end_of <- function(r) bars$end[bars$row == r]
+  direct_end <- end_of("Direct effect")
+  med_rows <- c("Mediators", shown)
+  links <- data.frame(
+    x = c(pre, direct_end, direct_end, vapply(head(shown, -1), end_of, 0), level),
+    y = c(y[["Pre-approach"]], bottom("Direct effect"), bottom("Mediators"),
+          vapply(head(shown, -1), bottom, 0), bottom(tail(shown, 1))),
+    yend = c(top("Direct effect"), top("Mediators"), top(shown[1]),
+             vapply(shown[-1], top, 0), y[["Post-approach"]]))
+  labels <- data.frame(row = rows, y = unname(y),
+    colour = vapply(rows, function(r) {
+      if (r %in% ends$row) ends$colour[ends$row == r] else bars$colour[bars$row == r]
+    }, character(1)))
+  fmt <- function(k) gsub("-", "\u2212", sprintf("%+.2f [%.2f, %.2f]",
                                                 c[k, "mean"], c[k, "lo"], c[k, "hi"]))
-  label <- paste(vapply(c("Total", "Direct", "Indirect"), fmt, ""), collapse = "\n")
-  xlab <- if (identical(dec$stat, "mrl")) "Heading concentration\n(resultant length)" else
+  xlab <- if (identical(dec$stat, "mrl")) "Heading concentration (resultant length)" else
     # Plotmath superscript with the minus as text, so every glyph is Arial
     # (Arial has no superscript minus, U+207B).
-    expression(atop("Predictive density at",
-                    paste("neighbor direction (rad", ""^"\u22121", ")")))
+    expression(paste("Predictive density (rad", ""^"\u22121", ")"))
   ggplot() +
-    geom_segment(data = bars, aes(x = end, xend = end, y = y - 0.3, yend = y - 0.7),
+    geom_segment(data = links, aes(x = x, xend = x, y = y, yend = yend),
                  colour = "grey65", linewidth = 0.3) +
-    geom_segment(aes(x = R["pre", "mean"], xend = R["pre", "mean"], y = 6, yend = 4.7),
-                 colour = "grey65", linewidth = 0.3) +
-    geom_rect(data = bars, aes(xmin = xmin, xmax = xmax, ymin = y - 0.28, ymax = y + 0.28),
-              fill = "#2f64ad") +
+    geom_rect(data = bars, aes(xmin = xmin, xmax = xmax, ymin = y - half, ymax = y + half,
+                               fill = I(colour))) +
     geom_errorbar(orientation = "y", data = bars, aes(xmin = lo, xmax = hi, y = y), width = 0,
-                   linewidth = 0.5, colour = "black") +
-    geom_errorbar(orientation = "y", data = ends, aes(xmin = lo, xmax = hi, y = y, colour = state),
-                   width = 0, linewidth = 0.5) +
-    geom_point(data = ends, aes(x, y, colour = state), size = 2) +
-    scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-    annotate("text", x = Inf, y = Inf, label = label, hjust = 1, vjust = 1,
-             size = 2.2, family = "Arial", lineheight = 1.1) +
-    scale_y_continuous(breaks = 6:1, labels = shown, limits = c(0.5, 8.3)) +
-    labs(x = xlab, y = NULL) +
+                  linewidth = 0.4, colour = "black") +
+    geom_errorbar(orientation = "y", data = ends, aes(xmin = lo, xmax = hi, y = y, colour = I(colour)),
+                  width = 0, linewidth = 0.4) +
+    geom_point(data = ends, aes(x, y, colour = I(colour)), size = 1.6) +
+    annotate("segment", x = -Inf, xend = Inf, y = 1.5, yend = 1.5, colour = "grey25",
+             linewidth = 0.3) +
+    geom_text(data = labels, aes(x = -Inf, y = y, label = paste0(row, "  "), colour = I(colour)),
+              hjust = 1, size = 7 / .pt, family = "Arial") +
+    scale_y_continuous(limits = c(0.5, length(rows) + 0.5), expand = c(0, 0)) +
+    coord_cartesian(clip = "off") +
+    labs(x = xlab, y = NULL, title = "Approach effect contribution",
+         caption = paste0("Total effect ", fmt("Total"), ", direct ", fmt("Direct"),
+                          ", mediators ", fmt("Indirect"))) +
     zebra_theme() +
-    theme(axis.line.y = element_blank(), axis.ticks.y = element_blank())
+    theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(),
+          axis.text.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 95),
+          plot.title = element_text(face = "bold", hjust = 0, size = 8),
+          plot.caption = element_text(hjust = 1, size = 6, colour = "grey30"))
 }
 
 # Speed, neighbor distance, neighbor alignment and heading alignment over one
