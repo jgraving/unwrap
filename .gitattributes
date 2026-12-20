@@ -1,0 +1,3 @@
+# Filled with the commit ID in archives made by git archive (and GitHub/Zenodo
+# release archives); read by unwrap.pinned.code_revision.
+unwrap/ARCHIVE_REVISION export-subst

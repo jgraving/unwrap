@@ -2607,8 +2607,7 @@ def main_composite(argv=None):
         "inputs_sha256": INPUT_HASHES,
         "step_table_revision": SUPP_DATA_REVISION,
         "step_table_inputs_sha256": step_inputs,
-        "code_revision": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "code_revision": pinned.code_revision(ROOT),
         "python": platform.python_version(),
         "font_family": args.font_family,
         "fonts": fonts,

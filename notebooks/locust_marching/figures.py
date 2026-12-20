@@ -774,7 +774,7 @@ def main_composite(argv=None):
                ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
                ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
     metadata = {"data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "inputs_sha256": INPUT_HASHES, "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "inputs_sha256": INPUT_HASHES, "code_revision": pinned.code_revision(ROOT),
         "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in sources if p.is_file()},
         "python": platform.python_version(), "font_family": args.font_family, "fonts": fonts,
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},

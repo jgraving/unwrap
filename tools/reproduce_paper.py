@@ -35,6 +35,18 @@ Outputs go to ``--out`` (default ``build/paper``):
   the copy in ``--paper-repo`` byte for byte.
 
 Run from anywhere; the paths are resolved against the repository root.
+
+From the release archives alone (no Git, no network): extract the unwrap,
+unwrap-data and unwrap-fits archives (for example the Zenodo records of the
+v1.0.0 releases), run this script from the extracted unwrap folder, and
+name the other two::
+
+    python tools/reproduce_paper.py --data-archive ../unwrap-data --fits-archive ../unwrap-fits
+
+Every pinned file is then copied from the archives and checked against its
+SHA-256 (:data:`unwrap.pinned.MIRRORS_ENV`), and the data files of the pinned
+unwrap-data checkout are checked against the Git blob IDs recorded in
+:data:`DATA_TREE` before they are used. Nothing is downloaded.
 """
 from __future__ import annotations
 
@@ -89,6 +101,16 @@ SOURCE_DATE_EPOCH = "1767225600"
 
 SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
 
+#: Git blob IDs of the data files of unwrap-data at the revision of
+#: :data:`LOCUST_DECISION_PIN` (``fit_cache/`` and top-level files left out),
+#: for checking an extracted unwrap-data archive (``--data-archive``).
+#: Rewritten by ``--write-data-tree``.
+DATA_TREE = REPO / "tools" / "reproduce_paper_data_tree.json"
+
+#: Extracted release archives (``--data-archive`` / ``--fits-archive``), set
+#: by :func:`main`; empty when the inputs come from Git and downloads.
+ARCHIVES: dict[str, Path] = {}
+
 
 class ReproductionError(RuntimeError):
     """A pinned input or an expected output is missing or wrong."""
@@ -132,6 +154,82 @@ def pinned_fit_hashes() -> dict[str, str]:
     return found
 
 
+def archive_root(path: Path) -> Path:
+    """The folder holding an extracted archive's files. A release archive
+    unpacks into one top-level folder, which may be given or its parent."""
+    path = path.resolve()
+    if not path.is_dir():
+        raise ReproductionError(f"{path} is not a directory")
+    entries = [p for p in path.iterdir() if not p.name.startswith(".")]
+    if len(entries) == 1 and entries[0].is_dir():
+        return entries[0]
+    return path
+
+
+def archive_checkout(cache: Path, archive: Path) -> Path:
+    """The pinned unwrap-data checkout, built from an extracted archive.
+
+    Every data file listed in :data:`DATA_TREE` must be in ``archive`` with
+    the Git blob ID it has at the pinned revision (files added later are
+    ignored). The checkout links each top-level data folder of the archive
+    and holds the pinned fits in its own ``fit_cache/``, copied from the
+    fits archive and checked by :func:`unwrap.pinned.fetch`. Returns the
+    directory to use as ``UNWRAP_DATA_ROOT``.
+    """
+    pin = LOCUST_DECISION_PIN
+    tree = json.loads(DATA_TREE.read_text())
+    if tree["revision"] != pin["revision"]:
+        raise ReproductionError(f"{DATA_TREE} lists revision {tree['revision']}, the pin is "
+                                f"{pin['revision']}; rewrite it with --write-data-tree")
+    data_root = cache / "archive" / pin["revision"]
+    checkout = data_root / "unwrap-data"
+    stamp = data_root / "checked-archive.json"
+    record = {"archive": str(archive), "revision": pin["revision"],
+              "data_tree_sha256": sha256(DATA_TREE)}
+    if not (stamp.is_file() and json.loads(stamp.read_text()) == record):
+        bad = []
+        for relative, blob in tree["files"].items():
+            path = archive / relative
+            if not path.is_file():
+                bad.append(f"missing {relative}")
+            elif pinned.git_blob_sha1(path) != blob:
+                bad.append(f"changed {relative}")
+        if bad:
+            raise ReproductionError(f"{archive} does not hold unwrap-data at "
+                                    f"{pin['revision']}:\n  " + "\n  ".join(bad[:20]))
+        if data_root.exists():
+            shutil.rmtree(data_root)
+        checkout.mkdir(parents=True)
+        for top in sorted({relative.split("/", 1)[0] for relative in tree["files"]}):
+            (checkout / top).symlink_to(archive / top, target_is_directory=True)
+        stamp.write_text(json.dumps(record, indent=2) + "\n")
+    try:
+        pinned.fetch(checkout, pinned_fit_hashes(), pin["revision"])
+    except (FileNotFoundError, ValueError) as exc:
+        raise ReproductionError(f"{exc} (--fits-archive)") from exc
+    for relative, expected in pin["sha256"].items():
+        if sha256(checkout / relative) != expected:
+            raise ReproductionError(f"Checksum mismatch: {checkout / relative}")
+    return data_root
+
+
+def write_data_tree(cache: Path) -> None:
+    """Rewrite :data:`DATA_TREE` from the pinned Git checkout."""
+    checkout = locust_decision_checkout(cache, offline=False) / "unwrap-data"
+    listing = subprocess.check_output(["git", "-C", str(checkout), "ls-tree", "-r", "HEAD"],
+                                      text=True)
+    files = {}
+    for line in listing.splitlines():
+        meta, relative = line.split("\t", 1)
+        mode, kind, blob = meta.split()
+        if kind == "blob" and "/" in relative and not relative.startswith("fit_cache/"):
+            files[relative] = blob
+    tree = json.loads(DATA_TREE.read_text()) if DATA_TREE.is_file() else {}
+    tree.update({"repository": DATA_REPO, "revision": LOCUST_DECISION_PIN["revision"],
+                 "files": dict(sorted(files.items()))})
+    DATA_TREE.write_text(json.dumps(tree, indent=1) + "\n")
+
+
 def _is_sparse(checkout: Path) -> bool:
     out = subprocess.run(["git", "-C", str(checkout), "config", "--bool",
                           "core.sparseCheckout"], capture_output=True, text=True)
@@ -151,6 +249,8 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     by :func:`unwrap.pinned.fetch`, from unwrap-fits, and checked. A full
     checkout cached by an earlier run is used as it is.
     """
+    if "data" in ARCHIVES:
+        return archive_checkout(cache, ARCHIVES["data"])
     pin = LOCUST_DECISION_PIN
     data_root = cache / CHECKOUT_CACHE_KEY / pin["revision"]
     checkout = data_root / "unwrap-data"
@@ -533,6 +633,16 @@ def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> di
             "env": t.env, "seconds": seconds}
 
 
+def code_dirty() -> bool | None:
+    """Whether tracked files differ from HEAD; ``None`` outside a checkout."""
+    try:
+        return bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                                   cwd=REPO, check=True, capture_output=True,
+                                   text=True).stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -549,12 +659,36 @@ def main(argv=None) -> int:
                         help="run only these figures (see --list)")
     parser.add_argument("--offline", action="store_true",
                         help="use only inputs already on disk; never download")
+    parser.add_argument("--data-archive", type=Path, metavar="DIR",
+                        help="extracted unwrap-data release archive: read the data from it "
+                             "(implies --offline; needs --fits-archive)")
+    parser.add_argument("--fits-archive", type=Path, metavar="DIR",
+                        help="extracted unwrap-fits release archive: read the fits from it")
+    parser.add_argument("--write-data-tree", action="store_true",
+                        help=f"rewrite {DATA_TREE.relative_to(REPO)} from the pinned "
+                             "checkout and exit")
     parser.add_argument("--list", action="store_true", help="list the figures and exit")
     args = parser.parse_args(argv)
 
     if args.list:
         print("\n".join(TARGET_NAMES))
         return 0
+
+    if args.write_data_tree:
+        write_data_tree(args.cache)
+        return 0
+    if (args.data_archive is None) != (args.fits_archive is None):
+        raise ReproductionError("--data-archive and --fits-archive go together")
+    if args.data_archive:
+        ARCHIVES.update(data=archive_root(args.data_archive),
+                        fits=archive_root(args.fits_archive))
+        args.offline = True
+        # every pinned.fetch, here and in the figure scripts, copies missing
+        # files from the archives (checked against their SHA-256)
+        os.environ[pinned.MIRRORS_ENV] = os.pathsep.join(
+            str(ARCHIVES[k]) for k in ("fits", "data"))
+        os.environ[pinned.NO_DOWNLOAD_ENV] = "1"
+        args.cache = args.cache / "from-archives"
 
     only = set(args.only) if args.only else None
     if only and not only <= set(TARGET_NAMES):
@@ -583,11 +717,9 @@ def main(argv=None) -> int:
 
     manifest = {
         "code_repository": "jgraving/unwrap",
-        "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
-                                                 text=True).strip(),
-        "code_dirty": bool(subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO,
-            text=True).strip()),
+        "code_revision": pinned.code_revision(REPO),
+        "code_dirty": code_dirty(),
+        "archives": {k: str(v) for k, v in ARCHIVES.items()},
         "python": platform.python_version(),
         "platform": platform.platform(),
         "driver_pins": {"locust_decision": LOCUST_DECISION_PIN,
