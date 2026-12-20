@@ -685,13 +685,3 @@ Locusts move more consistently along the reference direction as the virtual grou
 The original study retained 421 trials, one locust per trial; this preprocessing groups by recording filename and retains 444, and the two have not yet been reconciled.
 
 For the statistical framework and environment, see the [visual regression guide](../regression-basics.md), [multilevel GLM guide](../math/glmms.md), and [R setup](../getting-started-r.md).
-
-
-## The paper figure
-
-The published figure, for comparison with the panels above: the setup and stimulus (a–e), the leave-one-individual-out comparison (f), the between-individual spread of concentration (g) and the predictive density in the march direction (h). Its panels f–h come from the Python fits of the same five models.
-
-```{r}
-#| cell-id: "e93905f1"
-show_paper_image(PAPER_FIGURE, width = 1100)
-```

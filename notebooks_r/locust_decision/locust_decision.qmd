@@ -866,16 +866,3 @@ save_figure(individual_dots(individual_alignment_table, "Posterior mean alignmen
 ## Biological interpretation
 
 Locusts placed between two virtual groups turn toward one group or the other rather than marching forward with them. Two directional tendencies within an animal describe this better than one, and the fitted density is higher at the flanks than ahead, as vectorial encoding predicts. Animals differ in which side they favor and how consistently, so the population's two peaks summarize a range of individual responses. The neural implementation is beyond what these movement data can show.
-
-
-## The paper figure
-
-The complete figure as it appears in the paper. It is drawn by the Python twin (`notebooks/locust_decision/figures.py`) from the Python fits of the same models to the same data, so its numbers can differ slightly from the R fits above.
-
-
-```{r}
-#| cell-id: "6d4f8413"
-show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
-  "locust_circ_stats_figure.svg"))
-
-```
