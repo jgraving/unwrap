@@ -149,13 +149,23 @@ def load_pinned(kind: str, root=None):
     return obj
 
 
-def load_or_fit(kind: str, model):
-    """The fit the notebook uses: the pinned snapshot by default, or the
-    development fit cache (which may refit) with ``UNWRAP_PY_FIT_CACHE=1``."""
+def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
+    """The pinned snapshot of ``kind`` by default (never refit), or the
+    development fit cache (which may refit) with ``UNWRAP_PY_FIT_CACHE=1``.
+
+    With ``df`` (the step table), ``model`` is first checked against the
+    model of :mod:`models` it stands for (:func:`models.check_same_model`),
+    so the pinned fit belongs to it. ``fit_fn`` samples it (default:
+    :func:`sample`)."""
+    if df is not None:
+        build = {"bimodal": models.build_bimodal, "unimodal": models.build_unimodal}[kind]
+        models.check_same_model(model, build(df))
     if not fit_cache.enabled():
         return load_pinned(kind)
-    return fit_cache.load_or_fit(FITS[kind], lambda: sample(model),
-                                 meta=meta(kind), label=label(kind))
+    if fit_fn is None:
+        def fit_fn():
+            return sample(model)
+    return fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind))
 
 
 def main(argv=None) -> int:
