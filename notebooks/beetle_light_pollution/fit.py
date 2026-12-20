@@ -214,6 +214,29 @@ def load_or_fit_baseline(model, seed=SEED):
                               f"baseline fit ({BASELINE})", seed, BASELINE_COLUMNS)
 
 
+def write_loio(out, *, data_root=None, backend=None) -> int:
+    """``loio_light.csv``, ``loio_additive.csv`` and ``loio_baseline.csv`` in
+    ``out``: each beetle's LOIO ELPD and Pareto k (``method`` psis)."""
+    from beetle_light_pollution import posthoc
+
+    df = data.load_beetle_model_table(data_root=data_root)
+    treatment = load_or_fit_treatment(models.treatment_model(df))
+    columns = df[TREATMENT_COLUMNS]
+    additive = load_pinned(ADDITIVE, meta=additive_meta(), data=columns)
+    baseline = load_pinned(BASELINE, meta=baseline_meta(), data=df[BASELINE_COLUMNS])
+    table, results = posthoc.loio_comparison(baseline, treatment, df, idata_additive=additive,
+                                             backend=backend)
+    print(table.to_string())
+    out.mkdir(parents=True, exist_ok=True)
+    for key, res in zip(("light", "additive", "baseline"), results.values()):
+        import pandas as pd
+
+        pd.DataFrame({"beetle": res.groups, "elpd": res.elpd_i, "pareto_k": res.pareto_k,
+                      "method": "psis"}).to_csv(out / f"loio_{key}.csv", index=False)
+    print(f"wrote {out}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Refit the beetle light-pollution models and save the snapshots.")
@@ -222,7 +245,13 @@ def main(argv=None) -> int:
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
     parser.add_argument("--only", nargs="+", choices=("treatment", "additive", "baseline"),
                         default=["treatment", "additive", "baseline"])
+    parser.add_argument("--loio", metavar="DIR",
+                        help="instead of fitting, write the per-beetle LOIO tables of the "
+                             "treatment fit (fit cache with UNWRAP_PY_FIT_CACHE=1, else pinned) "
+                             "and the pinned additive and baseline fits to DIR")
     args = parser.parse_args(argv)
+    if args.loio:
+        return write_loio(Path(args.loio), data_root=args.data_root)
 
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
