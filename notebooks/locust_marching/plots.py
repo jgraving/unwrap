@@ -171,9 +171,14 @@ def _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
     return key_ax
 
 
-def _style_axis(ax, ax_lw=0.8):
+def _style_axis(ax, ax_lw=0.6):
+    """The paper's axis style: open top and right, thin spines, outward
+    ticks."""
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
     for s in ax.spines.values():
         s.set_linewidth(ax_lw)
+    ax.tick_params(direction="out", width=ax_lw)
 
 
 def _rc_params_46_49():
@@ -541,34 +546,35 @@ def plot_alignment_screening(idata, merged_df, *, save=True,
     pred_i = stats["pred_i"]
     pred_ii = stats["pred_ii"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5, 2), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.2, 1.55), dpi=_plots.DEFAULT_DISPLAY_DPI)
 
     cmap_density = plt.cm.Reds
     cmap_order = plt.cm.Purples
 
-    colors_d = np.linspace(0.95, 0.3, len(dens_levels))
+    colors_d = np.linspace(0.95, 0.45, len(dens_levels))
     h_i, l_i = [], []
     for i, d in enumerate(dens_levels):
         col = cmap_density(colors_d[i])
         y = pred_i[d]["mean"]; lo = pred_i[d]["low"]; hi = pred_i[d]["high"]
-        line, = ax1.plot(order_grid, y, color=col, lw=1.5)
-        ax1.fill_between(order_grid, lo, hi, color=col, alpha=0.25, linewidth=0)
+        ax1.fill_between(order_grid, lo, hi, color=col, alpha=0.35, linewidth=0)
+        line, = ax1.plot(order_grid, y, color=col, lw=1.0)
         h_i.append(line); l_i.append(f"{d:g}")
     ax1.set_xlabel("Order")
-    ax1.set_ylabel("Directional alignment")
+    ax1.set_ylabel("Alignment")
     ax1.set_xlim(order_grid.min(), order_grid.max())
     ax1.set_ylim(-0.05, 1.05)
     ax1.set_yticks([0.0, 0.5, 1.0])
+    _style_axis(ax1)
     ax1.legend(h_i, l_i, title="Density", loc="center left",
                bbox_to_anchor=(1.02, 0.5), frameon=False)
 
-    colors_o = np.linspace(0.95, 0.3, len(order_levels))
+    colors_o = np.linspace(0.95, 0.45, len(order_levels))
     h_ii, l_ii = [], []
     for i, o in enumerate(order_levels):
         col = cmap_order(colors_o[i])
         y = pred_ii[o]["mean"]; lo = pred_ii[o]["low"]; hi = pred_ii[o]["high"]
-        line, = ax2.plot(density_grid, y, color=col, lw=1.5)
-        ax2.fill_between(density_grid, lo, hi, color=col, alpha=0.25, linewidth=0)
+        ax2.fill_between(density_grid, lo, hi, color=col, alpha=0.35, linewidth=0)
+        line, = ax2.plot(density_grid, y, color=col, lw=1.0)
         h_ii.append(line); l_ii.append(f"{o:.1f}" if (o % 1) else f"{int(o)}")
     ax2.set_xscale("log", base=2)
     ax2.set_xlabel("Density")
@@ -577,6 +583,7 @@ def plot_alignment_screening(idata, merged_df, *, save=True,
     ax2.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
     ax2.set_ylim(-0.05, 1.05)
     ax2.set_yticks([0.0, 0.5, 1.0])
+    _style_axis(ax2)
     ax2.legend(h_ii, l_ii, title="Order", loc="center left",
                bbox_to_anchor=(1.02, 0.5), frameon=False)
 
@@ -682,7 +689,7 @@ def plot_alignment(idata, df, *, save=True,
     ax1.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
     _style_axis(ax1)
     ax1.legend(h_i, l_i, title="Density", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=True, handlelength=1.2,
+               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
 
     colors_o = np.linspace(cmap_max, cmap_min, len(order_levels))
@@ -704,7 +711,7 @@ def plot_alignment(idata, df, *, save=True,
     ax2.set_ylim(-0.0, 1.0)
     _style_axis(ax2)
     ax2.legend(h_ii, l_ii, title="Order", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=True, handlelength=1.2,
+               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
 
     fig.tight_layout()
@@ -771,7 +778,7 @@ def plot_elpd0(idata, df, *, save=True,
     ax1.axhline(p_uniform, ls="--", color="k", lw=0.9, zorder=0)
     _style_axis(ax1)
     ax1.legend(h_i, l_i, title="Density", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=True, handlelength=1.2,
+               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
 
     colors_o = np.linspace(cmap_max, cmap_min, len(order_levels))
@@ -792,7 +799,7 @@ def plot_elpd0(idata, df, *, save=True,
     ax2.axhline(p_uniform, ls="--", color="k", lw=0.9, zorder=0)
     _style_axis(ax2)
     ax2.legend(h_ii, l_ii, title="Order", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=True, handlelength=1.2,
+               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
 
     ax1.set_ylim(0.0, 1.0)
@@ -943,11 +950,11 @@ def plot_coefficients(idata, *, save=True,
     """Fixed-effect posteriors for mu and kappa (pre-link scale) with 95 %
     HDI error bars, stacked per term."""
     mpl.rcParams.update({
-        "font.size": 5, "axes.labelsize": 5, "axes.titlesize": 5,
-        "legend.fontsize": 5, "xtick.labelsize": 5, "ytick.labelsize": 5,
+        "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
+        "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
         "font.family": "Arial", "svg.fonttype": "none",
-        "axes.linewidth": 0.8, "lines.linewidth": 0.5,
-        "xtick.major.width": 0.8, "ytick.major.width": 0.8,
+        "axes.linewidth": 0.6, "lines.linewidth": 0.8,
+        "xtick.major.width": 0.6, "ytick.major.width": 0.6,
         "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     })
     stats = posthoc.coefficient_stats(idata, hdi_prob=0.95)
@@ -966,21 +973,27 @@ def plot_coefficients(idata, *, save=True,
     y_mu = y_base - dy
     y_k = y_base + dy
 
-    fig = plt.figure(figsize=(1.8, 0.4 * len(terms_order)), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig = plt.figure(figsize=(3.2, 0.32 * len(terms_order) + 0.5),
+                     dpi=_plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
     ax.errorbar(mu_mean, y_mu, xerr=mu_xerr,
-                fmt="D", color=mu_color, ecolor=mu_color,
-                capsize=3, elinewidth=1, capthick=1,
-                markersize=5, markeredgewidth=0.8, label="μ")
+                fmt="o", color=mu_color, ecolor=mu_color,
+                capsize=2, elinewidth=0.8, capthick=0.8,
+                markersize=4, markeredgewidth=0, label="Mean direction (μ)")
     ax.errorbar(k_mean, y_k, xerr=k_xerr,
-                fmt="^", color=k_color, ecolor=k_color,
-                capsize=3, elinewidth=1, capthick=1,
-                markersize=5, markeredgewidth=0.8, label="κ")
-    ax.axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
+                fmt="s", color=k_color, ecolor=k_color,
+                capsize=2, elinewidth=0.8, capthick=0.8,
+                markersize=4, markeredgewidth=0, label="Concentration (κ)")
+    ax.axvline(0.0, linestyle="--", linewidth=0.6, color="0.45", zorder=0)
     ax.set_yticks(y_base, terms_order)
+    _style_axis(ax)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
     ax.invert_yaxis()
-    ax.set_xlabel("Coefficient value")
-    ax.legend(loc="upper right", frameon=True)
+    ax.set_xlabel("Coefficient (link scale)")
+    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False,
+              handletextpad=0.3)
+    fig.tight_layout()
 
     _save(fig, save, save_path)
     plt.show()

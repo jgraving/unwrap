@@ -179,3 +179,26 @@ show_paper_figure <- function(path, region = NULL) {
   if (isTRUE(getOption("jupyter.in_kernel"))) IRdisplay::display_svg(svg)
   invisible(svg)
 }
+
+# Show `region` (fractions of the page: x0, y0, x1, y1 from the top left)
+# of a figure's committed PNG snapshot, box-averaged down to about `width`
+# pixels. Used for the photographs and artwork of a paper figure, which
+# would make an SVG crop as heavy as the whole figure.
+show_paper_image <- function(path, region = c(0, 0, 1, 1), width = 900) {
+  page <- png::readPNG(path)
+  rows <- seq.int(max(1L, round(region[2] * dim(page)[1]) + 1L), round(region[4] * dim(page)[1]))
+  cols <- seq.int(max(1L, round(region[1] * dim(page)[2]) + 1L), round(region[3] * dim(page)[2]))
+  crop <- page[rows, cols, 1:3, drop = FALSE]
+  factor <- max(1L, floor(length(cols) / width))
+  if (factor > 1L) {
+    n_r <- floor(dim(crop)[1] / factor); n_c <- floor(dim(crop)[2] / factor)
+    crop <- crop[seq_len(n_r * factor), seq_len(n_c * factor), , drop = FALSE]
+    small <- array(0, c(n_r, n_c, 3))
+    for (i in seq_len(factor)) for (j in seq_len(factor))
+      small <- small + crop[seq(i, n_r * factor, by = factor), seq(j, n_c * factor, by = factor), , drop = FALSE]
+    crop <- small / factor^2
+  }
+  bytes <- png::writePNG(crop)
+  if (isTRUE(getOption("jupyter.in_kernel"))) IRdisplay::display_png(bytes)
+  invisible(bytes)
+}
