@@ -25,7 +25,11 @@ import time
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
-mpl.use("Agg")
+
+# Headless rendering for the command line; in a notebook kernel (which
+# imports this module for the standalone panels) keep the inline backend.
+if "ipykernel" not in sys.modules:
+    mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
@@ -607,7 +611,7 @@ def _heading_width(fig, renderer, letter, title):
 
 
 def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
-    """Bottom row c-g. Each axes is drawn, its tick and axis labels and its
+    """Bottom row c-g (c-f when ``loio`` is None). Each axes is drawn, its tick and axis labels and its
     heading are measured, and the panels are then spaced so that equal gaps
     separate the widest of (labels + axes) and heading of neighbours."""
     renderer = fig.canvas.get_renderer()
@@ -619,8 +623,9 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
                           individuals=individuals_of(arrays, key),
                           rect=(0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS[key], ROW_HEIGHT))
         items.append((ax, letter, title))
-    ax = draw_loio(fig, (0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS["loio"], ROW_HEIGHT), loio)
-    items.append((ax, "g", "Model comparison"))
+    if loio is not None:
+        ax = draw_loio(fig, (0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS["loio"], ROW_HEIGHT), loio)
+        items.append((ax, "g", "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
     # Headings sit above the axes, so a heading only has to clear the
@@ -667,7 +672,10 @@ def individuals_of(arrays, key):
 
 
 def build_svg(arrays, df, *, family="Arial", loio=None):
-    """Compose a vector figure; text outlines preserve the exact chosen font."""
+    """Compose a vector figure; text outlines preserve the exact chosen font.
+
+    With ``arrays=None`` only the schematic of panel a is drawn (it needs no
+    fit), for the notebook's description of the experiment."""
     style = {
         "font.family": family, "font.size": 8, "text.color": INK,
         "svg.fonttype": "path", "svg.hashsalt": "unwrap-beetles-publication-v1",
@@ -684,40 +692,31 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
         fig.text(arena_lamp_xy[0] / 518.4, 1 - (arena_lamp_xy[1] + 16) / (FIG_HEIGHT * 72),
                  "Floodlight", ha="center",
                  va="top", fontsize=8, color=INK)
-        panel_heading(fig, 0.545, _top(0.973), "b", "Reorientation", 0.82)
-        lamp_xy = draw_polar(fig, arrays, df)
-        fig.text(lamp_xy[0], lamp_xy[1] - 0.052 * TOP_LAYOUT_HEIGHT / FIG_HEIGHT, "Floodlight", ha="center",
-                 va="top", fontsize=8.5, color=INK)
-        handles = [Line2D([], [], color=c, marker="s", linestyle="none", ms=6,
-                          markeredgewidth=0, label=t)
-                   for c, t in ((OFF, "Light off"), (ON, "Light on"))]
-        fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.82, _top(0.918)),
-                   ncol=2, frameon=False, fontsize=8, handlelength=0.9,
-                   handletextpad=0.5, columnspacing=1.7)
-        levels = [
-            Line2D([], [], color=INK, lw=1.7, label="Population-level\nmean"),
-            Line2D([], [], color=INK, lw=0, marker="o", ms=4,
-                   label="Individual-level\nmeans"),
-        ]
-        fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, _top(0.82)),
-                   frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
-                   borderaxespad=0, handletextpad=0.8)
-        panels = (
-            ("c", "Within-individual", "Mean resultant length", "within"),
-            ("d", "Between-individual", "Mean resultant length", "between"),
-            ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-            ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
-        )
-        if loio is None:
-            for x, (letter, title, ylabel, key) in zip((0.025, 0.270, 0.515, 0.760), panels):
-                ax = draw_summary(fig, x, arrays[key], ylabel,
-                                  difference=(key == "difference"),
-                                  uniform=0.25 if key == "mass" else None,
-                                  individuals=individuals_of(arrays, key))
-                box = ax.get_position()
-                panel_heading(fig, x, 0.431, letter, title, box.x0 + box.width / 2,
-                              letter_gap=4)
-        else:
+        if arrays is not None:
+            panel_heading(fig, 0.545, _top(0.973), "b", "Reorientation", 0.82)
+            lamp_xy = draw_polar(fig, arrays, df)
+            fig.text(lamp_xy[0], lamp_xy[1] - 0.052 * TOP_LAYOUT_HEIGHT / FIG_HEIGHT, "Floodlight", ha="center",
+                     va="top", fontsize=8.5, color=INK)
+            handles = [Line2D([], [], color=c, marker="s", linestyle="none", ms=6,
+                              markeredgewidth=0, label=t)
+                       for c, t in ((OFF, "Light off"), (ON, "Light on"))]
+            fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.82, _top(0.918)),
+                       ncol=2, frameon=False, fontsize=8, handlelength=0.9,
+                       handletextpad=0.5, columnspacing=1.7)
+            levels = [
+                Line2D([], [], color=INK, lw=1.7, label="Population-level\nmean"),
+                Line2D([], [], color=INK, lw=0, marker="o", ms=4,
+                       label="Individual-level\nmeans"),
+            ]
+            fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, _top(0.82)),
+                       frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
+                       borderaxespad=0, handletextpad=0.8)
+            panels = (
+                ("c", "Within-individual", "Mean resultant length", "within"),
+                ("d", "Between-individual", "Mean resultant length", "between"),
+                ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
+                ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
+            )
             draw_five_panel_row(fig, arrays, panels, loio)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
@@ -740,9 +739,10 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
                               x=arena_lamp_xy[0] - 10, y=arena_lamp_xy[1] - 10,
                               width=20, height=20))
     width, height = FIG_WIDTH * 72, FIG_HEIGHT * 72
-    root.append(placed_vector(FLOODLIGHT_ASSET, "polar-floodlight",
-                              x=lamp_xy[0] * width - 13,
-                              y=(1 - lamp_xy[1]) * height - 13, width=26, height=26))
+    if arrays is not None:
+        root.append(placed_vector(FLOODLIGHT_ASSET, "polar-floodlight",
+                                  x=lamp_xy[0] * width - 13,
+                                  y=(1 - lamp_xy[1]) * height - 13, width=26, height=26))
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
 
 
@@ -807,6 +807,81 @@ def build_density_svg(arrays, *, family="Arial"):
     root.insert(0, title)
     root.insert(1, desc)
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# The publication panels in the notebook. The notebook shows the panels of
+# the paper figure, drawn by the code above from the notebook's own fit, so
+# the two cannot drift apart.
+# ---------------------------------------------------------------------------
+#: Regions of the composite (x0, y0, x1, y1 as fractions of its width and
+#: height, measured from the top left) shown on their own in the notebook.
+NOTEBOOK_REGIONS = {
+    "a": (0.0, 0.0, 0.53, 0.595),
+    "b": (0.53, 0.0, 1.0, 0.595),
+    "summaries": (0.0, 0.595, 1.0, 1.0),
+}
+
+
+def crop_svg(svg, region):
+    """Show only ``region`` (see :data:`NOTEBOOK_REGIONS`) of an SVG figure,
+    by narrowing its view box; the drawing itself is unchanged."""
+    ET.register_namespace("", SVG)
+    root = ET.fromstring(svg)
+    x, y, width, height = (float(v) for v in root.get("viewBox").split())
+    x0, y0, x1, y1 = region
+    box = (x + x0 * width, y + y0 * height, (x1 - x0) * width, (y1 - y0) * height)
+    root.set("viewBox", " ".join(f"{v:.3f}" for v in box))
+    for key, fraction in (("width", x1 - x0), ("height", y1 - y0)):
+        value = root.get(key)
+        number = float(value.rstrip("ptx"))
+        root.set(key, f"{number * fraction:.3f}{value[len(value.rstrip('ptx')):]}")
+    return ET.tostring(root, encoding="unicode")
+
+
+def loio_summary_from_results(results):
+    """:func:`loio_summary` from the notebook's ``posthoc.loio_comparison``
+    results (the treatment model first, the baseline second) instead of the
+    pinned per-beetle tables."""
+    treatment, baseline = results.values()
+    elpd = {"light": np.asarray(treatment.elpd_i, float),
+            "baseline": np.asarray(baseline.elpd_i, float)}
+    best = max(elpd, key=lambda m: elpd[m].sum())
+    n = elpd["light"].size
+    out = {}
+    for m, values in elpd.items():
+        diff = values - elpd[best]
+        out[m] = {"elpd": float(values.sum()),
+                  "se": float(np.sqrt(n * np.var(values, ddof=1))),
+                  "delta_elpd": float(diff.sum()),
+                  "se_delta_elpd": 0.0 if m == best else float(np.sqrt(n * np.var(diff, ddof=1)))}
+    return out
+
+
+def notebook_figure(idata, df, *, loio_results=None, region=None, family="Arial"):
+    """The publication figure (or one ``region`` of it) from a fit, for display.
+
+    ``idata`` is the treatment fit (None for the schematic of panel a
+    alone) and ``df`` the modelling table. With
+    ``loio_results`` (``posthoc.loio_comparison``'s second output), the
+    bottom row gains the model comparison of panel g. Returns an
+    ``IPython.display.SVG``.
+    """
+    from IPython.display import SVG as DisplaySVG
+
+    loio = None if loio_results is None else loio_summary_from_results(loio_results)
+    arrays = None if idata is None else posterior_arrays(idata.posterior)
+    svg = build_svg(arrays, df, family=family, loio=loio)
+    if region is not None:
+        svg = crop_svg(svg, NOTEBOOK_REGIONS[region])
+    return DisplaySVG(svg)
+
+
+def notebook_density_figure(idata, *, family="Arial"):
+    """The floodlight-density supplement from a fit, for display."""
+    from IPython.display import SVG as DisplaySVG
+
+    return DisplaySVG(build_density_svg(posterior_arrays(idata.posterior), family=family))
 
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", loio=None):

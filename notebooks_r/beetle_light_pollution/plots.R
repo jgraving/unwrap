@@ -19,315 +19,173 @@ trace_plot <- function(fit, trace_parameters, circular_parameters) {
   p_trace <- ggplot(trace_df, aes(iteration, value, colour = chain)) +
     geom_line(alpha = 0.6, linewidth = 0.25) +
     facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "retained iteration", y = "draw (angular traces centered)") +
+    labs(x = "Retained iteration", y = "Draw (angular traces centred)", colour = "Chain") +
     theme(legend.position = "bottom")
   p_trace
 }
 
-# Per-individual raw-heading polar grid: each condition's points with the
-# circular mean (solid spoke), circular median (dashed spoke) and a band of
-# mean +/- one normalized circular standard deviation per beetle panel
-# (twin of beetle_light_pollution/plots.py's plot_data_polar).
-data_polar_plot <- function(raw_plot, data, radial_max, condition_colors) {
-  circ_sd_norm <- function(a) {
-    as.numeric(circular::sd.circular(vmu(a), high = pi, low = -pi,
-      normalize = TRUE))[1]
-  }
-  blocks <- do.call(rbind, lapply(split(data, list(data$Individual,
-    data$condition), drop = TRUE), function(g) {
-    a <- c(circ_mean(g$HeadingRadians),
-      as.numeric(circular::median.circular(vmu(g$HeadingRadians)))[1])
-    data.frame(Individual = g$Individual[1], condition = g$condition[1],
-      theta = a %% (2 * pi), radius = 0, radius_end = radial_max,
-      wedge_center = a[1], wedge_sd = circ_sd_norm(g$HeadingRadians),
-      statistic = c("circular mean", "circular median"))
+# One ring per beetle, drawn like panel b of the paper figure (twin of
+# beetle_light_pollution/plots.py's plot_data_polar): bearings clockwise from
+# north, light-off exits as grey dots on the ring and light-on exits as gold
+# dots just outside it, each condition's mean resultant vector as an arrow
+# from the centre (length = mean resultant length, 1 at the ring), and the
+# floodlight sector as a capped arc.
+data_polar_plot <- function(data, condition_colors, flood_dir, flood_halfwidth) {
+  radii <- c(1.0, 1.2)
+  dots <- transform(data, theta = HeadingRadians %% (2 * pi),
+    r = radii[as.integer(condition)], colour = condition_colors[as.character(condition)])
+  vectors <- do.call(rbind, lapply(split(data, list(data$Individual, data$condition),
+    drop = TRUE), function(g) {
+    C <- mean(cos(g$HeadingRadians)); S <- mean(sin(g$HeadingRadians))
+    data.frame(Individual = g$Individual[1], theta = atan2(S, C) %% (2 * pi),
+      r = sqrt(C^2 + S^2), colour = condition_colors[[as.character(g$condition[1])]])
   }))
-  # Wedge sector mean +/- sd, split into at most two polygons across the
-  # (0, 2 pi) seam. Each polygon carries its Individual so every panel only
-  # draws the two wedges of its own beetle; without that column ggplot paints
-  # all twenty wedges into every panel.
-  wedges <- do.call(rbind, lapply(which(blocks$statistic == "circular mean"), function(k) {
-    lo <- (blocks$wedge_center[k] - blocks$wedge_sd[k]) %% (2 * pi)
-    hi <- (blocks$wedge_center[k] + blocks$wedge_sd[k]) %% (2 * pi)
-    chunks <- if (lo < hi) {
-      list(seq(lo, hi, length.out = 100L))
-    } else {
-      list(seq(lo, 2 * pi, length.out = 50L), c(0, seq(0, hi, length.out = 49L)))
-    }
-    do.call(rbind, lapply(seq_along(chunks), function(j) {
-      th <- chunks[[j]]
-      data.frame(Individual = blocks$Individual[k],
-        theta = c(th[1L], th, th[length(th)]),
-        radius = c(0, rep(radial_max, length(th)), 0),
-        condition = blocks$condition[k], group = 10L * k + j)
-    }))
-  }))
-  ring_labels <- data.frame(theta = pi / 8,
-    radius = seq(2, radial_max, by = 2L),
-    lab = as.character(seq(2, radial_max, by = 2L)))
-  p_data <- ggplot(raw_plot, aes(theta, radius, colour = condition)) +
-    geom_point(alpha = 0.6, size = 2) +
-    geom_polygon(data = wedges, aes(theta, radius, group = group,
-      fill = condition), inherit.aes = FALSE, alpha = 0.2, colour = NA) +
-    geom_segment(data = blocks,
-      aes(x = theta, xend = theta, y = radius, yend = radius_end,
-          colour = condition, linetype = statistic),
-      inherit.aes = FALSE, linewidth = 0.8) +
-    scale_x_continuous(limits = c(0, 2 * pi),
-      breaks = (0:7) * pi / 4,
-      labels = c("0°", "45°", "90°", "135°",
-        "180°", "225°", "270°", "315°"),
-      expand = c(0, 0)) +
-    scale_y_continuous(limits = c(0, radial_max + 1),
-      breaks = seq(2, radial_max, by = 2), expand = c(0, 0)) +
-    geom_text(data = ring_labels, aes(theta, radius, label = lab),
-      inherit.aes = FALSE, size = 3.2) +
-    coord_polar() +
-    facet_wrap(~ Individual, ncol = 2,
-      labeller = as_labeller(setNames(
-        paste0("Individual ", seq_len(nlevels(data$Individual))),
-        levels(data$Individual)))) +
-    scale_colour_manual(values = condition_colors, name = NULL) +
-    scale_fill_manual(values = condition_colors, name = NULL) +
-    labs(x = "", y = "") +
-    theme(legend.position = "right",
-      axis.text.y = element_blank(), axis.ticks.y = element_blank())
-  p_data
+  compass <- data.frame(Individual = factor(levels(data$Individual)[1],
+    levels = levels(data$Individual)), theta = (0:3) * pi / 2,
+    r = c(1.36, 1.36, 1.62, 1.36), label = c("N", "E", "S", "W"))
+  ggplot() +
+    paper_ring(rmax = 1.68) +
+    paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.42, width = 0.8,
+      tick = 0.04) +
+    geom_segment(data = vectors, aes(x = theta, xend = theta, y = 0, yend = r,
+      colour = I(colour)), linewidth = pt(1.4),
+      arrow = grid::arrow(length = grid::unit(3.5, "pt"), type = "closed")) +
+    geom_point(data = dots, aes(theta, r, fill = I(colour)), shape = 21,
+      colour = "white", stroke = 0.3, size = 1.4) +
+    geom_text(data = compass, aes(theta, r, label = label), colour = PAPER_MUTED,
+      size = 7 / .pt, family = "Arial") +
+    facet_wrap(~ Individual, ncol = 5,
+      labeller = as_labeller(function(v) paste("Beetle", v))) +
+    theme(strip.text = element_text(size = 8, colour = PAPER_INK, family = "Arial"),
+      panel.spacing = grid::unit(8, "pt"))
 }
 
-# Polar population-mu KDE: radius 0.5 + 0.5*kde/max_kde with the shared
-# peak at 1.0, the outer reference ring at 1.11, and the marked
-# +/-45-degree floodlight sector arc with end-and-centre ticks.
-polar_mu_kde_plot <- function(mu_kde, theta, r_pts, flood_arc, flood_ticks,
-  ind_means, condition_colors) {
-  p_mu <- ggplot(mu_kde, aes(theta, r, colour = condition)) +
-    geom_ribbon(aes(ymin = base, ymax = r, fill = condition),
-      alpha = 0.22, colour = NA) +
-    geom_line(linewidth = 0.7) +
-    geom_path(data = data.frame(theta = theta %% (2 * pi), r = r_pts),
-      inherit.aes = FALSE, aes(theta, r), colour = "#BFBFBF", linewidth = 0.32) +
-    geom_line(data = flood_arc, inherit.aes = FALSE, aes(theta, r),
-      colour = "black", linewidth = 0.4, alpha = 0.75) +
-    geom_segment(data = flood_ticks, inherit.aes = FALSE,
-      aes(x = theta, xend = theta, y = lo, yend = hi),
-      colour = "black", linewidth = 0.4, alpha = 0.75) +
-    geom_point(data = ind_means, inherit.aes = FALSE,
-      aes(theta, r, colour = condition), size = 3.5, alpha = 0.95) +
-    scale_x_continuous(limits = c(0, 2 * pi), expand = c(0, 0)) +
-    scale_y_continuous(limits = c(0, r_pts * 1.1), expand = c(0, 0)) +
-    coord_polar() +
-    scale_colour_manual(values = condition_colors) +
-    scale_fill_manual(values = condition_colors) +
-    labs(x = "", y = "") +
-    theme(legend.position = "none", axis.text = element_blank(),
-      axis.ticks = element_blank(), panel.grid = element_blank(),
-      panel.border = element_blank())
-  p_mu
+# Panel b of the paper figure (twin of figures.py's draw_polar): kernel
+# density estimates of the posterior population mean direction per
+# condition on a common scale, drawn outward from a ring at radius 0.40,
+# each beetle's observed circular mean bearing as a dot on the outer ring,
+# compass labels and the floodlight sector as a capped arc.
+# `population_mu` is a draws x 2 (off, on) matrix of radians.
+polar_mu_kde_plot <- function(population_mu, data, condition_colors, flood_dir,
+  flood_halfwidth, kde_kappa = 80) {
+  theta <- seq(-pi, pi, length.out = 721)
+  density <- sapply(1:2, function(k) vapply(theta, function(t)
+    mean(exp(vm_logpdf(t, population_mu[, k], kde_kappa))), numeric(1)))
+  base <- 0.40; amplitude <- 0.48
+  curves <- do.call(rbind, lapply(1:2, function(k) data.frame(
+    theta = theta %% (2 * pi), r = base + amplitude * density[, k] / max(density),
+    condition = levels(data$condition)[k])))
+  curves <- curves[order(curves$condition, curves$theta), ]
+  means <- do.call(rbind, lapply(split(data, list(data$Individual, data$condition),
+    drop = TRUE), function(g) data.frame(theta = circ_mean(g$HeadingRadians) %% (2 * pi),
+    condition = g$condition[1])))
+  ggplot(curves, aes(theta, r, colour = condition, fill = condition)) +
+    paper_ring(rmax = 1.36) +
+    geom_ribbon(aes(ymin = base, ymax = r), alpha = 0.17, colour = NA) +
+    geom_path(linewidth = pt(1.7), lineend = "round") +
+    geom_point(data = means, aes(theta, 1, fill = condition), shape = 21,
+      colour = "white", stroke = 0.45, size = 2.3, inherit.aes = FALSE) +
+    paper_compass(radii = list(S = 1.31)) +
+    paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.15,
+      centre = TRUE) +
+    scale_colour_manual(values = unname(condition_colors), aesthetics = c("colour", "fill"))
 }
 
-# Python-twin treatment figure: one row of four point-range panels -
-# within-individual concentration, between-individual concentration,
-# floodlight attraction (dashed Uniform reference at the 25% sector mass)
-# and the ON-minus-OFF change in that mass. Vertical error bars per
-# condition (Off grey / On gold), mean marker + 90% HDI with caps, value
-# on a 0-1 y axis, extended below zero when the difference interval needs
-# it. With mass_individual (per-condition draws x beetle matrices of each
-# beetle's own predictive sector mass) the two floodlight panels also show
-# each beetle's posterior mean in a narrow strip left of the population
-# bar, and the population bars shift right to make room (Python twin:
-# floodlight_estimands + _individual_means).
-# Reproducible uniform jitter of n individual-level points in a strip of
-# the given width around their row, without touching the session's RNG.
-jitter_strip <- function(n, row, width = 0.16) {
-  old <- if (exists(".Random.seed", envir = globalenv()))
-    get(".Random.seed", envir = globalenv()) else NULL
-  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv())
-    else assign(".Random.seed", old, envir = globalenv()))
-  set.seed(20261219 + round(10 * row))
-  (stats::runif(n) - 0.5) * width
+# Panels c-f of the paper figure (twin of figures.py's draw_summary row):
+# within-individual concentration, between-individual concentration, the
+# probability of an exit within the floodlight sector (dashed line: the
+# uniform 0.25) and its on-minus-off change. Population posterior mean and
+# 90% HDI per condition (Off above On); with mass_individual (draws x
+# beetle matrices $off and $on) each beetle's posterior mean is a small
+# point below the bars in e and f.
+summary_rows <- function(off, on, condition_colors, label = c("Off", "On")) {
+  do.call(rbind, Map(function(x, lab, col) {
+    iv <- interval_row(x, prob = 0.90)
+    data.frame(label = lab, value = iv[["mean"]], low = iv[["low"]],
+      high = iv[["high"]], colour = col)
+  }, list(off, on)[seq_along(label)], label,
+     unname(condition_colors)[seq_along(label)]))
+}
+
+individual_points <- function(mats, labels, colours) {
+  do.call(rbind, Map(function(m, lab, col) data.frame(label = lab,
+    value = as.numeric(colMeans(as.matrix(m))), colour = col), mats, labels, colours))
+}
+
+# Axis limits and breaks for a difference panel: 0-1, extended to the
+# next 0.25 below zero only when a value needs it (as in figures.py).
+difference_scale <- function(values, top = 1, step = 0.25) {
+  floor_value <- min(values)
+  lower <- if (floor_value > -0.03 * top) 0 else floor_value - 0.04 * top
+  ticks <- seq(-step * ceiling(max(0, -lower) / step), top, by = step)
+  list(limits = c(min(lower, ticks[1]), top), breaks = ticks[abs(ticks %% 0.5) < 1e-9],
+    minor = ticks[abs(ticks %% 0.5) > 1e-9])
 }
 
 treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
   condition_colors, mass_individual = NULL) {
-  off_idx <- 1L
-  on_idx <- 2L
-  cond2_colors <- c(Off = condition_colors[["light OFF"]],
-    On = condition_colors[["light ON"]])
-  add_hdi <- function(samples, cond, pos) {
-    iv <- interval_row(samples, prob = 0.90)
-    data.frame(pos = pos, cond = cond, value = iv[["mean"]],
-      low = iv[["low"]], high = iv[["high"]], kind = "post")
-  }
-  # Per-row fills keyed on the actual row keys, so single-condition
-  # panels (e.g. the "On - Off" treatment effect) work with a 1-entry cols.
-  hdi_fill_values <- function(keys, cols) {
-    vals <- vapply(keys, function(k) {
-      if (startsWith(k, "boot_")) "white"
-      else cols[[sub("^(post|ind)_", "", k)]]
-    }, character(1))
-    names(vals) <- keys
-    vals
-  }
-  # Strip of per-beetle posterior means (twin of Python's _individual_means):
-  # beetles sit at row x plus a random offset (fixed seed) inside a
-  # 0.16-wide strip; rank-ordered offsets would suggest a trend.
-  indiv_strip <- function(mat, cond, x) {
-    means <- colMeans(as.matrix(mat))
-    spread <- jitter_strip(length(means), x)
-    data.frame(pos = x + spread, value = as.numeric(means), cond = cond)
-  }
-  hdi_bar <- function(rows, title, ylab, cols, xlims, indiv = NULL) {
-    rows$key <- paste(rows$kind, rows$cond, sep = "_")
-    if (!is.null(indiv)) indiv$key <- paste0("ind_", indiv$cond)
-    y_min <- min(0, floor(min(rows$low, rows$value,
-      if (is.null(indiv)) Inf else indiv$value) * 4) / 4)
-    fill_keys <- if (is.null(indiv)) rows$key else c(rows$key, indiv$key)
-    p <- ggplot(rows, aes(x = pos, y = value, colour = cond, fill = key)) +
-      geom_errorbar(aes(ymin = low, ymax = high), width = 0.16,
-        linewidth = 0.3) +
-      geom_point(shape = 16, size = 1.5) +
-      { if (is.null(indiv)) NULL else geom_point(data = indiv,
-          aes(x = pos, y = value, fill = key), shape = 21, colour = "white",
-          stroke = 0.25, size = 1.1, alpha = 0.85) } +
-      # Values run horizontally, with the Off and On rows on the y-axis
-      # (first on top), as in the Python figure.
-      scale_x_reverse(limits = rev(xlims), breaks = unique(rows$pos),
-        labels = rows$cond[order(rows$pos)], expand = c(0, 0)) +
-      scale_y_continuous(limits = c(y_min, 1), expand = expansion(mult = c(0.03, 0)),
-        breaks = seq(y_min, 1, by = 0.25),
-        labels = function(v) format(v, digits = 2)) +
-      coord_flip() +
-      scale_colour_manual(values = cols, guide = "none") +
-      scale_fill_manual(values = hdi_fill_values(fill_keys, cols), guide = "none") +
-      labs(x = NULL, y = ylab, title = title) +
-      theme_classic(base_size = 10) +
-      theme(plot.title = element_text(hjust = 0.5, size = 11),
-        axis.ticks.y = element_blank(), axis.line.y = element_blank())
-    if (y_min < 0) p <- p + geom_hline(yintercept = 0, linewidth = 0.3)
-    p
-  }
-  within_df <- rbind(add_hdi(A1_safe(population_kappa[, off_idx]), "Off", 1L),
-                     add_hdi(A1_safe(population_kappa[, on_idx]), "On", 2L))
-  between_df <- rbind(add_hdi(group_alignment[, off_idx], "Off", 1L),
-                      add_hdi(group_alignment[, on_idx], "On", 2L))
-  # Population estimates sit on their row; each beetle's posterior mean sits
-  # in a strip just below it (Python's INDIVIDUAL_OFFSET).
-  below <- 0.3
-  mass_df <- rbind(add_hdi(flood_mass[, off_idx], "Off", 1),
-                   add_hdi(flood_mass[, on_idx], "On", 2))
-  delta_df <- add_hdi(flood_mass[, on_idx] - flood_mass[, off_idx],
-    "On - Off", 1)
-  indiv_mass <- indiv_delta <- NULL
-  if (!is.null(mass_individual)) {
-    indiv_mass <- rbind(
-      indiv_strip(mass_individual$off, "Off", 1 + below),
-      indiv_strip(mass_individual$on, "On", 2 + below))
-    indiv_delta <- indiv_strip(as.matrix(mass_individual$on) -
-      as.matrix(mass_individual$off), "On - Off", 1 + below)
-  }
-  xlim2 <- c(0.5, 2.55)
-  xlim1 <- c(0.5, 1.55)
-  p_conc_within <- hdi_bar(within_df, "Within-individual\nconcentration",
-    "Mean resultant length", cond2_colors, xlim2)
-  p_conc_between <- hdi_bar(between_df, "Between-individual\nconcentration",
-    "Mean resultant length", cond2_colors, xlim2)
-  p_conc_attract <- hdi_bar(mass_df, "Floodlight\nattraction",
-    "Predictive mass (+-45 deg)", cond2_colors, xlim2,
-    indiv = indiv_mass) +
-    geom_hline(yintercept = 0.25, linetype = "dashed", linewidth = 0.35) +
-    annotate("text", x = 0.52, y = 0.27, label = "Uniform",
-      hjust = 0, vjust = 1, size = 3.3, colour = "black")
-  p_conc_delta <- hdi_bar(delta_df, "Floodlight\ntreatment effect",
-    "Difference in\npredictive mass (+-45 deg)",
-    c("On - Off" = cond2_colors[["On"]]), xlim1, indiv = indiv_delta)
-  p_concentration <- patchwork::wrap_plots(p_conc_within, p_conc_between,
-  p_conc_attract, p_conc_delta, ncol = 4) &
-    theme(plot.margin = margin(4, 8, 4, 4))
-  p_concentration
+  on_colour <- unname(condition_colors[2])
+  within <- paper_row_panel(summary_rows(A1_safe(population_kappa[, 1]),
+    A1_safe(population_kappa[, 2]), condition_colors), xlab = "Mean resultant length",
+    title = "Within-individual")
+  between <- paper_row_panel(summary_rows(group_alignment[, 1], group_alignment[, 2],
+    condition_colors), xlab = "Mean resultant length", title = "Between-individual")
+  indiv <- if (is.null(mass_individual)) NULL else individual_points(
+    list(mass_individual$off, mass_individual$on), c("Off", "On"), unname(condition_colors))
+  attraction <- paper_row_panel(summary_rows(flood_mass[, 1], flood_mass[, 2],
+    condition_colors), indiv, xlab = "Exit probability (\u00b145\u00b0)",
+    title = "Attraction", uniform = 0.25)
+  delta <- flood_mass[, 2] - flood_mass[, 1]
+  delta_rows <- summary_rows(delta, NULL, c(on_colour), label = "On \u2212 off")
+  delta_indiv <- if (is.null(mass_individual)) NULL else individual_points(
+    list(as.matrix(mass_individual$on) - as.matrix(mass_individual$off)),
+    "On \u2212 off", on_colour)
+  sc <- difference_scale(c(delta_rows$low, delta_rows$value, delta_indiv$value))
+  change <- paper_row_panel(delta_rows, delta_indiv,
+    xlab = "Change in exit\nprobability (\u00b145\u00b0)", title = "Treatment effect",
+    limits = sc$limits, breaks = sc$breaks, minor = sc$minor)
+  patchwork::wrap_plots(within, between, attraction, change, nrow = 1) &
+    theme(plot.margin = margin(4, 10, 4, 4))
 }
 
-# Twin of the Python point-density supplement (beetle_light_pollution/plots.py,
-# plot_floodlight_density): predictive density at the lamp bearing itself
-# per radian, per condition and as the paired ON-minus-OFF change. Bars
-# are the population (fixed-effect) estimate with 90% HDI; the small
-# points are each beetle's posterior mean from its own fitted direction
-# and concentration. Density is per radian, so the dashed line marks the
-# uniform value 1/(2 pi). population_density is a draws x 2 matrix;
-# individual_density a list of draws x beetle matrices ($off, $on).
+# The paper's floodlight-density supplement (twin of figures.py's
+# build_density_svg): predictive density at the lamp bearing (per radian)
+# by condition, against the uniform 1/(2 pi), and its on-minus-off
+# change. population_density is a draws x 2 matrix; individual_density a
+# list of draws x beetle matrices ($off, $on).
 floodlight_density_plot <- function(population_density, individual_density,
   condition_colors) {
-  cond2_colors <- c(Off = condition_colors[["light OFF"]],
-    On = condition_colors[["light ON"]])
-  uniform <- 1 / (2 * pi)
-  strip <- function(mat, cond, x) {
-    means <- colMeans(as.matrix(mat))
-    spread <- jitter_strip(length(means), x)
-    data.frame(pos = x + spread, value = as.numeric(means), cond = cond)
-  }
-  point_range <- function(x, cond, pos) {
-    iv <- interval_row(x, prob = 0.90)
-    data.frame(pos = pos, cond = cond, value = iv[["mean"]],
-      low = iv[["low"]], high = iv[["high"]], key = paste0("post_", cond))
-  }
-  panel <- function(rows, indiv, title, ylab, cols, xlims, ylims,
-    reference = NULL, zero = FALSE) {
-    indiv$key <- paste0("ind_", indiv$cond)
-    fill_vals <- vapply(c(rows$key, indiv$key), function(k) {
-      cols[[sub("^(post|ind)_", "", k)]]
-    }, character(1))
-    p <- ggplot(rows, aes(x = pos, y = value, colour = cond, fill = key)) +
-      geom_errorbar(aes(ymin = low, ymax = high), width = 0.16,
-        linewidth = 0.3) +
-      geom_point(shape = 16, size = 1.5) +
-      geom_point(data = indiv, aes(x = pos, y = value, fill = key),
-        shape = 21, colour = "white", stroke = 0.25, size = 1.1,
-        alpha = 0.85) +
-      scale_colour_manual(values = cols, guide = "none") +
-      scale_fill_manual(values = fill_vals, guide = "none") +
-      # Values horizontal, Off and On rows on the y-axis (first on top).
-      scale_x_reverse(limits = rev(xlims), breaks = rows$pos,
-        labels = rows$cond, expand = c(0, 0)) +
-      scale_y_continuous(limits = ylims, expand = expansion(mult = c(0.03, 0))) +
-      coord_flip() +
-      labs(x = NULL, y = ylab, title = title) +
-      theme_classic(base_size = 10) +
-      theme(plot.title = element_text(hjust = 0.5, size = 11),
-        axis.ticks.y = element_blank(), axis.line.y = element_blank())
-    if (!is.null(reference)) p <- p +
-      geom_hline(yintercept = reference, linetype = "dashed",
-        linewidth = 0.35, colour = "black") +
-      annotate("text", x = xlims[1] + 0.02, y = reference + 0.02 * diff(ylims),
-        label = "Uniform", hjust = 0, vjust = 1, size = 3.3, colour = "black")
-    if (zero) p <- p + geom_hline(yintercept = 0, linewidth = 0.4,
-      colour = "black")
-    p
-  }
-  rows <- rbind(point_range(population_density[, 1], "Off", 1),
-    point_range(population_density[, 2], "On", 2))
-  indiv <- rbind(strip(individual_density$off, "Off", 1.3),
-    strip(individual_density$on, "On", 2.3))
-  top <- max(c(indiv$value, rows$high)) * 1.05
-  p_left <- panel(rows, indiv, "Density at\nthe floodlight",
-    "Predictive density at lamp\nbearing (per radian)", cond2_colors,
-    c(0.5, 2.55), c(0, top), reference = uniform)
-  d_rows <- point_range(population_density[, 2] - population_density[, 1],
-    "On - Off", 1)
-  d_indiv <- strip(as.matrix(individual_density$on) -
-    as.matrix(individual_density$off), "On - Off", 1.3)
-  bottom <- min(0, d_rows$low, min(d_indiv$value))
-  p_right <- panel(d_rows, d_indiv, "Floodlight\ntreatment effect",
-    "Difference in predictive\ndensity (per radian)",
-    c("On - Off" = cond2_colors[["On"]]), c(0.5, 1.55),
-    c(if (bottom < 0) 1.1 * bottom else 0,
-      max(c(d_rows$high, max(d_indiv$value))) * 1.05), zero = TRUE)
-  patchwork::wrap_plots(p_left, p_right, ncol = 2)
+  on_colour <- unname(condition_colors[2])
+  rows <- summary_rows(population_density[, 1], population_density[, 2], condition_colors)
+  indiv <- individual_points(list(individual_density$off, individual_density$on),
+    c("Off", "On"), unname(condition_colors))
+  top <- max(c(rows$high, indiv$value))
+  breaks <- pretty(c(0, top), n = 4)
+  breaks <- breaks[breaks >= 0]
+  density <- paper_row_panel(rows, indiv, xlab = "Predictive density (per radian)",
+    title = "Density at the floodlight", limits = c(0, max(breaks)), breaks = breaks,
+    minor = NULL, uniform = 1 / (2 * pi))
+  delta <- population_density[, 2] - population_density[, 1]
+  d_rows <- summary_rows(delta, NULL, c(on_colour), label = "On \u2212 off")
+  d_indiv <- individual_points(list(as.matrix(individual_density$on) -
+    as.matrix(individual_density$off)), "On \u2212 off", on_colour)
+  lower <- min(0, d_rows$low, d_indiv$value)
+  d_breaks <- pretty(c(lower, max(breaks)), n = 5)
+  change <- paper_row_panel(d_rows, d_indiv,
+    xlab = "Change in predictive density\n(per radian)", title = "Treatment effect",
+    limits = range(d_breaks), breaks = d_breaks, minor = NULL)
+  patchwork::wrap_plots(density, change, nrow = 1) &
+    theme(plot.margin = margin(4, 12, 4, 4))
 }
 
 # Density of the posterior ON-minus-OFF change in floodlight-sector mass.
 mass_delta_plot <- function(mass_delta) {
-  p_mass_delta <- ggplot(mass_delta, aes(delta)) + geom_density(fill = "#D9A521", alpha = 0.5) +
-    geom_vline(xintercept = 0, linetype = "dashed") +
-    labs(x = "change in floodlight-sector probability (ON - OFF)", y = "density")
+  p_mass_delta <- ggplot(mass_delta, aes(delta)) +
+    geom_density(fill = PAPER_TREATMENT, colour = PAPER_TREATMENT, alpha = 0.25,
+      linewidth = pt(1.2)) +
+    geom_vline(xintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.9), linetype = "22") +
+    labs(x = "Change in exit probability (\u00b145\u00b0), on \u2212 off",
+      y = "Posterior density")
   p_mass_delta
 }
 
@@ -515,8 +373,8 @@ individual_plot <- function(individual_summary, condition_colors) {
       position = position_dodge(width = 0.5), linewidth = 0.25) +
     facet_wrap(~ quantity, scales = "free_y", ncol = 1) +
     scale_colour_manual(values = condition_colors) +
-    labs(x = "individual", y = "posterior mean and 90% HDI") +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1),
+    labs(x = "Beetle", y = "Posterior mean and 90% HDI", colour = NULL) +
+    theme(
           legend.position = "bottom")
   p_individual
 }
@@ -528,47 +386,66 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
     geom_pointrange(aes(ymin = low, ymax = high)) +
     geom_point(aes(y = observed), shape = 1) +
     facet_wrap(~ condition) + scale_colour_manual(values = condition_colors) +
-    labs(x = "individual", y = "replicated R, 90% HDI; open = observed") +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1),
+    labs(x = "Beetle", y = "Replicated mean resultant length (90% HDI)\nopen: observed",
+      colour = NULL) +
+    theme(
           legend.position = "bottom")
   p_replicates
 }
 
 # Leave-one-beetle-out comparison (twin of beetle_light_pollution/plots.py,
-# plot_loio_comparison): (a) each model's ELPD difference from the best,
-# +/- 1 SE paired across beetles; (b) each beetle's ELPD difference, light
-# minus baseline. `table` is compare_group_loo() output and `results` the
-# named loio list (light model first).
+# plot_loio_comparison): (a) panel g of the paper figure, each model's
+# LOIO ELPD +/- 1 SE across beetles (or the paired differences from the
+# best model where those intervals overlap); (b) each beetle's ELPD
+# difference, treatment minus no treatment. `table` is compare_group_loo()
+# output (kept for the call signature) and `results` the named loio list
+# (treatment model first).
 loio_comparison_plot <- function(table, results) {
-  on <- "#f4a300"; off <- "#9e9e9e"
-  light <- names(results)[1]
-  tab <- table
-  tab$model_label <- factor(sub(" (", "\n(", tab$model, fixed = TRUE),
-    levels = rev(sub(" (", "\n(", tab$model[order(-tab$delta_elpd)], fixed = TRUE)))
-  tab$is_light <- tab$model == light
-  p_a <- ggplot(tab, aes(delta_elpd, model_label, colour = is_light, shape = is_light)) +
-    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
-    geom_errorbar(orientation = "y", aes(xmin = delta_elpd - se_delta, xmax = delta_elpd + se_delta),
-      width = 0.15, linewidth = 0.4) +
-    geom_point(size = 2) +
-    scale_colour_manual(values = c(`TRUE` = on, `FALSE` = off), guide = "none") +
-    scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 15), guide = "none") +
-    labs(x = "ELPD difference from best model\n(+/- 1 SE, paired across beetles)",
-         y = NULL, title = "a  Leave-one-beetle-out")
-  d <- data.frame(beetle = as.numeric(results[[1]]$groups),
-    diff = results[[1]]$elpd_i - results[[2]]$elpd_i)
-  d$favours <- ifelse(d$diff > 0, "light", "baseline")  # treatment / no treatment
-  p_b <- ggplot(d, aes(beetle, diff, colour = favours)) +
-    geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
-    geom_segment(aes(xend = beetle, y = 0, yend = diff), linewidth = 0.5) +
-    geom_point(size = 2) +
-    scale_colour_manual(values = c(light = on, baseline = off), guide = "none") +
+  treat <- results[[1]]$elpd_i; base <- results[[2]]$elpd_i
+  n <- length(treat)
+  se <- function(x) sqrt(n * stats::var(x))
+  overlap <- max(sum(treat) - se(treat), sum(base) - se(base)) <=
+    min(sum(treat) + se(treat), sum(base) + se(base))
+  best <- if (sum(treat) >= sum(base)) treat else base
+  rows <- if (overlap) data.frame(value = c(sum(treat - best), sum(base - best)),
+    se = c(se(treat - best), se(base - best))) else
+    data.frame(value = c(sum(treat), sum(base)), se = c(se(treat), se(base)))
+  rows$se[!is.finite(rows$se) | rows$se == 0] <- 0
+  rows$label <- c("Treatment", "No treatment")
+  rows$colour <- c("#262626", "#a8a8a8")
+  rows$shape <- c(21, 22)
+  rows$y <- 0:1
+  step <- if (diff(range(c(rows$value - rows$se, rows$value + rows$se))) <= 60) 25 else 50
+  ticks <- seq(step * floor(min(rows$value - rows$se) / step),
+    step * ceiling(max(c(if (overlap) 0, rows$value + rows$se)) / step), by = step)
+  labelled <- ticks[abs((ticks / (2 * step)) - round(ticks / (2 * step))) < 1e-9]
+  p_a <- ggplot(rows) +
+    { if (overlap) geom_vline(xintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.9),
+        linetype = "22") } +
+    geom_errorbar(aes(y = y, xmin = value - se, xmax = value + se, colour = I(colour)),
+      width = 0.26, orientation = "y", linewidth = pt(1.5)) +
+    geom_point(aes(value, y, fill = I(colour), shape = I(shape)), colour = "white",
+      stroke = 0.45, size = 2.4) +
+    scale_y_reverse(breaks = rows$y, labels = rows$label, limits = c(1.48, -0.42),
+      expand = c(0, 0)) +
+    scale_x_continuous(limits = range(ticks), breaks = labelled,
+      minor_breaks = setdiff(ticks, labelled), expand = expansion(mult = 0.03),
+      labels = function(v) sub("-", "\u2212", v), guide = paper_minor_ticks()) +
+    labs(x = if (overlap) "ELPD difference from best" else "ELPD (\u00b1 1 SE)", y = NULL,
+      title = "a. Model comparison") +
+    theme_paper_rows() + theme(plot.title = element_text(hjust = 0))
+  d <- data.frame(beetle = as.numeric(results[[1]]$groups), diff = treat - base)
+  d$colour <- ifelse(d$diff > 0, PAPER_TREATMENT, PAPER_REFERENCE)
+  p_b <- ggplot(d, aes(beetle, diff)) +
+    geom_hline(yintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.7)) +
+    geom_segment(aes(xend = beetle, y = 0, yend = diff, colour = I(colour)),
+      linewidth = pt(1.5)) +
+    geom_point(aes(fill = I(colour)), shape = 21, colour = "white", stroke = 0.45,
+      size = 2.2) +
     scale_x_continuous(breaks = sort(d$beetle)) +
-    labs(x = "Beetle", y = "ELPD difference\n(treatment - no treatment)",
-         title = "b  Per-beetle difference")
-  theme_loio <- theme_classic(base_size = 9) +
-    theme(plot.title = element_text(face = "bold", size = 9),
-          axis.line = element_line(linewidth = 0.3),
-          axis.ticks = element_line(linewidth = 0.3))
-  patchwork::wrap_plots(p_a + theme_loio, p_b + theme_loio, widths = c(1, 1.5))
+    scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +
+    labs(x = "Beetle", y = "ELPD difference\n(treatment \u2212 no treatment)",
+      title = "b. Per-beetle difference") +
+    theme_paper() + theme(plot.title = element_text(hjust = 0))
+  patchwork::wrap_plots(p_a, p_b, widths = c(1, 1.5))
 }
