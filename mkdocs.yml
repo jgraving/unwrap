@@ -94,6 +94,7 @@ hooks:
   - docs_hooks/site_visuals.py
   - docs_hooks/example_languages.py
   - docs_hooks/dataset_citations.py
+  - docs_hooks/helper_source.py
   - docs_hooks/social_cards.py
 edit_uri: blob/main/docs/
 copyright: >-
@@ -230,6 +231,7 @@ validation:
 extra_css:
   - stylesheets/brand.css
   - stylesheets/expressive.css
+  - stylesheets/helper-source.css
 
 extra_javascript:
   - javascripts/mathjax.js
@@ -237,5 +239,6 @@ extra_javascript:
   - javascripts/mathjax-instant.js
   - javascripts/motion.js
   - javascripts/figure-zoom.js
+  - javascripts/helper-source.js
   - javascripts/lab/circle-lab.js
 
