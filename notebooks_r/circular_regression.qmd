@@ -91,7 +91,7 @@ use_arial()  # set every figure in Arial; stops if Arial is not installed
 # The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "circular_regression")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-theme_set(theme_minimal(base_size = 12))
+theme_set(theme_classic(base_size = 12))
 
 SEED <- 42
 # Set UNWRAP_R_QUICK=1 for a shorter local smoke run.

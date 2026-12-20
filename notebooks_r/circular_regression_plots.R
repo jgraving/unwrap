@@ -99,8 +99,8 @@ cue_facets <- function(p, labels) {
   p + facet_wrap(~ panel, scales = "free_y", labeller = as_labeller(labels)) +
     scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
     labs(x = "Cue strength (x)", y = NULL) +
-    theme(legend.position = "bottom", panel.grid.minor = element_blank(),
-          panel.grid.major.x = element_blank(), strip.text = element_text(face = "bold"))
+    theme(legend.position = "bottom", panel.grid = element_blank(),
+          strip.background = element_blank(), strip.text = element_text(face = "bold"))
 }
 
 predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
@@ -111,8 +111,8 @@ predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
   truth <- wrapped_curve(grid_x, degrees * unwrap_angles(true_mu))
   kappa <- transform(hdi_band(grid_x, pred$kappa), truth = true_kappa)
   observed <- data.frame(x = data$x, value = bearing_degrees(data$y))
-  colours <- c("Individual headings" = "#616161", "Fitted" = "#086b72",
-    "90% HDI" = "#086b72", "Generating curve" = "#a33b12")
+  colours <- c("Individual headings" = "#616161", "Fitted" = "#2f64ad",
+    "90% HDI" = "#2f64ad", "Generating curve" = "#3a3a3a")
   linetypes <- c("Individual headings" = 1, "Fitted" = 1, "90% HDI" = 1,
     "Generating curve" = 2)
   cue_axes <- function(p) p +
@@ -126,18 +126,18 @@ predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
     geom_point(data = observed, aes(x, value), size = 1, alpha = 0.25,
       colour = "#616161") +
     geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high),
-      fill = "#086b72", alpha = 0.24) +
-    geom_line(data = fitted, aes(x, value), colour = "#086b72",
+      fill = "#2f64ad", alpha = 0.24) +
+    geom_line(data = fitted, aes(x, value), colour = "#2f64ad",
       linewidth = 0.9) +
-    geom_line(data = truth, aes(x, value), colour = "#a33b12",
+    geom_line(data = truth, aes(x, value), colour = "#3a3a3a",
       linetype = 2, linewidth = 0.7) +
     scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
     coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
     labs(title = "Where do animals point?", y = "Bearing (degrees)")
   p_kappa <- ggplot(kappa, aes(x, value)) +
-    geom_ribbon(aes(ymin = low, ymax = high), fill = "#086b72", alpha = 0.24) +
-    geom_line(colour = "#086b72", linewidth = 0.9) +
-    geom_line(aes(y = truth), colour = "#a33b12", linetype = 2,
+    geom_ribbon(aes(ymin = low, ymax = high), fill = "#2f64ad", alpha = 0.24) +
+    geom_line(colour = "#2f64ad", linewidth = 0.9) +
+    geom_line(aes(y = truth), colour = "#3a3a3a", linetype = 2,
       linewidth = 0.7) +
     coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
     labs(title = "How tightly do they align?", y = "Concentration (\u03ba)")
@@ -182,10 +182,10 @@ ppc_plot <- function(levels, observed, predicted) {
   limits <- data.frame(x = 0, value = c(-90, 270, 0, 1), panel = c("A", "A", "B", "B"))
   p <- ggplot(intervals, aes(x, value)) +
     geom_blank(data = limits) +
-    geom_linerange(aes(ymin = low, ymax = high), colour = "#086b72", linewidth = 1.2) +
-    geom_point(aes(shape = "Predictive center"), size = 2, colour = "#086b72") +
+    geom_linerange(aes(ymin = low, ymax = high), colour = "#2f64ad", linewidth = 1.2) +
+    geom_point(aes(shape = "Predictive center"), size = 2, colour = "#2f64ad") +
     geom_point(aes(y = observed, shape = "Observed group"), size = 2.6,
-               fill = "#a33b12", colour = "white", stroke = 0.3) +
+               fill = "#3a3a3a", colour = "white", stroke = 0.3) +
     scale_shape_manual(values = c("Predictive center" = 16, "Observed group" = 23),
                        name = NULL) +
     labs(caption = "Bars enclose 90% of replicated groups at the same cue strength.")

@@ -77,8 +77,8 @@ def plot_trace(idata, var_names, *, save=True,
     return pc
 
 
-_FIT = "#086b72"
-_TRUTH = "#a33b12"
+_FIT = "#2f64ad"  # posterior (the paper's role palette)
+_TRUTH = "#3a3a3a"  # generating curve and observations
 
 
 def _bearing_degrees(theta):
@@ -98,8 +98,6 @@ def _direction_summary(draws):
 def _cue_axes(axes):
     for ax in axes:
         ax.set(xlabel="Cue strength (x)", xticks=[-1, -0.5, 0, 0.5, 1])
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", color="0.90", linewidth=0.7)
         ax.spines[["right", "top"]].set_visible(False)
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270],
                 ylabel="Bearing (degrees)")
