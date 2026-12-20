@@ -98,75 +98,74 @@ def circ_median(angles):
     return angles[np.argmin(sum_diffs)]
 
 
-# Figure 1: polar grid of raw headings per individual.
+# Figure 1: ring plots of the raw bearings, one per beetle.
 # ---------------------------------------------------------------------------
-def plot_data_polar(df, radial_max=10, *, save=True,
+#: Ink and rule colours of the publication figure.
+INK = "#262626"
+MUTED = "#686868"
+RULE = "#dededc"
+
+
+def plot_data_polar(df, *, save=True,
                     save_path="figures/beetles/data_individual_polar_grid.pdf"):
-    """Polar grid of raw headings per individual, light OFF (grey) vs light ON
-    (gold), each condition summarised by its circular mean (solid), circular
-    median (dashed) and +/- one circular standard deviation (shaded band)."""
-    unique_individuals = df["Individual"].unique()
-    n_rows, n_cols = 5, 2
+    """One ring plot per beetle, in the style of panel b of the publication
+    figure: bearings clockwise from north, viewed from above, the light-off
+    exits as grey dots on the ring and the light-on exits as gold dots just
+    outside it, and each condition's mean resultant vector (its length is the
+    mean resultant length, 1 at the ring) as an arrow from the centre. The
+    arc marks the floodlight sector."""
+    individuals = sorted(df["Individual"].unique(), key=lambda v: int(v))
+    n_cols = 5
+    n_rows = int(np.ceil(len(individuals) / n_cols))
     fig, axes = plt.subplots(n_rows, n_cols, subplot_kw={"projection": "polar"},
-                             figsize=(10, 18))
-    axes = axes.flatten()
-
-    for idx, individual in enumerate(unique_individuals):
-        ax = axes[idx]
-        individual_data = df[df["Individual"] == individual]
-
+                             figsize=(7.2, 1.75 * n_rows + 0.45))
+    theta = np.linspace(-np.pi, np.pi, 361)
+    sector = np.linspace(FLOOD_DIR - FLOOD_HALFWIDTH, FLOOD_DIR + FLOOD_HALFWIDTH, 60)
+    radii = {0: 1.0, 1: 1.2}
+    for ax, individual in zip(axes.flat, individuals):
         ax.set_theta_zero_location("N")
         ax.set_theta_direction(-1)
-
-        on = individual_data[individual_data["Light"] == 1].dropna(subset=["HeadingRadians"])
-        off = individual_data[individual_data["Light"] == 0].dropna(subset=["HeadingRadians"])
-
-        _scatter_polar(ax, on, ON, "Light On")
-        _scatter_polar(ax, off, OFF, "Light Off")
-
-        if not on.empty:
-            _summary_polar(ax, on["HeadingRadians"].values, radial_max, ON)
-        if not off.empty:
-            _summary_polar(ax, off["HeadingRadians"].values, radial_max, OFF)
-
-        ax.set_title(f"Individual {individual}", pad=30)
-        ax.set_ylim(0, radial_max + 1)
-        ax.legend().set_visible(False)
-
+        ax.set_axis_off()
+        for angle in np.arange(4) * np.pi / 2:
+            ax.plot([angle, angle], [0, 1.0], lw=0.5, color=RULE, zorder=0)
+        ax.plot(theta, np.ones_like(theta), lw=0.7, color="#c9c9c9", zorder=1)
+        ax.plot(sector, np.full_like(sector, 1.42), color=INK, lw=0.8)
+        for angle in (sector[0], sector[-1]):
+            ax.plot([angle, angle], [1.38, 1.46], color=INK, lw=0.8)
+        rows = df[df["Individual"] == individual]
+        for light, color in ((0, OFF), (1, ON)):
+            angles = rows.loc[rows["Light"] == light, "HeadingRadians"].dropna().to_numpy()
+            if angles.size == 0:
+                continue
+            ax.scatter(angles, np.full_like(angles, radii[light]), s=11, color=color,
+                       edgecolor="white", linewidth=0.35, zorder=4, clip_on=False)
+            mean = _circ_mean(angles)
+            length = resultant_length_angles(angles)
+            ax.annotate("", xy=(mean, length), xytext=(mean, 0),
+                        arrowprops=dict(arrowstyle="-|>", color=color, lw=1.4,
+                                        mutation_scale=7, shrinkA=0, shrinkB=0),
+                        zorder=5)
+        ax.set_ylim(0, 1.5)
+        ax.set_title(f"Beetle {individual}", fontsize=8, color=INK, pad=2)
+    for ax in list(axes.flat)[len(individuals):]:
+        ax.set_visible(False)
+    # Compass labels once, on the first ring.
+    first = axes.flat[0]
+    for angle, label in zip(np.arange(4) * np.pi / 2, ("N", "E", "S", "W")):
+        first.text(angle, 1.62 if label == "S" else 1.34, label, ha="center", va="center",
+                   color=MUTED, fontsize=7)
     handles = [
-        Line2D([0], [0], marker="o", color="w", markerfacecolor=ON, markersize=8, label="Light On Data"),
-        Line2D([0], [0], color=ON, lw=2, label="Light On Mean"),
-        Line2D([0], [0], color=ON, lw=2, linestyle="--", label="Light On Median"),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor=OFF, markersize=8, label="Light Off Data"),
-        Line2D([0], [0], color=OFF, lw=2, label="Light Off Mean"),
-        Line2D([0], [0], color=OFF, lw=2, linestyle="--", label="Light Off Median"),
+        Line2D([], [], color=OFF, marker="o", linestyle="none", ms=4.5, label="Light off"),
+        Line2D([], [], color=ON, marker="o", linestyle="none", ms=4.5, label="Light on"),
+        Line2D([], [], color=INK, lw=1.4, label="Mean resultant vector"),
+        Line2D([], [], color=INK, lw=0.8, label=f"Floodlight sector (±{np.rad2deg(FLOOD_HALFWIDTH):.0f}°)"),
     ]
-    fig.legend(handles=handles, loc="center right", bbox_to_anchor=(1.10, 0.5),
-               fontsize="medium")
-
-    plt.tight_layout()
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=8,
+               handlelength=1.4, columnspacing=1.6, bbox_to_anchor=(0.5, 0.0))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.93, bottom=0.12, wspace=0.35, hspace=0.45)
     _save(fig, save, save_path)
     return fig
 
-
-def _scatter_polar(ax, data, color, label):
-    if not data.empty:
-        ax.scatter(data["HeadingRadians"], data["Trial"], color=color, alpha=0.6, label=label)
-
-
-def _summary_polar(ax, angles, radial_max, color):
-    mean_val = circmean(angles, high=np.pi, low=-np.pi)
-    median_val = circ_median(angles)
-    std_val = circstd(angles, high=np.pi, low=-np.pi, normalize=True)
-
-    ax.plot([mean_val, mean_val], [0, radial_max], color=color, linewidth=2)
-    ax.plot([median_val, median_val], [0, radial_max], color=color,
-            linewidth=2, linestyle="--")
-
-    theta_vals = np.linspace(mean_val - std_val, mean_val + std_val, 100)
-    r_vals = np.linspace(0, radial_max, 100)
-    Theta, R = np.meshgrid(theta_vals, r_vals)
-    ax.contourf(Theta, R, np.ones_like(Theta), alpha=0.2, colors=[color])
 
 
 # ---------------------------------------------------------------------------
@@ -762,40 +761,39 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
 # ---------------------------------------------------------------------------
 def plot_loio_comparison(table, results, *, save=True,
                          save_path="figures/beetles/loio_elpd.pdf"):
-    """(a) ELPD difference of each model from the best, +/- 1 SE paired
-    across beetles; (b) each beetle's ELPD difference, light minus
-    baseline (treatment minus no treatment). ``table`` and ``results`` are
-    ``posthoc.loio_comparison``'s outputs (light model first in
-    ``results``)."""
-    _ensure_style()
+    """(a) LOIO ELPD of each model, drawn as panel g of the publication
+    figure (each model's ELPD ± 1 SE, or the paired differences from the
+    best model where those intervals overlap); (b) each beetle's ELPD
+    difference, treatment minus no treatment. ``table`` and ``results`` are
+    ``posthoc.loio_comparison``'s outputs (treatment model first in
+    ``results``); ``table`` is kept for the call signature."""
+    from . import figures
+
     names = list(results)
     light, base = results[names[0]], results[names[1]]
-    res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 2.8),
-                               gridspec_kw={"width_ratios": [1, 1.5], "wspace": 0.55})
-    for i, row in res.iterrows():
-        is_light = row["model"] == names[0]
-        color, marker = (ON, "o") if is_light else (OFF, "s")
-        a.errorbar(row["delta_elpd"], i, xerr=row["se_delta"], fmt=marker, color=color,
-                   ecolor=color, capsize=3, elinewidth=1, markersize=5)
-    a.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
-    a.set_yticks(range(len(res)), [m.replace(" (", "\n(").replace(" and ", " and\n") for m in res["model"]])
-    a.set_ylim(len(res) - 0.4, -0.6)
-    a.set_xlabel("ELPD difference from best model\n(± 1 SE, paired across beetles)")
-    a.set_title("a  Leave-one-beetle-out", loc="left", fontweight="bold")
-
+    summary = figures.loio_summary_from_results(results)
+    fig = plt.figure(figsize=(6.4, 1.9))
+    figures.draw_loio(fig, (0.2, 0.24, 0.24, 0.56), summary)
+    b = fig.add_axes((0.62, 0.24, 0.36, 0.56))
     beetle = np.array([int(g) for g in light.groups])
     order = np.argsort(beetle)
     beetle, diff = beetle[order], (light.elpd_i - base.elpd_i)[order]
     colors = [ON if d > 0 else OFF for d in diff]
-    b.vlines(beetle, 0, diff, color=colors, linewidth=1.2)
-    b.scatter(beetle, diff, color=colors, s=22, zorder=3, edgecolor="none")
-    b.axhline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
+    b.axhline(0.0, color=MUTED, lw=0.7, zorder=1)
+    b.vlines(beetle, 0, diff, color=colors, linewidth=1.5, zorder=2)
+    b.scatter(beetle, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
     b.set_xticks(beetle)
-    b.set_xlabel("Beetle")
-    b.set_ylabel("ELPD difference\n(treatment − no treatment)")
-    b.set_title("b  Per-beetle difference", loc="left", fontweight="bold")
-    for ax in (a, b):
-        ax.spines[["top", "right"]].set_visible(False)
+    b.set_xlim(beetle.min() - 0.6, beetle.max() + 0.6)
+    b.set_xlabel("Beetle", fontsize=8, color=INK)
+    b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
+    b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
+    b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
+    b.spines[["top", "right"]].set_visible(False)
+    for spine in ("left", "bottom"):
+        b.spines[spine].set_linewidth(0.7)
+        b.spines[spine].set_color(INK)
+    b.grid(False)
+    for x, letter, title in ((0.015, "a", "Model comparison"), (0.53, "b", "Per-beetle difference")):
+        figures.panel_heading(fig, x, 0.95, letter, title, x + 0.035, align="left")
     _save(fig, save, save_path)
     return fig
