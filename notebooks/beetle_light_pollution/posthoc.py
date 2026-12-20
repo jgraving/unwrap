@@ -159,16 +159,56 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     return out
 
 
+def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=20261220):
+    """The predictive heading density of a new beetle at bearings ``theta``:
+    per posterior draw, the average over ``n_beetles`` simulated beetles of
+    their von Mises densities, with concentration offsets drawn from their
+    fitted Normal distributions and direction offsets from each condition's
+    population of directions. With no light-off population direction (the
+    treatment model) a new beetle's light-off direction is circular uniform,
+    so its density is exactly ``1 / (2 pi)``. Shape (2, n_draws, len(theta))."""
+    from scipy.stats import vonmises as _vm
+
+    rng = np.random.default_rng(seed)
+    S = post.sizes["chain"] * post.sizes["draw"]
+    idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
+
+    def fixed(name):
+        return _fixed(post, name).reshape(-1)[idx]
+
+    z0 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_1|Individual_sigma")[:, None]
+    z1 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_Light|Individual_sigma")[:, None]
+    a0, a1 = fixed("kappa_Intercept")[:, None], fixed("kappa_Light")[:, None]
+    kappa = [softplus(a0 + z0), softplus(a0 + a1 + z0 + z1)]
+    population = population_directions(post)
+    out = np.empty((2, idx.size, theta.size))
+    for c in range(2):
+        if population[c] is None:
+            out[c] = 1 / (2 * np.pi)
+            continue
+        centre = population[c].reshape(-1)[idx]
+        if not (free_light_off(post) or pooled_light_off(post)):
+            raise ValueError("new_beetle_density needs the treatment or pooled model")
+        k_mu = _fixed(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
+        mu = centre[:, None] + _vm.rvs(k_mu[:, None], size=(idx.size, n_beetles),
+                                       random_state=rng)
+        for s in range(idx.size):
+            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+                                loc=mu[s][None, :]).mean(axis=1)
+    return out
+
+
 def population_agreement(post):
     """Agreement among a population of beetles, per draw: the mean resultant
     length ``A(kappa)`` of each condition's population of directions, the
     agreement a new beetle shares with it. A list (off, on) of (S,) arrays,
-    ``None`` where the model has no such population: the light off under the
-    treatment model (each beetle has its own direction, with no shared one),
-    and the light on under the additive model (its light-on directions are a
+    zero with the light off under the treatment model (no shared light-off
+    direction, so a new beetle agrees with none), ``None`` with the light on
+    under the additive model (its light-on directions are a
     sum of two offsets)."""
     if free_light_off(post):
-        return [None, A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))]
+        a_on = A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))
+        return [np.zeros_like(a_on), a_on]
     if pooled_light_off(post):
         return [A_of_kappa(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
     return [A_of_kappa(_fixed(post, "1|Individual_kappa").reshape(-1)), None]

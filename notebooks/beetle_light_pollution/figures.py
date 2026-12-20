@@ -48,7 +48,7 @@ from beetle_light_pollution.plots import (  # noqa: E402
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402
     beetle_directions, between_agreement, fitted_beetle_density, free_light_off,
-    pooled_light_off,
+    new_beetle_density, pooled_light_off,
     population_directions,
 )
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
@@ -83,10 +83,11 @@ FITS_HASHES = {
 #: Panel g rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Free light-off"), ("additive", "Additive (original)"),
-               ("baseline", "No light effect"))
-LOIO_INKS = {"light": "#262626", "additive": "#686868", "baseline": "#a8a8a8"}
-LOIO_MARKERS = {"light": "o", "additive": "D", "baseline": "s"}
+LOIO_MODELS = (("light", "Uniform light-off"), ("pooled", "Shared light-off"),
+               ("additive", "Additive (original)"), ("baseline", "No light effect"))
+LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
+             "baseline": "#a8a8a8"}
+LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
 
 
 def _loio_models(summary):
@@ -114,38 +115,43 @@ CAPTION = (
     "same beetles. Illustrative exits are dispersed with the light off and "
     "cluster toward the floodlight with the light on. Paths and beetle "
     "positions are schematic, not observed trajectories or a fitted sample. "
-    "(b) Where the ten beetles exit: the heading density of the fitted beetles "
-    "in each condition, each beetle with its own direction and concentration, "
-    "averaged over the beetles in each posterior draw (lines, posterior means; "
-    "bands, pointwise 90% intervals). Dots show each beetle's observed circular "
-    "mean bearing. The spoke and wedge inside the ring are the population "
-    "direction with the light on (posterior circular mean, 90% HDI). "
-    "With the light off the model gives each beetle its own direction and has "
-    "no population direction (supported by panel g). Bearings increase clockwise "
+    "(b) Where a new beetle exits: its predictive heading density in each "
+    "condition, integrating its direction and concentration offsets over "
+    "their fitted population distributions (lines, posterior means; bands, "
+    "pointwise 90% intervals). With the light off the selected model has no "
+    "shared direction, so a new beetle's exits are uniform (justified in g). "
+    "Dots show each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
     f"centered at {STUDY['sector_center_degrees']:g}° with a "
     f"{STUDY['sector_halfwidth_degrees']:g}° half-width, using the nominal "
     "south-southwest bearing reported by Foster et al. (2021), rather than a "
     "surveyed azimuth. Sector probabilities and intervals are conditional on "
     "this approximate center. "
-    "In c-f, large points and bars summarise all ten fitted beetles in each "
-    "posterior draw (posterior means and 90% highest-density intervals) and "
-    "small points are each beetle's posterior mean. "
-    "(c) Within-individual concentration, converted to mean resultant length "
-    "using I₁(κ)/I₀(κ). "
-    "(d) Between-individual agreement: the mean resultant length of the ten "
-    "beetles' fitted mean directions. "
-    "(e) Probability of an exit within the marked sector; the dashed line marks "
-    "the uniform 0.25. (f) The paired draw-wise difference, on minus off. "
-    "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation: "
-    "the free light-off model shown in b-f (each beetle has its own light-off "
-    "direction; light-on directions are pooled around a population direction), "
-    "the original additive model (each beetle's light-on direction is its "
-    "light-off offset plus a light offset) and a model with no light effect. "
-    "Higher is better: expected log predictive density (ELPD) of a held-out "
+    "In c-f, filled points and bars are the population (posterior means and "
+    "90% highest-density intervals) and small points each beetle's posterior "
+    "mean, from its own fitted direction and concentration. "
+    "(c) Within-individual concentration of a typical beetle (offsets at "
+    "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
+    "(d) Between-individual agreement: the agreement of a new beetle's "
+    "direction with the population direction, A(κ_μ), which is 0 with the "
+    "light off (no shared direction); open points are the mean resultant "
+    "length of the ten fitted beetles' directions. "
+    "(e) Probability of an exit within the marked sector for a typical beetle; "
+    "with the light off it is the uniform 0.25 (dashed line). (f) The paired "
+    "draw-wise difference, on minus off. "
+    "(g) Leave-one-individual-out (LOIO) cross-validation justifies the "
+    "uniform light-off assumption: the selected model, in which each beetle has "
+    "its own light-off direction (uniform for a new beetle) and light-on "
+    "directions are pooled, against the same model with the light-off "
+    "directions pooled around a shared direction, the original additive model "
+    "(each beetle's light-on direction is its light-off offset plus a light "
+    "offset) and a model with no light effect. Expected log predictive "
+    "density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
-    "the ten beetles. Points show ELPD and bars one standard error. No beetle "
-    "has Pareto k̂ above 0.7 under the free light-off model."
+    "the ten beetles, shown as the paired difference from the selected "
+    "model (bars, one standard error of the difference across beetles); "
+    "below zero means worse predictions for a new beetle. No beetle "
+    "has Pareto k̂ above 0.7 under the selected model."
 )
 
 
@@ -188,9 +194,21 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
             raise ValueError(f"Saved posterior is missing {name!r}")
         if not np.isfinite(post[name]).all():
             raise ValueError(f"Non-finite posterior values in {name!r}")
-    out = level_summaries(post, sector_center, HALFWIDTH)
+    levels = level_summaries(post, sector_center, HALFWIDTH)
+    out = dict(levels)
+    # c, e, f: a typical beetle (filled), each beetle (small points).
+    for key in ("within", "mass", "density"):
+        out[key] = np.stack(levels[f"{key}_population"])
+    out["difference"] = out["mass"][1] - out["mass"][0]
+    out["density_difference"] = out["density"][1] - out["density"][0]
+    # d: a new beetle's agreement with the population (filled), and the ten
+    # beetles' agreement with each other (open).
+    out["between_sample"] = levels["between"]
+    out["between"] = np.stack(levels["between_population"])
     out["mu"] = [None if m is None else m.ravel() for m in population_directions(post)]
-    out["predictive"] = fitted_beetle_density(post, PREDICTIVE_THETA)
+    out["predictive"] = (new_beetle_density(post, PREDICTIVE_THETA)
+                         if free_light_off(post) or pooled_light_off(post)
+                         else fitted_beetle_density(post, PREDICTIVE_THETA))
     return out
 
 
@@ -364,18 +382,11 @@ def schematic_lamp_position():
     return np.array([x, y]) + (point - np.array([20, 8])) * width / 262
 
 
-def _hdi_bounds(values):
-    """Shortest ``HDI_PROB`` interval of linear ``values``."""
-    _, lo, hi = _mean_hdi(values, hdi_prob=HDI_PROB)
-    return lo, hi
-
-
 def draw_polar(fig, arrays, df, rect=None):
-    """Panel b on ``fig``: the heading density of the ten fitted beetles in
-    each condition (their densities averaged per draw; density outward from a
-    ring, posterior mean and 90% band), each beetle's observed mean bearing on
-    the outer rim, and the population light-on direction (90% HDI arc inside
-    the ring), with the floodlight sector marked.
+    """Panel b on ``fig``: the predictive heading density of a new beetle in
+    each condition (density outward from a ring, posterior mean and 90%
+    band) and each beetle's observed mean bearing on the outer rim, with the
+    floodlight sector marked.
     ``rect`` is the axes rectangle in figure fractions (by default its place
     in the composite). Returns the figure position of the lamp label."""
     scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
@@ -385,8 +396,10 @@ def draw_polar(fig, arrays, df, rect=None):
     ax.set_theta_direction(-1)
     ax.set_axis_off()
     theta = np.linspace(-np.pi, np.pi, 721)
-    # Where the fitted beetles exit: their heading densities averaged in each
-    # draw (posterior mean, with a pointwise 90% band).
+    # Where a new beetle exits: its predictive heading density in each
+    # condition (posterior mean, with a pointwise 90% band). With the light
+    # off the selected model has no shared direction, so it is uniform, a
+    # flat ring.
     predictive = arrays["predictive"]
     mean = predictive.mean(axis=1)
     band = np.stack([np.quantile(predictive, q, axis=1) for q in (0.05, 0.95)], axis=1)
@@ -406,19 +419,6 @@ def draw_polar(fig, arrays, df, rect=None):
         for _, group in df[df.Light == condition].groupby("Individual", observed=True):
             bearing = circular_mean(group.HeadingRadians.to_numpy())
             ax.scatter([bearing], [ring], s=26, color=color, edgecolor="white", linewidth=0.45, zorder=5)
-    # The population direction where the model has one (with the light on):
-    # its 90% HDI as a wedge and its circular mean as a spoke from the centre.
-    for condition, color in enumerate((OFF, ON)):
-        if arrays["mu"][condition] is None:
-            continue
-        draws = arrays["mu"][condition]
-        centre = circular_mean(draws)
-        lo, hi = (centre + v for v in _hdi_bounds(circular_modulo(draws - centre)))
-        arc = np.linspace(lo, hi, 60)
-        r = base - 0.04
-        ax.fill_between(arc, 0, r, color=color, alpha=0.3, linewidth=0, zorder=2)
-        ax.plot([centre, centre], [0, r], color=color, lw=1.5, zorder=3, solid_capstyle="butt")
-        ax.scatter([centre], [r], s=24, facecolor="white", edgecolor=color, linewidth=1.1, zorder=6)
     # Clockwise compass bearings, viewed from above. Move S outside the
     # marked sector; the other labels sit just beyond the observation ring.
     for angle, label in zip(np.arange(4) * np.pi / 2, ("N", "E", "S", "W")):
@@ -449,11 +449,9 @@ def draw_polar_legends(fig, conditions_at, levels_at):
                ncol=2, frameon=False, fontsize=8, handlelength=0.9,
                handletextpad=0.5, columnspacing=1.7)
     levels = [
-        Line2D([], [], color=INK, lw=1.7, label="Predicted exits\n(fitted beetles)"),
+        Line2D([], [], color=INK, lw=1.7, label="New beetle\n(predicted exits)"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=4,
                label="Observed beetle\nmean bearings"),
-        Line2D([0, 1], [0, 0], color=INK, lw=1.4, marker="o", ms=4.5, markevery=[1],
-               markerfacecolor="white", label="Population light-on\ndirection"),
     ]
     fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
                frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
@@ -466,7 +464,6 @@ ROWS = (0.0, 1.0)
 ROW_LIMITS = (1.48, -0.42)  # inverted: the first category on top
 #: Offset of the individual-level strip below its population estimate.
 INDIVIDUAL_OFFSET = 0.3
-POPULATION_OFFSET = -0.3
 
 
 #: Seed and height of the random vertical jitter of individual-level means.
@@ -500,7 +497,7 @@ def rows_index(row):
 
 def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                  individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None, categories=True, population=None):
+                 rect=None, categories=True, sample=None):
     """Population posterior mean and HDI, with individual posterior means below it.
 
     Values run horizontally (the measurement is the x-axis label), and the
@@ -509,9 +506,8 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
     (draw, beetle) for a difference. ``categories=False`` hides the row
     labels, for a panel that shares the rows of its left neighbour.
-    ``population`` (off, on), entries ``None`` where undefined, or one array
-    for a difference, is drawn as an open point and interval just above each
-    row: the population estimate (a typical or new beetle).
+    ``sample`` (condition, draw) is drawn as an open point and interval in
+    the strip below each row: a summary of the ten fitted beetles together.
     """
     left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
@@ -561,11 +557,9 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
             spread = individual_jitter(len(means), row)
             ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
                        edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
-        pop = population if difference else (
-            None if population is None else population[rows_index(row)])
-        if pop is not None:
-            n_mean, n_lo, n_hi = _mean_hdi(pop, hdi_prob=HDI_PROB)
-            y = row + POPULATION_OFFSET
+        if sample is not None and not difference:
+            n_mean, n_lo, n_hi = _mean_hdi(sample[rows_index(row)], hdi_prob=HDI_PROB)
+            y = row + INDIVIDUAL_OFFSET
             ax.plot([n_lo, n_hi], [y, y], color=color, lw=1.0, zorder=3.5, clip_on=False)
             ax.scatter([n_mean], [y], s=22, facecolor="white", edgecolor=color, linewidth=1.0,
                        zorder=4, clip_on=False)
@@ -618,19 +612,31 @@ def loio_intervals_overlap(summary):
     return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
 
 
+#: ELPD difference beyond which a model is drawn off the axis in g.
+FAR_ELPD = 60
+
+
 def draw_loio(fig, rect, summary):
-    """LOIO ELPD of each model (± 1 SE across beetles) as rows, in the
-    axes style of c-f. Where the intervals overlap, the paired differences
-    from the best model are shown instead (± 1 SE of the difference)."""
+    """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
+    difference from the best model (± 1 SE of the difference across
+    beetles)."""
     ax = fig.add_axes(rect)
-    difference = loio_intervals_overlap(summary)
+    # Always the paired difference from the best model: it is the evidence
+    # for the model choice, and its SE is far smaller than each total's.
+    difference = True
     key, se_key = ("delta_elpd", "se_delta_elpd") if difference else ("elpd", "se")
     models = _loio_models(summary)
     rows = [(summary[m][key], summary[m][se_key]) for m, _ in models]
-    ys = np.linspace(ROWS[0], ROWS[-1], len(models)) if len(models) > 2 else ROWS[:len(models)]
-    lo = min(v - e for v, e in rows)
+    ys = (np.linspace(ROW_LIMITS[1] + 0.12, ROW_LIMITS[0] - 0.25, len(models))
+          if len(models) > 2 else ROWS[:len(models)])
+    # A model far below the rest (no light effect) would squash the others
+    # against zero: the axis covers the close models, and that one is drawn
+    # as an arrow off the left end, labelled with its value.
+    close = [v - e for v, e in rows if v - e > -FAR_ELPD]
+    far = [v - e <= -FAR_ELPD for v, e in rows]
+    lo = min(close) if any(far) else min(v - e for v, e in rows)
     hi = 0.0 if difference else max(v + e for v, e in rows)
-    step = 25 if hi - lo <= 60 else 50
+    step = 10 if hi - lo <= 40 else 25 if hi - lo <= 60 else 50
     # Ticks span the data, labelled every other one; the axis runs a little
     # past the bars.
     lower, upper = step * np.floor(lo / step), step * np.ceil(hi / step)
@@ -646,8 +652,16 @@ def draw_loio(fig, rect, summary):
     ax.spines["bottom"].set_bounds(ticks[0], ticks[-1])
     if difference:
         ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-    for y, ((m, _), (mean, se)) in zip(ys, zip(models, rows)):
+    for y, ((m, _), (mean, se)), off_axis in zip(ys, zip(models, rows), far):
         color = LOIO_INKS[m]
+        if off_axis:
+            edge = lower - pad
+            ax.annotate("", xy=(edge, y), xytext=(edge + 0.3 * (upper - lower), y),
+                        arrowprops=dict(arrowstyle="-|>", color=color, lw=1.3,
+                                        shrinkA=0, shrinkB=0, mutation_scale=7))
+            ax.text(edge + 0.33 * (upper - lower), y, f"{mean:.0f} ± {se:.0f}".replace("-", "−"),
+                    ha="left", va="center", fontsize=7, color=MUTED)
+            continue
         if se:
             ax.plot([mean - se, mean + se], [y, y], color=color, lw=1.5, zorder=3)
             for end in (mean - se, mean + se):
@@ -655,7 +669,7 @@ def draw_loio(fig, rect, summary):
         ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
     ax.set_yticks(list(ys), [label for _, label in models])
-    ax.set_xlabel("ELPD difference from best" if difference else "ELPD (± 1 SE)",
+    ax.set_xlabel("ELPD difference from\nbest model (± 1 SE)" if difference else "ELPD (± 1 SE)",
                   fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax
 
@@ -697,13 +711,16 @@ def _heading_width(fig, renderer, letter, title):
 
 
 def draw_levels_key(fig, y, *, x=0.36):
-    """One-line key to the three levels of the summary panels, centred at
-    ``x`` (figure fractions)."""
+    """One-line key to the markers of c-f, centred at ``x`` (figure
+    fractions)."""
     handles = [
         Line2D([0, 1], [0, 0], color=INK, lw=1.5, marker="o", ms=5.5,
-               markeredgecolor="white", markeredgewidth=0.45, label="All ten beetles (90% HDI)"),
+               markeredgecolor="white", markeredgewidth=0.45,
+               label="Population (typical or new beetle)"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=3.4, alpha=0.85,
                markeredgecolor="white", markeredgewidth=0.35, label="Each beetle"),
+        Line2D([0, 1], [0, 0], color=INK, lw=1.0, marker="o", ms=4.8,
+               markerfacecolor="white", label="The ten beetles together"),
     ]
     fig.legend(handles=handles, loc="center", bbox_to_anchor=(x, y), ncol=3, frameon=False,
                fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
@@ -726,6 +743,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=arrays.get(f"{key}_individual"),
+                          sample=arrays.get("between_sample") if key == "between" else None,
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:

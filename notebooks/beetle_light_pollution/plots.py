@@ -379,11 +379,11 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
       where the model has none: a typical beetle (offsets at zero) for
       within-individual concentration and sector probability, a new beetle's
       agreement with the population for ``between``. The treatment model has
-      no light-off population direction, so its light-off entries (and the
-      population differences) are ``None`` except for ``within``.
+      no light-off population direction (LOIO prefers it to pooling the
+      light-off directions), so a typical beetle's light-off exits are
+      uniform: sector probability 0.25, density 1/(2 pi), agreement 0.
     """
     est = floodlight_estimands(post, _circular_modulo, _softplus, flood_dir, halfwidth)
-    mu = population_directions(post)
     out = {}
 
     def add(key, individual, population):
@@ -400,10 +400,8 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     add("within", A_of_kappa(est["kappa_individual"]), list(A_of_kappa(est["kappa"])))
     out["between"] = between_agreement(post)
     out["between_population"] = population_agreement(post)
-    add("mass", est["mass_individual"],
-        [None if m is None else p for m, p in zip(mu, est["mass"])])
-    add("density", est["density_individual"],
-        [None if m is None else p for m, p in zip(mu, est["density"])])
+    add("mass", est["mass_individual"], list(est["mass"]))
+    add("density", est["density_individual"], list(est["density"]))
     return out
 
 
