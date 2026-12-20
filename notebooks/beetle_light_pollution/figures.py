@@ -706,7 +706,7 @@ def draw_loio(fig, rect, summary):
         ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
     ax.set_yticks(list(ys), [label for _, label in models])
-    ax.set_xlabel("ΔELPD from best\n(± 1 SE)",
+    ax.set_xlabel("ELPD difference",
                   fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax
 
