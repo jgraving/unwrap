@@ -1,18 +1,27 @@
 {#- Footer: where unwrap is built, its funding, the copyright notice, and the
-    theme credit. The logos in docs/assets/logos/ are one-colour vector SVGs,
+    theme credit. The logos in docs/assets/logos/ are black vector SVGs,
     shown as images so the browser draws them sharp at any zoom; the
     stylesheet tones them for light mode and inverts them for dark mode
-    ("Footer" in expressive.css). The funding sentence is the wording the
+    ("Footer" in expressive.css). The Collective Behaviour mark is the one
+    logo kept in its own colours. The funding sentence is the wording the
     Cluster of Excellence asks for (EXC 2117, CASCB). -#}
 {%- set built_at = [
   ("uni-konstanz", "University of Konstanz", "https://www.uni-konstanz.de/en/", 2.600),
   ("cascb", "Centre for the Advanced Study of Collective Behaviour", "https://www.exc.uni-konstanz.de/collective-behaviour/", 4.708),
   ("mpiab", "Max Planck Institute of Animal Behavior", "https://www.ab.mpg.de/", 4.483),
-  ("collective-behaviour", "Department of Collective Behaviour, Max Planck Institute of Animal Behavior and University of Konstanz", "https://www.ab.mpg.de/couzin", 4.087),
+  ([("collective-behaviour-mark", 1.0, true), ("collective-behaviour-wordmark", 5.587, false)], "Department of Collective Behaviour, Max Planck Institute of Animal Behavior and University of Konstanz", "https://www.ab.mpg.de/couzin", none),
 ] -%}
+{#- A logo is one file, or a list of (file, aspect ratio, in colour) parts
+    drawn side by side: a coloured mark keeps its colours in both schemes. -#}
 {%- macro logo(file, name, href, ratio) -%}
 <a class="uw-footer__org" href="{{ href }}" target="_blank" rel="noopener" title="{{ name }}">
+  {%- if file is string %}
   <img class="uw-footer__logo" src="{{ ('assets/logos/' ~ file ~ '.svg') | url }}" alt="{{ name }}" style="aspect-ratio: {{ ratio }}" decoding="async">
+  {%- else %}
+  {%- for part, part_ratio, colour in file %}
+  <img class="uw-footer__logo{% if colour %} uw-footer__logo--colour{% else %} uw-footer__logo--part{% endif %}" src="{{ ('assets/logos/' ~ part ~ '.svg') | url }}" alt="{{ name if loop.first else '' }}" style="aspect-ratio: {{ part_ratio }}" decoding="async">
+  {%- endfor %}
+  {%- endif %}
 </a>
 {%- endmacro -%}
 <div class="md-copyright uw-footer">
