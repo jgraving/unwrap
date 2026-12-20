@@ -509,55 +509,86 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
   box-shadow: none;
 }
 
-/* FAQ: each question is a row that opens to its answer, with a chevron
-   on the right that turns when the row is open. */
-.md-typeset details.uw-faq {
+/* FAQ: each group of questions is one card, like the CV timeline on
+   jakegraving.com. Each question is a row of the card that opens to its
+   answer, with a chevron in a round tonal button that turns when open. */
+.md-typeset .uw-faq-group {
+  margin: 0 0 1.6rem;
+  border-radius: var(--uw-shape-l);
+  background: var(--uw-surface-c-low);
+  overflow: clip;
+}
+.md-typeset .uw-faq-group > details.uw-faq {
   margin: 0;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--uw-outline-variant);
   border-radius: 0;
   background: none;
+  box-shadow: none;
   font-size: inherit;
   overflow: visible;
+  transition: background-color .18s var(--uw-effects, ease);
 }
-.md-typeset h2 + details.uw-faq { border-top: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-faq-group > details.uw-faq + details.uw-faq { border-top: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-faq-group > details.uw-faq[open] { background: color-mix(in srgb, var(--uw-primary) 4%, transparent); }
 .md-typeset details.uw-faq > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  min-height: 2.4rem;
   margin: 0;
-  padding: .7rem .5rem;
-  border-radius: var(--uw-shape-s, .5rem);
+  padding: .55rem .7rem .55rem 1.2rem;
+  border-radius: 0;
   background: none;
   color: var(--md-default-fg-color);
   font-weight: 600;
   cursor: pointer;
   list-style: none;
-  transition: background-color .15s;
 }
 .md-typeset details.uw-faq > summary::-webkit-details-marker { display: none; }
-.md-typeset details.uw-faq > summary::before { display: none; }
+/* The chevron: a round tonal button (::after) with a down arrow (::before)
+   on top of it, which turns over when the question is open. */
+.md-typeset details.uw-faq > summary { position: relative; }
 .md-typeset details.uw-faq > summary::after {
   content: "";
   position: static;
   flex: none;
-  width: .5em;
-  height: .5em;
-  margin: 0 .25rem -.1em 0;
-  border-right: 2px solid var(--uw-primary);
-  border-bottom: 2px solid var(--uw-primary);
-  background: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-  transform: translateY(-.15em) rotate(45deg);
-  transition: transform .2s var(--uw-effects, ease);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--uw-secondary-container);
+  -webkit-mask: none;
+  mask: none;
+  transform: none;
+  transition: background-color .18s;
 }
-.md-typeset details.uw-faq[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
-.md-typeset details.uw-faq > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); }
-.md-typeset details.uw-faq > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
-.md-typeset details.uw-faq > p { margin: 0 .5rem .9rem; }
+.md-typeset details.uw-faq > summary::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: auto;
+  right: 1.1rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: -.6rem;
+  background: var(--uw-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(0deg);
+  transition: transform .46s cubic-bezier(.4, 0, .2, 1);
+}
+.md-typeset details.uw-faq[open] > summary::before { transform: rotate(180deg); }
+.md-typeset details.uw-faq > summary:hover::after { background: color-mix(in srgb, var(--uw-primary) 22%, var(--uw-secondary-container)); }
+.md-typeset details.uw-faq > summary:focus-visible { outline: none; }
+.md-typeset details.uw-faq > summary:focus-visible::after { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .md-typeset details.uw-faq > summary::before { transition: none; } }
+/* The answer sits inside the card, indented like the question. */
+.md-typeset details.uw-faq > :not(summary) { margin-left: 1.2rem; margin-right: 1.2rem; }
+.md-typeset details.uw-faq > :last-child { margin-bottom: 1.1rem; }
+.md-typeset details.uw-faq > :nth-child(2) { margin-top: .1rem; }
 
 /* Static figures sit on a soft container so they read as objects. */
 .md-typeset p > img[src$=".svg"],
