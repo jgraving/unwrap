@@ -43,11 +43,12 @@ if str(NB) not in sys.path:
 
 from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
-    _mean_hdi, _vonmises_interval_mass, floodlight_estimands,
+    _mean_hdi, _vonmises_interval_mass, floodlight_estimands, typical_mass,
 )
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402
-    between_agreement, direction_offsets, per_condition,
+    beetle_directions, between_agreement, free_light_off, new_beetle_agreement,
+    population_directions,
 )
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
@@ -99,8 +100,9 @@ CAPTION = (
     "same beetles. Illustrative exits are dispersed with the light off and "
     "cluster toward the floodlight with the light on. Paths and beetle "
     "positions are schematic, not observed trajectories or a fitted sample. "
-    "(b) Curves show kernel density estimates of the posterior "
-    "population mean direction, with a common radial density scale; dots show "
+    "(b) The curve shows a kernel density estimate of the posterior "
+    "light-on population mean direction (light-off directions have no shared "
+    "mean); dots show "
     "each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
     f"centered at {STUDY['sector_center_degrees']:g}° with a "
@@ -111,11 +113,14 @@ CAPTION = (
     "(c) Population-level within-"
     "individual concentration, converted to mean resultant length using "
     "I₁(κ)/I₀(κ). (d) Between-individual agreement: the mean resultant length "
-    "A(κ_μ) = I₁(κ_μ)/I₀(κ_μ) of each condition's population of individual "
-    "direction offsets, the agreement expected for a new beetle. "
-    "(e) Probability of an exit within the marked sector, using population "
-    "direction and concentration (individual offsets set to zero); the dashed "
-    "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
+    "of the ten beetles' fitted mean directions in each condition. Open points "
+    "show the agreement expected for a new beetle: zero with the light off, "
+    "where the model gives each beetle its own direction with no shared mean, "
+    "and A(κ_μ) = I₁(κ_μ)/I₀(κ_μ) of the light-on population of directions. "
+    "(e) Probability of an exit within the marked sector for a typical beetle "
+    "(individual offsets set to zero); with the light off a typical beetle has "
+    "no preferred direction, so the probability is the uniform expectation of "
+    "0.25, marked by the dashed line. (f) The paired draw-wise "
     "difference in this probability, on minus off. Large points and bars show "
     "population-level posterior means and 90% highest-density intervals. "
     "Small points below the bars in e and f show each beetle's posterior mean, computed from "
@@ -141,48 +146,42 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     """The estimands of the summary panels (plots.plot_concentration).
 
     Use named dimensions so chain/draw storage order cannot change the result.
-    This intentionally uses fixed effects (a typical beetle, offsets at zero)
-    for within-individual concentration and sector probability. Between-
-    individual agreement is the mean resultant length of each condition's
-    offset population, A(kappa_mu), the agreement expected for a new beetle
-    (posthoc.between_agreement); ``between_observed`` is the resultant length
-    of the ten fitted beetles' directions, a summary of these beetles only.
-    It does not average predictive densities across beetles.
+    Within-individual concentration and sector probability are for a typical
+    beetle (offsets at zero). The treatment model has no light-off mean
+    direction (each beetle has its own), so ``mu[0]`` is ``None`` and a
+    typical beetle's light-off sector probability is the uniform 0.25.
+    Between-individual agreement (``between``) is the resultant length of
+    the ten fitted beetles' directions, a summary of these beetles;
+    ``between_new`` is the agreement expected for a new beetle (zero with the
+    light off, ``A(kappa_on)`` with it on). It does not average predictive
+    densities across beetles.
     """
-    names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light")
-    if per_condition(post):
-        random = ("off|Individual", "on|Individual", "off|Individual_kappa",
-                  "on|Individual_kappa")
+    if free_light_off(post):
+        names = ("on", "kappa_Intercept", "kappa_Light", "off:Individual", "on|Individual",
+                 "on|Individual_kappa")
     else:
-        random = ("1|Individual", "Light|Individual")
-    random = (*random, "kappa_1|Individual", "kappa_Light|Individual")
-    for name in (*names, *random):
+        names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light", "1|Individual",
+                 "Light|Individual")
+    for name in (*names, "kappa_1|Individual", "kappa_Light|Individual"):
         if name not in post:
             raise ValueError(f"Saved posterior is missing {name!r}")
         if not np.isfinite(post[name]).all():
             raise ValueError(f"Non-finite posterior values in {name!r}")
-    fixed = {name: post[name].transpose("chain", "draw").values for name in names}
-    off, on = direction_offsets(post)
-    mu = np.stack([
-        circular_modulo(fixed["Intercept"]).ravel(),
-        circular_modulo(fixed["Intercept"] + fixed["Light"]).ravel(),
-    ])
+    fixed = {name: post[name].transpose("chain", "draw").values
+             for name in ("kappa_Intercept", "kappa_Light")}
+    mu = [None if m is None else m.ravel() for m in population_directions(post)]
     kappa = np.stack([
         softplus(fixed["kappa_Intercept"]).ravel(),
         softplus(fixed["kappa_Intercept"] + fixed["kappa_Light"]).ravel(),
     ])
-    mu_individual = np.stack([
-        circular_modulo(fixed["Intercept"][..., None] + off),
-        circular_modulo((fixed["Intercept"] + fixed["Light"])[..., None] + on),
-    ]).reshape(2, -1, off.shape[-1])
-    mass = _vonmises_interval_mass(mu, kappa, sector_center - HALFWIDTH, sector_center + HALFWIDTH)
+    a, b = sector_center - HALFWIDTH, sector_center + HALFWIDTH
+    mass = np.stack([typical_mass(m, k, a, b) for m, k in zip(mu, kappa)])
     # Individual-level and point-density summaries share the notebook's code.
     extra = floodlight_estimands(post, circular_modulo, softplus, sector_center, HALFWIDTH)
-    return {
+    out = {
         "mu": mu,
         "within": A_of_kappa(kappa),
         "between": between_agreement(post),
-        "between_observed": resultant_length_angles(mu_individual, axis=-1),
         "mass": mass,
         "difference": mass[1] - mass[0],
         "mass_individual": extra["mass_individual"],
@@ -193,6 +192,9 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         "density_individual": extra["density_individual"],
         "density_difference_individual": extra["density_individual"][1] - extra["density_individual"][0],
     }
+    if free_light_off(post):
+        out["between_new"] = new_beetle_agreement(post)
+    return out
 
 
 def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_gap=None,
@@ -378,16 +380,20 @@ def draw_polar(fig, arrays, df, rect=None):
     ax.set_theta_direction(-1)
     ax.set_axis_off()
     theta = np.linspace(-np.pi, np.pi, 721)
-    density = np.stack([von_mises_kde(samples, theta, KDE_KAPPA) for samples in arrays["mu"]])
-    scale = density.max()
+    # The light-off population has no mean direction in the treatment model:
+    # only the light-on posterior is drawn then.
+    density = [None if samples is None else von_mises_kde(samples, theta, KDE_KAPPA)
+               for samples in arrays["mu"]]
+    scale = max(d.max() for d in density if d is not None)
     base, amplitude, ring = 0.40, 0.48, 1.0
     for angle in np.arange(4) * np.pi / 2:
         ax.plot([angle, angle], [0, ring], lw=0.5, color=RULE, zorder=0)
     ax.plot(theta, np.full_like(theta, ring), lw=0.7, color="#c9c9c9", zorder=1)
     for condition, color in enumerate((OFF, ON)):
-        radius = base + amplitude * density[condition] / scale
-        ax.fill_between(theta, base, radius, color=color, alpha=0.17, linewidth=0)
-        ax.plot(theta, radius, color=color, lw=1.7, solid_capstyle="round")
+        if density[condition] is not None:
+            radius = base + amplitude * density[condition] / scale
+            ax.fill_between(theta, base, radius, color=color, alpha=0.17, linewidth=0)
+            ax.plot(theta, radius, color=color, lw=1.7, solid_capstyle="round")
         for _, group in df[df.Light == condition].groupby("Individual", observed=True):
             bearing = circular_mean(group.HeadingRadians.to_numpy())
             ax.scatter([bearing], [ring], s=26, color=color, edgecolor="white", linewidth=0.45, zorder=5)
@@ -462,9 +468,14 @@ def style_row_axes(ax):
     ax.grid(False)
 
 
+def rows_index(row):
+    """Condition index (0 off, 1 on) of a summary row."""
+    return ROWS.index(row)
+
+
 def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                  individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None, categories=True):
+                 rect=None, categories=True, new=None):
     """Population posterior mean and HDI, with individual posterior means below it.
 
     Values run horizontally (the measurement is the x-axis label), and the
@@ -473,6 +484,8 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
     (draw, beetle) for a difference. ``categories=False`` hides the row
     labels, for a panel that shares the rows of its left neighbour.
+    ``new`` (condition, draw) is drawn as open points and intervals in the
+    strip below each row: the value expected for a new beetle.
     """
     left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
@@ -522,6 +535,12 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
             spread = individual_jitter(len(means), row)
             ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
                        edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
+        if new is not None and not difference:
+            n_mean, n_lo, n_hi = _mean_hdi(new[rows_index(row)], hdi_prob=HDI_PROB)
+            y = row + INDIVIDUAL_OFFSET
+            ax.plot([n_lo, n_hi], [y, y], color=color, lw=1.0, zorder=3.5, clip_on=False)
+            ax.scatter([n_mean], [y], s=22, facecolor="white", edgecolor=color, linewidth=1.0,
+                       zorder=4, clip_on=False)
         mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
         ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3.5, clip_on=False)
@@ -661,6 +680,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=individuals_of(arrays, key),
+                          new=arrays.get("between_new") if key == "between" else None,
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:

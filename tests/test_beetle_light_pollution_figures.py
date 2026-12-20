@@ -269,3 +269,67 @@ def test_loio_panel_shows_differences_only_when_intervals_overlap():
     close = {"light": {"elpd": -180.0, "se": 17.0}, "baseline": {"elpd": -190.0, "se": 15.0}}
     assert not figure.loio_intervals_overlap(apart)
     assert figure.loio_intervals_overlap(close)
+
+
+# --- The treatment model: free light-off directions, pooled light-on offsets
+
+@pytest.fixture
+def treatment_posterior():
+    shape = (2, 40)
+    mu = np.linspace(-np.pi - 0.4, np.pi + 0.4, 80).reshape(shape)
+    return xr.Dataset({
+        "on": (("chain", "draw"), 0.8 + mu / 10),
+        "on|Individual_kappa": (("chain", "draw"), 10 + mu),
+        "kappa_Intercept": (("chain", "draw"), 2 + mu / 5),
+        "kappa_Light": (("chain", "draw"), 1 - mu / 20),
+        "off:Individual": (("chain", "draw", "off_dim"),
+                           np.broadcast_to([0.2, 2.5, -1.4], (*shape, 3))),
+        "on|Individual": (("chain", "draw", "individual"),
+                          np.broadcast_to([-0.1, 0.1, -0.2], (*shape, 3))),
+        "kappa_1|Individual": (("chain", "draw", "individual"),
+                               np.broadcast_to([0.3, -0.2, 0.5], (*shape, 3))),
+        "kappa_Light|Individual": (("chain", "draw", "individual"),
+                                   np.broadcast_to([-0.4, 0.2, 0.1], (*shape, 3))),
+    })
+
+
+def test_treatment_estimands(treatment_posterior):
+    from unwrap.circular import A_of_kappa, resultant_length_angles
+
+    post = treatment_posterior
+    arrays = figure.posterior_arrays(post)
+    assert arrays["mu"][0] is None
+    np.testing.assert_allclose(arrays["mass"][0], 0.25)
+    np.testing.assert_allclose(arrays["density"][0], 1 / (2 * np.pi))
+    np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - 0.25)
+    np.testing.assert_allclose(arrays["between"][0],
+                               resultant_length_angles(np.array([0.2, 2.5, -1.4])))
+    on = figure.circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
+    np.testing.assert_allclose(arrays["between"][1], resultant_length_angles(on, axis=1))
+    np.testing.assert_allclose(arrays["between_new"][0], 0.0)
+    np.testing.assert_allclose(arrays["between_new"][1],
+                               A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
+
+
+def test_treatment_matches_notebook_estimands(treatment_posterior):
+    captured = []
+    with patch.object(beetles_plots, "_errorbar_mean_hdi", side_effect=lambda ax, x, s, *a, **k: captured.append(s)), \
+         patch.object(beetles_plots, "_ensure_style"):
+        old = beetles_plots.plot_concentration(
+            SimpleNamespace(posterior=treatment_posterior), None,
+            figure.circular_modulo, figure.softplus, save=False)
+    plt.close(old)
+    arrays = figure.posterior_arrays(treatment_posterior)
+    expected = [*arrays["within"], *arrays["between"], *arrays["mass"], arrays["difference"]]
+    for before, after in zip(captured, expected):
+        np.testing.assert_allclose(before, after, atol=1e-14)
+
+
+def test_treatment_svg(treatment_posterior, tmp_path):
+    pytest.importorskip("cairosvg")
+    data = pd.DataFrame({"Individual": [1, 2, 3] * 2, "Light": [0] * 3 + [1] * 3,
+                         "HeadingRadians": [0.1, 2, -2, -2.1, -2.3, -2.4]})
+    arrays = figure.posterior_arrays(treatment_posterior)
+    _write_loio(tmp_path, [-10.0, -12.0, -9.0], [-15.0, -11.0, -20.0])
+    svg = figure.build_svg(arrays, data, family="DejaVu Sans", loio=figure.loio_summary(tmp_path))
+    assert svg.startswith("<?xml") or "<svg" in svg[:400]

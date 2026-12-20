@@ -40,7 +40,12 @@ from unwrap.circular import (
     von_mises_kde,
 )
 
-from .posthoc import between_agreement, direction_offsets, ppc_bootstrap_stats
+from .posthoc import (
+    beetle_directions,
+    between_agreement,
+    population_directions,
+    ppc_bootstrap_stats,
+)
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
 #: on this file's location so the output does not depend on the kernel cwd
@@ -182,17 +187,19 @@ def plot_polar_mu_kde(idata_treat, df, circular_modulo, flood_dir=None,
     _ensure_style()
 
     post = idata_treat.posterior
-    mu_off = circular_modulo(post["Intercept"].values.reshape(-1))
-    mu_on = circular_modulo((post["Intercept"] + post["Light"]).values.reshape(-1))
+    mu_off, mu_on = (None if m is None else m.reshape(-1)
+                     for m in population_directions(post))
 
+    # With no light-off mean direction (the treatment model) only the
+    # light-on population direction has a posterior to draw.
     theta = np.linspace(-np.pi, np.pi, theta_grid_n)
-    kde_off = von_mises_kde(mu_off, theta, kappa_bw)
     kde_on = von_mises_kde(mu_on, theta, kappa_bw)
+    kde_off = None if mu_off is None else von_mises_kde(mu_off, theta, kappa_bw)
 
-    max_kde = max(kde_off.max(), kde_on.max())
+    max_kde = kde_on.max() if kde_off is None else max(kde_off.max(), kde_on.max())
     ring_base, ring_amp = 0.5, 0.5
-    r_off = ring_base + ring_amp * (kde_off / max_kde)
     r_on = ring_base + ring_amp * (kde_on / max_kde)
+    r_off = None if kde_off is None else ring_base + ring_amp * (kde_off / max_kde)
 
     fig = plt.figure(figsize=(3.0, 3.0))
     ax = fig.add_subplot(111, projection="polar")
@@ -204,9 +211,10 @@ def plot_polar_mu_kde(idata_treat, df, circular_modulo, flood_dir=None,
     ax.grid(False)
     ax.spines["polar"].set_visible(False)
 
-    ax.fill_between(theta, ring_base, r_off, color=OFF, alpha=0.22, linewidth=0)
+    if r_off is not None:
+        ax.fill_between(theta, ring_base, r_off, color=OFF, alpha=0.22, linewidth=0)
+        ax.plot(theta, r_off, color=OFF, lw=2)
     ax.fill_between(theta, ring_base, r_on, color=ON, alpha=0.22, linewidth=0)
-    ax.plot(theta, r_off, color=OFF, lw=2)
     ax.plot(theta, r_on, color=ON, lw=2)
 
     r_pts = ring_base + ring_amp * 1.22
@@ -293,6 +301,23 @@ def _vonmises_interval_mass(mu, kappa, a, b):
     return sector_probability(mu, kappa, half, center=a + half)
 
 
+def typical_mass(mu, kappa, a, b):
+    """Sector mass for a typical beetle (offsets at zero). ``mu=None`` is a
+    population with no mean direction (circular uniform): averaged over it,
+    the mass is the sector's share of the circle whatever ``kappa`` is."""
+    if mu is None:
+        return np.full(np.shape(kappa), ((b - a) % (2 * np.pi)) / (2 * np.pi))
+    return _vonmises_interval_mass(mu, kappa, a, b)
+
+
+def typical_density(x, mu, kappa):
+    """Predictive density at ``x`` for a typical beetle; ``mu=None`` as in
+    :func:`typical_mass` (the uniform density ``1 / (2 pi)``)."""
+    if mu is None:
+        return np.full(np.shape(kappa), 1 / (2 * np.pi))
+    return vonmises.pdf(x, kappa, loc=mu)
+
+
 def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
                          halfwidth=FLOOD_HALFWIDTH):
     """Population- and individual-level floodlight summaries, per posterior draw.
@@ -316,15 +341,10 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
         values = post[name].transpose("chain", "draw", dim).values
         return values.reshape(-1, values.shape[-1])
 
-    off, on = (o.reshape(-1, o.shape[-1]) for o in direction_offsets(post))
-    mu = np.stack([circular_modulo(fixed("Intercept")),
-                   circular_modulo(fixed("Intercept") + fixed("Light"))])
+    mu = [None if m is None else m.reshape(-1) for m in population_directions(post)]
     kappa = np.stack([softplus(fixed("kappa_Intercept")),
                       softplus(fixed("kappa_Intercept") + fixed("kappa_Light"))])
-    mu_ind = np.stack([
-        circular_modulo(fixed("Intercept")[:, None] + off),
-        circular_modulo((fixed("Intercept") + fixed("Light"))[:, None] + on),
-    ])
+    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in beetle_directions(post)])
     kappa_ind = np.stack([
         softplus(fixed("kappa_Intercept")[:, None] + offsets("kappa_1|Individual")),
         softplus((fixed("kappa_Intercept") + fixed("kappa_Light"))[:, None]
@@ -332,9 +352,9 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     ])
     a, b = flood_dir - halfwidth, flood_dir + halfwidth
     return {
-        "mass": _vonmises_interval_mass(mu, kappa, a, b),
+        "mass": np.stack([typical_mass(m, k, a, b) for m, k in zip(mu, kappa)]),
         "mass_individual": _vonmises_interval_mass(mu_ind, kappa_ind, a, b),
-        "density": vonmises.pdf(flood_dir, kappa, loc=mu),
+        "density": np.stack([typical_density(flood_dir, m, k) for m, k in zip(mu, kappa)]),
         "density_individual": vonmises.pdf(flood_dir, kappa_ind, loc=mu_ind),
     }
 
@@ -385,20 +405,21 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     mrl_within_off = A_of_kappa(kappa_off)
     mrl_within_on = A_of_kappa(kappa_on)
 
-    # d: between-individual agreement (MRL): A(kappa_mu) of each condition's
-    # offset population, the agreement expected for a new beetle
-    # (posthoc.between_agreement).
+    # d: between-individual agreement (MRL) of the ten fitted beetles'
+    # directions (posthoc.between_agreement).
     mrl_between_off, mrl_between_on = between_agreement(post)
 
     # e/f: predictive mass within +/-45 of the floodlight
-    mu_pop_off = circular_modulo(post["Intercept"].values.reshape(-1))
-    mu_pop_on = circular_modulo((post["Intercept"] + post["Light"]).values.reshape(-1))
+    # for a typical beetle; with no light-off mean direction its light-off
+    # mass is the uniform share of the circle.
+    mu_pop_off, mu_pop_on = (None if m is None else m.reshape(-1)
+                             for m in population_directions(post))
 
     halfwidth = FLOOD_HALFWIDTH
     a = flood_dir - halfwidth
     b = flood_dir + halfwidth
-    mass_off = _vonmises_interval_mass(mu_pop_off, kappa_off, a, b)
-    mass_on = _vonmises_interval_mass(mu_pop_on, kappa_on, a, b)
+    mass_off = typical_mass(mu_pop_off, kappa_off, a, b)
+    mass_on = typical_mass(mu_pop_on, kappa_on, a, b)
     mass_diff = mass_on - mass_off
     individual = None
     if show_individuals:

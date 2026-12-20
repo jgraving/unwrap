@@ -3,10 +3,11 @@
 ``beetle_light_pollution.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
-* :func:`treatment_model`: direction and concentration on ``Light``. Each
-  beetle has its own direction offset in each condition, from a von Mises
-  population with its own concentration per condition, and a baseline and
-  a light response in concentration;
+* :func:`treatment_model`: direction and concentration on ``Light``. With
+  the light off each beetle has its own direction (circular uniform prior,
+  no shared mean); with the light on each beetle's direction is a von Mises
+  offset around a light-on population direction. Concentration has a
+  baseline and a light response, each with per-beetle offsets;
 * :func:`additive_offsets_model`: the earlier treatment model, whose
   light-on direction offset is the beetle's baseline offset plus an
   independent light offset. Its between-beetle agreement with the light on,
@@ -15,7 +16,13 @@ models from here, so they cannot drift apart:
 * :func:`baseline_model`: no light term (each beetle keeps its own bearing
   and concentration).
 
-Both are returned unbuilt and unfitted (``fit.py`` samples or loads them).
+Pooling the light-off directions too (a von Mises population per
+condition) needs a tight offset hyperprior to sample, and that prior pulls
+the light-off agreement up (0.70 for a new beetle against 0.24 across the
+fitted beetles); the unpooled light-off model samples cleanly and scores
+better by leave-one-beetle-out ELPD (+8.5, SE 4.4; jgraving/unwrap#523).
+
+All are returned unbuilt and unfitted (``fit.py`` samples or loads them).
 """
 from __future__ import annotations
 
@@ -28,11 +35,16 @@ from unwrap.link.numpy import inverse_softplus
 
 #: Per-beetle direction offsets: von Mises around zero with a concentration
 #: near 30 (strong shrinkage). The tight prior is needed: with
-#: LogNormal(log 5, 1) the per-condition fit fails (1,933 divergences, R-hat
-#: 1.55; jgraving/unwrap#523).
+#: LogNormal(log 5, 1) the pooled per-condition fits fail (1,933 and 1,866
+#: divergences, R-hat 1.55 and 1.50; jgraving/unwrap#523).
 def _direction_offsets():
     return bmb.Prior("VonMises", mu=0,
                      kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5))
+
+
+#: A circular-uniform direction (von Mises with negligible concentration).
+def _uniform_direction():
+    return bmb.Prior("VonMises", mu=0, kappa=1e-6)
 
 
 def _concentration_priors():
@@ -54,7 +66,7 @@ def _concentration_priors():
 
 def with_condition_indicators(df):
     """``df`` with the condition indicators ``off = 1 - Light`` and
-    ``on = Light`` that select each per-condition direction offset."""
+    ``on = Light``."""
     out = df.copy()
     out["off"] = 1 - out["Light"].astype(int)
     out["on"] = out["Light"].astype(int)
@@ -64,22 +76,22 @@ def with_condition_indicators(df):
 def treatment_priors():
     """Priors of the treatment model (Bambi names)."""
     return {
-        # Fixed effects for mu:
-        "Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6),
-        "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
-        # One direction offset per beetle and condition, each condition with
-        # its own concentration (off|Individual_kappa, on|Individual_kappa):
-        "off|Individual": _direction_offsets(),
+        # Light on: the population direction and each beetle's offset from it
+        # (concentration on|Individual_kappa).
+        "on": _uniform_direction(),
         "on|Individual": _direction_offsets(),
+        # Light off: each beetle's own direction, unpooled.
+        "off:Individual": _uniform_direction(),
         "kappa": _concentration_priors(),
     }
 
 
 def treatment_model(df):
     """Direction and concentration on ``Light`` (von Mises, identity and
-    softplus links), with a direction offset per beetle and condition."""
+    softplus links): a free direction per beetle with the light off, and
+    pooled per-beetle offsets around a population direction with it on."""
     formula = bmb.Formula(
-        "HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
+        "HeadingRadians ~ 0 + on + off:Individual + (0 + on|Individual)",
         "kappa ~ Light + (1 + Light|Individual)",
     )
     return bmb.Model(
@@ -97,7 +109,7 @@ def treatment_model(df):
 def additive_offsets_priors():
     """Priors of :func:`additive_offsets_model` (the earlier treatment model)."""
     return {
-        "Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6),
+        "Intercept": _uniform_direction(),
         "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
         "1|Individual": _direction_offsets(),
         "Light|Individual": _direction_offsets(),

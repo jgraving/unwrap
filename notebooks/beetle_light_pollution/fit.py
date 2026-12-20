@@ -6,7 +6,8 @@ the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 :data:`PIN_SHA256`):
 
 * the treatment fit (:func:`load_or_fit_treatment`,
-  ``beetles_condition_fit``): one direction offset per beetle and condition;
+  ``beetles_light_fit``): a free direction per beetle with the light off,
+  pooled offsets around a population direction with the light on;
 * the additive-offsets fit (:func:`load_or_fit_additive`, ``beetles_fit``):
   the earlier treatment model, kept for the comparison;
 * the baseline fit without light terms (:func:`load_or_fit_baseline`,
@@ -18,7 +19,7 @@ against its SHA-256 and its fit metadata, never refit). With
 :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 
-Run as a script, it refits both models and saves the snapshots::
+Run as a script, it refits the models and saves the snapshots::
 
     python notebooks/beetle_light_pollution/fit.py [--dry-run] [--only treatment baseline]
 
@@ -56,7 +57,7 @@ PIN_SHA256 = {
         "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
 }
 #: jgraving/unwrap-fits commit holding the treatment fit
-#: (``beetles_condition_fit``), sampled at seed 42 with
+#: (``beetles_light_fit``), sampled at seed 42 with
 #: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
 FITS_PIN_REVISION = None
 FITS_PIN_SHA256 = {}
@@ -66,7 +67,7 @@ FITS_PIN_SHA256 = {}
 #: ``beetle_security_light/SecurityLightBergsig.txt`` at :data:`PIN_REVISION`
 #: (SHA-256 5a3acd57...), restricted to each model's columns.
 PIN_DATA_SHA256 = {
-    "beetles_condition_fit":  # HeadingRadians, Light, Individual
+    "beetles_light_fit":  # HeadingRadians, Light, Individual
         "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
     "beetles_fit":  # HeadingRadians, Light, Individual
         "5b0a0e10359f1b46d36e81105e0988402d9176ff9e996017433701bd2dccc54a",
@@ -80,9 +81,9 @@ BASELINE_COLUMNS = ["HeadingRadians", "Individual"]
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 #: Treatment fit (``model.fit``; Bambi's default sampler, 4 chains). Seed 42
-#: passes every gate: 0 divergences, max R-hat 1.005, min ESS bulk 915,
-#: tail 1369 (jgraving/unwrap#523).
-TREATMENT = "beetles_condition_fit"
+#: passed every gate in the development run: 0 divergences, max circular
+#: R-hat 1.0028, min ESS bulk 1797, tail 1364 (jgraving/unwrap#523).
+TREATMENT = "beetles_light_fit"
 
 #: The earlier treatment model with additive direction offsets (same sampler).
 ADDITIVE = "beetles_fit"
@@ -94,7 +95,7 @@ BASELINE_SAMPLER = dict(tune=2000, draws=2000, chains=4, target_accept=0.9)
 
 
 def treatment_meta(seed=SEED):
-    return {"model": "beetles_condition_offsets", "seed": int(seed), **TREATMENT_SAMPLER}
+    return {"model": "beetles_light_unpooled_off", "seed": int(seed), **TREATMENT_SAMPLER}
 
 
 def additive_meta(seed=SEED):
