@@ -96,3 +96,61 @@ def test_light_off_only_reduces_to_library():
     # The reference uses the one-dimensional sinh rule, the light model
     # adaptive Gauss-Hermite over two concentration effects.
     np.testing.assert_allclose(ll, ref, atol=1e-4)
+
+
+# --- The treatment model: one direction offset per beetle and condition ----
+
+CONDITION = {**{k: v for k, v in PARAMS.items() if not k.endswith("Individual_kappa")},
+             "off|Individual_kappa": [4.0, 1.5], "on|Individual_kappa": [12.0, 6.0]}
+
+
+def _brute_force_condition(y, x, p, s):
+    """Dense grid over (u_off, u_on, a0, a1) for draw s; the two direction
+    offsets act on disjoint exits, so each is integrated on its own grid."""
+    u = np.linspace(-np.pi, np.pi, 256, endpoint=False)
+    du = 2 * np.pi / u.size
+    z = np.linspace(-8, 8, 161)
+    dz = z[1] - z[0]
+    lz = -0.5 * z ** 2 - 0.5 * np.log(2 * np.pi)
+    Z0, Z1 = np.meshgrid(z, z, indexing="ij")
+    total = lz[:, None] + lz[None, :]
+    for light, kname in ((0, "off|Individual_kappa"), (1, "on|Individual_kappa")):
+        k_off = p[kname][s]
+        acc = np.zeros(Z0.shape + u.shape)
+        for yj, xj in zip(y, x):
+            if xj != light:
+                continue
+            mu = p["Intercept"][s] + p["Light"][s] * xj + u
+            kap = np.logaddexp(0.0, p["kappa_Intercept"][s] + p["kappa_Light"][s] * xj
+                               + p["kappa_1|Individual_sigma"][s] * Z0
+                               + p["kappa_Light|Individual_sigma"][s] * Z1 * xj)[..., None]
+            acc = acc + kap * np.cos(yj - mu) - _log_vm_norm(kap)
+        acc = acc + k_off * np.cos(u) - _log_vm_norm(k_off)
+        total = total + logsumexp(acc, axis=-1) + np.log(du)
+    return float(logsumexp(total) + 2 * np.log(dz))
+
+
+def test_condition_offsets_match_brute_force_integral():
+    df = _table(n_off=4, n_on=3, beetles=("1",))
+    p = {k: np.asarray(v, float) for k, v in CONDITION.items()}
+    ll, labels = posthoc.condition_group_log_likelihood(_Idata(CONDITION), df, n_nodes=48,
+                                                        backend="numpy")
+    y, x = df["HeadingRadians"].to_numpy(), df["Light"].to_numpy()
+    ref = [_brute_force_condition(y, x, p, s) for s in range(2)]
+    np.testing.assert_allclose(ll[:, 0], ref, atol=2e-3)
+
+
+def test_condition_offsets_light_off_only_reduce_to_library():
+    """Without light-on exits only the light-off offset and the baseline
+    concentration offset remain: the library's baseline integral."""
+    df = _table(n_on=0)
+    ll, labels = posthoc.condition_group_log_likelihood(_Idata(CONDITION), df, n_nodes=96,
+                                                        backend="numpy")
+    p = {k: np.asarray(v, float) for k, v in CONDITION.items()}
+    ref, ref_labels = group_marginal_log_likelihood(
+        df["HeadingRadians"].to_numpy(), df["Individual"].to_numpy(),
+        p["Intercept"][:, None], p["kappa_Intercept"][:, None],
+        direction_kappa=p["off|Individual_kappa"],
+        concentration_sigma=p["kappa_1|Individual_sigma"])
+    assert list(labels) == list(ref_labels)
+    np.testing.assert_allclose(ll, ref, atol=1e-4)

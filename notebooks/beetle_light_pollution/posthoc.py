@@ -45,7 +45,10 @@ from unwrap.inference import (
     loo_group_marginal,
     loo_pointwise,
 )
-from unwrap.link.numpy import circular_modulo
+from scipy.special import logsumexp
+
+from unwrap.bessel import log_i0
+from unwrap.link.numpy import circular_modulo, softplus
 
 
 # ---------------------------------------------------------------------------
@@ -625,63 +628,34 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     return out, labels
 
 
+def population_direction(idata, x):
+    """Population mean direction of each exit (draws, exits) for condition
+    ``x`` (0 off, 1 on): ``Intercept + Light * x``, or with cell-means coding
+    (``off`` and ``on`` coefficients) ``off * (1 - x) + on * x``."""
+    post = idata.posterior
+    if "Intercept" in post:
+        return _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+    return _flat(idata, "off")[:, None] * (1 - x)[None, :] + _flat(idata, "on")[:, None] * x[None, :]
+
+
 def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk=2000):
     """Each beetle's log-likelihood under the treatment model, with all four
-    of its offsets integrated out. Returns ``(ll, labels)``, ``ll`` (draws,
-    beetles).
-
-    Given the two concentration offsets, the light-off and light-on direction
-    offsets act on disjoint exits and each integrates in closed form,
-    ``int prod_j VM(y_j | mu_j + u, k_j) VM(u | 0, k) du
-    = I0(|k + sum_j k_j exp(i(y_j - mu_j))|) / (I0(k) prod_j 2 pi I0(k_j))``.
-    The concentration offsets (Normal) are integrated by tensor
-    Gauss-Hermite quadrature with ``n_nodes`` per dimension: on the baseline
-    model 48 nodes agree with the library's adaptive rule to 0.014 ELPD and
-    96 to 0.0003 (jgraving/unwrap#523). ``backend`` is ``"jax"`` (default
-    when installed, on a GPU if there is one) or ``"numpy"``.
-    """
-    xp, li0, sp, lse = _array_module(backend or _default_backend())
+    of its offsets integrated out (:func:`group_log_likelihood`: the
+    light-off and light-on direction offsets in closed form, the two
+    concentration offsets by Gauss-Hermite quadrature with ``n_nodes`` per
+    dimension). On the baseline model 48 nodes agree with the library's
+    adaptive rule to 0.014 ELPD and 96 to 0.0003 (jgraving/unwrap#523).
+    Returns ``(ll, labels)``, ``ll`` (draws, beetles)."""
     y = df["HeadingRadians"].to_numpy(float)
     x = df["Light"].to_numpy(float)
-    groups = df["Individual"].astype(str).to_numpy()
-    labels = np.unique(groups)
-    mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
     eta = (_flat(idata, "kappa_Intercept")[:, None]
            + _flat(idata, "kappa_Light")[:, None] * x[None, :])
-    blocks = [(_flat(idata, KAPPA_OFF), x == 0), (_flat(idata, KAPPA_ON), x == 1)]
-    effects = [(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
-               (_flat(idata, "kappa_Light|Individual_sigma"), x)]
-    nodes, logw = _gauss_hermite(n_nodes, len(effects))
-    log2pi = float(np.log(2 * np.pi))
-
-    def one(rows, s):
-        e = xp.asarray(eta[s][:, None, rows])  # (draws, nodes, exits)
-        for (sig, xe), z in zip(effects, nodes):
-            e = e + (xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None]
-                     * xp.asarray(xe[rows])[None, None, :])
-        k = sp(e)
-        d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
-        total = 0.0
-        for kb, mask in blocks:
-            sel = np.flatnonzero(mask[rows])
-            if sel.size == 0:
-                continue
-            kk, dd = k[..., sel], d[..., sel]
-            kb_s = xp.asarray(kb[s])[:, None]
-            C = kb_s + xp.sum(kk * xp.cos(dd), axis=-1)
-            Sn = xp.sum(kk * xp.sin(dd), axis=-1)
-            total = total + (li0(xp.sqrt(C * C + Sn * Sn)) - li0(kb_s)
-                             - xp.sum(log2pi + li0(kk), axis=-1))
-        return np.asarray(lse(total + xp.asarray(logw)[None, :], axis=1))
-
-    S = mu.shape[0]
-    out = np.empty((S, labels.size))
-    for g, lab in enumerate(labels):
-        rows = np.flatnonzero(groups == lab)
-        for s0 in range(0, S, chunk):
-            s = slice(s0, min(S, s0 + chunk))
-            out[s, g] = one(rows, s)
-    return out, labels
+    return group_log_likelihood(
+        y, df["Individual"].astype(str).to_numpy(), population_direction(idata, x), eta,
+        direction_blocks=[(_flat(idata, KAPPA_OFF), x == 0), (_flat(idata, KAPPA_ON), x == 1)],
+        concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
+                               (_flat(idata, "kappa_Light|Individual_sigma"), x)],
+        n_nodes=n_nodes, backend=backend, chunk=chunk)
 
 
 def _group_loo(idata, ll, labels, threshold=0.7):
