@@ -84,7 +84,7 @@ HAC_FULL_FITS <- list(
                                   warmup = 4000L),
   bat_homing = list(name = "bats_fit_mix_h2", seed = 123, iter = 4000L, warmup = 2000L),
   bat_homing_vm = list(name = "bats_fit_vm_h2_d4000", seed = 123, iter = 6000L, warmup = 2000L),
-  zebra_group_escape = list(name = "zebra_masked5m_k3_M2_v1", seed = 42, iter = 4000L,
+  zebra_group_escape = list(name = "zebra_masked5m_k3_log_lin_M2_v1", seed = 42, iter = 4000L,
                             warmup = 2000L),
   beetle_light_pollution = list(name = "beetles_fit_v2", seed = 42, iter = 4000L,
                                 warmup = 2000L))
@@ -157,4 +157,19 @@ if (sys.nframe() == 0L) {
     source(file.path(repo_root, f))
   data_root <- Sys.getenv("UNWRAP_DATA_ROOT", unset = file.path(repo_root, "unwrap-data"))
   hac_main(args)
+}
+
+# The refits on every second step of each study's table (HAC_EVERY2) and the
+# locust density-order final fit on the other half, with the sampling gates
+# of each: list(thinned = {study: fit}, other_half = fit, gates = table).
+hac_load_every_second <- function(tables) {
+  thinned <- lapply(setNames(nm = names(HAC_EVERY2)), function(k)
+    hac_load_or_fit(HAC_EVERY2[[k]], tables[[k]]))
+  other_half <- hac_load_or_fit("hac_r_locust_density_hier_every2_other",
+                                tables$locust_marching)
+  gates <- do.call(rbind, c(lapply(names(thinned), function(k)
+    cbind(fit = HAC_EVERY2[[k]], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
+    list(cbind(fit = "hac_r_locust_density_hier_every2_other",
+               hac_gates(other_half, "locust_marching")))))
+  list(thinned = thinned, other_half = other_half, gates = gates)
 }
