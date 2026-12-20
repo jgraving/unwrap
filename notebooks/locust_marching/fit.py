@@ -208,12 +208,29 @@ def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def load_or_fit_final(model, seed=SEED):
+def load_or_fit_final(model, seed=SEED, fit_fn=None):
     """The final fit of ``model`` (``models.hierarchical_model(df,
-    "t_density * t_order")``)."""
+    "t_density * t_order")``).
+
+    ``model`` may be built outside this module (the notebook writes the
+    final model out); it is checked against
+    :func:`models.hierarchical_model` (formula, family, links and priors, as
+    Bambi prints them), so the pinned fit belongs to it, and a difference
+    raises ``ValueError``. ``fit_fn`` samples it (default: ``model.fit`` with
+    :data:`FINAL_SAMPLER`); it is only called with ``UNWRAP_PY_FIT_CACHE=1``
+    and no valid snapshot."""
+    reference = models.hierarchical_model(model.data, "t_density * t_order")
+    if model.backend is None:
+        model.build()
+    if str(model) != str(reference):
+        raise ValueError(
+            "The model differs from models.hierarchical_model(df, 't_density * t_order'), "
+            f"which the pinned fit {FINAL} was sampled from:\n{model}\n-- expected --\n{reference}")
+    if fit_fn is None:
+        def fit_fn():
+            return model.fit(**FINAL_SAMPLER, random_seed=seed, progressbar=False)
     return load_or_fit(
-        FINAL,
-        lambda: model.fit(**FINAL_SAMPLER, random_seed=seed, progressbar=False),
+        FINAL, fit_fn,
         meta=final_meta(seed), data=model.data[FIT_COLUMNS],
         label=f"density hierarchical fit ({FINAL})")
 

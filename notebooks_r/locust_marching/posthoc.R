@@ -11,6 +11,38 @@
 # plots.R (this folder).
 
 
+# Convergence summary of a fit (this study's version of diagnose_fit):
+# prints the divergences and returns the mean, SD, R-hat and bulk ESS of
+# every b_, sd_, r_ and kmu_ parameter (circular for the direction
+# intercept). The iteration x chain shape is kept: flattening loses the
+# between-chain information R-hat needs.
+locust_diagnose_fit <- function(fit, circular_parameters = character()) {
+  # NUTS divergences, from the sampler parameters (count_divergences).
+  cat("Divergences:", count_divergences(fit), "\n")
+  available <- posterior::variables(posterior::as_draws_array(fit))
+  parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
+  draws_array <- posterior::subset_draws(posterior::as_draws_array(fit),
+                                         variable = parameters)
+  out <- do.call(rbind, lapply(parameters, function(p) {
+    # Preserve iteration x chain shape: flattening loses between-chain
+    # information and would make the R-hat/ESS checks misleading.
+    x <- posterior::extract_variable_matrix(draws_array, p)
+    angular <- p %in% circular_parameters
+    z <- if (angular) mod_circular(x - circ_mean(x)) else x
+    stopifnot(all(is.finite(x)))
+    data.frame(parameter = p,
+      mean = if (angular) circ_mean(x) else mean(x),
+      sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
+      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
+      ess_bulk = posterior::ess_bulk(z),
+      row.names = NULL, check.names = FALSE)
+  }))
+  out$rhat <- round(out$rhat, 4)
+  out$ess_bulk <- round(out$ess_bulk, 1)
+  out
+}
+
+
 # ---------------------------------------------------------------------
 # The five hierarchical candidates and their PSIS leave-one-individual-out
 # (R twin of locust_marching models.MODELS / hierarchical_model /
@@ -77,17 +109,52 @@ sampling_gates <- function(fit) {
   out
 }
 
-# Fit the five candidates (the Density x Order candidate is the final fit
-# and keeps its fit-cache name) and gate each. Stops on a failed gate
-# after printing the numbers.
+# What varies between the five candidates: the population terms (in both
+# the mean direction and the concentration) and their slope priors. Every
+# candidate also has a concentration intercept per animal.
+candidate_table <- function() {
+  do.call(rbind, lapply(names(candidate_rhs), function(name) {
+    terms <- rhs_terms(candidate_rhs[[name]])
+    data.frame(model = name,
+      population_terms = if (length(terms)) candidate_rhs[[name]] else "intercept only",
+      slope_priors_mu_kappa = if (length(terms)) paste(vapply(terms, function(t)
+        paste0(t, ": ", paste(slope_priors[[t]], collapse = "; ")), character(1)),
+        collapse = " | ") else "-")
+  }))
+}
+
+# Fit-cache name of a candidate (the Density x Order candidate is the final
+# fit and keeps its fit-cache name).
+candidate_cache_name <- function(name) {
+  if (name == "Density x Order") "locust_d_final" else
+    paste0("locust_d_hier_", gsub("[^A-Za-z]+", "_", name))
+}
+
+# The final fit for a formula and priors written out in the notebook. Their
+# Stan code must equal that of hier_formula() and hier_priors() for the
+# Density x Order candidate (the model the saved fit was sampled from), or
+# this stops. The fit is then read from the fit cache "locust_d_final", or
+# `fit_call` samples it and it is saved.
+load_final_fit <- function(formula, prior, data, seed, iter, warmup, fit_call) {
+  stanvars <- stan_unwrap_fun + modulo_circular_fun
+  code <- make_stancode(formula, data = data, prior = prior, stanvars = stanvars)
+  expected <- make_stancode(hier_formula("t_density * t_order"), data = data,
+    prior = hier_priors("t_density * t_order"), stanvars = stanvars)
+  if (!identical(code, expected))
+    stop("The formula and priors differ from hier_formula() and hier_priors() ",
+         "for Density x Order, which the saved fit locust_d_final was sampled from.")
+  unwrap_brms_fit("locust_d_final", seed, iter, warmup, fit_call)
+}
+
+# Fit the five candidates and gate each. Stops on a failed gate after
+# printing the numbers.
 fit_candidates <- function(data, seed, iter, warmup, adapt_delta, chains) {
   fits <- vector("list", length(candidate_rhs))
   names(fits) <- names(candidate_rhs)
   gates <- list()
   for (name in names(candidate_rhs)) {
     rhs <- candidate_rhs[[name]]
-    cache <- if (name == "Density x Order") "locust_d_final" else
-      paste0("locust_d_hier_", gsub("[^A-Za-z]+", "_", name))
+    cache <- candidate_cache_name(name)
     fit <- unwrap_load_fit_cache(cache, seed, iter, warmup)
     if (is.null(fit)) {
       fit <- brm(hier_formula(rhs), data = data, prior = hier_priors(rhs),

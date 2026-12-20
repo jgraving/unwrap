@@ -79,3 +79,26 @@ def hierarchical_model(df, rhs="t_density * t_order"):
     )
     model.build()
     return model
+
+
+def candidate_table():
+    """What varies between the candidates: one row per model.
+
+    Every candidate uses the same right-hand side in the direction and the
+    concentration submodel, and adds a concentration random intercept per
+    individual (``1 | animal_id``); the table lists the population terms and
+    their slope priors (direction, concentration; ``SLOPE_PRIORS``).
+    """
+    import pandas as pd
+
+    rows = []
+    for name, rhs in MODELS:
+        terms = _terms(rhs)
+        rows.append({
+            "model": name,
+            "population terms (mu and kappa)": rhs or "intercept only",
+            "slope priors (mu; kappa)": "; ".join(
+                f"{t}: N(0, {SLOPE_PRIORS[t][0]:.3g}); N(0, {SLOPE_PRIORS[t][1]:.3g})"
+                for t in terms) or "-",
+        })
+    return pd.DataFrame(rows)
