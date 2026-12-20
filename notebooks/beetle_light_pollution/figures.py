@@ -84,7 +84,7 @@ FITS_HASHES = {
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
 LOIO_MODELS = (("light", "Uniform light-off"), ("pooled", "Shared light-off"),
-               ("additive", "Additive (original)"), ("baseline", "No light effect"))
+               ("additive", "Additive offsets"), ("baseline", "No light effect"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
@@ -134,8 +134,7 @@ CAPTION = (
     "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
     "(d) Between-individual agreement: the agreement of a new beetle's "
     "direction with the population direction, A(κ_μ), which is 0 with the "
-    "light off (no shared direction); open points are the mean resultant "
-    "length of the ten fitted beetles' directions. "
+    "light off (no shared direction). "
     "(e) Probability of an exit within the marked sector for a typical beetle; "
     "with the light off it is the uniform 0.25 (dashed line). (f) The paired "
     "draw-wise difference, on minus off. "
@@ -143,7 +142,7 @@ CAPTION = (
     "uniform light-off assumption: the selected model, in which each beetle has "
     "its own light-off direction (uniform for a new beetle) and light-on "
     "directions are pooled, against the same model with the light-off "
-    "directions pooled around a shared direction, the original additive model "
+    "directions pooled around a shared direction, the additive-offsets model "
     "(each beetle's light-on direction is its light-off offset plus a light "
     "offset) and a model with no light effect. Expected log predictive "
     "density (ELPD) of a held-out "
@@ -452,9 +451,9 @@ def draw_polar_legends(fig, conditions_at, levels_at):
                ncol=2, frameon=False, fontsize=8, handlelength=0.9,
                handletextpad=0.5, columnspacing=1.7)
     levels = [
-        Line2D([], [], color=INK, lw=1.7, label="New beetle\n(predicted exits)"),
+        Line2D([], [], color=INK, lw=1.7, label="New individual\n(predicted exits)"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=4,
-               label="Observed beetle\nmean bearings"),
+               label="Observed mean\n(each individual)"),
     ]
     fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
                frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
@@ -615,56 +614,92 @@ def loio_intervals_overlap(summary):
     return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
 
 
-#: ELPD difference beyond which a model is drawn off the axis in g.
+#: ELPD difference beyond which g breaks its axis to show a model.
 FAR_ELPD = 60
+
+
+def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
+    """Forward and inverse maps of a broken axis: identity from ``near_lo``
+    up, then a short ``gap`` (a fraction of the near span) holding
+    ``[far_hi, near_lo]``, then ``[far_lo, far_hi]`` compressed into
+    ``far_width`` of the near span."""
+    span = -near_lo
+    g, w = gap * span, far_width * span
+    r = w / (far_hi - far_lo)
+    q = g / (near_lo - far_hi)
+
+    def forward(x):
+        x = np.asarray(x, float)
+        return np.where(x >= near_lo, x,
+                        np.where(x >= far_hi, near_lo - (near_lo - x) * q,
+                                 near_lo - g - (far_hi - x) * r))
+
+    def inverse(y):
+        y = np.asarray(y, float)
+        return np.where(y >= near_lo, y,
+                        np.where(y >= near_lo - g, near_lo - (near_lo - y) / q,
+                                 far_hi - (near_lo - g - y) / r))
+
+    return forward, inverse
 
 
 def draw_loio(fig, rect, summary):
     """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
     difference from the best model (± 1 SE of the difference across
-    beetles)."""
+    beetles). A model far below the rest (no light effect) is shown past a
+    break in the axis, so the close comparisons are not squashed."""
+    from matplotlib.transforms import blended_transform_factory
+
     ax = fig.add_axes(rect)
-    # Always the paired difference from the best model: it is the evidence
-    # for the model choice, and its SE is far smaller than each total's.
-    difference = True
-    key, se_key = ("delta_elpd", "se_delta_elpd") if difference else ("elpd", "se")
     models = _loio_models(summary)
-    rows = [(summary[m][key], summary[m][se_key]) for m, _ in models]
+    rows = [(summary[m]["delta_elpd"], summary[m]["se_delta_elpd"]) for m, _ in models]
     ys = (np.linspace(ROW_LIMITS[1] + 0.12, ROW_LIMITS[0] - 0.25, len(models))
           if len(models) > 2 else ROWS[:len(models)])
-    # A model far below the rest (no light effect) would squash the others
-    # against zero: the axis covers the close models, and that one is drawn
-    # as an arrow off the left end, labelled with its value.
-    close = [v - e for v, e in rows if v - e > -FAR_ELPD]
     far = [v - e <= -FAR_ELPD for v, e in rows]
-    lo = min(close) if any(far) else min(v - e for v, e in rows)
-    hi = 0.0 if difference else max(v + e for v, e in rows)
-    step = 10 if hi - lo <= 40 else 25 if hi - lo <= 60 else 50
-    # Ticks span the data, labelled every other one; the axis runs a little
-    # past the bars.
-    lower, upper = step * np.floor(lo / step), step * np.ceil(hi / step)
-    ticks = np.arange(lower, upper + 0.5 * step, step)
-    labelled = [v for v in ticks if np.isclose(v / (2 * step), round(v / (2 * step)))]
-    pad = 0.03 * (upper - lower)
-    ax.set_xlim(lower - pad, upper + pad)
+    near = [v - e for (v, e), f in zip(rows, far) if not f]
+    near_step = 10 if -min(near) <= 40 else 25
+    near_lo = near_step * np.floor(min(near) / near_step)
+    near_ticks = np.arange(near_lo, near_step / 2, near_step)
+    labelled = [v for v in near_ticks if np.isclose(v / (2 * near_step), round(v / (2 * near_step)))]
+    minor = [v for v in near_ticks if not np.any(np.isclose(v, labelled))]
+    style_row_axes(ax)
+    ax.spines["bottom"].set_visible(False)
+    edge = blended_transform_factory(ax.transData, ax.transAxes)
+    segments = [(near_lo, 0.0)]
+    pad = 0.03 * -near_lo
+    if any(far):
+        lows = [v - e for (v, e), f in zip(rows, far) if f]
+        highs = [v + e for (v, e), f in zip(rows, far) if f]
+        far_lo, far_hi = 25 * np.floor(min(lows) / 25), 25 * np.ceil(max(highs) / 25)
+        far_hi = min(far_hi, near_lo - near_step)
+        forward, inverse = _broken_scale(near_lo, far_lo, far_hi)
+        ax.set_xscale("function", functions=(forward, inverse))
+        far_ticks = [v for v in np.arange(50 * np.ceil(far_lo / 50), far_hi + 1, 50)]
+        # The label at the near end of the break would crowd the far labels.
+        minor = minor + [v for v in labelled if np.isclose(v, near_lo)]
+        labelled = [v for v in far_ticks if v % 100 == 0] + [
+            v for v in labelled if not np.isclose(v, near_lo)]
+        minor = [v for v in far_ticks if v % 100 != 0] + minor
+        segments.insert(0, (far_lo, far_hi))
+        ax.set_xlim(inverse(forward(far_lo) - pad), pad)
+    else:
+        ax.set_xlim(near_lo - pad, pad)
     ax.set_ylim(*ROW_LIMITS)
     ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
-    ax.set_xticks([v for v in ticks if not np.any(np.isclose(v, labelled))], minor=True)
-    style_row_axes(ax)
+    ax.set_xticks(minor, minor=True)
     ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
-    ax.spines["bottom"].set_bounds(ticks[0], ticks[-1])
-    if difference:
-        ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-    for y, ((m, _), (mean, se)), off_axis in zip(ys, zip(models, rows), far):
+    for lo, hi in segments:
+        ax.plot([lo, hi], [0, 0], transform=edge, color=INK, lw=0.7, clip_on=False,
+                solid_capstyle="butt")
+    if len(segments) > 1:
+        # Break marks: a short slash at each inner end of the two pieces.
+        for x in (segments[0][1], segments[1][0]):
+            ax.annotate("", xy=(x, 0), xycoords=edge, xytext=(0, 0), textcoords="offset points")
+            ax.plot([x], [0], transform=edge, marker=(2, 0, -60), ms=6, mew=0.7, color=INK,
+                    clip_on=False)
+    ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+    for y, ((m, _), (mean, se)) in zip(ys, zip(models, rows)):
         color = LOIO_INKS[m]
-        if off_axis:
-            edge = lower - pad
-            ax.annotate("", xy=(edge, y), xytext=(edge + 0.3 * (upper - lower), y),
-                        arrowprops=dict(arrowstyle="-|>", color=color, lw=1.3,
-                                        shrinkA=0, shrinkB=0, mutation_scale=7))
-            ax.text(edge + 0.33 * (upper - lower), y, f"{mean:.0f} ± {se:.0f}".replace("-", "−"),
-                    ha="left", va="center", fontsize=7, color=MUTED)
-            continue
         if se:
             ax.plot([mean - se, mean + se], [y, y], color=color, lw=1.5, zorder=3)
             for end in (mean - se, mean + se):
@@ -672,7 +707,7 @@ def draw_loio(fig, rect, summary):
         ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
     ax.set_yticks(list(ys), [label for _, label in models])
-    ax.set_xlabel("ELPD difference from\nbest model (± 1 SE)" if difference else "ELPD (± 1 SE)",
+    ax.set_xlabel("ΔELPD from best\n(± 1 SE)",
                   fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax
 
@@ -691,15 +726,16 @@ def _top(y):
 
 #: Bottom-row axes widths (figure fraction, the value axis) with panel g,
 #: and the axis label of f there.
-FIVE_PANEL_WIDTHS = {"within": 0.1, "between": 0.1, "mass": 0.125, "difference": 0.1,
-                     "loio": 0.11}
+FIVE_PANEL_WIDTHS = {"within": 0.092, "between": 0.092, "mass": 0.118, "difference": 0.092,
+                     "loio": 0.125}
 FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 # Headings and letters of the row share one baseline (inches from the bottom).
 ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
-ROW_TITLES = {"Floodlight attraction": "Attraction"}
-HEADING_SIZE = 9.0  # the five headings of the row need a little less than a and b
+ROW_TITLES = {"Floodlight attraction": "Attraction", "Treatment effect": "Light effect",
+              "Model comparison": "Model fit"}
+HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
 
 
@@ -719,11 +755,9 @@ def draw_levels_key(fig, y, *, x=0.36):
     handles = [
         Line2D([0, 1], [0, 0], color=INK, lw=1.5, marker="o", ms=5.5,
                markeredgecolor="white", markeredgewidth=0.45,
-               label="Population (typical or new beetle)"),
+               label="Population (typical or new individual)"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=3.4, alpha=0.85,
-               markeredgecolor="white", markeredgewidth=0.35, label="Each beetle"),
-        Line2D([0, 1], [0, 0], color=INK, lw=1.0, marker="o", ms=4.8,
-               markerfacecolor="white", label="The ten beetles together"),
+               markeredgecolor="white", markeredgewidth=0.35, label="Each individual"),
     ]
     fig.legend(handles=handles, loc="center", bbox_to_anchor=(x, y), ncol=3, frameon=False,
                fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
@@ -746,7 +780,6 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=arrays.get(f"{key}_individual"),
-                          sample=arrays.get("between_sample") if key == "between" else None,
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
@@ -820,8 +853,8 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
                      va="top", fontsize=8.5, color=INK)
             draw_polar_legends(fig, (0.82, _top(0.918)), (0.535, _top(0.82)))
             panels = (
-                ("c", "Within beetles", "Mean resultant length", "within"),
-                ("d", "Between beetles", "Mean resultant length", "between"),
+                ("c", "Within individuals", "Mean resultant length", "within"),
+                ("d", "Between individuals", "Mean resultant length", "between"),
                 ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
                 ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
             )
@@ -983,8 +1016,8 @@ def summary_panels(idata, *, loio_results=None, family="Arial"):
     arrays = posterior_arrays(idata.posterior)
     loio = None if loio_results is None else loio_summary_from_results(loio_results)
     panels = (
-        ("c", "Within beetles", "Mean resultant length", "within"),
-        ("d", "Between beetles", "Mean resultant length", "between"),
+        ("c", "Within individuals", "Mean resultant length", "within"),
+        ("d", "Between individuals", "Mean resultant length", "between"),
         ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
         ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
     )
