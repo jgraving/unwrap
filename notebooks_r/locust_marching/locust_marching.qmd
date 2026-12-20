@@ -148,7 +148,7 @@ c(R = as.character(getRversion()),
 A locust walks freely on a motion-compensating spherical treadmill inside a panoramic virtual-reality arena (a: a marching locust; b: the virtual locust model from three viewpoints; c: the focal locust on the treadmill, with the projection screen raised for the photograph). The projection shows a virtual swarm that marches in one direction, $0^\circ$, and moves with the animal's own motion so that it stays immersive.
 
 ```{r}
-#| cell-id: "locust_marching"
+#| cell-id: "037e7aa9"
 # Panels a-c of the paper figure (photographs and renderings of the setup).
 show_paper_image(PAPER_FIGURE, c(0, 0, 1, 182 / 525), width = 900)
 ```
@@ -692,6 +692,6 @@ For the statistical framework and environment, see the [visual regression guide]
 The published figure, for comparison with the panels above: the setup and stimulus (a–e), the leave-one-individual-out comparison (f), the between-individual spread of concentration (g) and the predictive density in the march direction (h). Its panels f–h come from the Python fits of the same five models.
 
 ```{r}
-#| cell-id: "locust_marching"
+#| cell-id: "e93905f1"
 show_paper_image(PAPER_FIGURE, width = 1100)
 ```
