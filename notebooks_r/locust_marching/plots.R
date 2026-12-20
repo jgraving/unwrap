@@ -623,6 +623,8 @@ individual_ppc_plot <- function(individual_ppc) {
 }
 
 cell_ppc_plot <- function(cell_ppc) {
+  dens_row <- rev(sort(unique(cell_ppc$density)))
+  order_row <- rev(sort(unique(cell_ppc$order)))
   dens_reds <- c("64" = "#980C13", "32" = "#B81419", "16" = "#D32020",
     "8" = "#ED392B", "4" = "#F75B40", "1" = "#FB7A5A")
   order_purples <- c("1" = "#4F1F8B", "0.8" = "#5F3C99", "0.6" = "#6F5BA8",
