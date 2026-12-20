@@ -72,11 +72,11 @@ type, and anything odd in the plots.
 
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
-  `beetle_light_pollution` (treatment within individuals, multilevel), `zebra_group_escape`
-  (a before/after treatment with a continuous predictor, the others'
-  alignment, and their interaction; group direction as an offset;
-  multilevel by individual), `locust_marching`
-  (continuous predictors, multilevel, model comparison with LOO),
+  `beetle_light_pollution` (treatment within individuals, multilevel),
+  `locust_marching` (continuous predictors, multilevel, model comparison
+  with LOO), `zebra_group_escape` (a before/after treatment with a
+  continuous predictor, the others' alignment, and their interaction;
+  group direction as an offset; multilevel by individual),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
   `periodic_not_circular` (periodic predictor, non-circular outcome).

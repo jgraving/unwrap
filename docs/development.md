@@ -144,6 +144,25 @@ is the newest release and still contains it. To drop the hook, bump
 `mkdocs.yml`, rebuild, and check that no footer text appears at the
 bottom of a notebook page.
 
+### Helper source on notebook pages
+
+The example notebooks keep their plotting and data-prep code in helper
+modules next to them, and `docs_hooks/helper_source.py` lets a reader see
+that code without leaving the page. Under each code cell that calls a helper,
+a collapsed "Helper code" block lists the helpers, and opening it shows each
+function's source with a link to the same lines on GitHub. Helper names in the
+cell's code, and in the helper source itself, open the source in a popover.
+
+The hook reads the source notebook and the helper files at build time and
+never imports or runs them. In Python notebooks it follows the `import` and
+`from ... import` statements that name a module under `notebooks/` (a study
+package such as `bat_homing`, or a sibling script such as
+`circular_regression_plots`). In R notebooks it reads the files under
+`notebooks_r/` that the notebook `source()`s and takes their top-level
+`name <- function(...)` definitions. Package code (`unwrap`, `R/`) is left to
+the API pages. Nothing needs updating when a helper changes: the next build
+picks it up.
+
 ### Link previews
 
 Every page carries Open Graph and Twitter card tags, so a link to it shows a

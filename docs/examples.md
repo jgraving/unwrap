@@ -37,6 +37,52 @@ Repeated observations of the same animals call for multilevel GLMs, which
 estimate how individuals vary alongside the population-level effects. The [visual regression guide](regression-basics.md#how-repeated-headings-share-information)
 shows how repeated headings share information.
 
+### Artificial light reorients nocturnal dung beetles
+
+<p class="unwrap-lang-row">
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/beetle_light_pollution.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/beetle_light_pollution.ipynb">R</a>
+</p>
+
+Nocturnal dung beetles (*Escarabaeus satyrus*) roll their balls in a
+straight line away from the dung pile. Does artificial light pull them off
+course? Each beetle rolled from the center of a circular arena to its edge
+several times under natural night light and several times with a
+floodlight on. One model estimates the floodlight's effect on both mean
+direction and concentration. From that fit come the group's turn toward
+the floodlight, the change in how consistently each beetle orients, the
+change in how closely beetles' mean directions agree ($\kappa_\mu$), and
+"floodlight attraction", the predicted share of headings within
+$\pm45^{\circ}$ of the floodlight.
+
+Data: J. J. Foster et al., "Light pollution forces a change in dung beetle
+orientation behavior," *Current Biology* **31**(17), 3935-3942 (2021);
+[doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
+[How to cite these data](datasets.md#beetle-light-pollution).
+
+### How density and order drive locust marching
+
+<p class="unwrap-lang-row">
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_marching.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_marching.ipynb">R</a>
+</p>
+
+Marching locusts walk on a motion-compensating ball surrounded by a
+panoramic projection of virtual locusts. The projection varies *order*, how
+aligned the virtual locusts move (0 to 1), and *density*, virtual locusts
+per m$^2$ (1–64). Does a locust align with its neighbors because their
+motion is coherent or because they are close together? Comparing models by
+leave-one-out cross-validation (PSIS-LOO) favors order: it accounts for most of the gain in out-of-sample
+performance, and adding density helps little if at all.
+
+Data: S. Sayin et al., "The behavioral mechanisms governing collective
+motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
+[doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
+Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
+(parts 1 to 3) and [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
+(part 4).
+[How to cite these data](datasets.md#locust-marching).
+
 ### Grevy's zebra: moving with the group during an escape response
 
 <p class="unwrap-lang-row">
@@ -99,29 +145,6 @@ echolocating bats," *Science* **386**(6721), 561-567 (2024);
 Data deposit: [doi:10.17632/fr48bmnhxj.1](https://doi.org/10.17632/fr48bmnhxj.1).
 [How to cite these data](datasets.md#bat-homing).
 
-### How density and order drive locust marching
-
-<p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/locust_marching.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_marching.ipynb">R</a>
-</p>
-
-Marching locusts walk on a motion-compensating ball surrounded by a
-panoramic projection of virtual locusts. The projection varies *order*, how
-aligned the virtual locusts move (0 to 1), and *density*, virtual locusts
-per m$^2$ (1–64). Does a locust align with its neighbors because their
-motion is coherent or because they are close together? Comparing models by
-leave-one-out cross-validation (PSIS-LOO) favors order: it accounts for most of the gain in out-of-sample
-performance, and adding density helps little if at all.
-
-Data: S. Sayin et al., "The behavioral mechanisms governing collective
-motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
-[doi:10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
-Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353283)
-(parts 1 to 3) and [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634)
-(part 4).
-[How to cite these data](datasets.md#locust-marching).
-
 ### Testing mechanistic hypotheses for locust marching
 
 <p class="unwrap-lang-row">
@@ -140,29 +163,6 @@ accounts apart.
 Data: S. Sayin et al. (2025), as above. Data deposit:
 [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634).
 [How to cite these data](datasets.md#locust-decision).
-
-### Artificial light reorients nocturnal dung beetles
-
-<p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/beetle_light_pollution.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/beetle_light_pollution.ipynb">R</a>
-</p>
-
-Nocturnal dung beetles (*Escarabaeus satyrus*) roll their balls in a
-straight line away from the dung pile. Does artificial light pull them off
-course? Each beetle rolled from the center of a circular arena to its edge
-several times under natural night light and several times with a
-floodlight on. One model estimates the floodlight's effect on both mean
-direction and concentration. From that fit come the group's turn toward
-the floodlight, the change in how consistently each beetle orients, the
-change in how closely beetles' mean directions agree ($\kappa_\mu$), and
-"floodlight attraction", the predicted share of headings within
-$\pm45^{\circ}$ of the floodlight.
-
-Data: J. J. Foster et al., "Light pollution forces a change in dung beetle
-orientation behavior," *Current Biology* **31**(17), 3935-3942 (2021);
-[doi:10.1016/j.cub.2021.06.038](https://doi.org/10.1016/j.cub.2021.06.038).
-[How to cite these data](datasets.md#beetle-light-pollution).
 
 ## Method examples
 

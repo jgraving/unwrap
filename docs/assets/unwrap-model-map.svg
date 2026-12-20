@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="968" viewBox="0 0 600 968" style="color-scheme: light" aria-labelledby="figure-title figure-desc">
 <title id="figure-title">Getting started with unwrap</title>
-<desc id="figure-desc">The package guide branches to foundations, setup instructions, and an agent. These lead to matching your data and question. Treatment groups and continuous predictors lead to multilevel circular GLMs, with worked examples for beetles, zebras and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration; three marked points on the line for density at 0° match the three polar curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the multilevel mixture GLM, with worked examples for bats and locusts.</desc>
+<desc id="figure-desc">The package guide branches to foundations, setup instructions, and an agent. These lead to matching your data and question. Treatment groups and continuous predictors lead to multilevel circular GLMs, with worked examples for beetles, locusts and zebras. An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing concentration; three marked points on the line for density at 0° match the three polar curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the multilevel mixture GLM, with worked examples for bats and locusts.</desc>
 <defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 6.5 3.5 1 6" stroke="#738782" stroke-width="1.2" fill="none"/></marker></defs>
 <rect width="600" height="968" fill="white"/>
 <g font-family="Arial">
@@ -74,17 +74,17 @@
 <text x="251.5" y="824" text-anchor="start" font-size="14.5" fill="#455655">·</text>
 <a id="beetle_light_pollution-r" href="../notebooks_r/beetle_light_pollution/" xlink:href="../notebooks_r/beetle_light_pollution/" target="_top"><text x="261.5" y="824" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
 <path d="M44 836H272.0" stroke="#c6d3d0" stroke-width="1"/>
-<text x="44" y="860" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Zebra group escape</text>
-<text x="44" y="880" text-anchor="start" font-size="13.2" fill="#455655">Treatment + continuous</text>
-<a id="zebra_group_escape-python" href="../notebooks/zebra_group_escape/" xlink:href="../notebooks/zebra_group_escape/" target="_top"><text x="196.4" y="880" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">Python</text></a>
+<text x="44" y="860" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Locust marching</text>
+<text x="44" y="880" text-anchor="start" font-size="13.2" fill="#455655">Continuous predictors</text>
+<a id="locust_marching-python" href="../notebooks/locust_marching/" xlink:href="../notebooks/locust_marching/" target="_top"><text x="196.4" y="880" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">Python</text></a>
 <text x="251.5" y="880" text-anchor="start" font-size="14.5" fill="#455655">·</text>
-<a id="zebra_group_escape-r" href="../notebooks_r/zebra_group_escape/" xlink:href="../notebooks_r/zebra_group_escape/" target="_top"><text x="261.5" y="880" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
+<a id="locust_marching-r" href="../notebooks_r/locust_marching/" xlink:href="../notebooks_r/locust_marching/" target="_top"><text x="261.5" y="880" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
 <path d="M44 892H272.0" stroke="#c6d3d0" stroke-width="1"/>
-<text x="44" y="916" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Locust marching</text>
-<text x="44" y="936" text-anchor="start" font-size="13.2" fill="#455655">Continuous predictors</text>
-<a id="locust_marching-python" href="../notebooks/locust_marching/" xlink:href="../notebooks/locust_marching/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">Python</text></a>
+<text x="44" y="916" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Zebra group escape</text>
+<text x="44" y="936" text-anchor="start" font-size="13.2" fill="#455655">Treatment + continuous</text>
+<a id="zebra_group_escape-python" href="../notebooks/zebra_group_escape/" xlink:href="../notebooks/zebra_group_escape/" target="_top"><text x="196.4" y="936" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">Python</text></a>
 <text x="251.5" y="936" text-anchor="start" font-size="14.5" fill="#455655">·</text>
-<a id="locust_marching-r" href="../notebooks_r/locust_marching/" xlink:href="../notebooks_r/locust_marching/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
+<a id="zebra_group_escape-r" href="../notebooks_r/zebra_group_escape/" xlink:href="../notebooks_r/zebra_group_escape/" target="_top"><text x="261.5" y="936" text-anchor="start" font-size="14.5" fill="#13665e" font-weight="bold">R</text></a>
 <path d="M322.0 776H562.0Q572.0 776 572.0 786V886Q572.0 896 562.0 896H322.0Q312.0 896 312.0 886V786Q312.0 776 322.0 776Z" fill="white" stroke="#c6d3d0" stroke-width="1"/>
 <text x="328.0" y="804" text-anchor="start" font-size="15" fill="#1f2827" font-weight="bold">Bat homing</text>
 <text x="328.0" y="824" text-anchor="start" font-size="13.2" fill="#455655">Directed + uniform</text>
