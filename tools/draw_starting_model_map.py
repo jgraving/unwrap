@@ -226,8 +226,8 @@ def render(paper=False, theme="light"):
         'An illustrative continuous predictor rotates the von Mises mean toward 0° while reducing '
         'concentration. Three marked points on the line for density at 0° match the three polar curves. Mixtures lead to the '
         f'{labels["mixture"]}. Periodic predictors lead to sine and cosine terms. The bottom row links to worked '
-        'examples: beetles for treatment groups, zebras for treatment groups combined with a continuous '
-        'predictor, locusts for a continuous predictor, bats and locusts for mixtures, and black bears '
+        'examples: beetles for treatment groups, locusts for a continuous predictor, zebras for treatment '
+        'groups combined with a continuous predictor, bats and locusts for mixtures, and black bears '
         'for a periodic predictor.</desc>',
         '<defs><marker id="arrow" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="6" '
         'markerHeight="6" orient="auto" markerUnits="userSpaceOnUse">'
@@ -308,8 +308,8 @@ def render(paper=False, theme="light"):
     parts.append(card(left, 353, right - left, 77))
     glm_examples = (
         ("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
-        ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
         ("Locust marching", "Continuous predictors", "locust_marching"),
+        ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
     )
     for row, (title, design, notebook) in enumerate(glm_examples):
         y = 373 + row * 20
@@ -436,8 +436,8 @@ def render_web(theme="light"):
         '<title id="figure-title">Getting started with unwrap</title>',
         '<desc id="figure-desc">The package guide branches to foundations, setup instructions, '
         'and an agent. These lead to matching your data and question. Treatment groups and '
-        f'continuous predictors lead to {labels["models"]}, with worked examples for beetles, zebras '
-        'and locusts. An illustrative continuous predictor rotates the von Mises mean toward 0° while '
+        f'continuous predictors lead to {labels["models"]}, with worked examples for beetles, locusts '
+        'and zebras. An illustrative continuous predictor rotates the von Mises mean toward 0° while '
         'reducing concentration; three marked points on the line for density at 0° match the three polar '
         f'curves. Mixtures, of directed and undirected travel or of two preferred directions, lead to the '
         f'{labels["mixture"]}, with worked examples for bats and locusts.</desc>',
@@ -537,8 +537,8 @@ def render_web(theme="light"):
     parts.append(wire(f"M{rx} {m0 + 36}V{e0}"))
     examples = (
         (left, (("Beetle light pollution", "Treatment groups", "beetle_light_pollution"),
-                ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"),
-                ("Locust marching", "Continuous predictors", "locust_marching"))),
+                ("Locust marching", "Continuous predictors", "locust_marching"),
+                ("Zebra group escape", "Treatment + continuous", "zebra_group_escape"))),
         (right - col, (("Bat homing", "Directed + uniform", "bat_homing"),
                        ("Locust decision", "Two preferred directions",
                         "locust_decision"))),
