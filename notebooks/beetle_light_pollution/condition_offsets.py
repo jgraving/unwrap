@@ -1,0 +1,164 @@
+"""Beetle model with a separate direction offset per beetle in each condition.
+
+The treatment model (:func:`models.treatment_model`) gives each beetle a
+light-off direction offset ``u_i ~ VonMises(0, k_1)`` and adds a light
+response ``v_i ~ VonMises(0, k_Light)`` with the light on. Between-beetle
+agreement (mean resultant length of the offsets) is then ``A(k_1)`` off and
+``A(k_1) * A(k_Light)`` on, so the model can only make beetles *less* aligned
+with the light on. Here each beetle instead has one offset per condition,
+``u_off,i ~ VonMises(0, k_off)`` and ``u_on,i ~ VonMises(0, k_on)``, so the
+agreement in each condition, ``A(k_off)`` and ``A(k_on)``, is free. The
+concentration part and every prior are those of the treatment model.
+"""
+from __future__ import annotations
+
+import bambi as bmb
+import numpy as np
+from scipy.special import logsumexp
+
+from unwrap.bessel import log_i0
+from unwrap.circular import A_of_kappa
+from unwrap.link.bambi import LINKS
+from unwrap.link.numpy import softplus
+
+from .models import treatment_priors
+
+#: Hyperparameters of the per-condition direction offsets.
+KAPPA_OFF = "off|Individual_kappa"
+KAPPA_ON = "on|Individual_kappa"
+
+
+def with_condition_indicators(df):
+    """``df`` with ``off = 1 - Light`` and ``on = Light`` columns."""
+    out = df.copy()
+    out["off"] = 1.0 - out["Light"].astype(float)
+    out["on"] = out["Light"].astype(float)
+    return out
+
+
+def condition_offsets_model(df):
+    """The treatment model with per-condition direction offsets."""
+    treat = treatment_priors()
+    priors = {
+        "Intercept": treat["Intercept"],
+        "Light": treat["Light"],
+        # Same population as the treatment model's offsets, one per condition.
+        "off|Individual": treat["1|Individual"],
+        "on|Individual": treat["1|Individual"],
+        "kappa": treat["kappa"],
+    }
+    return bmb.Model(
+        bmb.Formula(
+            "HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
+            "kappa ~ Light + (1 + Light|Individual)",
+        ),
+        with_condition_indicators(df),
+        family="vonmises",
+        priors=priors,
+        link={"mu": "identity", "kappa": LINKS["softplus"]},
+        noncentered=False,
+        center_predictors=False,
+        dropna=True,
+    )
+
+
+def between_agreement(idata):
+    """Per-draw between-beetle agreement for a new beetle, shape (2, S):
+    ``A(k_off)`` with the light off and ``A(k_on)`` with it on."""
+    post = idata.posterior
+    return np.stack([A_of_kappa(post[k].values.reshape(-1)) for k in (KAPPA_OFF, KAPPA_ON)])
+
+
+def _gauss_hermite(n_nodes, dim):
+    """Standard-normal Gauss-Hermite nodes (dim, Q) and log weights (Q,)."""
+    z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
+    w = w / w.sum()
+    grids = np.meshgrid(*([z] * dim), indexing="ij")
+    weights = np.meshgrid(*([w] * dim), indexing="ij")
+    nodes = np.stack([g.reshape(-1) for g in grids])
+    logw = np.sum([np.log(v.reshape(-1)) for v in weights], axis=0)
+    return nodes, logw
+
+
+def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
+                         *, n_nodes=12, chunk=500):
+    """Each group's log-likelihood with its direction and concentration
+    offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
+
+    ``direction_blocks`` lists ``(kappa, mask)``: a von Mises offset with
+    concentration ``kappa`` (S,) that acts on the observations in ``mask``
+    (n,). The masks must not overlap. Given the concentration offsets, each
+    block's offset integrates in closed form:
+    ``int prod_j VM(y_j | mu_j + u, k_j) VM(u | 0, k) du
+    = I0(|k + sum_j k_j e^{i(y_j - mu_j)}|) / (I0(k) prod_j 2 pi I0(k_j))``.
+    ``concentration_effects`` lists ``(sigma, x)``: Normal offsets
+    ``a ~ Normal(0, sigma)`` added to ``eta`` as ``a * x_j``, integrated by
+    tensor Gauss-Hermite quadrature with ``n_nodes`` per dimension.
+    ``mu`` and ``eta`` are (S, n) population predictors.
+    """
+    y = np.asarray(y, float)
+    groups = np.asarray(groups)
+    labels = np.unique(groups)
+    masks = [np.asarray(m, bool) for _, m in direction_blocks]
+    if np.any(np.sum(masks, axis=0) > 1):
+        raise ValueError("direction blocks overlap")
+    nodes, logw = _gauss_hermite(n_nodes, len(concentration_effects))
+    S = mu.shape[0]
+    out = np.empty((S, labels.size))
+    for g, lab in enumerate(labels):
+        rows = np.flatnonzero(groups == lab)
+        for s0 in range(0, S, chunk):
+            s = slice(s0, min(S, s0 + chunk))
+            # (s, Q, n_g): concentration predictor at every node
+            e = eta[s][:, None, rows]
+            for (sigma, x), z in zip(concentration_effects, nodes):
+                e = e + np.asarray(sigma)[s][:, None, None] * z[None, :, None] * np.asarray(x, float)[rows][None, None, :]
+            k = softplus(e)
+            d = (y[rows] - mu[s][:, rows])[:, None, :]
+            total = np.zeros(k.shape[:2])
+            for (kb, _), m in zip(direction_blocks, masks):
+                sel = m[rows]
+                if not sel.any():
+                    continue
+                kk, dd = k[..., sel], d[..., sel]
+                kb_s = np.asarray(kb)[s][:, None]
+                C = kb_s + np.sum(kk * np.cos(dd), axis=-1)
+                Sn = np.sum(kk * np.sin(dd), axis=-1)
+                total += (log_i0(np.hypot(C, Sn)) - log_i0(kb_s)
+                          - np.sum(np.log(2 * np.pi) + log_i0(kk), axis=-1))
+            out[s, g] = logsumexp(total + logw[None, :], axis=1)
+    return out, labels
+
+
+def _flat(idata, name):
+    return idata.posterior[name].transpose("chain", "draw").values.reshape(-1)
+
+
+def condition_offsets_group_ll(idata, df, **kw):
+    """Group log-likelihood of :func:`condition_offsets_model`."""
+    y = df["HeadingRadians"].to_numpy(float)
+    x = df["Light"].to_numpy(float)
+    mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+    eta = (_flat(idata, "kappa_Intercept")[:, None]
+           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
+    return group_log_likelihood(
+        y, df["Individual"].astype(str).to_numpy(), mu, eta,
+        direction_blocks=[(_flat(idata, KAPPA_OFF), x == 0), (_flat(idata, KAPPA_ON), x == 1)],
+        concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
+                               (_flat(idata, "kappa_Light|Individual_sigma"), x)],
+        **kw)
+
+
+def baseline_group_ll(idata, df, **kw):
+    """The same integral for :func:`models.baseline_model`, to check
+    :func:`group_log_likelihood` against ``posthoc.loio_baseline``."""
+    y = df["HeadingRadians"].to_numpy(float)
+    n = y.size
+    S = _flat(idata, "Intercept").size
+    return group_log_likelihood(
+        y, df["Individual"].astype(str).to_numpy(),
+        np.broadcast_to(_flat(idata, "Intercept")[:, None], (S, n)),
+        np.broadcast_to(_flat(idata, "kappa_Intercept")[:, None], (S, n)),
+        direction_blocks=[(_flat(idata, "1|Individual_kappa"), np.ones(n, bool))],
+        concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones(n))],
+        **kw)
