@@ -4,10 +4,6 @@ Entry point per figure/evaluation block in the notebook (the matplotlib
 "how" lives in ``plots.py``, which calls into this module
 so the notebook cells stay one call):
 
-- :func:`screening_table`: the per-animal mean step vectors (angle and
-  magnitude) and the one-observation-per-animal table (wrapped response
-  ``y``, log2-scaled ``t_density``, normalised ``t_order``) of the
-  screening fit;
 - :func:`fit_table`: the step-level modelling table of the hierarchical
   fits (categorical ``animal_id``, wrapped ``y``, scaled predictors);
 - :func:`sampling_gates`: the hard sampling gates every candidate fit
@@ -16,10 +12,8 @@ so the notebook cells stay one call):
   candidate (:func:`unwrap.inference.loo_group_marginal`), ranked by ΔELPD
   vs the best, with the Pareto k summary (:func:`high_k_individuals`);
 - :func:`alignment_stats`: posterior predictive directional alignment
-  ``A(kappa) * cos(mu)`` on the order/density grids (screening figure:
-  68 % HDI, grid of 50; final figure: 90 % HDI; the PPC-bootstrap
-  figure: 90 % HDI,
-  grid of 80);
+  ``A(kappa) * cos(mu)`` on the order/density grids (final figure:
+  90 % HDI; the PPC-bootstrap figure: 90 % HDI, grid of 80);
 - :func:`elpd0_stats`: the posterior predictive density at the march
   direction 0 deg, summarised in log space;
 - :func:`polar_pdf_stats`: per-cell posterior predictive von Mises PDFs
@@ -146,46 +140,6 @@ def _keep_cols(X):
     return ["t_order", "t_density"] + (
         ["t_density:t_order"] if "t_density:t_order" in X.columns else []
     )
-
-
-# ----------------------------------------------------------------------
-# Entry point 1: the one-observation-per-animal screening table
-# ----------------------------------------------------------------------
-def screening_table(merged_df):
-    """Per-animal mean step vectors and the screening modelling table.
-
-    Each animal was observed under exactly one order-density condition,
-    so one row per (order, density, ``fname``): the mean (dX, dY) step
-    vector, its angle/magnitude, the wrapped response ``y`` and the
-    scaled predictors ``t_density`` (log2, 1-64 m^-2 -> [0, 1] then
-    mapped to [-1, 1]) and ``t_order`` (0-1 -> [-1, 1]).
-    """
-    angles_df = (
-        merged_df
-        .copy()
-        .groupby(["order", "density", "fname"], as_index=False)[["dX", "dY"]]
-        .mean()
-        .rename(columns={"dX": "mean_dX", "dY": "mean_dY"})
-    )
-
-    # Angle (no normalisation), magnitude for reference
-    angles_df["angle_rad"] = np.arctan2(angles_df["mean_dY"], angles_df["mean_dX"])
-    angles_df["angle_deg"] = np.degrees(angles_df["angle_rad"])
-    angles_df["magnitude"] = np.hypot(angles_df["mean_dX"], angles_df["mean_dY"])
-    angles_df = angles_df.sort_values(["order", "density", "fname"], kind="stable").reset_index(drop=True)
-
-    df = angles_df.copy()
-
-    # Make sure y is wrapped to (-pi, pi]
-    df["y"] = ((df["angle_rad"] + np.pi) % (2 * np.pi)) - np.pi
-    df["t_density"] = normalize(log2_scale(df["density"].astype(float), DENS_MIN, DENS_MAX))
-    df["t_order"] = normalize(df["order"].astype(float))
-
-    # Sanity checks
-    assert df["t_density"].between(-1, 1).all()
-    assert df["t_order"].between(-1, 1).all()
-
-    return df
 
 
 # ----------------------------------------------------------------------

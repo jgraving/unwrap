@@ -3,8 +3,6 @@
 ``locust_marching.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
-* :func:`screening_model`: one circular observation per animal (its mean
-  step direction), ``mu`` and ``kappa`` on ``t_density * t_order``;
 * :func:`hierarchical_model`: the step-level hierarchical model with a
   concentration random intercept per animal, for each of the five
   candidate right-hand sides in :data:`MODELS` (the final fit is the
@@ -19,39 +17,6 @@ import numpy as np
 
 from unwrap.link import BAMBI_LINKS, inverse_softplus
 from unwrap.link.bambi import softplus
-
-
-def screening_model(screen_df):
-    """Individual-level screening model: mu and kappa both depend on the
-    interaction of the two predictors (uncentered, no random effects);
-    links and priors from unwrap."""
-    formula = bmb.Formula("y ~ t_density * t_order",
-                          "kappa ~ t_density * t_order")
-
-    priors = {
-        # mu parameters (circular)
-        "Intercept":  bmb.Prior("VonMises", mu=0.0, kappa=1e-6),                      # U(-pi, pi]
-        "t_density": bmb.Prior("Normal", mu=0.0, sigma=0.5*pi),   # slope priors on mu
-        "t_order":   bmb.Prior("Normal", mu=0.0, sigma=0.5*pi),
-        "t_density:t_order": bmb.Prior("Normal", mu=0.0, sigma=0.5*pi),
-
-        # kappa parameters (on pre-link scale)
-        "kappa": {
-            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0),  # baseline kappa=1
-            "t_density": bmb.Prior("Normal", mu=0.0, sigma=1.0),
-            "t_order":   bmb.Prior("Normal", mu=0.0, sigma=1.0),
-            "t_density:t_order":   bmb.Prior("Normal", mu=0.0, sigma=1.0),
-        },
-    }
-
-    return bmb.Model(
-        formula=formula,
-        data=screen_df,
-        family="vonmises",
-        priors=priors,
-        link={"mu": "identity", "kappa": softplus},
-        center_predictors=False,
-    )
 
 
 #: Candidate specifications: (name, right-hand side). Each uses its terms
