@@ -91,7 +91,7 @@ animals differ.
 
 ## Go further
 
-<p class="uw-btn-row"><a class="uw-btn" href="examples/">Examples</a><a class="uw-btn" href="math/von-mises/">Mathematical guide</a><a class="uw-btn" href="math/diagnostics/">Circular diagnostics</a><a class="uw-btn" href="reporting/">Report your analysis</a><a class="uw-btn" href="api-matlab/">MATLAB guide</a></p>
+<p class="uw-btn-row"><a class="uw-btn" href="examples/">Examples</a><a class="uw-btn" href="math/von-mises/">Mathematical guide</a><a class="uw-btn" href="math/diagnostics/">Circular diagnostics</a><a class="uw-btn" href="reporting/">Report your analysis</a><a class="uw-btn" href="api-matlab/">MATLAB guide</a><a class="uw-btn" href="faq/">FAQ</a></p>
 
 ## Citation
 

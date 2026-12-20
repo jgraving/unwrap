@@ -58,6 +58,7 @@ plugins:
           - classical-tests.md: Which model term answers the question behind the Rayleigh, V, Watson-Williams and Wallraff tests
           - reporting.md: Checklist, methods paragraph and example sentences for reporting a fitted model
           - coding-agents.md: One prompt that sets up an agent (via the Agent Skill) to analyse your own data
+          - faq.md: Short answers to common questions (units and angle conventions, tracks, repeated measures, links, mixtures, priors, reading kappa, convergence, model comparison, saved fits), each linking to the full page
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: R install, pinned environment, CmdStan, running examples
@@ -154,7 +155,8 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
   - md_in_html
-# Six top-level sections for the tab bar; each opens on an overview page.
+# Seven top-level sections for the tab bar. Each section with subpages opens
+# on an overview page; Overview and FAQ are single pages.
 nav:
   - Overview: index.md
   - Getting started:
@@ -220,6 +222,7 @@ nav:
       - R API: api-r.md
       - MATLAB: api-matlab.md
       - Development: development.md
+  - FAQ: faq.md
 validation:
   nav:
     not_found: warn

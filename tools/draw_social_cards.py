@@ -83,6 +83,11 @@ EXTRA = {
         "The citation, data deposit and licence of every dataset in the examples.",
         "database-outline",
     ),
+    "faq.md": (
+        "faq", "FAQ", "Frequently asked questions",
+        "Short answers to common questions about circular models in unwrap, each linking to the full page.",
+        "help-circle-outline",
+    ),
 }
 
 KICKERS = {
