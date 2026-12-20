@@ -27,6 +27,9 @@
 ^skills$
 ^sync_docs_notebooks\.py$
 ^tools$
+^overrides$
+^scratch$
+^site_root$
 ^unwrap$
 ^figures$
 ^\.venv.*$
