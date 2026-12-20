@@ -779,11 +779,12 @@ def plot_loio_comparison(table, results, *, save=True,
     best model where those intervals overlap); (b) each beetle's ELPD
     difference, treatment minus no treatment. ``table`` and ``results`` are
     ``posthoc.loio_comparison``'s outputs (treatment model first in
-    ``results``); ``table`` is kept for the call signature."""
+    ``results``, the baseline last; an additive-offsets entry between them
+    is not drawn); ``table`` is kept for the call signature."""
     from . import figures
 
     names = list(results)
-    light, base = results[names[0]], results[names[1]]
+    light, base = results[names[0]], results[names[-1]]
     summary = figures.loio_summary_from_results(results)
     fig = plt.figure(figsize=(6.4, 1.9))
     figures.draw_loio(fig, (0.2, 0.24, 0.24, 0.56), summary)
