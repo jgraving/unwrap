@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 import arviz as az
@@ -37,6 +38,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=fit.SEED)
     ap.add_argument("--n-nodes", type=int, default=12)
+    ap.add_argument("--backend", default=None, help="jax (GPU) or numpy; default jax when installed")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -83,18 +85,22 @@ def main(argv=None):
     # then compare the per-condition model with the treatment model.
     idata_base = fit.load_or_fit_baseline(models.baseline_model(df))
     idata_treat = fit.load_or_fit_treatment(models.treatment_model(df))
+    t0 = time.time()
     lib_base = posthoc.loio_baseline(idata_base, df)
-    ll, labels = co.baseline_group_ll(idata_base, df, n_nodes=a.n_nodes)
+    print(f"baseline LOIO (library) {time.time() - t0:.0f} s", flush=True)
+    ll, labels = co.baseline_group_ll(idata_base, df, n_nodes=a.n_nodes, backend=a.backend)
     ours_base = posthoc._group_loo(idata_base, ll, labels)
     check = {"library_baseline_elpd": float(np.sum(lib_base.elpd_i)),
              "ours_baseline_elpd": float(np.sum(ours_base.elpd_i))}
     print("integral check", check)
 
-    ll, labels = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes)
+    ll, labels = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes, backend=a.backend)
     res_new = posthoc._group_loo(idata_new, ll, labels)
-    ll20, _ = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes + 8)
+    ll20, _ = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes + 8, backend=a.backend)
     nodes_check = float(np.max(np.abs(ll20 - ll)))
-    res_treat = posthoc.loio_light(idata_treat, df)
+    print(f"per-condition LOIO {time.time() - t0:.0f} s", flush=True)
+    res_treat = posthoc.loio_light(idata_treat, df, backend=a.backend)
+    print(f"treatment LOIO {time.time() - t0:.0f} s", flush=True)
     results = {"Per-condition direction offsets": res_new,
                "Treatment (current)": res_treat,
                "No treatment (baseline)": lib_base}

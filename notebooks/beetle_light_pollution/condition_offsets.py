@@ -80,8 +80,28 @@ def _gauss_hermite(n_nodes, dim):
     return nodes, logw
 
 
+def _array_module(backend):
+    """``(xp, log_i0, softplus, logsumexp)`` for ``"jax"`` (GPU when there is
+    one, float64) or ``"numpy"``."""
+    if backend == "jax":
+        import jax
+        jax.config.update("jax_enable_x64", True)
+        import jax.numpy as jnp
+        from jax.scipy.special import i0e, logsumexp as jlse
+        return jnp, (lambda x: jnp.log(i0e(x)) + x), jax.nn.softplus, jlse
+    return np, log_i0, softplus, logsumexp
+
+
+def _default_backend():
+    try:
+        import jax  # noqa: F401
+    except ImportError:
+        return "numpy"
+    return "jax"
+
+
 def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
-                         *, n_nodes=12, chunk=500):
+                         *, n_nodes=12, chunk=2000, backend=None):
     """Each group's log-likelihood with its direction and concentration
     offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
 
@@ -94,8 +114,11 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     ``concentration_effects`` lists ``(sigma, x)``: Normal offsets
     ``a ~ Normal(0, sigma)`` added to ``eta`` as ``a * x_j``, integrated by
     tensor Gauss-Hermite quadrature with ``n_nodes`` per dimension.
-    ``mu`` and ``eta`` are (S, n) population predictors.
+    ``mu`` and ``eta`` are (S, n) population predictors. ``backend`` is
+    ``"jax"`` (default when installed; uses a GPU if present) or ``"numpy"``;
+    draws are processed ``chunk`` at a time.
     """
+    xp, li0, sp, lse = _array_module(backend or _default_backend())
     y = np.asarray(y, float)
     groups = np.asarray(groups)
     labels = np.unique(groups)
@@ -103,30 +126,40 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     if np.any(np.sum(masks, axis=0) > 1):
         raise ValueError("direction blocks overlap")
     nodes, logw = _gauss_hermite(n_nodes, len(concentration_effects))
+    mu, eta = np.asarray(mu, float), np.asarray(eta, float)
     S = mu.shape[0]
+    kbs = [np.asarray(kb, float) for kb, _ in direction_blocks]
+    sigmas = [np.asarray(sig, float) for sig, _ in concentration_effects]
+    xs = [np.asarray(x, float) for _, x in concentration_effects]
+    log2pi = float(np.log(2 * np.pi))
+
+    def one(rows, s):
+        # (s, Q, n_g): concentration predictor at every node
+        e = xp.asarray(eta[s][:, None, rows])
+        for sig, x, z in zip(sigmas, xs, nodes):
+            e = e + xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None] \
+                * xp.asarray(x[rows])[None, None, :]
+        k = sp(e)
+        d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
+        total = 0.0
+        for kb, m in zip(kbs, masks):
+            sel = np.flatnonzero(m[rows])
+            if sel.size == 0:
+                continue
+            kk, dd = k[..., sel], d[..., sel]
+            kb_s = xp.asarray(kb[s])[:, None]
+            C = kb_s + xp.sum(kk * xp.cos(dd), axis=-1)
+            Sn = xp.sum(kk * xp.sin(dd), axis=-1)
+            total = total + (li0(xp.sqrt(C * C + Sn * Sn)) - li0(kb_s)
+                             - xp.sum(log2pi + li0(kk), axis=-1))
+        return np.asarray(lse(total + xp.asarray(logw)[None, :], axis=1))
+
     out = np.empty((S, labels.size))
     for g, lab in enumerate(labels):
         rows = np.flatnonzero(groups == lab)
         for s0 in range(0, S, chunk):
             s = slice(s0, min(S, s0 + chunk))
-            # (s, Q, n_g): concentration predictor at every node
-            e = eta[s][:, None, rows]
-            for (sigma, x), z in zip(concentration_effects, nodes):
-                e = e + np.asarray(sigma)[s][:, None, None] * z[None, :, None] * np.asarray(x, float)[rows][None, None, :]
-            k = softplus(e)
-            d = (y[rows] - mu[s][:, rows])[:, None, :]
-            total = np.zeros(k.shape[:2])
-            for (kb, _), m in zip(direction_blocks, masks):
-                sel = m[rows]
-                if not sel.any():
-                    continue
-                kk, dd = k[..., sel], d[..., sel]
-                kb_s = np.asarray(kb)[s][:, None]
-                C = kb_s + np.sum(kk * np.cos(dd), axis=-1)
-                Sn = np.sum(kk * np.sin(dd), axis=-1)
-                total += (log_i0(np.hypot(C, Sn)) - log_i0(kb_s)
-                          - np.sum(np.log(2 * np.pi) + log_i0(kk), axis=-1))
-            out[s, g] = logsumexp(total + logw[None, :], axis=1)
+            out[s, g] = one(rows, s)
     return out, labels
 
 
