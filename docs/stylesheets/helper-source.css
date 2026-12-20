@@ -28,18 +28,22 @@
   font-size: .68rem;
 }
 .md-typeset details.uw-src-details > summary {
+  /* A rounded rectangle, not a pill: with several helpers the names wrap
+     onto more lines, hanging under the first name. */
   display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .1rem .4rem;
+  align-items: baseline;
+  gap: .45rem;
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 0;
   margin: 0;
-  padding: .15rem .75rem .15rem .6rem;
-  border-radius: 999px;
+  padding: .25rem .7rem .25rem .6rem;
+  border-radius: var(--uw-shape-s, 12px);
   border: 1px solid var(--uw-outline-variant);
   background: none;
   color: var(--md-default-fg-color--light);
   font-weight: 400;
+  line-height: 1.5;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -53,7 +57,9 @@
   order: -1;
   width: .4em;
   height: .4em;
-  margin: 0 .15rem 0 0;
+  flex: none;
+  align-self: flex-start;
+  margin: .55em .1rem 0 0;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   background: none;
@@ -65,8 +71,17 @@
 .md-typeset details.uw-src-details[open] > summary::after { transform: rotate(45deg); }
 .md-typeset details.uw-src-details > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); color: var(--md-default-fg-color); }
 .md-typeset details.uw-src-details > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
-.md-typeset .uw-src-label { font-weight: 600; }
-.md-typeset .uw-src-names code { padding: 0 .15em; background: none; font-size: .95em; }
+.md-typeset .uw-src-label { flex: none; font-weight: 600; }
+.md-typeset .uw-src-names { flex: 1 1 auto; min-width: 0; }
+.md-typeset .uw-src-item { white-space: nowrap; }
+.md-typeset .uw-src-names code { padding: 0 .1em; border: 0; box-shadow: none; background: none; font-size: .95em; white-space: normal; overflow-wrap: anywhere; }
+/* Phones: no prompt column to line up with, and the names go under the label. */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset details.uw-src-details { padding-left: 0; }
+  .md-typeset details.uw-src-details > summary { flex-wrap: wrap; row-gap: .1rem; }
+  .md-typeset .uw-src-names { flex-basis: 100%; padding-left: 1.05rem; }
+  .md-typeset .uw-src-item { white-space: normal; }
+}
 .md-typeset .uw-src-slot { margin-top: .45rem; }
 .md-typeset .uw-src-slot:not(.is-filled) { color: var(--md-default-fg-color--light); }
 
