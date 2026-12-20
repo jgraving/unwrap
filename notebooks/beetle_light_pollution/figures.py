@@ -75,12 +75,14 @@ FITS_HASHES = {
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
     "loio/beetle_light/loio_light.csv":
         "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+    "loio/beetle_light/loio_pooled.csv":
+        "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
     "loio/beetle_light/loio_additive.csv":
         "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
     "loio/beetle_light/loio_baseline.csv":
         "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
 }
-#: Panel g rows, top to bottom, with their tick labels, inks and markers
+#: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
 LOIO_MODELS = (("light", "Uniform light-off"), ("pooled", "Shared light-off"),

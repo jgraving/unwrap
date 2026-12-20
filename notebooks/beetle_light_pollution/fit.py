@@ -57,14 +57,19 @@ PIN_SHA256 = {
         "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
 }
 #: jgraving/unwrap-fits commit holding the treatment fit
-#: (``beetles_light_fit``), sampled at seed 42 with
+#: (``beetles_light_fit``) and the pooled light-off fit
+#: (``beetles_pooled_light_off_fit``), both sampled at seed 42 with
 #: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
-FITS_PIN_REVISION = "1ee6c4879ffa04964d62e56c9bf9316373e059ee"
+FITS_PIN_REVISION = "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458"
 FITS_PIN_SHA256 = {
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
     "fit_cache/beetles_light_fit.nc":
         "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_pooled_light_off_fit.meta.json":
+        "91e42828865b21f575284a902f83049c8f6b82ecf265fdca478f2c5bc193a24a",
+    "fit_cache/beetles_pooled_light_off_fit.nc":
+        "81666f63e597bfcd3a8396954a4e018ae7234b461edeb6b2f296c0d128773742",
 }
 #: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
