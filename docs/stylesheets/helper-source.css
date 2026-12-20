@@ -1,0 +1,143 @@
+/* Helper source on notebook pages: the "Helper code" block under a cell,
+   the clickable helper names in code, and the source popover.
+   See docs_hooks/helper_source.py and docs/javascripts/helper-source.js. */
+
+/* Helper names in the code: plain text with a dotted underline. */
+.uw-src-ref {
+  all: unset;
+  cursor: pointer;
+  border-radius: 4px;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, var(--uw-primary) 70%, transparent);
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+  transition: background-color .15s;
+}
+.uw-src-ref:hover { background: color-mix(in srgb, var(--uw-primary) 14%, transparent); text-decoration-style: solid; }
+.uw-src-ref:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 1px; }
+
+/* The block under a cell: a small pill that opens to the sources. It
+   overrides Material's admonition-style details. */
+.md-typeset details.uw-src-details {
+  margin: .3rem 0 .6rem;
+  padding: 0 0 0 calc(var(--jp-cell-prompt-width, 64px) + var(--jp-cell-collapser-width, 8px));
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  font-size: .68rem;
+}
+.md-typeset details.uw-src-details > summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .1rem .4rem;
+  min-height: 0;
+  margin: 0;
+  padding: .15rem .75rem .15rem .6rem;
+  border-radius: 999px;
+  border: 1px solid var(--uw-outline-variant);
+  background: none;
+  color: var(--md-default-fg-color--light);
+  font-weight: 400;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color .15s, color .15s;
+}
+.md-typeset details.uw-src-details > summary::-webkit-details-marker { display: none; }
+.md-typeset details.uw-src-details > summary::before { display: none; }
+.md-typeset details.uw-src-details > summary::after {
+  content: "";
+  position: static;
+  order: -1;
+  width: .4em;
+  height: .4em;
+  margin: 0 .15rem 0 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform: rotate(-45deg);
+  transition: transform .15s;
+}
+.md-typeset details.uw-src-details[open] > summary::after { transform: rotate(45deg); }
+.md-typeset details.uw-src-details > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); color: var(--md-default-fg-color); }
+.md-typeset details.uw-src-details > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
+.md-typeset .uw-src-label { font-weight: 600; }
+.md-typeset .uw-src-names code { padding: 0 .15em; background: none; font-size: .95em; }
+.md-typeset .uw-src-slot { margin-top: .45rem; }
+.md-typeset .uw-src-slot:not(.is-filled) { color: var(--md-default-fg-color--light); }
+
+/* One helper: name, file link, code. */
+.uw-src-block {
+  overflow: hidden;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-s, 12px);
+  background: var(--md-code-bg-color);
+}
+.uw-src-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .8rem;
+  padding: .35rem .7rem;
+  border-bottom: 1px solid var(--uw-outline-variant);
+  font-size: .7rem;
+}
+.md-typeset .uw-src-head code.uw-src-name { padding: 0; background: none; font-weight: 600; }
+.md-typeset .uw-src-head a.uw-src-file { color: var(--uw-primary); text-decoration: none; }
+.md-typeset .uw-src-head a.uw-src-file:hover { text-decoration: underline; }
+.uw-src-code { margin: 0; }
+.uw-src-code > pre {
+  margin: 0;
+  padding: .6rem .8rem;
+  overflow: auto;
+  max-height: 32rem;
+  font-size: .68rem;
+  line-height: 1.45;
+  background: none;
+}
+
+/* The popover. */
+.uw-src-pop {
+  position: fixed;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  width: min(48rem, calc(100vw - 16px));
+  max-height: min(34rem, 70vh);
+  border-radius: var(--uw-shape-m, 18px);
+  border: 1px solid var(--uw-outline-variant);
+  background: var(--md-default-bg-color);
+  box-shadow: 0 8px 28px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .1);
+}
+.uw-src-pop.is-open { display: flex; }
+.uw-src-pop__bar {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .35rem .25rem .5rem;
+  font-size: .68rem;
+  color: var(--md-default-fg-color--light);
+}
+.uw-src-pop__crumbs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--md-code-font-family); }
+.uw-src-pop__back, .uw-src-pop__close {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 1.6rem; height: 1.6rem;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: .95rem;
+  color: var(--md-default-fg-color);
+}
+.uw-src-pop__back[hidden] { display: none; }
+.uw-src-pop__back:hover, .uw-src-pop__close:hover { background: color-mix(in srgb, var(--uw-primary) 12%, transparent); }
+.uw-src-pop__back:focus-visible, .uw-src-pop__close:focus-visible { outline: 2px solid var(--uw-primary); }
+.uw-src-pop__body { flex: 1; min-height: 0; display: flex; padding: 0 .45rem .45rem; }
+.uw-src-pop__body > .uw-src-block { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.uw-src-pop .uw-src-code { flex: 1; min-height: 0; display: flex; }
+.uw-src-pop .uw-src-code > pre { flex: 1; max-height: none; }

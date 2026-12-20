@@ -2092,7 +2092,7 @@
       };
       pre.addEventListener("click", (ev) => {
         if (ev.target.closest(".md-clipboard")) { confirm(); return; }   // Material's own button copies
-        if (ev.target.closest("a")) return;                              // a link inside the box
+        if (ev.target.closest("a, .uw-src-ref")) return;                 // a link or helper name inside the box
         if (String(window.getSelection()) !== "") return;                // the reader is selecting text
         copy();
       });
