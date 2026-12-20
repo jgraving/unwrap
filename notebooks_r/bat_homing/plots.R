@@ -28,19 +28,25 @@ trace_plot <- function(fit, parameters, angular = character()) {
     theme(legend.position = "bottom")
 }
 
-# The Python _format_treatment_name rule: lowercase, split on commas,
-# drop "control" when it is one of several parts, sort the parts,
-# capitalise each part's first letter, rejoin with ", ". A coefficient
-# figure additionally names its intercept row "Control (Intercept)".
+# The paper's treatment label (as Python's LABELS) from a raw treatment
+# name: lowercase, split on commas, drop "control" when it is one of
+# several parts, then name the group by the manipulation it adds. A
+# coefficient figure additionally names its intercept row
+# "Control (Intercept)".
 fmt_treat_label <- function(name) {
   s <- tolower(trimws(as.character(name)))
   parts <- trimws(unlist(strsplit(s, ",", fixed = TRUE)))
   parts <- parts[nzchar(parts)]
   if (length(parts) > 1L && "control" %in% parts) parts <- parts[parts != "control"]
   if (!length(parts)) parts <- "control"
-  parts <- sort(parts)
-  parts <- paste0(toupper(substr(parts, 1, 1L)), substr(parts, 2, 1000L))
-  paste(parts, collapse = ", ")
+  paper_treatment_label(parts)
+}
+
+# The paper's treatment names (Python's LABELS): each group adds one
+# manipulation to the one before, so it is named by what it adds.
+paper_treatment_label <- function(parts) {
+  if ("anosmia" %in% parts) "+ Anosmia" else if ("magnet" %in% parts) "+ Magnet" else
+    if ("eye cover" %in% parts) "Eye cover" else "Control"
 }
 
 fetch_carto_tile <- function(z, x, y, variant) {
@@ -694,17 +700,15 @@ polar_data_panels <- function(kde_data, tag_meta) {
     labs(x = "", y = "")
 }
 
-# Axis labels: comma parts of the raw treatment name, sorted, "control"
-# dropped when other components are present, first letter of each part
-# upper-cased ("Anosmia, Eye cover, Magnet").
+# Axis labels: the paper's name for the raw treatment name (comma parts,
+# "control" dropped when other components are present): "Control",
+# "Eye cover", "+ Magnet", "+ Anosmia".
 fmt_treat_name <- function(s) {
   parts <- trimws(strsplit(tolower(s), ",", fixed = TRUE)[[1]])
   parts <- parts[nchar(parts) > 0]
   if (length(parts) > 1L && "control" %in% parts) parts <- parts[parts != "control"]
   if (!length(parts)) parts <- "control"
-  parts <- paste0(toupper(substring(sort(parts), 1, 1)),
-    substring(sort(parts), 2))
-  paste(parts, collapse = ", ")
+  paper_treatment_label(parts)
 }
 
 # One panel per treatment: the per-tag estimates as jittered dots, the
@@ -1008,7 +1012,7 @@ population_ppc_plot <- function(population_ppc) {
     parts <- parts[nzchar(parts)]
     if (length(parts) > 1L) parts <- parts[tolower(parts) != "control"]
     if (!length(parts)) return(as.character(code))
-    paste(vapply(parts, treat_title_part, character(1)), collapse = ", ")
+    fmt_treat_label(nm)
   }
   tlabel_vec <- vapply(as.character(levels(df_track$treatment)), treat_title,
     character(1))
@@ -1059,8 +1063,7 @@ population_ppc_plot <- function(population_ppc) {
       axis.text.x = element_text(size = 6, colour = "grey25"),
       panel.grid = element_blank(), panel.border = element_blank(),
       strip.background = element_blank(), strip.text = element_text(size = 9),
-      legend.position = "bottom", legend.background = element_rect(
-        fill = "white", colour = "grey60"),
+      legend.position = "bottom", legend.background = element_blank(),
       legend.key = element_blank(), legend.text = element_text(size = 8)) +
     labs(x = "", y = "")
 }
@@ -1094,7 +1097,7 @@ individual_ppc_plot <- function(individual_ppc) {
   # The factor level names double as the display labels: manual scales
   # match the data by level name, so the values and the scale keys must
   # be byte-identical.
-  key_treat <- vapply(tnames, titlecase_t, character(1))
+  key_treat <- vapply(tnames, fmt_treat_label, character(1))
   ind$key <- ifelse(ind$source == "observed bootstrap", "Data",
     key_treat[match(as.character(ind$treatment), levels(df_track$treatment))])
   ind$key <- factor(ind$key, levels = c("Data", "Model", key_treat))
@@ -1146,12 +1149,12 @@ individual_ppc_plot <- function(individual_ppc) {
   # One framed legend row under the grid (the twin of the shared Python
   # fig.legend): Data (dashed), Model (solid) and the named treatments in
   # one row, sized against the 6.9 in page width.
-  # Legend labels mirror the Python twin's format_treatment_nicely:
-  # every word initial-cased, empty names read as Control.
+  # Legend labels are the paper's treatment names (Python's LABELS);
+  # empty names read as Control.
   leg_treat <- vapply(tnames, function(nm) {
     nm <- trimws(as.character(nm))
     if (!nzchar(nm)) return("Control")
-    titlecase_t(nm)
+    fmt_treat_label(nm)
   }, character(1))
   leg_items <- data.frame(
     label = c("Data", "Model", leg_treat),
@@ -1352,7 +1355,7 @@ curve_plot_full <- function(curves, reverse = FALSE) {
       y = "Mean posterior directedness") +
     theme_classic(base_size = 9) +
     theme(legend.position = "right",
-      legend.background = element_rect(fill = "white", colour = "grey30"),
+      legend.background = element_blank(),
       legend.key = element_blank(),
       legend.text = element_text(size = 8, colour = "black"),
       legend.margin = margin(2, 2, 2, 2, "mm"),

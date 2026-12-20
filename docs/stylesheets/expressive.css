@@ -509,6 +509,56 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
   box-shadow: none;
 }
 
+/* FAQ: each question is a row that opens to its answer, with a chevron
+   on the right that turns when the row is open. */
+.md-typeset details.uw-faq {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--uw-outline-variant);
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  overflow: visible;
+}
+.md-typeset h2 + details.uw-faq { border-top: 1px solid var(--uw-outline-variant); }
+.md-typeset details.uw-faq > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: .7rem .5rem;
+  border-radius: var(--uw-shape-s, .5rem);
+  background: none;
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color .15s;
+}
+.md-typeset details.uw-faq > summary::-webkit-details-marker { display: none; }
+.md-typeset details.uw-faq > summary::before { display: none; }
+.md-typeset details.uw-faq > summary::after {
+  content: "";
+  position: static;
+  flex: none;
+  width: .5em;
+  height: .5em;
+  margin: 0 .25rem -.1em 0;
+  border-right: 2px solid var(--uw-primary);
+  border-bottom: 2px solid var(--uw-primary);
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform: translateY(-.15em) rotate(45deg);
+  transition: transform .2s var(--uw-effects, ease);
+}
+.md-typeset details.uw-faq[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
+.md-typeset details.uw-faq > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); }
+.md-typeset details.uw-faq > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
+.md-typeset details.uw-faq > p { margin: 0 .5rem .9rem; }
+
 /* Static figures sit on a soft container so they read as objects. */
 .md-typeset p > img[src$=".svg"],
 .md-typeset p > img[src$=".png"] {
