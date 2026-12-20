@@ -383,15 +383,6 @@ trace_plot <- function(fit, parameters, angular = character()) {
     theme(legend.position = "bottom")
 }
 
-screen_alignment_plot <- function(screen_alignment_df) {
-  patchwork::wrap_plots(
-    level_curves_plot(screen_alignment_df[screen_alignment_df$axis == "order", ],
-      "order", "density", "Alignment"),
-    level_curves_plot(screen_alignment_df[screen_alignment_df$axis == "density", ],
-      "density", "order", "Alignment"),
-    ncol = 2)
-}
-
 # Curves for each level of `group` across `x` (order or density), with
 # their interval bands: red shades over density, purple over order, the
 # darkest for the highest level, as in panel h of the paper figure.
