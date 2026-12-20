@@ -370,16 +370,15 @@ def link_functions_and_gradients(out: Path) -> Path:
     return path
 
 
-def notebook_figure(name):
-    """One of :data:`FIGURES` for display in a notebook, drawn in the
-    paper's style without changing the notebook's matplotlib settings.
-    Returns an ``IPython.display.SVG``."""
+def show(draw):
+    """Display the figure that ``draw`` (:func:`draw_vonmises_gaussian` or
+    :func:`draw_link_functions_and_gradients`) makes, in the paper's style,
+    without changing the notebook's matplotlib settings. Returns an
+    ``IPython.display.SVG``."""
     import io
 
     from IPython.display import SVG
 
-    draw = {"vonmises_gaussian": draw_vonmises_gaussian,
-            "link-functions-and-gradients": draw_link_functions_and_gradients}[name]
     with mpl.rc_context():
         fig = draw()
         buffer = io.StringIO()
