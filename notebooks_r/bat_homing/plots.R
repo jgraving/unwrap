@@ -1433,3 +1433,66 @@ tag_curve_plot <- function(curves, reverse = FALSE) {
   patchwork::wrap_plots(panels[[1]], panels[[2]], panels[[3]], panels[[4]],
     ncol = 2)
 }
+
+
+# The local goal direction every bearing is measured against: straight at
+# the roost and down the lake field, as arrows on a 550 m grid over the
+# pinned OpenStreetMap vector extract that the Python route maps use.
+goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, trans_3857,
+                                  repo_root) {
+  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
+    "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
+  osm <- sf::st_transform(osm, 32636)
+  map_xy <- rbind(cbind(track_w_treat$x_m, track_w_treat$y_m),
+    sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2],
+    roost_xy, matrix(sf::st_bbox(lake_m), ncol = 2, byrow = TRUE))
+  xlim_goal <- range(map_xy[, 1], na.rm = TRUE) + c(-225, 225)
+  ylim_goal <- range(map_xy[, 2], na.rm = TRUE) + c(-300, 300)
+  extent_goal <- sf::st_as_sfc(sf::st_bbox(c(xmin = xlim_goal[1], ymin = ylim_goal[1],
+    xmax = xlim_goal[2], ymax = ylim_goal[2]), crs = sf::st_crs(32636)))
+  osm <- suppressWarnings(sf::st_intersection(sf::st_make_valid(osm), extent_goal))
+  spacing <- 550
+  track_x <- range(track_w_treat$x_m, na.rm = TRUE)
+  track_y <- range(track_w_treat$y_m, na.rm = TRUE)
+  grid_goal <- expand.grid(x = seq(track_x[1] + spacing / 2, track_x[2], by = spacing),
+                           y = seq(track_y[1] + spacing / 2, track_y[2], by = spacing))
+  lake_tx <- bilinear(lake_field$tx, grid_goal$x, grid_goal$y, lake_field)
+  lake_ty <- bilinear(lake_field$ty, grid_goal$x, grid_goal$y, lake_field)
+  lake_norm <- sqrt(lake_tx^2 + lake_ty^2)
+  lake_filled <- sf::st_buffer(sf::st_union(sf::st_sfc(lapply(
+    sf::st_geometry(sf::st_cast(sf::st_sf(geometry = lake_m), "POLYGON")),
+    function(p) sf::st_polygon(list(p[[1]]))), crs = 32636)), 0.2 * spacing)
+  inside_lake <- lengths(sf::st_intersects(sf::st_as_sf(grid_goal, coords = c("x", "y"),
+    crs = 32636), lake_filled)) > 0L
+  roost_dx <- roost_xy[1] - grid_goal$x
+  roost_dy <- roost_xy[2] - grid_goal$y
+  roost_norm <- sqrt(roost_dx^2 + roost_dy^2)
+  half <- 0.25 * spacing
+  arrows_goal <- rbind(
+    data.frame(goal = "Roost", x = grid_goal$x, y = grid_goal$y,
+               u = roost_dx / roost_norm, v = roost_dy / roost_norm),
+    data.frame(goal = "Agamon Hula Lake", x = grid_goal$x, y = grid_goal$y,
+               u = ifelse(inside_lake, NA_real_, lake_tx / lake_norm),
+               v = ifelse(inside_lake, NA_real_, lake_ty / lake_norm)))
+  arrows_goal <- arrows_goal[is.finite(arrows_goal$u) & is.finite(arrows_goal$v), ]
+  sites_goal <- as.data.frame(sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2])
+  goal_panel <- function(which_goal) {
+    a <- arrows_goal[arrows_goal$goal == which_goal, ]
+    ggplot() +
+      geom_sf(data = osm[osm$kind == "water", ], fill = "#d9e9ed", colour = "#a3bcc3", linewidth = 0.15) +
+      geom_sf(data = osm[osm$kind == "road", ], colour = "#cfcdca", linewidth = 0.2) +
+      geom_sf(data = osm[osm$kind == "building", ], fill = "#dcdcdc", colour = NA) +
+      geom_sf(data = sf::st_sf(geometry = lake_m), fill = "#7fd3e0", colour = "#3f97a5", linewidth = 0.2) +
+      geom_segment(data = a, aes(x = x - half * u, y = y - half * v, xend = x + half * u, yend = y + half * v),
+                   colour = "#4a4a4a", linewidth = 0.35,
+                   arrow = grid::arrow(length = grid::unit(0.06, "inches"), type = "closed")) +
+      geom_point(data = sites_goal, aes(X, Y), shape = 4, size = 1.6, stroke = 0.9) +
+      geom_point(aes(x = roost_xy[1], y = roost_xy[2]), shape = 8, size = 1.8, stroke = 0.6) +
+      coord_sf(crs = 32636, xlim = xlim_goal, ylim = ylim_goal, expand = FALSE, datum = NA) +
+      labs(title = which_goal, x = NULL, y = NULL) +
+      theme_void(base_size = 9) +
+      theme(panel.background = element_rect(fill = "#f5f6f5", colour = "#222222", linewidth = 0.4),
+            plot.title = element_text(face = "bold", hjust = 0.5))
+  }
+  goal_panel("Roost") + goal_panel("Agamon Hula Lake")
+}

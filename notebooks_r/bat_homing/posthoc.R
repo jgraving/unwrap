@@ -4,8 +4,89 @@
 # twin of the Python notebook's local posthoc code: the KDE and kappa
 # helpers, the response/likelihood matrices, the summary tables, the PPC
 # simulation helpers and the curve-smoothing machinery. The notebook
-# keeps the data, both fits, the seeds and printed diagnostics, and
-# calls the figure builders from plots.R.
+# keeps both models, the seeds and printed diagnostics, and calls the
+# figure builders from plots.R; data.R holds the step table and models.R
+# the fit plumbing.
+
+# Small numerical helpers and the hard diagnostic gate of both fits.
+softplus_stable <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
+log1p_exp <- softplus_stable
+interval <- function(x, angular = FALSE, prob = 0.95) {
+  m <- if (angular) circ_mean(x) else mean(x)
+  z <- if (angular) m + wrap(x - m) else x
+  c(mean = m, hdi(z, prob))
+}
+vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
+draw_vm <- function(mu, kappa) {
+  wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
+                                     control.circular = vm_ctrl)))
+}
+draw_matrix <- function(fit, parameters) {
+  as.data.frame(posterior::as_draws_df(posterior::subset_draws(
+    posterior::as_draws_array(fit), variable = parameters)))
+}
+
+# NUTS divergences, then circular R-hat for the angular parameters and
+# linear R-hat for the rest, all below 1.01, and bulk ESS above 400 (the
+# quick budget relaxes ESS on per-animal offsets); stops if a gate fails.
+bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
+  quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
+  # NUTS divergences, from the sampler parameters (count_divergences).
+  divergences <- count_divergences(fit)
+  cat("Divergences:", divergences, "\n")
+  stopifnot(!is.na(divergences), divergences == 0)
+  a <- posterior::as_draws_array(fit)
+  if (is.null(parameters)) {
+    parameters <- posterior::variables(a)
+    parameters <- parameters[grepl("^(b_|sd_|r_|kmu_)", parameters)]
+  }
+  stopifnot(length(parameters) > 0L)
+  summary_frame <- do.call(rbind, lapply(parameters, function(p) {
+    x <- posterior::extract_variable_matrix(a, p)
+    # Keep the iteration x chain shape: as.matrix() on the 3-D draws_array
+    # slice would flatten the chains and hide between-chain disagreement.
+    stopifnot(all(is.finite(x)))
+    is_angle <- p %in% angular
+    z <- if (is_angle) wrap(x - circ_mean(x)) else x
+    data.frame(parameter = p,
+      mean = if (is_angle) circ_mean(x) else mean(x),
+      sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
+      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
+      ess_bulk = posterior::ess_bulk(z), row.names = NULL)
+  }))
+  # Population-level rows in full; the per-tag offsets (r_*, and the
+  # mixture's per-tag direction effects b_mutag_tag*) as their worst case
+  # per term (the offsets themselves are drawn in the figures).
+  individual <- grepl("^(r_|b_mutag_)", summary_frame$parameter)
+  print(summary_frame[!individual, ], row.names = FALSE)
+  if (any(individual)) {
+    term <- sub("_tag[0-9]+$", "",
+      sub("\\[.*\\]$", "", summary_frame$parameter[individual]))
+    by_term <- split(summary_frame[individual, ], factor(term, levels = unique(term)))
+    print(data.frame(term = names(by_term),
+      n = vapply(by_term, nrow, integer(1)),
+      max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
+      min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+      row.names = NULL), row.names = FALSE)
+  }
+  stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
+    all(is.finite(summary_frame$ess_bulk)))
+  if (quick) {
+    # Smoke gate for the quick budget: the population-level
+    # parameters (b_*, sd_*, kmu_*) keep the strict bulk-ESS > 400
+    # standard, while per-animal offsets (r_*) may sit as low as ~100
+    # ESS per chain for small tags; a shortfall that spreads beyond a
+    # handful of animals still fails. The full budget keeps the strict
+    # standard on every parameter.
+    population <- !grepl("^r_", summary_frame$parameter)
+    stopifnot(all(summary_frame$ess_bulk[population] > 400),
+      all(summary_frame$ess_bulk[!population] > 200),
+      sum(summary_frame$ess_bulk < 400) <= 5L)
+  } else {
+    stopifnot(all(summary_frame$ess_bulk > 400))
+  }
+  summary_frame
+}
 
 theta_grid <- seq(0, 2 * pi, length.out = 360)
 KAPPA_UNIFORM <- 1e-6
@@ -388,4 +469,45 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bi
     population[[t]] <- summarize_curve(curve, g$x_mid, t, hdi_prob = hdi_prob)
   }
   list(population = do.call(rbind, population), individual = do.call(rbind, individual))
+}
+
+# The vM baseline's coefficients for the coefficient panel: the control
+# intercept and the treatment contrasts of mu (circular mean and HDI) and
+# kappa (pre-softplus), one row per treatment and component.
+bat_base_coefficients <- function(fit_vm, treatments, labels) {
+  base_draws <- as.data.frame(posterior::as_draws_df(fit_vm))
+  do.call(rbind, lapply(seq_along(treatments), function(i) {
+    mn <- paste0("b_beta0_", c("Intercept", paste0("treat", 2:4))[i])
+    kn <- paste0("b_kappa_", c("Intercept", paste0("treat", 2:4))[i])
+    mid <- as.list(interval(base_draws[[mn]], angular = TRUE))
+    kid <- as.list(interval(base_draws[[kn]]))
+    rbind(data.frame(label = labels[i], treatment = treatments[i],
+        comp = "mu", x = mid$mean, low = mid$low, high = mid$high, y = i - 0.16),
+      data.frame(label = labels[i], treatment = treatments[i],
+        comp = "kappa", x = kid$mean, low = kid$low, high = kid$high, y = i + 0.16))
+  }))
+}
+
+# The population-level vMU heading density by treatment on a 361-point
+# circle: per-draw mixture density, then its median and HDI across draws.
+bat_polar_pdf <- function(pop_mix, population_grid) {
+  theta <- seq(0, 2 * pi, length.out = 361)
+  do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
+    do.call(rbind, lapply(theta, function(t) {
+      pdf <- pop_mix$p[j, ] * exp(vm_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
+        (1 - pop_mix$p[j, ]) * exp(vm_logpdf(t, 0, KAPPA_UNIFORM))
+      data.frame(treatment = population_grid$treatment[j], theta = t,
+        median = median(pdf), as.list(hdi(pdf)))
+    }))
+  }))
+}
+
+# The directed component's mean angle by treatment in degrees (circular
+# mean and HDI in radians, scaled for display).
+bat_mu_degrees <- function(pop_mix, population_grid) {
+  do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
+    md <- as.list(interval(pop_mix$mu[j, ], angular = TRUE))
+    data.frame(treatment = population_grid$treatment[j], quantity = "mu_deg",
+      mean = md$mean * 180 / pi, low = md$low * 180 / pi, high = md$high * 180 / pi)
+  }))
 }
