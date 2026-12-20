@@ -4,7 +4,7 @@ Title: Bayesian Circular Regression of Headings with 'brms'
 Version: 0.0.1
 Authors@R: c(
     person("Jake", "Graving", role = c("aut", "cre"),
-           email = "5445636+jgraving@users.noreply.github.com"),
+           email = "jgraving@gmail.com"),
     person("James", "Foster", role = "aut"))
 Description: A von Mises custom family for 'brms' with an identity link for
     the mean direction and a softplus link for the concentration, plus
@@ -43,4 +43,4 @@ Suggests:
 Additional_repositories: https://stan-dev.r-universe.dev
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
+Config/roxygen2/version: 8.1.0

@@ -16,8 +16,8 @@
 #' @import circular
 #' @importFrom graphics hist lines mtext points rect .filled.contour
 #' @importFrom grDevices hcl.colors
-#' @importFrom stats median plogis quantile uniroot
-#' @importFrom utils globalVariables
+#' @importFrom stats median plogis qchisq qnorm quantile uniroot
+#' @importFrom utils globalVariables head tail
 "_PACKAGE"
 
 # Names the notebook-plumbing helpers and DescriptCplot() read from the

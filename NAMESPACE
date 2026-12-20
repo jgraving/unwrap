@@ -66,14 +66,24 @@ export(wrap)
 import(brms)
 import(circular)
 importFrom(grDevices,hcl.colors)
-importFrom(graphics,.filled.contour)
-importFrom(graphics,hist)
-importFrom(graphics,lines)
-importFrom(graphics,mtext)
-importFrom(graphics,points)
-importFrom(graphics,rect)
-importFrom(stats,median)
-importFrom(stats,plogis)
-importFrom(stats,quantile)
-importFrom(stats,uniroot)
-importFrom(utils,globalVariables)
+importFrom(graphics,
+  .filled.contour,
+  hist,
+  lines,
+  mtext,
+  points,
+  rect
+)
+importFrom(stats,
+  median,
+  plogis,
+  qchisq,
+  qnorm,
+  quantile,
+  uniroot
+)
+importFrom(utils,
+  globalVariables,
+  head,
+  tail
+)

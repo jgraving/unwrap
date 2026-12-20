@@ -22,7 +22,7 @@ VertHist(
 
 \item{breaks}{Passed to \code{\link[graphics:hist]{graphics::hist()}}.}
 
-\item{ylab, xlab, ylim, main, axes}{Passed to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+\item{ylab, xlab, ylim, main, axes}{Passed to \code{\link[graphics:plot]{graphics::plot()}}.}
 
 \item{col, border}{Bar fill and border.}
 

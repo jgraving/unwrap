@@ -32,6 +32,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Jake Graving \email{5445636+jgraving@users.noreply.github.com}
   \item James Foster
 }
 
