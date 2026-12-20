@@ -130,14 +130,7 @@ R bat notebook's steps: 13,573, the same number as the Python twin's.
 ```{r}
 #| cell-id: "f58352f1"
 tables <- lapply(setNames(nm = rownames(HAC_STUDIES)), hac_load_steps)
-do.call(rbind, lapply(names(tables), function(k) {
-  df <- tables[[k]]
-  data.frame(study = HAC_STUDIES[k, "title"],
-             step = paste(HAC_STUDIES[k, "spacing"], HAC_STUDIES[k, "unit"]),
-             steps = nrow(df), animals = length(unique(hac_unit(df))),
-             runs = length(unique(df$run)),
-             pairs_1_step_apart = length(hac_lag_pairs(df, 1)$i))
-}))
+hac_study_table(tables)
 ```
 
 ## Which measure of correlation?
@@ -174,14 +167,7 @@ steps that is left.
 #| cell-id: "cb9e1d40"
 la <- tables$locust_marching
 comparison <- hac_metric_comparison(la[la$density == HAC_COMPARISON_DENSITY, ])
-cell <- ifelse(comparison$metric == "resultant", sprintf("%.2f", comparison$value),
-  paste0(sprintf("%.2f (headings shuffled %.2f", comparison$value, comparison$null_mean),
-         ifelse(comparison$metric == "turning",
-                sprintf(", turns shuffled %.2f", comparison$turns_null_mean), ""), ")"))
-wide <- reshape(data.frame(order = comparison$order, label = comparison$label, cell = cell),
-                idvar = "order", timevar = "label", direction = "wide")
-names(wide) <- sub("^cell[.]", "", names(wide))
-wide[, c("order", unname(HAC_METRICS))]
+hac_metric_comparison_table(comparison)
 ```
 
 ```{r}
@@ -209,22 +195,12 @@ add the change in the goal bearing to every turn.
 #| cell-id: "3d474102"
 sweeps <- lapply(setNames(nm = HAC_SWEEP_STUDIES), function(k)
   suppressMessages(hac_step_length_sweep(k)))
-do.call(rbind, lapply(names(sweeps), function(k)
-  cbind(study = HAC_STUDIES[k, "title"],
-        round(sweeps[[k]][, c("step_length", "turning", "turning_lo", "turning_hi",
-                              "turns_null", "headings_null", "animals")], 3))))
+hac_sweep_table(sweeps)
 ```
 
 ```{r}
 #| cell-id: "dc65003b"
-do.call(rbind, lapply(names(sweeps), function(k) {
-  t <- sweeps[[k]]
-  unit <- HAC_STUDIES[k, "unit"]
-  data.frame(study = HAC_STUDIES[k, "title"],
-             used = paste(HAC_STUDIES[k, "spacing"], unit),
-             shortest_step_at_turns_shuffled_null =
-               paste(min(t$step_length[t$turning <= t$turns_null_hi]), unit))
-}))
+hac_first_null_step_table(sweeps)
 ```
 
 ```{r}
@@ -278,15 +254,7 @@ acf <- lapply(setNames(nm = names(tables)), function(k)
 
 ```{r}
 #| cell-id: "c768941d"
-fmt <- function(m, lo, hi) sprintf("%.2f [%.2f, %.2f]", m, lo, hi)
-do.call(rbind, lapply(names(acf), function(k) {
-  r <- acf[[k]]$residual[1, ]
-  h <- acf[[k]]$heading[1, ]
-  data.frame(study = HAC_STUDIES[k, "title"],
-             residual_lag1 = fmt(r$mean, r$lo, r$hi),
-             null_lag1 = fmt(r$null_mean, r$null_lo, r$null_hi),
-             heading_lag1 = fmt(h$mean, h$lo, h$hi))
-}))
+hac_lag1_table(acf)
 ```
 
 ```{r}
@@ -324,23 +292,20 @@ bulk ESS at least 400; the mixture on its label-ordered quantities, as in its ow
 
 ```{r}
 #| cell-id: "465cfae6"
-EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
-            locust_decision = "hac_r_locust_direction_bimodal_every2",
-            bat_homing = "hac_r_bats_vmu_h2_every2",
-            zebra_group_escape = "hac_r_zebra_masked5m_k3_M2_every2")
-thinned <- lapply(setNames(nm = names(EVERY2)), function(k)
-  hac_load_or_fit(EVERY2[[k]], tables[[k]]))
-other_half <- hac_load_or_fit("hac_r_locust_density_hier_every2_other",
-                              tables$locust_marching)
-do.call(rbind, c(lapply(names(thinned), function(k)
-  cbind(fit = EVERY2[[k]], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
-  list(cbind(fit = "hac_r_locust_density_hier_every2_other",
-             hac_gates(other_half, "locust_marching")))))
+# What varies between the refits: each is its study's own model, priors,
+# sampler settings and seed on a thinned step table.
+print(hac_refit_table())
+# The refits on every second step (and the locust final fit on the other
+# half), with their sampling gates.
+every2 <- hac_load_every_second(tables)
+thinned <- every2$thinned
+other_half <- every2$other_half
+every2$gates
 ```
 
 ```{r}
 #| cell-id: "38235a1b"
-effects <- do.call(rbind, lapply(names(EVERY2), function(k) {
+effects <- do.call(rbind, lapply(names(HAC_EVERY2), function(k) {
   fits <- list("All steps" = full[[k]], "Every 2nd step" = thinned[[k]])
   if (k == "locust_marching") fits[["Other half"]] <- other_half
   hac_effect_table(k, fits)
