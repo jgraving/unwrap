@@ -1886,7 +1886,7 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     if have_k_any:
         handles.append(Line2D([0], [0], marker="^", linestyle="None", color=leg_c, markersize=5, label="κ"))
     if handles:
-        ax.legend(handles=handles, loc="lower right", frameon=True)
+        ax.legend(handles=handles, loc="lower right", frameon=False)
 
     if own_fig:
         _save(fig, save, save_path)

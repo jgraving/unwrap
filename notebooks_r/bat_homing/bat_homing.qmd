@@ -253,7 +253,7 @@ if (is.null(data_dir)) {
   }
   # The published directory currently includes an extra 'c'; accept either
   # spelling locally while preserving the filenames and scientific dataset.
-  status <- system2("git", c("-C", shQuote(data_root), "sparse-checkout", "add", "goldschtein_bats"))
+  status <- system2("git", c("-C", shQuote(data_root), "sparse-checkout", "add", "goldshtein_bats"))
   stopifnot(status == 0L)
   data_dir <- find_bat_files(data_root)
 }
