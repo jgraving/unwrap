@@ -230,8 +230,8 @@ hac_model_columns <- function(name, df) {
 # What varies between the refits: each is its study's own model, priors,
 # sampler settings and seed on a thinned step table (every `every`-th step
 # from `offset`); `init = 0` marks the refits that start every chain at zero.
-hac_refit_table <- function(names = names(HAC_REFITS)) {
-  do.call(rbind, lapply(names, function(n) {
+hac_refit_table <- function(refits = names(HAC_REFITS)) {
+  do.call(rbind, lapply(refits, function(n) {
     r <- HAC_REFITS[[n]]
     data.frame(refit = n, study = r$study, model = r$model,
                steps_kept = paste0("every ", r$every, if (r$offset) paste(" from", r$offset) else ""),
