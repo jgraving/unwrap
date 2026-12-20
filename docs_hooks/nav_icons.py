@@ -18,10 +18,14 @@ import logging
 from pathlib import Path
 
 import material
+from jinja2 import ChoiceLoader, DictLoader
 
 log = logging.getLogger("mkdocs.hooks.nav_icons")
 
 ICON_DIR = Path(material.__file__).parent / "templates" / ".icons"
+# Icons the theme does not have (a locust), shared with the dataset cards
+# (``dataset_citations.py``). They are named ``unwrap/<file name>``.
+LOCAL_ICONS = Path(__file__).parent / "icons"
 
 # Pages, by source path.
 PAGES = {
@@ -69,7 +73,7 @@ PAGES = {
 EXAMPLES = {
     "circular_regression": "material/school-outline",
     "beetle_light_pollution": "material/ladybug",
-    "locust_marching": "material/bug-outline",
+    "locust_marching": "unwrap/locust",
     "zebra_group_escape": "material/horse",
     "bat_homing": "material/bat",
     "locust_decision": "material/arrow-decision-outline",
@@ -79,8 +83,14 @@ EXAMPLES = {
 }
 
 
+def _local(name: str) -> Path | None:
+    prefix, _, stem = name.partition("/")
+    return LOCAL_ICONS / f"{stem}.svg" if prefix == "unwrap" else None
+
+
 def _check(name: str, where: str) -> str | None:
-    if (ICON_DIR / f"{name}.svg").is_file():
+    local = _local(name)
+    if (local or ICON_DIR / f"{name}.svg").is_file():
         return name
     log.warning("nav_icons: no icon %s (for %s).", name, where)
     return None
@@ -101,6 +111,14 @@ def on_nav(nav, config, files):
         if page.parent is not None and _page_icon(page.file.src_uri) is None:
             log.warning("nav_icons: no icon for the sidebar page %s.", page.file.src_uri)
     return nav
+
+
+def on_env(env, config, files):
+    """Let the theme's ``{% include ".icons/unwrap/<name>.svg" %}`` find the
+    local icons."""
+    local = {f".icons/unwrap/{p.name}": p.read_text(encoding="utf-8") for p in LOCAL_ICONS.glob("*.svg")}
+    env.loader = ChoiceLoader([env.loader, DictLoader(local)])
+    return env
 
 
 def on_page_content(html, page, config, files):
