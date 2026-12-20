@@ -1332,7 +1332,8 @@ save_figure(p_2x2, "psisloo_plus_params_2x2", 6.8, 8.6)
 
 ## Variation between individual bats
 
-Bats in the same treatment differ a lot in both goal-directedness and precision, which is why the treatment contrasts stay uncertain. The panels show each bat's mixture weight and concentration with its own interval.
+Bats in the same treatment differ a lot in both goal-directedness and precision, which is why the treatment contrasts stay uncertain. Each row is one bat's posterior mean and interval under partial pooling: the hierarchical model shrinks every bat toward its treatment, more strongly for bats with few steps. The grey band and line are the treatment average over its bats, with a 90% HDI computed draw by draw. This average keeps each bat's fitted offsets, so it sits among the bats, unlike the population-level estimate above, which describes a bat with zero offsets.
+
 
 ```{r}
 #| cell-id: "goldshtein-bats-076"
