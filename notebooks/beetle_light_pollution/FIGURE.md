@@ -286,7 +286,7 @@ For the local rebake:
    refit. To reuse matching caches, set `UNWRAP_PY_FIT_CACHE=1` and
    `UNWRAP_PY_FIT_CACHE_DIR=/path/to/unwrap-data/fit_cache` for Python, and
    `UNWRAP_R_FIT_CACHE=1` and `UNWRAP_R_FIT_CACHE_DIR` to that same directory
-   for R. Confirm cache hits for `beetles_fit` and `beetles_fit_v2`; a cache
+   for R. Confirm cache hits for `beetles_light_fit` (Python) and `beetles_light_fit_r` (R); a cache
    miss follows the notebooks' existing refit behavior. Keep the full-budget
    settings, and report whether outputs came from a reused fit or a refit.
 2. Execute and save both beetle notebooks. Preserve all model and sampling
