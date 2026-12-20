@@ -85,8 +85,8 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Uniform light-off"), ("pooled", "Shared light-off"),
-               ("additive", "Additive offsets"), ("baseline", "No light effect"))
+LOIO_MODELS = (("light", "Aligned-uniform"), ("pooled", "Aligned"),
+               ("additive", "Additive"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
@@ -140,13 +140,13 @@ CAPTION = (
     "(e) Probability of an exit within the marked sector for a typical individual; "
     "with the light off it is the uniform 0.25 (dashed line). "
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
-    "uniform light-off assumption: the selected model, in which each beetle has "
-    "its own light-off direction (uniform for a new individual) and light-on "
-    "directions are pooled, against the same model with the light-off "
-    "directions pooled around a shared direction, the additive-offsets model "
-    "(each beetle's light-on direction is its light-off offset plus a light "
-    "offset) and a model with no light effect. Expected log predictive "
-    "density (ELPD) of a held-out "
+    "uniform light-off assumption. Aligned-uniform: the selected model, in which "
+    "light-on directions are aligned (pooled around a population direction) "
+    "and each beetle has its own light-off direction (uniform for a new "
+    "beetle). Aligned: the light-off directions are also pooled, around a "
+    "shared direction. Additive: each beetle's light-on direction is its "
+    "light-off offset plus a light offset. No treatment: no light terms. "
+    "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
     "model (bars, one standard error of the difference across beetles); "

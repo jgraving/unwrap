@@ -151,17 +151,17 @@ environment replication, preserve the JSON and pin those versions.
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`loio/beetle_light/` in unwrap-fits, written by
-  `fit.py --loio`) of four models: the selected model ("Uniform light-off":
+  `fit.py --loio`) of four models: the selected model ("Aligned-uniform":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
-  directions pooled around a shared direction ("Shared light-off"), the
-  additive-offsets model ("Additive offsets") and a model with no light
-  effect. Each beetle is held out whole and its exits are scored with all of
+  directions pooled around a shared direction ("Aligned"), the
+  additive-offsets model ("Additive") and a model with no light
+  terms ("No treatment"). Each beetle is held out whole and its exits are scored with all of
   its own terms integrated out (PSIS from the pinned fits). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
-  with bars of one standard error of the difference: shared light-off −8.6
-  (4.5), additive −22.9 (7.5), no light effect −114.1 (30.1). The axis is
-  broken so the no-light model fits without squashing the others
+  with bars of one standard error of the difference: aligned −8.6
+  (4.5), additive −22.9 (7.5), no treatment −114.1 (30.1). The axis is
+  broken so the no-treatment model fits without squashing the others
   (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
   model (the largest is 0.61, beetle 3).
 - The key under c–e reads "Population" (filled point and bar) and
