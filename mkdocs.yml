@@ -181,12 +181,12 @@ nav:
       - Visual glossary: glossary.md
   - Mathematical guide:
       - Overview: sections/math.md
-      - 1. Von Mises distribution: math/von-mises.md
-      - 2. Circular GLMs: math/glms.md
-      - 3. Multilevel circular GLMs: math/glmms.md
-      - 4. Mixture extensions: math/mixtures.md
-      - 5. Circular diagnostics: math/diagnostics.md
-      - 6. Links and wrapping: links.md
+      - Von Mises distribution: math/von-mises.md
+      - Circular GLMs: math/glms.md
+      - Multilevel circular GLMs: math/glmms.md
+      - Mixture extensions: math/mixtures.md
+      - Circular diagnostics: math/diagnostics.md
+      - Links and wrapping: links.md
   - Examples:
       - Overview: examples.md
       - Datasets and citations: datasets.md
