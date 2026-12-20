@@ -2512,3 +2512,74 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
         dens[k] = acc
     return {"R": out_R, "contrib": pd.DataFrame(rows), "theta": theta, "density": dens,
             "stat": stat}
+
+
+# --- Notebook tables ------------------------------------------------------
+
+
+def gate_table(fits):
+    """The convergence gate of every fit, one row per model.
+
+    ``fits`` is ``{name: (model, idata)}`` (:func:`fit.fit_models`). Each
+    row has the divergences, the number of estimates with bulk ESS < 400 or
+    R-hat > 1.01 (circular for the directions) and the worst R-hat and bulk
+    ESS (:func:`fit_gate`).
+    """
+    rows = []
+    for name, (_, idata) in fits.items():
+        g = fit_gate(idata)
+        rows.append({"model": name, "divergences": g["divergences"],
+                     "flagged parameters": g["flagged"],
+                     "max r_hat": g["max_r_hat"], "min ess_bulk": g["min_ess_bulk"]})
+    return pd.DataFrame(rows)
+
+
+def pareto_k_table(table, models=None, threshold=0.7):
+    """The highest Pareto k of each model and the zebras above ``threshold``.
+
+    ``table`` is the result of :func:`loio_comparison`. Returns ``(k_table,
+    high_k)``: the per-model table and the sorted zebras above the threshold
+    in any model, for :func:`loio_steps` ``exclude=``.
+    """
+    k = table.attrs["pareto_k"]
+    models = list(MODELS) if models is None else list(models)
+    k_table = pd.DataFrame(
+        [{"model": m, "max k": float(k[m].max()),
+          f"zebras with k > {threshold}": ", ".join(k[m].index[k[m] > threshold])}
+         for m in models])
+    high_k = sorted({z for m in models for z in k[m].index[k[m] > threshold]})
+    return k_table, high_k
+
+
+def direct_effect_summary(decomposition):
+    """The approach decomposition's predictive densities and direct effect, as text.
+
+    The direct effect is the mean of two contrasts: switching the approach
+    on with the mediators at their pre-approach values, and with them at
+    their post-approach values (posterior means). ``decomposition`` is the
+    result of :func:`approach_decomposition`.
+    """
+    R = decomposition["R"]
+    direct = float(decomposition["contrib"].set_index("factor").loc["Direct", "mean"])
+    at_pre = R["direct"][0] - R["pre"][0]
+    return (f"pre-approach {R['pre'][0]:.3f} -> post-approach {R['post'][0]:.3f} "
+            f"(density per radian)\n"
+            f"direct effect: {at_pre:+.3f} with the mediators at pre-approach values, "
+            f"{2 * direct - at_pre:+.3f} at post-approach values, mean {direct:+.3f}")
+
+
+def joint_density_peaks(joint):
+    """The highest density in each joint map and the predictor values where it is.
+
+    ``joint`` maps each predictor pair ``(x, y)`` to
+    :func:`joint_density_grid`'s output (one grid per period).
+    """
+    rows = []
+    for (x, y), grids in joint.items():
+        for period, v in grids.items():
+            density = np.where(v["inside"], v["density"], -np.inf)
+            iy, ix = np.unravel_index(np.argmax(density), density.shape)
+            rows.append({"pair": f"{x} x {y}", "period": period,
+                         "max density": float(density[iy, ix]),
+                         x: float(v["x"][ix]), y: float(v["y"][iy])})
+    return pd.DataFrame(rows)
