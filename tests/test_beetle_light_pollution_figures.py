@@ -282,7 +282,7 @@ def test_five_panel_svg_with_loio(posterior, tmp_path):
     svg = figure.build_svg(arrays, data, family="DejaVu Sans", loio=loio)
     assert svg == figure.build_svg(arrays, data, family="DejaVu Sans", loio=loio)
     assert svg != figure.build_svg(arrays, data, family="DejaVu Sans")
-    assert "(g) Leave-one-individual-out (LOIO) cross-validation" in figure.CAPTION
+    assert "(f) Leave-one-individual-out (LOIO) cross-validation" in figure.CAPTION
 
 
 def test_loio_panel_shows_differences_only_when_intervals_overlap():
