@@ -167,7 +167,7 @@ def model_update(g, rng):
             hdi_arc(mu_ax, lo, hi, 1.99, tc, lw=1.2)
             caption(mu_ax, f"90% HDI {deg(lo)} to {deg(hi)}", color=tc)
         else:
-            caption(mu_ax, "weakly centred on the cue", color=tc)
+            caption(mu_ax, "weakly centered on the cue", color=tc)
         # κ alone.
         k_d = kappa_marginal(w)
         k_lo, k_hi = linear_hdi(KAPPA, k_d)
@@ -226,7 +226,7 @@ def heading_curves(g, rng, n=40):
                 color=TEXT[name])
     save(fig, "bayes-heading-curves", "Each parameter draw is a distribution of headings",
          f"Left: {n} prior draws of the mean direction and concentration, each drawn as a "
-         f"von Mises density over headings, centred on all directions with varied widths. "
+         f"von Mises density over headings, centered on all directions with varied widths. "
          f"Right: {n} posterior draws, all peaking near 43° with similar widths, matching the "
          f"ten observed headings on the rim.")
 

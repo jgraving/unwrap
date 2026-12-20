@@ -44,7 +44,7 @@ CAPTION = (
     "Overview of a modern Bayesian workflow for circular GLMs. In panel B, "
     "the faint polar curves are von Mises densities at individual prior and "
     "posterior draws of μ and κ. The blue curve is the posterior mean and the "
-    "grey circle marks the uniform reference. Zero density starts on the inner "
+    "gray circle marks the uniform reference. Zero density starts on the inner "
     f"ring. The 16 illustrative observations use {model.OBSERVED_SPREAD:.0%} "
     "of the angles’ original offsets from their circular mean. Each lane shows "
     "400 consecutive unconstrained draws from three MCMC chains. The direction "

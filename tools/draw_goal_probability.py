@@ -394,7 +394,7 @@ def individuals():
     a1, a2 = draw_individuals(fig, gs[0])
     LETTERS.clear()
     save(fig, "goal-individuals", "Consistent individuals can disagree or agree",
-         "Two ring plots each show six animals as coloured arrows to their mean bearings, "
+         "Two ring plots each show six animals as colored arrows to their mean bearings, "
          "with five tightly clustered headings per animal on the rim. On the left the means "
          f"point all around the circle (agreement R = {a1:.2f}). On the right the same "
          f"consistent animals point within about 30° of the top (R = {a2:.2f}).")

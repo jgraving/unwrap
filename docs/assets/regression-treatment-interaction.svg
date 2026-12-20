@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="561.6pt" height="266.4pt" viewBox="0 0 561.6 266.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Three panels of mean direction against standardized wind speed from −2 to 2. The grey reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the grey one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.</desc>
+ <desc id="desc">Three panels of mean direction against standardized wind speed from −2 to 2. The gray reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the gray one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.</desc>
  <title id="title">A treatment can change the intercept, the slope, or both</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

@@ -368,7 +368,7 @@ def correlation_measures_figure():
     ax.set_ylim(-10, None)
     panel_label(ax, "a", "Two animals heading up the page, 40 steps each")
 
-    titles = ("Heading correlation", "Heading correlation\ncentred per animal",
+    titles = ("Heading correlation", "Heading correlation\ncentered per animal",
               "Turning-angle correlation")
     for m, (letter, title) in enumerate(zip("bcd", titles)):
         ax = fig.add_subplot(gs[1, m])
@@ -392,7 +392,7 @@ def correlation_measures_figure():
         ax.text(-0.02, 1.2 if "\n" in title else 1.1, letter, transform=ax.transAxes,
                 weight="bold", size=11, ha="right", va="bottom")
     axes = fig.axes
-    axes[1].text(0.97, 0.03, "grey band: headings\nshuffled within animal",
+    axes[1].text(0.97, 0.03, "gray band: headings\nshuffled within animal",
                  transform=axes[1].transAxes, ha="right", va="bottom", size=8.5,
                  color=MUTED)
     axes[3].text(0.03, 0.97, "dashed: turns shuffled\ndotted: headings shuffled",
@@ -403,11 +403,11 @@ def correlation_measures_figure():
          "a: two simulated animals heading up the page with directedness near 0.8, "
          "one whose steps are independent and zig-zag about a straight line, one whose "
          "successive steps are correlated and wander smoothly. b to d: three measures "
-         "against directedness for 30 such animals of each kind, with grey 90% bands "
+         "against directedness for 30 such animals of each kind, with gray 90% bands "
          "for each animal's headings shuffled among its own steps. b: the heading "
          "correlation of independent steps rises from near 0 to "
          f"{obs[0.0][0, -1]:.2f} and lies on its shuffled null, so it measures "
-         "directedness; correlated steps sit only a little above it. c: the centred "
+         "directedness; correlated steps sit only a little above it. c: the centered "
          "heading correlation stays at zero for independent steps and at "
          f"{obs[0.5][1, hi]:.2f} for correlated steps at directedness 0.8, with the "
          "null at zero throughout. d: the turning-angle correlation of independent "
@@ -495,7 +495,7 @@ def step_length_figure():
          f"with {noise} body lengths of tracking noise. The heading error caused by "
          f"tracking noise falls from {err[0]:.0f} degrees at a quarter body length to "
          f"{err[steps == STEP][0]:.0f} degrees at {STEP:g} body lengths. The correlation "
-         f"between successive turning angles falls from {persist[0]:.2f} to inside a grey "
+         f"between successive turning angles falls from {persist[0]:.2f} to inside a gray "
          "90% band for the same turns shuffled within each track, first at "
          f"{chosen:g} body lengths. "
          f"The number of headings per track falls in proportion, from {count[0]:.0f} to "

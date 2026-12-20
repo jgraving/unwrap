@@ -193,7 +193,7 @@ CAPTION = (
     "unexplained: the standard deviation of the individual concentration "
     "intercepts (pre-softplus scale) in the same five fits. Points show "
     "posterior means, bars 90% highest-density intervals; rows, symbols and "
-    "colours as in (f). Each individual experienced one combination of density "
+    "colors as in (f). Each individual experienced one combination of density "
     "and order, so the stimulus effects are estimated between individuals. "
     "(h) Rings: posterior predictive von Mises densities (0°, the march "
     "direction, pointing right and marked by a line) from the saved "

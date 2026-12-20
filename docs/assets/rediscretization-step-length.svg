@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="561.6pt" height="201.6pt" viewBox="0 0 561.6 201.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. The heading error caused by tracking noise falls from 57 degrees at a quarter body length to 2 degrees at 6 body lengths. The correlation between successive turning angles falls from 0.23 to inside a grey 90% band for the same turns shuffled within each track, first at 3 body lengths. The number of headings per track falls in proportion, from 479 to 18. A dashed line marks 6 body lengths.</desc>
+ <desc id="desc">Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. The heading error caused by tracking noise falls from 57 degrees at a quarter body length to 2 degrees at 6 body lengths. The correlation between successive turning angles falls from 0.23 to inside a gray 90% band for the same turns shuffled within each track, first at 3 body lengths. The number of headings per track falls in proportion, from 479 to 18. A dashed line marks 6 body lengths.</desc>
  <title id="title">What the step length trades off</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

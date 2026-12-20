@@ -209,7 +209,7 @@ def glmm_alignment():
     save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
          "narrow (concentration 8), but the animals move in very different directions "
-         "because their mean directions, marked by short grey ticks inside the ring, are "
+         "because their mean directions, marked by short gray ticks inside the ring, are "
          "spread widely (alignment 0.5). Right: each animal's headings are broad "
          "(concentration 2), but all six animals share almost the same mean direction "
          "(alignment 15). Simulated headings sit on the outer rim.")
@@ -242,7 +242,7 @@ def glmm_prediction_levels():
     save(fig, "glmm-prediction-levels", "Prediction for a reference animal and a new animal",
          f"One ring plot with the same population direction, 0°. The blue reference-animal "
          f"density uses zero offsets and concentration {k_in:g}; its 90% highest density arc "
-         f"spans about ±{(hi_r - lo_r) / 2:.0f}°. The grey new-animal density averages over "
+         f"spans about ±{(hi_r - lo_r) / 2:.0f}°. The gray new-animal density averages over "
          f"between-animal offsets with alignment {k_mu:g}: it is lower and broader, with a "
          f"90% arc of about ±{(hi_n - lo_n) / 2:.0f}°.")
 
@@ -298,7 +298,7 @@ def mixture_vmu():
     ], y=0.0)
     save(fig, "mixture-vmu", "A von Mises–uniform mixture and its responsibilities",
          f"Left: a ring plot of a von Mises–uniform mixture. The blue directed component has "
-         f"weight {omega:g}, mean {mu_deg}° and concentration {kappa:g}, stacked on the grey "
+         f"weight {omega:g}, mean {mu_deg}° and concentration {kappa:g}, stacked on the gray "
          f"uniform component, a constant band of weight {1 - omega:g}; the "
          f"{'light' if DARK else 'black'} outline is "
          "the mixture density. "

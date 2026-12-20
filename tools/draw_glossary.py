@@ -149,7 +149,7 @@ def heading_bearing_track():
     ax.text(goal.real - 0.1, goal.imag + 0.02, "goal\nbearing", size=8, color=AMBER_TEXT,
             ha="right", va="bottom")
     out(fig, "heading-bearing-track", "Track, heading and goal bearing",
-        "A grey track of tracked positions. The last step has a blue heading arrow, and a "
+        "A gray track of tracked positions. The last step has a blue heading arrow, and a "
         "dashed amber line points from the animal to a goal star, the goal bearing.")
 
 
@@ -296,7 +296,7 @@ def rediscretization():
     ax.text(z.real.max(), z.imag.min() - 0.55, "equal steps", color=BLUE, size=8,
             ha="right", va="bottom")
     out(fig, "rediscretization", "Rediscretizing a track",
-        "A grey track with many closely spaced tracking fixes, and the same path resampled "
+        "A gray track with many closely spaced tracking fixes, and the same path resampled "
         "into blue steps of equal length.")
 
 
@@ -581,7 +581,7 @@ def contrast():
     bot.text(-38, 0.022, "difference", color=BLUE, size=7.5)
     out(fig, "contrast", "A contrast between conditions",
         "Posterior distributions of the mean direction in two conditions, and below them the "
-        "posterior of their difference, centred near 35 degrees and away from zero.")
+        "posterior of their difference, centered near 35 degrees and away from zero.")
 
 
 def multilevel():
@@ -597,7 +597,7 @@ def multilevel():
     ax.plot([a, a], [0, 1.0], color=INK, lw=1.4)
     out(fig, "multilevel", "Individuals around a population",
         "Each blue spoke is one individual's mean direction. They scatter around the "
-        "population mean, and the grey ring curve is the population distribution of "
+        "population mean, and the gray ring curve is the population distribution of "
         "individual means.")
 
 
@@ -649,7 +649,7 @@ def prior_posterior():
     ax.text(50, 0.03, "likelihood", color=AMBER_TEXT, size=7.5)
     ax.text(14, 0.036, "posterior", color=BLUE, size=7.5, ha="right")
     out(fig, "prior-posterior", "Prior, likelihood and posterior",
-        "A broad grey prior and an amber likelihood combine into a narrower blue posterior "
+        "A broad gray prior and an amber likelihood combine into a narrower blue posterior "
         "that lies between them, close to the likelihood.")
 
 
@@ -731,7 +731,7 @@ def predictive_density():
     ax.fill_between(t, 1.0, 1 + 1.4 * density[sector], color=AMBER, alpha=0.4, lw=0)
     ax.scatter(0, 1.95, marker="*", s=60, color=AMBER, zorder=6, clip_on=False)
     out(fig, "predictive-density", "Predictive density and predictive mass",
-        "A predicted heading density (blue) against a uniform reference (grey, dashed). "
+        "A predicted heading density (blue) against a uniform reference (gray, dashed). "
         "Its height at the goal is the predictive density; the shaded area within 30 "
         "degrees of the goal is the predictive mass, a probability.")
 

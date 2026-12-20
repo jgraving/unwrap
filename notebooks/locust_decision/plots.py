@@ -1055,7 +1055,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
     fig.text(-0.06, 0.5, "Density", rotation="vertical", va="center",
              fontsize=7)
     fig.text(0.5, 0.01,
-             "Black: observed bootstrap. Colour: posterior predictive "
+             "Black: observed bootstrap. Color: posterior predictive "
              "replicates.", ha="center", fontsize=6)
     # No legend: the R twin carries none either (the black overlays are
     # named in the caption).
@@ -1127,7 +1127,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
                 bbox=dict(facecolor="white", edgecolor="none", pad=1.0))
 
     fig.text(0.5, 0.01,
-             "Black: observed bootstrap (solid). Colour: one model's "
+             "Black: observed bootstrap (solid). Color: one model's "
              "replicates, median + 90% HDI band.", ha="center", fontsize=6)
     plt.tight_layout(rect=(0, 0.03, 1, 1))
     _save(fig, save, save_path)

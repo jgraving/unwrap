@@ -82,7 +82,7 @@ def diagnostics_rhat():
          "Two panels show the same four chains of draws of a mean direction against "
          "iteration. On the left the draws are plotted as stored: two chains vary around "
          f"43° and two around 403°, one full turn higher, and the ordinary R-hat is "
-         f"{linear:.2f}. On the right the draws are centred on the pooled circular mean and "
+         f"{linear:.2f}. On the right the draws are centered on the pooled circular mean and "
          f"wrapped: all four chains overlap around zero, and the circular R-hat is "
          f"{circular:.2f}.")
     return linear, circular

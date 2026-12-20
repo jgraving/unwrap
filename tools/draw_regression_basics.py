@@ -74,7 +74,7 @@ def cue_effects():
         Patch(facecolor=AMBER, alpha=0.5, edgecolor=AMBER, label="Light on"),
     ], y=0.0)
     save(fig, "regression-cue-effects", "Three ways a cue can change a heading distribution",
-         "Three ring plots share a grey light-off density centred at −45° with concentration "
+         "Three ring plots share a gray light-off density centered at −45° with concentration "
          "2. Turning moves the amber light-on peak to +45° with the same shape. Increasing "
          "the concentration keeps the peak at −45° and raises it to 6. The combined effect does "
          "both.")
@@ -180,9 +180,9 @@ def treatment_interaction():
     save(fig, "regression-treatment-interaction",
          "A treatment can change the intercept, the slope, or both",
          "Three panels of mean direction against standardized wind speed from −2 to 2. "
-         "The grey reference line for beetles with an open sky rises from −70° to +10°. "
+         "The gray reference line for beetles with an open sky rises from −70° to +10°. "
          "Left: the amber line for shaded beetles is parallel and 90° higher, a change in "
-         "intercept only. Middle: the amber line crosses the grey one at average wind and "
+         "intercept only. Middle: the amber line crosses the gray one at average wind and "
          "rises more steeply, from −170° to +110°, a change in slope only. Right: the amber "
          "line is 90° higher at average wind and also steeper, so it rises from −80° and "
          "passes the ±180° seam near 1.7 standard deviations.")
@@ -262,7 +262,7 @@ def partial_pooling():
     ], ncol=2, y=0.0)
     save(fig, "regression-partial-pooling", "Partial pooling with two and twelve headings",
          "Two ring plots. Both animals' own headings average −135°, and the population of "
-         "animal means is centred on 165°. With two headings the posterior for the animal's "
+         "animal means is centered on 165°. With two headings the posterior for the animal's "
          "mean is pulled across the ±180° seam to about −171°, with a 90% highest density "
          "interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.")
 
