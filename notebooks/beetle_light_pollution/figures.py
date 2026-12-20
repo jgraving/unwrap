@@ -450,9 +450,9 @@ def draw_polar_legends(fig, conditions_at, levels_at):
                ncol=2, frameon=False, fontsize=8, handlelength=0.9,
                handletextpad=0.5, columnspacing=1.7)
     levels = [
-        Line2D([], [], color=INK, lw=1.7, label="New individual\n(predicted exits)"),
+        Line2D([], [], color=INK, lw=1.7, label="Population"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=4,
-               label="Observed mean\n(each individual)"),
+               label="Individual"),
     ]
     fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
                frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
