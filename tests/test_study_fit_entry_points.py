@@ -110,7 +110,7 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
 
 
 def test_alignment_pins_every_fit_it_loads():
-    names = {alignment_fit.SCREEN, alignment_fit.FINAL}
+    names = {alignment_fit.FINAL}
     names |= {alignment_fit.candidate_name(rhs) for _, rhs in alignment_fit.models.MODELS}
     assert set(alignment_fit.PIN_DATA_SHA256) == names
     assert all(alignment_fit.PIN_DATA_SHA256.values())

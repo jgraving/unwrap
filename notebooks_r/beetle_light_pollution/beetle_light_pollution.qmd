@@ -654,16 +654,3 @@ save_figure(p_loio, "loio_elpd", 6.4, 2.1)
 The light model predicts a new beetle much better: ELPD higher by about 91 (SE of the paired difference about 32), the same totals as Python. The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 26 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 4 under both models.
 
 Beetle 6 has Pareto $\hat k$ 0.75 under the baseline (0.70 in Python); under the light model the highest is 0.66. Beetle 6 contributes −2.6 to a total of about 91, so the comparison does not depend on it.
-
-
-## The paper figure
-
-The complete figure as it appears in the paper. It is drawn by the Python twin (`notebooks/beetle_light_pollution/figures.py`) from the Python fit of the same model to the same data, so its numbers can differ slightly from the R fit above.
-
-
-```{r}
-#| cell-id: "9fcfe15b"
-show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
-  "beetles_publication.svg"))
-
-```

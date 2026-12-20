@@ -3,7 +3,7 @@
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb (no standalone
 # output). R twin of notebooks/locust_marching/posthoc.py: the five
 # hierarchical candidates with their sampling gates and the PSIS
-# leave-one-individual-out comparison, the screening alignment stats,
+# leave-one-individual-out comparison,
 # the final-fit grid/polar/elpd0/coefficient summaries and the
 # bootstrap + posterior predictive simulation helpers. The notebook
 # keeps the data, the preprocessing, the seeds and the printed
@@ -167,25 +167,6 @@ high_k_individuals <- function(results) {
 # Two grids, as in Python's alignment_stats: along order at each density
 # level (axis "order") and along density at each order level (axis
 # "density").
-screen_alignment_stats <- function(screen_fit) {
-  screen_grid <- rbind(
-    cbind(expand.grid(order = seq(0, 1, length.out = 50), density = density_levels),
-          axis = "order"),
-    cbind(expand.grid(order = order_levels, density = 2^seq(0, 6, length.out = 50)),
-          axis = "density"))
-  screen_grid$t_order <- 2 * screen_grid$order - 1
-  screen_grid$t_density <- 2 * log2(screen_grid$density) / log2(64) - 1
-  screen_mu <- mod_circular(posterior_linpred(screen_fit, newdata = screen_grid,
-                                              dpar = "mu", transform = FALSE))
-  screen_k <- posterior_linpred(screen_fit, newdata = screen_grid,
-                                dpar = "kappa", transform = TRUE)
-  screen_alignment <- A1_safe(screen_k) * cos(screen_mu)
-  do.call(rbind, lapply(seq_len(nrow(screen_grid)), function(j) {
-    data.frame(screen_grid[j, c("order", "density", "axis")],
-      as.list(interval_row(screen_alignment[, j], prob = 0.68)))
-  }))
-}
-
 summarize_log_density <- function(m, k, newdata) {
   do.call(rbind, lapply(seq_len(nrow(newdata)), function(j) {
     lp <- vm_logpdf(0, m[, j], k[, j])

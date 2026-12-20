@@ -3,9 +3,8 @@
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
 the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
-:data:`PIN_SHA256`). Three kinds of fit:
+:data:`PIN_SHA256`). Two kinds of fit:
 
-* the screening fit (:func:`load_or_fit_screen`, ``locust_density_screen``);
 * the five candidates (:func:`fit_candidates`,
   ``locust_density_hier_<terms>``), sampled with nutpie and checked against
   the hard gates of ``posthoc``;
@@ -19,7 +18,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_marching/fit.py [--dry-run] [--only screen candidates final]
+    python notebooks/locust_marching/fit.py [--dry-run] [--only candidates final]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -73,10 +72,6 @@ PIN_SHA256 = {
         "bcfcf583fc5a85f9177342aaea59ffa3eaac48b20b3304033aa08429901cb2bb",
     "fit_cache/locust_density_hier_t_order.nc":
         "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
-    "fit_cache/locust_density_screen.meta.json":
-        "8afa72617eb2d091ce3549cf2d549df0349c5c39af2057ee6e4564abe3e2817e",
-    "fit_cache/locust_density_screen.nc":
-        "492d192222cb212bcd6fdc2a97e859d7485070b49a75b95541bd2ec8e33e8023",
 }
 #: The tables the pinned fits were sampled on are built from the
 #: ``density_order/`` parts at :data:`PIN_REVISION` with this study's
@@ -89,40 +84,26 @@ PIN_SHA256 = {
 #: table (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`).
 #:
 #: Fingerprints of the tables of the pinned fits whose metadata records none
-#: (the others are read from their ``.meta.json``): the screen fit's
-#: ``screen_df[["y", "t_density", "t_order"]]`` (444 rows) and the final fit's
+#: (the others are read from their ``.meta.json``): the final fit's
 #: ``df[["animal_id", "y", "t_density", "t_order"]]`` (23,740 rows, the same
 #: table as the five candidates).
-SCREEN_DATA_SHA256 = "57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95"
 HIER_DATA_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
 #: unwrap-data commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
 ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/57f60b01c190963f40a38cd605bf4cb97224e9bf014b8fe22603958d0e5a2f95.json.gz":
-        "301c195b9ba44b550930f38b26e1fc6ee37dd3e5c3be56fdf2d8cc976e94cdfc",
     "fit_cache/data_rows/80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1.json.gz":
         "78f8c5d4599b45929310d45b26e6c54cb4be0810522b266885599c6060f8fffa",
 }
 #: Columns of each model's data that the fit depends on.
-SCREEN_COLUMNS = ["y", "t_density", "t_order"]
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
-
-#: Screening fit (``model.fit``; Bambi's default sampler).
-SCREEN = "locust_density_screen"
-SCREEN_SAMPLER = dict(draws=1000, chains=4, target_accept=0.9)
 
 #: Final fit (``model.fit``; Bambi's default sampler, the published fit).
 FINAL = "locust_density_hier"
 FINAL_SAMPLER = dict(draws=1000, tune=2000, chains=4, cores=4, target_accept=0.9,
                      init="jitter+adapt_diag", omit_offsets=False)
-
-
-def screen_meta(seed=SEED):
-    return {"model": SCREEN, "seed": int(seed), "tune": 1000, "draws": 1000,
-            "target_accept": 0.9, "chains": 4}
 
 
 def final_meta(seed=SEED):
@@ -139,7 +120,6 @@ def candidate_name(rhs):
 
 #: Fingerprint of each pinned fit's input table (see :data:`HIER_DATA_SHA256`).
 PIN_DATA_SHA256 = {
-    SCREEN: SCREEN_DATA_SHA256,
     FINAL: HIER_DATA_SHA256,
     **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
 }
@@ -226,18 +206,6 @@ def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     if not fit_cache.enabled():
         return load_pinned(name, meta=meta, data=data, label=label)
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
-
-
-def load_or_fit_screen(model, seed=SEED):
-    """The screening fit of ``model`` (:func:`models.screening_model`)."""
-    idata = load_or_fit(
-        SCREEN,
-        lambda: model.fit(**SCREEN_SAMPLER, random_seed=seed, progressbar=False),
-        meta=screen_meta(seed), data=model.data[SCREEN_COLUMNS],
-        label=f"density screen fit ({SCREEN})")
-    if model.backend is None:
-        model.build()  # loaded: make the built PyMC graph available without sampling
-    return idata
 
 
 def load_or_fit_final(model, seed=SEED):
@@ -330,8 +298,8 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", choices=("screen", "candidates", "final"),
-                        default=["screen", "candidates", "final"])
+    parser.add_argument("--only", nargs="+", choices=("candidates", "final"),
+                        default=["candidates", "final"])
     args = parser.parse_args(argv)
 
     if not args.dry_run:
@@ -341,9 +309,6 @@ def main(argv=None) -> int:
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
-    if "screen" in args.only:
-        plan.append((SCREEN, models.screening_model(posthoc.screening_table(merged_df)),
-                     screen_meta()))
     if "candidates" in args.only:
         plan += [(candidate_name(rhs), models.hierarchical_model(df, rhs), candidate_meta(rhs))
                  for _, rhs in models.MODELS]
@@ -357,8 +322,6 @@ def main(argv=None) -> int:
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    if "screen" in args.only:
-        load_or_fit_screen(plan[0][1])
     if "candidates" in args.only:
         fit_candidates(df)
     if "final" in args.only:

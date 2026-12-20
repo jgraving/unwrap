@@ -103,7 +103,7 @@ cache (`--dry-run` builds the models and prints the sampler settings only).
 
 The locust marching study has the same layout in
 `locust_marching/`: `data.py` (the rediscretization), `models.py` (the
-screening model and the five hierarchical candidates), `fit.py` (the pinned
+five hierarchical candidates), `fit.py` (the pinned
 fits, or refits with `python locust_marching/fit.py`), `posthoc.py`,
 `plots.py`, and `figures.py` (the publication composite and the
 supplementary figures, with `FIGURE.md`).

@@ -259,8 +259,8 @@ Git) into an `unwrap-data/` folder inside the repository, and reuse that
 copy after that. Set `UNWRAP_DATA_ROOT` to an existing copy to reuse it.
 
 `locust_marching` downloads roughly 870 MB of tracking parts and
-fits five individual-level screening models before the final
-hierarchy. Allow substantial time and memory. The notebooks follow a
+fits five hierarchical candidate models to every
+heading. Allow substantial time and memory. The notebooks follow a
 shorter draw budget when `UNWRAP_R_QUICK=1` is set. Unset, they run
 the full budgets. Review R-hat, bulk ESS, the divergence report, and
 the predictive checks before interpreting results.

@@ -33,7 +33,7 @@ $$
 
 so strong alignment needs both a direction near the reference and concentrated headings. Modeling $\mu$ and $\kappa$ separately tells the two apart.
 
-The analysis has two stages: a quick screening fit with one mean direction per recording, then a hierarchical model of every heading, with five predictor sets compared by how well they predict a held-out individual.
+The analysis fits a hierarchical model of every heading, with five predictor sets compared by how well they predict a held-out individual.
 
 
 ## Setup
@@ -328,33 +328,10 @@ The virtual swarm imitates a real one (d). Density sets how many virtual locusts
 show_paper_image(PAPER_FIGURE, c(0, 182 / 525, 345 / 750, 1), width = 520)
 ```
 
-## A first look with one direction per recording
-
-The screening fit takes one direction per recording, the angle of its mean displacement $\bar\theta_i=\operatorname{atan2}(\overline{dY}_i,\overline{dX}_i)$, and lets both density and order (and their interaction) enter the mean direction and the concentration. Here concentration describes how well recordings agree with each other, not the spread of headings within a recording.
-
-Density enters on a log scale. The scaled predictors
-
-$$
-x_d=\frac{\log_2 d}{3}-1,\qquad x_o=2o-1
-$$
-
-both run from $-1$ to $1$, so a doubling of density adds $1/3$ to $x_d$. This fit is descriptive; which predictors the data support is decided below on the full hierarchical model.
-
-
-```{r}
-#| cell-id: "locust-density-order-13"
-screen_df <- vectors[order(vectors$order, vectors$density, vectors$fname), ]
-screen_df$y <- mod_circular(atan2(screen_df$dY, screen_df$dX))
-screen_df$t_order <- 2 * screen_df$order - 1
-screen_df$t_density <- 2 * log2(screen_df$density) / log2(64) - 1
-stopifnot(nrow(screen_df) == 444L,
-          all(abs(screen_df$t_order) <= 1), all(abs(screen_df$t_density) <= 1))
-head(screen_df)
-
-```
-
 ```{r}
 #| cell-id: "locust-density-order-14"
+# Convergence summary used by the gates below: divergences, and R-hat and
+# bulk ESS per parameter (circular for the direction intercept).
 diagnose_fit <- function(fit, circular_parameters = character()) {
   # NUTS divergences, from the sampler parameters (count_divergences).
   cat("Divergences:", count_divergences(fit), "\n")
@@ -381,49 +358,6 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
   out
 }
 
-screen_priors <- function(rhs, centered = TRUE, uniform = FALSE) {
-  cls <- if (centered) "Intercept" else "b"
-  co <- if (centered) "" else "Intercept"
-  p <- set_prior(if (uniform) "unwrap_von_mises(0, 2.220446049250313e-16)" else
-    "unwrap_von_mises(0, 1e-6)", class = cls, coef = co) +
-    set_prior("normal(log(exp(2) - 1), 1)", class = cls, coef = co, dpar = "kappa")
-  if (rhs != "1") {
-    terms <- c(if (grepl("t_density", rhs, fixed = TRUE)) "t_density",
-               if (grepl("t_order", rhs, fixed = TRUE)) "t_order",
-               if (grepl("*", rhs, fixed = TRUE)) "t_density:t_order")
-    for (term in terms) {
-      p <- p + set_prior("normal(0, pi()/2)", class = "b", coef = term) +
-        set_prior("normal(0, 1)", class = "b", coef = term, dpar = "kappa")
-    }
-  }
-  p
-}
-screen_formula <- function(rhs, centered = TRUE) {
-  prefix <- if (centered) "" else "0 + Intercept + "
-  bf(as.formula(paste("y ~", prefix, rhs)),
-     as.formula(paste("kappa ~", prefix, rhs)), family = unwrap_von_mises)
-}
-SCREEN_ITER <- if (quick_run) 1500L else 2000L
-SCREEN_WARMUP <- if (quick_run) 750L else 1000L
-screen_fit <- unwrap_load_fit_cache("locust_d_screen_td_to", SEED, SCREEN_ITER, SCREEN_WARMUP)
-if (is.null(screen_fit)) {
-  screen_fit <- brm(screen_formula("t_density * t_order", centered = FALSE),
-    data = screen_df,
-    prior = screen_priors("t_density * t_order", centered = FALSE),
-    stanvars = stan_unwrap_fun + modulo_circular_fun, backend = "cmdstanr",
-    chains = CHAINS, iter = SCREEN_ITER, warmup = SCREEN_WARMUP, cores = CHAINS,
-    seed = SEED, control = list(adapt_delta = 0.95))
-  unwrap_save_fit_cache("locust_d_screen_td_to", screen_fit, SEED, SCREEN_ITER, SCREEN_WARMUP)
-}
-diagnose_fit(screen_fit, "b_Intercept")
-```
-
-```{r}
-#| cell-id: "locust-density-order-15"
-# Initial uncentered screening-fit alignment, 68% HDI as in Python.
-screen_alignment_df <- screen_alignment_stats(screen_fit)
-save_figure(screen_alignment_plot(screen_alignment_df), "order_density_alignment_screening", 6.4, 2.2)
-
 ```
 
 ## A hierarchical model for all headings
@@ -442,6 +376,14 @@ $$
 \kappa_i=\operatorname{softplus}\!\left(\alpha_0+\alpha_d x_{d,i}+\alpha_o x_{o,i}+\alpha_{do}x_{d,i}x_{o,i}+b_i\right),
 \qquad b_i\sim\mathcal N(0,\sigma_\kappa^2).
 $$
+
+Density enters on a log scale. The scaled predictors
+
+$$
+x_d=\frac{\log_2 d}{3}-1,\qquad x_o=2o-1
+$$
+
+both run from $-1$ to $1$, so a doubling of density adds $1/3$ to $x_d$.
 
 The mean direction uses the identity link and the concentration the softplus link. Recordings share a mean direction within a condition but differ in concentration through the offset $b_i$. Each recording saw only one condition, so there are no individual slopes, and per-recording direction offsets did not mix.
 
@@ -685,13 +627,3 @@ Locusts move more consistently along the reference direction as the virtual grou
 The original study retained 421 trials, one locust per trial; this preprocessing groups by recording filename and retains 444, and the two have not yet been reconciled.
 
 For the statistical framework and environment, see the [visual regression guide](../regression-basics.md), [multilevel GLM guide](../math/glmms.md), and [R setup](../getting-started-r.md).
-
-
-## The paper figure
-
-The published figure, for comparison with the panels above: the setup and stimulus (a–e), the leave-one-individual-out comparison (f), the between-individual spread of concentration (g) and the predictive density in the march direction (h). Its panels f–h come from the Python fits of the same five models.
-
-```{r}
-#| cell-id: "e93905f1"
-show_paper_image(PAPER_FIGURE, width = 1100)
-```

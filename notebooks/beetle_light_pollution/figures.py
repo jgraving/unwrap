@@ -356,10 +356,15 @@ def schematic_lamp_position():
     return np.array([x, y]) + (point - np.array([20, 8])) * width / 262
 
 
-def draw_polar(fig, arrays, df):
+def draw_polar(fig, arrays, df, rect=None):
+    """Panel b on ``fig``: the posterior of the population mean direction in
+    each condition (density outward from a ring) and each beetle's observed
+    mean bearing on the outer rim, with the floodlight sector marked.
+    ``rect`` is the axes rectangle in figure fractions (by default its place
+    in the composite). Returns the figure position of the lamp label."""
     scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
-    ax = fig.add_axes([0.66, _top(0.54 + 0.375) - 0.375 * scale, 0.32, 0.375 * scale],
-                      projection="polar")
+    rect = rect or [0.66, _top(0.54 + 0.375) - 0.375 * scale, 0.32, 0.375 * scale]
+    ax = fig.add_axes(rect, projection="polar")
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
     ax.set_axis_off()
@@ -394,6 +399,26 @@ def draw_polar(fig, arrays, df):
     ax.apply_aspect()
     point = ax.transData.transform((FLOOD_DIR, 1.39))
     return fig.transFigure.inverted().transform(point)
+
+
+def draw_polar_legends(fig, conditions_at, levels_at):
+    """Panel b's two legends: the light conditions (centred on
+    ``conditions_at``) and population versus individual estimates (upper
+    left corner at ``levels_at``), both in figure fractions."""
+    handles = [Line2D([], [], color=c, marker="s", linestyle="none", ms=6,
+                      markeredgewidth=0, label=t)
+               for c, t in ((OFF, "Light off"), (ON, "Light on"))]
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=conditions_at,
+               ncol=2, frameon=False, fontsize=8, handlelength=0.9,
+               handletextpad=0.5, columnspacing=1.7)
+    levels = [
+        Line2D([], [], color=INK, lw=1.7, label="Population-level\nmean"),
+        Line2D([], [], color=INK, lw=0, marker="o", ms=4,
+               label="Individual-level\nmeans"),
+    ]
+    fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
+               frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
+               borderaxespad=0, handletextpad=0.8)
 
 
 #: Category rows of c-f, top to bottom, and the vertical extent shared by
@@ -610,10 +635,16 @@ def _heading_width(fig, renderer, letter, title):
     return (width + LETTER_GAP * fig.dpi / 72) / (fig.get_figwidth() * fig.dpi)
 
 
-def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
+def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
+                        bottom=None, height=None, title_y=None):
     """Bottom row c-g (c-f when ``loio`` is None). Each axes is drawn, its tick and axis labels and its
     heading are measured, and the panels are then spaced so that equal gaps
-    separate the widest of (labels + axes) and heading of neighbours."""
+    separate the widest of (labels + axes) and heading of neighbours.
+    ``bottom``, ``height`` and ``title_y`` place the row on ``fig`` (figure
+    fractions; by default its place in the composite)."""
+    bottom = ROW_BOTTOM if bottom is None else bottom
+    height = ROW_HEIGHT if height is None else height
+    title_y = ROW_TITLE_Y if title_y is None else title_y
     renderer = fig.canvas.get_renderer()
     items = []
     for letter, title, ylabel, key in panels:
@@ -621,10 +652,10 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=individuals_of(arrays, key),
-                          rect=(0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS[key], ROW_HEIGHT))
+                          rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
-        ax = draw_loio(fig, (0.4, ROW_BOTTOM, FIVE_PANEL_WIDTHS["loio"], ROW_HEIGHT), loio)
+        ax = draw_loio(fig, (0.4, bottom, FIVE_PANEL_WIDTHS["loio"], height), loio)
         items.append((ax, "g", "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
@@ -660,7 +691,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
     for i, (ax, letter, title) in enumerate(items):
         box = ax.get_position()
         ax.set_position([centre - box.width / 2, box.y0, box.width, box.height])
-        panel_heading(fig, None, ROW_TITLE_Y, letter, title, centre, letter_gap=LETTER_GAP,
+        panel_heading(fig, None, title_y, letter, title, centre, letter_gap=LETTER_GAP,
                       fontsize=HEADING_SIZE, va="baseline")
         if i < len(steps):
             centre += steps[i] + slack / len(steps)
@@ -697,20 +728,7 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
             lamp_xy = draw_polar(fig, arrays, df)
             fig.text(lamp_xy[0], lamp_xy[1] - 0.052 * TOP_LAYOUT_HEIGHT / FIG_HEIGHT, "Floodlight", ha="center",
                      va="top", fontsize=8.5, color=INK)
-            handles = [Line2D([], [], color=c, marker="s", linestyle="none", ms=6,
-                              markeredgewidth=0, label=t)
-                       for c, t in ((OFF, "Light off"), (ON, "Light on"))]
-            fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.82, _top(0.918)),
-                       ncol=2, frameon=False, fontsize=8, handlelength=0.9,
-                       handletextpad=0.5, columnspacing=1.7)
-            levels = [
-                Line2D([], [], color=INK, lw=1.7, label="Population-level\nmean"),
-                Line2D([], [], color=INK, lw=0, marker="o", ms=4,
-                       label="Individual-level\nmeans"),
-            ]
-            fig.legend(handles=levels, loc="upper left", bbox_to_anchor=(0.535, _top(0.82)),
-                       frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
-                       borderaxespad=0, handletextpad=0.8)
+            draw_polar_legends(fig, (0.82, _top(0.918)), (0.535, _top(0.82)))
             panels = (
                 ("c", "Within-individual", "Mean resultant length", "within"),
                 ("d", "Between-individual", "Mean resultant length", "between"),
@@ -769,6 +787,31 @@ def _nice_ticks(top, count=4):
     return tuple(np.round(np.arange(0, top + 1e-9, step), 6))
 
 
+def draw_density_figure(arrays):
+    """The floodlight-density supplement on a new figure: (a) the predictive
+    density at the lamp bearing by condition and (b) its change with the
+    light on. Population posterior means with 90% HDIs; the small points are
+    the beetles' posterior means."""
+    density, individual = arrays["density"], arrays["density_individual"]
+    top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
+    ticks = _nice_ticks(top)
+    while ticks[-1] < top:
+        ticks = (*ticks, ticks[-1] + ticks[1])
+    fig = plt.figure(figsize=(4.8, 2.0), dpi=160)
+    for x, letter, title, ylabel, key, ind, kwargs in (
+        (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
+         "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
+        (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
+         "density_difference", "density_difference_individual", dict(difference=True)),
+    ):
+        ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
+                          lim=(0.0, ticks[-1]), ticks=ticks,
+                          rect=(x + 0.11, 0.3, 0.32, 0.33), **kwargs)
+        box = ax.get_position()
+        panel_heading(fig, x, 0.86, letter, title, box.x0 + box.width / 2, letter_gap=4)
+    return fig
+
+
 def build_density_svg(arrays, *, family="Arial"):
     """Two-panel supplement: point density at the lamp bearing, population and individuals."""
     style = {
@@ -776,24 +819,8 @@ def build_density_svg(arrays, *, family="Arial"):
         "svg.fonttype": "path", "svg.hashsalt": "unwrap-beetles-density-supplement-v1",
         "figure.facecolor": "white", "axes.facecolor": "white",
     }
-    density, individual = arrays["density"], arrays["density_individual"]
-    top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
-    ticks = _nice_ticks(top)
-    while ticks[-1] < top:
-        ticks = (*ticks, ticks[-1] + ticks[1])
     with mpl.rc_context(style):
-        fig = plt.figure(figsize=(4.8, 2.0), dpi=160)
-        for x, letter, title, ylabel, key, ind, kwargs in (
-            (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
-             "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
-            (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
-             "density_difference", "density_difference_individual", dict(difference=True)),
-        ):
-            ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
-                              lim=(0.0, ticks[-1]), ticks=ticks,
-                              rect=(x + 0.11, 0.3, 0.32, 0.33), **kwargs)
-            box = ax.get_position()
-            panel_heading(fig, x, 0.86, letter, title, box.x0 + box.width / 2, letter_gap=4)
+        fig = draw_density_figure(arrays)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
         plt.close(fig)
@@ -810,22 +837,87 @@ def build_density_svg(arrays, *, family="Arial"):
 
 
 # ---------------------------------------------------------------------------
-# The publication panels in the notebook. The notebook shows the panels of
-# the paper figure, drawn by the code above from the notebook's own fit, so
-# the two cannot drift apart.
+# The publication panels in the notebook. Each panel is drawn on its own
+# figure by the same functions as the composite above, from the notebook's
+# own fit, so the two cannot drift apart.
 # ---------------------------------------------------------------------------
-#: Regions of the composite (x0, y0, x1, y1 as fractions of its width and
-#: height, measured from the top left) shown on their own in the notebook.
-NOTEBOOK_REGIONS = {
-    "a": (0.0, 0.0, 0.53, 0.595),
-    "b": (0.53, 0.0, 1.0, 0.595),
-    "summaries": (0.0, 0.595, 1.0, 1.0),
-}
+def _notebook_style(family="Arial"):
+    return {"font.family": family, "font.size": 8, "text.color": INK,
+            "figure.facecolor": "white", "axes.facecolor": "white"}
+
+
+#: Panel b's part of the composite (x0, y0, x1, y1, figure fractions from the
+#: bottom left), so that the panel keeps the composite's proportions.
+PANEL_B_REGION = (0.53, 0.405, 1.0, 1.0)
+
+
+def _in_panel_b(x, y):
+    """A composite position in figure fractions, on the panel-b figure."""
+    x0, y0, x1, y1 = PANEL_B_REGION
+    return (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)
+
+
+def panel_b(idata, df, *, family="Arial"):
+    """Panel b from a fit: the posterior of the population mean direction in
+    each condition and each beetle's observed mean bearing on the ring."""
+    arrays = posterior_arrays(idata.posterior)
+    x0, y0, x1, y1 = PANEL_B_REGION
+    with mpl.rc_context(_notebook_style(family)):
+        fig = plt.figure(figsize=(FIG_WIDTH * (x1 - x0), FIG_HEIGHT * (y1 - y0)))
+        scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
+        left, bottom = _in_panel_b(0.66, _top(0.54 + 0.375) - 0.375 * scale)
+        rect = [left, bottom, 0.32 / (x1 - x0), 0.375 * scale / (y1 - y0)]
+        lamp = draw_polar(fig, arrays, df, rect=rect)
+        # The composite puts the lamp's artwork between the sector and this
+        # label; without it the label sits beside the lamp bearing, clear of S.
+        fig.text(lamp[0], lamp[1], "Floodlight", ha="right", va="top",
+                 fontsize=8.5, color=INK)
+        draw_polar_legends(fig, _in_panel_b(0.82, _top(0.918)), _in_panel_b(0.535, _top(0.82)))
+    return fig
+
+
+#: Height (inches) of the summary row drawn on its own, and the row's
+#: axes bottom, axes height and heading baseline in inches from its bottom.
+SUMMARY_HEIGHT = 1.75
+SUMMARY_LAYOUT = (0.6, 0.66, 1.44)
+
+
+def summary_panels(idata, *, loio_results=None, family="Arial"):
+    """Panels c-f (c-g with ``loio_results``) from a fit: concentration
+    within and between beetles, the probability of an exit within ±45° of
+    the lamp and its change, and the leave-one-beetle-out comparison.
+    Population posterior means with 90% HDIs; the small points are the
+    beetles' posterior means."""
+    arrays = posterior_arrays(idata.posterior)
+    loio = None if loio_results is None else loio_summary_from_results(loio_results)
+    panels = (
+        ("c", "Within-individual", "Mean resultant length", "within"),
+        ("d", "Between-individual", "Mean resultant length", "between"),
+        ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
+        ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
+    )
+    bottom, height, title_y = (v / SUMMARY_HEIGHT for v in SUMMARY_LAYOUT)
+    with mpl.rc_context(_notebook_style(family)):
+        fig = plt.figure(figsize=(FIG_WIDTH, SUMMARY_HEIGHT))
+        draw_five_panel_row(fig, arrays, panels, loio, bottom=bottom, height=height,
+                            title_y=title_y)
+    return fig
+
+
+def density_figure(idata, *, family="Arial"):
+    """The floodlight-density supplement from a fit."""
+    with mpl.rc_context(_notebook_style(family)):
+        return draw_density_figure(posterior_arrays(idata.posterior))
+
+
+#: Panel a's part of the composite (x0, y0, x1, y1 as fractions of its width
+#: and height, measured from the top left).
+SCHEMATIC_REGION = (0.0, 0.0, 0.53, 0.595)
 
 
 def crop_svg(svg, region):
-    """Show only ``region`` (see :data:`NOTEBOOK_REGIONS`) of an SVG figure,
-    by narrowing its view box; the drawing itself is unchanged."""
+    """Show only ``region`` of an SVG figure, by narrowing its view box; the
+    drawing itself is unchanged."""
     ET.register_namespace("", SVG)
     root = ET.fromstring(svg)
     x, y, width, height = (float(v) for v in root.get("viewBox").split())
@@ -837,6 +929,13 @@ def crop_svg(svg, region):
         number = float(value.rstrip("ptx"))
         root.set(key, f"{number * fraction:.3f}{value[len(value.rstrip('ptx')):]}")
     return ET.tostring(root, encoding="unicode")
+
+
+def schematic(*, family="Arial"):
+    """Panel a, the experiment schematic (artwork, no data)."""
+    from IPython.display import SVG as DisplaySVG
+
+    return DisplaySVG(crop_svg(build_svg(None, None, family=family), SCHEMATIC_REGION))
 
 
 def loio_summary_from_results(results):
@@ -858,30 +957,13 @@ def loio_summary_from_results(results):
     return out
 
 
-def notebook_figure(idata, df, *, loio_results=None, region=None, family="Arial"):
-    """The publication figure (or one ``region`` of it) from a fit, for display.
-
-    ``idata`` is the treatment fit (None for the schematic of panel a
-    alone) and ``df`` the modelling table. With
-    ``loio_results`` (``posthoc.loio_comparison``'s second output), the
-    bottom row gains the model comparison of panel g. Returns an
-    ``IPython.display.SVG``.
-    """
+def paper_figure(idata, df, *, loio_results=None, family="Arial"):
+    """The complete publication figure (panels a-g) from the fits, with the
+    vector artwork of the schematics and the floodlight."""
     from IPython.display import SVG as DisplaySVG
 
     loio = None if loio_results is None else loio_summary_from_results(loio_results)
-    arrays = None if idata is None else posterior_arrays(idata.posterior)
-    svg = build_svg(arrays, df, family=family, loio=loio)
-    if region is not None:
-        svg = crop_svg(svg, NOTEBOOK_REGIONS[region])
-    return DisplaySVG(svg)
-
-
-def notebook_density_figure(idata, *, family="Arial"):
-    """The floodlight-density supplement from a fit, for display."""
-    from IPython.display import SVG as DisplaySVG
-
-    return DisplaySVG(build_density_svg(posterior_arrays(idata.posterior), family=family))
+    return DisplaySVG(build_svg(posterior_arrays(idata.posterior), df, family=family, loio=loio))
 
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", loio=None):

@@ -533,65 +533,6 @@ def plot_order_density_pairwise_trajectories(*, save=True,
 # Panel i: vs Order (colored by density), Panel ii: vs Density (colored by
 # order). Uncentered predictors, 68% HDI, grid of 50.
 # ---------------------------------------------------------------------------
-def plot_alignment_screening(idata, merged_df, *, save=True,
-                             save_path="figures/locust/order_density_alignment_screening.pdf"):
-    """Posterior predictive alignment of the screening fit (uncentered
-    predictors, 68 % HDI, grid of 50)."""
-    stats = posthoc.alignment_stats(idata, merged_df, hdi_prob=0.68,
-                                    centered=False, grid_size=50)
-    order_grid = stats["order_grid"]
-    density_grid = stats["density_grid"]
-    dens_levels = stats["dens_levels"]
-    order_levels = stats["order_levels"]
-    pred_i = stats["pred_i"]
-    pred_ii = stats["pred_ii"]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.2, 1.55), dpi=_plots.DEFAULT_DISPLAY_DPI)
-
-    cmap_density = plt.cm.Reds
-    cmap_order = plt.cm.Purples
-
-    colors_d = np.linspace(0.95, 0.45, len(dens_levels))
-    h_i, l_i = [], []
-    for i, d in enumerate(dens_levels):
-        col = cmap_density(colors_d[i])
-        y = pred_i[d]["mean"]; lo = pred_i[d]["low"]; hi = pred_i[d]["high"]
-        ax1.fill_between(order_grid, lo, hi, color=col, alpha=0.35, linewidth=0)
-        line, = ax1.plot(order_grid, y, color=col, lw=1.0)
-        h_i.append(line); l_i.append(f"{d:g}")
-    ax1.set_xlabel("Order")
-    ax1.set_ylabel("Alignment")
-    ax1.set_xlim(order_grid.min(), order_grid.max())
-    ax1.set_ylim(-0.05, 1.05)
-    ax1.set_yticks([0.0, 0.5, 1.0])
-    _style_axis(ax1)
-    ax1.legend(h_i, l_i, title="Density", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=False)
-
-    colors_o = np.linspace(0.95, 0.45, len(order_levels))
-    h_ii, l_ii = [], []
-    for i, o in enumerate(order_levels):
-        col = cmap_order(colors_o[i])
-        y = pred_ii[o]["mean"]; lo = pred_ii[o]["low"]; hi = pred_ii[o]["high"]
-        ax2.fill_between(density_grid, lo, hi, color=col, alpha=0.35, linewidth=0)
-        line, = ax2.plot(density_grid, y, color=col, lw=1.0)
-        h_ii.append(line); l_ii.append(f"{o:.1f}" if (o % 1) else f"{int(o)}")
-    ax2.set_xscale("log", base=2)
-    ax2.set_xlabel("Density")
-    ax2.set_xlim(density_grid.min(), density_grid.max())
-    ax2.set_xticks([1, 2, 4, 8, 16, 32, 64])
-    ax2.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
-    ax2.set_ylim(-0.05, 1.05)
-    ax2.set_yticks([0.0, 0.5, 1.0])
-    _style_axis(ax2)
-    ax2.legend(h_ii, l_ii, title="Order", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=False)
-
-    fig.tight_layout()
-    _save(fig, save, save_path)
-    plt.show()
-
-
 # ---------------------------------------------------------------------------
 # Model selection: delta ELPD for the matched model sweep, split into
 # "order included" vs "order excluded" models.
