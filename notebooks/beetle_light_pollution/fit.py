@@ -129,19 +129,44 @@ def load_or_fit(name, fit_fn, *, meta, data, label=None):
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def _load_or_fit_model(model, name, sampler, meta, label, seed, columns):
-    idata = load_or_fit(
-        name, lambda: model.fit(**sampler, random_seed=seed, progressbar=False),
-        meta=meta, data=model.data[columns], label=label)
+def _load_or_fit_model(model, name, sampler, meta, label, seed, columns,
+                       reference=None, fit_fn=None):
+    if reference is not None and str(model) != str(reference()):
+        raise ValueError(
+            f"The model differs from the one the pinned fit {name} was sampled "
+            f"from:\n{model}\n-- expected --\n{reference()}")
+    if fit_fn is None:
+        def fit_fn():
+            return model.fit(**sampler, random_seed=seed, progressbar=False)
+    idata = load_or_fit(name, fit_fn, meta=meta, data=model.data[columns], label=label)
     if model.backend is None:
         model.build()  # loaded: make the built PyMC graph available without sampling
     return idata
 
 
-def load_or_fit_treatment(model, seed=SEED):
-    """The treatment fit of ``model`` (:func:`models.treatment_model`)."""
+def _reference(model, build):
+    """A builder of the reference model for ``model``, or None when ``model``
+    is not a Bambi model (a test stand-in), which is then not checked."""
+    import bambi as bmb
+
+    if not isinstance(model, bmb.Model):
+        return None
+    return lambda: build(model.data)
+
+
+def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
+    """The treatment fit of ``model``.
+
+    ``model`` may be built outside this module (the notebook writes the
+    treatment model out); it is checked against :func:`models.treatment_model`
+    (formula, family, links and priors, as Bambi prints them), so the pinned
+    fit belongs to it, and a difference raises ``ValueError``. ``fit_fn``
+    samples it (default: ``model.fit`` with :data:`TREATMENT_SAMPLER`); it is
+    only called with ``UNWRAP_PY_FIT_CACHE=1`` and no valid snapshot."""
     return _load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
-                              f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS)
+                              f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS,
+                              reference=_reference(model, models.treatment_model),
+                              fit_fn=fit_fn)
 
 
 def load_or_fit_baseline(model, seed=SEED):
