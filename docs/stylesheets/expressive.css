@@ -649,6 +649,11 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .uw-footer__org:hover .uw-footer__logo { opacity: 1; }
 [data-md-color-scheme="slate"] .uw-footer__logo { filter: invert(1); opacity: .78; }
 [data-md-color-scheme="slate"] .uw-footer__org:hover .uw-footer__logo { opacity: 1; }
+/* A logo in two parts (coloured mark, then wordmark) sits closer together,
+   and the coloured mark keeps its colours in both schemes. */
+.uw-footer__org:has(.uw-footer__logo--part) { gap: .45rem; align-items: center; }
+.md-typeset .uw-footer__logo--part { height: 1.4rem; }
+.md-typeset .uw-footer__logo--colour, [data-md-color-scheme="slate"] .uw-footer__logo--colour { filter: none; opacity: 1; }
 .uw-footer__row--funding { flex-wrap: nowrap; gap: 1.2rem; }
 .md-typeset .uw-footer__row--funding .uw-footer__logo { height: 1.3rem; }
 .md-typeset .uw-footer__funding { margin: 0; max-width: 34rem; font-size: .6rem; line-height: 1.5; }
