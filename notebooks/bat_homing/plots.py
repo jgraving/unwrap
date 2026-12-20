@@ -5303,7 +5303,7 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
     rows = [
         ("p", "Mixture weight", (0, 1), 0.5),
         ("kappa", "Concentration (κ)", None, None),
-        ("dens0", "Predictive density (rad⁻¹)", (0.0, dens_xmax), 1.0 / (2.0 * np.pi)),
+        ("dens0", "Predictive density (rad$^{-1}$)", (0.0, dens_xmax), 1.0 / (2.0 * np.pi)),
         ("align0", "Alignment", (0, 1), None),
     ]
     labels = (treat_df.set_index("treatment")["treatment_label"]
