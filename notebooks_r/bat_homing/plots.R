@@ -867,12 +867,14 @@ mean_hdi_plot <- function(table, quantity, label, reference = NULL, xlimits = NU
   p
 }
 
-# Twin look: one row of four named panels, animals sorted by value within
-# each, a light-gray population HDI band with a solid population-mean
-# line, optional dashed reference, one shared x-axis + figure label.
+# One row of four named panels, animals sorted by value within each,
+# behind them a light-gray band with a solid line: the 90% HDI and mean of
+# the treatment's expected value for a new bat (treat_summary, from
+# new_bat_summary()), which carries the spread between bats.
+# Optional dashed reference, one shared x-axis.
 tag_hdi_plot <- function(quantity, label, reference = NULL, xlimits = NULL) {
   x <- tag_summary[tag_summary$quantity == quantity, ]
-  pop <- pop_summary[pop_summary$quantity == quantity, ]
+  pop <- treat_summary[treat_summary$quantity == quantity, ]
   lv <- tlabels_all
   if (is.null(xlimits)) {
     gr <- range(c(min(x$low, pop$low), max(x$high, pop$high)))
