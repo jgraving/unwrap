@@ -1066,7 +1066,8 @@ def _fits_revision():
 
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-root", type=Path, default=REPO / ".cache" / "beetle-figure" / DATA_REVISION)
+    parser.add_argument("--data-root", type=Path,
+                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{_fits_revision()[:8]}")
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
     parser.add_argument("--font-dir", type=Path, help="Directory containing licensed Arial regular/bold fonts.")

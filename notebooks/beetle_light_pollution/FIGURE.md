@@ -125,20 +125,24 @@ environment replication, preserve the JSON and pin those versions.
   is reused, with light-on exits clustered toward the lamp. Exit paths and
   beetle positions are illustrative, not observed trajectories or fitted draws.
   Each beetle has ten trials per condition; four light-on bearings are missing.
-- **b:** Von Mises kernel densities of the posterior population mean
-  direction, using the notebook's bandwidth concentration of 80 and a common
+- **b:** A von Mises kernel density of the posterior light-on population mean
+  direction (the treatment model has no light-off population direction, so no
+  light-off curve is drawn), using the notebook's bandwidth concentration of 80 and a common
   radial density scale. Dots are **observed circular mean bearings per beetle**,
   as in the notebook, not fitted individual means. The curve width represents
   uncertainty about the population direction, not the dispersion of exits.
 - **c:** Population-level within-individual concentration, expressed as
   `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed effects.
 - **d:** The resultant length across the ten fitted individual mean directions,
-  calculated separately for every posterior draw and condition.
+  calculated separately for every posterior draw and condition. Open points
+  are the agreement expected for a new beetle: zero with the light off (no
+  shared direction) and `A(kappa_mu)` of the light-on offsets.
 - **e:** Von Mises probability within the 157.5°–247.5° analysis sector,
   centred on the nominal south-southwest bearing (202.5°). It uses the
   population direction and concentration, with individual
   offsets set to zero; it is not a predictive distribution averaged over
-  individuals. The uniform reference is 0.25. Small points below each row show each
+  individuals. The uniform reference is 0.25; with the light off a typical
+  beetle has no preferred direction, so its probability is exactly 0.25. Small points below each row show each
   beetle's posterior mean probability, computed from its own fitted
   direction and concentration (fixed effects plus that beetle's offsets on
   both `mu` and `kappa`).
@@ -233,16 +237,18 @@ Using the **same pinned Python posterior**, with the 45° half-width fixed:
 
 | Centre | Off probability | On probability | On − off | 90% HDI of difference |
 | --- | ---: | ---: | ---: | ---: |
-| 191.25° | 0.328 | 0.758 | 0.430 | −0.214 to 0.929 |
-| **202.5° (nominal SSW)** | **0.229** | **0.778** | **0.550** | **0.072 to 0.936** |
-| 213.75° | 0.149 | 0.756 | 0.607 | 0.207 to 0.930 |
-| 225° (previous SW setting) | 0.091 | 0.694 | 0.603 | 0.195 to 0.929 |
+| 191.25° | 0.25 | 0.878 | 0.628 | 0.553 to 0.698 |
+| **202.5° (nominal SSW)** | **0.25** | **0.930** | **0.680** | **0.644 to 0.719** |
+| 213.75° | 0.25 | 0.927 | 0.677 | 0.636 to 0.716 |
+| 225° (previous SW setting) | 0.25 | 0.868 | 0.618 | 0.541 to 0.695 |
+
+A typical beetle's light-off probability is the uniform 0.25 at every centre,
+because the treatment model has no light-off population direction.
 
 191.25° and 213.75° bracket the conventional 22.5° compass sector for SSW;
 they are a sensitivity range, **not a confidence interval for the lamp**.
-The positive mean contrast persists, but its HDI crosses zero at the lower
-endpoint. Therefore, the evidence for a strictly positive sector contrast
-is sensitive to the assumed centre. Panels c–d and the posterior direction
+The contrast stays clearly positive at every centre, so the conclusion does
+not depend on the assumed centre within this range. Panels c–d and the posterior direction
 curves are unchanged; only the marked sector and e–f estimates change.
 
 Reproduce this table from the repository root after generating the figure:
@@ -253,8 +259,9 @@ sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
 from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays, _mean_hdi
+from beetle_light_pollution.fit import FITS_PIN_REVISION
 
-path = f".cache/beetle-figure/{DATA_REVISION}/fit_cache/beetles_light_fit.nc"
+path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
     post = ds.load()
 for degrees in (191.25, 202.5, 213.75, 225):
