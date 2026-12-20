@@ -36,15 +36,22 @@ def with_condition_indicators(df):
     return out
 
 
-def condition_offsets_model(df):
-    """The treatment model with per-condition direction offsets."""
+def condition_offsets_model(df, *, offset_kappa_prior=None):
+    """The treatment model with per-condition direction offsets.
+
+    ``offset_kappa_prior`` (a ``bmb.Prior`` for the concentration of both
+    offset populations) defaults to the treatment model's
+    LogNormal(log 30, 0.5); pass another for a prior-sensitivity fit."""
     treat = treatment_priors()
+    offsets = treat["1|Individual"]
+    if offset_kappa_prior is not None:
+        offsets = bmb.Prior("VonMises", mu=0, kappa=offset_kappa_prior)
     priors = {
         "Intercept": treat["Intercept"],
         "Light": treat["Light"],
         # Same population as the treatment model's offsets, one per condition.
-        "off|Individual": treat["1|Individual"],
-        "on|Individual": treat["1|Individual"],
+        "off|Individual": offsets,
+        "on|Individual": offsets,
         "kappa": treat["kappa"],
     }
     return bmb.Model(
@@ -101,7 +108,7 @@ def _default_backend():
 
 
 def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
-                         *, n_nodes=12, chunk=2000, backend=None):
+                         *, n_nodes=48, chunk=2000, backend=None):
     """Each group's log-likelihood with its direction and concentration
     offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
 

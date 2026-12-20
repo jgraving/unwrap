@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import arviz as az
+import bambi as bmb
 import numpy as np
 
 from unwrap.circular import circular_summary
@@ -37,7 +38,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=fit.SEED)
-    ap.add_argument("--n-nodes", type=int, default=12)
+    ap.add_argument("--n-nodes", type=int, default=48)
+    ap.add_argument("--offset-kappa-lognormal", nargs=2, type=float, metavar=("LOG_MEDIAN", "SIGMA"),
+                    help="LogNormal(mu, sigma) prior for both offset concentrations "
+                         "(default: the treatment model's log 30, 0.5)")
     ap.add_argument("--backend", default=None, help="jax (GPU) or numpy; default jax when installed")
     a = ap.parse_args(argv)
     out = Path(a.out)
@@ -48,7 +52,11 @@ def main(argv=None):
     if nc_path.exists():
         idata_new = az.from_netcdf(nc_path)
     else:
-        model = co.condition_offsets_model(df)
+        prior = None
+        if a.offset_kappa_lognormal:
+            mu_log, sigma_log = a.offset_kappa_lognormal
+            prior = bmb.Prior("LogNormal", mu=mu_log, sigma=sigma_log)
+        model = co.condition_offsets_model(df, offset_kappa_prior=prior)
         idata_new = model.fit(**fit.TREATMENT_SAMPLER, random_seed=a.seed, progressbar=False)
         idata_new.to_netcdf(nc_path)
 
@@ -96,7 +104,7 @@ def main(argv=None):
 
     ll, labels = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes, backend=a.backend)
     res_new = posthoc._group_loo(idata_new, ll, labels)
-    ll20, _ = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes + 8, backend=a.backend)
+    ll20, _ = co.condition_offsets_group_ll(idata_new, df, n_nodes=a.n_nodes + 16, backend=a.backend)
     nodes_check = float(np.max(np.abs(ll20 - ll)))
     print(f"per-condition LOIO {time.time() - t0:.0f} s", flush=True)
     res_treat = posthoc.loio_light(idata_treat, df, backend=a.backend)
@@ -109,7 +117,7 @@ def main(argv=None):
     per_beetle = posthoc.loio_by_beetle({"Per-condition": res_new, "Current": res_treat})
     print(per_beetle.to_string())
 
-    report = {"seed": a.seed, "sampler": fit.TREATMENT_SAMPLER, "gates": gates,
+    report = {"seed": a.seed, "offset_kappa_lognormal": a.offset_kappa_lognormal, "sampler": fit.TREATMENT_SAMPLER, "gates": gates,
               "panel_d": panel_d, "integral_check": check,
               "max_abs_ll_change_nodes": nodes_check,
               "loio_table": json.loads(table.to_json(orient="index")),
