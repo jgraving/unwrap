@@ -85,7 +85,10 @@ import sys
 
 import matplotlib as mpl
 
-mpl.use("Agg")
+# Headless rendering for the command line; in a notebook kernel (which
+# imports this module for the paper panels) keep the inline backend.
+if "ipykernel" not in sys.modules:
+    mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.figure import Figure
@@ -1053,9 +1056,15 @@ def unit_density_xlabel(fig, ax):
     return patch
 
 
-def build_figure():
+def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
+                 schematic_only=False):
     """Compose the page. Returns ``(fig, plotted)`` where ``plotted`` records
-    the statistics the figure draws, for the provenance snapshot."""
+    the statistics the figure draws, for the provenance snapshot.
+
+    The modelling table and the two fits (with their pointwise
+    log-likelihood) are loaded from the pinned snapshots unless they are
+    passed, as the notebook does. ``schematic_only`` draws panel a alone,
+    which needs neither."""
     plots.set_style()
     # the page is far larger than a standalone house panel, so the house
     # 8 pt / 1.0 pt style moves to the reference figure's scale measured above
@@ -1075,9 +1084,10 @@ def build_figure():
         "font.sans-serif": [FONT_FAMILY],
     })
 
-    df = load_data()
-    model_bimodal, model_unimodal = build_models(df)
-    trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
+    if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
+        df = load_data()
+        model_bimodal, model_unimodal = build_models(df)
+        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
 
     fig = Figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=72)
     stage = fig.add_axes([0, 0, 1, 1], zorder=0)
@@ -1089,6 +1099,8 @@ def build_figure():
     spec = json.loads((ASSETS / "panel_a.json").read_text())
     draw_panel_a(stage, spec)
     draw_panel_titles(stage)
+    if schematic_only:
+        return fig, {}
 
     # panels b and d: the house functions, drawn straight onto the page
     with _house_panel(fig, PANEL_B) as panel_b:
@@ -1198,6 +1210,53 @@ def build_figure():
         unit_density_xlabel(fig, ax)
     return fig, plotted
 
+
+
+# ---------------------------------------------------------------------------
+# the paper panels in the notebook
+# ---------------------------------------------------------------------------
+#: Page regions (x0, y0, x1, y1 in points from the top left) of the panels
+#: the notebook shows on their own.
+NOTEBOOK_REGIONS = {
+    "a": (0.0, 0.0, 458.0, 345.0),
+    "d": (455.0, 0.0, PAGE_W, 345.0),
+    "b": (0.0, 345.0, 458.0, 560.0),
+    "e": (455.0, 345.0, PAGE_W, 560.0),
+    "c": (0.0, 560.0, 458.0, PAGE_H),
+    "f": (455.0, 560.0, PAGE_W, PAGE_H),
+}
+NOTEBOOK_DPI = 110
+_NOTEBOOK_PAGES = {}
+
+
+def notebook_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
+                    region=None, dpi=NOTEBOOK_DPI):
+    """The paper figure, or one ``region`` of it (see
+    :data:`NOTEBOOK_REGIONS`), drawn by :func:`build_figure` from the
+    notebook's own table and fits (both with their pointwise
+    log-likelihood). Region ``"a"`` (the experimental design) needs no fit.
+    Returns an ``IPython.display.Image``; the notebook's matplotlib style is
+    left as it was."""
+    import io
+    from IPython.display import Image
+
+    schematic = region == "a"
+    key = (schematic, dpi) if schematic else (id(df), id(trace_bimodal), id(trace_unimodal), dpi)
+    if key not in _NOTEBOOK_PAGES:
+        # One page per set of fits: the panels of a notebook are crops of it.
+        with mpl.rc_context():
+            fig, _ = build_figure(df, trace_bimodal, trace_unimodal,
+                                  schematic_only=schematic)
+            buffer = io.BytesIO()
+            fig.savefig(buffer, format="png", dpi=dpi, facecolor="white")
+        _NOTEBOOK_PAGES[key] = buffer.getvalue()
+    image = PIL.Image.open(io.BytesIO(_NOTEBOOK_PAGES[key]))
+    if region is not None:
+        scale = dpi / 72.0
+        image = image.crop(tuple(round(v * scale) for v in NOTEBOOK_REGIONS[region]))
+    out = io.BytesIO()
+    image.save(out, format="png")
+    return Image(data=out.getvalue(), width=round(image.width * 72 / dpi * 1.25))
 
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots

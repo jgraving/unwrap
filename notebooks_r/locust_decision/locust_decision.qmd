@@ -110,6 +110,7 @@ source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "R", "unwrap_preprocess.R"))
+source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "posthoc.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
@@ -131,7 +132,7 @@ dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
 
 ```{r}
 #| cell-id: "locust-r-008"
-theme_set(theme_classic(base_size = 12))
+theme_set(theme_paper())  # the paper's figure style (notebooks_r/paper_style.R)
 SEED <- 42L
 set.seed(SEED)
 quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
@@ -158,8 +159,20 @@ N_PREDICTIVE <- if (quick_run) 25L else 100L
 
 ## Reading the figures
 
-Orange is the two-component fit and blue the one-component fit; red is the fitted population mixture; black is the data. Headings are measured from the forward direction throughout.
+Orange is the two-component fit (and its fitted population mixture) and blue the one-component fit; black is the data. Headings are measured from the forward direction throughout.
 
+
+```{r}
+#| cell-id: "f3b5a917"
+# Panel a of the paper figure: the experimental design. A locust walks
+# between two virtual swarms marching forward; optic flow predicts heading
+# forward (0 degrees), vectorial encoding toward either swarm (+/-90
+# degrees). The figure is drawn by the Python twin's figures.py (see
+# assets/locust-circ-stats/).
+show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
+  "locust_circ_stats_figure.svg"), region = c(0, 0, 458 / 900, 345 / 844))
+
+```
 
 ```{r}
 #| cell-id: "locust-r-010"
@@ -247,7 +260,7 @@ segments <- do.call(rbind, lapply(split(df, df$animal), function(g) {
     x = g$X[-n], y = g$Y[-n], xend = g$X[-1L], yend = g$Y[-1L])
 }))
 p_trajectories <- trajectory_panel(30) + trajectory_panel(5, points = TRUE)
-save_figure(p_trajectories, "locust_directional_trajectories", 12, 6)
+save_figure(p_trajectories, "locust_directional_trajectories", 6.4, 3.4)
 
 ```
 
@@ -263,7 +276,7 @@ raw_densities <- do.call(rbind, lapply(seq_len(num_individuals), function(i) {
 raw_densities$individual <- factor(raw_densities$individual,
   levels = seq_len(num_individuals), labels = paste("Individual", seq_len(num_individuals)))
 p_observed <- observed_polar_plot(raw_densities)
-save_figure(p_observed, "locust_directional_observed_polar_grid", 14, 16)
+save_figure(p_observed, "locust_directional_observed_polar_grid", 7.2, 8)
 
 ```
 
@@ -437,7 +450,7 @@ summary_bimodal <- diagnose_fit(fit_bimodal, state_bimodal)
 #| cell-id: "locust-r-021"
 save_figure(trace_plot(state_bimodal,
   c("mu_pop[1]", "mu_pop[2]", "kappa_pop[1]", "kappa_pop[2]", "weights_pop", "logit_sigma")),
-  "bimodal_trace", 9, 7)
+  "bimodal_trace", 7.2, 5.6)
 
 ```
 
@@ -506,7 +519,7 @@ summary_unimodal <- diagnose_fit(fit_unimodal, state_unimodal)
 ```{r}
 #| cell-id: "locust-r-026"
 save_figure(trace_plot(state_unimodal,
-  c("mu_pop", "mu_kappa", "kappa_pop", "kappa_sigma")), "unimodal_trace", 9, 5)
+  c("mu_pop", "mu_kappa", "kappa_pop", "kappa_sigma")), "unimodal_trace", 7.2, 4)
 
 ```
 
@@ -531,7 +544,7 @@ print(elpd_table)
 print(data.frame(comparison = "Bimodal - Unimodal", delta_elpd = sum(delta_pointwise),
                  se = sqrt(length(delta_pointwise) * var(delta_pointwise))))
 p_elpd <- elpd_plot(elpd_table)
-save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 6, 3)
+save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 4, 2)
 
 ```
 
@@ -557,7 +570,7 @@ elpd_long <- rbind(data.frame(individual = elpd_individual$individual,
 p_elpd_individual <- elpd_individual_plot(elpd_long)
 p_delta <- elpd_delta_plot(elpd_individual)
 save_figure(p_elpd_individual + p_delta,
-  "locust_elpd_by_individual_ab", 10, 12)
+  "locust_elpd_by_individual_ab", 7, 8.4)
 
 ```
 
@@ -566,7 +579,7 @@ save_figure(p_elpd_individual + p_delta,
 Headings form two broad peaks toward the left and right groups, with little density forward, and the fitted mixture follows both peaks and the trough between them.
 
 
-The red curve is the population mixture (individual deviations at zero) with its posterior band. The observed histogram and circular KDE weight animals equally, with a hierarchical bootstrap (animals, then headings within animals).
+The orange curve is the population mixture (individual deviations at zero) with its posterior band. The observed histogram and circular KDE weight animals equally, with a hierarchical bootstrap (animals, then headings within animals).
 
 
 ```{r}
@@ -616,7 +629,7 @@ kde_density <- density_frame(theta_grid, boot_kde)
 rm(hist_kernel, kde_kernel, boot_hist, boot_kde)
 invisible(gc())
 p_validation_cartesian <- validation_cartesian_plot()
-save_figure(p_validation_cartesian, "population_directional_validation_cartesian", 7, 7)
+save_figure(p_validation_cartesian, "population_directional_validation_cartesian", 4.5, 3.6)
 
 ```
 
@@ -627,7 +640,7 @@ save_figure(p_validation_cartesian, "population_directional_validation_cartesian
 # twin default for this x range, and the density-zero ring at radius 0.5
 # is drawn as a black circle, as in the twin.
 p_validation_polar <- population_validation_polar()
-save_figure(p_validation_polar, "population_directional_validation", 7, 7)
+save_figure(p_validation_polar, "population_directional_validation", 4.5, 3.4)
 
 ```
 
@@ -694,7 +707,7 @@ for (name in c("ppc_curves", "ppc_ticks", "ppc_arrows")) {
 }
 rmax <- max(2, 1 + max(ppc_curves$model_high, ppc_curves$kde_high) * 1.15)
 p_individual_ppc <- individual_ppc_plot(ppc_curves, ppc_ticks, ppc_arrows, rmax)
-save_figure(p_individual_ppc, "locust_directional_individual_ppc", 14, 16)
+save_figure(p_individual_ppc, "locust_directional_individual_ppc", 7.2, 8)
 
 ```
 
@@ -718,7 +731,7 @@ population_predictive <- rbind(ppc_bimodal$population, ppc_unimodal$population)
 observed_hist <- transform(hist_density, estimate = "Histogram")
 observed_kde <- transform(kde_density, estimate = "Von Mises KDE")
 p_population_predictive <- population_predictive_plot(population_predictive, observed_hist, observed_kde)
-save_figure(p_population_predictive, "population_predictive_both_models", 9, 7)
+save_figure(p_population_predictive, "population_predictive_both_models", 5, 3.8)
 
 ```
 
@@ -733,7 +746,7 @@ individual_predictive$individual <- factor(individual_predictive$individual,
 # two models' peaks are directly comparable across the grid; the dashed
 # observed bootstrap KDE is drawn on the same radius.
 p_individual_predictive <- individual_predictive_plot(individual_predictive, ppc_curves)
-save_figure(p_individual_predictive, "individual_predictive_both_models", 14, 16)
+save_figure(p_individual_predictive, "individual_predictive_both_models", 7.2, 8)
 
 ```
 
@@ -771,9 +784,9 @@ hyp_pop <- hypothesis_arrays(population_state)
 hyp_ind <- hypothesis_arrays(state_bimodal, clip = TRUE)
 pop_density_table <- make_hyp_table(hyp_pop, "density")
 print(pop_density_table)
-save_figure(population_dots(pop_density_table, "Predictive density", 1 / (2 * pi),
+save_figure(population_dots(pop_density_table, "Predictive density (rad\u207b\u00b9)", 1 / (2 * pi),
   baseline_label = "Uniform"),
-  "locust_directional_hypothesis_horizontal", 6, 3)
+  "locust_directional_hypothesis_horizontal", 4, 2)
 
 ```
 
@@ -783,7 +796,7 @@ pop_elpd_table <- make_hyp_table(hyp_pop, "elpd")
 print(pop_elpd_table)
 save_figure(population_dots(pop_elpd_table, "Mean log predictive density at hypothesis",
   -log(2 * pi), baseline_label = "Uniform"),
-  "locust_directional_hypothesis_horizontal_elpd", 6, 3)
+  "locust_directional_hypothesis_horizontal_elpd", 4, 2)
 
 ```
 
@@ -796,8 +809,8 @@ print(individual_density_table[individual_density_table$individual == "Pooled", 
 per_locust <- unique(individual_density_table[individual_density_table$individual != "Pooled", c("individual", "probability")])
 cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
     "locusts have P(vector encoding > optic flow) > 0.5\n")
-save_figure(individual_dots(individual_density_table, "Predictive density", 1 / (2 * pi)),
-  "locust_directional_hypothesis_individual_ab", 10, 13)
+save_figure(individual_dots(individual_density_table, "Predictive density (rad\u207b\u00b9)", 1 / (2 * pi)),
+  "locust_directional_hypothesis_individual_ab", 7, 9)
 
 ```
 
@@ -811,7 +824,7 @@ per_locust <- unique(individual_elpd_table[individual_elpd_table$individual != "
 cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
     "locusts have P(vector encoding > optic flow) > 0.5\n")
 save_figure(individual_dots(individual_elpd_table, "Mean log predictive density at hypothesis", -log(2 * pi)),
-  "locust_directional_hypothesis_individual_elpd_ab", 10, 13)
+  "locust_directional_hypothesis_individual_elpd_ab", 7, 9)
 
 ```
 
@@ -832,7 +845,7 @@ print(pop_alignment_table)
 save_figure(population_dots(pop_alignment_table, "Posterior mean alignment", 0,
   invert = TRUE) +
               coord_cartesian(xlim = c(-0.05, 1)),
-  "locust_directional_alignment_horizontal", 6, 3)
+  "locust_directional_alignment_horizontal", 4, 2)
 
 ```
 
@@ -846,10 +859,23 @@ cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
     "locusts have P(vector encoding > optic flow) > 0.5\n")
 save_figure(individual_dots(individual_alignment_table, "Posterior mean alignment", 0,
                             limits = c(-1, 1)),
-  "locust_directional_alignment_individual_ab", 10, 13)
+  "locust_directional_alignment_individual_ab", 7, 9)
 
 ```
 
 ## Biological interpretation
 
 Locusts placed between two virtual groups turn toward one group or the other rather than marching forward with them. Two directional tendencies within an animal describe this better than one, and the fitted density is higher at the flanks than ahead, as vectorial encoding predicts. Animals differ in which side they favor and how consistently, so the population's two peaks summarize a range of individual responses. The neural implementation is beyond what these movement data can show.
+
+
+## The paper figure
+
+The complete figure as it appears in the paper. It is drawn by the Python twin (`notebooks/locust_decision/figures.py`) from the Python fits of the same models to the same data, so its numbers can differ slightly from the R fits above.
+
+
+```{r}
+#| cell-id: "6d4f8413"
+show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
+  "locust_circ_stats_figure.svg"))
+
+```
