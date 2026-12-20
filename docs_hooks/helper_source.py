@@ -449,7 +449,11 @@ def render_helper(helper: Helper, blob: str) -> str:
 
 
 def render_details(helpers) -> str:
-    names = ", ".join(f"<code>{html.escape(h.name)}()</code>" for h in helpers)
+    # Each name keeps its comma, so a wrapped list never starts a line with one.
+    names = " ".join(
+        f'<span class="uw-src-item"><code>{html.escape(h.name)}()</code>{"," if i < len(helpers) - 1 else ""}</span>'
+        for i, h in enumerate(helpers)
+    )
     slots = "".join(
         f'<div class="uw-src-slot" data-uw-src="{h.key}">'
         f'<code>{html.escape(h.name)}</code> in <code>{h.rel}</code></div>'
