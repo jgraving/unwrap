@@ -579,139 +579,34 @@ _SNAPSHOT_NC = {"vm_baseline": FIELD_FITS["harmonic"]["vm"],
 
 
 def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
-    """The notebook cell 41 cache-hit path: rebuild the bambi baseline
-    model on the modelling table and evaluate its graph's
-    per-observation log-likelihood against the stored draws."""
-    import bambi as bmb
-    import numpy as _np
-    import pymc as pm
-
+    """The notebook's cache-hit path for the vM fit: rebuild the Bambi
+    model (:func:`bat_homing.models.vm_model`) on the modelling table and
+    evaluate its graph's per-observation log-likelihood against the stored
+    draws."""
     from unwrap.inference import graph_log_likelihood
-    from unwrap.link.bambi import LINKS
-    from unwrap.link.numpy import inverse_softplus
 
-    formula = bmb.Formula(
-        "HeadingRadians ~ 1 + treatment + (1 | tag)",   # mu submodel
-        "kappa ~ 1 + treatment + (1 | tag)",            # kappa submodel
-    )
-    priors = {
-        "Intercept": bmb.Prior("VonMises", mu=0, kappa=1.0),
-        "treatment": bmb.Prior("VonMises", mu=0, kappa=2.0),
-        "1|tag": bmb.Prior(
-            "Normal", mu=0.0,
-            sigma=bmb.Prior("HalfNormal", sigma=1.0 / _np.sqrt(30.0)),
-        ),
-        "kappa": {
-            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(3),
-                                   sigma=1.0),
-            "treatment": bmb.Prior("Normal", mu=0, sigma=1.0),
-            "1|tag": bmb.Prior(
-                "Normal", mu=0.0,
-                sigma=bmb.Prior("HalfNormal", sigma=1.0)),
-        },
-    }
-    model = bmb.Model(
-        formula,
-        df_track,
-        family="vonmises",
-        priors=priors,
-        link={"mu": "identity", "kappa": LINKS["softplus"]},
-        center_predictors=False,
-        categorical=["tag", "treatment"],
-        dropna=True,
-    )
-    model.build()
+    from . import models
+
     # Bambi >= 0.22 computes the von Mises log-likelihood with each
     # component's actual link (bambinos/bambi#1085).
-    return graph_log_likelihood(idata, model)
+    return graph_log_likelihood(idata, models.vm_model(df_track))
 
 
 def _vmum_model_graph(df_track, *, sample: bool = False):
-    """The notebook cell 53 ``fit_vmum_model_full`` model graph.
-
-    A verbatim copy of the cell's model (raw PyMC) so a cache hit can
-    rebuild the graph without sampling, exactly the cell's own cache-hit
-    path. ``sample=True`` would run the fit (unused by the generator).
-    """
-    import warnings
-
-    import pandas as pd
+    """The notebook's vMU model graph (:func:`bat_homing.models.vmu_model`),
+    so a cache hit can rebuild the graph without sampling. ``sample=True``
+    would run the fit (unused by the generator)."""
     import pymc as pm
-    import pytensor.tensor as pt
 
-    from unwrap.link.pymc import circular_modulo
-    from scipy.special import logit
+    from . import models
 
-    LOG_UNIF = -np.log(2 * np.pi)
-    y = df_track["HeadingRadians"].to_numpy()
-    _tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(),
-                                    return_inverse=True)
-    n_tag = len(_tag_codes)
-    treat_cat = pd.Categorical(df_track["treatment"])
-    treat_idx = treat_cat.codes
-    n_treat = len(treat_cat.categories)
-
-    def inverse_softplus(x):
-        return np.log(np.exp(x) - 1.0)
-
-    with pm.Model() as vmum_full:
-        y_obs = pm.Data("y_obs", y)
-        tag = pm.Data("tag", tag_idx)
-        treat = pm.Data("treat", treat_idx)
-
-        mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
-        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(30.0),
-                                    sigma=0.1)
-        mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa,
-                             shape=n_tag)
-        mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0,
-                               shape=n_treat - 1)
-        mu_treat_full = pt.concatenate([pt.zeros((1,)), mu_treat])
-        # identity link for mu: the von Mises likelihood is periodic, so the sum
-        # needs no wrapping; "mu" is stored wrapped to [-pi, pi) for reporting only
-        eta_mu = mu0 + mu_treat_full[treat] + mu_tag[tag]
-        pm.Deterministic("mu", circular_modulo(eta_mu))
-
-        eta_kappa0 = pm.Normal("eta_kappa0",
-                               mu=inverse_softplus(5.0), sigma=1.0)
-        sigma_kappa_tag = pm.HalfNormal("sigma_kappa_tag", sigma=1.0)
-        eta_kappa_tag = pm.Normal("eta_kappa_tag", mu=0.0, sigma=1.0,
-                                  shape=n_tag)
-        eta_kappa_base = eta_kappa0 + eta_kappa_tag[tag] * sigma_kappa_tag
-        kappa_treat = pm.Normal("kappa_treat", mu=0.0, sigma=1.0,
-                                shape=n_treat - 1)
-        kappa_treat_full = pt.concatenate([pt.zeros((1,)), kappa_treat])
-        eta_kappa = eta_kappa_base + kappa_treat_full[treat]
-        kappa = pm.Deterministic("kappa", pt.softplus(eta_kappa))
-
-        logit_p0 = pm.Normal("logit_p0", mu=logit(0.8), sigma=1.0)
-        sigma_p_tag = pm.HalfNormal("sigma_p_tag", sigma=1.0)
-        logit_p_tag = pm.Normal("logit_p_tag", mu=0.0, sigma=1.0,
-                                shape=n_tag)
-        logit_p_base = logit_p0 + logit_p_tag[tag] * sigma_p_tag
-        beta_treat = pm.Normal("beta_treat", mu=0.0, sigma=1.0,
-                               shape=n_treat - 1)
-        beta_treat_full = pt.concatenate([pt.zeros((1,)), beta_treat])
-        logit_p = logit_p_base + beta_treat_full[treat]
-        w = pm.Deterministic(
-            "p_goal", pm.math.sigmoid(pt.stack([logit_p, -logit_p], axis=1)))
-
-        comp_goal = pm.VonMises.dist(mu=eta_mu, kappa=kappa)
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore", message="DensityDist has been deprecated.*",
-                category=FutureWarning)
-            comp_unif = pm.DensityDist.dist(
-                logp=lambda v: pt.full_like(v, LOG_UNIF))
-        pm.Mixture("Heading_obs", w=w, comp_dists=[comp_goal, comp_unif],
-                   observed=y_obs)
-
-        if sample:
+    model = models.vmu_model(df_track)
+    if sample:
+        with model:
             pm.sample(tune=2000, draws=4000, target_accept=0.9,
                       random_seed=SEED, return_inferencedata=True,
                       idata_kwargs={"log_likelihood": True})
-
-    return vmum_full
+    return model
 
 
 def fit_diagnostics(idata) -> dict:

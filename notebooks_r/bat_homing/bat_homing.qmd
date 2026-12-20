@@ -110,10 +110,11 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) {
 source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
+source(file.path(repo_root, "notebooks_r", "bat_homing", "data.R"))
+source(file.path(repo_root, "notebooks_r", "bat_homing", "models.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "posthoc.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
-
 ```
 
 ```{r}
@@ -140,92 +141,11 @@ WARMUP <- if (quick_run) 1500L else 2000L
 # diagnostic gates below apply to both budgets (R-hat < 1.01 everywhere;
 # bulk ESS > 400 on every parameter on the full budget, with the quick
 # budget taking a ~100-ESS-per-chain floor on weak per-animal offsets -
-# see diagnose_fit). The quick budget runs the same 4-chain topology as
+# see bat_diagnose_fit in posthoc.R). The quick budget runs the same 4-chain topology as
 # the full budget at 75% of the draws (1500 post-warmup per chain, 6000
 # total): with 2 chains and 3000 total draws, two angular coefficients of
 # the vM baseline (ESS 344 / 396) fall under the strict standard, so a
 # quick run could not finish end to end.
-
-```
-
-```{r}
-#| cell-id: "goldshtein-bats-008"
-softplus_stable <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
-log1p_exp <- softplus_stable
-interval <- function(x, angular = FALSE, prob = 0.95) {
-  m <- if (angular) circ_mean(x) else mean(x)
-  z <- if (angular) m + wrap(x - m) else x
-  c(mean = m, hdi(z, prob))
-}
-vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-draw_vm <- function(mu, kappa) {
-  wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
-                                     control.circular = vm_ctrl)))
-}
-draw_matrix <- function(fit, parameters) {
-  as.data.frame(posterior::as_draws_df(posterior::subset_draws(
-    posterior::as_draws_array(fit), variable = parameters)))
-}
-
-diagnose_fit <- function(fit, angular = character(), parameters = NULL,
-  quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
-  # NUTS divergences, from the sampler parameters (count_divergences).
-  divergences <- count_divergences(fit)
-  cat("Divergences:", divergences, "\n")
-  stopifnot(!is.na(divergences), divergences == 0)
-  a <- posterior::as_draws_array(fit)
-  if (is.null(parameters)) {
-    parameters <- posterior::variables(a)
-    parameters <- parameters[grepl("^(b_|sd_|r_|kmu_)", parameters)]
-  }
-  stopifnot(length(parameters) > 0L)
-  summary_frame <- do.call(rbind, lapply(parameters, function(p) {
-    x <- posterior::extract_variable_matrix(a, p)
-    # Keep the iteration x chain shape: as.matrix() on the 3-D draws_array
-    # slice would flatten the chains and hide between-chain disagreement.
-    stopifnot(all(is.finite(x)))
-    is_angle <- p %in% angular
-    z <- if (is_angle) wrap(x - circ_mean(x)) else x
-    data.frame(parameter = p,
-      mean = if (is_angle) circ_mean(x) else mean(x),
-      sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z), row.names = NULL)
-  }))
-  # Population-level rows in full; the per-tag offsets (r_*, and the
-  # mixture's per-tag direction effects b_mutag_tag*) as their worst case
-  # per term (the offsets themselves are drawn in the figures).
-  individual <- grepl("^(r_|b_mutag_)", summary_frame$parameter)
-  print(summary_frame[!individual, ], row.names = FALSE)
-  if (any(individual)) {
-    term <- sub("_tag[0-9]+$", "",
-      sub("\\[.*\\]$", "", summary_frame$parameter[individual]))
-    by_term <- split(summary_frame[individual, ], factor(term, levels = unique(term)))
-    print(data.frame(term = names(by_term),
-      n = vapply(by_term, nrow, integer(1)),
-      max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
-      min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
-      row.names = NULL), row.names = FALSE)
-  }
-  stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
-    all(is.finite(summary_frame$ess_bulk)))
-  if (quick) {
-    # Smoke gate for the quick budget: the population-level
-    # parameters (b_*, sd_*, kmu_*) keep the strict bulk-ESS > 400
-    # standard, while per-animal offsets (r_*) may sit as low as ~100
-    # ESS per chain for small tags; a shortfall that spreads beyond a
-    # handful of animals still fails. The full budget keeps the strict
-    # standard on every parameter.
-    population <- !grepl("^r_", summary_frame$parameter)
-    stopifnot(all(summary_frame$ess_bulk[population] > 400),
-      all(summary_frame$ess_bulk[!population] > 200),
-      sum(summary_frame$ess_bulk < 400) <= 5L)
-  } else {
-    stopifnot(all(summary_frame$ess_bulk > 400))
-  }
-  summary_frame
-}
-
 ```
 
 ## Study design
@@ -234,39 +154,15 @@ Bats were released within their home range in Israel's Hula Valley and tracked w
 
 ```{r}
 #| cell-id: "goldshtein-bats-010"
-# A supplied root may be a data checkout or the directory holding the files.
-data_override <- Sys.getenv("UNWRAP_DATA_ROOT", unset = "")
-data_root <- if (nzchar(data_override)) data_override else file.path(repo_root, "unwrap-data")
-file_names <- c("all_bats_info.xls", "dataAll_trackDest.xls", "agamon_hula_lake_outline.geojson")
-find_bat_files <- function(root) {
-  candidates <- c(root, file.path(root, "goldshtein_bats"), file.path(root, "goldschtein_bats"))
-  good <- vapply(candidates, function(p) all(file.exists(file.path(p, file_names))), logical(1))
-  if (any(good)) candidates[which(good)[1]] else NULL
-}
-data_dir <- find_bat_files(data_root)
-if (is.null(data_dir)) {
-  if (nzchar(data_override)) stop("UNWRAP_DATA_ROOT does not contain the three published bat files.")
-  if (!dir.exists(data_root)) {
-    status <- system2("git", c("clone", "--depth", "1", "--filter=blob:none", "--sparse",
-      "https://github.com/jgraving/unwrap-data.git", shQuote(data_root)))
-    stopifnot(status == 0L)
-  }
-  # The published directory currently includes an extra 'c'; accept either
-  # spelling locally while preserving the filenames and scientific dataset.
-  status <- system2("git", c("-C", shQuote(data_root), "sparse-checkout", "add", "goldshtein_bats"))
-  stopifnot(status == 0L)
-  data_dir <- find_bat_files(data_root)
-}
-stopifnot(!is.null(data_dir))
-# Legacy BIFF .xls files, explicitly read with readxl::read_xls (not xlsx).
-meta_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "all_bats_info.xls")))
-raw_track_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "dataAll_trackDest.xls")))
+data_dir <- bat_data_dir(repo_root)
+raw <- bat_load_raw(data_dir)
+meta_df <- raw$meta_df
+raw_track_df <- raw$raw_track_df
 cat("Metadata:", nrow(meta_df), "rows x", ncol(meta_df), "columns\n")
 cat("Raw tracks:", nrow(raw_track_df), "rows x", ncol(raw_track_df), "columns\n")
 stopifnot(nrow(meta_df) == 67L, ncol(meta_df) == 56L,
           nrow(raw_track_df) == 28350L, ncol(raw_track_df) == 17L)
 head(raw_track_df)
-
 ```
 
 ## Preparing the trajectories
@@ -275,73 +171,15 @@ Each trajectory is resampled to positions **20 m apart in a straight line** (geo
 
 ```{r}
 #| cell-id: "goldshtein-bats-012"
-resample_segment <- function(g, segment_id) {
-  singleton <- function() data.frame(tag = g$tag[1], time = g$time[1],
-    lat = g$lat[1], lon = g$lon[1], s_along_m = 0,
-    segment_id = segment_id, gap_before = as.integer(segment_id > 0L),
-    afterLocalization = g$afterLocalization[1])
-  if (nrow(g) < 2L) return(singleton())
-  p0 <- as.matrix(g[-nrow(g), c("lon", "lat")])
-  p1 <- as.matrix(g[-1L, c("lon", "lat")])
-  lengths <- geosphere::distGeo(p0, p1)
-  azimuth <- geosphere::bearing(p0, p1)
-  lengths[!is.finite(lengths) | lengths <= 0] <- 0
-  cumulative <- c(0, cumsum(lengths))
-  total <- tail(cumulative, 1)
-  if (total <= 0) return(singleton())
-  # resample every 0.25 m along the track, then keep the first point at least
-  # 20 m (geodesic) from the previous kept one ("first crossing", as for the
-  # zebra steps), so successive positions are 20 m apart in a straight line
-  targets <- seq(0, floor((total + 1e-9) / 0.25) * 0.25, by = 0.25)
-  # findInterval reproduces searchsorted(..., side="right") - 1.
-  index <- pmin(length(lengths), pmax(1L, findInterval(targets, cumulative)))
-  fraction <- ifelse(lengths[index] > 0,
-    (targets - cumulative[index]) / pmax(lengths[index], .Machine$double.eps), 0)
-  fraction <- pmin(1, pmax(0, fraction))
-  xy <- geosphere::destPoint(as.matrix(g[index, c("lon", "lat")]),
-                            azimuth[index], fraction * lengths[index])
-  out <- data.frame(tag = g$tag[1],
-    time = (1 - fraction) * g$time[index] + fraction * g$time[index + 1L],
-    lat = xy[, 2], lon = xy[, 1], s_along_m = targets,
-    segment_id = segment_id, gap_before = 0L,
-    afterLocalization = ifelse(fraction >= 0.5,
-      g$afterLocalization[index + 1L], g$afterLocalization[index]))
-  keep <- 1L; i <- 1L; n <- nrow(out)
-  repeat {
-    found <- NA_integer_; j0 <- i + 1L
-    while (j0 <= n) {
-      j1 <- min(n, j0 + 3999L)
-      d <- geosphere::distGeo(c(out$lon[i], out$lat[i]), cbind(out$lon[j0:j1], out$lat[j0:j1]))
-      hit <- which(d >= 20)
-      if (length(hit)) { found <- j0 + hit[1] - 1L; break }
-      j0 <- j1 + 1L
-    }
-    if (is.na(found)) break
-    keep <- c(keep, found); i <- found
-  }
-  out <- out[keep, ]
-  if (segment_id > 0L) out$gap_before[1] <- 1L
-  out
-}
-resample_tag <- function(g) {
-  g <- g[order(g$time), ]
-  g <- g[is.finite(g$lat) & is.finite(g$lon) & is.finite(g$time), ]
-  stopifnot(nrow(g) > 0L)
-  if (nrow(g) < 2L) return(resample_segment(g, 0L))
-  d <- geosphere::distGeo(as.matrix(g[-nrow(g), c("lon", "lat")]),
-                          as.matrix(g[-1L, c("lon", "lat")]))
-  segment <- cumsum(c(0L, as.integer(d > 200 | diff(g$time) > 120 / 86400)))
-  do.call(rbind, lapply(unique(segment), function(s) resample_segment(g[segment == s, ], s)))
-}
-raw_track_df$afterLocalization[is.na(raw_track_df$afterLocalization)] <- 0L
-rediscretized <- do.call(rbind, lapply(split(raw_track_df, raw_track_df$tag), resample_tag))
-rediscretized <- rediscretized[order(rediscretized$tag, rediscretized$time), ]
-rownames(rediscretized) <- NULL
+# Resample every tag's track every 0.25 m, then keep the first point at
+# least 20 m (geodesic) from the previous kept one ("first crossing", as for
+# the zebra steps); a jump over 200 m or a gap over 2 min starts a new
+# segment, flagged by gap_before.
+rediscretized <- bat_rediscretize(raw_track_df)
 cat("Resampled rows:", nrow(rediscretized), "tags:", length(unique(rediscretized$tag)),
     "gap markers:", sum(rediscretized$gap_before), "\n")
 stopifnot(nrow(rediscretized) == 13646L, length(unique(rediscretized$tag)) == 67L,
           sum(rediscretized$gap_before) == 34L)
-
 ```
 
 ### Defining the goal
@@ -350,24 +188,10 @@ Roost-bound flights use the roost point as their goal. The lake is an extended t
 
 ```{r}
 #| cell-id: "goldshtein-bats-014"
-to_flag <- function(x) {
-  if (is.logical(x)) return(as.integer(replace(x, is.na(x), FALSE)))
-  z <- tolower(trimws(as.character(x)))
-  as.integer(z %in% c("1", "true", "t", "yes"))
-}
-stopifnot(!anyDuplicated(meta_df$tag))
-idx <- match(rediscretized$tag, meta_df$tag)
-stopifnot(!anyNA(idx))
-track_w_treat <- cbind(rediscretized,
-  meta_df[idx, c("treatment", "treatmentName", "flyHome", "flyAgamon"), drop = FALSE])
-track_w_treat$flyHome <- to_flag(track_w_treat$flyHome)
-track_w_treat$flyAgamon <- to_flag(track_w_treat$flyAgamon)
-track_w_treat$dest <- ifelse(track_w_treat$flyHome == 1 & track_w_treat$flyAgamon == 0, "Home",
-  ifelse(track_w_treat$flyAgamon == 1 & track_w_treat$flyHome == 0, "Agamon",
-    ifelse(track_w_treat$flyHome == 1 & track_w_treat$flyAgamon == 1, "Ambiguous", "Unknown")))
-track_w_treat$destination <- ifelse(track_w_treat$dest == "Home", "Roost", track_w_treat$dest)
+# One metadata row per tag (treatment and destination), merged onto the
+# resampled steps.
+track_w_treat <- bat_merge_metadata(rediscretized, meta_df)
 table(track_w_treat$treatment, track_w_treat$destination)
-
 ```
 
 ## Bearings relative to the goal
@@ -382,241 +206,17 @@ so 0 points at the goal, $\pm90^\circ$ across it and $\pm180^\circ$ away. For th
 
 ```{r}
 #| cell-id: "goldshtein-bats-016"
-lake <- sf::st_read(file.path(data_dir, "agamon_hula_lake_outline.geojson"), quiet = TRUE)
-lake_m <- sf::st_union(sf::st_transform(lake, 32636))
-lake_boundary <- sf::st_boundary(lake_m)
-roost <- sf::st_sfc(sf::st_point(c(35.584135, 33.112373)), crs = 4326)
-roost_m <- sf::st_transform(roost, 32636)
-points_m <- sf::st_transform(sf::st_as_sf(track_w_treat, coords = c("lon", "lat"),
-                                         crs = 4326, remove = FALSE), 32636)
-xy <- sf::st_coordinates(points_m)
-track_w_treat$x_m <- xy[, 1]
-track_w_treat$y_m <- xy[, 2]
-
-cg_solve <- function(A, b, rtol = 1e-8, maxiter = 3000L) {
-  x <- numeric(length(b))
-  residual <- b
-  direction <- residual
-  rr <- sum(residual^2)
-  threshold <- rtol^2 * sum(b^2)
-  if (rr <= threshold) return(x)
-  for (iter in seq_len(maxiter)) {
-    product <- as.numeric(A %*% direction)
-    step <- rr / sum(direction * product)
-    x <- x + step * direction
-    residual <- residual - step * product
-    next_rr <- sum(residual^2)
-    if (next_rr <= threshold) return(x)
-    direction <- residual + (next_rr / rr) * direction
-    rr <- next_rr
-  }
-  stop("Harmonic-field conjugate gradient did not converge; inspect the grid.")
-}
-grid_geometry <- function(x, y, resolution, round_km = FALSE) {
-  bb <- sf::st_bbox(lake_m)
-  xr <- range(c(x, bb[c("xmin", "xmax")]))
-  yr <- range(c(y, bb[c("ymin", "ymax")]))
-  margin <- max(1000, 0.1 * max(diff(xr), diff(yr)))
-  if (round_km) {
-    # The smoothed-distance grid is rounded outward to whole kilometres (as
-    # in its Python twin), so it and its lake mask do not move with
-    # sub-metre differences in the extreme resampled points.
-    x0 <- floor((xr[1] - margin) / 1000) * 1000
-    x1 <- ceiling((xr[2] + margin) / 1000) * 1000
-    y0 <- floor((yr[1] - margin) / 1000) * 1000
-    y1 <- ceiling((yr[2] + margin) / 1000) * 1000
-    xs <- x0 + (0:round((x1 - x0) / resolution)) * resolution
-    ys <- y0 + (0:round((y1 - y0) / resolution)) * resolution
-  } else {
-    xs <- xr[1] - margin + (0:ceiling((diff(xr) + 2 * margin) / resolution)) * resolution
-    ys <- yr[1] - margin + (0:ceiling((diff(yr) + 2 * margin) / resolution)) * resolution
-  }
-  g <- expand.grid(x = xs, y = ys)
-  pts <- sf::st_as_sf(g, coords = c("x", "y"), crs = 32636)
-  # Grid matrices use [y x x]; map from expand.grid's x-fast order.
-  inside <- lengths(sf::st_within(pts, lake_m)) > 0L
-  mask <- t(matrix(inside, nrow = length(xs), ncol = length(ys)))
-  list(xs = xs, ys = ys, mask = mask, resolution = resolution,
-       ray_max = sqrt(diff(range(xs))^2 + diff(range(ys))^2))
-}
-solve_harmonic <- function(mask) {
-  nr <- nrow(mask)
-  nc <- ncol(mask)
-  u <- matrix(1, nr, nc)
-  u[mask] <- 0
-  u[c(1L, nr), ] <- 1
-  u[, c(1L, nc)] <- 1
-  free <- !mask
-  free[c(1L, nr), ] <- FALSE
-  free[, c(1L, nc)] <- FALSE
-  where <- which(free)
-  if (!length(where)) return(u)
-  index <- matrix(0L, nr, nc)
-  index[where] <- seq_along(where)
-  neighbors <- lapply(c(-1L, 1L, -nr, nr), function(delta) where + delta)
-  row_i <- rep(seq_along(where), 4)
-  neighbor_index <- unlist(lapply(neighbors, function(j) index[j]), use.names = FALSE)
-  neighbor_values <- unlist(lapply(neighbors, function(j) u[j]), use.names = FALSE)
-  unknown <- neighbor_index > 0L
-  A <- Matrix::sparseMatrix(i = c(seq_along(where), row_i[unknown]),
-    j = c(seq_along(where), neighbor_index[unknown]),
-    x = c(rep(4, length(where)), rep(-1, sum(unknown))),
-    dims = c(length(where), length(where)))
-  b <- numeric(length(where))
-  for (j in neighbors) b <- b + ifelse(index[j] == 0L, u[j], 0)
-  u[where] <- cg_solve(A, b)
-  u
-}
-edt_1d <- function(f) {
-  # Squared distance transform of one line (Felzenszwalb & Huttenlocher).
-  n <- length(f)
-  d <- numeric(n)
-  v <- integer(n)
-  z <- numeric(n + 1L)
-  k <- 1L
-  v[1] <- 1L
-  z[1] <- -Inf
-  z[2] <- Inf
-  if (n > 1L) for (q in 2:n) {
-    repeat {
-      p <- v[k]
-      s <- ((f[q] + q * q) - (f[p] + p * p)) / (2 * (q - p))
-      if (s <= z[k] && k > 1L) k <- k - 1L else break
-    }
-    if (s <= z[k]) {
-      v[k] <- q
-      z[k] <- -Inf
-      z[k + 1L] <- Inf
-    } else {
-      k <- k + 1L
-      v[k] <- q
-      z[k] <- s
-      z[k + 1L] <- Inf
-    }
-  }
-  k <- 1L
-  for (q in seq_len(n)) {
-    while (z[k + 1L] < q) k <- k + 1L
-    d[q] <- (q - v[k])^2 + f[v[k]]
-  }
-  d
-}
-distance_to_lake <- function(mask, resolution) {
-  big <- (nrow(mask) + ncol(mask))^2
-  f <- ifelse(mask, 0, big)
-  for (j in seq_len(ncol(f))) f[, j] <- edt_1d(f[, j])
-  for (i in seq_len(nrow(f))) f[i, ] <- edt_1d(f[i, ])
-  dist <- sqrt(f) * resolution
-  dist[mask] <- 0
-  dist
-}
-gaussian_1d <- function(values, sigma, along_rows) {
-  radius <- as.integer(4 * sigma + 0.5)
-  w <- exp(-0.5 * ((-radius):radius)^2 / sigma^2)
-  w <- w / sum(w)
-  n <- if (along_rows) nrow(values) else ncol(values)
-  index <- seq_len(n)
-  out <- matrix(0, nrow(values), ncol(values))
-  for (o in (-radius):radius) {
-    shifted <- pmin(n, pmax(1L, index + o))
-    out <- out + w[o + radius + 1L] *
-      (if (along_rows) values[shifted, , drop = FALSE] else values[, shifted, drop = FALSE])
-  }
-  out
-}
-smoothed_distance <- function(g, sigma = 3) {
-  # scipy filters axis 0 (y, the rows here) first, then axis 1 (x).
-  gaussian_1d(gaussian_1d(distance_to_lake(g$mask, g$resolution), sigma, TRUE),
-              sigma, FALSE)
-}
-field_vectors <- function(g, values) {
-  nr <- nrow(values)
-  nc <- ncol(values)
-  dx <- dy <- matrix(0, nr, nc)
-  dx[, 2:(nc - 1L)] <- (values[, 3:nc] - values[, 1:(nc - 2L)]) / (2 * g$resolution)
-  dy[2:(nr - 1L), ] <- (values[3:nr, ] - values[1:(nr - 2L), ]) / (2 * g$resolution)
-  dx[, 1] <- (values[, 2] - values[, 1]) / g$resolution
-  dx[, nc] <- (values[, nc] - values[, nc - 1L]) / g$resolution
-  dy[1, ] <- (values[2, ] - values[1, ]) / g$resolution
-  dy[nr, ] <- (values[nr, ] - values[nr - 1L, ]) / g$resolution
-  norm <- sqrt(dx^2 + dy^2)
-  g$tx <- -dx / norm
-  g$ty <- -dy / norm
-  g$tx[norm <= 0] <- NA_real_
-  g$ty[norm <= 0] <- NA_real_
-  g$values <- values
-  g
-}
-bilinear <- function(F, x, y, g) {
-  fx <- (x - g$xs[1]) / g$resolution
-  fy <- (y - g$ys[1]) / g$resolution
-  ix <- floor(fx) + 1L
-  iy <- floor(fy) + 1L
-  wx <- fx - floor(fx)
-  wy <- fy - floor(fy)
-  ix1 <- pmin(ix + 1L, ncol(F))
-  iy1 <- pmin(iy + 1L, nrow(F))
-  (1 - wx) * (1 - wy) * F[cbind(iy, ix)] +
-    wx * (1 - wy) * F[cbind(iy, ix1)] +
-    (1 - wx) * wy * F[cbind(iy1, ix)] + wx * wy * F[cbind(iy1, ix1)]
-}
-# The lake's target field: "harmonic" (the main analysis) or
-# "smoothed_distance" (steepest descent of the distance to the shore,
-# smoothed with a 3-cell Gaussian; the sensitivity analysis).
-lake_target_field <- function(kind, x, y, resolution = 20) {
-  if (identical(kind, "harmonic")) {
-    g <- grid_geometry(x, y, resolution)
-    return(field_vectors(g, solve_harmonic(g$mask)))
-  }
-  if (identical(kind, "smoothed_distance")) {
-    g <- grid_geometry(x, y, resolution, round_km = TRUE)
-    return(field_vectors(g, smoothed_distance(g, sigma = 3)))
-  }
-  stop("lake field must be 'harmonic' or 'smoothed_distance'")
-}
-LAKE_FIELD <- "harmonic"
-lake_field <- lake_target_field(LAKE_FIELD, track_w_treat$x_m, track_w_treat$y_m)
-tx <- bilinear(lake_field$tx, track_w_treat$x_m, track_w_treat$y_m, lake_field)
-ty <- bilinear(lake_field$ty, track_w_treat$x_m, track_w_treat$y_m, lake_field)
-norm <- sqrt(tx^2 + ty^2)
-tx <- tx / norm
-ty <- ty / norm
-lake_direction <- atan2(tx, ty)
-ray_distance <- function(i) {
-  if (!is.finite(tx[i]) || !is.finite(ty[i])) return(NA_real_)
-  origin <- sf::st_sfc(sf::st_point(xy[i, ]), crs = 32636)
-  if (lengths(sf::st_intersects(origin, lake_m)) > 0L) return(0)
-  end <- xy[i, ] + lake_field$ray_max * c(tx[i], ty[i])
-  ray <- sf::st_sfc(sf::st_linestring(rbind(xy[i, ], end)), crs = 32636)
-  hit <- sf::st_intersection(ray, lake_m)
-  if (!length(hit) || all(sf::st_is_empty(hit))) return(NA_real_)
-  min(as.numeric(sf::st_distance(origin, hit)))
-}
-track_w_treat$dist_to_lake_grad_m <- vapply(seq_len(nrow(track_w_treat)), ray_distance, numeric(1))
-roost_xy <- as.numeric(sf::st_coordinates(roost_m)[1, ])
-dx_roost <- roost_xy[1] - xy[, 1]
-dy_roost <- roost_xy[2] - xy[, 2]
-track_w_treat$dist_to_roost_m <- sqrt(dx_roost^2 + dy_roost^2)
-track_w_treat$dist_to_lake_m <- as.numeric(sf::st_distance(sf::st_geometry(points_m), lake_boundary))
-track_w_treat$dist_to_dest_grad_m <- ifelse(track_w_treat$dest == "Home",
-  track_w_treat$dist_to_roost_m, ifelse(track_w_treat$dest == "Agamon",
-  track_w_treat$dist_to_lake_grad_m, NA_real_))
-track_w_treat$dist_to_dest_m <- ifelse(track_w_treat$dest == "Home",
-  track_w_treat$dist_to_roost_m, ifelse(track_w_treat$dest == "Agamon",
-    track_w_treat$dist_to_lake_m, NA_real_))
-track_w_treat$dx_step_m <- ave(track_w_treat$x_m, track_w_treat$tag,
-                              FUN = function(x) c(NA_real_, diff(x)))
-track_w_treat$dy_step_m <- ave(track_w_treat$y_m, track_w_treat$tag,
-                              FUN = function(x) c(NA_real_, diff(x)))
-track_w_treat$step_len_m <- sqrt(track_w_treat$dx_step_m^2 + track_w_treat$dy_step_m^2)
-step_direction <- atan2(track_w_treat$dx_step_m, track_w_treat$dy_step_m)
-step_direction[!is.finite(track_w_treat$step_len_m) | track_w_treat$step_len_m <= 0] <- NA_real_
-target_direction <- ifelse(track_w_treat$dest == "Home", atan2(dx_roost, dy_roost),
-  ifelse(track_w_treat$dest == "Agamon", lake_direction, NA_real_))
-track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) * 180 / pi
-# Match Python's per-tag backward step differences, including its gap rows.
-# The map layers distinguish gap connectors from ordinary trajectory steps.
-
+# Distance and bearing to each step's destination: straight at the roost,
+# or down the harmonic lake field (the steady-state solution with the lake
+# at 0 and the grid edge at 1), and the goal-relative step direction
+# flightAngDiffDest_deg (0 deg = aimed at the goal).
+goal <- bat_goal_bearings(track_w_treat, data_dir, field = "harmonic")
+track_w_treat <- goal$tracks
+lake <- goal$lake
+lake_m <- goal$lake_m
+roost <- goal$roost
+roost_xy <- goal$roost_xy
+lake_field <- goal$lake_field
 ```
 
 ## The analyzed sample
@@ -634,19 +234,10 @@ Bats contribute unequal numbers of bearings; the hierarchical models pool inform
 
 ```{r}
 #| cell-id: "goldshtein-bats-018"
-# A step needs its tag, treatment and goal-relative angle. The along-field
-# distance is not required: it is NaN where the field's ray misses the lake,
-# although the target bearing there is defined, and no model uses it.
-need <- c("tag", "flightAngDiffDest_deg", "treatment")
-df_track <- track_w_treat[complete.cases(track_w_treat[need]), ]
-df_track$HeadingRadians <- wrap(df_track$flightAngDiffDest_deg * pi / 180)
-df_track$tag <- factor(df_track$tag, levels = sort(unique(df_track$tag)))
-df_track$treatment <- factor(df_track$treatment, levels = sort(unique(df_track$treatment)))
-df_track$log_dist <- log1p(df_track$dist_to_dest_grad_m)
-log_mean <- mean(df_track$log_dist, na.rm = TRUE)
-log_sd <- sqrt(mean((df_track$log_dist - log_mean)^2, na.rm = TRUE))
-df_track$z_log_dist <- (df_track$log_dist - log_mean) / ifelse(log_sd > 0, log_sd, 1)
-rownames(df_track) <- NULL
+# A step needs its tag, treatment and goal-relative angle (the along-field
+# distance may be NaN where the field's ray misses the lake; no model uses
+# it).
+df_track <- bat_model_table(track_w_treat)
 cat("Full-trajectory rows:", nrow(df_track), "tags:", nlevels(df_track$tag), "\n")
 stopifnot(nrow(df_track) == 13573L, nlevels(df_track$tag) == 67L,
           identical(levels(df_track$treatment), c("1", "2", "3", "4")))
@@ -658,13 +249,11 @@ treatment_colors <- setNames(c("#0173B2", "#DE8F05", "#029E73", "#D55E00"), leve
 # for the figures whose Python twin uses it (PPC, predictive curves, deltas).
 treatment_colors_cb <- setNames(c("#0173B2", "#DE8F05", "#029E73", "#D55E00"), levels(df_track$treatment))
 tnames <- treatment_labels[levels(df_track$treatment)]
-for (t in 2:4) df_track[[paste0("treat", t)]] <- as.integer(df_track$treatment == as.character(t))
 print(aggregate(tag ~ treatment, df_track, function(x) length(unique(x))))
 print(table(df_track$treatment))
 
 treatment_nice <- setNames(vapply(treatment_labels, fmt_treat_label, character(1)),
   names(treatment_labels))
-
 ```
 
 ## Flight paths
@@ -746,61 +335,7 @@ The arrows show the reference direction $y^\star$ that each bearing is measured 
 # at the roost (left) and the harmonic lake field solved above for the
 # bearings (right, sampled from the same grid), on the pinned
 # OpenStreetMap vector extract that the Python route maps use.
-osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
-  "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
-osm <- sf::st_transform(osm, 32636)
-map_xy <- rbind(cbind(track_w_treat$x_m, track_w_treat$y_m),
-  sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2],
-  roost_xy, matrix(sf::st_bbox(lake_m), ncol = 2, byrow = TRUE))
-xlim_goal <- range(map_xy[, 1], na.rm = TRUE) + c(-225, 225)
-ylim_goal <- range(map_xy[, 2], na.rm = TRUE) + c(-300, 300)
-extent_goal <- sf::st_as_sfc(sf::st_bbox(c(xmin = xlim_goal[1], ymin = ylim_goal[1],
-  xmax = xlim_goal[2], ymax = ylim_goal[2]), crs = sf::st_crs(32636)))
-osm <- suppressWarnings(sf::st_intersection(sf::st_make_valid(osm), extent_goal))
-spacing <- 550
-track_x <- range(track_w_treat$x_m, na.rm = TRUE)
-track_y <- range(track_w_treat$y_m, na.rm = TRUE)
-grid_goal <- expand.grid(x = seq(track_x[1] + spacing / 2, track_x[2], by = spacing),
-                         y = seq(track_y[1] + spacing / 2, track_y[2], by = spacing))
-lake_tx <- bilinear(lake_field$tx, grid_goal$x, grid_goal$y, lake_field)
-lake_ty <- bilinear(lake_field$ty, grid_goal$x, grid_goal$y, lake_field)
-lake_norm <- sqrt(lake_tx^2 + lake_ty^2)
-lake_filled <- sf::st_buffer(sf::st_union(sf::st_sfc(lapply(
-  sf::st_geometry(sf::st_cast(sf::st_sf(geometry = lake_m), "POLYGON")),
-  function(p) sf::st_polygon(list(p[[1]]))), crs = 32636)), 0.2 * spacing)
-inside_lake <- lengths(sf::st_intersects(sf::st_as_sf(grid_goal, coords = c("x", "y"),
-  crs = 32636), lake_filled)) > 0L
-roost_dx <- roost_xy[1] - grid_goal$x
-roost_dy <- roost_xy[2] - grid_goal$y
-roost_norm <- sqrt(roost_dx^2 + roost_dy^2)
-half <- 0.25 * spacing
-arrows_goal <- rbind(
-  data.frame(goal = "Roost", x = grid_goal$x, y = grid_goal$y,
-             u = roost_dx / roost_norm, v = roost_dy / roost_norm),
-  data.frame(goal = "Agamon Hula Lake", x = grid_goal$x, y = grid_goal$y,
-             u = ifelse(inside_lake, NA_real_, lake_tx / lake_norm),
-             v = ifelse(inside_lake, NA_real_, lake_ty / lake_norm)))
-arrows_goal <- arrows_goal[is.finite(arrows_goal$u) & is.finite(arrows_goal$v), ]
-sites_goal <- as.data.frame(sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2])
-goal_panel <- function(which_goal) {
-  a <- arrows_goal[arrows_goal$goal == which_goal, ]
-  ggplot() +
-    geom_sf(data = osm[osm$kind == "water", ], fill = "#d9e9ed", colour = "#a3bcc3", linewidth = 0.15) +
-    geom_sf(data = osm[osm$kind == "road", ], colour = "#cfcdca", linewidth = 0.2) +
-    geom_sf(data = osm[osm$kind == "building", ], fill = "#dcdcdc", colour = NA) +
-    geom_sf(data = sf::st_sf(geometry = lake_m), fill = "#7fd3e0", colour = "#3f97a5", linewidth = 0.2) +
-    geom_segment(data = a, aes(x = x - half * u, y = y - half * v, xend = x + half * u, yend = y + half * v),
-                 colour = "#4a4a4a", linewidth = 0.35,
-                 arrow = grid::arrow(length = grid::unit(0.06, "inches"), type = "closed")) +
-    geom_point(data = sites_goal, aes(X, Y), shape = 4, size = 1.6, stroke = 0.9) +
-    geom_point(aes(x = roost_xy[1], y = roost_xy[2]), shape = 8, size = 1.8, stroke = 0.6) +
-    coord_sf(crs = 32636, xlim = xlim_goal, ylim = ylim_goal, expand = FALSE, datum = NA) +
-    labs(title = which_goal, x = NULL, y = NULL) +
-    theme_void(base_size = 9) +
-    theme(panel.background = element_rect(fill = "#f5f6f5", colour = "#222222", linewidth = 0.4),
-          plot.title = element_text(face = "bold", hjust = 0.5))
-}
-p_goal <- goal_panel("Roost") + goal_panel("Agamon Hula Lake")
+p_goal <- goal_direction_panels(track_w_treat, lake_m, lake_field, roost_xy, trans_3857, repo_root)
 save_figure(p_goal, "bats_goal_direction_fields", width = 5.6, height = 6.3)
 ```
 
@@ -822,15 +357,10 @@ with control as the reference treatment and bat offsets $b_i$, $a_i$. The mean d
 
 ```{r}
 #| cell-id: "goldshtein-bats-039"
-# Python c41 uses Normal tag direction effects with a HalfNormal
-# sd = 1/sqrt(30), not a von Mises tag prior. Preserve that actual model.
-vector_vm <- stanvar(scode = "
-  real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
-    real lp = 0;
-    for (i in 1:num_elements(y)) lp += unwrap_von_mises_lpdf(y[i] | mu, kappa);
-    return lp;
-  }
-", block = "functions")
+# The direction is an identity-link nonlinear sum: the treatment
+# coefficients (beta0) plus a per-bat Gaussian shift (tagshift, the Python
+# twin's Normal tag effect with a HalfNormal sd of 1/sqrt(30)); the
+# concentration has treatment and a per-bat intercept on the softplus scale.
 base_form <- bf(HeadingRadians ~ mu,
   nlf(mu ~ beta0 + tagshift),
   beta0 ~ 0 + Intercept + treat2 + treat3 + treat4,
@@ -838,12 +368,10 @@ base_form <- bf(HeadingRadians ~ mu,
   kappa ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),
   family = unwrap_von_mises)
 base_priors <- (
-  # The direction coefficients are unconstrained reals, matching the
-  # Python twin's identity-link parameterization: its von Mises coefficient
-  # priors are periodic over the real line and carry no +-pi bounds; a
-  # uniform prior is NOT used (bounded uniform boxes pin NUTS chains
-  # against the +-pi walls). Each coefficient's prior is its von Mises
-  # log density, added as an explicit target term.
+  # The direction coefficients are unconstrained reals, as in the Python
+  # twin's identity-link parameterization: each has its von Mises prior as
+  # an explicit target term (unwrap_von_mises_vect_lpdf for the contrasts),
+  # with no +-pi bounds and no uniform box.
   set_prior("target += unwrap_von_mises_lpdf(b_beta0[1] | 0, 1)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_beta0[2:4] | 0, 2)", check = FALSE) +
   prior("normal(0, 0.18257418583505536)", class = "sd", nlpar = "tagshift") +
@@ -853,63 +381,7 @@ base_priors <- (
   prior("normal(0, 1)", class = "b", coef = "treat4", dpar = "kappa") +
   prior("normal(0, 1)", class = "sd", dpar = "kappa")
 )
-# EQUIVALENCE NOTE: exact c41 values govern the baseline; the centered
-# von Mises coefficient-vector pattern is needed for fixed direction
-# effects, while tag shifts remain non-centered Gaussian effects here.
-base_stanvars <- stan_unwrap_fun + modulo_circular_fun + vector_vm
-base_stan <- make_stancode(base_form, data = df_track, prior = base_priors,
-                           stanvars = base_stanvars)
-stopifnot(grepl("vector[K_beta0] b_beta0;", base_stan, fixed = TRUE),
-          !grepl("uniform_lpdf", base_stan, fixed = TRUE),
-          grepl("unwrap_von_mises_vect_lpdf", base_stan, fixed = TRUE))
-# The brms formula; the generated Stan program (base_stan) is checked above
-# and can be printed with cat(base_stan).
 print(base_form)
-# Check the generated parameters block and coefficient order before init:
-# b_beta0 has four unbounded entries: Intercept, treat2, treat3, treat4.
-base_standata <- make_standata(base_form, data = df_track, prior = base_priors,
-                              stanvars = base_stanvars)
-base_parameter_block <- regmatches(base_stan,
-  regexpr("(?m)^parameters\\s*\\{[^}]*\\}", base_stan, perl = TRUE))
-base_parameter_block <- gsub("[[:space:]]", "", base_parameter_block)
-stopifnot(length(base_parameter_block) == 1L,
-  # Unbounded circular coefficient vector: plain real vector (the
-  # Python identity-link geometry), no +-pi bounds or uniform factors.
-  grepl("vector[K_beta0]b_beta0;", base_parameter_block, fixed = TRUE),
-  base_standata$K_beta0 == 4L,
-  identical(colnames(base_standata$X_beta0),
-    c("Intercept", "treat2", "treat3", "treat4")))
-
-# Unbounded angular coefficients carry 2*pi-equivalent posterior wrap
-# classes when heading sums straddle the seam. Seed all chains in one
-# class with data-derived anchors and jitter too small to cross a seam.
-# Jitter is added AFTER wrapping; initialization changes only the sampler
-# path, never the posterior. Initialize only b_beta0 here; Gaussian tagshift
-# effects and all kappa parameters retain CmdStan defaults.
-base_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circ_mean)
-mu_anchor <- as.numeric(base_treat_mean[levels(df_track$treatment)[1]])
-treat_anchor <- as.numeric(mod_circular(
-  base_treat_mean[levels(df_track$treatment)[-1]] - mu_anchor))
-stopifnot(length(base_treat_mean) == nlevels(df_track$treatment),
-  length(treat_anchor) == 3L,
-  length(c(mu_anchor, treat_anchor)) == base_standata$K_beta0,
-  abs(mu_anchor) < pi - 0.2, all(abs(treat_anchor) < pi - 0.5))
-mk_init <- function(anchor_seed) {
-  set.seed(anchor_seed)
-  j <- function(n) runif(n, -0.08, 0.08)
-  list(b_beta0 = as.numeric(c(mu_anchor, treat_anchor) + j(base_standata$K_beta0)))
-}
-# The columns the two models see. The fit cache records their hash, so a
-# snapshot fitted to another step table (an older discretization, filter or
-# lake field, say) is not reused against these steps; check_fit_data also
-# compares the data stored in the fit itself.
-fit_data <- df_track[c("HeadingRadians", "tag", "treat2", "treat3", "treat4")]
-check_fit_data <- function(fit) {
-  stopifnot(nrow(fit$data) == nrow(fit_data),
-    identical(as.character(fit$data$tag), as.character(fit_data$tag)),
-    isTRUE(all.equal(fit$data$HeadingRadians, fit_data$HeadingRadians, tolerance = 1e-8)))
-  invisible(fit)
-}
 # The vM baseline keeps 4,000 post-warmup draws per chain (iter 6000,
 # warmup 2000); everything else is the shared spec. At 2,000 draws
 # (seed 123, 2026-12-14) it had 0 divergences but failed the R-hat gate on
@@ -917,22 +389,11 @@ check_fit_data <- function(fit) {
 # passes: 0 divergences, max R-hat 1.0078 (sd_tag__tagshift_Intercept),
 # min bulk ESS 1075.
 VM_ITER <- if (quick_run) ITER else WARMUP + 4000L
-set.seed(123)
-fit_vm <- unwrap_load_fit_cache("bats_fit_vm_h2_d4000", SEED, VM_ITER, WARMUP, data = fit_data)
-if (is.null(fit_vm)) {
-  fit_vm <- brm(base_form, data = df_track, prior = base_priors,
-    stanvars = base_stanvars, backend = "cmdstanr",
-    chains = CHAINS, iter = VM_ITER, warmup = WARMUP, cores = CHAINS,
-    seed = SEED,
-    init = lapply(seq_len(CHAINS), function(k) mk_init(SEED + k)),
-    control = list(adapt_delta = 0.97))
-  unwrap_save_fit_cache("bats_fit_vm_h2_d4000", fit_vm, SEED, VM_ITER, WARMUP, data = fit_data)
-}
-check_fit_data(fit_vm)
-base_parameters <- posterior::variables(posterior::as_draws_array(fit_vm))
-base_angular <- base_parameters[grepl("^b_beta0_", base_parameters)]
-base_summary <- diagnose_fit(fit_vm, angular = base_angular)
-
+# Checks that this model generates the cached fit's Stan program, loads
+# the fit (or samples it, adapt_delta 0.97, data-anchored initial values)
+# and runs the hard gates.
+fit_vm <- bat_load_vm_fit(base_form, base_priors, df_track, SEED, VM_ITER, WARMUP, CHAINS)
+base_angular <- attr(fit_vm, "angular")
 ```
 
 ```{r}
@@ -970,22 +431,13 @@ $\mu_i$ is directional bias relative to the goal, $\kappa_i$ is **directional pr
 
 ```{r}
 #| cell-id: "goldshtein-bats-044"
-# Cell 53's exact uniform-circle component; no near-uniform approximation
-# enters the likelihood. brms generates target += unwrap_vmu_lpdf(...).
-unwrap_vmu <- custom_family("unwrap_vmu", dpars = c("mu", "kappa", "pgoal"),
-  links = c("identity", "softplus", "logit"),
-  lb = c(NA, 0, 0), ub = c(NA, NA, 1), type = "real")
-mixture_functions <- stanvar(scode = "
-  real unwrap_vmu_lpdf(real y, real mu, real kappa, real pgoal) {
-    return log_mix(pgoal, unwrap_von_mises_lpdf(y | mu, kappa), -log(2*pi()));
-  }
-  real unwrap_vmu_rng(real mu, real kappa, real pgoal) {
-    if (bernoulli_rng(pgoal)) return unwrap_von_mises_rng(mu, kappa);
-    return uniform_rng(-pi(), pi());
-  }
-", block = "functions")
-mixture_hyper <- stanvar(scode = "real<lower=0> kmu_tag;", block = "parameters")
-for (t in 2:4) df_track[[paste0("treat", t)]] <- as.integer(df_track$treatment == as.character(t))
+# The mixture's likelihood is the unwrap_vmu custom family (models.R):
+# log_mix(pgoal, von Mises(mu, kappa), -log(2 pi)), the directed von Mises
+# and the EXACT uniform circle. The direction sums the population and
+# treatment coefficients and a per-bat von Mises offset (mutag, with its
+# concentration kmu_tag); kappa (softplus) and pgoal (logit) have treatment
+# and a per-bat intercept. PyMC's sigmoid([eta, -eta]) is (plogis(eta),
+# 1 - plogis(eta)), so the pgoal formula uses eta, not 2 * eta.
 mix_form <- bf(HeadingRadians ~ mu,
   nlf(mu ~ mu0 + mutreat + mutag),
   mu0 ~ 1,
@@ -995,12 +447,8 @@ mix_form <- bf(HeadingRadians ~ mu,
   pgoal ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),
   family = unwrap_vmu)
 mix_priors <- (
-  # The direction coefficients are unconstrained reals, matching the
-  # Python twin's identity-link parameterization: its von Mises coefficient
-  # priors are periodic over the real line and carry no +-pi bounds; a
-  # uniform prior is NOT used (bounded uniform boxes pin NUTS chains
-  # against the +-pi walls). Each coefficient's prior is its von Mises
-  # log density, added as an explicit target term.
+  # Unconstrained direction coefficients with von Mises target-term priors
+  # (as in the vM baseline); kmu_tag ~ LogNormal(log(30), 0.1).
   set_prior("target += unwrap_von_mises_lpdf(b_mu0[1] | 0, 1)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_mutreat | 0, 2)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_mutag | 0, kmu_tag)", check = FALSE) +
@@ -1016,92 +464,9 @@ mix_priors <- (
   prior("normal(0, 1)", class = "b", coef = "treat4", dpar = "pgoal") +
   prior("normal(0, 1)", class = "sd", dpar = "pgoal")
 )
-# PyMC's sigmoid([eta,-eta]) is (plogis(eta),1-plogis(eta)), not a
-# two-logit softmax. The pgoal formula therefore uses eta, not 2*eta.
-# (The uniform factor in the likelihood is the EXACT circular-uniform
-# mixture component -log(2*pi), not a prior.)
-mix_stanvars <- base_stanvars + mixture_functions + mixture_hyper
-mix_stan <- make_stancode(mix_form, data = df_track, prior = mix_priors,
-                          stanvars = mix_stanvars)
-stopifnot(grepl("log_mix(pgoal", mix_stan, fixed = TRUE),
-          grepl("kmu_tag", mix_stan, fixed = TRUE),
-          grepl("target += unwrap_vmu_lpdf", mix_stan, fixed = TRUE))
-# The brms formula; the generated Stan program (mix_stan) is checked above
-# and can be printed with cat(mix_stan).
 print(mix_form)
-# Check the generated parameters block and coefficient order before init:
-# b_mu0: Intercept (1); b_mutreat: treat2, treat3, treat4 (3);
-# b_mutag: one entry per tag, in levels(df_track$tag) order.
-mix_standata <- make_standata(mix_form, data = df_track, prior = mix_priors,
-                             stanvars = mix_stanvars)
-mix_parameter_block <- regmatches(mix_stan,
-  regexpr("(?m)^parameters\\s*\\{[^}]*\\}", mix_stan, perl = TRUE))
-mix_parameter_block <- gsub("[[:space:]]", "", mix_parameter_block)
-stopifnot(length(mix_parameter_block) == 1L,
-  # Unbounded circular coefficient vectors: plain real vectors (the
-  # Python identity-link geometry), no +-pi bounds or uniform factors.
-  all(vapply(c("mu0", "mutreat", "mutag"), function(p) {
-    grepl(paste0("vector[K_", p, "]b_", p, ";"), mix_parameter_block, fixed = TRUE)
-  }, logical(1))),
-  !grepl("uniform_lpdf", mix_stan, fixed = TRUE),
-  grepl("real<lower=0>kmu_tag;", mix_parameter_block, fixed = TRUE),
-  mix_standata$K_mu0 == 1L, mix_standata$K_mutreat == 3L,
-  mix_standata$K_mutag == nlevels(df_track$tag),
-  identical(colnames(mix_standata$X_mu0), "Intercept"),
-  identical(colnames(mix_standata$X_mutreat), c("treat2", "treat3", "treat4")),
-  isTRUE(all.equal(mix_standata$X_mutag,
-    model.matrix(~ 0 + tag, data = df_track), check.attributes = FALSE)))
-
-# Unbounded angular coefficients carry 2*pi-equivalent posterior wrap
-# classes when heading sums straddle the seam. Seed all chains in one
-# class with data-derived anchors and jitter too small to cross a seam.
-# Jitter is added AFTER wrapping; initialization changes only the sampler
-# path, never the posterior. Initialize b_mu0, b_mutreat, b_mutag, and kmu_tag
-# (30, the middle of its LogNormal(log(30), 0.1) hyperprior). Gaussian random
-# effects and all kappa/pgoal parameters retain CmdStan defaults.
-mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circ_mean)
-mu0_anchor <- as.numeric(mix_treat_mean[levels(df_track$treatment)[1]])
-mutreat_anchor <- as.numeric(mod_circular(
-  mix_treat_mean[levels(df_track$treatment)[-1]] - mu0_anchor))
-tag_mean <- tapply(df_track$HeadingRadians, df_track$tag, circ_mean)
-tag_treatment <- vapply(levels(df_track$tag), function(tag_id) {
-  treatment <- unique(as.character(df_track$treatment[df_track$tag == tag_id]))
-  stopifnot(length(treatment) == 1L)
-  treatment
-}, character(1))
-mutag_anchor <- as.numeric(mod_circular(tag_mean[levels(df_track$tag)] -
-  mu0_anchor - c(0, mutreat_anchor)[match(tag_treatment, levels(df_track$treatment))]))
-stopifnot(length(mix_treat_mean) == nlevels(df_track$treatment),
-  length(mu0_anchor) == mix_standata$K_mu0,
-  length(mutreat_anchor) == mix_standata$K_mutreat,
-  length(tag_mean) == nlevels(df_track$tag),
-  length(mutag_anchor) == mix_standata$K_mutag,
-  abs(mu0_anchor) < pi - 0.2,
-  all(abs(mutreat_anchor) < pi - 0.5), all(abs(mutag_anchor) < pi - 0.5))
-mk_init <- function(anchor_seed) {
-  set.seed(anchor_seed)
-  j <- function(n) runif(n, -0.08, 0.08)
-  list(b_mu0 = as.numeric(mu0_anchor + j(1)),
-    b_mutreat = as.numeric(mutreat_anchor + j(length(mutreat_anchor))),
-    b_mutag = as.numeric(mutag_anchor + j(length(mutag_anchor))),
-    kmu_tag = 30)
-}
-set.seed(123)
-fit_mix <- unwrap_load_fit_cache("bats_fit_mix_h2", SEED, ITER, WARMUP, data = fit_data)
-if (is.null(fit_mix)) {
-  fit_mix <- brm(mix_form, data = df_track, prior = mix_priors,
-    stanvars = mix_stanvars, backend = "cmdstanr",
-    chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-    seed = SEED,
-    init = lapply(seq_len(CHAINS), function(k) mk_init(SEED + k)),
-    control = list(adapt_delta = 0.97))
-  unwrap_save_fit_cache("bats_fit_mix_h2", fit_mix, SEED, ITER, WARMUP, data = fit_data)
-}
-check_fit_data(fit_mix)
-mix_parameters <- posterior::variables(posterior::as_draws_array(fit_mix))
-mix_angular <- mix_parameters[grepl("^b_(mu0|mutreat|mutag)_", mix_parameters)]
-mix_summary <- diagnose_fit(fit_mix, angular = mix_angular)
-
+fit_mix <- bat_load_mix_fit(mix_form, mix_priors, df_track, SEED, ITER, WARMUP, CHAINS)
+mix_angular <- attr(fit_mix, "angular")
 ```
 
 ```{r}
@@ -1185,25 +550,8 @@ tag_summary <- parameter_summary(tag_mix, tag_grid)
 vm_summary <- parameter_summary(pop_vm, population_grid)
 # Baseline coefficient panels: actual intercept/contrasts, not conditional
 # response parameters. Angular intervals are centered on their circular mean.
-base_draws <- as.data.frame(posterior::as_draws_df(fit_vm))
-base_coef_names <- c("b_beta0_Intercept", paste0("b_beta0_treat", 2:4),
-                      "b_kappa_Intercept", paste0("b_kappa_treat", 2:4))
-base_coef <- do.call(rbind, lapply(base_coef_names, function(name) {
-  angular <- grepl("b_beta0", name, fixed = TRUE)
-  data.frame(parameter = name, component = if (angular) "mu (rad)" else "kappa (pre-softplus)",
-    as.list(interval(base_draws[[name]], angular = angular)))
-}))
 coef_lab <- c("Control (Intercept)", treatment_nice[tlabels_all[-1]])
-coef_pt <- do.call(rbind, lapply(seq_along(tlabels_all), function(i) {
-  mn <- paste0("b_beta0_", c("Intercept", paste0("treat", 2:4))[i])
-  kn <- paste0("b_kappa_", c("Intercept", paste0("treat", 2:4))[i])
-  mid <- as.list(interval(base_draws[[mn]], angular = TRUE))
-  kid <- as.list(interval(base_draws[[kn]]))
-  rbind(data.frame(label = coef_lab[i], treatment = tlabels_all[i],
-      comp = "mu", x = mid$mean, low = mid$low, high = mid$high, y = i - 0.16),
-    data.frame(label = coef_lab[i], treatment = tlabels_all[i],
-      comp = "kappa", x = kid$mean, low = kid$low, high = kid$high, y = i + 0.16))
-}))
+coef_pt <- bat_base_coefficients(fit_vm, tlabels_all, coef_lab)
 p_base_coef <- base_coef_plot(coef_pt, coef_lab)
 vd <- vm_summary[vm_summary$quantity == "dens0_dir", ]
 vd_lim <- range(c(min(vd$low, 1 / (2 * pi)), max(vd$high, 1 / (2 * pi))))
@@ -1211,22 +559,10 @@ padvd <- 0.10 * diff(vd_lim)
 p_base_density <- mean_hdi_plot(vm_summary, "dens0_dir", "Predictive density",
   1 / (2 * pi), vd_lim - c(padvd, -padvd))
 
-theta <- seq(0, 2 * pi, length.out = 361)
-polar_pdf <- do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
-  do.call(rbind, lapply(theta, function(t) {
-    pdf <- pop_mix$p[j, ] * exp(vm_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
-      (1 - pop_mix$p[j, ]) * exp(vm_logpdf(t, 0, KAPPA_UNIFORM))
-    data.frame(treatment = population_grid$treatment[j], theta = t,
-      median = median(pdf), as.list(hdi(pdf)))
-  }))
-}))
+polar_pdf <- bat_polar_pdf(pop_mix, population_grid)
 p_mixture_polar <- mixture_polar_plot(polar_pdf)
 # Circular mean angle in degrees (interval in radians, scaled for display).
-mudeg_pt <- do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
-  md <- as.list(interval(pop_mix$mu[j, ], angular = TRUE))
-  data.frame(treatment = population_grid$treatment[j], quantity = "mu_deg",
-    mean = md$mean * 180 / pi, low = md$low * 180 / pi, high = md$high * 180 / pi)
-}))
+mudeg_pt <- bat_mu_degrees(pop_mix, population_grid)
 dens_xlim <- c(0, 1.05 * max(pop_summary$high[pop_summary$quantity == "dens0_dir"],
   vm_summary$high[vm_summary$quantity == "dens0_dir"]))
 p_weight <- mean_hdi_plot(pop_summary, "p", "Mixture weight", 0.5, c(0, 1))
@@ -1264,7 +600,6 @@ plim <- range(c(pop_summary$low[pop_summary$quantity == "dens0_mix"],
   pop_summary$high[pop_summary$quantity == "dens0_mix"], 1 / (2 * pi)))
 padpl <- 0.10 * diff(plim)
 plim <- plim - c(padpl, -padpl)
-
 ```
 
 Population coefficients (control on top, then treatment contrasts) with 95% HDIs.
