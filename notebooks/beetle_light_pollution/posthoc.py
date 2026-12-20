@@ -67,6 +67,62 @@ def circ_hdi_centered(samples, prob=0.95):
 
 
 # ---------------------------------------------------------------------------
+# Per-beetle direction offsets, for either parameterisation of the light model.
+# ---------------------------------------------------------------------------
+#: Concentrations of the per-condition direction offsets (treatment model).
+KAPPA_OFF = "off|Individual_kappa"
+KAPPA_ON = "on|Individual_kappa"
+
+
+def per_condition(post):
+    """True for the treatment model (one direction offset per beetle and
+    condition), False for :func:`models.additive_offsets_model`."""
+    return "off|Individual" in post
+
+
+def offset_dim(post):
+    """The beetle dimension of the direction offsets."""
+    name = "off|Individual" if per_condition(post) else "1|Individual"
+    return [d for d in post[name].dims if d not in ("chain", "draw")][0]
+
+
+def direction_offsets(post):
+    """Each beetle's direction offset with the light off and on, as two
+    (chain, draw, beetle) arrays. In the additive model the light-on offset is
+    the baseline offset plus the light offset."""
+    dim = offset_dim(post)
+
+    def get(name):
+        return post[name].transpose("chain", "draw", dim).values
+
+    if per_condition(post):
+        return get("off|Individual"), get("on|Individual")
+    base = get("1|Individual")
+    return base, base + get("Light|Individual")
+
+
+def between_agreement(post):
+    """Between-beetle agreement in each condition, per draw, shape (2, S).
+
+    For the treatment model, the agreement expected for a new beetle: the mean
+    resultant length of each condition's offset population, ``A(k_off)`` and
+    ``A(k_on)``. For the additive model, whose population cannot describe
+    agreement rising with the light on, the resultant length of the fitted
+    beetles' mean directions (a summary of these beetles only)."""
+    if per_condition(post):
+        return np.stack([A_of_kappa(post[k].transpose("chain", "draw").values.reshape(-1))
+                         for k in (KAPPA_OFF, KAPPA_ON)])
+    off, on = direction_offsets(post)
+    mu0 = post["Intercept"].transpose("chain", "draw").values[..., None]
+    mu1 = mu0 + post["Light"].transpose("chain", "draw").values[..., None]
+    n = off.shape[-1]
+    return np.stack([
+        resultant_length_angles(circular_modulo(mu0 + off).reshape(-1, n), axis=1),
+        resultant_length_angles(circular_modulo(mu1 + on).reshape(-1, n), axis=1),
+    ])
+
+
+# ---------------------------------------------------------------------------
 # Section 1: individual mu estimates + kappa_mu (was cell "Extract individual
 # mu estimates and calculate mean kappa_mu").
 # ---------------------------------------------------------------------------
@@ -78,8 +134,10 @@ def extract_mu_effects(idata_treat, df):
     mu_light_fixed = idata_treat.posterior["Light"].values
 
     # --- 1.2. Extract Random Effects (Group-specific) for mu ---
-    mu_intercept_random = idata_treat.posterior["1|Individual"].values
-    mu_light_random = idata_treat.posterior["Light|Individual"].values
+    # Light-off offset and light response (on minus off), for either model.
+    off, on = direction_offsets(idata_treat.posterior)
+    mu_intercept_random = off
+    mu_light_random = on - off
 
     # --- 1.3. Get the list of individual IDs ---
     individual_ids = df['Individual'].unique()
@@ -481,6 +539,151 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     return logsumexp(np.stack(parts), axis=0) + np.log(2 * np.pi / int(n_grid)), labels
 
 
+def _gauss_hermite(n_nodes, dim):
+    """Standard-normal Gauss-Hermite nodes (dim, Q) and log weights (Q,)."""
+    z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
+    w = w / w.sum()
+    grids = np.meshgrid(*([z] * dim), indexing="ij")
+    weights = np.meshgrid(*([w] * dim), indexing="ij")
+    nodes = np.stack([g.reshape(-1) for g in grids])
+    logw = np.sum([np.log(v.reshape(-1)) for v in weights], axis=0)
+    return nodes, logw
+
+
+def _array_module(backend):
+    """``(xp, log_i0, softplus, logsumexp)`` for ``"jax"`` (GPU when there is
+    one, float64) or ``"numpy"``."""
+    if backend == "jax":
+        import jax
+        jax.config.update("jax_enable_x64", True)
+        import jax.numpy as jnp
+        from jax.scipy.special import i0e, logsumexp as jlse
+        return jnp, (lambda x: jnp.log(i0e(x)) + x), jax.nn.softplus, jlse
+    return np, log_i0, softplus, logsumexp
+
+
+def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
+                         *, n_nodes=48, chunk=2000, backend=None):
+    """Each group's log-likelihood with its direction and concentration
+    offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
+
+    ``direction_blocks`` lists ``(kappa, mask)``: a von Mises offset with
+    concentration ``kappa`` (S,) that acts on the observations in ``mask``
+    (n,). The masks must not overlap. Given the concentration offsets, each
+    block's offset integrates in closed form:
+    ``int prod_j VM(y_j | mu_j + u, k_j) VM(u | 0, k) du
+    = I0(|k + sum_j k_j e^{i(y_j - mu_j)}|) / (I0(k) prod_j 2 pi I0(k_j))``.
+    ``concentration_effects`` lists ``(sigma, x)``: Normal offsets
+    ``a ~ Normal(0, sigma)`` added to ``eta`` as ``a * x_j``, integrated by
+    tensor Gauss-Hermite quadrature with ``n_nodes`` per dimension.
+    ``mu`` and ``eta`` are (S, n) population predictors. ``backend`` is
+    ``"jax"`` (default when installed; uses a GPU if present) or ``"numpy"``;
+    draws are processed ``chunk`` at a time.
+    """
+    xp, li0, sp, lse = _array_module(backend or _default_backend())
+    y = np.asarray(y, float)
+    groups = np.asarray(groups)
+    labels = np.unique(groups)
+    masks = [np.asarray(m, bool) for _, m in direction_blocks]
+    if np.any(np.sum(masks, axis=0) > 1):
+        raise ValueError("direction blocks overlap")
+    nodes, logw = _gauss_hermite(n_nodes, len(concentration_effects))
+    mu, eta = np.asarray(mu, float), np.asarray(eta, float)
+    S = mu.shape[0]
+    kbs = [np.asarray(kb, float) for kb, _ in direction_blocks]
+    sigmas = [np.asarray(sig, float) for sig, _ in concentration_effects]
+    xs = [np.asarray(x, float) for _, x in concentration_effects]
+    log2pi = float(np.log(2 * np.pi))
+
+    def one(rows, s):
+        # (s, Q, n_g): concentration predictor at every node
+        e = xp.asarray(eta[s][:, None, rows])
+        for sig, x, z in zip(sigmas, xs, nodes):
+            e = e + xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None] \
+                * xp.asarray(x[rows])[None, None, :]
+        k = sp(e)
+        d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
+        total = 0.0
+        for kb, m in zip(kbs, masks):
+            sel = np.flatnonzero(m[rows])
+            if sel.size == 0:
+                continue
+            kk, dd = k[..., sel], d[..., sel]
+            kb_s = xp.asarray(kb[s])[:, None]
+            C = kb_s + xp.sum(kk * xp.cos(dd), axis=-1)
+            Sn = xp.sum(kk * xp.sin(dd), axis=-1)
+            total = total + (li0(xp.sqrt(C * C + Sn * Sn)) - li0(kb_s)
+                             - xp.sum(log2pi + li0(kk), axis=-1))
+        return np.asarray(lse(total + xp.asarray(logw)[None, :], axis=1))
+
+    out = np.empty((S, labels.size))
+    for g, lab in enumerate(labels):
+        rows = np.flatnonzero(groups == lab)
+        for s0 in range(0, S, chunk):
+            s = slice(s0, min(S, s0 + chunk))
+            out[s, g] = one(rows, s)
+    return out, labels
+
+
+def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk=2000):
+    """Each beetle's log-likelihood under the treatment model, with all four
+    of its offsets integrated out. Returns ``(ll, labels)``, ``ll`` (draws,
+    beetles).
+
+    Given the two concentration offsets, the light-off and light-on direction
+    offsets act on disjoint exits and each integrates in closed form,
+    ``int prod_j VM(y_j | mu_j + u, k_j) VM(u | 0, k) du
+    = I0(|k + sum_j k_j exp(i(y_j - mu_j))|) / (I0(k) prod_j 2 pi I0(k_j))``.
+    The concentration offsets (Normal) are integrated by tensor
+    Gauss-Hermite quadrature with ``n_nodes`` per dimension: on the baseline
+    model 48 nodes agree with the library's adaptive rule to 0.014 ELPD and
+    96 to 0.0003 (jgraving/unwrap#523). ``backend`` is ``"jax"`` (default
+    when installed, on a GPU if there is one) or ``"numpy"``.
+    """
+    xp, li0, sp, lse = _array_module(backend or _default_backend())
+    y = df["HeadingRadians"].to_numpy(float)
+    x = df["Light"].to_numpy(float)
+    groups = df["Individual"].astype(str).to_numpy()
+    labels = np.unique(groups)
+    mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+    eta = (_flat(idata, "kappa_Intercept")[:, None]
+           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
+    blocks = [(_flat(idata, KAPPA_OFF), x == 0), (_flat(idata, KAPPA_ON), x == 1)]
+    effects = [(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
+               (_flat(idata, "kappa_Light|Individual_sigma"), x)]
+    nodes, logw = _gauss_hermite(n_nodes, len(effects))
+    log2pi = float(np.log(2 * np.pi))
+
+    def one(rows, s):
+        e = xp.asarray(eta[s][:, None, rows])  # (draws, nodes, exits)
+        for (sig, xe), z in zip(effects, nodes):
+            e = e + (xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None]
+                     * xp.asarray(xe[rows])[None, None, :])
+        k = sp(e)
+        d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
+        total = 0.0
+        for kb, mask in blocks:
+            sel = np.flatnonzero(mask[rows])
+            if sel.size == 0:
+                continue
+            kk, dd = k[..., sel], d[..., sel]
+            kb_s = xp.asarray(kb[s])[:, None]
+            C = kb_s + xp.sum(kk * xp.cos(dd), axis=-1)
+            Sn = xp.sum(kk * xp.sin(dd), axis=-1)
+            total = total + (li0(xp.sqrt(C * C + Sn * Sn)) - li0(kb_s)
+                             - xp.sum(log2pi + li0(kk), axis=-1))
+        return np.asarray(lse(total + xp.asarray(logw)[None, :], axis=1))
+
+    S = mu.shape[0]
+    out = np.empty((S, labels.size))
+    for g, lab in enumerate(labels):
+        rows = np.flatnonzero(groups == lab)
+        for s0 in range(0, S, chunk):
+            s = slice(s0, min(S, s0 + chunk))
+            out[s, g] = one(rows, s)
+    return out, labels
+
+
 def _group_loo(idata, ll, labels, threshold=0.7):
     """PSIS over a (draws, groups) log-likelihood, as in loo_group_marginal."""
     import arviz as az
@@ -497,20 +700,26 @@ def _group_loo(idata, ll, labels, threshold=0.7):
 
 
 def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
-    """PSIS LOIO of the light model; see
-    :func:`light_group_log_likelihood`."""
-    ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
-                                            backend=backend)
+    """PSIS LOIO of a light model: the treatment model
+    (:func:`condition_group_log_likelihood`) or the additive model
+    (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``)."""
+    if per_condition(idata.posterior):
+        ll, labels = condition_group_log_likelihood(idata, df, backend=backend)
+    else:
+        ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
+                                                backend=backend)
     return _group_loo(idata, ll, labels)
 
 
-def loio_comparison(idata_baseline, idata_treat, df, **kw):
-    """LOIO ELPD of both models, ranked with paired
-    differences across beetles. Returns ``(table, results)``."""
-    results = {
-        "Treatment (direction and concentration)": loio_light(idata_treat, df, **kw),
-        "No treatment (baseline)": loio_baseline(idata_baseline, df),
-    }
+def loio_comparison(idata_baseline, idata_treat, df, *, idata_additive=None, **kw):
+    """LOIO ELPD of the models, ranked with paired differences across
+    beetles. With ``idata_additive``, the additive-offsets model is scored
+    too. Returns ``(table, results)``; the treatment model comes first in
+    ``results``."""
+    results = {"Treatment (direction and concentration)": loio_light(idata_treat, df, **kw)}
+    if idata_additive is not None:
+        results["Additive direction offsets"] = loio_light(idata_additive, df, **kw)
+    results["No treatment (baseline)"] = loio_baseline(idata_baseline, df)
     return compare_group_loo(results), results
 
 
@@ -544,16 +753,18 @@ def with_log_likelihood(idata, model):
 def offset_diagnostics(idata):
     """Sampling diagnostics of the per-beetle offsets, worst case per term.
 
-    The four per-beetle terms (direction and concentration, baseline and
-    light response), summarised with :func:`unwrap.circular.circular_summary`
+    The four per-beetle terms (direction with the light off and on, or
+    baseline and light response, and concentration baseline and light
+    response), summarised with :func:`unwrap.circular.circular_summary`
     (circular for the directions): the number of offsets, the highest R-hat
     and the lowest bulk and tail ESS of each term.
     """
+    direction = (["off|Individual", "on|Individual"] if per_condition(idata.posterior)
+                 else ["1|Individual", "Light|Individual"])
     summary = circular_summary(
         idata,
-        var_names=["1|Individual", "Light|Individual",
-                   "kappa_1|Individual", "kappa_Light|Individual"],
-        circ_var_names=["1|Individual", "Light|Individual"])
+        var_names=[*direction, "kappa_1|Individual", "kappa_Light|Individual"],
+        circ_var_names=direction)
     return (summary
             .groupby(summary.index.str.replace(r"\[.*\]$", "", regex=True), sort=False)
             .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
