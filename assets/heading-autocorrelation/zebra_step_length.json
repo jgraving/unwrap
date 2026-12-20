@@ -1,5 +1,5 @@
 {
-  "code_revision": "cc6675c5427a47309ea45ddbd890763f4223f927",
+  "code_revision": "bf0df1c8cd12a602806e43643498651e5df7ca97",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "f71a592f7137e9a8a0bae3d4b94c745d0230a403",
   "fit_pins": {
@@ -10,7 +10,7 @@
   },
   "fonts": {
     "font_family": "Arial",
-    "file": "arial.ttf",
+    "file": "Arial.ttf",
     "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
   },
   "numbers": {
@@ -337,7 +337,7 @@
     }
   },
   "outputs": {
-    "supp_zebra_step_length.pdf": "d1b3f38301b6d95933da8455a4c4fa84b46c3d7c4c412ec563785f097f8359d7",
-    "supp_zebra_step_length.png": "b90d8cabedabb88cffeb1b8d38c05641582e7ffacee596251277670923a97f5a"
+    "supp_zebra_step_length.pdf": "7058e6d4cbb8239a3a842f046a7d19346cdf7e8e0e1fef4d484809c091172385",
+    "supp_zebra_step_length.png": "ccf663fffd65dcc8f54fbc0cec6efa6f8476631c00dc9531fce79441ca342d71"
   }
 }

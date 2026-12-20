@@ -1,5 +1,5 @@
 {
-  "code_revision": "cc6675c5427a47309ea45ddbd890763f4223f927",
+  "code_revision": "bf0df1c8cd12a602806e43643498651e5df7ca97",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "f71a592f7137e9a8a0bae3d4b94c745d0230a403",
   "fit_pins": {
@@ -28,7 +28,7 @@
   },
   "fonts": {
     "font_family": "Arial",
-    "file": "arial.ttf",
+    "file": "Arial.ttf",
     "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
   },
   "numbers": {
@@ -1428,8 +1428,8 @@
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "ce39949e49be78cec0be69d1194c3e828c3d311079721784efa629ece5f57938",
-    "supp_autocorrelation.png": "177da4681f586003ead765a20a253cebe191bcea6a4ea0885bbbce02c5d803ed",
+    "supp_autocorrelation.pdf": "68ebf0cd2a09fdd799bdd26e4f246f6528ccd8cb106b533cb2ae87ca8922f5d3",
+    "supp_autocorrelation.png": "f32b68c49bd28a81bdedbe05635fa74016edb970eb6d7502f7328e4116385e95",
     "supp_thinning_robustness.pdf": "4dc0efd16d4381ec1b24566d9c6f479d43c82b99c0ea2cd3acabb63fc584167e",
     "supp_thinning_robustness.png": "31eb817ad392baf06db5294a0fff95086e70cce03d6815776edc2896204eba64"
   }
