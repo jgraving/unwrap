@@ -2,12 +2,14 @@
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc",
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "1ee6c4879ffa04964d62e56c9bf9316373e059ee",
+  "fits_revision": "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458",
   "inputs_sha256": {
     "beetle_security_light/SecurityLightBergsig.txt": "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
     "fit_cache/beetles_light_fit.nc": "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
     "fit_cache/beetles_light_fit.meta.json": "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
     "loio/beetle_light/loio_light.csv": "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+    "loio/beetle_light/loio_pooled.csv": "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
+    "loio/beetle_light/loio_additive.csv": "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
     "loio/beetle_light/loio_baseline.csv": "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62"
   },
   "loio": {
@@ -20,6 +22,24 @@
       "n_pareto_k_above_0.7": 0,
       "exact_refits": []
     },
+    "pooled": {
+      "elpd": -166.19972792739537,
+      "se": 17.940448040337007,
+      "delta_elpd": -8.639315583440576,
+      "se_delta_elpd": 4.485021880509565,
+      "max_pareto_k": 0.8502501809999464,
+      "n_pareto_k_above_0.7": 1,
+      "exact_refits": []
+    },
+    "additive": {
+      "elpd": -180.49978741848847,
+      "se": 16.719766380948478,
+      "delta_elpd": -22.939375074533654,
+      "se_delta_elpd": 7.44580337573488,
+      "max_pareto_k": 0.7409877298161786,
+      "n_pareto_k_above_0.7": 1,
+      "exact_refits": []
+    },
     "baseline": {
       "elpd": -271.69242299111875,
       "se": 33.182362723521635,
@@ -30,13 +50,13 @@
       "exact_refits": []
     }
   },
-  "code_revision": "50b579b663cc7c809dd5d8992a477dd1d2a60479",
+  "code_revision": "429371a6babbdd8e33bc652df3c2d925a4068d4c",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "49da978bfcefbe9bbe77167a9a73c3ba425c13721a3d9de1843279923c1f9c6f",
+    "notebooks/beetle_light_pollution/figures.py": "bcd786028265aaaa8b36224c89307bff9158d264d083398f49979713b235ebe1",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "f09ef53e8ea1ddd5bc6e55bf0365e9aa8c7aca4c74e73b1626d4032e51904f02",
+    "notebooks/beetle_light_pollution/plots.py": "74f4141c7c71cc0b02b9b107ad7d1981ed628dc56ab8f2a23d5707ff5c72abb6",
     "notebooks/beetle_light_pollution/data.py": "71420d998dd3e784b785f9cc2a4c7749c75777ef1e5c9124711ec119f76e509e",
     "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
@@ -50,18 +70,18 @@
     "matplotlib": "3.11.2",
     "arviz": "1.3.0",
     "xarray": "2026.12.0",
-    "h5netcdf": "1.8.3",
+    "h5netcdf": "1.9.0",
     "h5py": "3.16.0",
     "cairosvg": "2.9.1"
   },
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.TTF",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arialbd.TTF",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -81,7 +101,7 @@
   "source_doi": "10.1016/j.cub.2021.06.038",
   "source_location": "Results: Light pollution alters orientation behavior; Figure 3A",
   "source_note": "The paper's 210-degree statistic is the beetles' mean heading, not a measured lamp bearing. The previous 225-degree analysis centre represented southwest.",
-  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) The curve shows a kernel density estimate of the posterior light-on population mean direction (light-off directions have no shared mean); dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. (c) Population-level within-individual concentration, converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual agreement: the mean resultant length of the ten beetles' fitted mean directions in each condition. Open points show the agreement expected for a new beetle: zero with the light off, where the model gives each beetle its own direction with no shared mean, and A(\u03ba_\u03bc) = I\u2081(\u03ba_\u03bc)/I\u2080(\u03ba_\u03bc) of the light-on population of directions. (e) Probability of an exit within the marked sector for a typical beetle (individual offsets set to zero); with the light off a typical beetle has no preferred direction, so the probability is the uniform expectation of 0.25, marked by the dashed line. (f) The paired draw-wise difference in this probability, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals. Small points below the bars in e and f show each beetle's posterior mean, computed from its own fitted direction and concentration. (g) Model comparison by leave-one-individual-out (LOIO) cross-validation of the treatment model (light effects on direction and concentration) and the same model without treatment terms: expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles. Points show ELPD and bars one standard error. No beetle has Pareto k\u0302 above 0.7.",
+  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual agreement: the agreement of a new individual's direction with the population direction, A(\u03ba_\u03bc), which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption: the selected model, in which each beetle has its own light-off direction (uniform for a new individual) and light-on directions are pooled, against the same model with the light-off directions pooled around a shared direction, the additive-offsets model (each beetle's light-on direction is its light-off offset plus a light offset) and a model with no light effect. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k\u0302 above 0.7 under the selected model.",
   "summaries": {
     "within": {
       "off": {
@@ -97,14 +117,14 @@
     },
     "between": {
       "off": {
-        "mean": 0.2143906292045238,
-        "hdi_low": 0.15393385149343794,
-        "hdi_high": 0.27408892474706875
+        "mean": 0.0,
+        "hdi_low": 0.0,
+        "hdi_high": 0.0
       },
       "on": {
-        "mean": 0.9458348473466166,
-        "hdi_low": 0.9210717778701698,
-        "hdi_high": 0.9707199846744751
+        "mean": 0.9612509363910683,
+        "hdi_low": 0.9398156722296446,
+        "hdi_high": 0.9821844691727146
       }
     },
     "mass": {
@@ -200,14 +220,14 @@
   },
   "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector center instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "58e0e4221e1c9fc2714f0d695f21dea679b8ce9a775124ade3d325399a6aeba8",
-    ".pdf": "6b3726c28edad0071e8f6feb09b6f193a435848a874a8a38181a87acbd99deda",
-    ".png": "854827e27ccd3a85cf55fbbd38025b496d430484d86b779a0c5b80cb3a3dee97",
-    ".html": "78c04daf668a7fcc9a1ef3ad2ffc80066c07f5cebbc1bdbd91a42099827de42b"
+    ".svg": "d9f30cae0698ae931b02e208976df9989b24ed72cd407386f4d69fff57a2a2bb",
+    ".pdf": "5e00a1048d9f7efe39d5217e674ca00f07cdbc25b58acef2ef94ace6e422efa0",
+    ".png": "8edb38d29ee7a10d9a20e63fef84ea02474acab3313b029a6d98c203e09de152",
+    ".html": "e2bab2ccab649d1e1b1d8a9340b770b73051396056c64474177712fc30cb9449"
   },
   "supplement_outputs_sha256": {
-    ".svg": "0df5ebb7106739ec1a8dc19fe7a13e84586b94f8d2b3bee253fcaf5e207959ba",
-    ".pdf": "37034043530e1792437656b4180c00dd3c95844f888301525d34b4da5792af72",
-    ".png": "ff0aff0ff01f6f9a3205034d8572330af0b7eef79871cf5ebef33eeb7381be5d"
+    ".svg": "b9ebff6b42937d680949f0d0caff510901bc1adef5b871bb57a72cbb924e1d0d",
+    ".pdf": "c87ba3a33261dcb88bb223a9816cb02f15c95ced8b47a14e6928c2f73ae74e8c",
+    ".png": "d13a30aea5aa92ed5c10e32655048fbec28303bc3a53e8b4f009e1d59979aa40"
   }
 }
