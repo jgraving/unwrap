@@ -27,7 +27,7 @@ setup(
     # distribution name on PyPI ("unwrap" is taken); the import name is
     # still `unwrap`
     name='unwrap-circular',
-    version='0.0.1',
+    version='1.0.0',
     author='Jake Graving, James Foster',
     author_email='5445636+jgraving@users.noreply.github.com',
     description=(
