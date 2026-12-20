@@ -3367,3 +3367,90 @@ def tag_curves_kernel_by_treatment(
         hdi_prob=hdi_prob, eps=eps, min_tags_at_x=1,
     )
     return treat_levels, tag_out
+
+
+#: The vMU fit's latent parameters whose convergence the notebook checks;
+#: the component mean directions are angles.
+VMU_CHECK_VARS = ("mu0", "mu_tag_kappa", "mu_tag", "mu_treat", "eta_kappa0",
+                  "sigma_kappa_tag", "eta_kappa_tag", "kappa_treat", "logit_p0",
+                  "sigma_p_tag", "logit_p_tag", "beta_treat")
+VMU_ANGULAR_VARS = ("mu0", "mu_tag", "mu_treat")
+
+
+def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
+    """Convergence of the vMU fit's latent parameters.
+
+    Circular R-hat and ESS for the component mean directions (population,
+    per-bat offsets, treatment shifts), which ignore whole turns between
+    chains, as in the R twin. Returns the worst R-hat and ESS of each term
+    (every per-bat offset is a row of its own), and prints the parameters
+    with R-hat above ``rhat_max`` or bulk or tail ESS below ``ess_min``.
+    """
+    from unwrap.circular import circular_summary
+
+    present = [v for v in VMU_CHECK_VARS if v in idata.posterior.data_vars]
+    summ = circular_summary(
+        idata, var_names=present,
+        circ_var_names=[v for v in VMU_ANGULAR_VARS if v in present],
+    ).round(3)
+    by_term = (
+        summ.assign(term=summ.index.str.replace(r"\[.*\]$", "", regex=True))
+        .groupby("term", sort=False)
+        .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
+             min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
+    )
+    bad_rhat = summ.loc[summ["r_hat"] > rhat_max].sort_values("r_hat", ascending=False)
+    bad_ess = summ.loc[(summ["ess_bulk"] < ess_min) | (summ["ess_tail"] < ess_min)].sort_values(
+        ["ess_bulk", "ess_tail"], ascending=True)
+    print(f"Total params in summary: {len(summ)}")
+    for label, bad in ((f"RHAT > {rhat_max}", bad_rhat),
+                       (f"ESS bulk or tail < {ess_min}", bad_ess)):
+        if len(bad):
+            print(f"\n{label}:")
+            print(bad[["r_hat", "ess_bulk", "ess_tail"]])
+        else:
+            print(f"\n{label}: none ✅")
+    return by_term
+
+
+class _QuietBar:
+    """Stand-in for tqdm that renders nothing."""
+
+    def __init__(self, iterable=None, *_a, **_k):
+        self._it = iterable
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def __iter__(self):
+        return iter(self._it if self._it is not None else [])
+
+    def update(self, *_a, **_k):
+        pass
+
+    def close(self):
+        pass
+
+
+@contextmanager
+def quiet_progress():
+    """Silence this module's tqdm progress bars (in a notebook they show as
+    widget placeholders) while the deterministic, seeded computations run."""
+    global tqdm
+    original = tqdm
+    tqdm = _QuietBar
+    try:
+        yield
+    finally:
+        tqdm = original
+
+
+def ppc_grid(n_kde_points=360, n_hist_bins=16):
+    """The KDE evaluation angles, histogram bin edges and bin centres of
+    the population PPC."""
+    angles = np.linspace(-np.pi, np.pi, n_kde_points, endpoint=False)
+    bin_edges = np.linspace(-np.pi, np.pi, n_hist_bins + 1)
+    return angles, bin_edges, 0.5 * (bin_edges[:-1] + bin_edges[1:])
