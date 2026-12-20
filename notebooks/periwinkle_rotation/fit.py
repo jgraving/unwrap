@@ -156,18 +156,32 @@ def _sample(model, seed):
                          idata_kwargs={"log_likelihood": True})
 
 
-def load_or_fit(frame, name, df, seed=SEED, root=None):
+def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=None):
     """``(model, idata)`` for ``name`` (:data:`models.MODELS`) in ``frame``.
 
     The pinned snapshot by default, or the development fit cache (which may
     sample and save) with ``UNWRAP_PY_FIT_CACHE=1``. The returned model is
-    built, so it can predict from the loaded posterior."""
-    model = models.build(name, df, data.FRAMES[frame])
+    built, so it can predict from the loaded posterior. ``model`` may be
+    built outside this module (the notebook writes one model out); it is
+    checked against :func:`models.build` (formula, family, links and
+    priors, as Bambi prints them), so the pinned fit belongs to it, and a
+    difference raises ``ValueError``. ``fit_fn`` samples it (default: the
+    study's sampler settings, :data:`SAMPLER`)."""
+    reference = models.build(name, df, data.FRAMES[frame])
+    if model is None:
+        model = reference
+    elif str(model) != str(reference):
+        raise ValueError(
+            f"The model differs from models.build({name!r}, ...) in the {frame} frame, "
+            f"which the pinned fit {fit_name(frame, name)} was sampled from:\n"
+            f"{model}\n-- expected --\n{reference}")
+    if fit_fn is None:
+        def fit_fn():
+            return _sample(model, seed)
     key, meta = fit_name(frame, name), fit_meta(frame, name, seed)
     cols = df[fit_columns(frame)]
     if fit_cache.enabled():
-        idata = fit_cache.load_or_fit(key, lambda: _sample(model, seed), meta=meta,
-                                      data=cols, label=key)
+        idata = fit_cache.load_or_fit(key, fit_fn, meta=meta, data=cols, label=key)
     else:
         idata = load_pinned(key, meta=meta, data=cols, root=root)
     if model.backend is None:
@@ -175,11 +189,16 @@ def load_or_fit(frame, name, df, seed=SEED, root=None):
     return model, idata
 
 
-def load_all(df, seed=SEED, root=None, verbose=True):
-    """``{frame: {model: (model, idata)}}`` for all six fits."""
+def load_all(df, seed=SEED, root=None, verbose=True, fitted=None):
+    """``{frame: {model: (model, idata)}}`` for all six fits.
+
+    ``fitted`` (``{(frame, model): (model, idata)}``) holds fits already
+    loaded, such as the notebook's written-out model, which are reused."""
+    fitted = dict(fitted or {})
     out = {}
     for frame in data.FRAMES:
-        out[frame] = {name: load_or_fit(frame, name, df, seed, root) for name in models.MODELS}
+        out[frame] = {name: fitted.get((frame, name)) or load_or_fit(frame, name, df, seed, root)
+                      for name in models.MODELS}
     if verbose and not fit_cache.enabled():
         print(f"Loaded the six pinned fits from unwrap-data {PIN_REVISION[:8]}")
     return out

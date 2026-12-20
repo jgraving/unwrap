@@ -83,3 +83,21 @@ def mean_direction(name, intercept, slope, x):
     eta = (np.asarray(intercept)[..., None]
            + np.asarray(slope)[..., None] * np.asarray(x, float))
     return two_arctan_linkinv(eta) if name == "vm_tan2" else eta
+
+
+def model_table():
+    """What varies between the three models: family, mean link and priors.
+
+    Each regresses the heading on :data:`PREDICTOR`, and each is fitted in
+    both frames (the recorded headings and the headings rotated by pi/2).
+    """
+    import pandas as pd
+
+    return pd.DataFrame([
+        {"model": "vm_identity", "family": "von Mises", "mean link": "identity",
+         "priors": "circular-uniform intercept; Bambi defaults otherwise"},
+        {"model": "vm_tan2", "family": "von Mises", "mean link": "2 arctan (bounded)",
+         "priors": "Bambi defaults"},
+        {"model": "gaussian", "family": "Normal", "mean link": "identity",
+         "priors": "Bambi defaults (scaled to each frame's response)"},
+    ])
