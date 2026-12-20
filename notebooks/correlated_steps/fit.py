@@ -488,3 +488,24 @@ def load_bat_pair(df):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+#: The refits on every second step, by study (``models.REFITS`` names).
+EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
+          "locust_decision": "hac_locust_direction_bimodal_every2",
+          "bat_homing": "hac_bats_vmu_h2_every2",
+          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_M2_every2"}
+
+
+def load_every_second(tables):
+    """The refits on every second step of each study's table, and the locust
+    density--order final fit on the other half of the steps.
+
+    ``tables`` maps each study to its full step table. Returns
+    ``(thinned, other_half)``: ``{study: idata}`` and the other half's idata.
+    """
+    thinned = {key: load_or_fit(name, data.thin(tables[key], 2))[1]
+               for key, name in EVERY2.items()}
+    other_half = load_or_fit("hac_locust_density_hier_every2_other",
+                             data.thin(tables["locust_marching"], 2, 1))[1]
+    return thinned, other_half

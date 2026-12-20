@@ -105,3 +105,25 @@ def build(refit: Refit, df):
 
         return zebra_models.build_model(refit.model, df)
     raise KeyError(refit.study)
+
+
+def refit_table(names=None):
+    """What varies between the refits: one row per refit in :data:`REFITS`.
+
+    Each refit is its study's own model (builder, priors, sampler settings and
+    seed) on a thinned step table; the table lists the study, the model, the
+    thinning (every ``every``-th step from ``offset``) and any change from the
+    study's own settings.
+    """
+    import pandas as pd
+
+    names = list(REFITS) if names is None else list(names)
+    rows = []
+    for name in names:
+        r = REFITS[name]
+        rows.append({"refit": name, "study": r.study, "model": r.model or "intercept only",
+                     "steps kept": f"every {r.every}" + (f" from {r.offset}" if r.offset else ""),
+                     "change": "; ".join(filter(None, [
+                         f"{r.draws} draws per chain" if r.draws else "",
+                         f"{r.step_length:g} m steps" if r.step_length else ""])) or "-"})
+    return pd.DataFrame(rows)
