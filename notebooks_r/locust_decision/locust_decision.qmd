@@ -179,6 +179,8 @@ Animals contribute between **1 and 198 headings**. The hierarchy lets sparsely o
 ```{r}
 #| cell-id: "locust-r-012"
 # The 54 raw VR recordings (locust_decision_load_raw, in data.R).
+data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
+                        unset = file.path(repo_root, "unwrap-data"))
 data_dir <- ensure_data("directional")
 raw <- locust_decision_load_raw(data_dir)
 head(raw)
