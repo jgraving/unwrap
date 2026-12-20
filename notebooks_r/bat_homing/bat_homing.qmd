@@ -1176,6 +1176,11 @@ p_delta_individual <- elpd_individual_plot(delta_individual)
 ```{r}
 #| cell-id: "goldshtein-bats-049"
 pop_summary <- parameter_summary(pop_mix, population_grid)
+# Treatment summaries for the per-animal plots: in each posterior draw, the
+# average over 500 new bats drawn from that draw's between-bat
+# distributions, then a 90% HDI across draws (new_bat_summary, posthoc.R).
+treat_summary <- new_bat_summary(fit_mix, population_grid, plot_mix_ids,
+  n_new = 500L, prob = 0.90)
 tag_summary <- parameter_summary(tag_mix, tag_grid)
 vm_summary <- parameter_summary(pop_vm, population_grid)
 # Baseline coefficient panels: actual intercept/contrasts, not conditional
@@ -1329,29 +1334,30 @@ save_figure(p_2x2, "psisloo_plus_params_2x2", 6.8, 8.6)
 
 ## Variation between individual bats
 
-Bats in the same treatment differ a lot in both goal-directedness and precision, which is why the treatment contrasts stay uncertain. The panels show each bat's mixture weight and concentration with its own interval.
+Bats in the same treatment differ a lot in both goal-directedness and precision, which is why the treatment contrasts stay uncertain. Each row is one bat's posterior mean and interval under partial pooling: the hierarchical model shrinks every bat toward its treatment, more strongly for bats with few steps. The grey band and line are the treatment summary. The treatment summary is the expected value for a new bat from that treatment: in each posterior draw, the quantity is averaged over bats drawn from that draw's between-bat distributions, and the 90% HDI is taken across draws. Its interval includes the spread between bats, so it is the one to compare between treatments. An average over only the observed bats would have a far narrower interval that describes those bats, not the treatments, and the population-level estimate above sets every bat offset to zero, a bat heading straight for the goal.
+
 
 ```{r}
 #| cell-id: "goldshtein-bats-076"
-save_figure(tag_hdi_plot("p", "Mixture weight", 0.5, xlimits = c(0, 1)), "fullmodel_taglevel_mixture_weight_by_treatment_mean_hdi", 10, 6)
+save_figure(tag_hdi_plot("p", "Mixture weight", 0.5, xlimits = c(0, 1)), "fullmodel_taglevel_mixture_weight_by_treatment_mean_hdi", 7, 3.6)
 
 ```
 
 ```{r}
 #| cell-id: "goldshtein-bats-077"
-save_figure(tag_hdi_plot("kappa", expression("Concentration (" * kappa * ")")), "fullmodel_taglevel_kappa_by_treatment_mean_hdi", 10, 6)
+save_figure(tag_hdi_plot("kappa", expression("Concentration (" * kappa * ")")), "fullmodel_taglevel_kappa_by_treatment_mean_hdi", 7, 3.6)
 
 ```
 
 ```{r}
 #| cell-id: "goldshtein-bats-078"
-save_figure(tag_hdi_plot("dens0_mix", "Predictive density", 1 / (2 * pi)), "fullmodel_taglevel_predictive_density_at_0_by_treatment_mean_hdi", 10, 6)
+save_figure(tag_hdi_plot("dens0_mix", "Predictive density", 1 / (2 * pi)), "fullmodel_taglevel_predictive_density_at_0_by_treatment_mean_hdi", 7, 3.6)
 
 ```
 
 ```{r}
 #| cell-id: "goldshtein-bats-079"
-save_figure(tag_hdi_plot("align0", "Alignment", xlimits = c(0, 1)), "fullmodel_taglevel_alignment_to_zero_by_treatment_mean_hdi", 10, 6)
+save_figure(tag_hdi_plot("align0", "Alignment", xlimits = c(0, 1)), "fullmodel_taglevel_alignment_to_zero_by_treatment_mean_hdi", 7, 3.6)
 
 ```
 

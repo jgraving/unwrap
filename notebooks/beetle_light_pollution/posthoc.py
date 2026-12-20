@@ -27,6 +27,7 @@ from scipy.stats import vonmises
 from unwrap.bessel import inverse_bessel_ratio
 from unwrap.circular import (
     A_of_kappa,
+    circular_summary,
     bootstrap_track_condition as bootstrap_individual_condition,
     circ_mod,
     circular_mean as circ_mean,
@@ -525,3 +526,35 @@ def loio_by_beetle(results):
     order = np.argsort(pd.to_numeric(out["beetle"], errors="coerce").fillna(np.inf).to_numpy(),
                        kind="stable")
     return out.iloc[order].reset_index(drop=True)
+
+
+def with_log_likelihood(idata, model):
+    """``idata`` with the per-observation log-likelihood of ``model`` stored.
+
+    Evaluated on the PyMC graph (``pm.compute_log_likelihood``, PyMC 6's
+    replacement for ``idata_kwargs={"log_likelihood": True}``), after
+    :func:`graph_free_rvs` supplies the non-centred ``*_offset`` free
+    variables that Bambi does not store. The post-hoc cross-check validates
+    the predictive checks against it.
+    """
+    return pm.compute_log_likelihood(
+        graph_free_rvs(idata, model), model=model.backend.model, progressbar=False)
+
+
+def offset_diagnostics(idata):
+    """Sampling diagnostics of the per-beetle offsets, worst case per term.
+
+    The four per-beetle terms (direction and concentration, baseline and
+    light response), summarised with :func:`unwrap.circular.circular_summary`
+    (circular for the directions): the number of offsets, the highest R-hat
+    and the lowest bulk and tail ESS of each term.
+    """
+    summary = circular_summary(
+        idata,
+        var_names=["1|Individual", "Light|Individual",
+                   "kappa_1|Individual", "kappa_Light|Individual"],
+        circ_var_names=["1|Individual", "Light|Individual"])
+    return (summary
+            .groupby(summary.index.str.replace(r"\[.*\]$", "", regex=True), sort=False)
+            .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
+                 min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min")))

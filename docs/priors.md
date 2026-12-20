@@ -84,6 +84,26 @@ $(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
 animals are pooled. If your conclusion depends on that assumption, refit
 with a broader hyperprior and compare.
 
+A broader hyperprior can stop the model from sampling at all. Prior mass
+at low $\kappa_\mu$ lets the animal offsets spread toward uniform, and once
+they are nearly uniform the population direction is no longer identified:
+any rotation of it can be undone by rotating every offset. The sampler then
+wanders along that ridge, with divergences, high $\hat R$ and very low
+effective sample sizes. The risk is highest when animals really do
+disagree, with few animals, and in models with many offsets or a mixture
+likelihood, which often need a log-normal hyperprior with most of its mass
+on large concentrations. The dung beetles of the
+[beetle example](notebooks/beetle_light_pollution.ipynb) disagree with the
+light off. In a model with one direction offset per beetle and lighting
+condition
+([jgraving/unwrap#523](https://github.com/jgraving/unwrap/issues/523)),
+when the hyperprior on each condition's $\kappa_\mu$ was widened from
+LogNormal($\log 30$, 0.5) to LogNormal($\log 5$, 1), the light-off $\kappa_\mu$ fell to about 0.9 and the fit failed (1,933
+divergences in 8,000 draws, $\hat R$ up to 1.55). Run the sensitivity
+refit where it samples cleanly. Where it cannot, report the hyperprior and
+the diagnostics of the refit, and do not read its estimates. Use the
+[MCMC diagnostics](mcmc.md) to tell the two cases apart.
+
 For a **Gaussian** animal-specific slope, or an animal-specific offset
 added to the concentration predictor before the softplus, model
 the offset as $\mathrm{Normal}(0,\tau^2)$ and give its standard deviation

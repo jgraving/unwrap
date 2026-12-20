@@ -164,16 +164,7 @@ The time series for flight 088 (panel d of the publication figure) measures each
 
 ```{r}
 #| cell-id: "b5c65f2c"
-per_flight <- do.call(rbind, lapply(split(df_steps, list(df_steps$Observation, df_steps$Condition),
-                             drop = TRUE), function(g) {
-  data.frame(Observation = g$Observation[1], Condition = g$Condition[1],
-             steps = nrow(g), zebras = length(unique(g$Track)),
-             median_step_s = median(g$StepSeconds),
-             median_speed = median(g$Speed),
-             median_neighbor_speed = median(g$NeighborSpeed),
-             median_neighbor_distance_m = median(g$GroupDistance),
-             mean_alignment = mean(g$GroupAlignment))
-}))
+per_flight <- zebra_flight_table(df_steps)
 # The time series of flight 088 (panel d of the publication figure): every
 # second, each zebra's 5 m step centred on that moment, measured with the
 # step table's code and its own 3 nearest neighbors (twin of Python's
@@ -221,26 +212,74 @@ Priors: circular-uniform direction intercept, VonMises(0, 2) on the approach shi
 
 ```{r}
 #| cell-id: "b8417d9c"
-# The five models as brms formulas. The per-zebra direction offsets
-# (bias0) get von Mises priors with a LogNormal(log 30, 0.5)
-# concentration through explicit target terms (zebra_priors).
-for (name in names(ZEBRA_MODELS)) {
-  cat("\n", name, " (", ZEBRA_MODELS[[name]]$label, ", ",
-      ZEBRA_MODELS[[name]]$code, ")\n", sep = "")
-  print(zebra_formula(name))
-}
+# What varies between the five models: the concentration predictors. The
+# mean direction is the same in all five.
+zebra_model_table()
 ```
 
-### Fit the models
+### The final model, written out
 
-Same settings and seed as the Python twin: 4 chains of 2,000 draws after 2,000 warmup, target acceptance 0.95. All chains start near zero in the same turn of the direction coefficients, which changes only the sampler's path.
-
+The full model, "+ neighbor alignment", is the one every effect summary, figure and check below uses. Here it is in brms: a non-linear mean direction (the neighbor direction plus a shift and a per-zebra offset), the concentration formula, the `zebra_von_mises` custom family (the von Mises density with the identity link for the mean direction and the log link for the concentration), the priors and the `brm()` call. Same settings and seed as the Python twin: 4 chains of 2,000 draws after 2,000 warmup, target acceptance 0.95. All chains start near zero in the same turn of the direction coefficients, which changes only the sampler's path.
 
 ```{r}
 #| cell-id: "cc0fecf2"
+# Mean direction: the neighbor direction GroupHeading with its coefficient
+# fixed at 1, a shift after the approach (beta0) and a direction offset per
+# zebra (bias0). Concentration: the approach and four standardized
+# predictors, each with its approach interaction and an uncorrelated slope
+# per zebra (||).
+form_best <- bf(
+  Heading ~ mu, nlf(mu ~ GroupHeading + beta0 + bias0),
+  beta0 ~ 1 + Approach, bias0 ~ 0 + Track,
+  kappa ~ 0 + Intercept + Approach * (SpeedZ + NeighborSpeedZ + DistanceZ + AlignmentZ) +
+    (1 + Approach + SpeedZ + NeighborSpeedZ + DistanceZ + AlignmentZ || Track),
+  family = zebra_von_mises)
+
+# Mean direction (radians): circular-uniform intercept, a mild approach
+# shift, and per-zebra offsets whose concentration kmu_intercept is near 30.
+# Concentration (log scale): Normal(log 2, 1) intercept, Normal(0, 2) for the
+# approach, Normal(0, 1) for every slope and interaction, and half-normal SDs
+# of the per-zebra terms (brms bounds an sd at zero).
+predictors <- c("SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
+priors_best <-
+  zebra_vm_prior("b_beta0[1]", "0", "1e-6") +
+  zebra_vm_prior("b_beta0[2]", "0", "2") +
+  zebra_vm_prior("b_bias0", "0", "kmu_intercept", vector = TRUE) +
+  lognormal_target_prior("kmu_intercept", "log(30)", "0.5") +
+  prior(normal(log(2), 1), class = b, dpar = kappa, coef = Intercept) +
+  prior(normal(0, 2), class = b, dpar = kappa, coef = Approach) +
+  prior(normal(0, 2), class = sd, dpar = kappa, group = Track, coef = Intercept) +
+  prior(normal(0, 1), class = sd, dpar = kappa, group = Track, coef = Approach)
+for (term in predictors)
+  priors_best <- priors_best +
+    prior_string("normal(0, 1)", class = "b", dpar = "kappa", coef = term) +
+    prior_string("normal(0, 1)", class = "b", dpar = "kappa", coef = paste0("Approach:", term))
+for (term in predictors)
+  priors_best <- priors_best +
+    prior_string("normal(0, 1)", class = "sd", dpar = "kappa", group = "Track", coef = term)
+
+# Reads the saved fit of this model (after checking that its Stan code is
+# that of the model the fit was sampled from), or samples it with brm().
+fit_best <- zebra_load_model_fit(ZEBRA_BEST, form_best, priors_best, df_steps,
+                                 SEED, ITER, WARMUP, function()
+  brm(form_best, data = df_steps, prior = priors_best,
+      stanvars = zebra_stanvars(ZEBRA_BEST),
+      chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
+      init = zebra_inits(ZEBRA_BEST, CHAINS, nlevels(df_steps$Track), SEED),
+      control = list(adapt_delta = ADAPT_DELTA), refresh = 0))
+form_best
+```
+
+### The other four models
+
+The other four models differ only in their concentration predictors (the table above). The helper builds each from the same parts and reads its saved fit, and the final model is reused as fitted above.
+
+```{r}
+#| cell-id: "913badbe"
 fits <- zebra_fit_models(df_steps, seed = SEED, chains = CHAINS,
                          iter = ITER, warmup = WARMUP,
-                         adapt_delta = ADAPT_DELTA)
+                         adapt_delta = ADAPT_DELTA,
+                         fitted = setNames(list(fit_best), ZEBRA_BEST))
 ```
 
 ## Check the posterior estimates
@@ -250,13 +289,7 @@ For each model: divergences and the number of parameters failing the gate (bulk 
 
 ```{r}
 #| cell-id: "4945a8bd"
-gate <- do.call(rbind, lapply(names(fits), function(name) {
-  s <- diagnose_fit(fits[[name]], zebra_angular_parameters(fits[[name]]))
-  data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
-             flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400),
-             max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk))
-}))
-gate
+zebra_gate_table(fits)
 ```
 
 ## Compare the models by predicting new zebras
@@ -300,13 +333,10 @@ The steps are recomputed with every zebra above Pareto $k$ 0.7 in any model left
 
 ```{r}
 #| cell-id: "zebra-k"
-k <- attr(loo_table, "pareto_k")
-print(do.call(rbind, lapply(names(ZEBRA_MODELS), function(m) data.frame(
-  model = ZEBRA_MODELS[[m]]$label, max_k = max(k[[m]]),
-  zebras_k_over_0.7 = paste(names(k[[m]])[k[[m]] > 0.7], collapse = ", ")))))
-high_k <- sort(unique(unlist(lapply(k, function(v) names(v)[v > 0.7]))))
-cat("left out:", if (length(high_k)) paste(high_k, collapse = ", ") else "none", "\n")
-zebra_loio_steps(loo_table, exclude = high_k)
+k <- zebra_pareto_k_table(loo_table)
+print(k$table)
+cat("left out:", if (length(k$high_k)) paste(k$high_k, collapse = ", ") else "none", "\n")
+zebra_loio_steps(loo_table, exclude = k$high_k)
 ```
 
 One zebra has $k$ above 0.7: observation083-8, in "Approach only" (0.95) and "+ Focal speed" (0.79); the larger models stay below 0.6. Which zebras are flagged depends on the posterior draws. Leaving it out, every step stays positive and more than four standard errors from zero (neighbor distance, the smallest, still gains 164, SE 37).
@@ -318,7 +348,7 @@ For a reference zebra (zebra terms at zero), averaged over each period's observe
 
 ```{r}
 #| cell-id: "f53fefa2"
-zebra_resultant_length_table(fits[[ZEBRA_BEST]], df_steps)
+zebra_resultant_length_table(fit_best, df_steps)
 ```
 
 Lines and bands are posterior means and 90% HDIs; open markers are the observed mean resultant length in eight alignment bins, sized by the number of steps. These are associations within the four recorded approaches, adjusted for speed and distance.
@@ -334,7 +364,7 @@ The density at the neighbor direction rises from 0.758 to 1.736 per radian, a to
 
 ```{r}
 #| cell-id: "13d7017d"
-best <- fits[[ZEBRA_BEST]]
+best <- fit_best
 response <- zebra_alignment_response(best, df_steps)
 bins <- zebra_observed_alignment_bins(df_steps)
 save_figure(zebra_alignment_plot(response, bins), "zebra_group_alignment", 3.0, 2.4)
@@ -348,14 +378,7 @@ save_figure(zebra_speed_alignment_plot(speed_align), "zebra_speed_alignment", 6.
 # attributed to the mediators (causal Shapley values, Heskes et al. 2020).
 decomposition <- zebra_approach_decomposition(best, df_steps, seed = SEED)
 print(decomposition$contrib, digits = 3)
-R_lv <- setNames(decomposition$R$mean, decomposition$R$state)
-direct <- decomposition$contrib$mean[decomposition$contrib$factor == "Direct"]
-at_pre <- unname(R_lv["direct"] - R_lv["pre"])
-cat(sprintf("pre-approach %.3f -> post-approach %.3f (density per radian)\n",
-            R_lv["pre"], R_lv["post"]))
-cat(sprintf(paste("direct effect: %+.3f with the mediators at pre-approach values,",
-                  "%+.3f at post-approach values, mean %+.3f\n"),
-            at_pre, 2 * direct - at_pre, direct))
+zebra_direct_effect_summary(decomposition)
 save_figure(zebra_decomposition_plot(decomposition), "zebra_approach_decomposition",
             3.6, 2.4)
 ```

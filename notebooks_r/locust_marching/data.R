@@ -1,0 +1,64 @@
+# Locust density/order: the raw tracks, their re-discretization into steps
+# and the modelling table.
+#
+# Sourced by notebooks_r/locust_marching/locust_marching.ipynb. R twin of
+# notebooks/locust_marching/data.py and posthoc.fit_table.
+
+# The raw per-animal tracking parts (X, Y, file name, order, density) from
+# the density_order data directory; unreadable parts are skipped with a
+# note.
+locust_load_raw <- function(data_dir) {
+  files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
+  stopifnot(length(files) > 0L)
+  parts <- lapply(files, function(f) {
+    tryCatch(as.data.frame(arrow::read_parquet(f,
+      col_select = c("X", "Y", "fname", "order", "density"))),
+      error = function(e) {
+        cat("Skipped unreadable part:", basename(f), conditionMessage(e), "\n")
+        NULL
+      })
+  })
+  parts <- Filter(Negate(is.null), parts)
+  stopifnot(length(parts) > 0L)
+  raw <- do.call(rbind, parts)
+  raw$fname <- as.character(raw$fname)
+  raw
+}
+
+# Steps of 6 body lengths along every track. rediscretize_trajectory()
+# (R/unwrap_preprocess.R) densifies each track to one point per tolerance
+# (0.1 mm) and walks it: from the current point, the next is the dense point
+# further along whose distance is closest to the step length. It runs
+# compiled (Rcpp). One row per step with its condition, end point,
+# displacement and direction; animal_id numbers the animals densely from 0.
+locust_rediscretize <- function(raw) {
+  raw_ids <- unique(raw$fname)
+  rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
+  step_tables <- lapply(seq_along(raw_ids), function(i) {
+    g <- raw[rows_by_animal[[i]], ]
+    g <- g[complete.cases(g[c("X", "Y")]), ]
+    if (nrow(g) < 2L) return(NULL)
+    stopifnot(length(unique(g$order)) == 1L, length(unique(g$density)) == 1L)
+    path <- rediscretize_trajectory(g$X, g$Y)
+    if (nrow(path) < 2L) return(NULL)
+    dx <- diff(path$X)
+    dy <- diff(path$Y)
+    data.frame(fname = raw_ids[i], order = g$order[1], density = g$density[1],
+      X = path$X[-1], Y = path$Y[-1], dX = dx, dY = dy,
+      direction = atan2(dy, dx))
+  })
+  merged_df <- do.call(rbind, Filter(Negate(is.null), step_tables))
+  merged_df$animal_id <- factor(match(merged_df$fname, unique(merged_df$fname)) - 1L)
+  merged_df
+}
+
+# The step-level modelling table of the hierarchical fits: the wrapped
+# heading y and the predictors scaled to [-1, 1] (order linearly, density
+# on the log2 scale).
+locust_fit_table <- function(merged_df) {
+  data <- merged_df
+  data$y <- mod_circular(data$direction)
+  data$t_order <- 2 * data$order - 1
+  data$t_density <- 2 * log2(data$density) / log2(64) - 1
+  data
+}

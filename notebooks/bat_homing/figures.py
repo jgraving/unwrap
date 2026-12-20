@@ -704,6 +704,35 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
                     xytext=(0, 2), ha="center", fontsize=7, zorder=6)
 
 
+def route_maps(data, tracks, xlim, ylim, levels, plots, *, map_height=150.0, gap=16.0):
+    """Panel a's homing routes on their own: one map per treatment in a row,
+    as in the composite (there 109 pt tall), drawn by :func:`draw_track_map`
+    at ``map_height`` points, with the map key below. ``data`` holds the
+    lake, release sites and roost, ``tracks`` the projected fixes with
+    their treatment, and ``levels`` the treatment codes in panel order."""
+    map_width = map_height * np.ptp(xlim) / np.ptp(ylim)
+    top, bottom = 16.0, 26.0
+    width = len(levels) * map_width + (len(levels) - 1) * gap + 4
+    height = top + map_height + bottom
+    fig = plt.figure(figsize=(width / 72, height / 72))
+    colors = dict(zip(levels, PALETTE, strict=True))
+    for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
+        left = 2 + i * (map_width + gap)
+        ax = fig.add_axes((left / width, bottom / height, map_width / width,
+                           map_height / height))
+        fig.text((left + map_width / 2) / width, 1 - 8 / height, label, ha="center",
+                 va="center", color=colors[level], fontsize=9.1, weight="bold")
+        draw_track_map(ax, data, tracks.loc[tracks["treatment"].eq(level)], colors[level],
+                       xlim, ylim, show_scale=level == levels[-1], zoom=TILE_ZOOM)
+    map_key = plots._compact_destination_legend(
+        show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
+        gap_color=MAP_DROPOUT_COLOR)
+    fig.legend(handles=map_key, frameon=False, loc="center", ncols=len(map_key),
+               bbox_to_anchor=(.5, 10 / height), fontsize=8, handlelength=1.45,
+               handletextpad=.45, columnspacing=1.25, markerscale=.85)
+    return fig
+
+
 def goal_direction_field(data, tracks, xlim, ylim, spacing_m=550.0, *,
                          lake_field="harmonic", lake_smooth_sigma_pix=3.0):
     """Unit goal directions on a regular grid, as the analysis defines them.

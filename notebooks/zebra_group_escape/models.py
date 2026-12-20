@@ -263,3 +263,34 @@ def build_model(name, df):
         link={"mu": "identity", "kappa": KAPPA_LINK},
         center_predictors=False, dropna=True, noncentered=False,
     )
+
+
+#: Readable names of the concentration predictors, for :func:`model_table`.
+TERM_LABELS = {"SpeedZ": "own speed", "SpeedSq": "own speed squared",
+               "NeighborSpeedZ": "neighbors' speed", "DistanceZ": "neighbor distance",
+               "AlignmentZ": "neighbor alignment"}
+
+
+def model_table(names=None):
+    """What varies between the models: one row per model.
+
+    The mean direction is the same in every model (the neighbor direction as
+    an offset, the approach and a per-zebra offset), so the table lists the
+    concentration predictors (each with its approach interaction and a
+    per-zebra slope), the predictor each model adds to the one before it,
+    the fit-cache code and the question the model answers.
+    """
+    import pandas as pd
+
+    names = list(MODELS) if names is None else list(names)
+    rows, before = [], []
+    for name in names:
+        terms = MODEL_TERMS[name]
+        added = [t for t in terms if t not in before]
+        rows.append({"model": name, "code": CACHE_CODES[name],
+                     "concentration predictors": ", ".join(
+                         ["approach"] + [TERM_LABELS[t] for t in terms]),
+                     "adds": ", ".join(TERM_LABELS[t] for t in added) or "-",
+                     "question": MODELS[name][3]})
+        before = terms
+    return pd.DataFrame(rows)

@@ -96,6 +96,7 @@ source(file.path(repo_root, "R", "unwrap_family.R"))
 source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "R", "unwrap_preprocess.R"))
+source(file.path(repo_root, "notebooks_r", "locust_marching", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
@@ -140,7 +141,6 @@ c(R = as.character(getRversion()),
   ggplot2 = as.character(packageVersion("ggplot2")),
   ragg = as.character(packageVersion("ragg")),
   arrow = as.character(packageVersion("arrow")))
-
 ```
 
 ## The experiment
@@ -184,63 +184,23 @@ Of 470 recordings, **444 recordings with 23,740 headings** are retained, across 
 ```{r}
 #| cell-id: "locust-density-order-07"
 data_dir <- ensure_data("density_order")
-files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
-stopifnot(length(files) > 0L)
-parts <- lapply(files, function(f) {
-  tryCatch(as.data.frame(arrow::read_parquet(f,
-    col_select = c("X", "Y", "fname", "order", "density"))),
-    error = function(e) {
-      # Python's loader skips corrupted/partial Parquet parts too.
-      cat("Skipped unreadable part:", basename(f), conditionMessage(e), "\n")
-      NULL
-    })
-})
-parts <- Filter(Negate(is.null), parts)
-stopifnot(length(parts) > 0L)
-raw <- do.call(rbind, parts)
-rm(parts)
-invisible(gc())
-raw$fname <- as.character(raw$fname)
+# The raw per-animal tracking parts (locust_load_raw, in data.R).
+raw <- locust_load_raw(data_dir)
 cat("Raw animals:", length(unique(raw$fname)), "\n")
 sort(unique(raw$density))
-sort(unique(raw$order))
-
 ```
 
 ```{r}
 #| cell-id: "locust-density-order-08"
-# rediscretize_trajectory() (R/unwrap_preprocess.R) densifies each track to
-# one point per tolerance (0.1 mm) and walks it in steps of 6 body lengths:
-# from the current point, the next is the dense point further along whose
-# distance is closest to the step length. It runs compiled (Rcpp) and gives
-# the same points as the R loop it replaces.
-raw_ids <- unique(raw$fname)
-rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-step_tables <- lapply(seq_along(raw_ids), function(i) {
-  g <- raw[rows_by_animal[[i]], ]
-  g <- g[complete.cases(g[c("X", "Y")]), ]
-  if (nrow(g) < 2L) return(NULL)
-  stopifnot(length(unique(g$order)) == 1L, length(unique(g$density)) == 1L)
-  path <- rediscretize_trajectory(g$X, g$Y)
-  if (nrow(path) < 2L) return(NULL)
-  dx <- diff(path$X)
-  dy <- diff(path$Y)
-  data.frame(fname = raw_ids[i], order = g$order[1], density = g$density[1],
-    X = path$X[-1], Y = path$Y[-1], dX = dx, dY = dy,
-    direction = atan2(dy, dx))
-})
-merged_df <- do.call(rbind, Filter(Negate(is.null), step_tables))
-merged_df$animal_id <- factor(match(merged_df$fname, unique(merged_df$fname)) - 1L)
-rm(raw, rows_by_animal, step_tables)
+# Steps of 6 body lengths along every track (locust_rediscretize, in
+# data.R, on the compiled rediscretize_trajectory of R/unwrap_preprocess.R).
+merged_df <- locust_rediscretize(raw)
+rm(raw)
 invisible(gc())
 cat("Modeling animals:", nlevels(merged_df$animal_id),
     " Steps:", nrow(merged_df), "\n")
-# EQUIVALENCE NOTE: compare these counts and per-animal headings against
-# Python's 444 recordings / 23,740 steps when baking. The R port intentionally
-# reproduces the dense-point nearest-distance algorithm, not an alternative
-# geometric approximation. Floating-point ties need local comparison.
+# The same 444 recordings and 23,740 steps as the Python twin.
 stopifnot(nlevels(merged_df$animal_id) == 444L, nrow(merged_df) == 23740L)
-
 ```
 
 ## Trajectories and mean vectors
@@ -250,47 +210,9 @@ The trajectory grid shows every recorded path by condition. The mean-vector grid
 
 ```{r}
 #| cell-id: "locust-density-order-09"
-# Data grids: one panel per (order, density) condition, colored by the
-# shared deep-purple 2D map (black -> red along order, black -> blue along
-# density, channelwise max) with the square 2D key on the right. Each panel
-# title names its condition; every trajectory panel shares one +/-8 m window
-# and every vector panel one shared scale, so cells compare at a glance.
-orders_g <- sort(unique(merged_df$order))       # low at top -> high at bottom
-densities_g <- sort(unique(merged_df$density))  # low at left -> high at right
-n_rows_g <- length(orders_g)
-n_cols_g <- length(densities_g)
-stopifnot(all(table(merged_df$order, merged_df$density) > 0))
-gtitle_levels <- unlist(lapply(orders_g, function(o)
-  vapply(densities_g, function(d) cell_title(o, d), character(1))))
-merged_df$gcol <- cell_color2(match(merged_df$order, orders_g) - 1L,
-  match(merged_df$density, densities_g) - 1L, n_rows_g, n_cols_g)
-merged_df$gtitle <- factor(cell_title(merged_df$order, merged_df$density),
-  levels = gtitle_levels)
-p_key <- grid_color_key(n_rows_g, n_cols_g)
-p_paths <- trajectory_grid_plot(merged_df, n_cols_g)
-save_figure(patchwork::wrap_plots(p_paths, p_key, widths = c(8.6, 1.35)),
-  "trajectories_order_by_density_grid", 9.4, 8.4)
-# Mean displacement per animal in step-length units (r = 1 = one 0.24 m
-# step), inside the unit circle; one shared window across all panels.
-vectors <- aggregate(cbind(dX, dY) ~ order + density + fname,
-  data = merged_df, FUN = mean)
-step_L_m <- 6 * 0.04
-Lvec <- max(nice_ceil(max(abs(vectors$dX), abs(vectors$dY)) / step_L_m), 1.15)
-vectors$vx <- vectors$dX / step_L_m
-vectors$vy <- vectors$dY / step_L_m
-vectors$gcol <- cell_color2(match(vectors$order, orders_g) - 1L,
-  match(vectors$density, densities_g) - 1L, n_rows_g, n_cols_g)
-vectors$gtitle <- factor(cell_title(vectors$order, vectors$density),
-  levels = gtitle_levels)
-circle <- data.frame(x = cos(seq(0, 2 * pi, length.out = 257)),
-  y = sin(seq(0, 2 * pi, length.out = 257)))
-zero_seg <- data.frame(x = 0, xend = 1, y = 0, yend = 0)
-zero_tick <- data.frame(x = 0.96, xend = 1.02, y = 0, yend = 0)
-p_vectors <- mean_vector_grid_plot(vectors, circle, zero_seg, zero_tick,
-  n_cols_g, Lvec)
-save_figure(patchwork::wrap_plots(p_vectors, p_key, widths = c(8.6, 1.35)),
-  "mean_vectors_order_by_density_grid", 8.5, 7.5)
-
+# One panel per (order, density) condition: every trajectory, and every
+# animal's mean displacement in step-length units.
+locust_data_grid_figures(merged_df)
 ```
 
 ## An illustration of the stimulus grid
@@ -328,38 +250,6 @@ The virtual swarm imitates a real one (d). Density sets how many virtual locusts
 show_paper_image(PAPER_FIGURE, c(0, 182 / 525, 345 / 750, 1), width = 520)
 ```
 
-```{r}
-#| cell-id: "locust-density-order-14"
-# Convergence summary used by the gates below: divergences, and R-hat and
-# bulk ESS per parameter (circular for the direction intercept).
-diagnose_fit <- function(fit, circular_parameters = character()) {
-  # NUTS divergences, from the sampler parameters (count_divergences).
-  cat("Divergences:", count_divergences(fit), "\n")
-  available <- posterior::variables(posterior::as_draws_array(fit))
-  parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
-  draws_array <- posterior::subset_draws(posterior::as_draws_array(fit),
-                                         variable = parameters)
-  out <- do.call(rbind, lapply(parameters, function(p) {
-    # Preserve iteration x chain shape: flattening loses between-chain
-    # information and would make the R-hat/ESS checks misleading.
-    x <- posterior::extract_variable_matrix(draws_array, p)
-    angular <- p %in% circular_parameters
-    z <- if (angular) mod_circular(x - circ_mean(x)) else x
-    stopifnot(all(is.finite(x)))
-    data.frame(parameter = p,
-      mean = if (angular) circ_mean(x) else mean(x),
-      sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
-      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z),
-      row.names = NULL, check.names = FALSE)
-  }))
-  out$rhat <- round(out$rhat, 4)
-  out$ess_bulk <- round(out$ess_bulk, 1)
-  out
-}
-
-```
-
 ## A hierarchical model for all headings
 
 The final model uses all 23,740 headings. For heading $j$ in recording $i$,
@@ -394,17 +284,16 @@ The five candidates use, in both components, no predictors, density alone, order
 
 ```{r}
 #| cell-id: "locust-density-order-17"
-# Step-level modelling table of the hierarchical fits.
-data <- merged_df
-data$y <- mod_circular(data$direction)
-data$t_order <- 2 * data$order - 1
-data$t_density <- 2 * log2(data$density) / log2(64) - 1
-# Fit the five candidates (hier_formula / hier_priors in
-# locust_marching_posthoc.R) with the final fit's sampling budget
-# (ITER, WARMUP, ADAPT_DELTA), and gate every b_, sd_ and r_ parameter of
-# every fit: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences. A fit
-# that fails a gate stops the notebook. The Density x Order candidate is
-# the final fit (fit cache "locust_d_final").
+# Step-level modelling table: the wrapped heading y and the predictors
+# scaled to [-1, 1].
+data <- locust_fit_table(merged_df)
+# What varies between the five candidates: the population terms, used in
+# both the mean direction and the concentration.
+print(candidate_table())
+# Fit the five candidates with the final fit's sampling budget (ITER,
+# WARMUP, ADAPT_DELTA), and gate every b_, sd_ and r_ parameter of every
+# fit: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences. A fit that
+# fails a gate stops the notebook.
 candidates <- fit_candidates(data, SEED, ITER, WARMUP, ADAPT_DELTA, CHAINS)
 candidates$gates
 ```
@@ -439,29 +328,42 @@ All candidates are fitted with nutpie (low-rank mass matrix, 2000 tuning steps) 
 
 ```{r}
 #| cell-id: "locust-density-order-20"
-# The final model is the Density x Order candidate fitted above.
-form_vonmises <- hier_formula("t_density * t_order")
-prior_vonmises <- hier_priors("t_density * t_order")
-# SD EQUIVALENCE NOTE (framework exception, random-effect
-# parameterization): Python places Normal(mu = inverse_softplus(1), sigma
-# = 0.3) on a FREE real coordinate and maps it to the positive scale with
-# a softplus link (sigma = softplus(eta)). brms has no link machinery for
-# a random-effect sd: its sd is a plain positive parameter, so the same
-# Normal(mu, sigma) applies directly on the positive scale (truncated at
-# 0). Location and scale are identical on both sides; the difference is
-# confined to the 0-truncation of a Normal whose mode is at
-# softplus(exp(1) - 1) = 1, far from 0 - an admitted framework-forced
-# random-effect difference, not a fitted-quantity discrepancy.
-# EQUIVALENCE NOTE: brms and Bambi internally center design columns while
-# returning ordinary-scale intercept draws. posterior_linpred handles that
-# conversion. Do not reuse the Python posthoc helper's manually centered
-# interaction grid here; check fitted predictions against the PyMC graph.
+# The final model, written out: Density x Order in both the mean direction
+# and the concentration, plus a concentration intercept per animal, with the
+# unwrap_von_mises family (identity link for the mean direction, softplus
+# for the concentration).
+form_vonmises <- bf(y ~ t_density * t_order,
+                    kappa ~ t_density * t_order + (1 | animal_id),
+                    family = unwrap_von_mises)
+# Mean direction (radians): centred on the march direction, 0 deg.
+# Concentration: kappa near 2 at the intercept and a between-animal SD near
+# 1. Python puts the SD's Normal(softplus^-1(1), 0.3) on a free coordinate
+# mapped through softplus; brms has no link for an sd, so the same normal
+# applies on the positive scale (truncated at 0, far from its mode at 1).
+prior_vonmises <-
+  prior(unwrap_von_mises(0, 3), class = Intercept) +
+  prior(normal(log(exp(2) - 1), 0.5), class = Intercept, dpar = kappa) +
+  prior(normal(log(exp(1) - 1), 0.3), class = sd, dpar = kappa) +
+  prior(normal(0, pi()/2), class = b, coef = t_density) +
+  prior(normal(0, 0.6), class = b, coef = t_density, dpar = kappa) +
+  prior(normal(0, pi()/2), class = b, coef = t_order) +
+  prior(normal(0, 0.6), class = b, coef = t_order, dpar = kappa) +
+  prior(normal(0, pi()/4), class = b, coef = t_density:t_order) +
+  prior(normal(0, 0.4), class = b, coef = t_density:t_order, dpar = kappa)
+
+# Reads the saved fit of this model (after checking that its Stan code is
+# that of the model the fit was sampled from: the Density x Order candidate
+# above), or samples it with brm().
+fit <- load_final_fit(form_vonmises, prior_vonmises, data, SEED, ITER, WARMUP, function()
+  brm(form_vonmises, data = data, prior = prior_vonmises,
+      stanvars = stan_unwrap_fun + modulo_circular_fun,
+      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS, seed = SEED,
+      control = list(adapt_delta = ADAPT_DELTA)))
 prior_vonmises
 ```
 
 ```{r}
 #| cell-id: "locust-density-order-21"
-fit <- candidates$fits[["Density x Order"]]
 # Individuals whose PSIS score is unreliable (Pareto k > 0.7), per model.
 high_k_individuals(loio_cmp$results)
 ```
@@ -474,7 +376,7 @@ The gate table covers every parameter of the five candidate fits, including dive
 ```{r}
 #| cell-id: "locust-density-order-23"
 circular_parameters <- "b_Intercept"
-summary_frame <- diagnose_fit(fit, circular_parameters)
+summary_frame <- locust_diagnose_fit(fit, circular_parameters)
 # The 444 per-locust concentration offsets: their sampling diagnostics,
 # worst case (the offsets themselves are summarised by sd_animal_id).
 # The population-level rows follow in full.
@@ -483,7 +385,6 @@ print(data.frame(term = "r_animal_id__kappa[, Intercept]",
   n = sum(per_locust), max_rhat = max(summary_frame$rhat[per_locust]),
   min_ess_bulk = min(summary_frame$ess_bulk[per_locust])), row.names = FALSE)
 summary_frame[!per_locust, ]
-
 ```
 
 ```{r}
@@ -614,10 +515,7 @@ cell_ppc <- cell_ppc_stats(animal_metadata, data, animal_rows, yrep)
 # cell; the dashed line is zero alignment. This build drops a labs call
 # bundled into a theme object when the composite is added to a plot, so the
 # per-panel labels are attached to the plot itself.
-dens_row <- rev(sort(unique(cell_ppc$density)))
-order_row <- rev(sort(unique(cell_ppc$order)))
 save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
-
 ```
 
 ## Biological interpretation

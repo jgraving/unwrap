@@ -3243,3 +3243,75 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# --- Standalone panels the notebook draws ---------------------------------
+
+
+def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
+    """Panel c on its own, at its size in the main figure.
+
+    The causal diagram behind the concentration models: the approach acts on
+    heading concentration directly and through speed, neighbor distance and
+    neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
+    at :data:`G_DAG_RECT` (points) with a margin for the nodes at the edge, an
+    icon on each node, the two speeds stacked in one shaded box and the
+    response in blue. Saved to ``save_path`` (None: not saved). Returns the
+    figure.
+    """
+    from zebra_group_escape import plots
+
+    x0, y0, x1, y1 = G_DAG_RECT
+    w, h, m = x1 - x0, y1 - y0, 14.0
+    fig = plt.figure(figsize=((w + 2 * m) / 72, (h + 2 * m) / 72))
+    ax = fig.add_axes([m / (w + 2 * m), m / (h + 2 * m),
+                       w / (w + 2 * m), h / (h + 2 * m)])
+    plots.draw_dag(ax, fontsize=FS["degree"] * 0.85, icons=True,
+                   response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
+    plots._save(fig, save_path is not None, save_path)
+    return fig
+
+
+def density_sweeps(idata, df, save_path="figures/zebra/zebra_density_sweeps.pdf"):
+    """Panels g-i on their own, from the "+ neighbor alignment" fit.
+
+    Computes the summaries :func:`load_group_context` computes for the main
+    figure (``posthoc``: relative heading densities, the density at the
+    neighbor direction against speed and neighbor distance, the approach
+    effects and the densities over each predictor's range) and draws them
+    with :func:`plot_density_sweeps`. Saved to ``save_path`` (None: not
+    saved). Returns the figure.
+    """
+    from zebra_group_escape import plots, posthoc
+
+    over_range = posthoc.relative_densities_over_range
+    fig = plot_density_sweeps(
+        df,
+        rel=posthoc.relative_heading_densities(idata, df),
+        speed_curves=posthoc.speed_density_curves(idata, df, min_speed=G_MIN_SPEED),
+        distance_curves=posthoc.predictor_density_curves(idata, df, predictor="distance"),
+        effects=posthoc.approach_effects(idata, df),
+        speed_rel=over_range(idata, df, predictor="speed",
+                             range_q=G_ALIGN_RANGE_Q, min_value=G_MIN_SPEED),
+        distance_rel=over_range(idata, df, predictor="distance", range_q=G_ALIGN_RANGE_Q),
+        align_rel=over_range(idata, df, predictor="alignment", range_q=G_ALIGN_RANGE_Q),
+    )
+    plots._save(fig, save_path is not None, save_path)
+    return fig
+
+
+def joint_maps(idata, df, save_path="figures/zebra/zebra_joint_density.pdf"):
+    """Panels j-l on their own, from the "+ neighbor alignment" fit.
+
+    The predictive density at the neighbor direction over each pair of
+    predictors in :data:`G_JOINT_PAIRS` (``posthoc.joint_density_grid``),
+    drawn by :func:`plot_joint_maps`. Saved to ``save_path`` (None: not
+    saved). Returns ``(fig, joint)``, with ``joint`` the grids by pair.
+    """
+    from zebra_group_escape import plots, posthoc
+
+    joint = {(x, y): posthoc.joint_density_grid(idata, df, x=x, y=y)
+             for x, y in G_JOINT_PAIRS}
+    fig = plot_joint_maps(df, joint)
+    plots._save(fig, save_path is not None, save_path)
+    return fig, joint

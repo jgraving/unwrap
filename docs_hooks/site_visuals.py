@@ -302,7 +302,7 @@ EXAMPLES = [
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
      (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
     ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
-     (33, 0, "Directional alignment against order for each density, and against density for each order.")),
+     (34, 0, "Directional alignment against order for each density, and against density for each order.")),
     ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
      (42, 0, "Model comparison, then mean directions and the neighbor-alignment effect on concentration before and after the approach, for the group and for each zebra.")),
     ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,

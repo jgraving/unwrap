@@ -111,22 +111,17 @@ source(file.path(repo_root, "R", "unwrap_functions.R"))
 source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "R", "unwrap_preprocess.R"))
 source(file.path(repo_root, "notebooks_r", "paper_style.R"))
+source(file.path(repo_root, "notebooks_r", "locust_decision", "data.R"))
+source(file.path(repo_root, "notebooks_r", "locust_decision", "models.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "posthoc.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
-
 ```
 
 ```{r}
 #| cell-id: "locust-r-006"
 FIG_DIR <- file.path(repo_root, "figures", "locust_decision")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-
-```
-
-```{r}
-#| cell-id: "locust-r-007"
-
 
 ```
 
@@ -174,12 +169,6 @@ show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
 
 ```
 
-```{r}
-#| cell-id: "locust-r-010"
-
-
-```
-
 ## From trajectories to headings
 
 Trajectories are rediscretized into straight-line steps of six body lengths (0.24 m), and each step gives one heading, with 0 along the forward march direction. Two of the 54 recordings give no steps, leaving **2,669 headings from 52 locusts**. Data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
@@ -189,95 +178,41 @@ Animals contribute between **1 and 198 headings**. The hierarchy lets sparsely o
 
 ```{r}
 #| cell-id: "locust-r-012"
+# The 54 raw VR recordings (locust_decision_load_raw, in data.R).
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
-
 data_dir <- ensure_data("directional")
-files <- sort(list.files(data_dir, pattern = "[.]parquet$", full.names = TRUE), method = "radix")
-parts <- lapply(files, function(file) {
-  part <- as.data.frame(arrow::read_parquet(file, col_select = c("X", "Y", "fname")))
-  part$fname <- as.character(part$fname)
-  part$source_table <- if (startsWith(basename(file), "XY_raw_50cm_")) "XY_raw_50cm_" else "XY_raw_8cm_"
-  part
-})
-raw <- do.call(rbind, parts)
-rownames(raw) <- NULL
-raw_ids <- unique(raw$fname)
-raw$animal_id <- match(raw$fname, raw_ids) - 1L
-cat("Raw files:", length(files), "recordings:", length(raw_ids), "rows:", nrow(raw), "\n")
-stopifnot(length(files) == 54L, length(raw_ids) == 54L,
-          all(is.finite(raw$X)), all(is.finite(raw$Y)))
-# Python does not silently drop invalid XY rows; fail visibly if a new
-# source version introduces them instead of changing the trajectories.
+raw <- locust_decision_load_raw(data_dir)
 head(raw)
 ```
 
 ```{r}
 #| cell-id: "locust-r-013"
-# rediscretize_trajectory() (R/unwrap_preprocess.R) densifies each track to
-# one point per tolerance (0.1 mm) and walks it in steps of 6 body lengths:
-# from the current point, the next is the dense point further along whose
-# distance is closest to the step length. It runs compiled (Rcpp) and gives
-# the same points as the R loop it replaces.
-rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
-step_tables <- lapply(seq_along(raw_ids), function(i) {
-  g <- raw[rows_by_animal[[i]], ]
-  path <- rediscretize_trajectory(g$X, g$Y)
-  if (nrow(path) < 2L) return(NULL)
-  dx <- diff(path$X)
-  dy <- diff(path$Y)
-  data.frame(X = path$X[-1L], Y = path$Y[-1L], dX = dx, dY = dy,
-    fname = raw_ids[i], direction = atan2(dy, dx),
-    source_animal_id = i - 1L, file_path = g$source_table[1])
-})
-df <- do.call(rbind, Filter(Negate(is.null), step_tables))
-survivors <- sort(unique(df$source_animal_id))
-df$animal_id <- match(df$source_animal_id, survivors) - 1L
-df$animal <- factor(df$animal_id, levels = seq_along(survivors) - 1L)
-df$iteration <- ave(seq_len(nrow(df)), df$animal_id, FUN = seq_along)
-rownames(df) <- NULL
+# Steps of 6 body lengths along every recording (locust_decision_steps, in
+# data.R, on the compiled rediscretize_trajectory of R/unwrap_preprocess.R).
+df <- locust_decision_steps(raw)
 num_individuals <- length(unique(df$animal_id))
-summary_table <- data.frame(animal_id = seq_len(num_individuals) - 1L,
-                            num_steps = as.integer(table(df$animal)))
+summary_table <- locust_decision_step_counts(df)
 cat("Surviving animals:", num_individuals, "heading steps:", nrow(df), "\n")
 cat("Steps per animal:", range(summary_table$num_steps), "\n")
+# The same 52 animals and 2,669 steps as the Python twin.
 stopifnot(identical(sort(unique(df$animal_id)), seq_len(num_individuals) - 1L),
           num_individuals == 52L, nrow(df) == 2669L,
           min(summary_table$num_steps) == 1L, max(summary_table$num_steps) == 198L,
           all(sqrt(df$dX^2 + df$dY^2) >= 0.24 - 0.0001 - 1e-10))
-# Reference counts are from the Python study text; they are checked here
-# during local execution, not claimed to have been reproduced in this draft.
 head(df)
 head(summary_table)
 ```
 
 ```{r}
 #| cell-id: "locust-r-014"
-segments <- do.call(rbind, lapply(split(df, df$animal), function(g) {
-  g <- g[order(g$iteration), ]
-  n <- nrow(g)
-  data.frame(animal_id = g$animal_id[-1L], iteration = g$iteration[-1L],
-    x = g$X[-n], y = g$Y[-n], xend = g$X[-1L], yend = g$Y[-1L])
-}))
-p_trajectories <- trajectory_panel(30) + trajectory_panel(5, points = TRUE)
-save_figure(p_trajectories, "locust_directional_trajectories", 6.4, 3.4)
-
+save_figure(trajectory_figure(df), "locust_directional_trajectories", 6.4, 3.4)
 ```
 
 ```{r}
 #| cell-id: "p3-observed-grid"
-raw_bins <- seq(-pi, pi, length.out = 17L)
-raw_densities <- do.call(rbind, lapply(seq_len(num_individuals), function(i) {
-  y <- df$direction[df$animal_id == i - 1L]
-  bin <- findInterval(wrap(y), raw_bins, rightmost.closed = TRUE)
-  data.frame(individual = i, left = head(raw_bins, -1L), right = tail(raw_bins, -1L),
-    density = tabulate(bin, nbins = 16L) / (length(y) * diff(raw_bins)))
-}))
-raw_densities$individual <- factor(raw_densities$individual,
-  levels = seq_len(num_individuals), labels = paste("Individual", seq_len(num_individuals)))
-p_observed <- observed_polar_plot(raw_densities)
-save_figure(p_observed, "locust_directional_observed_polar_grid", 7.2, 8)
-
+save_figure(observed_polar_plot(observed_direction_densities(df)),
+            "locust_directional_observed_polar_grid", 7.2, 8)
 ```
 
 ## Modeling two directional tendencies within an animal
@@ -309,49 +244,13 @@ The population direction priors are almost uniform, so the data locate the peaks
 
 ```{r}
 #| cell-id: "locust-r-017"
-locust_mix <- custom_family("locust_mix",
-  dpars = c("mu", "mutwo", "kappa", "kappatwo", "eta"),
-  links = c("identity", "identity", "softplus", "softplus", "identity"),
-  lb = c(NA, NA, 0, 0, NA), vars = "first_component", type = "real")
-locust_vm <- custom_family("locust_vm", dpars = c("mu", "kappa"),
-  links = c("identity", "softplus"), lb = c(NA, 0), type = "real")
-vm_functions <- modulo_circular_fun + stan_unwrap_fun + stanvar(scode = "
-  real locust_vm_lpdf(real y, real mu, real kappa) {
-    return unwrap_von_mises_lpdf(y | mu, kappa);
-  }
-  real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
-    real lp = 0;
-    for (i in 1:num_elements(y)) lp += unwrap_von_mises_lpdf(y[i] | mu, kappa);
-    return lp;
-  }
-", block = "functions")
-mix_functions <- stanvar(scode = "
-  real locust_mix_lpdf(real y, real mu, real mutwo, real kappa,
-                       real kappatwo, real eta, real first_component) {
-    array[2] real means = {mu, mutwo};
-    array[2] real concentrations = {kappa, kappatwo};
-    int first = first_component == 1 ? 1 : 2;
-    int second = 3 - first;
-    real sorted_eta = first == 1 ? eta : -eta;
-    return log_sum_exp(
-      log_inv_logit(sorted_eta) +
-        unwrap_von_mises_lpdf(y | means[first], concentrations[first]),
-      log_inv_logit(-sorted_eta) +
-        unwrap_von_mises_lpdf(y | means[second], concentrations[second]));
-  }
-", block = "functions")
-# A parameter-dependent order belongs in transformed parameters. Stan
-# stores the first index as a real; the likelihood reconstructs the two
-# integer indices locally. This is Python's argsort for two angles,
-# compared after the package's modulo_circular wrap (the same canonical
-# wrap as Python's circular_modulo) so the ordering is canonical on the
-# circle whatever 2*pi class a chain sits in.
-mix_order <- stanvar(scode = "
-  real first_component = modulo_circular(b_popone[1]) <= modulo_circular(b_poptwo[1]) ? 1 : 2;
-", block = "tparameters")
-mix_hyper <- stanvar(scode = "real<lower=0> kmu_one; real<lower=0> kmu_two;",
-                     block = "parameters")
-# All animal coefficient vectors have the same level order, 0..51.
+# The two-component mixture in brms. Each animal's mean direction of each
+# component is a population value plus an animal offset (non-linear
+# formulas popone + devone and poptwo + devtwo), and each animal has its own
+# concentration of each component and weight eta between them. The
+# locust_mix custom family (models.R) sorts the components by their wrapped
+# population means, as the Python twin does, so the labelling agrees across
+# chains. All animal coefficient vectors have the same level order, 0..51.
 mix_form <- bf(direction ~ mu,
   nlf(mu ~ popone + devone),
   nlf(mutwo ~ poptwo + devtwo),
@@ -361,14 +260,14 @@ mix_form <- bf(direction ~ mu,
   kappatwo ~ 0 + Intercept + (1 | animal),
   eta ~ 0 + Intercept + (1 | animal),
   family = locust_mix)
-mix_priors <- (
-  # The direction coefficients are unconstrained reals, matching the
-  # Python twin's identity-link parameterization: its von Mises coefficient
-  # priors are periodic over the real line and carry no +-pi bounds.
-  # Each coefficient carries only its von Mises target prior (the weak
-  # 1e-6 kappa intercept term is effectively flat over any 2*pi window);
-  # no uniform +-pi box is used, because bounded walls pin NUTS chains
-  # against the +-pi boundaries, as found in the zebra stem.
+# The direction coefficients are unconstrained reals, as in the Python twin,
+# and each carries its von Mises log density as a target term: circular
+# uniform population means (concentration 1e-6) and animal offsets whose
+# concentrations kmu_one and kmu_two are near 30. No uniform +-pi box: its
+# walls pin NUTS chains against the boundaries. Concentrations near 2
+# (softplus scale) with half-normal SDs across animals, and a logit weight
+# near 0.5 with a wide SD across animals.
+mix_priors <-
   set_prior("target += unwrap_von_mises_lpdf(b_popone[1] | 0, 1e-6)", check = FALSE) +
   set_prior("target += unwrap_von_mises_lpdf(b_poptwo[1] | 0, 1e-6)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_devone | 0, kmu_one)", check = FALSE) +
@@ -381,42 +280,10 @@ mix_priors <- (
   prior("normal(0, 1.5)", class = "sd", dpar = "kappatwo") +
   prior("normal(0, 0.5)", class = "b", coef = "Intercept", dpar = "eta") +
   prior("normal(0, 3)", class = "sd", dpar = "eta")
-)
-
-check_angle_design <- function(stan, design, coefficients) {
-  parameter_block <- regmatches(stan,
-    regexpr("(?m)^parameters\\s*\\{[^}]*\\}", stan, perl = TRUE))
-  parameter_block <- gsub("[[:space:]]", "", parameter_block)
-  stopifnot(length(parameter_block) == 1L)
-  for (name in names(coefficients)) {
-    expected <- coefficients[[name]]
-    declaration <- paste0("vector[K_", name, "]b_", name, ";")
-    stopifnot(grepl(declaration, parameter_block, fixed = TRUE),
-      identical(colnames(design[[paste0("X_", name)]]), expected),
-      design[[paste0("K_", name)]] == length(expected))
-  }
-}
-mix_stanvars <- vm_functions + mix_functions + mix_hyper + mix_order
-mix_stan <- make_stancode(mix_form, data = df, prior = mix_priors, stanvars = mix_stanvars)
-mix_design <- make_standata(mix_form, data = df, prior = mix_priors, stanvars = mix_stanvars)
-animal_design <- model.matrix(~ 0 + animal, data = df)
-check_angle_design(mix_stan, mix_design,
-  list(popone = "Intercept", poptwo = "Intercept",
-    devone = colnames(animal_design), devtwo = colnames(animal_design)))
-stopifnot(isTRUE(all.equal(mix_design$X_devone, animal_design, check.attributes = FALSE)),
-          isTRUE(all.equal(mix_design$X_devtwo, animal_design, check.attributes = FALSE)))
-compact_mix_stan <- gsub("[[:space:]]", "", mix_stan)
-stopifnot(!grepl("uniform_lpdf", mix_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_popone", compact_mix_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_poptwo", compact_mix_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_devone", compact_mix_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_devtwo", compact_mix_stan, fixed = TRUE),
-          grepl("first_component=modulo_circular(b_popone[1])<=modulo_circular(b_poptwo[1])?1:2;", compact_mix_stan, fixed = TRUE),
-          grepl("target\\+=locust_mix_lpdf\\([^;]+,first_component\\);", compact_mix_stan),
-          grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact_mix_stan, fixed = TRUE),
-          grepl("unwrap_von_mises_vect_lpdf(b_devtwo|0,kmu_two)", compact_mix_stan, fixed = TRUE))
-# The brms formula; the generated Stan program (mix_stan) is checked above
-# and can be printed with cat(mix_stan).
+# Check the generated Stan program before sampling (unconstrained direction
+# coefficients with only their von Mises priors, the sorted mixture
+# likelihood); print it with cat(mix_stan).
+mix_stan <- check_direction_stancode(mix_form, mix_priors, mix_stanvars, df)
 print(mix_form)
 ```
 
@@ -428,14 +295,11 @@ Four chains of 4,000 warmup and 4,000 retained draws, from the sampler's default
 ```{r}
 #| cell-id: "locust-r-019"
 set.seed(SEED)
-fit_bimodal <- unwrap_load_fit_cache("locust_mix_bimodal", SEED, ITER, WARMUP)
-if (is.null(fit_bimodal)) {
-  fit_bimodal <- brm(mix_form, data = df, prior = mix_priors, stanvars = mix_stanvars,
-    backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
-    cores = CHAINS, seed = SEED,
-    control = list(adapt_delta = 0.9, max_treedepth = 12))
-  unwrap_save_fit_cache("locust_mix_bimodal", fit_bimodal, SEED, ITER, WARMUP)
-}
+fit_bimodal <- unwrap_brms_fit("locust_mix_bimodal", SEED, ITER, WARMUP, function()
+  brm(mix_form, data = df, prior = mix_priors, stanvars = mix_stanvars,
+      backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
+      cores = CHAINS, seed = SEED,
+      control = list(adapt_delta = 0.9, max_treedepth = 12)))
 ```
 
 ```{r}
@@ -461,38 +325,19 @@ The baseline is a hierarchical single von Mises per animal, $f_i(y)=\mathcal M(y
 
 ```{r}
 #| cell-id: "locust-r-023"
-uni_hyper <- stanvar(scode = "real<lower=0> kmu_one;", block = "parameters")
+# The one-component baseline: one mean direction and concentration per
+# animal around population values, with the mixture's priors on them.
 uni_form <- bf(direction ~ mu,
   nlf(mu ~ popone + devone),
   popone ~ 1, devone ~ 0 + animal,
   kappa ~ 0 + Intercept + (1 | animal), family = locust_vm)
-uni_priors <- (
-  # Unconstrained angular coefficients with periodic von Mises target
-  # priors, the same identity-link geometry as the two-component model and
-  # the Python twin: no uniform +-pi box (bounded walls pin NUTS chains
-  # against the +-pi boundaries).
+uni_priors <-
   set_prior("target += unwrap_von_mises_lpdf(b_popone[1] | 0, 1e-6)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_devone | 0, kmu_one)", check = FALSE) +
   set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.1)", check = FALSE) +
   prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappa") +
   prior("normal(0, 1.5)", class = "sd", dpar = "kappa")
-)
-uni_stanvars <- vm_functions + uni_hyper
-uni_stan <- make_stancode(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars)
-
-uni_design <- make_standata(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars)
-check_angle_design(uni_stan, uni_design,
-  list(popone = "Intercept", devone = colnames(animal_design)))
-stopifnot(isTRUE(all.equal(uni_design$X_devone, animal_design, check.attributes = FALSE)))
-compact_uni_stan <- gsub("[[:space:]]", "", uni_stan)
-stopifnot(!grepl("uniform_lpdf", uni_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_popone", compact_uni_stan, fixed = TRUE),
-          !grepl("normal_lpdf(b_devone", compact_uni_stan, fixed = TRUE),
-          grepl("target+=locust_vm_lpdf", compact_uni_stan, fixed = TRUE),
-          grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact_uni_stan, fixed = TRUE),
-          grepl("lognormal_lpdf(kmu_one|log(30),0.1)", compact_uni_stan, fixed = TRUE))
-# The brms formula; the generated Stan program (uni_stan) is checked above
-# and can be printed with cat(uni_stan).
+uni_stan <- check_direction_stancode(uni_form, uni_priors, uni_stanvars, df, bimodal = FALSE)
 print(uni_form)
 ```
 
@@ -504,14 +349,11 @@ No parameter fails the R-hat or ESS checks. The fit objects do not report diverg
 ```{r}
 #| cell-id: "locust-r-025"
 set.seed(SEED)
-fit_unimodal <- unwrap_load_fit_cache("locust_mix_unimodal", SEED, ITER, WARMUP)
-if (is.null(fit_unimodal)) {
-  fit_unimodal <- brm(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars,
-    backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
-    cores = CHAINS, seed = SEED,
-    control = list(adapt_delta = 0.9, max_treedepth = 12))
-  unwrap_save_fit_cache("locust_mix_unimodal", fit_unimodal, SEED, ITER, WARMUP)
-}
+fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP, function()
+  brm(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars,
+      backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
+      cores = CHAINS, seed = SEED,
+      control = list(adapt_delta = 0.9, max_treedepth = 12)))
 state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
 summary_unimodal <- diagnose_fit(fit_unimodal, state_unimodal)
 ```

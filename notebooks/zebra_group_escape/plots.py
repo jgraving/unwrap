@@ -2285,3 +2285,27 @@ def plot_joint_density_curves(joint, *, save=True,
                                   color=(PRE_COLOR, POST_COLOR)[row])
     _save(fig, save, save_path)
     return fig
+
+
+def save_escape_map_family(img, extent, pos, bearings, *, observation="observation088",
+                           n_tracks=18, **kwargs):
+    """The published family of map panels: one per focal animal in the flight.
+
+    Draws :func:`plot_escape_map` with each of the flight's ``n_tracks``
+    animals as the focal track (``<observation>-<t>``), with an arrow every
+    5 m of straight-line travel, saves each panel to
+    ``figures/zebra/zebra_map_<obs>_track<t>_distance.pdf`` and closes it.
+    ``kwargs`` go to :func:`plot_escape_map` (the window, ``frame_max``).
+    """
+    obs = observation.replace("observation", "obs")
+    pattern = f"figures/zebra/zebra_map_{obs}_track{{t:02d}}_distance.pdf"
+    for t in range(n_tracks):
+        plot_escape_map(
+            img, extent, pos, bearings, focal_track=f"{observation}-{t}",
+            arrow_mode="distance", arrows_every_m=5.0, arrow_length=12.0,
+            other_stride=3, focal_stride=2,
+            save_path=pattern.format(t=t), verbose=False, **kwargs,
+        )
+        plt.close()
+    print(f"Saved {n_tracks} map panels to: "
+          + pattern.replace("{t:02d}", "*"))

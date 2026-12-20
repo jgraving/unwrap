@@ -22,9 +22,10 @@ tab20 <- c("#1F77B4", "#AEC7E8", "#FF7F0E", "#FFBB78", "#2CA02C", "#98DF8A",
            "#E377C2", "#F7B6D2", "#7F7F7F", "#C7C7C7", "#BCBD22", "#DBDB8D",
            "#17BECF", "#9EDAE5")
 
-trajectory_panel <- function(limit, points = FALSE) {
-  # One dark grey path per animal (the observation colour of the paper
-  # figures), as in the Python twin.
+# One dark grey path per animal (the observation colour of the paper
+# figures), as in the Python twin, in a +/-limit window; `points = TRUE`
+# marks every step's end point. `segments` comes from trajectory_segments().
+trajectory_panel <- function(segments, df, limit, points = FALSE) {
   p <- ggplot(segments, aes(x, y)) +
     geom_segment(aes(xend = xend, yend = yend), linewidth = 0.25,
       colour = PAPER_OBSERVED, alpha = 0.6) +
@@ -35,6 +36,23 @@ trajectory_panel <- function(limit, points = FALSE) {
   if (points) p <- p + geom_point(data = df, aes(X, Y), inherit.aes = FALSE,
     size = 0.35, colour = PAPER_OBSERVED, alpha = 0.6)
   p
+}
+
+# The segments between successive step end points of every animal.
+trajectory_segments <- function(df) {
+  do.call(rbind, lapply(split(df, df$animal), function(g) {
+    g <- g[order(g$iteration), ]
+    n <- nrow(g)
+    data.frame(animal_id = g$animal_id[-1L], iteration = g$iteration[-1L],
+      x = g$X[-n], y = g$Y[-n], xend = g$X[-1L], yend = g$Y[-1L])
+  }))
+}
+
+# Every animal's path, zoomed out (+/-30 m) and in (+/-5 m, with the step
+# end points).
+trajectory_figure <- function(df) {
+  segments <- trajectory_segments(df)
+  trajectory_panel(segments, df, 30) + trajectory_panel(segments, df, 5, points = TRUE)
 }
 
 observed_polar_plot <- function(raw_densities) {

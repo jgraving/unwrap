@@ -205,34 +205,64 @@ def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def fit_models(df, names=None, *, seed=SEED, cache_prefix=CACHE_PREFIX):
+def load_model_fit(name, model, df, fit_fn, *, seed=SEED, cache_prefix=CACHE_PREFIX):
+    """The fit of the model ``name``, for a model built outside this module.
+
+    ``model`` is a Bambi model built from the formula and priors of
+    :data:`models.MODELS` ``[name]`` (as the notebook writes it out), and
+    ``fit_fn`` samples it. The model is checked against
+    :func:`models.build_model` (formula, family, links and priors, as Bambi
+    prints them), so the pinned fit belongs to it; a difference raises
+    ``ValueError``. The fit is then loaded like every other
+    (:func:`load_or_fit`: the pinned snapshot by default, never refit, or
+    ``fit_fn`` through the development cache with ``UNWRAP_PY_FIT_CACHE=1``),
+    the PyMC graph is built and the pointwise log-likelihood attached
+    (:func:`unwrap.inference.graph_log_likelihood`). Prints the divergences.
+    Returns ``idata``.
+    """
+    from unwrap.inference import graph_log_likelihood
+
+    reference = models.build_model(name, df)
+    if str(model) != str(reference):
+        raise ValueError(
+            f"The model differs from models.build_model({name!r}), which the "
+            f"pinned fit {fit_name(name, cache_prefix)} was sampled from:\n"
+            f"{model}\n-- expected --\n{reference}")
+    idata = load_or_fit(fit_name(name, cache_prefix), fit_fn,
+                        meta=fit_meta(name, df, seed, cache_prefix),
+                        data=df, label=f"zebra {name}")
+    if model.backend is None:
+        model.build()  # loaded: make the built PyMC graph available without sampling
+    idata = graph_log_likelihood(idata, model)
+    print(f"{name}: {int(idata.sample_stats.diverging.sum())} divergences")
+    return idata
+
+
+def fit_models(df, names=None, *, seed=SEED, cache_prefix=CACHE_PREFIX, fitted=None):
     """Fit (or load) the models and attach their pointwise log-likelihoods.
 
     Returns ``{name: (model, idata)}``. Each fit is ``<cache_prefix>_<code>``
     (:func:`load_or_fit`), validated against its formulas, seed, data size,
     sampling settings and a hash of ``df``. Prints the divergence count of
-    every fit.
+    every fit. ``fitted`` (``{name: (model, idata)}``) holds fits already
+    loaded, such as the notebook's final model from :func:`load_model_fit`,
+    which are reused as they are.
     """
-    from unwrap.inference import graph_log_likelihood
-
     names = list(models.MODELS) if names is None else list(names)
+    fitted = dict(fitted or {})
     out = {}
     for name in names:
+        if name in fitted:
+            out[name] = fitted[name]
+            continue
         model = models.build_model(name, df)
 
         def _fit(model=model):
             return model.fit(random_seed=seed, progressbar=False,
                              **models.MODEL_SAMPLING)
 
-        idata = load_or_fit(fit_name(name, cache_prefix), _fit,
-                            meta=fit_meta(name, df, seed, cache_prefix),
-                            data=df, label=f"zebra {name}")
-        if model.backend is None:
-            model.build()  # loaded: make the built PyMC graph available without sampling
-        idata = graph_log_likelihood(idata, model)
-        n_div = int(idata.sample_stats.diverging.sum())
-        print(f"{name}: {n_div} divergences")
-        out[name] = (model, idata)
+        out[name] = (model, load_model_fit(name, model, df, _fit, seed=seed,
+                                           cache_prefix=cache_prefix))
     return out
 
 
