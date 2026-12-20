@@ -520,26 +520,26 @@ GROUP_CAPTION = (
     'lower: walking in a dense group 2.1 min after it, with six individuals '
     'within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal '
     'individual\'s trunk length, shoulders to hips, so it is drawn the same '
-    'length in both) and centred on the '
+    'length in both) and centered on the '
     "focal individual, north up, with every tracked individual's posture drawn "
     'on it as an outline from its keypoints as in b (snout, head, neck, '
-    'shoulders, hips, tail base and tail tip), the focal individual in colour. '
+    'shoulders, hips, tail base and tail tip), the focal individual in color. '
     'Fainter outlines behind and ahead of the focal individual (tinted in its '
-    'colour) and, after the approach, its neighbours show their poses 0.8 and 1.6 s earlier '
+    'color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
     "(b) How one step's predictors come from the pose data: every tracked "
     "individual at the moment of the upper callout of a, drawn as an outline "
     "from its keypoints, the focal individual's 5 m step through it (blue "
     'arrow, start at the white dot, with its smoothed track) and its 3 nearest '
-    'neighbors (dark grey, by mean log distance over the step). The tiles, zoomed '
+    'neighbors (dark gray, by mean log distance over the step). The tiles, zoomed '
     'on these four, show the step and its values: speed (the focal '
     "individual's step, blue, and each neighbor's net displacement over the "
-    "same frames, dark grey, with the neighbors' geometric-mean speed), the neighbor "
+    "same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor "
     'distance (geometric mean over the step), the neighbor alignment (each '
     "neighbor's mean body orientation over the step, and the resultant length "
     'R of the three) and the relative heading (the step, blue, against the '
-    'neighbor direction, dark grey, with the angle between them shaded), all on '
+    'neighbor direction, dark gray, with the angle between them shaded), all on '
     'a simplified map of vegetation (green) and bare ground from the frame. '
     "(c) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
@@ -554,7 +554,7 @@ GROUP_CAPTION = (
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
     'adjust for them. (d) One approach, measured as the models measure a '
-    'step: every second, each individual gets a 5 m step centred on that '
+    'step: every second, each individual gets a 5 m step centered on that '
     'moment (the frame window is widened equally both ways until its ends '
     'are 5 m apart; none while it stands or across a tracking gap), and the '
     "step's speed (5 m over its duration), neighbor distance "
@@ -567,7 +567,7 @@ GROUP_CAPTION = (
     'neighbor concentration shown as a resultant length. Heading alignment '
     "(blue) is the mean cosine of the steps' headings relative to their "
     "neighbors' direction (1 when steps follow the neighbors, 0 when "
-    'unrelated to them, negative when they point away) over centred 30 s '
+    'unrelated to them, negative when they point away) over centered 30 s '
     'windows, per individual (thin) and pooled (thick). Time is in minutes '
     'from the approach (dashed line). '
     '(e-l) Each track was resampled '
@@ -594,7 +594,7 @@ GROUP_CAPTION = (
     'neighbor direction (heading 0) for a new individual before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
-    'it; each label has the colour of its bar): the direct effect of the approach itself, the mediators together '
+    'it; each label has the color of its bar): the direct effect of the approach itself, the mediators together '
     '(the indirect effect), split into the changes in speed, neighbor distance '
     'and neighbor alignment (lighter bars), and the total effect from before '
     'to after the approach, under the line. Speed '
@@ -641,7 +641,7 @@ GROUP_CAPTION = (
     'mapped back to the 0-1 scale, median alignment {medians}; of log speed and log '
     'distance, per unit log value), over the range of the period\'s curve. '
     'Above the curves, predicted relative headings (0° at the top, clockwise, '
-    'density drawn outward from a grey ring) at both ends and the midpoint '
+    'density drawn outward from a gray ring) at both ends and the midpoint '
     '(geometric for g and h) of each period\'s curve, each tied to its point on '
     'the curve, the period whose curve is higher in the upper row. '
     '(j-l) The model is a surface over all the predictors, not a set of '
@@ -652,7 +652,7 @@ GROUP_CAPTION = (
     'over each pair. The third predictor is averaged over its values observed '
     'in that period, not held fixed. Each map covers the region holding 98% of '
     'the period\'s steps (two-dimensional Gaussian kernel density, on log speed '
-    'and distance and logit alignment; grey outline), so it does not '
+    'and distance and logit alignment; gray outline), so it does not '
     'extrapolate. Below and '
     'beside each map, the period\'s steps over each predictor, as under g-i. '
     'Each individual\'s curves are in the supplement, and the '
@@ -2033,8 +2033,8 @@ def _check_joint_clear(fig, cbar_parts, maps):
     hits = [(i, j) for i, cb in enumerate(boxes) for j, ax in enumerate(maps)
             if cb.overlaps(ax.get_tightbbox(r))]
     if hits:
-        raise RuntimeError(f"j-l colour bar overlaps panel axes: {hits}")
-    print(f"j-l colour bars clear of {len(maps)} map/marginal axes "
+        raise RuntimeError(f"j-l color bar overlaps panel axes: {hits}")
+    print(f"j-l color bars clear of {len(maps)} map/marginal axes "
           f"(incl. ticks and labels)")
 
 

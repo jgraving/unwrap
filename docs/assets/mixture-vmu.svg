@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="532.8pt" height="273.6pt" viewBox="0 0 532.8 273.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4; the black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.</desc>
+ <desc id="desc">Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the gray uniform component, a constant band of weight 0.4; the black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.</desc>
  <title id="title">A von Mises–uniform mixture and its responsibilities</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

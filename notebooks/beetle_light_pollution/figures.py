@@ -96,11 +96,11 @@ CAPTION = (
     "population mean direction, with a common radial density scale; dots show "
     "each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
-    f"centred at {STUDY['sector_center_degrees']:g}° with a "
+    f"centered at {STUDY['sector_center_degrees']:g}° with a "
     f"{STUDY['sector_halfwidth_degrees']:g}° half-width, using the nominal "
     "south-southwest bearing reported by Foster et al. (2021), rather than a "
     "surveyed azimuth. Sector probabilities and intervals are conditional on "
-    "this approximate centre. "
+    "this approximate center. "
     "(c) Population-level within-"
     "individual concentration, converted to mean resultant length using "
     "I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length "
@@ -649,7 +649,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992):
     if slack < 0:
         # Only with a wider typeface than Arial (the tests use DejaVu Sans).
         import warnings
-        warnings.warn(f"bottom row is {-slack:.3f} of the width too wide; neighbours may touch")
+        warnings.warn(f"bottom row is {-slack:.3f} of the width too wide; neighbors may touch")
         slack = 0.0
     centre = left + first
     for i, (ax, letter, title) in enumerate(items):
@@ -749,7 +749,7 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
 SUPPLEMENT_CAPTION = (
     "Floodlight attraction summarized as predictive density at the lamp bearing. "
     "The same fit and posterior draws as panels e and f of the main figure, "
-    f"evaluated at the {STUDY['sector_center_degrees']:g}° sector centre instead of "
+    f"evaluated at the {STUDY['sector_center_degrees']:g}° sector center instead of "
     f"integrated over ±{STUDY['sector_halfwidth_degrees']:g}°. "
     "(a) Predictive density per radian by condition; the dashed line marks the "
     "uniform density 1/(2π). (b) The paired draw-wise difference, on minus off. "

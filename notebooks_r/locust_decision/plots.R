@@ -220,7 +220,7 @@ population_predictive_plot <- function(population_predictive, observed_hist, obs
     scale_x_continuous(breaks = angle_breaks, labels = angle_labels) +
     facet_grid(estimate ~ model) +
     labs(x = "Heading (radians)", y = "Density",
-      caption = "Black: observed bootstrap. Colour: posterior predictive replicates.") +
+      caption = "Black: observed bootstrap. Color: posterior predictive replicates.") +
     theme(legend.position = "none")
 }
 

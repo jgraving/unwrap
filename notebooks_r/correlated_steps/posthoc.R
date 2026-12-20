@@ -303,7 +303,7 @@ HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape
 HAC_COMPARISON_DENSITY <- 64
 HAC_METRICS <- c(resultant = "Directedness (mean resultant length)",
                  plain = "Heading correlation",
-                 centred = "Heading autocorrelation (centred per animal)",
+                 centred = "Heading autocorrelation (centered per animal)",
                  turning = "Turning-angle correlation")
 
 # Each step's direction of travel in a fixed frame (radians): the

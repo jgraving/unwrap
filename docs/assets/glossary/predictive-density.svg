@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="187.2pt" height="140.4pt" viewBox="0 0 187.2 140.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">A predicted heading density (blue) against a uniform reference (grey, dashed). Its height at the goal is the predictive density; the shaded area within 30 degrees of the goal is the predictive mass, a probability.</desc>
+ <desc id="desc">A predicted heading density (blue) against a uniform reference (gray, dashed). Its height at the goal is the predictive density; the shaded area within 30 degrees of the goal is the predictive mass, a probability.</desc>
  <title id="title">Predictive density and predictive mass</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

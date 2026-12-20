@@ -541,7 +541,7 @@ def _turning_r(df, headings):
 #: The metrics compared by :func:`metric_comparison`, with their labels.
 METRICS = {"resultant": "Directedness (mean resultant length)",
            "plain": "Heading correlation",
-           "centred": "Heading autocorrelation (centred per animal)",
+           "centred": "Heading autocorrelation (centered per animal)",
            "turning": "Turning-angle correlation"}
 #: Density (animals per m²) of the comparison across the order treatments.
 COMPARISON_DENSITY = 64.0
