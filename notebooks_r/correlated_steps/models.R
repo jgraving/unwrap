@@ -226,21 +226,3 @@ hac_model_columns <- function(name, df) {
     zebra_group_escape = setdiff(names(df), c("animal", "run", "pos")))
   df[cols]
 }
-
-# What varies between the refits: each is its study's own model, priors,
-# sampler settings and seed on a thinned step table (every `every`-th step
-# from `offset`); `init = 0` marks the refits that start every chain at zero.
-hac_refit_table <- function(refits = names(HAC_REFITS)) {
-  do.call(rbind, lapply(refits, function(n) {
-    r <- HAC_REFITS[[n]]
-    data.frame(refit = n, study = r$study, model = r$model,
-               steps_kept = paste0("every ", r$every, if (r$offset) paste(" from", r$offset) else ""),
-               change = if (!is.null(r$init)) "init = 0" else "-")
-  }))
-}
-
-# The refits on every second step, by study.
-HAC_EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
-                locust_decision = "hac_r_locust_direction_bimodal_every2",
-                bat_homing = "hac_r_bats_vmu_h2_every2",
-                zebra_group_escape = "hac_r_zebra_masked5m_k3_M2_every2")
