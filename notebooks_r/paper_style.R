@@ -138,7 +138,9 @@ paper_row_panel <- function(rows, individuals = NULL, xlab, title = NULL,
       colour = "white", stroke = 0.45, size = 2.4) +
     ggplot2::scale_y_reverse(breaks = rows$y, labels = rows$label,
       limits = c(max(rows$y) + 0.48, -0.42), expand = c(0, 0)) +
-    ggplot2::scale_x_continuous(limits = limits, breaks = breaks,
+    # Squish rather than drop: a sector mass of 0 can come out a hair
+    # below it in floating point.
+    ggplot2::scale_x_continuous(limits = limits, breaks = breaks, oob = scales::oob_squish,
       minor_breaks = minor, labels = function(v) sub("-", "\u2212", format(v, drop0trailing = TRUE)),
       expand = ggplot2::expansion(mult = 0.03), guide = paper_minor_ticks()) +
     ggplot2::coord_cartesian(clip = "off") +
