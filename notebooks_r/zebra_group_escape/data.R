@@ -602,3 +602,18 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   group$n_tracked <- ifelse(is.na(nt), 0L, nt)
   list(speeds = speeds, group = group, steps = steps)
 }
+
+# Steps, zebras, median step duration and speeds, median neighbor distance
+# and mean alignment per flight and period of the step table.
+zebra_flight_table <- function(df_steps) {
+  do.call(rbind, lapply(split(df_steps, list(df_steps$Observation, df_steps$Condition),
+                              drop = TRUE), function(g) {
+    data.frame(Observation = g$Observation[1], Condition = g$Condition[1],
+               steps = nrow(g), zebras = length(unique(g$Track)),
+               median_step_s = median(g$StepSeconds),
+               median_speed = median(g$Speed),
+               median_neighbor_speed = median(g$NeighborSpeed),
+               median_neighbor_distance_m = median(g$GroupDistance),
+               mean_alignment = mean(g$GroupAlignment))
+  }))
+}

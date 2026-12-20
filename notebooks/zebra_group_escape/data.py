@@ -702,3 +702,46 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
                           .reindex(all_bins, fill_value=0).to_numpy())
     speeds = speeds[["time_s", "Track", "speed", "distance", "alignment", "following"]]
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
+
+
+#: The flight drawn on the published map panels, its last usable tracking
+#: frame (the recording runs a few frames longer) and the window, in UTM 37N
+#: meters, that every published map panel shares.
+MAP_OBSERVATION = "observation088"
+MAP_FRAME_MAX = 90698
+MAP_XLIM = (267525.0, 267680.0)
+MAP_YLIM = (37300.0, 37770.0)
+
+
+def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
+                    ylim=(37290.0, 37770.0), max_side_px=2600):
+    """The three layers of the escape map of one flight.
+
+    The aerial mosaic crop (PNG tiles stitched by the loader), the posture
+    keypoints per tracked animal (keypoint 0 is the animal's centre, its
+    trajectory) and the per-frame bearings with their pre/post-approach
+    flags. Tracking glitches are dropped and each track is cut at the jumps
+    (positions moving faster than 15 m/s between frames, :func:`mask_glitches`),
+    as in the step table, so no line bridges a jump on the map. The raw
+    ``pre_scare`` flag flips at observation053's approach frame in every
+    flight, so the bearings are split at this flight's own approach frame
+    (``scare_frames.csv``), as in the models.
+
+    Returns ``(img, extent, df_pos, df_bearings)`` and prints their sizes.
+    """
+    from unwrap.datasets import load_zebra_group_escape_mosaic
+
+    img, extent = load_zebra_group_escape_mosaic(xlim=xlim, ylim=ylim,
+                                                 max_side_px=max_side_px)
+    df_pos = load_zebra_group_escape_postures(observation=observation)
+    df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
+    df_pos, glitches = mask_glitches(df_pos)
+    df_bearings = load_zebra_group_escape_raw()
+    df_bearings = df_bearings[df_bearings["observation"] == observation]
+    scare_frame = load_scare_frames()[observation]
+    df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare_frame)
+    print(f"mosaic crop {img.shape}; positions for "
+          f"{df_pos['track_number'].nunique()} tracks "
+          f"({len(glitches):,} glitch frames dropped); "
+          f"{len(df_bearings):,} bearing frames")
+    return img, extent, df_pos, df_bearings

@@ -172,35 +172,110 @@ zebra_check_stancode <- function(name, data) {
   invisible(code)
 }
 
+# Fit-cache name of a model ("zebra_masked5m_k3_log_lin_M2_v1" ...). Bump the
+# version suffix whenever a formula, prior or sampling setting changes (the
+# cache keys on name, seed, iter, warmup and a hash of the input data).
+# "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
+# "log_": speeds and distance on the log scale, neighbor speed a shifted
+# geometric mean (the fits without it used log1p). "lin_": own speed as a
+# straight line, no SpeedSq (the "log_" fits without it had the square).
+zebra_cache_name <- function(name) {
+  paste0("zebra_masked5m_",
+         if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
+         "log_lin_", ZEBRA_MODELS[[name]]$code, "_v1")
+}
+
+# Initial values for every chain (zebra_init), seeded per chain.
+zebra_inits <- function(name, chains, n_track, seed) {
+  lapply(seq_len(chains), function(k) zebra_init(name, n_track, seed + k))
+}
+
+# The fit of the model `name` for a formula and priors written out in the
+# notebook. The Stan code they generate must equal that of zebra_formula()
+# and zebra_priors() (the model the saved fit was sampled from), or this
+# stops. The fit is then read from the fit cache (or `fit_call` samples it
+# and saves it, unwrap_brms_fit), keyed on zebra_cache_name(name).
+zebra_load_model_fit <- function(name, formula, prior, data, seed, iter, warmup,
+                                 fit_call) {
+  code <- make_stancode(formula, data = data, prior = prior,
+                        stanvars = zebra_stanvars(name))
+  if (!identical(code, zebra_check_stancode(name, data)))
+    stop("The formula and priors differ from zebra_formula('", name,
+         "') and zebra_priors('", name, "'), which the saved fit ",
+         zebra_cache_name(name), " was sampled from.")
+  unwrap_brms_fit(zebra_cache_name(name), seed, iter, warmup, data = data, fit_call)
+}
+
+# Fit (or load) the models. `fitted` holds fits already loaded (a named
+# list, such as the notebook's final model from zebra_load_model_fit),
+# which are reused as they are.
 zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
                              chains, iter, warmup, adapt_delta,
                              backend = getOption("brms.backend", "cmdstanr"),
-                             cores = chains) {
+                             cores = chains, fitted = list()) {
   n_track <- nlevels(data$Track)
   fits <- list()
   for (name in models) {
-    zebra_check_stancode(name, data)
-    # Bump the version suffix whenever a formula, prior or sampling
-    # setting changes (the cache keys on name, seed, iter, warmup and a
-    # hash of the input data).
-    # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
-    # "log_": speeds and distance on the log scale, neighbor speed a
-    # shifted geometric mean (the fits without it used log1p).
-    # "lin_": own speed as a straight line, no SpeedSq (the "log_" fits
-    # without it had the square).
-    cache_name <- paste0("zebra_masked5m_",
-                         if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                         "log_lin_", ZEBRA_MODELS[[name]]$code, "_v1")
-    fits[[name]] <- unwrap_brms_fit(cache_name, seed, iter, warmup, data = data, function() {
-      brm(zebra_formula(name), data = data,
-        prior = zebra_priors(name), stanvars = zebra_stanvars(name),
-        backend = backend, chains = chains, iter = iter, warmup = warmup,
-        cores = cores, seed = seed, refresh = 0,
-        init = lapply(seq_len(chains), function(k) zebra_init(name, n_track, seed + k)),
-        control = list(adapt_delta = adapt_delta))
-    })
+    if (!is.null(fitted[[name]])) {
+      fits[[name]] <- fitted[[name]]
+      next
+    }
+    fits[[name]] <- zebra_load_model_fit(
+      name, zebra_formula(name), zebra_priors(name), data, seed, iter, warmup,
+      function() {
+        brm(zebra_formula(name), data = data,
+          prior = zebra_priors(name), stanvars = zebra_stanvars(name),
+          backend = backend, chains = chains, iter = iter, warmup = warmup,
+          cores = cores, seed = seed, refresh = 0,
+          init = zebra_inits(name, chains, n_track, seed),
+          control = list(adapt_delta = adapt_delta))
+      })
   }
-  fits
+  fits[models]
+}
+
+# What varies between the models: their concentration predictors (each with
+# its approach interaction and a per-zebra slope) and the one each adds. The
+# mean direction is the same in every model.
+ZEBRA_TERM_LABELS <- c(SpeedZ = "own speed", SpeedSq = "own speed squared",
+                       NeighborSpeedZ = "neighbors' speed",
+                       DistanceZ = "neighbor distance",
+                       AlignmentZ = "neighbor alignment")
+zebra_model_table <- function(models = names(ZEBRA_MODELS)) {
+  before <- character(0)
+  do.call(rbind, lapply(models, function(name) {
+    spec <- ZEBRA_MODELS[[name]]
+    added <- setdiff(spec$terms, before)
+    before <<- spec$terms
+    data.frame(model = name, code = spec$code,
+               concentration_predictors = paste(c("approach", ZEBRA_TERM_LABELS[spec$terms]),
+                                                collapse = ", "),
+               adds = if (length(added)) paste(ZEBRA_TERM_LABELS[added], collapse = ", ") else "-",
+               question = spec$question)
+  }))
+}
+
+# The convergence gate of every fit: divergences, the estimates with
+# R-hat > 1.01 or bulk ESS < 400 (circular for the directions) and the worst
+# R-hat and bulk ESS.
+zebra_gate_table <- function(fits) {
+  do.call(rbind, lapply(names(fits), function(name) {
+    s <- diagnose_fit(fits[[name]], zebra_angular_parameters(fits[[name]]))
+    data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
+               flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400),
+               max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk))
+  }))
+}
+
+# The highest Pareto k of each model and the zebras above `threshold`, and
+# the sorted zebras above it in any model (for zebra_loio_steps exclude =).
+zebra_pareto_k_table <- function(loo_table, threshold = 0.7) {
+  k <- attr(loo_table, "pareto_k")
+  table <- do.call(rbind, lapply(names(ZEBRA_MODELS), function(m) data.frame(
+    model = ZEBRA_MODELS[[m]]$label, max_k = max(k[[m]]),
+    zebras_k_over_0.7 = paste(names(k[[m]])[k[[m]] > threshold], collapse = ", "))))
+  high_k <- sort(unique(unlist(lapply(k, function(v) names(v)[v > threshold]))))
+  list(table = table, high_k = high_k)
 }
 
 zebra_divergences <- function(fit) {
@@ -924,4 +999,19 @@ zebra_decomposition_from <- function(d, data, i, j, match, rand,
            numeric(1))
   })
   list(R = levels, contrib = contrib, theta = theta, density = density, stat = stat)
+}
+
+# The approach decomposition's predictive densities and its direct effect,
+# printed: the direct effect is the mean of the approach switched on with the
+# mediators at their pre-approach values and at their post-approach values.
+zebra_direct_effect_summary <- function(decomposition) {
+  R_lv <- setNames(decomposition$R$mean, decomposition$R$state)
+  direct <- decomposition$contrib$mean[decomposition$contrib$factor == "Direct"]
+  at_pre <- unname(R_lv["direct"] - R_lv["pre"])
+  cat(sprintf("pre-approach %.3f -> post-approach %.3f (density per radian)\n",
+              R_lv["pre"], R_lv["post"]))
+  cat(sprintf(paste("direct effect: %+.3f with the mediators at pre-approach values,",
+                    "%+.3f at post-approach values, mean %+.3f\n"),
+              at_pre, 2 * direct - at_pre, direct))
+  invisible(NULL)
 }
