@@ -347,6 +347,175 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
     return [lo, hi]
 
 
+#: The page of the paper figure, in points.
+PAGE_WIDTH, PAGE_HEIGHT = 750, 525
+
+
+def axes_at(fig, x, y, w, h):
+    """An axes at ``(x, y, w, h)`` page points, from the page's top left."""
+    width, height = PAGE_WIDTH, PAGE_HEIGHT
+    return fig.add_axes([x/width, (height-y-h)/height, w/width, h/height])
+
+
+def page_style(family="Arial"):
+    """The page's rcParams (type, mathtext, SVG output)."""
+    return {"font.family": family, "font.size": 9,
+            "text.color": INK, "axes.labelcolor": INK,
+            "mathtext.fontset": "custom", "mathtext.rm": family,
+            "mathtext.it": family + ":italic", "mathtext.bf": family + ":bold",
+            "mathtext.cal": family, "svg.fonttype": "path",
+            "svg.hashsalt": "unwrap-locust-density-polish-v1"}
+
+
+def new_page():
+    """A blank page of the paper figure."""
+    fig = plt.figure(figsize=(PAGE_WIDTH/72, PAGE_HEIGHT/72))
+    fig.patch.set_visible(False)
+    return fig
+
+
+def draw_selection_titles(fig):
+    """The titles of panels f and g."""
+    width, height = PAGE_WIDTH, PAGE_HEIGHT
+    for text, x, y in (("Model selection", 482.0, 198.81),
+                       ("Individual variation", 658.0, 198.81)):
+        fig.text(x/width, 1-y/height, text, ha="center", va="top",
+                 fontsize=11, weight="bold", linespacing=1)
+
+
+def draw_summary_title(fig):
+    """The title of panel h."""
+    width, height = PAGE_WIDTH, PAGE_HEIGHT
+    fig.text(558.0/width, 1-377.55/height, "Population-level summary", ha="center",
+             va="top", fontsize=11, weight="bold", linespacing=1)
+
+
+def draw_selection_panels(fig, selection, spread):
+    """Panels f and g on the page: (f) each candidate model's
+    leave-one-individual-out ELPD difference from the best model with its
+    standard error, and (g) the between-individual SD of the concentration
+    intercepts under each model (posterior mean and 90% HDI). Blue circles
+    are models with order, orange squares models without it. ``spread`` is
+    :func:`individual_sd_rows`."""
+    # Wider than the original 107.2 pt so f meets g without a gap.
+    ax = axes_at(fig, 420.534, 220.492, 123.0, 116.196)
+    style_axis(ax)
+    rows = selection["models"]
+    for y, row in enumerate(rows[::-1]):
+        color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
+        ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
+                    fmt="o" if row["has_order"] else "s", ms=5.7,
+                    capsize=3, elinewidth=1.1, capthick=1)
+    ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
+    ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
+    # No legend: the row labels carry the colour of their group
+    # (blue includes order, orange excludes it).
+    for label, row in zip(ax.get_yticklabels(), rows[::-1]):
+        label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
+    ax.set_ylim(-.5, 4.5)
+    # Fit the ELPD axis to the plotted whiskers (5% of their span past
+    # each end, never short of 0) so a refit cannot clip a model's bar.
+    lo = min(r["delta"] - r["se"] for r in rows)
+    hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
+    pad = .05 * (hi - lo)
+    ax.set_xlim(lo - pad, hi + pad)
+    ax.set_xticks(round_ticks(lo - pad, hi + pad))
+    ax.set_xlabel("ELPD difference", labelpad=6)
+    # Panel g: the between-individual standard deviation of the
+    # concentration intercepts under each model, on panel f's rows with
+    # f's symbols and colours (so g needs no row labels). Each individual
+    # saw one treatment: a model without order has to treat the effect of
+    # order as variation between individuals.
+    ax = axes_at(fig, 566.0, 220.492, 178.0, 116.196)
+    style_axis(ax)
+    ax.spines["left"].set_visible(False)
+    for y, row in enumerate(spread[::-1]):
+        color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
+        ax.errorbar(row["mean"], y, xerr=[[row["mean"] - row["low"]], [row["high"] - row["mean"]]],
+                    color=color, fmt="o" if row["has_order"] else "s", ms=5.7,
+                    capsize=3, elinewidth=1.1, capthick=1)
+    ax.set_ylim(-.5, 4.5); ax.set_yticks([])
+    lo, hi = min(r["low"] for r in spread), max(r["high"] for r in spread)
+    pad = .08 * (hi - lo)
+    ax.set_xlim(lo - pad, hi + pad)
+    ticks = round_ticks(lo - pad, hi + pad, steps=(.05, .1, .2, .25, .5, 1, 2))
+    ax.set_xticks(ticks, [f"{round(t, 2):g}" for t in ticks])
+    ax.set_xlabel("Between-individual SD", labelpad=6)
+
+
+def draw_summary_panels(fig, stats, *, family="Arial"):
+    """Panel h on the page: the population predictive density in the
+    marching direction against order (one curve per density) and against
+    density (one curve per order), posterior means with 90% HDI bands, with
+    the predictive heading density drawn as a ring above each axis.
+    ``stats`` is :func:`statistics`."""
+    width, height = PAGE_WIDTH, PAGE_HEIGHT
+    H_WIDTH = 96.0
+    for key, grid, x, levels, cmap, xlabel in (
+        ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
+        ("over_density", "density_grid", 583.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
+    ):
+        # Axes start lower to leave a row for the ring PDFs above them.
+        # Narrower than the original 110.7 pt so each legend has its own
+        # column between the subpanels and before the page edge.
+        ax = axes_at(fig, x, 432.301, H_WIDTH, 58.75)
+        style_axis(ax)
+        handles = []
+        for i in range(len(levels)-1, -1, -1):
+            curve = stats[key][i]
+            color = cmap(.45 + .10*i)
+            ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
+            line, = ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
+            handles.append(line)
+        ax.axhline(1/(2*np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
+        ax.set_ylim(0, 1); ax.set_yticks(np.linspace(0, 1, 6))
+        ax.set_xlabel(xlabel, labelpad=6)
+        if key == "over_order":
+            ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
+            ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
+            add_compact_unit_label(fig, 380.576, height - (432.301 + 58.75/2),
+                                   "Predictive density", "rad", -1,
+                                   fontsize=9, family=family, rotation=90)
+        else:
+            ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
+            ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
+        # Ring PDFs (0° = marching direction, pointing right): density
+        # drawn outward from a unit ring, joined by a thin line to the
+        # curve point it summarises.
+        top_i = len(levels) - 1
+        ring_color = cmap(.45 + .10*top_i)
+        for r_i, ring in enumerate(stats["rings"][key]):
+            xval = ring["order"] if key == "over_order" else ring["density"]
+            f0 = float(np.interp(0.0, RING_THETA, ring["mean"]))
+            # place ring centre in page points above the axes
+            xa = ax.transData.transform((xval, f0))
+            xfig = fig.transFigure.inverted().transform(xa)
+            size = 28.0
+            cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
+            rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
+                                size/width, size/height])
+            rax.set_aspect("equal"); rax.axis("off")
+            r_m = 1 + ring["mean"]
+            rax.fill(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
+                     color=ring_color, alpha=.35, lw=0)
+            rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
+            rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
+            rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
+            rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
+            rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
+            from matplotlib.patches import ConnectionPatch
+            ax.add_artist(ConnectionPatch(
+                xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
+                color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
+        labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
+        ax.legend(handles=handles, labels=labels,
+                  title="Density" if key=="over_order" else "Order",
+                  loc="upper left", bbox_to_anchor=(1 + 12/H_WIDTH, 1.16), ncol=1,
+                  alignment="left", frameon=False, fontsize=9, title_fontsize=9,
+                  handlelength=1.4, handletextpad=.5, labelspacing=.28,
+                  borderpad=0, borderaxespad=0)
+
+
 def draw_figure(stats, selection, *, individual_sd=None, family="Arial", original=True):
     """Polish the manuscript's 750 × 525-point multipanel layout.
 
@@ -354,136 +523,16 @@ def draw_figure(stats, selection, *, individual_sd=None, family="Arial", origina
     The presentation pass lightens frames, updates typography, and redraws
     f–h from the same numerical inputs. Units remain single math expressions.
     ``individual_sd`` is the panel g table (default: the checked-in asset).
-    ``original=False`` leaves out the artwork of panels a-e (the notebook
-    shows the computed panels f-h on their own).
+    ``original=False`` leaves out the artwork of panels a-e.
     """
     spread = individual_sd_rows(selection, individual_sd)
-    width, height = 750, 525
-    def axes_at(fig, x, y, w, h):
-        return fig.add_axes([x/width, (height-y-h)/height, w/width, h/height])
-
-    with mpl.rc_context({"font.family": family, "font.size": 9,
-                         "text.color": INK, "axes.labelcolor": INK,
-                         "mathtext.fontset": "custom", "mathtext.rm": family,
-                         "mathtext.it": family + ":italic", "mathtext.bf": family + ":bold",
-                         "mathtext.cal": family, "svg.fonttype": "path",
-                         "svg.hashsalt": "unwrap-locust-density-polish-v1"}):
-        fig = plt.figure(figsize=(width/72, height/72))
-        fig.patch.set_visible(False)
+    with mpl.rc_context(page_style(family)):
+        fig = new_page()
         # Retain the original title wording and positions with a common weight.
-        for text, x, y in (("Model selection", 482.0, 198.81),
-                           ("Individual variation", 658.0, 198.81),
-                           ("Population-level summary", 558.0, 377.55)):
-            fig.text(x/width, 1-y/height, text, ha="center", va="top",
-                     fontsize=11, weight="bold", linespacing=1)
-        # Wider than the original 107.2 pt so f meets g without a gap.
-        ax = axes_at(fig, 420.534, 220.492, 123.0, 116.196)
-        style_axis(ax)
-        rows = selection["models"]
-        for y, row in enumerate(rows[::-1]):
-            color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
-            ax.errorbar(row["delta"], y, xerr=row["se"], color=color,
-                        fmt="o" if row["has_order"] else "s", ms=5.7,
-                        capsize=3, elinewidth=1.1, capthick=1)
-        ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-        ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-        # No legend: the row labels carry the colour of their group
-        # (blue includes order, orange excludes it).
-        for label, row in zip(ax.get_yticklabels(), rows[::-1]):
-            label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
-        ax.set_ylim(-.5, 4.5)
-        # Fit the ELPD axis to the plotted whiskers (5% of their span past
-        # each end, never short of 0) so a refit cannot clip a model's bar.
-        lo = min(r["delta"] - r["se"] for r in rows)
-        hi = max(max(r["delta"] + r["se"] for r in rows), 0.0)
-        pad = .05 * (hi - lo)
-        ax.set_xlim(lo - pad, hi + pad)
-        ax.set_xticks(round_ticks(lo - pad, hi + pad))
-        ax.set_xlabel("ELPD difference", labelpad=6)
-        # Panel g: the between-individual standard deviation of the
-        # concentration intercepts under each model, on panel f's rows with
-        # f's symbols and colours (so g needs no row labels). Each individual
-        # saw one treatment: a model without order has to treat the effect of
-        # order as variation between individuals.
-        ax = axes_at(fig, 566.0, 220.492, 178.0, 116.196)
-        style_axis(ax)
-        ax.spines["left"].set_visible(False)
-        for y, row in enumerate(spread[::-1]):
-            color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
-            ax.errorbar(row["mean"], y, xerr=[[row["mean"] - row["low"]], [row["high"] - row["mean"]]],
-                        color=color, fmt="o" if row["has_order"] else "s", ms=5.7,
-                        capsize=3, elinewidth=1.1, capthick=1)
-        ax.set_ylim(-.5, 4.5); ax.set_yticks([])
-        lo, hi = min(r["low"] for r in spread), max(r["high"] for r in spread)
-        pad = .08 * (hi - lo)
-        ax.set_xlim(lo - pad, hi + pad)
-        ticks = round_ticks(lo - pad, hi + pad, steps=(.05, .1, .2, .25, .5, 1, 2))
-        ax.set_xticks(ticks, [f"{round(t, 2):g}" for t in ticks])
-        ax.set_xlabel("Between-individual SD", labelpad=6)
-        H_WIDTH = 96.0
-        for key, grid, x, levels, cmap, xlabel in (
-            ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-            ("over_density", "density_grid", 583.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
-        ):
-            # Axes start lower to leave a row for the ring PDFs above them.
-            # Narrower than the original 110.7 pt so each legend has its own
-            # column between the subpanels and before the page edge.
-            ax = axes_at(fig, x, 432.301, H_WIDTH, 58.75)
-            style_axis(ax)
-            handles = []
-            for i in range(len(levels)-1, -1, -1):
-                curve = stats[key][i]
-                color = cmap(.45 + .10*i)
-                ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
-                line, = ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
-                handles.append(line)
-            ax.axhline(1/(2*np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
-            ax.set_ylim(0, 1); ax.set_yticks(np.linspace(0, 1, 6))
-            ax.set_xlabel(xlabel, labelpad=6)
-            if key == "over_order":
-                ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
-                ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-                add_compact_unit_label(fig, 380.576, height - (432.301 + 58.75/2),
-                                       "Predictive density", "rad", -1,
-                                       fontsize=9, family=family, rotation=90)
-            else:
-                ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
-                ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
-            # Ring PDFs (0° = marching direction, pointing right): density
-            # drawn outward from a unit ring, joined by a thin line to the
-            # curve point it summarises.
-            top_i = len(levels) - 1
-            ring_color = cmap(.45 + .10*top_i)
-            for r_i, ring in enumerate(stats["rings"][key]):
-                xval = ring["order"] if key == "over_order" else ring["density"]
-                f0 = float(np.interp(0.0, RING_THETA, ring["mean"]))
-                # place ring centre in page points above the axes
-                xa = ax.transData.transform((xval, f0))
-                xfig = fig.transFigure.inverted().transform(xa)
-                size = 28.0
-                cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
-                rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
-                                    size/width, size/height])
-                rax.set_aspect("equal"); rax.axis("off")
-                r_m = 1 + ring["mean"]
-                rax.fill(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
-                         color=ring_color, alpha=.35, lw=0)
-                rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
-                rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
-                rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
-                rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
-                rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
-                from matplotlib.patches import ConnectionPatch
-                ax.add_artist(ConnectionPatch(
-                    xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
-                    color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
-            labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
-            ax.legend(handles=handles, labels=labels,
-                      title="Density" if key=="over_order" else "Order",
-                      loc="upper left", bbox_to_anchor=(1 + 12/H_WIDTH, 1.16), ncol=1,
-                      alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                      handlelength=1.4, handletextpad=.5, labelspacing=.28,
-                      borderpad=0, borderaxespad=0)
+        draw_selection_titles(fig)
+        draw_summary_title(fig)
+        draw_selection_panels(fig, selection, spread)
+        draw_summary_panels(fig, stats, family=family)
         buffer = io.StringIO()
         # the former script name, kept so the outputs stay byte-identical
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
@@ -571,17 +620,6 @@ NOTEBOOK_REGIONS = {
 SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
 
 
-def _crop_svg(svg, region, width=750.0, height=525.0):
-    """Only ``region`` (points) of the page, by narrowing the view box."""
-    ET.register_namespace("", SVG)
-    root = ET.fromstring(svg)
-    x0, y0, x1, y1 = region
-    root.set("viewBox", f"{x0:g} {y0:g} {x1 - x0:g} {y1 - y0:g}")
-    root.set("width", f"{x1 - x0:g}pt")
-    root.set("height", f"{y1 - y0:g}pt")
-    return ET.tostring(root, encoding="unicode")
-
-
 def selection_from_table(table):
     """Panel f's model rows from ``posthoc.loio_comparison``'s table (best
     model first)."""
@@ -604,23 +642,54 @@ def individual_sd_from_fits(fits, probability=.90):
     return {"models": rows}
 
 
-def notebook_figure(idata, table=None, fits=None, *, region="f-h", family="Arial"):
-    """Panels f-h of the paper figure (``region`` "f-g" or "h" for part of
-    them, None for the whole figure), drawn
-    by :func:`draw_figure` from the notebook's final fit ``idata``, its
-    leave-one-individual-out ``table`` and its candidate ``fits``. Without
-    ``table`` and ``fits``, panels f and g read the checked-in assets.
-    Returns an ``IPython.display.SVG``."""
+def show_region(fig, region):
+    """Display only ``region`` (see :data:`NOTEBOOK_REGIONS`) of a page,
+    as SVG."""
+    from IPython.display import SVG as DisplaySVG
+    from matplotlib.transforms import Bbox
+
+    x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
+    box = Bbox([[x0 / 72, (PAGE_HEIGHT - y1) / 72], [x1 / 72, (PAGE_HEIGHT - y0) / 72]])
+    buffer = io.StringIO()
+    fig.savefig(buffer, format="svg", bbox_inches=box, metadata={"Date": None})
+    plt.close(fig)
+    return DisplaySVG(buffer.getvalue())
+
+
+def panels_f_g(table=None, fits=None, *, family="Arial"):
+    """Panels f and g from the notebook's leave-one-individual-out ``table``
+    (``posthoc.loio_comparison``) and candidate ``fits``. Without them, the
+    checked-in assets."""
+    selection = (json.loads((ASSETS / "psis_loio_selection.json").read_text())
+                 if table is None else selection_from_table(table))
+    individual_sd = None if fits is None else individual_sd_from_fits(fits)
+    with mpl.rc_context(page_style(family)):
+        fig = new_page()
+        draw_selection_titles(fig)
+        draw_selection_panels(fig, selection, individual_sd_rows(selection, individual_sd))
+        return show_region(fig, "f-g")
+
+
+def panel_h(idata, *, family="Arial"):
+    """Panel h from the final fit ``idata``."""
+    with mpl.rc_context(page_style(family)):
+        fig = new_page()
+        draw_summary_title(fig)
+        draw_summary_panels(fig, statistics(idata.posterior), family=family)
+        return show_region(fig, "h")
+
+
+def paper_figure(idata, table=None, fits=None, *, family="Arial"):
+    """The complete paper figure, panels f-h drawn from the notebook's
+    final fit, comparison table and candidate fits, with the photographs
+    and schematics of panels a-e."""
     from IPython.display import SVG as DisplaySVG
 
     selection = (json.loads((ASSETS / "psis_loio_selection.json").read_text())
                  if table is None else selection_from_table(table))
     individual_sd = None if fits is None else individual_sd_from_fits(fits)
-    svg = draw_figure(statistics(idata.posterior), selection, individual_sd=individual_sd,
-                      family=family, original=region is None)
-    if region is None:
-        return DisplaySVG(svg)
-    return DisplaySVG(_crop_svg(svg, NOTEBOOK_REGIONS[region]))
+    return DisplaySVG(draw_figure(statistics(idata.posterior), selection,
+                                  individual_sd=individual_sd, family=family))
 
 
 def notebook_artwork(region="a-c", width=900):
