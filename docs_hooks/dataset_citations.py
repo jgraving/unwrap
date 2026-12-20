@@ -7,7 +7,8 @@ licence. This hook renders that file in two places:
 - ``docs/datasets.md``: the ``<!-- dataset-citations -->`` marker becomes one
   section per dataset, with plain-text and BibTeX citations to copy, and the
   ``<!-- dataset-citations-short -->`` marker (used on the home page, next
-  to "Cite unwrap") becomes one card per dataset linking to its citations.
+  to "Cite unwrap", and at the top of the datasets page) becomes one card
+  per dataset linking to its citations.
 - every example notebook page (Python and R): a button under the notebook's
   title that opens the citations of the notebook's data on the datasets
   page.
@@ -171,13 +172,15 @@ def _card(href, icon, name, meta):
 
 def _short_markdown(page):
     """One card per dataset, each opening its citations on the datasets page."""
-    up = "../" * page.url.count("/")
+    # On the datasets page itself the cards jump to the sections below.
+    here = page.file.src_uri == _DATASETS_PAGE
+    base = "" if here else "../" * page.url.count("/") + "datasets/"
     cards = []
     for ds in _data()["datasets"]:
         study = next((r for r in ds["cite"] if r["role"] == "Study"), ds["cite"][0])
         cards.append(
             _card(
-                f"{up}datasets/#{ds['id']}",
+                f"{base}#{ds['id']}",
                 ds.get("icon", "database"),
                 ds["name"],
                 _short_author(study["text"]),
@@ -185,7 +188,7 @@ def _short_markdown(page):
         )
     cards.append(
         _card(
-            f"{up}datasets/#unwrap-data",
+            f"{base}#unwrap-data",
             "database",
             "The unwrap-data repository",
             "Reformatted copies and model fits",

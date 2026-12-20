@@ -9,6 +9,8 @@ download lives in [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-da
 reformatted (split, converted to Parquet or cropped) as described in that
 repository's README.
 
+<!-- dataset-citations-short -->
+
 The [regression tutorial](notebooks/circular_regression.ipynb) and the
 [normative and mechanistic interpretations](notebooks/normative_mechanistic.ipynb) example simulate
 their own data, so there is nothing to cite for them beyond unwrap.
