@@ -630,7 +630,19 @@ def notebook_artwork(region="a-c", width=900):
     import PIL.Image
     from IPython.display import Image
 
-    page = PIL.Image.open(SNAPSHOT_PNG).convert("RGB")
+    path = SNAPSHOT_PNG
+    if not path.exists():
+        # Outside a checkout (Colab): the committed snapshot from GitHub.
+        import tempfile
+        import urllib.request
+
+        path = Path(tempfile.gettempdir()) / SNAPSHOT_PNG.name
+        if not path.exists():
+            url = ("https://raw.githubusercontent.com/jgraving/unwrap/main/"
+                   + SNAPSHOT_PNG.relative_to(ROOT).as_posix())
+            with urllib.request.urlopen(url) as response:  # noqa: S310
+                path.write_bytes(response.read())
+    page = PIL.Image.open(path).convert("RGB")
     scale = page.width / 750.0
     x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
     crop = page.crop(tuple(round(v * scale) for v in (x0, y0, x1, y1)))
