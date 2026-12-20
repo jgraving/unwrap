@@ -41,9 +41,8 @@ os.environ.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
 
 import matplotlib as mpl
 
-# Headless rendering for the command line; in a notebook kernel (the locust
-# decision notebook imports this module for its panel b label) keep the
-# inline backend, or every later figure of the notebook stops displaying.
+# Headless rendering for the command line; in a notebook kernel (which
+# imports this module for the paper panels) keep the inline backend.
 if "ipykernel" not in sys.modules:
     mpl.use("Agg")
 import matplotlib.pyplot as plt
@@ -348,13 +347,15 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
     return [lo, hi]
 
 
-def draw_figure(stats, selection, *, individual_sd=None, family="Arial"):
+def draw_figure(stats, selection, *, individual_sd=None, family="Arial", original=True):
     """Polish the manuscript's 750 × 525-point multipanel layout.
 
     Source photo transforms and the calibrated scale bar are retained.
     The presentation pass lightens frames, updates typography, and redraws
     f–h from the same numerical inputs. Units remain single math expressions.
     ``individual_sd`` is the panel g table (default: the checked-in asset).
+    ``original=False`` leaves out the artwork of panels a-e (the notebook
+    shows the computed panels f-h on their own).
     """
     spread = individual_sd_rows(selection, individual_sd)
     width, height = 750, 525
@@ -487,6 +488,8 @@ def draw_figure(stats, selection, *, individual_sd=None, family="Arial"):
         # the former script name, kept so the outputs stay byte-identical
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
         plt.close(fig)
+    if not original:
+        return buffer.getvalue()
     return embed_original_panels(buffer.getvalue())
 
 
@@ -550,6 +553,103 @@ def embed_original_panels(svg):
         root.insert(index, item)
     root.set("role", "img"); root.set("aria-labelledby", "figure-title figure-description")
     return "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
+
+
+
+# ---------------------------------------------------------------------------
+# The paper panels in the notebook
+# ---------------------------------------------------------------------------
+#: Regions of the 750 x 525-point page (x0, y0, x1, y1 in points from the
+#: top left) that the notebook shows on their own.
+NOTEBOOK_REGIONS = {
+    "a-c": (0.0, 0.0, 750.0, 182.0),
+    "d-e": (0.0, 182.0, 345.0, 525.0),
+    "f-g": (340.0, 182.0, 750.0, 372.0),
+    "h": (340.0, 372.0, 750.0, 525.0),
+    "f-h": (340.0, 182.0, 750.0, 525.0),
+}
+SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
+
+
+def _crop_svg(svg, region, width=750.0, height=525.0):
+    """Only ``region`` (points) of the page, by narrowing the view box."""
+    ET.register_namespace("", SVG)
+    root = ET.fromstring(svg)
+    x0, y0, x1, y1 = region
+    root.set("viewBox", f"{x0:g} {y0:g} {x1 - x0:g} {y1 - y0:g}")
+    root.set("width", f"{x1 - x0:g}pt")
+    root.set("height", f"{y1 - y0:g}pt")
+    return ET.tostring(root, encoding="unicode")
+
+
+def selection_from_table(table):
+    """Panel f's model rows from ``posthoc.loio_comparison``'s table (best
+    model first)."""
+    return {"models": [{"name": row.pretty_name, "delta": float(row.delta_elpd),
+                        "se": float(row.se_delta_elpd), "has_order": bool(row.has_order)}
+                       for row in table.itertuples()]}
+
+
+def individual_sd_from_fits(fits, probability=.90):
+    """Panel g's rows from the candidate fits (``fit.fit_candidates``): the
+    posterior mean and 90% HDI of the SD of the individual concentration
+    intercepts (as ``tools/extract_locust_individual_sd.py`` computes it
+    from the pinned snapshots)."""
+    rows = []
+    for name, (_, idata) in fits.items():
+        draws = idata.posterior["kappa_1|animal_id_sigma"].values.ravel()
+        low, high = hdi(draws, probability)
+        rows.append({"name": name, "has_order": "Order" in name, "mean": float(draws.mean()),
+                     "low": float(low), "high": float(high)})
+    return {"models": rows}
+
+
+def notebook_figure(idata, table=None, fits=None, *, region="f-h", family="Arial"):
+    """Panels f-h of the paper figure (``region`` "f-g" or "h" for part of
+    them, None for the whole figure), drawn
+    by :func:`draw_figure` from the notebook's final fit ``idata``, its
+    leave-one-individual-out ``table`` and its candidate ``fits``. Without
+    ``table`` and ``fits``, panels f and g read the checked-in assets.
+    Returns an ``IPython.display.SVG``."""
+    from IPython.display import SVG as DisplaySVG
+
+    selection = (json.loads((ASSETS / "psis_loio_selection.json").read_text())
+                 if table is None else selection_from_table(table))
+    individual_sd = None if fits is None else individual_sd_from_fits(fits)
+    svg = draw_figure(statistics(idata.posterior), selection, individual_sd=individual_sd,
+                      family=family, original=region is None)
+    if region is None:
+        return DisplaySVG(svg)
+    return DisplaySVG(_crop_svg(svg, NOTEBOOK_REGIONS[region]))
+
+
+def notebook_artwork(region="a-c", width=900):
+    """The photographs and schematics of panels a-e (``region`` "a-c" or
+    "d-e"), from the committed snapshot of the paper figure. Returns an
+    ``IPython.display.Image`` (JPEG, ``width`` pixels wide)."""
+    import PIL.Image
+    from IPython.display import Image
+
+    path = SNAPSHOT_PNG
+    if not path.exists():
+        # Outside a checkout (Colab): the committed snapshot from GitHub.
+        import tempfile
+        import urllib.request
+
+        path = Path(tempfile.gettempdir()) / SNAPSHOT_PNG.name
+        if not path.exists():
+            url = ("https://raw.githubusercontent.com/jgraving/unwrap/main/"
+                   + SNAPSHOT_PNG.relative_to(ROOT).as_posix())
+            with urllib.request.urlopen(url) as response:  # noqa: S310
+                path.write_bytes(response.read())
+    page = PIL.Image.open(path).convert("RGB")
+    scale = page.width / 750.0
+    x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
+    crop = page.crop(tuple(round(v * scale) for v in (x0, y0, x1, y1)))
+    crop = crop.resize((width, round(crop.height * width / crop.width)), PIL.Image.LANCZOS)
+    out = io.BytesIO()
+    crop.save(out, format="JPEG", quality=88)
+    return Image(data=out.getvalue(), width=round(width * 0.8))
 
 
 def write_outputs(output, stats, selection, metadata, *, individual_sd=None, family="Arial"):

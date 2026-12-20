@@ -330,50 +330,39 @@ wrap_label <- function(s, width = 40)
   vapply(s, function(x) paste(strwrap(x, width = width), collapse = "\n"),
     character(1))
 
+ORDER_INCLUDED <- "#1F77B4"
+ORDER_EXCLUDED <- "#FF7F0E"
+
+# Panel f of the paper figure: ELPD difference of each candidate against
+# the best (+-1 SE), blue circles with order and orange squares without,
+# the model names coloured to match.
 selection_forest_plot <- function(sweep_df) {
   pretty_names <- sweep_df$model
   pretty_names[pretty_names == "Density x Order"] <- "Density \u00d7 Order"
-  group_name <- ifelse(grepl("Order", sweep_df$model),
-    "Order included", "Order excluded")
-  ypos <- nrow(sweep_df):1L
-  # Explicit limits so the annotated legend lands in stable data coordinates on both axes.
-  data_lo <- min(sweep_df$delta_elpd - sweep_df$se_delta_elpd)
-  data_hi <- max(sweep_df$delta_elpd + sweep_df$se_delta_elpd)
-  x_lo_sel <- data_lo - 0.08 * (data_hi - data_lo)
-  x_hi_sel <- data_hi + 0.08 * (data_hi - data_lo)
-  span_sel <- x_hi_sel - x_lo_sel
-  ggplot(sweep_df,
-    aes(x = delta_elpd, y = ypos, colour = group_name, fill = group_name)) +
-    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
+  has_order <- grepl("Order", sweep_df$model)
+  sweep_df$group_name <- ifelse(has_order, "Order included", "Order excluded")
+  sweep_df$ypos <- nrow(sweep_df):1L
+  sweep_df$label <- paste0(wrap_label(pretty_names), "  ")
+  ggplot(sweep_df, aes(x = delta_elpd, y = ypos, colour = group_name)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = PAPER_MUTED,
+      linewidth = pt(0.6)) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_elpd,
       xmax = delta_elpd + se_delta_elpd), orientation = "y",
-      width = 0.24, linewidth = 0.35) +
-    geom_point(aes(shape = group_name), size = 1.7) +
-    scale_colour_manual(values = c("Order included" = "#1F77B4",
-      "Order excluded" = "#FF7F0E"), guide = "none") +
-    scale_fill_manual(values = c("Order included" = "#1F77B4",
-      "Order excluded" = "#FF7F0E"), guide = "none") +
+      width = 0.3, linewidth = pt(0.8)) +
+    geom_point(aes(shape = group_name), size = 1.8) +
+    scale_colour_manual(values = c("Order included" = ORDER_INCLUDED,
+      "Order excluded" = ORDER_EXCLUDED), guide = "none") +
     scale_shape_manual(values = c("Order included" = 16,
       "Order excluded" = 15), guide = "none") +
-    scale_x_continuous(limits = c(x_lo_sel, x_hi_sel)) +
-    scale_y_continuous(limits = c(0.45, nrow(sweep_df) + 0.55),
-      breaks = nrow(sweep_df):1L, labels = wrap_label(pretty_names),
-      expand = c(0, 0)) +
-    labs(x = "ELPD difference", y = "") +
-    # Framed upper-left legend (drawn by hand: this ggplot2 build
-    # drops legend.position = "upperleft" without an error).
-    annotate("rect", xmin = x_lo_sel + 0.02 * span_sel,
-      xmax = x_lo_sel + 0.88 * span_sel, ymin = 4.55, ymax = 5.52,
-      fill = "white", colour = "black", linewidth = 0.3) +
-    annotate("point", x = x_lo_sel + 0.055 * span_sel, y = 5.24,
-      shape = 16, colour = "#1F77B4", size = 2.1) +
-    annotate("text", x = x_lo_sel + 0.135 * span_sel, y = 5.24,
-      label = "Order included", hjust = 0, vjust = 0.5, size = 2.2) +
-    annotate("point", x = x_lo_sel + 0.055 * span_sel, y = 4.78,
-      shape = 15, colour = "#FF7F0E", size = 2.1) +
-    annotate("text", x = x_lo_sel + 0.135 * span_sel, y = 4.78,
-      label = "Order excluded", hjust = 0, vjust = 0.5, size = 2.2) +
-    theme_classic(base_size = 8)
+    # The model names, coloured like their rows (an axis cannot colour
+    # its labels one by one).
+    geom_text(aes(x = -Inf, label = label), hjust = 1, size = 8 / .pt,
+      family = "Arial") +
+    scale_y_continuous(limits = c(0.5, nrow(sweep_df) + 0.5), expand = c(0, 0)) +
+    coord_cartesian(clip = "off") +
+    labs(x = "ELPD difference", y = NULL, title = "Model selection") +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+      axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
 trace_plot <- function(fit, parameters, angular = character()) {
@@ -395,39 +384,64 @@ trace_plot <- function(fit, parameters, angular = character()) {
 }
 
 screen_alignment_plot <- function(screen_alignment_df) {
-  ggplot(screen_alignment_df, aes(order, mean)) +
-    geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.2, fill = "#4477AA") +
-    geom_line() + facet_wrap(~ density) +
-    labs(x = "virtual order", y = "screening-fit alignment (68% HDI)")
+  patchwork::wrap_plots(
+    level_curves_plot(screen_alignment_df[screen_alignment_df$axis == "order", ],
+      "order", "density", "Alignment"),
+    level_curves_plot(screen_alignment_df[screen_alignment_df$axis == "density", ],
+      "density", "order", "Alignment"),
+    ncol = 2)
+}
+
+# Curves for each level of `group` across `x` (order or density), with
+# their interval bands: red shades over density, purple over order, the
+# darkest for the highest level, as in panel h of the paper figure.
+DENSITY_RAMP <- grDevices::colorRamp(c("#fff5f0", "#fee0d2", "#fcbba1", "#fc9272",
+  "#fb6a4a", "#ef3b2c", "#cb181d", "#a50f15", "#67000d"))
+ORDER_RAMP <- grDevices::colorRamp(c("#fcfbfd", "#efedf5", "#dadaeb", "#bcbddc",
+  "#9e9ac8", "#807dba", "#6a51a3", "#54278f", "#3f007d"))
+level_colours <- function(levels, ramp) {
+  shade <- seq(0.45, 0.95, length.out = length(levels))
+  stats::setNames(grDevices::rgb(ramp(shade), maxColorValue = 255), format(levels))
+}
+level_curves_plot <- function(summary, x, group, y_label, uniform = NULL) {
+  levels <- sort(unique(summary[[group]]))
+  colours <- level_colours(levels, if (group == "density") DENSITY_RAMP else ORDER_RAMP)
+  summary$level <- factor(format(summary[[group]]), levels = rev(format(levels)))
+  p <- ggplot(summary, aes(.data[[x]], mean, colour = level, fill = level))
+  if (!is.null(uniform))
+    p <- p + geom_hline(yintercept = uniform, linetype = "dashed", colour = PAPER_INK,
+      linewidth = pt(0.6))
+  p <- p +
+    geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.35, colour = NA) +
+    geom_line(linewidth = pt(1)) +
+    scale_colour_manual(values = colours, name = tools::toTitleCase(group)) +
+    scale_fill_manual(values = colours, name = tools::toTitleCase(group)) +
+    labs(x = tools::toTitleCase(x), y = y_label) +
+    theme(legend.key.width = grid::unit(10, "pt"), legend.key.height = grid::unit(8, "pt"))
+  if (x == "density")
+    p <- p + scale_x_continuous(trans = "log2", breaks = c(1, 2, 4, 8, 16, 32, 64),
+      expand = c(0, 0))
+  else
+    p <- p + scale_x_continuous(breaks = seq(0, 1, 0.2), expand = c(0, 0))
+  p
 }
 
 alignment_order_plot <- function(alignment_summary) {
-  ggplot(alignment_summary, aes(order, mean)) +
-    geom_ribbon(aes(ymin = low, ymax = high), fill = "#4477AA", alpha = 0.2) +
-    geom_line(colour = "#4477AA") + facet_wrap(~ density) +
-    labs(x = "virtual order", y = "alignment A(kappa) cos(mu), 90% HDI")
+  level_curves_plot(alignment_summary, "order", "density", "Alignment")
 }
 
 alignment_density_plot <- function(density_summary) {
-  ggplot(density_summary, aes(density, mean)) +
-    geom_ribbon(aes(ymin = low, ymax = high), fill = "#CC6677", alpha = 0.2) +
-    geom_line(colour = "#CC6677") + scale_x_continuous(trans = "log2", breaks = density_levels) +
-    facet_wrap(~ order) + labs(x = "virtual density (per square m)", y = "alignment, 90% HDI")
+  level_curves_plot(density_summary, "density", "order", "Alignment")
 }
 
 elpd0_order_plot <- function(pdf0) {
-  ggplot(pdf0, aes(order, mean)) +
-    geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.2, fill = "#4477AA") +
-    geom_line() + geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed") +
-    facet_wrap(~ density) + labs(x = "virtual order", y = "predictive density at 0 (per radian)")
+  level_curves_plot(pdf0, "order", "density", "Predictive density (rad\u207b\u00b9)",
+    uniform = 1 / (2 * pi))
 }
 
 elpd0_density_plot <- function(pdf0_density) {
-  ggplot(pdf0_density, aes(density, mean)) +
-    geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.2, fill = "#CC6677") +
-    geom_line() + geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed") +
-    scale_x_continuous(trans = "log2", breaks = density_levels) +
-    facet_wrap(~ order) + labs(x = "virtual density (per square m)", y = "density at 0 (per radian)")
+  level_curves_plot(pdf0_density, "density", "order", "Predictive density (rad\u207b\u00b9)",
+    uniform = 1 / (2 * pi))
 }
 
 polar_pdfs_plot <- function(pdf_summary, theta) {
@@ -490,70 +504,31 @@ polar_pdfs_plot <- function(pdf_summary, theta) {
 
 coef_label <- c("Intercept", "Density", "Order", "Density \u00d7 Order")
 
+# The final model's coefficients (posterior mean and 95% HDI), mean
+# direction in brown circles and concentration in green squares.
 coefficients_plot <- function(cs) {
-  rng_x <- range(c(cs$low, cs$high))
-  pad_x <- 0.12 * diff(rng_x)
-  x_lo_c <- rng_x[1] - pad_x
-  x_hi_c <- rng_x[2] + pad_x
-  cspan_c <- x_hi_c - x_lo_c
   ggplot(cs, aes(mean, ypos, colour = comp)) +
-    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = PAPER_MUTED,
+      linewidth = pt(0.6)) +
     geom_errorbar(aes(xmin = low, xmax = high), width = 0.22,
-      linewidth = 0.35) +
-    geom_point(aes(shape = comp), size = 1.7) +
+      linewidth = pt(0.8), orientation = "y") +
+    geom_point(aes(shape = comp), size = 1.6) +
     scale_colour_manual(values = c(mu = "#8C564B", kappa = "#2CA02C"),
-      guide = "none") +
-    scale_shape_manual(values = c(mu = 18, kappa = 17), guide = "none") +
-    scale_x_continuous(limits = c(x_lo_c, x_hi_c)) +
-    scale_y_reverse(limits = c(4.7, -0.6), breaks = 1:4,
+      labels = c(mu = "Direction (\u03bc)", kappa = "Concentration (\u03ba)"),
+      breaks = c("mu", "kappa"), name = NULL) +
+    scale_shape_manual(values = c(mu = 16, kappa = 15),
+      labels = c(mu = "Direction (\u03bc)", kappa = "Concentration (\u03ba)"),
+      breaks = c("mu", "kappa"), name = NULL) +
+    scale_y_reverse(limits = c(4.5, 0.5), breaks = 1:4,
       labels = coef_label, expand = c(0, 0)) +
-    # Framed upper-right legend, drawn by hand (this ggplot2 build drops
-    # "upperleft"/"bottomright" positions without an error).
-    annotate("rect", xmin = x_lo_c + 0.62 * cspan_c,
-      xmax = x_lo_c + 0.97 * cspan_c, ymin = -0.5, ymax = 0.1,
-      fill = "white", colour = "black", linewidth = 0.3) +
-    annotate("point", x = x_lo_c + 0.665 * cspan_c, y = -0.35, shape = 18,
-      colour = "#8C564B", size = 2.1) +
-    annotate("text", x = x_lo_c + 0.73 * cspan_c, y = -0.35, label = "\u03bc",
-      hjust = 0, vjust = 0.5, size = 2.6) +
-    annotate("point", x = x_lo_c + 0.665 * cspan_c, y = -0.05, shape = 17,
-      colour = "#2CA02C", size = 2.1) +
-    annotate("text", x = x_lo_c + 0.73 * cspan_c, y = -0.05, label = "\u03ba",
-      hjust = 0, vjust = 0.5, size = 2.6) +
-    labs(x = "Coefficient value", y = "") +
-    theme_classic(base_size = 8)
+    labs(x = "Coefficient (link scale)", y = NULL) +
+    theme(axis.ticks.y = element_blank(), axis.line.y = element_blank())
 }
 
 coef_comp_plot <- function(cs) {
-  rng_cc <- range(c(cs$low, cs$high))
-  span_cc <- diff(rng_cc)
-  x_lo_cc <- rng_cc[1] - 0.10 * span_cc
-  x_hi_cc <- rng_cc[2] + 0.10 * span_cc
-  cc_span <- x_hi_cc - x_lo_cc
-  ggplot(cs, aes(mean, ypos, colour = comp)) +
-    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
-    geom_errorbar(aes(xmin = low, xmax = high), width = 0.22,
-      linewidth = 0.35) +
-    geom_point(aes(shape = comp), size = 1.5) +
-    scale_colour_manual(values = c(mu = "#8C564B", kappa = "#2CA02C"),
-      guide = "none") +
-    scale_shape_manual(values = c(mu = 18, kappa = 17), guide = "none") +
-    scale_x_continuous(limits = c(x_lo_cc, x_hi_cc)) +
-    scale_y_reverse(limits = c(4.6, -0.6), breaks = 1:4,
-      labels = coef_label, expand = c(0, 0)) +
-    annotate("rect", xmin = x_lo_cc + 0.60 * cc_span,
-      xmax = x_lo_cc + 0.96 * cc_span, ymin = -0.5, ymax = 0.1,
-      fill = "white", colour = "black", linewidth = 0.3) +
-    annotate("point", x = x_lo_cc + 0.65 * cc_span, y = -0.35, shape = 18,
-      colour = "#8C564B", size = 1.9) +
-    annotate("text", x = x_lo_cc + 0.73 * cc_span, y = -0.35, label = "\u03bc",
-      hjust = 0, vjust = 0.5, size = 2.0) +
-    annotate("point", x = x_lo_cc + 0.65 * cc_span, y = -0.05, shape = 17,
-      colour = "#2CA02C", size = 1.9) +
-    annotate("text", x = x_lo_cc + 0.73 * cc_span, y = -0.05, label = "\u03ba",
-      hjust = 0, vjust = 0.5, size = 2.0) +
-    labs(x = "Coefficient value", y = "") +
-    theme_classic(base_size = 7)
+  coefficients_plot(cs) + labs(title = "Coefficients") +
+    theme(legend.position = "top", legend.justification = "right",
+      legend.margin = margin(0, 0, 0, 0))
 }
 
 model_red <- "#D62728"

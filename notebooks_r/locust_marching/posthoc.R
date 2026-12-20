@@ -164,8 +164,15 @@ high_k_individuals <- function(results) {
   }))
 }
 
+# Two grids, as in Python's alignment_stats: along order at each density
+# level (axis "order") and along density at each order level (axis
+# "density").
 screen_alignment_stats <- function(screen_fit) {
-  screen_grid <- expand.grid(order = seq(0, 1, length.out = 50), density = density_levels)
+  screen_grid <- rbind(
+    cbind(expand.grid(order = seq(0, 1, length.out = 50), density = density_levels),
+          axis = "order"),
+    cbind(expand.grid(order = order_levels, density = 2^seq(0, 6, length.out = 50)),
+          axis = "density"))
   screen_grid$t_order <- 2 * screen_grid$order - 1
   screen_grid$t_density <- 2 * log2(screen_grid$density) / log2(64) - 1
   screen_mu <- mod_circular(posterior_linpred(screen_fit, newdata = screen_grid,
@@ -174,7 +181,7 @@ screen_alignment_stats <- function(screen_fit) {
                                 dpar = "kappa", transform = TRUE)
   screen_alignment <- A1_safe(screen_k) * cos(screen_mu)
   do.call(rbind, lapply(seq_len(nrow(screen_grid)), function(j) {
-    data.frame(screen_grid[j, c("order", "density")],
+    data.frame(screen_grid[j, c("order", "density", "axis")],
       as.list(interval_row(screen_alignment[, j], prob = 0.68)))
   }))
 }
