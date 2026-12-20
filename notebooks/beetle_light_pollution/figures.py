@@ -85,7 +85,7 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Aligned-uniform"), ("pooled", "Aligned"),
+LOIO_MODELS = (("light", "Pooled-unpooled"), ("pooled", "Both pooled"),
                ("additive", "Additive"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
@@ -140,12 +140,13 @@ CAPTION = (
     "(e) Probability of an exit within the marked sector for a typical individual; "
     "with the light off it is the uniform 0.25 (dashed line). "
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
-    "uniform light-off assumption. Aligned-uniform: the selected model, in which "
-    "light-on directions are aligned (pooled around a population direction) "
-    "and each beetle has its own light-off direction (uniform for a new "
-    "beetle). Aligned: the light-off directions are also pooled, around a "
-    "shared direction. Additive: each beetle's light-on direction is its "
-    "light-off offset plus a light offset. No treatment: no light terms. "
+    "uniform light-off assumption. Pooled-unpooled: the selected model, with "
+    "light-on directions pooled around a population direction and a free "
+    "light-off direction per beetle (uniform for a new beetle). Both pooled: "
+    "the light-off directions are also pooled, around a shared direction. "
+    "Additive: each beetle's light-on direction is its light-off offset plus a "
+    "light offset, which ties its two directions together, so light-on "
+    "agreement cannot exceed light-off agreement. No treatment: no light terms. "
     "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
