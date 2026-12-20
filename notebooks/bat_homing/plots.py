@@ -5287,3 +5287,53 @@ def plot_alignment(align_df, *, save=True, save_path=None):
     plt.tight_layout()
     _save(fig, save, save_path)
     return fig
+
+
+def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
+                              dens_xmax, save=True,
+                              save_path="figures/bats/bats_individual_mixture_summaries_by_treatment.pdf"):
+    """Per-bat vMU summaries, one row per quantity (mixture weight,
+    concentration, predictive density at the goal, alignment): each bat's
+    posterior mean as a small dot in its treatment's row (light jitter), and
+    the treatment's average over its bats
+    (``posthoc.treatment_mean_of_individuals``) as the large point with its
+    HDI as a capped bar. Dashed lines mark an even mixture (0.5) and the
+    uniform density 1/(2*pi). ``colors`` maps each treatment to its colour."""
+    rng = np.random.default_rng(0)
+    rows = [
+        ("p", "Mixture weight", (0, 1), 0.5),
+        ("kappa", "Concentration (κ)", None, None),
+        ("dens0", "Predictive density (rad⁻¹)", (0.0, dens_xmax), 1.0 / (2.0 * np.pi)),
+        ("align0", "Alignment", (0, 1), None),
+    ]
+    labels = (treat_df.set_index("treatment")["treatment_label"]
+              .reindex(treatment_order).tolist())
+    fig, axes = plt.subplots(len(rows), 1, figsize=(5.2, 5.0))
+    for ax, (q, xlabel, x_limit, ref) in zip(axes, rows):
+        if ref is not None:
+            ax.axvline(ref, ls=(0, (4, 3)), lw=.8, color="#9e9e9e", zorder=0)
+        for i, t in enumerate(treatment_order):
+            color = colors[t]
+            sub = res_ind[res_ind["treatment"] == t]
+            y = i + .18 + rng.uniform(-.1, .1, len(sub))
+            ax.plot(sub[f"{q}_mean"], y, "o", ms=2.6, color=color, alpha=.75,
+                    mec="none", zorder=2)
+            row = treat_df[treat_df["treatment"] == t]
+            if len(row):
+                mean = float(row[f"{q}_mean"].iloc[0])
+                lo, hi = float(row[f"{q}_lo"].iloc[0]), float(row[f"{q}_hi"].iloc[0])
+                ax.errorbar(mean, i - .14, xerr=[[mean - lo], [hi - mean]], fmt="o",
+                            ms=5, color=color, mec="white", mew=.5, capsize=2.5,
+                            elinewidth=1.1, capthick=1.1, zorder=3)
+        ax.set_yticks(range(len(treatment_order)), labels, fontsize=8)
+        for tick, t in zip(ax.get_yticklabels(), treatment_order, strict=True):
+            tick.set_color(colors[t])
+        ax.set_ylim(len(treatment_order) - .5, -.5)
+        if x_limit:
+            ax.set_xlim(*x_limit)
+        ax.set_xlabel(xlabel)
+        ax.tick_params(axis="y", length=0)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+    fig.tight_layout(pad=.6, h_pad=.8)
+    _save(fig, save, save_path)
+    return fig

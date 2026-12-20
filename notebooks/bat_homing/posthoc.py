@@ -1194,6 +1194,7 @@ def summarize_taglevel_from_model_terms(
     max_draws=2000,
     kappa_uniform=KAPPA_UNIFORM,
     seed=123,
+    return_draws=False,
 ):
     """
     Build tag-level params from pop + treatment + tag offsets:
@@ -1203,6 +1204,10 @@ def summarize_taglevel_from_model_terms(
 
     Then derived:
       dens0_it, align0_it
+
+    With ``return_draws=True`` also returns each tag's posterior draws of
+    those four quantities, ``{tag: {"treatment", "treatment_label", "p",
+    "kappa", "dens0", "align0"}}``.
     """
     post = idata_mix_full.posterior
 
@@ -1305,6 +1310,7 @@ def summarize_taglevel_from_model_terms(
     tag_to_index = {tag_codes_model[i]: i for i in range(len(tag_codes_model))}
 
     rows = []
+    draws = {}
     for tag_val in tag_codes_model:
         i_tag = tag_to_index[tag_val]
         t = tag_to_treat.get(tag_val, None)
@@ -1347,6 +1353,9 @@ def summarize_taglevel_from_model_terms(
             lo, hi = hdi_1d(x, prob=hdi_prob)
             return float(np.mean(x)), lo, hi
 
+        draws[tag_val] = {"treatment": t, "treatment_label": treat_labels[t_idx],
+                          "p": p_s, "kappa": kappa_s, "dens0": dens0_s, "align0": align0_s}
+
         p_m, p_lo, p_hi = _summ(p_s)
         k_m, k_lo, k_hi = _summ(kappa_s)
         d_m, d_lo, d_hi = _summ(dens0_s)
@@ -1365,7 +1374,53 @@ def summarize_taglevel_from_model_terms(
 
     out = pd.DataFrame(rows)
     out["treatment"] = pd.Categorical(out["treatment"], categories=treat_levels, ordered=True)
+    if return_draws:
+        return out, treat_levels, draws
     return out, treat_levels
+
+
+def treatment_mean_of_individuals(
+    idata_mix_full,
+    df_fit,
+    *,
+    treat_col="treatment",
+    treat_name_col="treatmentName",
+    individual_col="tag",
+    hdi_prob=0.90,
+    max_draws=2000,
+    kappa_uniform=KAPPA_UNIFORM,
+    seed=123,
+):
+    """Per treatment, the posterior of the average over its bats of each
+    bat's mixture weight ``p``, concentration ``kappa``, predictive density
+    at the goal ``dens0`` and alignment ``align0`` (posterior mean and
+    ``hdi_prob`` HDI), from the same draws as
+    :func:`summarize_taglevel_from_model_terms`.
+
+    This is the summary that belongs beside the per-bat points: it is the
+    mean of the bats shown. The population terms alone (all bat offsets at
+    zero, :func:`pop_summary_by_treatment_from_model_terms`) describe a bat
+    heading straight for the goal, so for the density and the alignment
+    they sit above almost every real bat."""
+    _, treat_levels, draws = summarize_taglevel_from_model_terms(
+        idata_mix_full, df_fit, treat_col=treat_col, treat_name_col=treat_name_col,
+        individual_col=individual_col, hdi_prob=hdi_prob, max_draws=max_draws,
+        kappa_uniform=kappa_uniform, seed=seed, return_draws=True)
+    rows = []
+    for t in treat_levels:
+        bats = [d for d in draws.values() if d["treatment"] == t]
+        if not bats:
+            continue
+        row = {"treatment": t, "treatment_label": bats[0]["treatment_label"],
+               "n_individuals": len(bats)}
+        for q in ("p", "kappa", "dens0", "align0"):
+            x = np.mean([d[q] for d in bats], axis=0)
+            lo, hi = hdi_1d(x, prob=hdi_prob)
+            row.update({f"{q}_mean": float(np.mean(x)), f"{q}_lo": lo, f"{q}_hi": hi})
+        rows.append(row)
+    out = pd.DataFrame(rows)
+    out["treatment"] = pd.Categorical(out["treatment"], categories=treat_levels, ordered=True)
+    return out
 
 
 def pop_summary_by_treatment_from_model_terms(

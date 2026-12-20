@@ -98,23 +98,45 @@ delta_row <- function(ii, label) {
 # the shared sector_probability() from R/unwrap_helpers.R.
 mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
+# Response quantities of grid row j, one value per posterior draw.
+parameter_values <- function(par, j) {
+  mu <- par$mu[j, ]
+  k <- par$kappa[j, ]
+  p <- par$p[j, ]
+  f_dir <- exp(vm_logpdf(0, mu, k))
+  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
+  list(mu = mu, p = p, kappa = k, mrl = A1_safe(k),
+    dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
+    # Goalward probability: the directed component's mass within
+    # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
+    goal30 = mass_vm(mu, k, half_width = pi / 6),
+    goal90 = mass_vm(mu, k, half_width = pi / 2),
+    align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+}
+
 parameter_summary <- function(par, grid) {
   do.call(rbind, lapply(seq_len(nrow(grid)), function(j) {
-    mu <- par$mu[j, ]
-    k <- par$kappa[j, ]
-    p <- par$p[j, ]
-    f_dir <- exp(vm_logpdf(0, mu, k))
-    f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
-    values <- list(mu = mu, p = p, kappa = k, mrl = A1_safe(k),
-      dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-      # Goalward probability: the directed component's mass within
-      # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
-      goal30 = mass_vm(mu, k, half_width = pi / 6),
-      goal90 = mass_vm(mu, k, half_width = pi / 2),
-      align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+    values <- parameter_values(par, j)
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(grid[j, , drop = FALSE], quantity = q,
         as.list(interval(values[[q]], angular = q == "mu")))
+    }))
+  }))
+}
+
+# Treatment summary that sits among the bats it describes: in each draw,
+# the mean of each quantity over the treatment's bats (their fitted
+# offsets kept), summarised as a 90% HDI. The population row of
+# parameter_summary() instead sets every bat offset to zero, a bat that
+# heads straight for the goal, which lies above nearly every real bat.
+treatment_mean_summary <- function(par, grid, prob = 0.90) {
+  do.call(rbind, lapply(levels(grid$treatment), function(t) {
+    jj <- which(grid$treatment == t)
+    per_tag <- lapply(jj, function(j) parameter_values(par, j))
+    do.call(rbind, lapply(setdiff(names(per_tag[[1]]), "mu"), function(q) {
+      draws <- rowMeans(do.call(cbind, lapply(per_tag, `[[`, q)))
+      data.frame(treatment = t, quantity = q, n_individuals = length(jj),
+        as.list(interval(draws, prob = prob)))
     }))
   }))
 }
