@@ -23,7 +23,7 @@ from jinja2 import ChoiceLoader, DictLoader
 log = logging.getLogger("mkdocs.hooks.nav_icons")
 
 ICON_DIR = Path(material.__file__).parent / "templates" / ".icons"
-# Icons the theme does not have (a locust), shared with the dataset cards
+# Icons the theme does not have (a locust, a two-peaked density), shared with the dataset cards
 # (``dataset_citations.py``). They are named ``unwrap/<file name>``.
 LOCAL_ICONS = Path(__file__).parent / "icons"
 
@@ -53,7 +53,7 @@ PAGES = {
     "math/von-mises.md": "material/chart-bell-curve",
     "math/glms.md": "material/function-variant",
     "math/glmms.md": "material/account-group-outline",
-    "math/mixtures.md": "material/chart-multiple",
+    "math/mixtures.md": "unwrap/mixture",
     "math/diagnostics.md": "material/stethoscope",
     "links.md": "material/link-variant",
     # Examples (the Python and R notebook pages are matched by folder below)

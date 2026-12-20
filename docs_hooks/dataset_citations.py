@@ -141,7 +141,8 @@ def _full_markdown():
 
 
 _ICONS = Path(material.__file__).parent / "templates" / ".icons" / "material"
-# Icons Material Design does not have (a locust), drawn on the same 24 px grid.
+# Icons Material Design does not have (a locust, a two-peaked density), drawn on
+# the same 24 px grid.
 _LOCAL_ICONS = Path(__file__).parent / "icons"
 
 
