@@ -77,8 +77,8 @@ def plot_trace(idata, var_names, *, save=True,
     return pc
 
 
-_FIT = "#086b72"
-_TRUTH = "#a33b12"
+_FIT = "#2f64ad"  # posterior (the paper's role palette)
+_TRUTH = "#3a3a3a"  # generating curve and observations
 
 
 def _bearing_degrees(theta):
@@ -98,8 +98,6 @@ def _direction_summary(draws):
 def _cue_axes(axes):
     for ax in axes:
         ax.set(xlabel="Cue strength (x)", xticks=[-1, -0.5, 0, 0.5, 1])
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", color="0.90", linewidth=0.7)
         ax.spines[["right", "top"]].set_visible(False)
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270],
                 ylabel="Bearing (degrees)")
@@ -236,3 +234,20 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
     fig.tight_layout(rect=(0, 0.10, 1, 1))
     _save(fig, save, save_path)
     return fig
+
+
+def paper_image(path, width=None):
+    """A committed figure of the repository (``path`` relative to its root,
+    e.g. ``assets/interpretation-cartoons/interpretation_cartoons.png``) for
+    display: read from the checkout when there is one, otherwise (on Colab)
+    downloaded from the repository on GitHub. Returns an
+    ``IPython.display.Image``."""
+    from pathlib import Path
+
+    from IPython.display import Image
+
+    local = Path(__file__).resolve().parents[1] / path
+    if local.exists():
+        return Image(filename=str(local), width=width)
+    return Image(url=f"https://raw.githubusercontent.com/jgraving/unwrap/main/{path}",
+                 embed=True, width=width)
