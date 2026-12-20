@@ -721,3 +721,85 @@ def zebra_effect_table(fits):
             rows.append({"fit": fit_label, "effect": name, "kind": kind, "mean": mean,
                          "lo": lo, "hi": hi, "sd": sd})
     return pd.DataFrame(rows)
+
+
+# ----------------------------------------------------------------------
+# Notebook tables
+# ----------------------------------------------------------------------
+def study_table(tables):
+    """One row per study: its step length, steps, animals, runs and the
+    pairs of steps one step apart."""
+    return pd.DataFrame([
+        {"study": data.STUDIES[k].title,
+         "step": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
+         "steps": len(df), "animals": df["animal"].nunique(), "runs": df["run"].nunique(),
+         "pairs 1 step apart": len(data.lag_pairs(df, 1)[0])}
+        for k, df in tables.items()]).set_index("study")
+
+
+def metric_comparison_table(comparison):
+    """:func:`metric_comparison` as text, one row per order treatment: each
+    correlation with its headings-shuffled null mean (and the turns-shuffled
+    one for the turning-angle correlation)."""
+    def cell(r):
+        if r["metric"] == "resultant":
+            return f"{r['value']:.2f}"
+        text = f"{r['value']:.2f} (headings shuffled {r['null_mean']:.2f}"
+        if r["metric"] == "turning":
+            text += f", turns shuffled {r['turns_null_mean']:.2f}"
+        return text + ")"
+
+    return (comparison.assign(cell=comparison.apply(cell, axis=1))
+            .pivot(index="order", columns="label", values="cell")[list(METRICS.values())])
+
+
+def sweep_table(sweeps):
+    """The step-length sweeps of every study, one block per study."""
+    return pd.concat({data.STUDIES[k].title: t.set_index("step_length")[
+        ["turning", "turning_lo", "turning_hi", "turns_null", "headings_null", "animals"]]
+        for k, t in sweeps.items()})
+
+
+def first_null_step_table(sweeps):
+    """Each study's step length against the shortest one at which the
+    turning-angle correlation reaches the turns-shuffled null."""
+    return pd.DataFrame([
+        {"study": data.STUDIES[k].title, "used": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
+         "shortest step at the turns-shuffled null":
+             f"{t.loc[t['turning'] <= t['turns_null_hi'], 'step_length'].min():g} {data.STUDIES[k].unit}"}
+        for k, t in sweeps.items()]).set_index("study")
+
+
+def zebra_step_table(sweep, zebra_step, lengths=(2.0, 5.0)):
+    """The zebra steps at the step lengths ``lengths`` (m): their number and
+    duration, the post-approach steps per zebra, the turning-angle
+    correlation and the residual autocorrelation one step and 10 m apart.
+    ``sweep`` is the zebra step-length sweep and ``zebra_step`` the result of
+    ``figures.compute_zebra_step_length``."""
+    z = sweep.set_index("step_length").loc[list(lengths)]
+    return pd.DataFrame({
+        "steps": z["steps"],
+        "median step (s)": z["median_step_s"],
+        "post-approach steps per zebra (median)": z["median_post_steps"],
+        f"zebras with ≥ {MIN_POST_STEPS} post-approach steps":
+            z["zebras_keeping_min_post_steps"].astype(str) + " of "
+            + z["zebras_with_post_steps"].astype(str),
+        "turning-angle correlation": z["turning"],
+        "residual autocorrelation, lag 1":
+            [zebra_step["residual"][k].iloc[0]["mean"] for k in z.index],
+        "residual autocorrelation, 10 m apart":
+            [zebra_step["residual"][k].iloc[1]["mean"] for k in z.index],
+    })
+
+
+def lag1_table(acf):
+    """The lag-1 residual autocorrelation against its permutation null, and
+    the lag-1 heading autocorrelation, of every study (90% intervals)."""
+    def fmt(t, col=""):
+        return (f"{t[col + 'mean'].iloc[0]:.2f} "
+                f"[{t[col + 'lo'].iloc[0]:.2f}, {t[col + 'hi'].iloc[0]:.2f}]")
+
+    return pd.DataFrame([
+        {"study": data.STUDIES[k].title, "residual, lag 1": fmt(r),
+         "null, lag 1": fmt(r, "null_"), "heading, lag 1": fmt(h)}
+        for k, (r, h) in acf.items()]).set_index("study")
