@@ -143,10 +143,17 @@ def ensure_clone(
         )
         return UnwrapDataRepo(root=root, shallow=shallow)
     if not (root / ".git").is_dir():
-        raise RuntimeError(
-            f"{root} exists but is not a git checkout. "
-            "Pass force=True to wipe and reclone."
-        )
+        # An extracted release archive of unwrap-data (no .git) is a valid
+        # local copy as long as it holds the datasets; only updating it
+        # needs Git.
+        holds_data = any((root / sub).is_dir() for sub in _SUBDIRS.values())
+        if not holds_data or update:
+            raise RuntimeError(
+                f"{root} exists but is not a git checkout"
+                + (" (update=True needs one)" if holds_data else "")
+                + ". Pass force=True to wipe and reclone."
+            )
+        return UnwrapDataRepo(root=root, shallow=shallow)
     if update:
         if shallow:
             _git_stream(root, "fetch", "--depth", "1", "--progress", "origin", "main")
