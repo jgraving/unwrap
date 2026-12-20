@@ -277,3 +277,152 @@ loio_by_beetle <- function(results) {
   out[["elpd difference"]] <- round(results[[1]]$elpd_i - results[[2]]$elpd_i, 2)
   out[order(as.numeric(out$beetle)), , drop = FALSE]
 }
+
+# ---------------------------------------------------------------------
+# Model plumbing of the notebook's two brms fits
+# ---------------------------------------------------------------------
+
+# The Stan pieces the direction priors need: a positive concentration
+# parameter for each direction-offset vector (`kmu`, e.g. "kmu_intercept")
+# and the vectorised von Mises log density those priors use.
+beetle_direction_stanvars <- function(kmu) {
+  stanvar(scode = paste0(paste0("  real<lower=0> ", kmu, ";", collapse = "\n"), "\n"),
+          block = "parameters") + stanvar(scode = "
+  real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
+    real lp = 0;
+    for (i in 1:num_elements(y)) {
+      lp += unwrap_von_mises_lpdf(y[i] | mu, kappa);
+    }
+    return lp;
+  }
+", block = "functions")
+}
+
+# Checks the generated Stan of the treatment model before sampling: every
+# direction coefficient is an unconstrained real (the identity-link geometry
+# of the Python twin: periodic von Mises priors, no +-pi bounds), no uniform
+# box prior is used, and the direction priors appear as target terms.
+beetle_check_stancode <- function(formula, data, prior, stanvars) {
+  code <- make_stancode(formula, data = data, prior = prior, stanvars = stanvars)
+  stopifnot(grepl("vector[K_beta0] b_beta0;", code, fixed = TRUE),
+            grepl("vector[K_bias0] b_bias0;", code, fixed = TRUE),
+            grepl("vector[K_bias1] b_bias1;", code, fixed = TRUE),
+            !grepl("uniform_lpdf", code, fixed = TRUE),
+            grepl("kmu_intercept", code, fixed = TRUE),
+            grepl("unwrap_von_mises_vect_lpdf", code, fixed = TRUE))
+  invisible(code)
+}
+
+# Initial values that start every chain in one 2*pi class of the direction
+# coefficients. The priors and the likelihood depend on them only modulo
+# 2*pi, so the posterior is a countable family of equivalent classes
+# separated by high barriers, and chains in different classes fail sine
+# R-hat/ESS although each is converged. The anchors come from the data:
+# intercept = the light-off circular mean, slope = the wrapped difference of
+# the condition means, per-beetle offsets = their wrapped condition-mean
+# differences, with jitter too small to cross a seam. `light = FALSE` gives
+# the baseline model's (no light terms). Initial values change only the
+# sampler's path, never the posterior.
+beetle_inits <- function(data, chains, seed, light = TRUE) {
+  if (!light) {
+    mu_ind <- as.numeric(tapply(data$HeadingRadians, data$Individual, circ_mean))
+    anchor <- as.numeric(circ_mean(data$HeadingRadians))
+    return(lapply(seq_len(chains), function(k) {
+      set.seed(seed + k)
+      j <- function(n) runif(n, -0.08, 0.08)
+      list(b_beta0 = as.numeric(anchor + j(1)),
+        b_bias0 = as.numeric(mod_circular(mu_ind - anchor) + j(length(mu_ind))),
+        kmu_intercept = 30)
+    }))
+  }
+  off <- data$Light == 0
+  on <- data$Light == 1
+  g_off_ind <- as.numeric(tapply(data$HeadingRadians[off], data$Individual[off], circ_mean))
+  g_on_ind <- as.numeric(tapply(data$HeadingRadians[on], data$Individual[on], circ_mean))
+  mu_anchor <- as.numeric(circ_mean(data$HeadingRadians[off]))
+  ls_anchor <- as.numeric(mod_circular(circ_mean(data$HeadingRadians[on]) -
+                                       circ_mean(data$HeadingRadians[off])))
+  stopifnot(length(g_off_ind) == length(levels(data$Individual)),
+    length(g_on_ind) == length(levels(data$Individual)),
+    abs(mu_anchor) < pi - 0.2, abs(ls_anchor) < pi - 0.5)
+  lapply(seq_len(chains), function(k) {
+    set.seed(seed + k)
+    j <- function(n) runif(n, -0.08, 0.08)
+    list(b_beta0 = as.numeric(c(mu_anchor + j(1), ls_anchor + j(1))),
+      b_bias0 = as.numeric(mod_circular(g_off_ind - mu_anchor) + j(length(g_off_ind))),
+      b_bias1 = as.numeric(mod_circular(g_on_ind - mu_anchor - ls_anchor) + j(length(g_on_ind))),
+      kmu_intercept = 30, kmu_slope = 30)
+  })
+}
+
+# The 40 per-beetle offsets of a diagnose_fit summary (four terms x ten
+# beetles), worst case per term: the number of offsets, the highest R-hat
+# and the lowest bulk ESS. Returns the table and the rows that are not
+# per-beetle offsets.
+beetle_offset_diagnostics <- function(summary_frame) {
+  term <- sub("\\[[0-9]+,", "[", sub("Individual[0-9]+$", "Individual",
+                                      summary_frame$parameter))
+  per_beetle <- term != summary_frame$parameter
+  by_term <- split(summary_frame[per_beetle, ],
+                   factor(term[per_beetle], levels = unique(term[per_beetle])))
+  list(offsets = data.frame(term = names(by_term),
+         n = vapply(by_term, nrow, integer(1)),
+         max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
+         min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+         row.names = NULL),
+       population = summary_frame[!per_beetle, ])
+}
+
+# ---------------------------------------------------------------------
+# Floodlight summaries of the treatment fit
+# ---------------------------------------------------------------------
+
+# Draws x condition matrices of the population (fixed-effect, zero
+# individual deviation) mean direction and concentration, light off and on.
+# The main figure uses these, not an average over the observed individuals
+# or a marginal prediction for a new individual.
+beetle_population_draws <- function(fit) {
+  fixed <- as.data.frame(posterior::as_draws_df(fit))
+  list(mu = cbind(mod_circular(fixed$b_beta0_Intercept),
+                  mod_circular(fixed$b_beta0_Intercept + fixed$b_beta0_Light)),
+       kappa = cbind(softplus(fixed$b_kappa_Intercept),
+                     softplus(fixed$b_kappa_Intercept + fixed$b_kappa_Light)))
+}
+
+# The probability of an exit within the floodlight sector: at the
+# population level (draws x condition) and for each beetle, from its fitted
+# direction and concentration (twin of Python's
+# floodlight_estimands()["mass_individual"]). `posterior` is
+# posterior_directions()'s result and `sector` beetle_floodlight_sector()'s.
+beetle_floodlight_mass <- function(population, posterior, sector) {
+  with(posterior, list(
+    population = sector_mass(population$mu, population$kappa, sector$center,
+                             sector$halfwidth),
+    individual = list(
+      off = sector_mass(mu[, pre], kappa[, pre], sector$center, sector$halfwidth),
+      on = sector_mass(mu[, post], kappa[, post], sector$center, sector$halfwidth))))
+}
+
+# The predictive density at the lamp bearing (per radian), at the
+# population level and for each beetle (twin of the Python density
+# supplement, plot_floodlight_density).
+beetle_floodlight_density <- function(population, posterior, sector) {
+  at <- sector$center
+  with(posterior, list(
+    population = cbind(exp(vm_logpdf(at, population$mu[, 1], population$kappa[, 1])),
+                       exp(vm_logpdf(at, population$mu[, 2], population$kappa[, 2]))),
+    individual = list(off = exp(vm_logpdf(at, mu[, pre], kappa[, pre])),
+                      on = exp(vm_logpdf(at, mu[, post], kappa[, post])))))
+}
+
+# The observed headings of each beetle and condition, in the row order of
+# posterior_directions()'s prediction_data.
+beetle_observed_by_cell <- function(data, prediction_data) {
+  ys <- lapply(seq_len(nrow(prediction_data)), function(j) {
+    data$HeadingRadians[as.character(data$Individual) ==
+      as.character(prediction_data$Individual[j]) &
+      data$Light == prediction_data$Light[j]]
+  })
+  stopifnot(all(lengths(ys) > 0L))
+  ys
+}
