@@ -47,7 +47,8 @@ LINE_W = 1.0
 
 BIMODAL = "tab:orange"   # Vec. encoding
 UNIMODAL = "tab:blue"    # Optic flow
-MODEL_RED = "tab:red"    # posterior predictive model curves
+OBSERVED = "#3a3a3a"     # observations (the paper's colour by role)
+MODEL_RED = BIMODAL      # the bimodal model's posterior predictive curves (as in the paper figure)
 
 _EXTRA_RC = {
     "font.size": FONT_SZ,
@@ -59,6 +60,9 @@ _EXTRA_RC = {
 
 # Per-individual two-panel figures: ROW_GAP / Y_OFF keep the rows spaced and
 # the two markers offset per row.
+#: Heading tick labels on linear axes, in degrees as in the paper figure.
+DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0"]
+
 ROW_GAP = 1.2
 Y_OFF = 0.23
 
@@ -212,34 +216,24 @@ def _density_legend_handler(color, linestyle=None, alpha=0.25, linewidth=1.5):
 # ---------------------------------------------------------------------------
 def plot_trajectories(df, *, save=True,
                       save_path="figures/locust/locust_directional_trajectories.pdf"):
-    """Two side-by-side XY panels of every locust's path — panel 0 zoomed
-    out (-30..30 m, `','` markers), panel 1 zoomed in (-5..5 m, `'o'`
-    markers); one line per animal, colours cycled through the tab20
-    colormap."""
-    animal_ids = list(df["animal_id"].unique())
-    colors = plt.cm.tab20.colors
-
-    fig, axs = plt.subplots(1, 2, figsize=(12, 10), constrained_layout=True)
-
-    for idx, animal_id in enumerate(animal_ids):
-        individual_df = df[df["animal_id"] == animal_id]
-
-        axs[0].plot(individual_df["X"], individual_df["Y"], marker=",",
-                    linestyle="-", color=colors[idx % 20])
-        axs[0].set_xlim(-30, 30)
-        axs[0].set_ylim(-30, 30)
-        axs[0].set_xlabel("X Coordinate (meters)")
-        axs[0].set_ylabel("Y Coordinate (meters)")
-        axs[0].set_aspect(1)
-
-        axs[1].plot(individual_df["X"], individual_df["Y"], marker="o",
-                    linestyle="-", color=colors[idx % 20])
-        axs[1].set_xlim(-5, 5)
-        axs[1].set_ylim(-5, 5)
-        axs[1].set_xlabel("X Coordinate (meters)")
-        axs[1].set_ylabel("Y Coordinate (meters)")
-        axs[1].set_aspect(1)
-
+    """Every locust's path in the virtual arena, in two side-by-side XY
+    panels: zoomed out (-30..30 m) and zoomed in on the start (-5..5 m,
+    with the rediscretized steps as dots). Paths are dark grey, the
+    observation colour of the paper figures; one line per animal."""
+    fig, axs = plt.subplots(1, 2, figsize=(6.4, 3.2), constrained_layout=True)
+    for (_, individual_df) in df.groupby("animal_id", sort=True):
+        x, y = individual_df["X"].to_numpy(), individual_df["Y"].to_numpy()
+        axs[0].plot(x, y, color=OBSERVED, linewidth=0.5, alpha=0.6)
+        axs[1].plot(x, y, color=OBSERVED, linewidth=0.5, alpha=0.6,
+                    marker="o", markersize=1.2, markeredgewidth=0)
+    for ax, lim, title in ((axs[0], 30, "All paths"), (axs[1], 5, "Start of each path")):
+        ax.set_xlim(-lim, lim)
+        ax.set_ylim(-lim, lim)
+        ax.set_aspect(1)
+        ax.set_xlabel("x (m)")
+        ax.set_ylabel("y (m)")
+        ax.set_title(title, fontsize=FONT_SZ, fontweight="bold")
+        _despine(ax)
     _save(fig, save, save_path)
 
 
@@ -397,11 +391,10 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
         markeredgecolor="black", markerfacecolor="black", linewidth=1, capsize=2,
         markersize=2, label="Bootstrap Density\n(Median ± 90% C.I.)")
 
-    ax2.set_xlabel("Direction (radians)")
-    ax2.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
-                   [r"$-\pi$", r"$-\frac{\pi}{2}$", "0", r"$\frac{\pi}{2}$", r"$\pi$"])
+    ax2.set_xlabel("Heading")
+    ax2.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], DEGREE_TICKS)
     plt.xlim(-np.pi, np.pi)
-    fig.text(-0.1, 0.5, "Density", va="center", rotation="vertical")
+    fig.text(-0.1, 0.5, "Density (rad$^{-1}$)", va="center", rotation="vertical")
 
     plt.legend(
         [line_plot, errorbar_plot, line_plot_kde],
@@ -475,7 +468,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
             line_plot: _density_legend_handler(MODEL_RED, "-", 0.25, 1.5),
             line_plot_kde: _density_legend_handler("black", "--", 0.25, 1.5),
         },
-        bbox_to_anchor=(1, 1), loc="center left", frameon=True,
+        bbox_to_anchor=(1, 1), loc="center left", frameon=False,
     )
 
     plt.tight_layout()
@@ -1039,11 +1032,9 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
                                 color="black", alpha=0.12, zorder=1)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
-            ax.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
-                          [r"$-\pi$", r"$-\frac{\pi}{2}$", "0",
-                           r"$\frac{\pi}{2}$", r"$\pi$"])
+            ax.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], DEGREE_TICKS)
             if row == 1:
-                ax.set_xlabel("Heading (radians)")
+                ax.set_xlabel("Heading")
 
     # Column headers (the models) and row labels (the estimates).
     axes[0, 0].set_title("Bimodal", fontsize=8)
@@ -1052,7 +1043,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
              ha="center", fontsize=7)
     fig.text(0.015, 0.28, "Von Mises KDE", rotation="vertical", va="center",
              ha="center", fontsize=7)
-    fig.text(-0.06, 0.5, "Density", rotation="vertical", va="center",
+    fig.text(-0.06, 0.5, "Density (rad$^{-1}$)", rotation="vertical", va="center",
              fontsize=7)
     fig.text(0.5, 0.01,
              "Black: observed bootstrap. Color: posterior predictive "

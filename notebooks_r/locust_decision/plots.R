@@ -9,10 +9,10 @@
 
 BLUE <- "#1F77B4"
 ORANGE <- "#FF7F0E"
-RED <- "#D62728"
+RED <- ORANGE  # the bimodal model's posterior predictive curves, as in the paper figure
 HYP_COLORS <- c("Optic flow" = BLUE, "Vec. encoding" = ORANGE)
 angle_breaks <- c(-pi, -pi / 2, 0, pi / 2, pi)
-angle_labels <- c("-pi", "-pi/2", "0", "pi/2", "pi")
+angle_labels <- c("\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0")
 
 model_labels <- c(Bimodal = "Bimodal\n(Vec. encoding)",
                   Unimodal = "Unimodal\n(Optic flow)")
@@ -23,14 +23,17 @@ tab20 <- c("#1F77B4", "#AEC7E8", "#FF7F0E", "#FFBB78", "#2CA02C", "#98DF8A",
            "#17BECF", "#9EDAE5")
 
 trajectory_panel <- function(limit, points = FALSE) {
-  p <- ggplot(segments, aes(x, y, colour = factor(animal_id %% 20L))) +
-    geom_segment(aes(xend = xend, yend = yend), linewidth = 0.25) +
-    scale_colour_manual(values = tab20) +
+  # One dark grey path per animal (the observation colour of the paper
+  # figures), as in the Python twin.
+  p <- ggplot(segments, aes(x, y)) +
+    geom_segment(aes(xend = xend, yend = yend), linewidth = 0.25,
+      colour = PAPER_OBSERVED, alpha = 0.6) +
     coord_equal(xlim = c(-limit, limit), ylim = c(-limit, limit)) +
-    labs(x = "X Coordinate (meters)", y = "Y Coordinate (meters)") +
+    labs(x = "x (m)", y = "y (m)",
+      title = if (points) "Start of each path" else "All paths") +
     theme(legend.position = "none")
-  if (points) p <- p + geom_point(data = df,
-    aes(X, Y, colour = factor(animal_id %% 20L)), inherit.aes = FALSE, size = 0.6)
+  if (points) p <- p + geom_point(data = df, aes(X, Y), inherit.aes = FALSE,
+    size = 0.35, colour = PAPER_OBSERVED, alpha = 0.6)
   p
 }
 
@@ -65,7 +68,7 @@ trace_plot <- function(state, parameters) {
   ggplot(long, aes(iteration, value, colour = chain, group = chain)) +
     geom_line(linewidth = 0.25, alpha = 0.65) +
     facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "retained iteration", y = "draw (angular traces centered)") +
+    labs(x = "Retained iteration", y = "Draw (angular traces centred)", colour = "Chain") +
     theme(legend.position = "bottom")
 }
 
@@ -76,7 +79,7 @@ elpd_plot <- function(elpd_table) {
     geom_errorbar(aes(xmin = elpd - se, xmax = elpd + se), orientation = "y", width = 0.15) +
     geom_point(size = 2.5) + scale_colour_manual(values = c(Bimodal = ORANGE, Unimodal = BLUE)) +
     scale_shape_manual(values = c(Bimodal = 15, Unimodal = 16)) +
-    labs(x = "PSIS-LOO ELPD +/-1 SE", y = "") + theme(legend.position = "none")
+    labs(x = "ELPD (\u00b1 1 SE)", y = NULL) + theme(legend.position = "none")
 }
 
 elpd_individual_plot <- function(elpd_long) {
@@ -85,14 +88,14 @@ elpd_individual_plot <- function(elpd_long) {
     geom_point(position = position_dodge(width = 0.5), size = 1.8) +
     scale_colour_manual(values = c(Bimodal = ORANGE, Unimodal = BLUE)) +
     scale_shape_manual(values = c(Bimodal = 15, Unimodal = 16)) +
-    labs(x = "PSIS-LOO ELPD contribution", y = "Individual") + theme(legend.position = "bottom")
+    labs(x = "ELPD contribution", y = "Individual", colour = NULL, shape = NULL) + theme(legend.position = "bottom")
 }
 
 elpd_delta_plot <- function(elpd_individual) {
   ggplot(elpd_individual,
     aes(delta, factor(individual, levels = individual_levels))) +
     geom_point(size = 1.8) + geom_vline(xintercept = 0, linetype = "dashed") +
-    labs(x = "Delta ELPD (Bimodal - Unimodal)", y = "")
+    labs(x = "ELPD difference (bimodal \u2212 unimodal)", y = NULL)
 }
 
 model_layer <- function() {
@@ -101,7 +104,7 @@ model_layer <- function() {
     geom_line(colour = RED, linewidth = 0.6) +
     scale_x_continuous(breaks = angle_breaks, labels = angle_labels,
                        limits = c(-pi, pi), expand = c(0, 0)) +
-    labs(x = "Direction (radians)", y = "Density")
+    labs(x = "Heading", y = "Density (rad\u207b\u00b9)")
 }
 
 # Hand-drawn Model/Histogram/Kernel legend, matching the Python patch+line
@@ -219,7 +222,7 @@ population_predictive_plot <- function(population_predictive, observed_hist, obs
     scale_fill_manual(values = c(Bimodal = ORANGE, Unimodal = BLUE)) +
     scale_x_continuous(breaks = angle_breaks, labels = angle_labels) +
     facet_grid(estimate ~ model) +
-    labs(x = "Heading (radians)", y = "Density",
+    labs(x = "Heading", y = "Density (rad\u207b\u00b9)",
       caption = "Black: observed bootstrap. Color: posterior predictive replicates.") +
     theme(legend.position = "none")
 }

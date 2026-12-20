@@ -40,7 +40,12 @@ os.environ.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
 
 
 import matplotlib as mpl
-mpl.use("Agg")
+
+# Headless rendering for the command line; in a notebook kernel (the locust
+# decision notebook imports this module for its panel b label) keep the
+# inline backend, or every later figure of the notebook stops displaying.
+if "ipykernel" not in sys.modules:
+    mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
