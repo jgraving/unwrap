@@ -600,8 +600,9 @@ def draw_panel_a(ax, spec):
                 zorder=100)
 
 
-def draw_panel_titles(stage):
-    """Panel letters and titles for the six-panel page.
+def draw_panel_titles(stage, panels="abcdef"):
+    """Panel letters and titles for the six-panel page (only those of
+    ``panels``, for a page that shows one panel).
 
     The reference page draws its own letters and titles, and its geometry is
     replayed for panels a, b and the two hypothesis panels; the texts are
@@ -611,12 +612,14 @@ def draw_panel_titles(stage):
     pt from the row top (d's two-line title starts at the letter instead,
     see PANEL_TITLES) - but the titles are bold, as the bat composite's are.
     """
-    for text, x, y in PANEL_TITLES:
-        stage.text(x, y, text, fontsize=TITLE_SZ, family=FONT_FAMILY, ha="center",
-                   va="top", fontweight="bold", zorder=100)
+    for (text, x, y), (letter, *_) in zip(PANEL_TITLES, PANEL_LETTERS):
+        if letter[0] in panels:
+            stage.text(x, y, text, fontsize=TITLE_SZ, family=FONT_FAMILY, ha="center",
+                       va="top", fontweight="bold", zorder=100)
     for text, x, y in PANEL_LETTERS:
-        stage.text(x, y, text, fontsize=LETTER_SZ, family=FONT_FAMILY,
-                   fontweight="bold", ha="left", va="top", zorder=100)
+        if text[0] in panels:
+            stage.text(x, y, text, fontsize=LETTER_SZ, family=FONT_FAMILY,
+                       fontweight="bold", ha="left", va="top", zorder=100)
 
 
 # ---------------------------------------------------------------------------
@@ -1056,15 +1059,10 @@ def unit_density_xlabel(fig, ax):
     return patch
 
 
-def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
-                 schematic_only=False):
-    """Compose the page. Returns ``(fig, plotted)`` where ``plotted`` records
-    the statistics the figure draws, for the provenance snapshot.
-
-    The modelling table and the two fits (with their pointwise
-    log-likelihood) are loaded from the pinned snapshots unless they are
-    passed, as the notebook does. ``schematic_only`` draws panel a alone,
-    which needs neither."""
+def _page_style():
+    """The page's type and stroke sizes: the house style moved to the
+    reference figure's scale. Changes the global rcParams, so callers that
+    should leave the notebook's style alone wrap it in ``mpl.rc_context``."""
     plots.set_style()
     # the page is far larger than a standalone house panel, so the house
     # 8 pt / 1.0 pt style moves to the reference figure's scale measured above
@@ -1084,25 +1082,22 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
         "font.sans-serif": [FONT_FAMILY],
     })
 
-    if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
-        df = load_data()
-        model_bimodal, model_unimodal = build_models(df)
-        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
 
+def new_page():
+    """A blank page of the composite: ``(fig, stage)``, where ``stage`` is a
+    full-page axes in PDF points with a top-left origin."""
     fig = Figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=72)
     stage = fig.add_axes([0, 0, 1, 1], zorder=0)
     stage.set_xlim(0, PAGE_W)
     stage.set_ylim(PAGE_H, 0)  # top-left origin
     stage.set_axis_off()
+    return fig, stage
 
-    # panel a from the reference artwork geometry
-    spec = json.loads((ASSETS / "panel_a.json").read_text())
-    draw_panel_a(stage, spec)
-    draw_panel_titles(stage)
-    if schematic_only:
-        return fig, {}
 
-    # panels b and d: the house functions, drawn straight onto the page
+def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
+    """Panel b: PSIS-LOO ELPD of the two models with standard errors, drawn
+    by the house ``plots.plot_loo_elpd`` onto the page. Returns the axes and
+    the (model, ELPD, SE) rows."""
     with _house_panel(fig, PANEL_B) as panel_b:
         models = {"Bimodal": trace_bimodal, "Unimodal": trace_unimodal}
         plots.plot_loo_elpd(models, save=False)
@@ -1111,7 +1106,14 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     hi = max(r[1] + r[2] for r in rows)
     panel_b.ax.set_xlim(lo - PANEL_B_PAD, hi + PANEL_B_PAD)
     panel_b.ax.set_xticks(_round_ticks(lo - PANEL_B_PAD, hi + PANEL_B_PAD))
+    return panel_b.ax, rows
 
+
+def draw_density_panel(fig, trace_bimodal):
+    """Panel e: the posterior predictive density of the population mixture at
+    the two hypothesised directions with 90% HDIs, against the uniform
+    density, drawn by the house ``plots.plot_hypothesis_density``. Returns
+    the axes and ``posthoc.hypothesis_density_stats``."""
     with _house_panel(fig, PANEL_D, dash=UNIFORM_DASH) as panel_d:
         plots.plot_hypothesis_density(trace_bimodal, save=False,
                                       uniform_text_off=PANEL_E_UNIFORM_OFF)
@@ -1120,10 +1122,68 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     hi_d = float(np.max(stats["centers"] + stats["xerr"][:, 1]))
     panel_d.ax.set_xlim(lo_d - PANEL_D_PAD, hi_d + PANEL_D_PAD)
     panel_d.ax.set_xticks(PANEL_D_XTICKS)
+    return panel_d.ax, stats
 
-    # panel d (the reference page's c): the hypothesis test on the
-    # predictive-density scale, polar, with the two hypothesis densities
-    # marked at their angles
+
+def draw_swarm_panel(fig, trace_bimodal):
+    """Panel f: the hypothesis test of panel e, one dot per animal, drawn by
+    the house ``plots.plot_hypothesis_density_swarm``. Returns the axes.
+
+    Each dot is the geometric mean of an animal's predictive density (its
+    ELPD exponentiated) - a density, like panel e, not an ELPD sum like
+    panel b, and on e's own linear density scale. Most animals sit right of
+    the uniform reference (0.159), which cuts through the left edge of the
+    vectorial-encoding stack. The uniform reference is drawn but not
+    labelled here - panel e labels the same reference directly above. The
+    axes starts 1 pt tall: the house swarm sets its y limits in points from
+    its own packing, and an axes in points only draws 1 unit per point when
+    the box height equals the limit span, so the panel height is read back
+    from the limits and the axes re-placed, centred on PANEL_F_CENTER_Y to
+    sit level with panel c's polars. (The height cannot be predicted from
+    the dot size alone: the greedy packer's stack reach is not monotonic in
+    the packing distance.)"""
+    with _house_panel(fig, PANEL_F, dash=UNIFORM_DASH) as panel_f:
+        plots.plot_hypothesis_density_swarm(
+            trace_bimodal, save=False, dot_pt=SWARM_DOT_PT,
+            pack_gap=SWARM_PACK_GAP, xlim=PANEL_F_XLIM, xticks=PANEL_F_XTICKS,
+            uniform_label=False)
+    f_x, _, f_w, _ = PANEL_F
+    f_h = abs(panel_f.ax.get_ylim()[0]) * 2
+    _place(panel_f.ax, (f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
+    return panel_f.ax
+
+
+def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
+                 schematic_only=False):
+    """Compose the page. Returns ``(fig, plotted)`` where ``plotted`` records
+    the statistics the figure draws, for the provenance snapshot.
+
+    The modelling table and the two fits (with their pointwise
+    log-likelihood) are loaded from the pinned snapshots unless they are
+    passed, as the notebook does. ``schematic_only`` draws panel a alone,
+    which needs neither."""
+    _page_style()
+
+    if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
+        df = load_data()
+        model_bimodal, model_unimodal = build_models(df)
+        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
+
+    fig, stage = new_page()
+
+    # panel a from the reference artwork geometry
+    spec = json.loads((ASSETS / "panel_a.json").read_text())
+    draw_panel_a(stage, spec)
+    draw_panel_titles(stage)
+    if schematic_only:
+        return fig, {}
+
+    # panels b and e: the house functions, drawn straight onto the page
+    ax_b, rows = draw_loo_panel(fig, trace_bimodal, trace_unimodal)
+    ax_e, stats = draw_density_panel(fig, trace_bimodal)
+
+    # panel d: the hypothesis test on the predictive-density scale, polar,
+    # with the two hypothesis densities marked at their angles
     ax_d, polar_plotted = draw_hypothesis_polar(fig, trace_bimodal, df)
     ax_d.set_zorder(5)
 
@@ -1133,29 +1193,8 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
                                               trace_unimodal, df)
     stage.set_zorder(0)
 
-    # panel f: the hypothesis test of panel e, one dot per animal, on the
-    # geometric mean of each animal's predictive density (its ELPD
-    # exponentiated) - a density, like panel e, not an ELPD sum like panel b,
-    # and on e's own linear density scale.  Most animals sit right of the
-    # uniform reference (0.159), which cuts through the left edge of the
-    # vectorial-encoding stack.
-    # The uniform reference is drawn but not labelled here - panel e labels
-    # the same reference directly above.  The axes starts 1 pt
-    # tall: the house swarm sets its y limits in points from its own packing,
-    # and a polar/axes in points only draws 1 unit per point when the box
-    # height equals the limit span, so the panel height is read back from the
-    # limits and the axes re-placed, centred on PANEL_F_CENTER_Y to sit level
-    # with panel c's polars.  (The height cannot be predicted from
-    # the dot size alone: the greedy packer's stack reach is not monotonic in
-    # the packing distance.)
-    with _house_panel(fig, PANEL_F, dash=UNIFORM_DASH) as panel_f:
-        plots.plot_hypothesis_density_swarm(
-            trace_bimodal, save=False, dot_pt=SWARM_DOT_PT,
-            pack_gap=SWARM_PACK_GAP, xlim=PANEL_F_XLIM, xticks=PANEL_F_XTICKS,
-            uniform_label=False)
-    f_x, _, f_w, _ = PANEL_F
-    f_h = abs(panel_f.ax.get_ylim()[0]) * 2
-    _place(panel_f.ax, (f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
+    # panel f: panel e's test, one dot per animal
+    ax_f = draw_swarm_panel(fig, trace_bimodal)
 
     hip = posthoc.hypothesis_elpd_individual_stats(trace_bimodal)
     n_ind = int(hip["n_ind"])
@@ -1206,14 +1245,15 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
         "individuals": int(pd.Series(df["animal_id"]).nunique()),
     }
     # panels e and f share the density/order figure's density units
-    for ax in (panel_d.ax, panel_f.ax):
+    for ax in (ax_e, ax_f):
         unit_density_xlabel(fig, ax)
     return fig, plotted
 
 
 
 # ---------------------------------------------------------------------------
-# the paper panels in the notebook
+# the paper panels in the notebook: each panel is drawn from the fits by the
+# same function as the composite, on a page of its own, and shown alone
 # ---------------------------------------------------------------------------
 #: Page regions (x0, y0, x1, y1 in points from the top left) of the panels
 #: the notebook shows on their own.
@@ -1222,41 +1262,97 @@ NOTEBOOK_REGIONS = {
     "d": (455.0, 0.0, PAGE_W, 345.0),
     "b": (0.0, 345.0, 458.0, 560.0),
     "e": (455.0, 345.0, PAGE_W, 560.0),
-    "c": (0.0, 560.0, 458.0, PAGE_H),
+    "c": (0.0, 560.0, 478.0, PAGE_H),  # past f's edge: the right polar's 0° label
     "f": (455.0, 560.0, PAGE_W, PAGE_H),
 }
 NOTEBOOK_DPI = 110
-_NOTEBOOK_PAGES = {}
 
 
-def notebook_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
-                    region=None, dpi=NOTEBOOK_DPI):
-    """The paper figure, or one ``region`` of it (see
-    :data:`NOTEBOOK_REGIONS`), drawn by :func:`build_figure` from the
-    notebook's own table and fits (both with their pointwise
-    log-likelihood). Region ``"a"`` (the experimental design) needs no fit.
-    Returns an ``IPython.display.Image``; the notebook's matplotlib style is
-    left as it was."""
+def show_page(fig, region=None, dpi=NOTEBOOK_DPI):
+    """Display ``fig`` (a page from :func:`new_page`), or only the page
+    ``region`` that a panel occupies (see :data:`NOTEBOOK_REGIONS`), as a
+    PNG at ``dpi``."""
     import io
     from IPython.display import Image
+    from matplotlib.transforms import Bbox
 
-    schematic = region == "a"
-    key = (schematic, dpi) if schematic else (id(df), id(trace_bimodal), id(trace_unimodal), dpi)
-    if key not in _NOTEBOOK_PAGES:
-        # One page per set of fits: the panels of a notebook are crops of it.
-        with mpl.rc_context():
-            fig, _ = build_figure(df, trace_bimodal, trace_unimodal,
-                                  schematic_only=schematic)
-            buffer = io.BytesIO()
-            fig.savefig(buffer, format="png", dpi=dpi, facecolor="white")
-        _NOTEBOOK_PAGES[key] = buffer.getvalue()
-    image = PIL.Image.open(io.BytesIO(_NOTEBOOK_PAGES[key]))
+    box = None
     if region is not None:
-        scale = dpi / 72.0
-        image = image.crop(tuple(round(v * scale) for v in NOTEBOOK_REGIONS[region]))
-    out = io.BytesIO()
-    image.save(out, format="png")
-    return Image(data=out.getvalue(), width=round(image.width * 72 / dpi * 1.25))
+        x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
+        box = Bbox([[x0 / 72.0, (PAGE_H - y1) / 72.0], [x1 / 72.0, (PAGE_H - y0) / 72.0]])
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png", dpi=dpi, facecolor="white", bbox_inches=box)
+    width = PIL.Image.open(io.BytesIO(buffer.getvalue())).width
+    return Image(data=buffer.getvalue(), width=round(width * 72 / dpi * 1.25))
+
+
+def schematic():
+    """Panel a, the experimental design (artwork, no data)."""
+    with mpl.rc_context():
+        fig, _ = build_figure(schematic_only=True)
+        return show_page(fig, "a")
+
+
+def panel_b(trace_bimodal, trace_unimodal):
+    """Panel b from the fits: PSIS-LOO ELPD of the two models."""
+    with mpl.rc_context():
+        _page_style()
+        fig, stage = new_page()
+        draw_panel_titles(stage, "b")
+        draw_loo_panel(fig, trace_bimodal, trace_unimodal)
+        return show_page(fig, "b")
+
+
+def panel_c(trace_bimodal, trace_unimodal, df):
+    """Panel c from the fits: each model's replicated heading density
+    against the data, one polar plot per model."""
+    with mpl.rc_context():
+        _page_style()
+        fig, stage = new_page()
+        draw_panel_titles(stage, "c")
+        draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df)
+        return show_page(fig, "c")
+
+
+def panel_d(trace_bimodal, df):
+    """Panel d from the bimodal fit: its predictive heading density, with
+    the two hypotheses marked where they score."""
+    with mpl.rc_context():
+        _page_style()
+        fig, stage = new_page()
+        draw_panel_titles(stage, "d")
+        draw_hypothesis_polar(fig, trace_bimodal, df)
+        return show_page(fig, "d")
+
+
+def panel_e(trace_bimodal):
+    """Panel e from the bimodal fit: the predictive density at the two
+    hypothesised directions against the uniform density."""
+    with mpl.rc_context():
+        _page_style()
+        fig, stage = new_page()
+        draw_panel_titles(stage, "e")
+        ax, _ = draw_density_panel(fig, trace_bimodal)
+        unit_density_xlabel(fig, ax)
+        return show_page(fig, "e")
+
+
+def panel_f(trace_bimodal):
+    """Panel f from the bimodal fit: panel e's test for each animal."""
+    with mpl.rc_context():
+        _page_style()
+        fig, stage = new_page()
+        draw_panel_titles(stage, "f")
+        ax = draw_swarm_panel(fig, trace_bimodal)
+        unit_density_xlabel(fig, ax)
+        return show_page(fig, "f")
+
+
+def paper_figure(df, trace_bimodal, trace_unimodal):
+    """The complete publication figure from the notebook's table and fits."""
+    with mpl.rc_context():
+        fig, _ = build_figure(df, trace_bimodal, trace_unimodal)
+        return show_page(fig)
 
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots
