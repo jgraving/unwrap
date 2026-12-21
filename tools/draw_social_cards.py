@@ -2,7 +2,7 @@
 
 Each page gets a 1200 x 630 PNG in docs/assets/social/, and
 docs/assets/social/cards.json maps every page to its image, title and
-description. The docs hook docs_hooks/social_cards.py reads that file and
+description. The docs hook website/hooks/social_cards.py reads that file and
 writes the ``og:`` and ``twitter:`` meta tags, so a link to any page shows a
 preview in Slack, Mastodon, Bluesky, X, LinkedIn, email clients and so on.
 
@@ -36,7 +36,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 OUT = DOCS / "assets" / "social"
-sys.path.insert(0, str(ROOT / "docs_hooks"))
+sys.path.insert(0, str(ROOT / "website" / "hooks"))
 
 import site_visuals  # noqa: E402
 

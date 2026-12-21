@@ -51,7 +51,7 @@ from pygments.lexers import PythonLexer, SLexer
 from pygments.token import Name
 
 _LOG = logging.getLogger("mkdocs.hooks.helper_source")
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PY_ROOT = ROOT / "notebooks"
 R_ROOT = ROOT / "notebooks_r"
 

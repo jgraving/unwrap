@@ -1,6 +1,6 @@
 /* Helper source on notebook pages: the "Helper code" block under a cell,
    the clickable helper names in code, and the source popover.
-   See docs_hooks/helper_source.py and docs/javascripts/helper-source.js. */
+   See website/hooks/helper_source.py and docs/javascripts/helper-source.js. */
 
 /* Helper names in the code: plain text with a dotted underline. */
 .uw-src-ref {

@@ -1,3 +1,111 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+# distribution name on PyPI ("unwrap" is taken); the import name is still
+# `unwrap`
+name = "unwrap-circular"
+version = "0.0.1"
+description = "Bayesian circular regression of animal headings: von Mises GLMs, multilevel GLMs and mixtures with Bambi and PyMC"
+# The README doubles as the PyPI project description, so its links and
+# images are absolute URLs (PyPI cannot resolve repository-relative ones).
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE.md"]
+authors = [
+    { name = "Jake Graving", email = "5445636+jgraving@users.noreply.github.com" },
+    { name = "James Foster" },
+]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    # PyMC 6 stack (upgraded 2026-10-31): bambi >=0.21 provides the per-prior
+    # `noncentered` kwarg used to remove the divergences in the beetles and
+    # zebra fits; pymc 6 / arviz 1.x / pytensor 3 ride along. All of these
+    # require Python >= 3.12. bambi >= 0.22 is required for a correct
+    # predict(kind="response_params") and compute_log_likelihood with the
+    # von Mises family (bambinos/bambi#1085).
+    "bambi>=0.22.0",
+    "pymc>=6.3.2,<7",
+    "arviz>=1.3.0,<2",
+    "numpy>=1.26.0",
+    # pandas/scipy floors are the first releases with Python 3.12 wheels, so
+    # the minimum-dependencies CI job (3.12) does not build them from source.
+    "pandas>=2.2.0",
+    "scipy>=1.12.0",
+    "pytensor>=3.3.6,<4",
+    # The old matplotlib <3.11 cap existed only for ArviZ 0.x (it imported
+    # matplotlib.style.core, removed in Matplotlib 3.11); ArviZ 1.x does not.
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+# parquet engine needed by the dataset loader tests; >=16 is the
+# first line compatible with numpy 2, which the minimum-deps CI
+# job resolves
+# ipython: the inline-figure formatter tests (unwrap.plots)
+test = ["pytest>=8,<10", "pyarrow>=16", "ipython>=8"]
+# publication-figure generators (zebra/locust/beetles): SVG->PDF
+# raster export, PDF image-object restore, and netcdf fit caches
+figure = [
+    "cairosvg>=2.7,<3",
+    "pyarrow>=16",
+    "seaborn>=0.13",
+    "xarray>=2024.1.0",
+    "h5netcdf>=1.3",
+    "h5py>=3.10",
+    "pymupdf>=1.26.6,<2",
+    # bat figure (bat_homing/figures.py and the
+    # bats loaders it imports)
+    "contextily>=1.6",
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    "python-calamine>=0.3",
+    "tqdm>=4.66",
+]
+# optional JAX backend of the leave-one-group-out quadrature
+# (unwrap.inference.loo_group_marginal(..., backend="jax")); for a
+# GPU install JAX's CUDA build instead, e.g. "jax[cuda12]"
+jax = ["jax>=0.4.30"]
+notebook = [
+    "jupyterlab>=4,<5",
+    "nbclient>=0.10,<1",
+    "ipykernel>=6,<8",
+    "seaborn>=0.13",
+    "pyarrow>=14",
+    "joblib>=1.3",
+    "numba>=0.60",
+    "nutpie>=0.16",  # locust model comparison (low-rank mass matrix)
+    "tqdm>=4.66",
+    "xarray>=2024.1.0",
+    # pinned and cached fits are netcdf (DataTree) files
+    "h5netcdf>=1.3",
+    "h5py>=3.10",
+    # bats (Goldshtein) dataset loaders + notebook: legacy .xls, geojson, map panels
+    "contextily>=1.6",
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    "python-calamine>=0.3",
+]
+
+[project.urls]
+Homepage = "https://circularstats.org/unwrap/"
+Documentation = "https://circularstats.org/unwrap/"
+Source = "https://github.com/jgraving/unwrap"
+Issues = "https://github.com/jgraving/unwrap/issues"
+
+[tool.setuptools.packages.find]
+include = ["unwrap", "unwrap.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

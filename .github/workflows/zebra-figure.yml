@@ -8,10 +8,7 @@ on:
       - 'unwrap/**'
       - 'tests/test_zebra_map.py'
       - 'tests/test_zebra_group_escape_figures.py'
-      - 'requirements.txt'
-      - 'setup.py'
       - 'pyproject.toml'
-      - 'pytest.ini'
   workflow_dispatch:
 permissions:
   contents: read

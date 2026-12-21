@@ -10,7 +10,7 @@
 #  > "git"),
 #  > git_pkgs = git_pkgs,
 #  > ide = "none",
-#  > project_path = ".",
+#  > project_path = "nix",
 #  > overwrite = TRUE,
 #  > print = FALSE,
 #  > shell_hook = paste(sep = "\n    ",

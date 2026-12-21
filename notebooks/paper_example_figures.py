@@ -1,7 +1,7 @@
-"""Paper figures from the examples/ notebooks, without the notebooks.
+"""Paper figures from the tools/paper_figures/ notebook, without the notebooks.
 
 * ``vonmises_gaussian.pdf`` and ``link-functions-and-gradients.pdf``: the two
-  cells of ``examples/von_mises_gaussian_comparison.ipynb``, ported verbatim
+  cells of ``tools/paper_figures/von_mises_gaussian_comparison.ipynb``, ported verbatim
   (numpy / scipy / matplotlib only, no fits, no random numbers). Changes, for
   reproducibility only: rcParams start from matplotlib's defaults; the
   mathtext families not set by the notebook (sf, tt, cal) are Arial too and
@@ -97,7 +97,7 @@ def register_arial(font_dir: Path | None) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# examples/von_mises_gaussian_comparison.ipynb, cell 1 (verbatim up to saving)
+# tools/paper_figures/von_mises_gaussian_comparison.ipynb, cell 1 (verbatim up to saving)
 # ---------------------------------------------------------------------------
 def draw_vonmises_gaussian():
     """The von Mises vs normal figure in the paper's style; returns the
@@ -222,7 +222,7 @@ def vonmises_gaussian(out: Path) -> Path:
 
 
 # ---------------------------------------------------------------------------
-# examples/von_mises_gaussian_comparison.ipynb, cell 2 (verbatim up to saving)
+# tools/paper_figures/von_mises_gaussian_comparison.ipynb, cell 2 (verbatim up to saving)
 # ---------------------------------------------------------------------------
 def draw_link_functions_and_gradients():
     """The link functions and their gradients in the paper's style;
@@ -425,7 +425,7 @@ def main(argv=None):
             continue
         pdf = draw[name](out)
         figures[name] = {
-            "source": "examples/von_mises_gaussian_comparison.ipynb",
+            "source": "tools/paper_figures/von_mises_gaussian_comparison.ipynb",
             "inputs": {},
             "output": pdf.name,
             "sha256": sha256(pdf),

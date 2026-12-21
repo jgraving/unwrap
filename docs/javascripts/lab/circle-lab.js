@@ -386,7 +386,7 @@
   // hero's logo settling back into place) when it returns. The first time a
   // reader leaves the overview with the header empty, the header mark plays
   // the hero's unwinding animation and the name springs out of it; later
-  // arrivals spring in. The head script in docs_hooks/site_visuals.py sets
+  // arrivals spring in. The head script in website/hooks/site_visuals.py sets
   // data-uw-brand before the first paint, so the header never flashes.
   // =====================================================================
   const BRAND_STATE = "uw-brand";        // sessionStorage: "away" while the header is empty on the overview

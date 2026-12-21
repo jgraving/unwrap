@@ -1,6 +1,6 @@
 # Citations for every dataset analysed in the examples.
 #
-# docs_hooks/dataset_citations.py renders this file into the "Datasets and
+# website/hooks/dataset_citations.py renders this file into the "Datasets and
 # citations" page (docs/datasets.md) and into the "Data citation" box at the
 # top of each example notebook page. Edit the citations here, not in the
 # rendered pages.

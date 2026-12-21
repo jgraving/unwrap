@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unwrap-logo-dark.svg">
-    <img src="docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="340" height="117">
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/jgraving/unwrap/raw/main/docs/assets/unwrap-logo-dark.svg">
+    <img src="https://github.com/jgraving/unwrap/raw/main/docs/assets/unwrap-logo.svg" alt="unwrap — Bayesian circular regression" width="340" height="117">
   </picture>
 </p>
 
 <p align="center">
   <a href="https://circularstats.org/unwrap/"><img alt="Docs" src="https://img.shields.io/badge/docs-circularstats.org-087f7c?style=flat-square"></a>
   <a href="https://github.com/jgraving/unwrap/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/jgraving/unwrap/tests.yml?branch=main&amp;label=tests&amp;style=flat-square"></a>
-  <a href="LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square"></a>
+  <a href="https://github.com/jgraving/unwrap/blob/main/LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square"></a>
 </p>
 
 `unwrap` is a Python package and an R package for Bayesian regression of
@@ -52,4 +52,4 @@ environments, CmdStan and running the example notebooks.
 
 ## License
 
-[Apache License 2.0](LICENSE.md).
+[Apache License 2.0](https://github.com/jgraving/unwrap/blob/main/LICENSE.md).

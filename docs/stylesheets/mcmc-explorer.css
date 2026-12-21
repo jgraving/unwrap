@@ -1,5 +1,5 @@
 /* The MCMC explorer (docs/assets/mcmc/explorer.html) in the site's colors,
-   type and shapes. docs_hooks/site_visuals.py links
+   type and shapes. website/hooks/site_visuals.py links
    this file into the built explorer page. Colors follow docs/stylesheets/expressive.css. */
 
 @font-face {

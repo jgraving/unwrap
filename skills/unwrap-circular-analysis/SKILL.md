@@ -185,7 +185,7 @@ Pick the plot a reader understands fastest. The house style is in
 ## Deliverable
 
 A notebook or script that runs top to bottom from the raw data, with:
-the environment (package versions, or `renv.lock`/`requirements.txt`),
+the environment (package versions, or `renv.lock`/`pyproject.toml`),
 the seed, every data transformation, the model formula and priors with a
 line on why each was chosen, diagnostics, predictive-check plots, result
 figures saved as PDF or SVG plus PNG, and the answers to the question. End with the exact command to re-run it. State
