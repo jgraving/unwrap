@@ -50,9 +50,9 @@
       "exact_refits": []
     }
   },
-  "code_revision": "5f5e76f540a785ee89f5cffebd84474a33ae9128",
+  "code_revision": "01a4a25ff8dfb747d1a3fab309c2bc21c8c9860e",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "19ed85ba31dcae8a2626392399ace1465dc9cea7adcc2512df721dd0ba63ff28",
+    "notebooks/beetle_light_pollution/figures.py": "daaf3874c45200132a99c7600dc157def7e9b7746bae824af050384e3f7087cd",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
@@ -220,10 +220,10 @@
   },
   "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector center instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "b3afbf4d83d2f15302f923e85dd99812ccd102cceb896fcb62ba15a04aec9099",
-    ".pdf": "312a4579a319608c18f7de6826c54dec9ef246bcfb6244b96c63f457a28c0b02",
-    ".png": "2800b313673a6520fecb6137c5356ea84fcf1396e4465a9fe1e66e4590c67082",
-    ".html": "db095ab3e92128ba709c08bd3d85d4962a71ed39364a3c9cca3707a57942eb95"
+    ".svg": "e0f3ca249a4937b105425ccb9fc31869238fe3059840524293845caddebedd12",
+    ".pdf": "bbbae21f45b87ea78166a8d3aab3a2d81d5b8a01fa6c09c8b2ae4be25a273a81",
+    ".png": "d372c31ce2429c57778fe6fdea347af64ec7b6caf594cd0c29816016b2e84453",
+    ".html": "64d6cfc7e9e209e95fa942c1b2f392bbe8c1b7529b98905e76c1b3e590c55a51"
   },
   "supplement_outputs_sha256": {
     ".svg": "b9ebff6b42937d680949f0d0caff510901bc1adef5b871bb57a72cbb924e1d0d",
