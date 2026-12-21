@@ -429,7 +429,7 @@ loio_comparison_plot <- function(table, results) {
     se = c(se(treat - best), se(base - best))) else
     data.frame(value = c(sum(treat), sum(base)), se = c(se(treat), se(base)))
   rows$se[!is.finite(rows$se) | rows$se == 0] <- 0
-  rows$label <- c("Per-treatment offsets\n(off unpooled)", "No treatment")
+  rows$label <- c("Per-treatment\n(off unpooled)", "No treatment")
   rows$colour <- c("#262626", "#a8a8a8")
   rows$shape <- c(21, 22)
   rows$y <- 0:1
