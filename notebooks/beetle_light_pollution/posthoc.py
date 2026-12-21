@@ -582,11 +582,11 @@ def loio_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
     light-off and additive-offsets models are scored too. Returns
     ``(table, results)``: the treatment model first in ``results``, then the
     pooled and additive models, the baseline last."""
-    results = {"Per-treatment (off unpooled)": loio_light(idata_treat, df, **kw)}
+    results = {"Pooled light-on only": loio_light(idata_treat, df, **kw)}
     if idata_pooled is not None:
-        results["Per-treatment"] = loio_light(idata_pooled, df, **kw)
+        results["Pooled per treatment"] = loio_light(idata_pooled, df, **kw)
     if idata_additive is not None:
-        results["Contrast"] = loio_light(idata_additive, df, **kw)
+        results["Pooled contrast"] = loio_light(idata_additive, df, **kw)
     results["No treatment"] = loio_baseline(idata_baseline, df)
     return compare_group_loo(results), results
 
