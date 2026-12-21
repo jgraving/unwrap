@@ -1,0 +1,16 @@
+{
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0023806027125826,
+  "min_ess_bulk": 3219.1907379419304,
+  "model": "Self",
+  "window": "10s",
+  "seconds": 149.8,
+  "sampler": "numpyro",
+  "n_obs": 5412,
+  "seed": 42,
+  "tune": 2000,
+  "draws": 2000,
+  "chains": 4,
+  "target_accept": 0.95
+}
