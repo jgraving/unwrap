@@ -28,6 +28,15 @@ than :data:`data.MIN_NEIGHBORS` neighbors with a body orientation.
 Stages::
 
     python notebooks/zebra_group_escape/lagged_mediators.py tables --out DIR
+    python notebooks/zebra_group_escape/lagged_mediators.py fit --out DIR --window 5s [--only NAME ...]
+    python notebooks/zebra_group_escape/lagged_mediators.py loio --out DIR --window 5s
+    python notebooks/zebra_group_escape/lagged_mediators.py decompose --out DIR --window 5s
+
+``fit`` refits the five models of :data:`models.MODELS` on the lagged
+table with the study's priors, sampler settings and seed; ``loio`` is the
+study's leave-one-zebra-out comparison (:func:`posthoc.loio_comparison`,
+:func:`posthoc.loio_steps`), also split by flight; ``decompose`` runs the
+study's :func:`posthoc.approach_decomposition` on the lagged full model.
 """
 from __future__ import annotations
 
@@ -42,7 +51,7 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from zebra_group_escape import data
+from zebra_group_escape import data, models
 from zebra_group_escape.knn_sweep import FEATURES, _flight_arrays, knn_features
 
 #: Lag windows: seconds before the step, or "prev" for the previous step.
@@ -143,6 +152,102 @@ def build_tables(out, windows=tuple(WINDOWS), data_root=None):
     (out / "tables.json").write_text(json.dumps(report, indent=2))
 
 
+SEED = 42
+FULL = "+ neighbor alignment"
+
+
+def load_table(out, window):
+    df = pd.read_parquet(Path(out) / f"table_{window}.parquet")
+    df["Observation"] = pd.Categorical(df["Observation"].astype(str),
+                                       categories=list(data.OBSERVATIONS))
+    df["Condition"] = pd.Categorical(df["Condition"].astype(str),
+                                     categories=["pre-approach", "post-approach"], ordered=True)
+    return df
+
+
+def _code(name):
+    return models.CACHE_CODES[name]
+
+
+def fit_models(out, window, names=None, sampler="numpyro", chain_method="vectorized"):
+    """Fit the models on the lagged table; save ``fit_<window>_<code>.nc`` and gates."""
+    import time
+    from zebra_group_escape import posthoc
+
+    out = Path(out)
+    df = load_table(out, window)
+    for name in names or list(models.MODELS):
+        model = models.build_model(name, df)
+        kw = dict(random_seed=SEED, progressbar=False, **models.MODEL_SAMPLING)
+        if sampler == "numpyro":
+            kw.update(nuts_sampler="numpyro", nuts_sampler_kwargs={"chain_method": chain_method})
+        t0 = time.time()
+        idata = model.fit(**kw)
+        gate = posthoc.fit_gate(idata)
+        gate.update(model=name, window=window, seconds=round(time.time() - t0, 1),
+                    sampler=sampler, n_obs=int(len(df)), seed=SEED, **models.MODEL_SAMPLING)
+        idata.to_netcdf(out / f"fit_{window}_{_code(name)}.nc")
+        (out / f"gate_{window}_{_code(name)}.json").write_text(json.dumps(gate, indent=2))
+        print(json.dumps(gate, indent=2))
+
+
+def _load_fit(out, window, name):
+    import xarray
+    obj = xarray.open_datatree(Path(out) / f"fit_{window}_{_code(name)}.nc")
+    try:
+        return obj.load()
+    finally:
+        obj.close()
+
+
+def loio(out, window, backend=None):
+    """Leave-one-zebra-out comparison of the five lagged fits, overall and by flight."""
+    from zebra_group_escape import posthoc
+
+    out = Path(out)
+    df = load_table(out, window)
+    fits = {}
+    for name in models.MODELS:
+        model = models.build_model(name, df)
+        model.build()
+        fits[name] = (model, _load_fit(out, window, name))
+    table = posthoc.loio_comparison(fits, df, backend=backend)
+    steps = posthoc.loio_steps(table)
+    flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
+    E = pd.DataFrame(table.attrs["elpd_i"])
+    E.to_csv(out / f"loio_elpd_i_{window}.csv")
+    K = pd.DataFrame(table.attrs["pareto_k"])
+    K.to_csv(out / f"loio_pareto_k_{window}.csv")
+    names = list(models.MODELS)
+    by_flight = []
+    for small, large in zip(names, names[1:]):
+        d = E[large] - E[small]
+        for f, g in d.groupby(flight.reindex(d.index)):
+            by_flight.append({"step": f"{small} -> {large}", "flight": f,
+                              "delta_elpd": float(g.sum()),
+                              "se": float(np.sqrt(len(g)) * g.std(ddof=1)),
+                              "zebras_better": int((g > 0).sum()), "zebras": len(g)})
+    steps.to_csv(out / f"loio_steps_{window}.csv", index=False)
+    pd.DataFrame(by_flight).to_csv(out / f"loio_steps_by_flight_{window}.csv", index=False)
+    print(table.drop(columns=[c for c in table.columns if c.startswith("_")], errors="ignore").to_string())
+    print(steps.to_string())
+    print(pd.DataFrame(by_flight).to_string())
+    print("zebras with Pareto k > 0.7:", {m: list(K.index[K[m] > 0.7]) for m in K})
+
+
+def decompose(out, window, backend=None):
+    """The study's approach decomposition on the lagged full model."""
+    from zebra_group_escape import posthoc
+
+    out = Path(out)
+    df = load_table(out, window)
+    res = posthoc.approach_decomposition(_load_fit(out, window, FULL), df, backend=backend)
+    res["contrib"].to_csv(out / f"decomposition_{window}.csv", index=False)
+    (out / f"decomposition_{window}_R.json").write_text(json.dumps(res["R"], indent=2))
+    print(res["contrib"].to_string())
+    print(json.dumps(res["R"], indent=2))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="stage", required=True)
@@ -150,9 +255,22 @@ def main(argv=None):
     t.add_argument("--out", required=True)
     t.add_argument("--windows", nargs="*", default=list(WINDOWS))
     t.add_argument("--data-root", default=None)
+    for stage in ("fit", "loio", "decompose"):
+        q = sub.add_parser(stage)
+        q.add_argument("--out", required=True)
+        q.add_argument("--window", default="5s", choices=list(WINDOWS))
+        if stage == "fit":
+            q.add_argument("--only", nargs="*", default=None)
+            q.add_argument("--sampler", default="numpyro")
     args = p.parse_args(argv)
     if args.stage == "tables":
         build_tables(args.out, tuple(args.windows), args.data_root)
+    elif args.stage == "fit":
+        fit_models(args.out, args.window, args.only, args.sampler)
+    elif args.stage == "loio":
+        loio(args.out, args.window)
+    else:
+        decompose(args.out, args.window)
 
 
 if __name__ == "__main__":
