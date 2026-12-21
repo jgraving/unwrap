@@ -1372,6 +1372,17 @@ def _git_revision(*where):
     return None
 
 
+def _checked_archive_revision(data_root):
+    """The unwrap-data revision an archive tree was checked against by
+    ``tools/reproduce_paper.py --data-archive`` (its ``checked-archive.json``),
+    or None."""
+    try:
+        return json.loads((pathlib.Path(data_root) / "checked-archive.json")
+                          .read_text())["revision"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def _fit_spec(name):
     """The sampling settings recorded alongside the cached snapshot."""
     meta = fit_cache.cache_dir() / f"{name}.meta.json"
@@ -1413,7 +1424,8 @@ def provenance(plotted):
         "page_points": [PAGE_W, PAGE_H],
         "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
-        "data_revision": _git_revision(data_root / "unwrap-data"),
+        "data_revision": (_git_revision(data_root / "unwrap-data")
+                          or _checked_archive_revision(data_root)),
         "font_family": FONT_FAMILY,
         "fonts": {weight: pathlib.Path(_resolve_font(weight)).name
                   for weight in ("normal", "bold")},
