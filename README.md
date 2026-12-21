@@ -50,6 +50,10 @@ environments, CmdStan and running the example notebooks.
 > Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and Foster, J. J.
 > *Unwrapping Circular Statistics with Bayesian Multilevel Models.*
 
+Citation metadata for the software are in [`CITATION.cff`](CITATION.cff)
+(GitHub's "Cite this repository" button reads it). Releases from v1.0.0
+on are archived on Zenodo, each with its own DOI.
+
 ## License
 
 [Apache License 2.0](https://github.com/jgraving/unwrap/blob/main/LICENSE.md).

@@ -24,3 +24,5 @@
 ^figures$
 ^\.venv.*$
 ^tests/(?!testthat(/|$)|testthat\.R$).*
+^CITATION\.cff$
+^\.zenodo\.json$

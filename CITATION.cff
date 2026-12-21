@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: >-
+  If you use unwrap, please cite the paper below and the software release
+  you used. If you reanalyse one of the example datasets, also cite its
+  study and data deposit (https://circularstats.org/unwrap/datasets/).
+title: "unwrap: Bayesian circular regression of headings in Python and R"
+type: software
+authors:
+  - family-names: Graving
+    given-names: Jacob M.
+  - family-names: Foster
+    given-names: James J.
+version: 1.0.0
+license: Apache-2.0
+url: "https://circularstats.org/unwrap/"
+repository-code: "https://github.com/jgraving/unwrap"
+keywords:
+  - circular statistics
+  - von Mises
+  - Bayesian multilevel models
+  - generalized linear models
+  - animal movement
+  - Bambi
+  - PyMC
+  - brms
+  - Stan
+preferred-citation:
+  type: article
+  title: "Unwrapping Circular Statistics with Bayesian Multilevel Models"
+  authors:
+    - family-names: Graving
+      given-names: Jacob M.
+    - family-names: Sayin
+      given-names: Sercan
+    - family-names: Costelloe
+      given-names: Blair R.
+    - family-names: Goldshtein
+      given-names: Aya
+    - family-names: Foster
+      given-names: James J.
+  url: "https://circularstats.org/unwrap/"
