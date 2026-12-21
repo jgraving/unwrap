@@ -140,13 +140,17 @@ def pinned_fit_hashes() -> dict[str, str]:
     Read from the literal ``"fit_cache/...": "<sha256>"`` entries in
     ``notebooks/`` (and :data:`LOCUST_DECISION_PIN`), so a pin added to a
     script is picked up here. A path pinned to two different hashes is an
-    error.
+    error. ``paper_model_figures.py`` is left out: its fit is pinned to an
+    unwrap-fits commit that the checkout's sources do not hold, and
+    :func:`model_figure_fits` fetches it into its own directory.
     """
     import re
 
     entry = re.compile(r"""["'](fit_cache/[^"']+)["']\s*:\s*["']([0-9a-f]{64})["']""")
     found: dict[str, str] = dict(LOCUST_DECISION_PIN["sha256"])
     for path in sorted(NB.rglob("*.py")):
+        if path == NB / "paper_model_figures.py":
+            continue
         for relative, digest in entry.findall(path.read_text(encoding="utf-8")):
             if found.setdefault(relative, digest) != digest:
                 raise ReproductionError(f"{relative} is pinned to two checksums "

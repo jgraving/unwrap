@@ -195,6 +195,8 @@ def test_pinned_fit_hashes_reads_the_scripts(driver):
     assert set(driver.LOCUST_DECISION_PIN["sha256"]) <= set(hashes)
     assert all(k.startswith("fit_cache/") and len(v) == 64 for k, v in hashes.items())
     assert len(hashes) > 50
+    # the bear fit is fetched by model_figure_fits from its own revision
+    assert "fit_cache/periodic_black_bear_fit.nc" not in hashes
 
 
 def test_model_figures_get_their_own_pinned_fit_dir(tmp_path, monkeypatch):
