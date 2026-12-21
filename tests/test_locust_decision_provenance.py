@@ -10,7 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def figures():
-    pytest.importorskip("matplotlib")
+    # the figure module imports the notebook stack (joblib through
+    # unwrap.preprocess), which the minimum-dependencies job leaves out
+    for module in ("matplotlib", "joblib"):
+        pytest.importorskip(module)
     sys.path.insert(0, str(ROOT / "notebooks"))
     try:
         from locust_decision import figures
