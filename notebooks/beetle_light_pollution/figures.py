@@ -665,7 +665,7 @@ def draw_loio(fig, rect, summary, drop=0.0):
     # panels' rows (same scale) to keep an even, clear gap between the names.
     span = ROW_LIMITS[0] - ROW_LIMITS[1]
     limits = (ROW_LIMITS[0] + span * drop / (1 - drop), ROW_LIMITS[1])
-    ys = (np.linspace(limits[1] + 0.32, limits[0] - 0.12, len(models))
+    ys = (np.linspace(limits[1] + 0.32, limits[0] - 0.34, len(models))
           if len(models) > 2 else ROWS[:len(models)])
     far = [v - e <= -FAR_ELPD for v, e in rows]
     near = [v - e for (v, e), f in zip(rows, far) if not f]
@@ -745,7 +745,7 @@ FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
-LOIO_DROP = 0.2  # inches panel f's axis sits below the others, for its four names
+LOIO_DROP = 0.3  # inches panel f's axis sits below the others, for its four names
 ROW_TITLES = {}
 HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
