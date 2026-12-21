@@ -786,13 +786,16 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
     height = ROW_HEIGHT if height is None else height
     title_y = ROW_TITLE_Y if title_y is None else title_y
     renderer = fig.canvas.get_renderer()
+    # With the model comparison, c-e move down by half of its extra depth so
+    # the row's panels share a vertical centre.
+    shift = 0.5 * LOIO_DROP / FIG_HEIGHT if loio is not None else 0.0
     items = []
     for letter, title, ylabel, key in panels:
         ax = draw_summary(fig, None, arrays[key], FIVE_PANEL_LABELS.get(key, ylabel),
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=arrays.get(f"{key}_individual"),
-                          rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
+                          rect=(0.4, bottom - shift, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
         extra = LOIO_DROP / FIG_HEIGHT
