@@ -85,7 +85,7 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "No intercept (off unpooled)"), ("pooled", "No intercept"),
+LOIO_MODELS = (("light", "No intercept\n(off unpooled)"), ("pooled", "No intercept"),
                ("additive", "Intercept + contrast"), ("baseline", "No treatments"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
@@ -647,17 +647,23 @@ def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
     return forward, inverse
 
 
-def draw_loio(fig, rect, summary):
+def draw_loio(fig, rect, summary, drop=0.0):
     """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
     difference from the best model (± 1 SE of the difference across
     beetles). A model far below the rest (no light effect) is shown past a
-    break in the axis, so the close comparisons are not squashed."""
+    break in the axis, so the close comparisons are not squashed. ``drop`` is
+    the fraction of ``rect``'s height by which the axes extend below the
+    other panels' rows, at the same scale, to give the names room."""
     from matplotlib.transforms import blended_transform_factory
 
     ax = fig.add_axes(rect)
     models = _loio_models(summary)
     rows = [(summary[m]["delta_elpd"], summary[m]["se_delta_elpd"]) for m, _ in models]
-    ys = (np.linspace(ROW_LIMITS[1] + 0.12, ROW_LIMITS[0] - 0.25, len(models))
+    # The first label takes two lines, so the axes extend below the other
+    # panels' rows (same scale) to keep an even, clear gap between the names.
+    span = ROW_LIMITS[0] - ROW_LIMITS[1]
+    limits = (ROW_LIMITS[0] + span * drop / (1 - drop), ROW_LIMITS[1])
+    ys = (np.linspace(limits[1] + 0.32, limits[0] - 0.12, len(models))
           if len(models) > 2 else ROWS[:len(models)])
     far = [v - e <= -FAR_ELPD for v, e in rows]
     near = [v - e for (v, e), f in zip(rows, far) if not f]
@@ -688,7 +694,7 @@ def draw_loio(fig, rect, summary):
         ax.set_xlim(inverse(forward(far_lo) - pad), pad)
     else:
         ax.set_xlim(near_lo - pad, pad)
-    ax.set_ylim(*ROW_LIMITS)
+    ax.set_ylim(*limits)
     ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
     ax.set_xticks(minor, minor=True)
     ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
@@ -737,6 +743,7 @@ FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
+LOIO_DROP = 0.2  # inches panel f's axis sits below the others, for its four names
 ROW_TITLES = {}
 HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
@@ -786,7 +793,9 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
-        ax = draw_loio(fig, (0.4, bottom, FIVE_PANEL_WIDTHS["loio"], height), loio)
+        extra = LOIO_DROP / FIG_HEIGHT
+        ax = draw_loio(fig, (0.4, bottom - extra, FIVE_PANEL_WIDTHS["loio"], height + extra),
+                       loio, drop=extra / (height + extra))
         items.append((ax, chr(ord(panels[-1][0]) + 1), "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
