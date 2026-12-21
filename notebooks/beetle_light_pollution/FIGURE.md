@@ -1,6 +1,6 @@
 # Reproduce the beetle publication figure
 
-The seven-panel figure combines the original arena and floodlight illustrations with newly
+The six-panel figure combines the original arena and floodlight illustrations with newly
 rendered statistical panels. Panel a composes matched light-off and light-on
 arenas from the original SVG artwork at the same scale, with the floodlight
 beside the light-on arena. Dispersed grey exits contrast with gold exits
@@ -52,19 +52,20 @@ python -m pip install -e '.[figure]'
 python notebooks/beetle_light_pollution/figures.py --download
 ```
 
-The command downloads only the raw beetle table, cached fit, fit metadata
-(about 4 MB) and the two per-beetle LOIO tables. It pins
-`jgraving/unwrap-data` revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`
-(the LOIO tables, added later, revision
-`8bed2af9adbe242f395d04cdd457101cf1344b4e`) and verifies every SHA-256
+The command downloads only the raw beetle table from `jgraving/unwrap-data`
+revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`, and the treatment fit,
+its metadata and the per-beetle LOIO tables from `jgraving/unwrap-fits` at
+`fit.FITS_PIN_REVISION` (about 4 MB in all). It verifies every SHA-256
 checksum before reading them. It does not sample or execute the notebook.
 Subsequent runs work offline. Existing files are never replaced by a download.
 
 To use an existing copy of that data revision:
 
 ```bash
-python notebooks/beetle_light_pollution/figures.py --data-root /path/to/unwrap-data
+python notebooks/beetle_light_pollution/figures.py --data-root /path/to/beetle-inputs
 ```
+
+(a directory holding those files at their repository paths).
 
 Arial regular and bold must be installed, or supplied locally:
 
@@ -82,13 +83,14 @@ instructions if your platform does not already provide it).
 
 The same script draws the paper's supplementary posterior predictive
 check, `beetle_ppc_OFF_ON.pdf`, with `plots.plot_ppc` on the pinned
-treatment fit (`beetles_fit` in `jgraving/unwrap-data` revision
-`e1fb83f9ea854da8a16e40d826c28ee4bd782f61`; the model is built from
-`models.treatment_model` and never fitted):
+treatment fit (`beetles_light_fit` in `jgraving/unwrap-fits` at
+`fit.FITS_PIN_REVISION`; the model is built from
+`models.treatment_model` and never fitted). `--data-root` holds the
+observations and the fit at their repository paths:
 
 ```bash
 python notebooks/beetle_light_pollution/figures.py supplements \
-    --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts \
+    --data-root /path/to/beetle-inputs --font-dir /path/to/arial-fonts \
     --output-dir figures/beetles
 ```
 
@@ -123,47 +125,50 @@ environment replication, preserve the JSON and pin those versions.
   is reused, with light-on exits clustered toward the lamp. Exit paths and
   beetle positions are illustrative, not observed trajectories or fitted draws.
   Each beetle has ten trials per condition; four light-on bearings are missing.
-- **b:** Von Mises kernel densities of the posterior population mean
-  direction, using the notebook's bandwidth concentration of 80 and a common
-  radial density scale. Dots are **observed circular mean bearings per beetle**,
-  as in the notebook, not fitted individual means. The curve width represents
-  uncertainty about the population direction, not the dispersion of exits.
+- **b:** The population's predictive heading density in each condition:
+  the exits of a new beetle, with its direction and concentration offsets
+  drawn from their fitted population distributions (`posthoc.new_beetle_density`;
+  posterior mean line and pointwise 90% band). The selected model has no
+  light-off population direction, so the light-off density is uniform, a flat
+  ring; panel f is the evidence for that. Dots are **observed circular mean
+  bearings per beetle**, as in the notebook, not fitted individual means. The
+  legend labels these "Population" and "Individual".
 - **c:** Population-level within-individual concentration, expressed as
-  `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed effects.
-- **d:** The resultant length across the ten fitted individual mean directions,
-  calculated separately for every posterior draw and condition.
+  `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed
+  effects (a typical beetle, offsets at zero). Small points are each beetle's
+  own value.
+- **d:** Population-level between-individual agreement: a new beetle's
+  agreement with the population direction, `A(kappa_mu)` of the light-on
+  offsets, and zero with the light off (no shared direction). The ten fitted
+  beetles' own agreement (0.21 off, 0.95 on) is reported in the notebook, not
+  drawn.
 - **e:** Von Mises probability within the 157.5°–247.5° analysis sector,
-  centred on the nominal south-southwest bearing (202.5°). It uses the
-  population direction and concentration, with individual
-  offsets set to zero; it is not a predictive distribution averaged over
-  individuals. The uniform reference is 0.25. Small points below each row show each
-  beetle's posterior mean probability, computed from its own fitted
-  direction and concentration (fixed effects plus that beetle's offsets on
-  both `mu` and `kappa`).
-- **f:** On-minus-off sector probability, paired within posterior draw. Zero
-  indicates no change. Small points are the same paired difference for each
-  beetle. Its axis expands left of zero if the displayed mean, interval or an
-  individual mean extends clearly below zero, and only then draws a zero
-  line. The category rows of c–g have no axis line.
-- **g:** LOIO comparison of the treatment model (rows labelled
-  "Treatment") with the baseline model without treatment terms
-  ("No treatment") (`loio/beetle_light/` in unwrap-data, made by
-  `scratch/beetle_loio/run.py`). Each beetle is held out whole and its exits
-  are scored with all of its offsets integrated out (PSIS from the pinned
-  fits, as in the notebook). The one beetle with Pareto k̂ > 0.7 (beetle 7,
-  light model, k̂ 0.74) is scored by an exact refit without it (−27.27
-  against −27.22 by PSIS). Points are each model's ELPD, summed over the ten
-  beetles, and bars one standard error: treatment −180.5 (SE 16.8), no
-  treatment −271.7 (SE 33.2). With two models whose intervals don't overlap, each
-  model's own ELPD is shown; only when the intervals overlap does the panel
-  switch to the paired difference from the better model
-  (`loio_intervals_overlap`). The paired difference, treatment ahead by 91.1
-  (SE 31.8), is in the provenance JSON. Neutral black and grey
-  markers keep the models apart from the light-off/light-on colours. With panel g, the bottom row is laid out from the measured widths of each
-  panel's labels and heading (`draw_five_panel_row`), and f's axis reads
-  "Change in exit probability (±45°)".
+  centred on the nominal south-southwest bearing (202.5°), for a typical
+  beetle (population direction and concentration, offsets at zero). The
+  uniform reference is 0.25; with the light off a typical beetle has no
+  preferred direction, so its probability is exactly 0.25. Small points show
+  each beetle's posterior mean probability, from its own fitted direction and
+  concentration. The on-minus-off change is reported in the notebook; the
+  figure no longer has a panel for it.
+- **f:** LOIO comparison (`loio/beetle_light/` in unwrap-fits, written by
+  `fit.py --loio`) of four models: the selected model ("No intercept (off unpooled)":
+  each beetle has its own light-off direction, uniform for a new beetle, and
+  light-on directions are pooled), the same model with the light-off
+  directions pooled around a shared direction ("No intercept"), the
+  additive-offsets model ("Intercept + contrast") and a model with no light
+  terms ("No treatments"). Pooled and unpooled refer to the mean directions
+  only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
+  its own terms integrated out (PSIS from the pinned fits). The axis is the
+  paired ELPD difference from the best model, summed over the ten beetles,
+  with bars of one standard error of the difference: no intercept −8.6
+  (4.5), intercept + contrast −22.9 (7.5), no treatments −114.1 (30.1). The axis is
+  broken so the no-treatment model fits without squashing the others
+  (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
+  model (the largest is 0.61, beetle 3).
+- The key under c–e reads "Population" (filled point and bar) and
+  "Individual" (small points).
 
-Panels c–f show posterior means and 90% highest-density intervals, using the
+Panels c–e show posterior means and 90% highest-density intervals, using the
 same helper as the notebook. There are no new priors, sampling settings,
 bootstrap estimates, or refits. The current pinned posterior has four chains
 with 2,000 retained draws each and zero divergent transitions; the generator
@@ -232,16 +237,18 @@ Using the **same pinned Python posterior**, with the 45° half-width fixed:
 
 | Centre | Off probability | On probability | On − off | 90% HDI of difference |
 | --- | ---: | ---: | ---: | ---: |
-| 191.25° | 0.328 | 0.758 | 0.430 | −0.214 to 0.929 |
-| **202.5° (nominal SSW)** | **0.229** | **0.778** | **0.550** | **0.072 to 0.936** |
-| 213.75° | 0.149 | 0.756 | 0.607 | 0.207 to 0.930 |
-| 225° (previous SW setting) | 0.091 | 0.694 | 0.603 | 0.195 to 0.929 |
+| 191.25° | 0.25 | 0.878 | 0.628 | 0.553 to 0.698 |
+| **202.5° (nominal SSW)** | **0.25** | **0.930** | **0.680** | **0.644 to 0.719** |
+| 213.75° | 0.25 | 0.927 | 0.677 | 0.636 to 0.716 |
+| 225° (previous SW setting) | 0.25 | 0.868 | 0.618 | 0.541 to 0.695 |
+
+A typical beetle's light-off probability is the uniform 0.25 at every centre,
+because the treatment model has no light-off population direction.
 
 191.25° and 213.75° bracket the conventional 22.5° compass sector for SSW;
 they are a sensitivity range, **not a confidence interval for the lamp**.
-The positive mean contrast persists, but its HDI crosses zero at the lower
-endpoint. Therefore, the evidence for a strictly positive sector contrast
-is sensitive to the assumed centre. Panels c–d and the posterior direction
+The contrast stays clearly positive at every centre, so the conclusion does
+not depend on the assumed centre within this range. Panels c–d and the posterior direction
 curves are unchanged; only the marked sector and e–f estimates change.
 
 Reproduce this table from the repository root after generating the figure:
@@ -252,8 +259,9 @@ sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
 from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays, _mean_hdi
+from beetle_light_pollution.fit import FITS_PIN_REVISION
 
-path = f".cache/beetle-figure/{DATA_REVISION}/fit_cache/beetles_fit.nc"
+path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
     post = ds.load()
 for degrees in (191.25, 202.5, 213.75, 225):

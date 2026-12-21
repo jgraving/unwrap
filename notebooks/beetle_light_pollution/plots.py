@@ -40,7 +40,15 @@ from unwrap.circular import (
     von_mises_kde,
 )
 
-from .posthoc import ppc_bootstrap_stats
+from unwrap.link.numpy import circular_modulo as _circular_modulo, softplus as _softplus
+
+from .posthoc import (
+    beetle_directions,
+    between_agreement,
+    population_agreement,
+    population_directions,
+    ppc_bootstrap_stats,
+)
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
 #: on this file's location so the output does not depend on the kernel cwd
@@ -182,17 +190,19 @@ def plot_polar_mu_kde(idata_treat, df, circular_modulo, flood_dir=None,
     _ensure_style()
 
     post = idata_treat.posterior
-    mu_off = circular_modulo(post["Intercept"].values.reshape(-1))
-    mu_on = circular_modulo((post["Intercept"] + post["Light"]).values.reshape(-1))
+    mu_off, mu_on = (None if m is None else m.reshape(-1)
+                     for m in population_directions(post))
 
+    # With no light-off mean direction (the treatment model) only the
+    # light-on population direction has a posterior to draw.
     theta = np.linspace(-np.pi, np.pi, theta_grid_n)
-    kde_off = von_mises_kde(mu_off, theta, kappa_bw)
     kde_on = von_mises_kde(mu_on, theta, kappa_bw)
+    kde_off = None if mu_off is None else von_mises_kde(mu_off, theta, kappa_bw)
 
-    max_kde = max(kde_off.max(), kde_on.max())
+    max_kde = kde_on.max() if kde_off is None else max(kde_off.max(), kde_on.max())
     ring_base, ring_amp = 0.5, 0.5
-    r_off = ring_base + ring_amp * (kde_off / max_kde)
     r_on = ring_base + ring_amp * (kde_on / max_kde)
+    r_off = None if kde_off is None else ring_base + ring_amp * (kde_off / max_kde)
 
     fig = plt.figure(figsize=(3.0, 3.0))
     ax = fig.add_subplot(111, projection="polar")
@@ -204,9 +214,10 @@ def plot_polar_mu_kde(idata_treat, df, circular_modulo, flood_dir=None,
     ax.grid(False)
     ax.spines["polar"].set_visible(False)
 
-    ax.fill_between(theta, ring_base, r_off, color=OFF, alpha=0.22, linewidth=0)
+    if r_off is not None:
+        ax.fill_between(theta, ring_base, r_off, color=OFF, alpha=0.22, linewidth=0)
+        ax.plot(theta, r_off, color=OFF, lw=2)
     ax.fill_between(theta, ring_base, r_on, color=ON, alpha=0.22, linewidth=0)
-    ax.plot(theta, r_off, color=OFF, lw=2)
     ax.plot(theta, r_on, color=ON, lw=2)
 
     r_pts = ring_base + ring_amp * 1.22
@@ -293,6 +304,23 @@ def _vonmises_interval_mass(mu, kappa, a, b):
     return sector_probability(mu, kappa, half, center=a + half)
 
 
+def typical_mass(mu, kappa, a, b):
+    """Sector mass for a typical beetle (offsets at zero). ``mu=None`` is a
+    population with no mean direction (circular uniform): averaged over it,
+    the mass is the sector's share of the circle whatever ``kappa`` is."""
+    if mu is None:
+        return np.full(np.shape(kappa), ((b - a) % (2 * np.pi)) / (2 * np.pi))
+    return _vonmises_interval_mass(mu, kappa, a, b)
+
+
+def typical_density(x, mu, kappa):
+    """Predictive density at ``x`` for a typical beetle; ``mu=None`` as in
+    :func:`typical_mass` (the uniform density ``1 / (2 pi)``)."""
+    if mu is None:
+        return np.full(np.shape(kappa), 1 / (2 * np.pi))
+    return vonmises.pdf(x, kappa, loc=mu)
+
+
 def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
                          halfwidth=FLOOD_HALFWIDTH):
     """Population- and individual-level floodlight summaries, per posterior draw.
@@ -300,7 +328,7 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     Population summaries use the fixed effects (individual offsets set to
     zero). Individual summaries use each beetle's fitted direction and
     concentration: the fixed effects plus that beetle's offsets on both
-    ``mu`` and ``kappa``. Returns arrays shaped (condition, draw) for the
+    ``mu`` (its offset in that condition) and ``kappa``. Returns arrays shaped (condition, draw) for the
     population and (condition, draw, beetle) for individuals.
 
     - ``mass``: predictive probability within +/-``halfwidth`` of ``flood_dir``.
@@ -310,21 +338,16 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     def fixed(name):
         return post[name].transpose("chain", "draw").values.reshape(-1)
 
-    dim = [d for d in post["1|Individual"].dims if d not in ("chain", "draw")][0]
+    dim = [d for d in post["kappa_1|Individual"].dims if d not in ("chain", "draw")][0]
 
     def offsets(name):
         values = post[name].transpose("chain", "draw", dim).values
         return values.reshape(-1, values.shape[-1])
 
-    mu = np.stack([circular_modulo(fixed("Intercept")),
-                   circular_modulo(fixed("Intercept") + fixed("Light"))])
+    mu = [None if m is None else m.reshape(-1) for m in population_directions(post)]
     kappa = np.stack([softplus(fixed("kappa_Intercept")),
                       softplus(fixed("kappa_Intercept") + fixed("kappa_Light"))])
-    mu_ind = np.stack([
-        circular_modulo(fixed("Intercept")[:, None] + offsets("1|Individual")),
-        circular_modulo((fixed("Intercept") + fixed("Light"))[:, None]
-                        + offsets("1|Individual") + offsets("Light|Individual")),
-    ])
+    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in beetle_directions(post)])
     kappa_ind = np.stack([
         softplus(fixed("kappa_Intercept")[:, None] + offsets("kappa_1|Individual")),
         softplus((fixed("kappa_Intercept") + fixed("kappa_Light"))[:, None]
@@ -332,11 +355,54 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
     ])
     a, b = flood_dir - halfwidth, flood_dir + halfwidth
     return {
-        "mass": _vonmises_interval_mass(mu, kappa, a, b),
+        "kappa": kappa,
+        "kappa_individual": kappa_ind,
+        "mass": np.stack([typical_mass(m, k, a, b) for m, k in zip(mu, kappa)]),
         "mass_individual": _vonmises_interval_mass(mu_ind, kappa_ind, a, b),
-        "density": vonmises.pdf(flood_dir, kappa, loc=mu),
+        "density": np.stack([typical_density(flood_dir, m, k) for m, k in zip(mu, kappa)]),
         "density_individual": vonmises.pdf(flood_dir, kappa_ind, loc=mu_ind),
     }
+
+
+def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
+    """The summaries of panels c-f at two levels, per posterior draw.
+
+    For each key (``within``, ``between``, ``mass``, ``difference``,
+    ``density``, ``density_difference``):
+
+    - ``key``: the ten fitted beetles, (condition, draw), or (draw,) for a
+      difference: the per-draw average over the beetles of each beetle's
+      value (``between``: the resultant length of their directions). Defined
+      in both conditions under every model.
+    - ``key + "_individual"``: each beetle, (condition, draw, beetle).
+    - ``key + "_population"``: a list (off, on) for the population, ``None``
+      where the model has none: a typical beetle (offsets at zero) for
+      within-individual concentration and sector probability, a new beetle's
+      agreement with the population for ``between``. The treatment model has
+      no light-off population direction (LOIO prefers it to pooling the
+      light-off directions), so a typical beetle's light-off exits are
+      uniform: sector probability 0.25, density 1/(2 pi), agreement 0.
+    """
+    est = floodlight_estimands(post, _circular_modulo, _softplus, flood_dir, halfwidth)
+    out = {}
+
+    def add(key, individual, population):
+        out[key] = individual.mean(axis=-1)
+        out[f"{key}_individual"] = individual
+        out[f"{key}_population"] = list(population)
+        diff = f"{key}_difference" if key != "mass" else "difference"
+        out[diff] = out[key][1] - out[key][0]
+        out[f"{diff}_individual"] = individual[1] - individual[0]
+        pop = out[f"{key}_population"]
+        out[f"{diff}_population"] = (None if any(p is None for p in pop)
+                                    else pop[1] - pop[0])
+
+    add("within", A_of_kappa(est["kappa_individual"]), list(A_of_kappa(est["kappa"])))
+    out["between"] = between_agreement(post)
+    out["between_population"] = population_agreement(post)
+    add("mass", est["mass_individual"], list(est["mass"]))
+    add("density", est["density_individual"], list(est["density"]))
+    return out
 
 
 def _individual_means(ax, y, draws, color, width=0.16, size=14):
@@ -365,105 +431,95 @@ def _rows(ax, labels, rows=ROWS):
     ax.spines["left"].set_visible(False)  # category rows need no axis line
 
 
+#: Offset of the open population estimate above each row's estimate for the
+#: fitted beetles (rows run downward, so negative is up).
+POPULATION_OFFSET = -0.3
+
+
+def _population_point(ax, y, samples, color, hdi_prob):
+    """A population estimate as an open point with its HDI."""
+    mean, lo, hi = _mean_hdi(samples, hdi_prob)
+    ax.plot([lo, hi], [y, y], color=color, lw=1, zorder=3)
+    ax.scatter([mean], [y], s=30, facecolor="white", edgecolor=color, linewidth=1.1, zorder=4)
+
+
+def _level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
+    """One summary panel: the population (filled, mean and HDI), each beetle
+    (small points below), and for between-individual agreement the ten
+    beetles together (open, below)."""
+    pop = levels[f"{key}_population"]
+    if key == "between":
+        if any(p is None for p in pop):  # the additive model: the ten beetles only
+            pop, sample = list(levels["between"]), None
+        else:
+            sample = levels["between"]
+    else:
+        sample = None
+    if difference:
+        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, ON)]
+    else:
+        series = [(row, pop[c],
+                   levels[f"{key}_individual"][c] if f"{key}_individual" in levels else None,
+                   None if sample is None else sample[c], color)
+                  for c, (row, color) in enumerate(zip(ROWS, (OFF, ON)))]
+    for row, draws, ind, together, color in series:
+        if individuals and ind is not None:
+            _individual_means(ax, row + INDIVIDUAL_OFFSET, ind, color)
+        if together is not None:
+            _population_point(ax, row + INDIVIDUAL_OFFSET, together, color, hdi_prob)
+        _errorbar_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
+
+
 def plot_concentration(idata_treat, df, circular_modulo, softplus,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
-    """Four panels: within-individual concentration (MRL), between-individual
-    concentration (MRL), posterior predictive mass within +/-45 of the
-    floodlight, and the on-minus-off change in that mass. Each with an
-    off/on error bar (mean, 90% HDI). With ``show_individuals``, the two
-    floodlight panels also show each beetle's posterior mean, computed from
-    its own fitted direction and concentration."""
+    """Four panels (:func:`level_summaries`): within-individual concentration
+    (mean resultant length), between-individual agreement, the probability of
+    an exit within +/-45 deg of the floodlight, and the on-minus-off change in
+    that probability.
+
+    Filled points and capped bars (posterior mean, 90% HDI) are the
+    population: a typical beetle, or in the agreement panel a new beetle's
+    agreement with the population direction. With the treatment model there
+    is no light-off population direction (LOIO prefers it to a shared one),
+    so a typical beetle's light-off exits are uniform: agreement 0,
+    probability 0.25. With ``show_individuals`` each beetle's posterior mean
+    sits in a strip below; open points there are the ten beetles' agreement
+    with each other."""
     _ensure_style()
-
-    post = idata_treat.posterior
-
-    # c: within-individual concentration (MRL)
-    kappa_off = softplus(post["kappa_Intercept"].values.reshape(-1))
-    kappa_on = softplus((post["kappa_Intercept"] + post["kappa_Light"]).values.reshape(-1))
-    mrl_within_off = A_of_kappa(kappa_off)
-    mrl_within_on = A_of_kappa(kappa_on)
-
-    # d: between-individual concentration (MRL)
-    mu_I_fixed = post["Intercept"].values
-    mu_L_fixed = post["Light"].values
-    mu_I_rand = post["1|Individual"].values
-    mu_L_rand = post["Light|Individual"].values
-
-    mu_off = circular_modulo(mu_I_fixed[..., None] + mu_I_rand)
-    mu_on = circular_modulo(mu_I_fixed[..., None] + mu_L_fixed[..., None] +
-                           mu_I_rand + mu_L_rand)
-    n_chain, n_draw, n_ind = mu_off.shape
-    mrl_between_off = resultant_length_angles(mu_off.reshape(n_chain * n_draw, n_ind), axis=1)
-    mrl_between_on = resultant_length_angles(mu_on.reshape(n_chain * n_draw, n_ind), axis=1)
-
-    # e/f: predictive mass within +/-45 of the floodlight
-    mu_pop_off = circular_modulo(post["Intercept"].values.reshape(-1))
-    mu_pop_on = circular_modulo((post["Intercept"] + post["Light"]).values.reshape(-1))
-
-    halfwidth = FLOOD_HALFWIDTH
-    a = flood_dir - halfwidth
-    b = flood_dir + halfwidth
-    mass_off = _vonmises_interval_mass(mu_pop_off, kappa_off, a, b)
-    mass_on = _vonmises_interval_mass(mu_pop_on, kappa_on, a, b)
-    mass_diff = mass_on - mass_off
-    individual = None
-    if show_individuals:
-        individual = floodlight_estimands(post, circular_modulo, softplus, flood_dir)["mass_individual"]
-
-    # Values run horizontally, with the light-off and light-on rows on the
-    # y-axis; each beetle's mean sits in a strip below its population row.
-    fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.4))
+    levels = level_summaries(idata_treat.posterior, flood_dir)
+    fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.6))
     centre = sum(ROWS) / 2
-
-    ax = axes[0]
-    ax.set_title("Within-individual\nconcentration")
-    _errorbar_mean_hdi(ax, ROWS[0], mrl_within_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, ROWS[1], mrl_within_on, ON, hdi_prob=hdi_prob, capsize=3)
-
-    ax = axes[1]
-    ax.set_title("Between-individual\nconcentration")
-    _errorbar_mean_hdi(ax, ROWS[0], mrl_between_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, ROWS[1], mrl_between_on, ON, hdi_prob=hdi_prob, capsize=3)
-
-    ax = axes[2]
-    ax.set_title("Floodlight\nattraction")
-    if individual is not None:
-        _individual_means(ax, ROWS[0] + INDIVIDUAL_OFFSET, individual[0], OFF)
-        _individual_means(ax, ROWS[1] + INDIVIDUAL_OFFSET, individual[1], ON)
-    _errorbar_mean_hdi(ax, ROWS[0], mass_off, OFF, hdi_prob=hdi_prob, capsize=3)
-    _errorbar_mean_hdi(ax, ROWS[1], mass_on, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xlabel("Predictive mass (+-45 deg)")
-    uniform_mass = (2 * halfwidth) / (2 * np.pi)
-    ax.axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), alpha=1.0, zorder=1)
-    ax.set_xlim(-0.03, 1.0)
-    ax.text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top",
-            fontsize=10, color="k")
-
-    ax = axes[3]
-    ax.set_title("Floodlight\ntreatment effect")
-    floor = min(_mean_hdi(mass_diff, hdi_prob))
-    if individual is not None:
-        means = _individual_means(ax, centre + INDIVIDUAL_OFFSET, individual[1] - individual[0], ON)
-        floor = min(floor, means.min())
-    _errorbar_mean_hdi(ax, centre, mass_diff, ON, hdi_prob=hdi_prob, capsize=3)
-    ax.set_xlabel("Difference in\npredictive mass (+-45 deg)")
-    # A point barely below zero fits in the axis padding; only a real
-    # negative value extends the axis and adds a zero line.
-    lower = -0.03 if floor > -0.03 else floor - 0.025
-    ax.set_xlim(lower, 1.0)
-    if lower < -0.03:
-        ax.axvline(0, color="k", lw=0.6, zorder=1)
-
-    for i in (0, 1):
-        axes[i].set_xlim(-0.03, 1.0)
-        axes[i].set_xlabel("Mean resultant length")
-    for ax in axes[:3]:
-        _rows(ax, ["Off", "On"])
-    _rows(axes[3], ["On - Off"], rows=[centre])
-
-    fig.tight_layout()
+    panels = (("Within-individual\nconcentration", "within", False, "Mean resultant length"),
+              ("Between-individual\nagreement", "between", False, "Mean resultant length"),
+              ("Floodlight\nattraction", "mass", False, "Exit probability (+-45 deg)"),
+              ("Floodlight\ntreatment effect", "difference", True,
+               "Change in exit\nprobability (+-45 deg)"))
+    for ax, (title, key, difference, xlabel) in zip(axes, panels):
+        ax.set_title(title)
+        _level_panel(ax, levels, key, hdi_prob, difference=difference,
+                     individuals=show_individuals)
+        ax.set_xlabel(xlabel)
+        ax.set_xlim(-0.03, 1.0)
+        _rows(ax, ["On - Off"], rows=[centre]) if difference else _rows(ax, ["Off", "On"])
+    uniform_mass = 2 * FLOOD_HALFWIDTH / (2 * np.pi)
+    axes[2].axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
+    axes[2].text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
+    floor = min(_mean_hdi(levels["difference_population"], hdi_prob)[1],
+                levels["difference_individual"].mean(axis=0).min())
+    if floor < -0.03:
+        axes[3].set_xlim(floor - 0.025, 1.0)
+        axes[3].axvline(0, color="k", lw=0.6, zorder=1)
+    handles = [
+        Line2D([], [], color="k", marker="o", ms=5, lw=1, label="Population (typical or new beetle)"),
+        Line2D([], [], color="k", marker="o", ms=3, lw=0, alpha=0.85, label="Each beetle"),
+        Line2D([], [], color="k", marker="o", ms=5, lw=1, markerfacecolor="white",
+               label="The ten beetles together"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     _save(fig, save, save_path)
     return fig
 
@@ -475,24 +531,22 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     the lamp bearing itself instead of probability within the +/-45 sector.
 
     Left: density at ``flood_dir`` by condition. Right: the paired on-minus-off
-    change. Large points and bars are population estimates (posterior mean,
-    90% HDI); small points are each beetle's posterior mean. Density is per
-    radian, so the dashed line marks the uniform value 1/(2 pi).
+    change. As :func:`plot_concentration`: filled points and bars are a
+    typical beetle (posterior mean, 90% HDI; uniform with the light off under
+    the treatment model) and small points are each beetle. Density
+    is per radian, so the dashed line marks the uniform value 1/(2 pi).
     """
     _ensure_style()
-    est = floodlight_estimands(idata_treat.posterior, circular_modulo, softplus, flood_dir)
-    pop, ind = est["density"], est["density_individual"]
+    levels = level_summaries(idata_treat.posterior, flood_dir)
     uniform = 1 / (2 * np.pi)
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4))
     centre = sum(ROWS) / 2
+    top = max([levels["density_individual"].mean(axis=1).max()]
+              + [_mean_hdi(p, hdi_prob)[2] for p in levels["density_population"] if p is not None])
 
     ax = axes[0]
     ax.set_title("Density at\nthe floodlight")
-    top = 0.0
-    for row, color in zip(ROWS, (OFF, ON)):
-        means = _individual_means(ax, row + INDIVIDUAL_OFFSET, ind[row], color)
-        _errorbar_mean_hdi(ax, row, pop[row], color, hdi_prob=hdi_prob, capsize=3)
-        top = max(top, means.max(), _mean_hdi(pop[row], hdi_prob)[2])
+    _level_panel(ax, levels, "density", hdi_prob)
     ax.axvline(uniform, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     ax.text(uniform + 0.02 * top, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
     _rows(ax, ["Off", "On"])
@@ -501,14 +555,13 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
 
     ax = axes[1]
     ax.set_title("Floodlight\ntreatment effect")
-    diff = pop[1] - pop[0]
-    means = _individual_means(ax, centre + INDIVIDUAL_OFFSET, ind[1] - ind[0], ON)
-    _errorbar_mean_hdi(ax, centre, diff, ON, hdi_prob=hdi_prob, capsize=3)
-    _, lo, hi = _mean_hdi(diff, hdi_prob)
+    _level_panel(ax, levels, "density_difference", hdi_prob, difference=True)
+    ind = levels["density_difference_individual"].mean(axis=0)
+    _, lo, hi = _mean_hdi(levels["density_difference_population"], hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
     _rows(ax, ["On - Off"], rows=[centre])
     ax.set_xlabel("Difference in predictive\ndensity (per radian)")
-    ax.set_xlim(min(0.0, lo, means.min()) * 1.1, max(hi, means.max()) * 1.05)
+    ax.set_xlim(min(0.0, lo, ind.min()) * 1.1, max(hi, ind.max()) * 1.05)
 
     fig.tight_layout()
     _save(fig, save, save_path)
@@ -766,11 +819,12 @@ def plot_loio_comparison(table, results, *, save=True,
     best model where those intervals overlap); (b) each beetle's ELPD
     difference, treatment minus no treatment. ``table`` and ``results`` are
     ``posthoc.loio_comparison``'s outputs (treatment model first in
-    ``results``); ``table`` is kept for the call signature."""
+    ``results``, the baseline last; an additive-offsets entry between them
+    is not drawn); ``table`` is kept for the call signature."""
     from . import figures
 
     names = list(results)
-    light, base = results[names[0]], results[names[1]]
+    light, base = results[names[0]], results[names[-1]]
     summary = figures.loio_summary_from_results(results)
     fig = plt.figure(figsize=(6.4, 1.9))
     figures.draw_loio(fig, (0.2, 0.24, 0.24, 0.56), summary)

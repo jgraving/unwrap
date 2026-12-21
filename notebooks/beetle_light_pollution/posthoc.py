@@ -1,19 +1,11 @@
 """Post-hoc computations for the beetle light-pollution notebook.
 
-The change-in-dispersion ($\\kappa_\\mu$) analysis and the supplemental
-posterior-predictive check are heavy post-hoc passes over the fitted model's
-posterior: per-individual mean-direction estimates with von Mises fits of
-their concentration (section "Extract individual $\\mu$ estimates"), the same
-fit repeated for every MCMC draw (section "Extract $\\kappa_\\mu$ estimates
-for each draw"), and the bootstrap (data) vs posterior (model) PPC statistics
-(bootstrap resampling, per-draw per-group directions and concentrations from
-the posterior, and a cross-check of the graph response parameters against the
-log-likelihood bambi stored during fitting). The notebook calls these
+The model-structure helpers (each beetle's direction per condition, the
+between-beetle agreement), the supplemental posterior-predictive check
+(bootstrap data vs posterior model statistics, with a cross-check of the
+graph response parameters against the log-likelihood bambi stored during
+fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
-
-The computations are transcribed verbatim from the notebook's former inline
-cells, including their upstream quirks (e.g. the intercept's failed-draw
-fallback in :func:`kappamu_per_draw` writing into the light slot).
 """
 
 import re
@@ -45,7 +37,10 @@ from unwrap.inference import (
     loo_group_marginal,
     loo_pointwise,
 )
-from unwrap.link.numpy import circular_modulo
+from scipy.special import logsumexp
+
+from unwrap.bessel import log_i0
+from unwrap.link.numpy import circular_modulo, softplus
 
 
 # ---------------------------------------------------------------------------
@@ -67,204 +62,156 @@ def circ_hdi_centered(samples, prob=0.95):
 
 
 # ---------------------------------------------------------------------------
-# Section 1: individual mu estimates + kappa_mu (was cell "Extract individual
-# mu estimates and calculate mean kappa_mu").
+# Per-beetle direction offsets, for either parameterisation of the light model.
 # ---------------------------------------------------------------------------
-def extract_mu_effects(idata_treat, df):
-    """Fixed and random effects of the mean direction, plus the individual
-    IDs, from the treatment fit's posterior (verbatim extraction)."""
-    # --- 1.1. Extract Fixed Effects (Common-level) for mu ---
-    mu_intercept_fixed = idata_treat.posterior["Intercept"].values  # Note: No 'mu_' prefix if it's the default component
-    mu_light_fixed = idata_treat.posterior["Light"].values
-
-    # --- 1.2. Extract Random Effects (Group-specific) for mu ---
-    mu_intercept_random = idata_treat.posterior["1|Individual"].values
-    mu_light_random = idata_treat.posterior["Light|Individual"].values
-
-    # --- 1.3. Get the list of individual IDs ---
-    individual_ids = df['Individual'].unique()
-    n_individuals = len(individual_ids)
-
-    return {
-        "mu_intercept_fixed": mu_intercept_fixed,
-        "mu_light_fixed": mu_light_fixed,
-        "mu_intercept_random": mu_intercept_random,
-        "mu_light_random": mu_light_random,
-        "individual_ids": individual_ids,
-        "n_individuals": n_individuals,
-    }
+#: Concentrations of the per-condition direction offsets (treatment model).
+#: Treatment model names (models.treatment_model): each beetle's light-off
+#: direction, the light-on population direction, the light-on offsets and
+#: their concentration.
+OFF_DIRECTIONS = "off:Individual"
+ON_DIRECTION = "on"
+ON_OFFSETS = "on|Individual"
+KAPPA_ON = "on|Individual_kappa"
 
 
-def kappamu_individual(idata_treat, df, *, verbose=True):
-    """Post-hoc estimate of the second-level concentration $\\kappa_\\mu$:
-    the concentration of the (per-individual) distribution of individual
-    mean-direction estimates, off and on.
-
-    Returns a dict with the per-individual estimates and the four fitted
-    (mixture) parameters. Prints the two ``--- Kappa_mu ... ---`` summary
-    lines (as the original cell did).
-    """
-    e = extract_mu_effects(idata_treat, df)
-    mu_intercept_fixed = e["mu_intercept_fixed"]
-    mu_light_fixed = e["mu_light_fixed"]
-    mu_intercept_random = e["mu_intercept_random"]
-    mu_light_random = e["mu_light_random"]
-
-    # Sum the fixed and random effects for each draw and individual
-    mu_intercept_draws = circular_modulo(mu_intercept_fixed[..., np.newaxis] + mu_intercept_random)
-
-    # Calculate the mean posterior direction (often the circular mean or just the arithmetic mean of the posterior)
-    mu_intercept_individual_estimates = circular_modulo(circmean(mu_intercept_draws, axis=(0, 1)))
-
-    # for the light on condition
-    mu_light_draws = circular_modulo(
-        mu_intercept_fixed[..., np.newaxis] + mu_light_fixed[..., np.newaxis] +
-        mu_intercept_random + mu_light_random
-    )
-
-    # Calculate the mean posterior direction (point estimate)
-    mu_light_individual_estimates = circular_modulo(circmean(mu_light_draws, axis=(0, 1)))
-
-    # Fit the von Mises distribution to the set of individual mu estimates
-    # fscale=1 fixes the scale parameter to 1
-    kappa_mu_intercept_fit, mu_mu_intercept_fit, scale_fit = vonmises.fit(
-        mu_intercept_individual_estimates, fscale=1
-    )
-    # N.B. an alternative method would be:
-    kappa_mu_intercept_fit = inverse_bessel_ratio(resultant_length_angles(mu_intercept_individual_estimates))
-    if verbose:
-        print(f"\n--- Kappa_mu from the Distribution of Individual Mu (Intercept) ---")
-        print(f"The Kappa_mu (concentration) of the individual mu estimates: {kappa_mu_intercept_fit:.4f}")
-    # The estimated mu_mu_intercept_fit is the overall mean of the individual means.
-
-    # Fit the von Mises distribution to the set of individual mu estimates
-    kappa_mu_light_fit, mu_mu_light_fit, scale_fit = vonmises.fit(
-        mu_light_individual_estimates, fscale=1
-    )
-    # N.B. an alternative method would be:
-    # kappa_mu_light_fit = inverse_bessel_ratio(resultant_length_angles(mu_light_individual_estimates))
-
-    if verbose:
-        print(f"\n--- Kappa_mu from the Distribution of Individual Mu (Light) ---")
-        print(f"The Kappa_mu (concentration) of the individual mu estimates: {kappa_mu_light_fit:.4f}")
-
-    return {
-        "mu_intercept_individual_estimates": mu_intercept_individual_estimates,
-        "mu_light_individual_estimates": mu_light_individual_estimates,
-        "kappa_mu_intercept_fit": float(kappa_mu_intercept_fit),
-        "mu_mu_intercept_fit": mu_mu_intercept_fit,
-        "kappa_mu_light_fit": float(kappa_mu_light_fit),
-        "mu_mu_light_fit": mu_mu_light_fit,
-    }
+KAPPA_OFF = "off|Individual_kappa"
 
 
-# ---------------------------------------------------------------------------
-# Section 2: kappa_mu for each draw (was cell "Extract kappa_mu estimates for
-# each draw").
-# ---------------------------------------------------------------------------
-def kappamu_per_draw(idata_treat, df, *, verbose=True):
-    """Per-draw second-level $\\kappa_\\mu$ posterior (a von Mises fit of the
-    per-individual mean directions repeated for every MCMC draw).
+def free_light_off(post):
+    """True for the treatment model (a free light-off direction per beetle,
+    light-on offsets pooled)."""
+    return OFF_DIRECTIONS in post
 
-    Returns ``{"id_data": <flat ArviZ dict>, "kappamu_intercept_posterior",
-    "kappamu_light_posterior", "kappamu_delta_posterior"}``. Prints the
-    progress and the two summary header lines (as the original cell did);
-    the ``az.summary`` display is left to the caller.
-    """
-    e = extract_mu_effects(idata_treat, df)
-    mu_intercept_fixed = e["mu_intercept_fixed"]
-    mu_light_fixed = e["mu_light_fixed"]
-    mu_intercept_random = e["mu_intercept_random"]
-    mu_light_random = e["mu_light_random"]
 
-    # --- 2.2. Determine Iteration Count and Individual Count ---
-    n_chain, n_draws, n_individuals = mu_intercept_random.shape
-    total_draws = n_chain * n_draws
+def pooled_light_off(post):
+    """True for :func:`models.pooled_offsets_model` (an offset per beetle and
+    condition around each condition's population direction)."""
+    return "off|Individual" in post and not free_light_off(post)
 
-    # Initialize an array to store the second-level kappa for each draw
-    kappamu_intercept_posterior = np.empty(total_draws)
-    kappamu_light_posterior = np.empty(total_draws)
-    kappamu_delta_posterior = np.empty(total_draws)
 
-    # --- 2.3. Reshape all arrays for easier iteration (Combine chains and draws) ---
-    # Shape is now (total_draws, n_individuals)
-    mu_i_random_flat = mu_intercept_random.reshape(total_draws, n_individuals)
-    mu_L_random_flat = mu_light_random.reshape(total_draws, n_individuals)
-    mu_I_fixed_flat = mu_intercept_fixed.reshape(total_draws, 1)
-    mu_L_fixed_flat = mu_light_fixed.reshape(total_draws, 1)
+def _beetle_values(post, name):
+    """``post[name]`` as (chain, draw, beetle)."""
+    da = post[name]
+    dim = [d for d in da.dims if d not in ("chain", "draw")][0]
+    return da.transpose("chain", "draw", dim).values
 
-    # --- 2.4. Loop through every draw and fit the von Mises distribution ---
-    if verbose:
-        print(f"Calculating second-level kappamu for {total_draws} draws...")
 
-    for i in range(total_draws):
+def _fixed(post, name):
+    return post[name].transpose("chain", "draw").values
 
-        # 1. Calculate the individual-level mu for the current draw (Light condition)
-        # The sum: fixed_I + fixed_L + random_I + random_L
-        mu_intercept_individual_draw = (
-            mu_I_fixed_flat[i] +
-            mu_i_random_flat[i]
-        )
-        mu_light_individual_draw = (
-            mu_I_fixed_flat[i] + mu_L_fixed_flat[i] +
-            mu_i_random_flat[i] + mu_L_random_flat[i]
-        )
 
-        # 2. Wrap the angles to the preferred [-pi, pi) range
-        mu_intercept_wrapped = circular_modulo(mu_intercept_individual_draw)
-        mu_light_wrapped = circular_modulo(mu_light_individual_draw)
+def population_directions(post):
+    """The population mean direction with the light off and on, (chain, draw)
+    each. With the treatment model the light-off population is circular
+    uniform, with no mean direction, and the first entry is ``None``."""
+    if free_light_off(post):
+        return None, circular_modulo(_fixed(post, ON_DIRECTION))
+    a = _fixed(post, "Intercept")
+    return circular_modulo(a), circular_modulo(a + _fixed(post, "Light"))  # pooled, additive
 
-        # 3. Fit the von Mises distribution to this set of wrapped individual means
-        # fscale=1 fixes the scale
-        try:
-            kappamu_intercept_fit, _, _ = vonmises.fit(mu_intercept_wrapped, fscale=1)
-            # equivalently, but using mean vector length rather than MLE fit
-            # kappamu_intercept_fit = inverse_bessel_ratio(directional_stats([mu_intercept_wrapped]).mean_resultant_length) #some potential for bias (rho == 1.0)
-            kappamu_intercept_posterior[i] = kappamu_intercept_fit
-        except RuntimeError:
-            # Handle cases where the MLE optimizer fails (e.g., if all mu's are identical)
-            # Assigning a high kappa value, or skipping the draw might be necessary.
-            # Here we assign a NaN, which will be filtered later.
-            # kappamu_light_posterior[i] = np.nan
-            kappamu_light_posterior[i] = 100#high enough
-        try:
-            kappamu_light_fit, _, _ = vonmises.fit(mu_light_wrapped, fscale=1)
-            # kappamu_light_fit = inverse_bessel_ratio(directional_stats([mu_light_wrapped]).mean_resultant_length)
-            kappamu_light_posterior[i] = kappamu_light_fit
-        except RuntimeError:
-            # Handle cases where the MLE optimizer fails (e.g., if all mu's are identical)
-            # Assigning a high kappa value, or skipping the draw might be necessary.
-            # Here we assign a NaN, which will be filtered later.
-            # kappamu_light_posterior[i] = np.nan
-            kappamu_light_posterior[i] = 100#high enough
 
-        kappamu_delta_posterior[i] = kappamu_light_posterior[i] -kappamu_intercept_posterior[i] #change in kappa_mu
+def beetle_directions(post):
+    """Each fitted beetle's mean direction with the light off and on, two
+    (chain, draw, beetle) arrays."""
+    if free_light_off(post):
+        off = _beetle_values(post, OFF_DIRECTIONS)
+        on = _fixed(post, ON_DIRECTION)[..., None] + _beetle_values(post, ON_OFFSETS)
+        return circular_modulo(off), circular_modulo(on)
+    a, b = _fixed(post, "Intercept")[..., None], _fixed(post, "Light")[..., None]
+    if pooled_light_off(post):
+        return (circular_modulo(a + _beetle_values(post, "off|Individual")),
+                circular_modulo(a + b + _beetle_values(post, ON_OFFSETS)))
+    base = _beetle_values(post, "1|Individual")
+    return (circular_modulo(a + base),
+            circular_modulo(a + b + base + _beetle_values(post, "Light|Individual")))
 
-    # --- 2.5. Summarize the Posterior Distribution of second-level kappa ---
-    # Filter out any NaNs if the optimizer failed on certain draws
-    kappamu_intercept_posterior = kappamu_intercept_posterior[~np.isnan(kappamu_intercept_posterior)]
-    kappamu_light_posterior = kappamu_light_posterior[~np.isnan(kappamu_light_posterior)]
 
-    # Convert the array to an ArviZ InferenceData object for easy summary
-    # We need to reshape it back to (n_chain, n_draws) for ArviZ, though it's flat now.
-    # For simplicity, we'll use az.summary on the flat array directly.
-    # (1, n) so arviz 1.x can read the flat arrays under its default
-    # sample_dims = ("chain", "draw").
-    kappamu_posterior_idata = {"kappa_mu_intercept": kappamu_intercept_posterior[None, :],
-                               "kappa_mu_light": kappamu_light_posterior[None, :],
-                               "kappa_mu_delta": kappamu_delta_posterior[None, :],
-                               }
+def between_agreement(post):
+    """Agreement among the fitted beetles in each condition, per draw, shape
+    (2, S): the resultant length of their mean directions. It summarises
+    these ten beetles only (an observed-sample estimand)."""
+    off, on = beetle_directions(post)
+    n = off.shape[-1]
+    return np.stack([resultant_length_angles(off.reshape(-1, n), axis=1),
+                     resultant_length_angles(on.reshape(-1, n), axis=1)])
 
-    if verbose:
-        print("\n--- Summary of Kappa_mu (Light Condition) ---")
-        print("This represents the posterior distribution of the concentration of individual mu's.")
 
-    return {
-        "id_data": kappamu_posterior_idata,
-        "kappamu_intercept_posterior": kappamu_intercept_posterior,
-        "kappamu_light_posterior": kappamu_light_posterior,
-        "kappamu_delta_posterior": kappamu_delta_posterior,
-    }
+def fitted_beetle_density(post, theta, *, n_draws=1000):
+    """The heading density averaged over the fitted beetles, each with its
+    own direction and concentration, at bearings ``theta``, for ``n_draws``
+    evenly spaced posterior draws: shape (2, n_draws, len(theta)), light off
+    and on. A summary of these beetles (as :func:`between_agreement`)."""
+    from scipy.stats import vonmises as _vm
+
+    S = post.sizes["chain"] * post.sizes["draw"]
+    idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
+    mu = [d.reshape(S, -1)[idx] for d in beetle_directions(post)]
+    a0 = _fixed(post, "kappa_Intercept").reshape(-1)[idx, None]
+    a1 = _fixed(post, "kappa_Light").reshape(-1)[idx, None]
+    o0 = _beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
+    o1 = _beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
+    kappa = [softplus(a0 + o0), softplus(a0 + a1 + o0 + o1)]
+    out = np.empty((2, idx.size, theta.size))
+    for c in range(2):
+        for s in range(idx.size):
+            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+                                loc=mu[c][s][None, :]).mean(axis=1)
+    return out
+
+
+def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=20261220):
+    """The predictive heading density of a new beetle at bearings ``theta``:
+    per posterior draw, the average over ``n_beetles`` simulated beetles of
+    their von Mises densities, with concentration offsets drawn from their
+    fitted Normal distributions and direction offsets from each condition's
+    population of directions. With no light-off population direction (the
+    treatment model) a new beetle's light-off direction is circular uniform,
+    so its density is exactly ``1 / (2 pi)``. Shape (2, n_draws, len(theta))."""
+    from scipy.stats import vonmises as _vm
+
+    rng = np.random.default_rng(seed)
+    S = post.sizes["chain"] * post.sizes["draw"]
+    idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
+
+    def fixed(name):
+        return _fixed(post, name).reshape(-1)[idx]
+
+    z0 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_1|Individual_sigma")[:, None]
+    z1 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_Light|Individual_sigma")[:, None]
+    a0, a1 = fixed("kappa_Intercept")[:, None], fixed("kappa_Light")[:, None]
+    kappa = [softplus(a0 + z0), softplus(a0 + a1 + z0 + z1)]
+    population = population_directions(post)
+    out = np.empty((2, idx.size, theta.size))
+    for c in range(2):
+        if population[c] is None:
+            out[c] = 1 / (2 * np.pi)
+            continue
+        centre = population[c].reshape(-1)[idx]
+        if not (free_light_off(post) or pooled_light_off(post)):
+            raise ValueError("new_beetle_density needs the treatment or pooled model")
+        k_mu = _fixed(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
+        mu = centre[:, None] + _vm.rvs(k_mu[:, None], size=(idx.size, n_beetles),
+                                       random_state=rng)
+        for s in range(idx.size):
+            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+                                loc=mu[s][None, :]).mean(axis=1)
+    return out
+
+
+def population_agreement(post):
+    """Agreement among a population of beetles, per draw: the mean resultant
+    length ``A(kappa)`` of each condition's population of directions, the
+    agreement a new beetle shares with it. A list (off, on) of (S,) arrays,
+    zero with the light off under the treatment model (no shared light-off
+    direction, so a new beetle agrees with none), ``None`` with the light on
+    under the additive model (its light-on directions are a
+    sum of two offsets)."""
+    if free_light_off(post):
+        a_on = A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))
+        return [np.zeros_like(a_on), a_on]
+    if pooled_light_off(post):
+        return [A_of_kappa(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
+    return [A_of_kappa(_fixed(post, "1|Individual_kappa").reshape(-1)), None]
 
 
 # ---------------------------------------------------------------------------
@@ -348,11 +295,6 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     # ----------------------------
     # Posterior Stats (idata_treat and model_treat)
     # ----------------------------
-    post = idata_treat.posterior
-    mu_intercept = _stack_1d(post, "Intercept")
-    mu_light_fx  = _stack_1d(post, "Light") if "Light" in post.data_vars else np.zeros_like(mu_intercept)
-    mu_pop_off_draw = circ_mod(mu_intercept)
-    mu_pop_on_draw  = circ_mod(mu_intercept + mu_light_fx)
 
     # Bambi >= 0.22 applies each component's actual link here
     # (bambinos/bambi#1085); graph_response_params wraps
@@ -396,6 +338,10 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
 
     mu_off_draw, mu_on_draw = mu_group_draw[:, 0:nT], mu_group_draw[:, nT:2*nT]
     R_off_draw, R_on_draw   = R_group_draw[:, 0:nT], R_group_draw[:, nT:2*nT]
+    # Group mean direction of the fitted beetles, comparable with the
+    # bootstrap's group mean (the light-off population has no mean direction).
+    mu_pop_off_draw = circ_mod(np.angle(np.mean(np.exp(1j * mu_off_draw), axis=1)))
+    mu_pop_on_draw = circ_mod(np.angle(np.mean(np.exp(1j * mu_on_draw), axis=1)))
     R_group_off_draw = resultant_length_angles(mu_off_draw, axis=1)
     R_group_on_draw  = resultant_length_angles(mu_on_draw,  axis=1)
 
@@ -481,6 +427,127 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     return logsumexp(np.stack(parts), axis=0) + np.log(2 * np.pi / int(n_grid)), labels
 
 
+def _gauss_hermite(n_nodes, dim):
+    """Standard-normal Gauss-Hermite nodes (dim, Q) and log weights (Q,)."""
+    z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
+    w = w / w.sum()
+    grids = np.meshgrid(*([z] * dim), indexing="ij")
+    weights = np.meshgrid(*([w] * dim), indexing="ij")
+    nodes = np.stack([g.reshape(-1) for g in grids])
+    logw = np.sum([np.log(v.reshape(-1)) for v in weights], axis=0)
+    return nodes, logw
+
+
+def _array_module(backend):
+    """``(xp, log_i0, softplus, logsumexp)`` for ``"jax"`` (GPU when there is
+    one, float64) or ``"numpy"``."""
+    if backend == "jax":
+        import jax
+        jax.config.update("jax_enable_x64", True)
+        import jax.numpy as jnp
+        from jax.scipy.special import i0e, logsumexp as jlse
+        return jnp, (lambda x: jnp.log(i0e(x)) + x), jax.nn.softplus, jlse
+    return np, log_i0, softplus, logsumexp
+
+
+def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
+                         *, n_nodes=48, chunk=2000, max_elements=50_000_000,
+                         backend=None):
+    """Each group's log-likelihood with its direction and concentration
+    offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
+
+    ``direction_blocks`` lists ``(kappa, mask)``: a von Mises offset with
+    concentration ``kappa`` (S,) that acts on the observations in ``mask``
+    (n,). The masks must not overlap. Given the concentration offsets, each
+    block's offset integrates in closed form:
+    ``int prod_j VM(y_j | mu_j + u, k_j) VM(u | 0, k) du
+    = I0(|k + sum_j k_j e^{i(y_j - mu_j)}|) / (I0(k) prod_j 2 pi I0(k_j))``.
+    ``concentration_effects`` lists ``(sigma, x)``: Normal offsets
+    ``a ~ Normal(0, sigma)`` added to ``eta`` as ``a * x_j``, integrated by
+    tensor Gauss-Hermite quadrature with ``n_nodes`` per dimension.
+    ``mu`` and ``eta`` are (S, n) population predictors. ``backend`` is
+    ``"jax"`` (default when installed; uses a GPU if present) or ``"numpy"``;
+    draws are processed ``chunk`` at a time, fewer when a call would hold
+    more than ``max_elements`` draw-node-observation values.
+    """
+    xp, li0, sp, lse = _array_module(backend or _default_backend())
+    y = np.asarray(y, float)
+    groups = np.asarray(groups)
+    labels = np.unique(groups)
+    masks = [np.asarray(m, bool) for _, m in direction_blocks]
+    if np.any(np.sum(masks, axis=0) > 1):
+        raise ValueError("direction blocks overlap")
+    nodes, logw = _gauss_hermite(n_nodes, len(concentration_effects))
+    mu, eta = np.asarray(mu, float), np.asarray(eta, float)
+    S = mu.shape[0]
+    kbs = [np.asarray(kb, float) for kb, _ in direction_blocks]
+    sigmas = [np.asarray(sig, float) for sig, _ in concentration_effects]
+    xs = [np.asarray(x, float) for _, x in concentration_effects]
+    log2pi = float(np.log(2 * np.pi))
+
+    def one(rows, s):
+        # (s, Q, n_g): concentration predictor at every node
+        e = xp.asarray(eta[s][:, None, rows])
+        for sig, x, z in zip(sigmas, xs, nodes):
+            e = e + xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None] \
+                * xp.asarray(x[rows])[None, None, :]
+        k = sp(e)
+        d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
+        total = 0.0
+        for kb, m in zip(kbs, masks):
+            sel = np.flatnonzero(m[rows])
+            if sel.size == 0:
+                continue
+            kk, dd = k[..., sel], d[..., sel]
+            kb_s = xp.asarray(kb[s])[:, None]
+            C = kb_s + xp.sum(kk * xp.cos(dd), axis=-1)
+            Sn = xp.sum(kk * xp.sin(dd), axis=-1)
+            total = total + (li0(xp.sqrt(C * C + Sn * Sn)) - li0(kb_s)
+                             - xp.sum(log2pi + li0(kk), axis=-1))
+        return np.asarray(lse(total + xp.asarray(logw)[None, :], axis=1))
+
+    out = np.empty((S, labels.size))
+    for g, lab in enumerate(labels):
+        rows = np.flatnonzero(groups == lab)
+        # At most max_elements (draws x nodes x observations) per call, so a
+        # fine rule fits in GPU memory.
+        step = max(1, min(chunk, max_elements // max(1, logw.size * rows.size)))
+        for s0 in range(0, S, step):
+            s = slice(s0, min(S, s0 + step))
+            out[s, g] = one(rows, s)
+    return out, labels
+
+
+def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk=2000):
+    """Each beetle's log-likelihood under the treatment model with its
+    directions and concentration offsets integrated out
+    (:func:`group_log_likelihood`). A held-out beetle's light-off direction
+    returns to its circular-uniform prior (a direction block of
+    concentration zero) and its light-on offset to the von Mises population
+    around ``on``, both in closed form; the two concentration offsets use
+    Gauss-Hermite quadrature with ``n_nodes`` per dimension. On the baseline
+    model 48 nodes agree with the library's adaptive rule to 0.014 ELPD and
+    96 to 0.0003 (jgraving/unwrap#523). Returns ``(ll, labels)``, ``ll``
+    (draws, beetles). With :func:`models.pooled_offsets_model` the light-off
+    offset is instead von Mises around ``Intercept``."""
+    y = df["HeadingRadians"].to_numpy(float)
+    x = df["Light"].to_numpy(float)
+    if ON_DIRECTION in idata.posterior:  # the treatment model
+        on = _flat(idata, ON_DIRECTION)
+        mu, k_off = on[:, None] * x[None, :], np.zeros_like(on)
+    else:  # models.pooled_offsets_model
+        mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
+        k_off = _flat(idata, KAPPA_OFF)
+    eta = (_flat(idata, "kappa_Intercept")[:, None]
+           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
+    return group_log_likelihood(
+        y, df["Individual"].astype(str).to_numpy(), mu, eta,
+        direction_blocks=[(k_off, x == 0), (_flat(idata, KAPPA_ON), x == 1)],
+        concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
+                               (_flat(idata, "kappa_Light|Individual_sigma"), x)],
+        n_nodes=n_nodes, backend=backend, chunk=chunk)
+
+
 def _group_loo(idata, ll, labels, threshold=0.7):
     """PSIS over a (draws, groups) log-likelihood, as in loo_group_marginal."""
     import arviz as az
@@ -497,20 +564,30 @@ def _group_loo(idata, ll, labels, threshold=0.7):
 
 
 def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
-    """PSIS LOIO of the light model; see
-    :func:`light_group_log_likelihood`."""
-    ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
-                                            backend=backend)
+    """PSIS LOIO of a light model: the treatment model
+    (:func:`condition_group_log_likelihood`) or the additive model
+    (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``)."""
+    if free_light_off(idata.posterior) or pooled_light_off(idata.posterior):
+        ll, labels = condition_group_log_likelihood(idata, df, backend=backend)
+    else:
+        ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
+                                                backend=backend)
     return _group_loo(idata, ll, labels)
 
 
-def loio_comparison(idata_baseline, idata_treat, df, **kw):
-    """LOIO ELPD of both models, ranked with paired
-    differences across beetles. Returns ``(table, results)``."""
-    results = {
-        "Treatment (direction and concentration)": loio_light(idata_treat, df, **kw),
-        "No treatment (baseline)": loio_baseline(idata_baseline, df),
-    }
+def loio_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
+                    idata_additive=None, **kw):
+    """LOIO ELPD of the models, ranked with paired differences across
+    beetles. With ``idata_pooled`` and ``idata_additive``, the pooled
+    light-off and additive-offsets models are scored too. Returns
+    ``(table, results)``: the treatment model first in ``results``, then the
+    pooled and additive models, the baseline last."""
+    results = {"No intercept (off unpooled)": loio_light(idata_treat, df, **kw)}
+    if idata_pooled is not None:
+        results["No intercept"] = loio_light(idata_pooled, df, **kw)
+    if idata_additive is not None:
+        results["Intercept + contrast"] = loio_light(idata_additive, df, **kw)
+    results["No treatments"] = loio_baseline(idata_baseline, df)
     return compare_group_loo(results), results
 
 
@@ -544,16 +621,19 @@ def with_log_likelihood(idata, model):
 def offset_diagnostics(idata):
     """Sampling diagnostics of the per-beetle offsets, worst case per term.
 
-    The four per-beetle terms (direction and concentration, baseline and
-    light response), summarised with :func:`unwrap.circular.circular_summary`
+    The four per-beetle terms (direction with the light off and on, or
+    baseline and light response, and concentration baseline and light
+    response), summarised with :func:`unwrap.circular.circular_summary`
     (circular for the directions): the number of offsets, the highest R-hat
     and the lowest bulk and tail ESS of each term.
     """
+    direction = ([OFF_DIRECTIONS, ON_OFFSETS] if free_light_off(idata.posterior)
+                 else ["off|Individual", ON_OFFSETS] if pooled_light_off(idata.posterior)
+                 else ["1|Individual", "Light|Individual"])
     summary = circular_summary(
         idata,
-        var_names=["1|Individual", "Light|Individual",
-                   "kappa_1|Individual", "kappa_Light|Individual"],
-        circ_var_names=["1|Individual", "Light|Individual"])
+        var_names=[*direction, "kappa_1|Individual", "kappa_Light|Individual"],
+        circ_var_names=direction)
     return (summary
             .groupby(summary.index.str.replace(r"\[.*\]$", "", regex=True), sort=False)
             .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),

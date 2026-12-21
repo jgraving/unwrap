@@ -160,11 +160,11 @@ def _beetle_table(seed=0):
                          "Individual": pd.Categorical(np.repeat(np.arange(1, 11), 2))})
 
 
-@pytest.mark.parametrize("loader,name", [("load_or_fit_treatment", "beetles_fit"),
+@pytest.mark.parametrize("loader,name", [("load_or_fit_treatment", beetle_fit.TREATMENT),
                                          ("load_or_fit_baseline", "beetles_baseline_fit")])
 def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name):
     table = _beetle_table()
-    columns = (beetle_fit.TREATMENT_COLUMNS if name == "beetles_fit"
+    columns = (beetle_fit.TREATMENT_COLUMNS if name == beetle_fit.TREATMENT
                else beetle_fit.BASELINE_COLUMNS)
     monkeypatch.setitem(beetle_fit.PIN_DATA_SHA256, name,
                         fit_cache.data_fingerprint(table[columns]))

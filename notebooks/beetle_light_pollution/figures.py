@@ -43,9 +43,14 @@ if str(NB) not in sys.path:
 
 from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
-    _mean_hdi, _vonmises_interval_mass, floodlight_estimands,
+    _mean_hdi, _vonmises_interval_mass, floodlight_estimands, level_summaries, typical_mass,
 )
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
+from beetle_light_pollution.posthoc import (  # noqa: E402
+    beetle_directions, between_agreement, fitted_beetle_density, free_light_off,
+    new_beetle_density, pooled_light_off,
+    population_directions,
+)
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
@@ -55,31 +60,47 @@ from unwrap.plots import resolve_fonts
 ASSET = NB / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
 DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
+#: The observations, from jgraving/unwrap-data at :data:`DATA_REVISION`.
 INPUT_HASHES = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc":
-        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json":
-        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
 }
-#: LOIO ELPD per beetle (``scratch/beetle_loio/run.py``),
-#: added to unwrap-data after :data:`DATA_REVISION`.
-LOIO_REVISION = "8bed2af9adbe242f395d04cdd457101cf1344b4e"
-LOIO_HASHES = {
-    "loio/beetle_light/loio_light.csv": "ec050ab7838eeec24565abda57f7c57d5ef8893c1775d6068ecbd8b696e52862",
-    "loio/beetle_light/loio_baseline.csv": "0b11ddf063609aae17beaa3ad6d68dc312a3bd3fa5d3b965ede2f91490a90719",
+#: The treatment fit and the LOIO ELPD per beetle (``fit.py --loio``), from
+#: jgraving/unwrap-fits at :data:`fit.FITS_PIN_REVISION`.
+FIT_NAME = "beetles_light_fit"
+FITS_HASHES = {
+    "fit_cache/beetles_light_fit.nc":
+        "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_light_fit.meta.json":
+        "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
+    "loio/beetle_light/loio_light.csv":
+        "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+    "loio/beetle_light/loio_pooled.csv":
+        "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
+    "loio/beetle_light/loio_additive.csv":
+        "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
+    "loio/beetle_light/loio_baseline.csv":
+        "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
 }
-#: Panel g rows, top to bottom, with their tick labels, inks and markers
+#: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Treatment"), ("baseline", "No treatment"))
-LOIO_INKS = {"light": "#262626", "baseline": "#a8a8a8"}
-LOIO_MARKERS = {"light": "o", "baseline": "s"}
+LOIO_MODELS = (("light", "No intercept\n(off unpooled)"), ("pooled", "No intercept"),
+               ("additive", "Intercept + contrast"), ("baseline", "No treatments"))
+LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
+             "baseline": "#a8a8a8"}
+LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
+
+
+def _loio_models(summary):
+    """The rows of panel g present in ``summary``, in :data:`LOIO_MODELS` order."""
+    return [(m, label) for m, label in LOIO_MODELS if m in summary]
 INK = "#262626"
 MUTED = "#686868"
 RULE = "#dededc"
 HALFWIDTH = FLOOD_HALFWIDTH
+#: Bearings at which panel b's predictive density is evaluated.
+PREDICTIVE_THETA = np.linspace(-np.pi, np.pi, 360, endpoint=False)
 HDI_PROB = 0.90
 KDE_KAPPA = 80.0
 SVG = "http://www.w3.org/2000/svg"
@@ -96,94 +117,106 @@ CAPTION = (
     "same beetles. Illustrative exits are dispersed with the light off and "
     "cluster toward the floodlight with the light on. Paths and beetle "
     "positions are schematic, not observed trajectories or a fitted sample. "
-    "(b) Curves show kernel density estimates of the posterior "
-    "population mean direction, with a common radial density scale; dots show "
-    "each beetle's observed circular mean bearing. Bearings increase clockwise "
+    "(b) Where a new individual exits: its predictive heading density in each "
+    "condition, integrating its direction and concentration offsets over "
+    "their fitted population distributions (lines, posterior means; bands, "
+    "pointwise 90% intervals). With the light off the selected model has no "
+    "shared direction, so a new individual's exits are uniform (justified in f). "
+    "Dots show each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
     f"centered at {STUDY['sector_center_degrees']:g}° with a "
     f"{STUDY['sector_halfwidth_degrees']:g}° half-width, using the nominal "
     "south-southwest bearing reported by Foster et al. (2021), rather than a "
     "surveyed azimuth. Sector probabilities and intervals are conditional on "
     "this approximate center. "
-    "(c) Population-level within-"
-    "individual concentration, converted to mean resultant length using "
-    "I₁(κ)/I₀(κ). (d) Between-individual concentration: the resultant length "
-    "of the ten fitted individual mean directions, calculated in each draw. "
-    "(e) Probability of an exit within the marked sector, using population "
-    "direction and concentration (individual offsets set to zero); the dashed "
-    "line marks the uniform expectation of 0.25. (f) The paired draw-wise "
-    "difference in this probability, on minus off. Large points and bars show "
-    "population-level posterior means and 90% highest-density intervals. "
-    "Small points below the bars in e and f show each beetle's posterior mean, computed from "
-    "its own fitted direction and concentration. "
-    "(g) Model comparison by leave-one-individual-out (LOIO) cross-validation "
-    "of the treatment model (light effects on direction and concentration) and "
-    "the same model without treatment terms: expected log predictive density (ELPD) of a held-out "
+    "In c-e, filled points and bars are the population (posterior means and "
+    "90% highest-density intervals) and small points each beetle's posterior "
+    "mean, from its own fitted direction and concentration. "
+    "(c) Within-individual concentration of a typical individual (offsets at "
+    "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
+    "(d) Between-individual agreement: the agreement of a new individual's "
+    "direction with the population direction, A(κ_μ), which is 0 with the "
+    "light off (no shared direction). "
+    "(e) Probability of an exit within the marked sector for a typical individual; "
+    "with the light off it is the uniform 0.25 (dashed line). "
+    "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
+    "uniform light-off assumption. The names describe each beetle's mean "
+    "direction offsets only; concentrations are partially pooled in every "
+    "model. Intercept + contrast: an intercept offset plus a light-contrast "
+    "offset, so each beetle's light-on direction is its light-off direction "
+    "plus a light offset; this ties the two together, and light-on agreement "
+    "cannot exceed light-off agreement. No intercept: a separate offset for "
+    "each condition, each partially pooled around that condition's population "
+    "direction. No intercept (off unpooled): the selected model, shown in b-e, "
+    "with the light-on offsets partially pooled and a free light-off direction "
+    "per beetle (uniform for a new beetle). No treatments: no light terms. "
+    "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
-    "the ten beetles. Points show ELPD and bars one standard error. The one "
-    "beetle with Pareto k̂ > 0.7 is scored by an exact refit."
+    "the ten beetles, shown as the paired difference from the selected "
+    "model (bars, one standard error of the difference across beetles); "
+    "below zero means worse predictions for a new individual. No beetle "
+    "has Pareto k̂ above 0.7 under the selected model."
 )
 
 
 def prepare_inputs(root, *, download=False):
     """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
+    from beetle_light_pollution import fit
+
     pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
-    return pinned.fetch(root, LOIO_HASHES, DATA_REVISION, download=download,
-                        revisions=dict.fromkeys(LOIO_HASHES, LOIO_REVISION))
+    return pinned.fetch(root, FITS_HASHES, fit.FITS_PIN_REVISION, download=download,
+                        repo=pinned.FITS_REPO)
 
 
 def posterior_arrays(post, *, sector_center=FLOOD_DIR):
-    """The estimands used by plots.plot_concentration, unchanged.
+    """The estimands of the figure, from :func:`plots.level_summaries`.
 
     Use named dimensions so chain/draw storage order cannot change the result.
-    This intentionally uses fixed effects for within-individual concentration
-    and sector probability, and fitted individual effects for between-individual
-    concentration. It does not average predictive densities across beetles.
+    Each summary panel shows two levels. ``key`` summarises the ten fitted
+    beetles per draw (the average of each beetle's value; for ``between`` the
+    resultant length of their directions), ``key_individual`` holds each
+    beetle and ``key_population`` (off, on) the population: a typical beetle
+    (offsets at zero), or for ``between`` a new beetle's agreement with the
+    population, ``None`` where the model has none (the light off under the
+    treatment model, which gives each beetle its own light-off direction).
+    ``mu`` holds the population directions (``None`` likewise) and
+    ``predictive`` the heading density averaged over the fitted beetles
+    (panel b).
     """
-    names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light")
-    random = ("1|Individual", "Light|Individual", "kappa_1|Individual", "kappa_Light|Individual")
-    for name in (*names, *random):
+    if free_light_off(post):
+        names = ("on", "kappa_Intercept", "kappa_Light", "off:Individual", "on|Individual",
+                 "on|Individual_kappa")
+    elif pooled_light_off(post):
+        names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light", "off|Individual",
+                 "on|Individual", "off|Individual_kappa", "on|Individual_kappa")
+    else:
+        names = ("Intercept", "Light", "kappa_Intercept", "kappa_Light", "1|Individual",
+                 "Light|Individual")
+    for name in (*names, "kappa_1|Individual", "kappa_Light|Individual"):
         if name not in post:
             raise ValueError(f"Saved posterior is missing {name!r}")
         if not np.isfinite(post[name]).all():
             raise ValueError(f"Non-finite posterior values in {name!r}")
-    fixed = {name: post[name].transpose("chain", "draw").values for name in names}
-    individual_dim = [d for d in post["1|Individual"].dims if d not in ("chain", "draw")]
-    if len(individual_dim) != 1:
-        raise ValueError("Expected one individual dimension in the saved posterior")
-    dim = individual_dim[0]
-    rand_i = post["1|Individual"].transpose("chain", "draw", dim).values
-    rand_l = post["Light|Individual"].transpose("chain", "draw", dim).values
-    mu = np.stack([
-        circular_modulo(fixed["Intercept"]).ravel(),
-        circular_modulo(fixed["Intercept"] + fixed["Light"]).ravel(),
-    ])
-    kappa = np.stack([
-        softplus(fixed["kappa_Intercept"]).ravel(),
-        softplus(fixed["kappa_Intercept"] + fixed["kappa_Light"]).ravel(),
-    ])
-    mu_individual = np.stack([
-        circular_modulo(fixed["Intercept"][..., None] + rand_i),
-        circular_modulo((fixed["Intercept"] + fixed["Light"])[..., None] + rand_i + rand_l),
-    ]).reshape(2, -1, rand_i.shape[-1])
-    mass = _vonmises_interval_mass(mu, kappa, sector_center - HALFWIDTH, sector_center + HALFWIDTH)
-    # Individual-level and point-density summaries share the notebook's code.
-    extra = floodlight_estimands(post, circular_modulo, softplus, sector_center, HALFWIDTH)
-    return {
-        "mu": mu,
-        "within": A_of_kappa(kappa),
-        "between": resultant_length_angles(mu_individual, axis=-1),
-        "mass": mass,
-        "difference": mass[1] - mass[0],
-        "mass_individual": extra["mass_individual"],
-        "difference_individual": extra["mass_individual"][1] - extra["mass_individual"][0],
-        # Point density at the sector centre, per radian (uniform = 1/(2*pi)).
-        "density": extra["density"],
-        "density_difference": extra["density"][1] - extra["density"][0],
-        "density_individual": extra["density_individual"],
-        "density_difference_individual": extra["density_individual"][1] - extra["density_individual"][0],
-    }
+    levels = level_summaries(post, sector_center, HALFWIDTH)
+    out = dict(levels)
+    # c, e, f: a typical beetle (filled), each beetle (small points).
+    for key in ("within", "mass", "density"):
+        out[key] = np.stack(levels[f"{key}_population"])
+    out["difference"] = out["mass"][1] - out["mass"][0]
+    out["density_difference"] = out["density"][1] - out["density"][0]
+    # d: a new beetle's agreement with the population (filled), and the ten
+    # beetles' agreement with each other (open).
+    if any(p is None for p in levels["between_population"]):  # the additive model
+        out["between_sample"] = None
+    else:
+        out["between_sample"] = levels["between"]
+        out["between"] = np.stack(levels["between_population"])
+    out["mu"] = [None if m is None else m.ravel() for m in population_directions(post)]
+    out["predictive"] = (new_beetle_density(post, PREDICTIVE_THETA)
+                         if free_light_off(post) or pooled_light_off(post)
+                         else fitted_beetle_density(post, PREDICTIVE_THETA))
+    return out
 
 
 def panel_heading(fig, x, y, letter, title, title_x, *, align="center", letter_gap=None,
@@ -357,9 +390,10 @@ def schematic_lamp_position():
 
 
 def draw_polar(fig, arrays, df, rect=None):
-    """Panel b on ``fig``: the posterior of the population mean direction in
-    each condition (density outward from a ring) and each beetle's observed
-    mean bearing on the outer rim, with the floodlight sector marked.
+    """Panel b on ``fig``: the predictive heading density of a new beetle in
+    each condition (density outward from a ring, posterior mean and 90%
+    band) and each beetle's observed mean bearing on the outer rim, with the
+    floodlight sector marked.
     ``rect`` is the axes rectangle in figure fractions (by default its place
     in the composite). Returns the figure position of the lamp label."""
     scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
@@ -369,15 +403,25 @@ def draw_polar(fig, arrays, df, rect=None):
     ax.set_theta_direction(-1)
     ax.set_axis_off()
     theta = np.linspace(-np.pi, np.pi, 721)
-    density = np.stack([von_mises_kde(samples, theta, KDE_KAPPA) for samples in arrays["mu"]])
-    scale = density.max()
+    # Where a new beetle exits: its predictive heading density in each
+    # condition (posterior mean, with a pointwise 90% band). With the light
+    # off the selected model has no shared direction, so it is uniform, a
+    # flat ring.
+    predictive = arrays["predictive"]
+    mean = predictive.mean(axis=1)
+    band = np.stack([np.quantile(predictive, q, axis=1) for q in (0.05, 0.95)], axis=1)
+    density = list(np.interp(theta, PREDICTIVE_THETA, m, period=2 * np.pi) for m in mean)
+    bands = [np.stack([np.interp(theta, PREDICTIVE_THETA, b, period=2 * np.pi) for b in bb])
+             for bb in band]
+    scale = max(float(b.max()) for b in bands)
     base, amplitude, ring = 0.40, 0.48, 1.0
     for angle in np.arange(4) * np.pi / 2:
         ax.plot([angle, angle], [0, ring], lw=0.5, color=RULE, zorder=0)
     ax.plot(theta, np.full_like(theta, ring), lw=0.7, color="#c9c9c9", zorder=1)
     for condition, color in enumerate((OFF, ON)):
+        low, high = (base + amplitude * b / scale for b in bands[condition])
+        ax.fill_between(theta, low, high, color=color, alpha=0.25, linewidth=0)
         radius = base + amplitude * density[condition] / scale
-        ax.fill_between(theta, base, radius, color=color, alpha=0.17, linewidth=0)
         ax.plot(theta, radius, color=color, lw=1.7, solid_capstyle="round")
         for _, group in df[df.Light == condition].groupby("Individual", observed=True):
             bearing = circular_mean(group.HeadingRadians.to_numpy())
@@ -412,9 +456,9 @@ def draw_polar_legends(fig, conditions_at, levels_at):
                ncol=2, frameon=False, fontsize=8, handlelength=0.9,
                handletextpad=0.5, columnspacing=1.7)
     levels = [
-        Line2D([], [], color=INK, lw=1.7, label="Population-level\nmean"),
+        Line2D([], [], color=INK, lw=1.7, label="Population"),
         Line2D([], [], color=INK, lw=0, marker="o", ms=4,
-               label="Individual-level\nmeans"),
+               label="Individual"),
     ]
     fig.legend(handles=levels, loc="upper left", bbox_to_anchor=levels_at,
                frameon=False, fontsize=8, handlelength=1.6, labelspacing=1.4,
@@ -453,9 +497,14 @@ def style_row_axes(ax):
     ax.grid(False)
 
 
+def rows_index(row):
+    """Condition index (0 off, 1 on) of a summary row."""
+    return ROWS.index(row)
+
+
 def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                  individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None, categories=True):
+                 rect=None, categories=True, sample=None):
     """Population posterior mean and HDI, with individual posterior means below it.
 
     Values run horizontally (the measurement is the x-axis label), and the
@@ -464,6 +513,8 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
     (draw, beetle) for a difference. ``categories=False`` hides the row
     labels, for a panel that shares the rows of its left neighbour.
+    ``sample`` (condition, draw) is drawn as an open point and interval in
+    the strip below each row: a summary of the ten fitted beetles together.
     """
     left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
@@ -513,6 +564,12 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
             spread = individual_jitter(len(means), row)
             ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
                        edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
+        if sample is not None and not difference:
+            n_mean, n_lo, n_hi = _mean_hdi(sample[rows_index(row)], hdi_prob=HDI_PROB)
+            y = row + INDIVIDUAL_OFFSET
+            ax.plot([n_lo, n_hi], [y, y], color=color, lw=1.0, zorder=3.5, clip_on=False)
+            ax.scatter([n_mean], [y], s=22, facecolor="white", edgecolor=color, linewidth=1.0,
+                       zorder=4, clip_on=False)
         mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
         ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3.5, clip_on=False)
@@ -532,7 +589,8 @@ def loio_summary(root):
     import pandas as pd
 
     frames = {m: pd.read_csv(Path(root) / f"loio/beetle_light/loio_{m}.csv", dtype={"beetle": str})
-              for m, _ in LOIO_MODELS}
+              for m, _ in LOIO_MODELS
+              if (Path(root) / f"loio/beetle_light/loio_{m}.csv").exists()}
     beetles = frames["light"]["beetle"].to_numpy()
     for m, f in frames.items():
         if not (f["beetle"].to_numpy() == beetles).all():
@@ -557,37 +615,101 @@ def loio_intervals_overlap(summary):
     """Whether the models' ELPD ± 1 SE intervals overlap; only then does g
     show paired differences from the best model instead of each ELPD."""
     bounds = [(summary[m]["elpd"] - summary[m]["se"], summary[m]["elpd"] + summary[m]["se"])
-              for m, _ in LOIO_MODELS]
+              for m, _ in _loio_models(summary)]
     return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
 
 
-def draw_loio(fig, rect, summary):
-    """LOIO ELPD of each model (± 1 SE across beetles) as rows, in the
-    axes style of c-f. Where the intervals overlap, the paired differences
-    from the best model are shown instead (± 1 SE of the difference)."""
+#: ELPD difference beyond which g breaks its axis to show a model.
+FAR_ELPD = 60
+
+
+def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
+    """Forward and inverse maps of a broken axis: identity from ``near_lo``
+    up, then a short ``gap`` (a fraction of the near span) holding
+    ``[far_hi, near_lo]``, then ``[far_lo, far_hi]`` compressed into
+    ``far_width`` of the near span."""
+    span = -near_lo
+    g, w = gap * span, far_width * span
+    r = w / (far_hi - far_lo)
+    q = g / (near_lo - far_hi)
+
+    def forward(x):
+        x = np.asarray(x, float)
+        return np.where(x >= near_lo, x,
+                        np.where(x >= far_hi, near_lo - (near_lo - x) * q,
+                                 near_lo - g - (far_hi - x) * r))
+
+    def inverse(y):
+        y = np.asarray(y, float)
+        return np.where(y >= near_lo, y,
+                        np.where(y >= near_lo - g, near_lo - (near_lo - y) / q,
+                                 far_hi - (near_lo - g - y) / r))
+
+    return forward, inverse
+
+
+def draw_loio(fig, rect, summary, drop=0.0):
+    """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
+    difference from the best model (± 1 SE of the difference across
+    beetles). A model far below the rest (no light effect) is shown past a
+    break in the axis, so the close comparisons are not squashed. ``drop`` is
+    the fraction of ``rect``'s height by which the axes extend below the
+    other panels' rows, at the same scale, to give the names room."""
+    from matplotlib.transforms import blended_transform_factory
+
     ax = fig.add_axes(rect)
-    difference = loio_intervals_overlap(summary)
-    key, se_key = ("delta_elpd", "se_delta_elpd") if difference else ("elpd", "se")
-    rows = [(summary[m][key], summary[m][se_key]) for m, _ in LOIO_MODELS]
-    lo = min(v - e for v, e in rows)
-    hi = 0.0 if difference else max(v + e for v, e in rows)
-    step = 25 if hi - lo <= 60 else 50
-    # Ticks span the data, labelled every other one; the axis runs a little
-    # past the bars.
-    lower, upper = step * np.floor(lo / step), step * np.ceil(hi / step)
-    ticks = np.arange(lower, upper + 0.5 * step, step)
-    labelled = [v for v in ticks if np.isclose(v / (2 * step), round(v / (2 * step)))]
-    pad = 0.03 * (upper - lower)
-    ax.set_xlim(lower - pad, upper + pad)
-    ax.set_ylim(*ROW_LIMITS)
-    ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
-    ax.set_xticks([v for v in ticks if not np.any(np.isclose(v, labelled))], minor=True)
+    models = _loio_models(summary)
+    rows = [(summary[m]["delta_elpd"], summary[m]["se_delta_elpd"]) for m, _ in models]
+    # The first label takes two lines, so the axes extend below the other
+    # panels' rows (same scale) to keep an even, clear gap between the names.
+    span = ROW_LIMITS[0] - ROW_LIMITS[1]
+    limits = (ROW_LIMITS[0] + span * drop / (1 - drop), ROW_LIMITS[1])
+    ys = (np.linspace(limits[1] + 0.32, limits[0] - 0.12, len(models))
+          if len(models) > 2 else ROWS[:len(models)])
+    far = [v - e <= -FAR_ELPD for v, e in rows]
+    near = [v - e for (v, e), f in zip(rows, far) if not f]
+    near_step = 10 if -min(near) <= 40 else 25
+    near_lo = near_step * np.floor(min(near) / near_step)
+    near_ticks = np.arange(near_lo, near_step / 2, near_step)
+    labelled = [v for v in near_ticks if np.isclose(v / (2 * near_step), round(v / (2 * near_step)))]
+    minor = [v for v in near_ticks if not np.any(np.isclose(v, labelled))]
     style_row_axes(ax)
+    ax.spines["bottom"].set_visible(False)
+    edge = blended_transform_factory(ax.transData, ax.transAxes)
+    segments = [(near_lo, 0.0)]
+    pad = 0.03 * -near_lo
+    if any(far):
+        lows = [v - e for (v, e), f in zip(rows, far) if f]
+        highs = [v + e for (v, e), f in zip(rows, far) if f]
+        far_lo, far_hi = 25 * np.floor(min(lows) / 25), 25 * np.ceil(max(highs) / 25)
+        far_hi = min(far_hi, near_lo - near_step)
+        forward, inverse = _broken_scale(near_lo, far_lo, far_hi)
+        ax.set_xscale("function", functions=(forward, inverse))
+        far_ticks = [v for v in np.arange(50 * np.ceil(far_lo / 50), far_hi + 1, 50)]
+        # The label at the near end of the break would crowd the far labels.
+        minor = minor + [v for v in labelled if np.isclose(v, near_lo)]
+        labelled = [v for v in far_ticks if v % 100 == 0] + [
+            v for v in labelled if not np.isclose(v, near_lo)]
+        minor = [v for v in far_ticks if v % 100 != 0] + minor
+        segments.insert(0, (far_lo, far_hi))
+        ax.set_xlim(inverse(forward(far_lo) - pad), pad)
+    else:
+        ax.set_xlim(near_lo - pad, pad)
+    ax.set_ylim(*limits)
+    ax.set_xticks(labelled, [f"{v:g}".replace("-", "−") for v in labelled])
+    ax.set_xticks(minor, minor=True)
     ax.tick_params(axis="x", which="minor", length=2, width=0.7, colors=INK)
-    ax.spines["bottom"].set_bounds(ticks[0], ticks[-1])
-    if difference:
-        ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
-    for y, ((m, _), (mean, se)) in zip(ROWS, zip(LOIO_MODELS, rows)):
+    for lo, hi in segments:
+        ax.plot([lo, hi], [0, 0], transform=edge, color=INK, lw=0.7, clip_on=False,
+                solid_capstyle="butt")
+    if len(segments) > 1:
+        # Break marks: a short slash at each inner end of the two pieces.
+        for x in (segments[0][1], segments[1][0]):
+            ax.annotate("", xy=(x, 0), xycoords=edge, xytext=(0, 0), textcoords="offset points")
+            ax.plot([x], [0], transform=edge, marker=(2, 0, -60), ms=6, mew=0.7, color=INK,
+                    clip_on=False)
+    ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
+    for y, ((m, _), (mean, se)) in zip(ys, zip(models, rows)):
         color = LOIO_INKS[m]
         if se:
             ax.plot([mean - se, mean + se], [y, y], color=color, lw=1.5, zorder=3)
@@ -595,8 +717,8 @@ def draw_loio(fig, rect, summary):
                 ax.plot([end, end], [y - 0.13, y + 0.13], color=color, lw=1.5)
         ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
-    ax.set_yticks(ROWS[:len(LOIO_MODELS)], [label for _, label in LOIO_MODELS])
-    ax.set_xlabel("ELPD difference from best" if difference else "ELPD (± 1 SE)",
+    ax.set_yticks(list(ys), [label for _, label in models])
+    ax.set_xlabel("ELPD difference",
                   fontsize=8, color=INK, labelpad=4, linespacing=1.2)
     return ax
 
@@ -604,7 +726,7 @@ def draw_loio(fig, rect, summary):
 #: Figure size (inches). The top row (a, b) was laid out on a 4.8-inch
 #: figure; :func:`_top` keeps it in place now that the bottom row of
 #: horizontal panels needs less height.
-FIG_WIDTH, FIG_HEIGHT = 7.2, 4.3
+FIG_WIDTH, FIG_HEIGHT = 7.2, 4.62
 TOP_LAYOUT_HEIGHT = 4.8
 
 
@@ -615,13 +737,16 @@ def _top(y):
 
 #: Bottom-row axes widths (figure fraction, the value axis) with panel g,
 #: and the axis label of f there.
-FIVE_PANEL_WIDTHS = {"within": 0.105, "between": 0.105, "mass": 0.13, "difference": 0.105,
-                     "loio": 0.115}
+FIVE_PANEL_WIDTHS = {"within": 0.14, "between": 0.14, "mass": 0.16, "difference": 0.12,
+                     "loio": 0.15}
 FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 # Headings and letters of the row share one baseline (inches from the bottom).
-ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.6, 0.66, 1.44))
-ROW_TITLES = {"Floodlight attraction": "Attraction"}
-HEADING_SIZE = 9.0  # the five headings of the row need a little less than a and b
+ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
+#: Height (inches) of the key to the levels of c-f, under the row.
+LEVELS_KEY_Y = 0.13
+LOIO_DROP = 0.2  # inches panel f's axis sits below the others, for its four names
+ROW_TITLES = {}
+HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
 
 
@@ -633,6 +758,20 @@ def _heading_width(fig, renderer, letter, title):
     for t in texts:
         t.remove()
     return (width + LETTER_GAP * fig.dpi / 72) / (fig.get_figwidth() * fig.dpi)
+
+
+def draw_levels_key(fig, y, *, x=0.36):
+    """One-line key to the markers of c-f, centred at ``x`` (figure
+    fractions)."""
+    handles = [
+        Line2D([0, 1], [0, 0], color=INK, lw=1.5, marker="o", ms=5.5,
+               markeredgecolor="white", markeredgewidth=0.45,
+               label="Population"),
+        Line2D([], [], color=INK, lw=0, marker="o", ms=3.4, alpha=0.85,
+               markeredgecolor="white", markeredgewidth=0.35, label="Individual"),
+    ]
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(x, y), ncol=3, frameon=False,
+               fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
 
 
 def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
@@ -651,12 +790,14 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
         ax = draw_summary(fig, None, arrays[key], FIVE_PANEL_LABELS.get(key, ylabel),
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
-                          individuals=individuals_of(arrays, key),
+                          individuals=arrays.get(f"{key}_individual"),
                           rect=(0.4, bottom, FIVE_PANEL_WIDTHS[key], height))
         items.append((ax, letter, title))
     if loio is not None:
-        ax = draw_loio(fig, (0.4, bottom, FIVE_PANEL_WIDTHS["loio"], height), loio)
-        items.append((ax, "g", "Model comparison"))
+        extra = LOIO_DROP / FIG_HEIGHT
+        ax = draw_loio(fig, (0.4, bottom - extra, FIVE_PANEL_WIDTHS["loio"], height + extra),
+                       loio, drop=extra / (height + extra))
+        items.append((ax, chr(ord(panels[-1][0]) + 1), "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
     # Headings sit above the axes, so a heading only has to clear the
@@ -697,11 +838,6 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
             centre += steps[i] + slack / len(steps)
 
 
-def individuals_of(arrays, key):
-    return {"mass": arrays.get("mass_individual"),
-            "difference": arrays.get("difference_individual")}.get(key)
-
-
 def build_svg(arrays, df, *, family="Arial", loio=None):
     """Compose a vector figure; text outlines preserve the exact chosen font.
 
@@ -730,12 +866,12 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
                      va="top", fontsize=8.5, color=INK)
             draw_polar_legends(fig, (0.82, _top(0.918)), (0.535, _top(0.82)))
             panels = (
-                ("c", "Within-individual", "Mean resultant length", "within"),
-                ("d", "Between-individual", "Mean resultant length", "between"),
+                ("c", "Within individuals", "Mean resultant length", "within"),
+                ("d", "Between individuals", "Mean resultant length", "between"),
                 ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-                ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
             )
             draw_five_panel_row(fig, arrays, panels, loio)
+            draw_levels_key(fig, LEVELS_KEY_Y / FIG_HEIGHT)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
         plt.close(fig)
@@ -790,8 +926,9 @@ def _nice_ticks(top, count=4):
 def draw_density_figure(arrays):
     """The floodlight-density supplement on a new figure: (a) the predictive
     density at the lamp bearing by condition and (b) its change with the
-    light on. Population posterior means with 90% HDIs; the small points are
-    the beetles' posterior means."""
+    light on. Filled points and bars summarise the ten fitted beetles
+    (posterior mean, 90% HDI) and small points are each beetle's posterior
+    mean."""
     density, individual = arrays["density"], arrays["density_individual"]
     top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
     ticks = _nice_ticks(top)
@@ -891,10 +1028,9 @@ def summary_panels(idata, *, loio_results=None, family="Arial"):
     arrays = posterior_arrays(idata.posterior)
     loio = None if loio_results is None else loio_summary_from_results(loio_results)
     panels = (
-        ("c", "Within-individual", "Mean resultant length", "within"),
-        ("d", "Between-individual", "Mean resultant length", "between"),
+        ("c", "Within individuals", "Mean resultant length", "within"),
+        ("d", "Between individuals", "Mean resultant length", "between"),
         ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
-        ("f", "Treatment effect", "Change in exit\nprobability (±45°)", "difference"),
     )
     bottom, height, title_y = (v / SUMMARY_HEIGHT for v in SUMMARY_LAYOUT)
     with mpl.rc_context(_notebook_style(family)):
@@ -940,11 +1076,14 @@ def schematic(*, family="Arial"):
 
 def loio_summary_from_results(results):
     """:func:`loio_summary` from the notebook's ``posthoc.loio_comparison``
-    results (the treatment model first, the baseline second) instead of the
+    results (the treatment model first, the baseline last, and the
+    additive-offsets model between them when it was scored) instead of the
     pinned per-beetle tables."""
-    treatment, baseline = results.values()
-    elpd = {"light": np.asarray(treatment.elpd_i, float),
-            "baseline": np.asarray(baseline.elpd_i, float)}
+    values = list(results.values())
+    elpd = {"light": np.asarray(values[0].elpd_i, float)}
+    if len(values) > 2:
+        elpd["additive"] = np.asarray(values[1].elpd_i, float)
+    elpd["baseline"] = np.asarray(values[-1].elpd_i, float)
     best = max(elpd, key=lambda m: elpd[m].sum())
     n = elpd["light"].size
     out = {}
@@ -1023,9 +1162,16 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
+def _fits_revision():
+    from beetle_light_pollution import fit
+
+    return fit.FITS_PIN_REVISION
+
+
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-root", type=Path, default=REPO / ".cache" / "beetle-figure" / DATA_REVISION)
+    parser.add_argument("--data-root", type=Path,
+                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{_fits_revision()[:8]}")
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
     parser.add_argument("--font-dir", type=Path, help="Directory containing licensed Arial regular/bold fonts.")
@@ -1034,7 +1180,7 @@ def main_composite(argv=None):
     fonts = resolve_fonts(args.font_dir, args.font_family)
     data_root = prepare_inputs(args.data_root, download=args.download)
     df = load_beetle_model_table(data_root=data_root)
-    fit_path = data_root / "fit_cache" / "beetles_fit.nc"
+    fit_path = data_root / "fit_cache" / f"{FIT_NAME}.nc"
     with xr.open_dataset(fit_path, group="posterior", engine="h5netcdf") as dataset:
         post = dataset.load()
     with xr.open_dataset(fit_path, group="sample_stats", engine="h5netcdf") as stats:
@@ -1053,7 +1199,8 @@ def main_composite(argv=None):
         code_revision = None
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "inputs_sha256": {**INPUT_HASHES, **LOIO_HASHES}, "loio_revision": LOIO_REVISION,
+        "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
+        "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
         "loio": loio, "code_revision": code_revision,
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
@@ -1088,7 +1235,7 @@ or differs.
   ``figures/``): ``plots.plot_ppc(idata_treat, model_treat, df)``, called as
   in ``beetle_light_pollution.ipynb``. The Bambi model is
   ``models.treatment_model`` (built, never fitted) and the posterior is the
-  notebook's ``beetles_fit`` fit cache. The log-likelihood that ``plot_ppc``
+  notebook's ``beetles_light_fit`` fit cache. The log-likelihood that ``plot_ppc``
   cross-checks against is attached with
   ``unwrap.inference.graph_log_likelihood`` (Bambi's own
   ``compute_log_likelihood``), not by evaluating the PyMC graph directly.
@@ -1107,14 +1254,16 @@ SUPP_FIGURES = ("beetle_ppc_OFF_ON.pdf",)
 #: Seed of the notebook (the fit's seed; ``plot_ppc``'s bootstraps use their
 #: own fixed seeds 123, 1000 + j and 2000 + j).
 SUPP_SEED = 42
-#: Files under --data-root (an unwrap-data checkout at SUPP_DATA_REVISION).
+#: Files under --data-root: the observations from unwrap-data at
+#: SUPP_DATA_REVISION and the treatment fit from unwrap-fits at
+#: fit.FITS_PIN_REVISION, at their repository paths.
 SUPP_INPUTS = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc":
-        "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json":
-        "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
+    "fit_cache/beetles_light_fit.nc":
+        "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_light_fit.meta.json":
+        "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
 }
 #: Files under --font-dir.
 FONT_INPUTS = {
@@ -1220,7 +1369,7 @@ def render_ppc(data_root, out_dir):
     df = load_beetle_model_table(data_root=data_root)
     model_treat = models.treatment_model(df)
     model_treat.build()  # the PyMC graph, without sampling
-    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / "beetles_fit.nc")
+    idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / f"{FIT_NAME}.nc")
     divergences = int(idata_treat.sample_stats.diverging.sum())
     # The pointwise log-likelihood plot_ppc cross-checks the response
     # parameters against (Bambi's compute_log_likelihood, by chunks of draws).
@@ -1234,7 +1383,7 @@ def render_ppc(data_root, out_dir):
     return {"path": path, "divergences": divergences,
             "posterior": {"chains": int(idata_treat.posterior.sizes["chain"]),
                           "draws": int(idata_treat.posterior.sizes["draw"])},
-            "fit_meta": json.loads((Path(data_root) / "fit_cache" / "beetles_fit.meta.json")
+            "fit_meta": json.loads((Path(data_root) / "fit_cache" / f"{FIT_NAME}.meta.json")
                                    .read_text())["extra"]}
 
 
@@ -1255,7 +1404,8 @@ def main_supplements(argv=None):
     parser = argparse.ArgumentParser(description=SUPPLEMENTS_DOC.split("\n\n")[0])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, required=True,
-                        help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
+                        help="directory with the unwrap-data and unwrap-fits inputs "
+                             "(SUPP_INPUTS) at their repository paths")
     parser.add_argument("--font-dir", type=Path, required=True,
                         help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
     args = parser.parse_args(argv)

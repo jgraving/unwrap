@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:ns4="http://www.w3.org/1999/xlink" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="345.6pt" height="144pt" viewBox="0 0 345.6 144" version="1.1" role="img">
- <title>Floodlight attraction as point density</title><desc>Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5° sector centre instead of integrated over ±45°. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2π). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.</desc><metadata>
+ <title>Floodlight attraction as point density</title><desc>Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5° sector center instead of integrated over ±45°. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2π). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.</desc><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -203,16 +203,16 @@
      <path id="mcd1d1938b3" d="M 0 1.658312  C 0.43979 1.658312 0.861626 1.483582 1.172604 1.172604  C 1.483582 0.861626 1.658312 0.43979 1.658312 0  C 1.658312 -0.43979 1.483582 -0.861626 1.172604 -1.172604  C 0.861626 -1.483582 0.43979 -1.658312 0 -1.658312  C -0.43979 -1.658312 -0.861626 -1.483582 -1.172604 -1.172604  C -1.483582 -0.861626 -1.658312 -0.43979 -1.658312 0  C -1.658312 0.43979 -1.483582 0.861626 -1.172604 1.172604  C -0.861626 1.483582 -0.43979 1.658312 0 1.658312  z " style="stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </defs>
     <g>
-     <use ns4:href="#mcd1d1938b3" x="48.204169" y="70.132882" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="54.541156" y="72.130707" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="48.074422" y="69.352802" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="78.310583" y="69.737515" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="48.166512" y="71.075387" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="55.903913" y="73.137081" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="77.388921" y="70.967982" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="100.907797" y="73.125234" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="48.077872" y="70.487548" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#mcd1d1938b3" x="51.435888" y="73.074788" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="48.13562" y="70.132882" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="54.678362" y="72.130707" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="48.074891" y="69.352802" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="70.601099" y="69.737515" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="48.124364" y="71.075387" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="53.181657" y="73.137081" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="81.337742" y="70.967982" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="105.133012" y="73.125234" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="48.074126" y="70.487548" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#mcd1d1938b3" x="51.365857" y="73.074788" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </g>
    </g>
    <g id="PathCollection_2">
@@ -220,42 +220,42 @@
      <path id="me06ba943fa" d="M 0 1.658312  C 0.43979 1.658312 0.861626 1.483582 1.172604 1.172604  C 1.483582 0.861626 1.658312 0.43979 1.658312 0  C 1.658312 -0.43979 1.483582 -0.861626 1.172604 -1.172604  C 0.861626 -1.483582 0.43979 -1.658312 0 -1.658312  C -0.43979 -1.658312 -0.861626 -1.483582 -1.172604 -1.172604  C -1.483582 -0.861626 -1.658312 -0.43979 -1.658312 0  C -1.658312 0.43979 -1.483582 0.861626 -1.172604 1.172604  C -0.861626 1.483582 -0.43979 1.658312 0 1.658312  z " style="stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </defs>
     <g>
-     <use ns4:href="#me06ba943fa" x="112.15688" y="94.396663" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="111.488759" y="94.400365" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="59.76937" y="96.618263" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="106.76895" y="97.249076" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="125.805979" y="94.713262" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="58.360651" y="96.232255" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="83.179022" y="97.374768" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="89.822934" y="95.918773" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="69.809554" y="94.492938" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="120.086766" y="97.237415" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="115.424106" y="94.396663" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="112.624992" y="94.400365" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="72.974398" y="96.618263" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="113.590325" y="97.249076" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="125.357503" y="94.713262" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="66.990255" y="96.232255" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="89.270543" y="97.374768" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="97.570777" y="95.918773" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="89.415944" y="94.492938" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="120.523503" y="97.237415" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </g>
    </g>
    <g id="line2d_8">
-    <path d="M 48.058502 63.784421  L 67.208687 63.784421  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 59.127939 63.784421  L 59.127939 63.784421  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_9">
-    <path d="M 48.058502 60.533053  L 48.058502 67.035789  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 59.127939 60.533053  L 59.127939 67.035789  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_10">
-    <path d="M 67.208687 60.533053  L 67.208687 67.035789  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 59.127939 60.533053  L 59.127939 67.035789  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_11">
-    <path d="M 54.001915 88.794947  L 122.097432 88.794947  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 103.289381 88.794947  L 123.439741 88.794947  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_12">
-    <path d="M 54.001915 85.543579  L 54.001915 92.046316  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 103.289381 85.543579  L 103.289381 92.046316  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_13">
-    <path d="M 122.097432 85.543579  L 122.097432 92.046316  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 123.439741 85.543579  L 123.439741 92.046316  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_3">
     <defs>
      <path id="m8f4aeb116e" d="M 0 2.828427  C 0.750108 2.828427 1.469594 2.530406 2 2  C 2.530406 1.469594 2.828427 0.750108 2.828427 0  C 2.828427 -0.750108 2.530406 -1.469594 2 -2  C 1.469594 -2.530406 0.750108 -2.828427 0 -2.828427  C -0.750108 -2.828427 -1.469594 -2.530406 -2 -2  C -2.530406 -1.469594 -2.828427 -0.750108 -2.828427 0  C -2.828427 0.750108 -2.530406 1.469594 -2 2  C -1.469594 2.530406 -0.750108 2.828427 0 2.828427  z " style="stroke: #ffffff; stroke-width: 0.45" />
     </defs>
     <g>
-     <use ns4:href="#m8f4aeb116e" x="54.491162" y="63.784421" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m8f4aeb116e" x="59.127939" y="63.784421" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
    <g id="PathCollection_4">
@@ -263,7 +263,7 @@
      <path id="m6728991375" d="M 0 2.828427  C 0.750108 2.828427 1.469594 2.530406 2 2  C 2.530406 1.469594 2.828427 0.750108 2.828427 0  C 2.828427 -0.750108 2.530406 -1.469594 2 -2  C 1.469594 -2.530406 0.750108 -2.828427 0 -2.828427  C -0.750108 -2.828427 -1.469594 -2.530406 -2 -2  C -2.530406 -1.469594 -2.828427 -0.750108 -2.828427 0  C -2.828427 0.750108 -2.530406 1.469594 -2 2  C -1.469594 2.530406 -0.750108 2.828427 0 2.828427  z " style="stroke: #ffffff; stroke-width: 0.45" />
     </defs>
     <g>
-     <use ns4:href="#m6728991375" x="91.687209" y="88.794947" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m6728991375" x="113.754512" y="88.794947" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>
@@ -272,18 +272,18 @@
     <path d="M 217.728 100.8  L 328.32 100.8  L 328.32 53.28  L 217.728 53.28  z " style="fill: #ffffff" />
    </g>
    <g id="line2d_14">
-    <path d="M 234.169368 100.8  L 234.169368 53.28  " clip-path="url(#p679823830c)" style="fill: none; stroke: #686868; stroke-width: 0.7; stroke-linecap: square" />
+    <path d="M 231.40691 100.8  L 231.40691 53.28  " clip-path="url(#p679823830c)" style="fill: none; stroke: #686868; stroke-width: 0.7; stroke-linecap: square" />
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_5">
      <g id="line2d_15">
       <g>
-       <use ns4:href="#m46f7f8000b" x="234.169368" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m46f7f8000b" x="231.40691" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_9">
 
-      <g style="fill: #262626" transform="translate(231.944993 112.624219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(229.182535 112.624219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
       </g>
      </g>
@@ -291,12 +291,12 @@
     <g id="xtick_6">
      <g id="line2d_16">
       <g>
-       <use ns4:href="#m46f7f8000b" x="264.509592" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m46f7f8000b" x="262.667953" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_10">
 
-      <g style="fill: #262626" transform="translate(258.949592 112.624219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(257.107953 112.624219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -306,12 +306,12 @@
     <g id="xtick_7">
      <g id="line2d_17">
       <g>
-       <use ns4:href="#m46f7f8000b" x="294.849815" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m46f7f8000b" x="293.928995" y="100.8" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_11">
 
-      <g style="fill: #262626" transform="translate(292.62544 112.624219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(291.70462 112.624219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-14" />
       </g>
      </g>
@@ -411,30 +411,30 @@
    </g>
    <g id="PathCollection_5">
     <g>
-     <use ns4:href="#me06ba943fa" x="289.962551" y="82.363435" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="283.851204" y="84.050017" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="244.372195" y="82.061328" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="258.996821" y="85.251867" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="301.903056" y="84.491554" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="236.312658" y="82.770852" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="239.220728" y="84.620287" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="224.498789" y="84.213342" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="253.128373" y="84.129807" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#me06ba943fa" x="294.061293" y="83.641853" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="291.891902" y="82.363435" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="283.494594" y="84.050017" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="253.788845" y="82.061328" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="270.049524" y="85.251867" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="300.831057" y="84.491554" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="243.819331" y="82.770852" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="238.53763" y="84.620287" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="224.609287" y="84.213342" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="268.568684" y="84.129807" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#me06ba943fa" x="293.572072" y="83.641853" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </g>
    </g>
    <g id="line2d_20">
-    <path d="M 234.15428 76.289684  L 299.360928 76.289684  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 271.103217 76.289684  L 289.216188 76.289684  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_21">
-    <path d="M 234.15428 73.038316  L 234.15428 79.541053  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 271.103217 73.038316  L 271.103217 79.541053  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_22">
-    <path d="M 299.360928 73.038316  L 299.360928 79.541053  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 289.216188 73.038316  L 289.216188 79.541053  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_6">
     <g>
-     <use ns4:href="#m6728991375" x="266.619687" y="76.289684" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m6728991375" x="280.510226" y="76.289684" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>

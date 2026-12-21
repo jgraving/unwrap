@@ -345,7 +345,7 @@ def load_full(study, df):
     """The pinned full fit of ``study`` on its full table ``df``, as
     ``(model, idata)``: the final density--order fit, the direction-choice
     bimodal mixture, the bat vMU, the zebra "+ neighbor alignment" model and
-    the beetle treatment model."""
+    the beetle additive-offsets model."""
     if study == "locust_marching":
         from locust_marching import fit as la_fit
         from locust_marching import models as la_models
@@ -383,8 +383,11 @@ def load_full(study, df):
         from beetle_light_pollution import fit as beetle_fit
         from beetle_light_pollution import models as beetle_models
 
-        model = beetle_models.treatment_model(df)
-        return model, beetle_fit.load_or_fit_treatment(model)
+        # The additive-offsets model, which this notebook's saved outputs
+        # were computed from; the beetle study's treatment model became the
+        # unpooled light-off model in jgraving/unwrap#523.
+        model = beetle_models.additive_offsets_model(df)
+        return model, beetle_fit.load_or_fit_additive(model)
     raise KeyError(study)
 
 

@@ -1,43 +1,62 @@
 {
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc",
+  "fits_repository": "jgraving/unwrap-fits",
+  "fits_revision": "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458",
   "inputs_sha256": {
     "beetle_security_light/SecurityLightBergsig.txt": "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
-    "fit_cache/beetles_fit.nc": "f985f7e55f6a28ffb9d6ec544c624b03d8195b7447ec575a43a82351247bf5d1",
-    "fit_cache/beetles_fit.meta.json": "51dbcdd857bd26f3e2dadfe90dac85633c2d4698e868cd07330d722f20bbd278",
-    "loio/beetle_light/loio_light.csv": "ec050ab7838eeec24565abda57f7c57d5ef8893c1775d6068ecbd8b696e52862",
-    "loio/beetle_light/loio_baseline.csv": "0b11ddf063609aae17beaa3ad6d68dc312a3bd3fa5d3b965ede2f91490a90719"
+    "fit_cache/beetles_light_fit.nc": "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
+    "fit_cache/beetles_light_fit.meta.json": "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
+    "loio/beetle_light/loio_light.csv": "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+    "loio/beetle_light/loio_pooled.csv": "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
+    "loio/beetle_light/loio_additive.csv": "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
+    "loio/beetle_light/loio_baseline.csv": "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62"
   },
-  "loio_revision": "8bed2af9adbe242f395d04cdd457101cf1344b4e",
   "loio": {
     "light": {
-      "elpd": -180.54963442808926,
-      "se": 16.750191440197842,
+      "elpd": -157.5604123439548,
+      "se": 17.806870687687496,
       "delta_elpd": 0.0,
       "se_delta_elpd": 0.0,
-      "max_pareto_k": 0.7409877298161439,
+      "max_pareto_k": 0.6090574108565743,
+      "n_pareto_k_above_0.7": 0,
+      "exact_refits": []
+    },
+    "pooled": {
+      "elpd": -166.19972792739537,
+      "se": 17.940448040337007,
+      "delta_elpd": -8.639315583440576,
+      "se_delta_elpd": 4.485021880509565,
+      "max_pareto_k": 0.8502501809999464,
       "n_pareto_k_above_0.7": 1,
-      "exact_refits": [
-        "7"
-      ]
+      "exact_refits": []
+    },
+    "additive": {
+      "elpd": -180.49978741848847,
+      "se": 16.719766380948478,
+      "delta_elpd": -22.939375074533654,
+      "se_delta_elpd": 7.44580337573488,
+      "max_pareto_k": 0.7409877298161786,
+      "n_pareto_k_above_0.7": 1,
+      "exact_refits": []
     },
     "baseline": {
       "elpd": -271.69242299111875,
       "se": 33.182362723521635,
-      "delta_elpd": -91.14278856302954,
-      "se_delta_elpd": 31.783980747453455,
-      "max_pareto_k": 0.6987214668664798,
+      "delta_elpd": -114.13201064716398,
+      "se_delta_elpd": 30.120624617656805,
+      "max_pareto_k": 0.698721466866483,
       "n_pareto_k_above_0.7": 0,
       "exact_refits": []
     }
   },
-  "code_revision": "02b158f497ab34b59254302f3d77d817acbc6621",
+  "code_revision": "85445b151cfdae4a9b15cced982275415eababd7",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "de0ff283626fd092bb2dd8722fc7c1e1b0a98a3a856bba0c6ba55248b2d72272",
+    "notebooks/beetle_light_pollution/figures.py": "409b201c7ff196596a6577e8c92643eaff711d07cb1291bd33241d45168d966c",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "c262d8bdba4706981fb5826ac33233066c515d440f0f13f62d296a24405acd76",
+    "notebooks/beetle_light_pollution/plots.py": "74f4141c7c71cc0b02b9b107ad7d1981ed628dc56ab8f2a23d5707ff5c72abb6",
     "notebooks/beetle_light_pollution/data.py": "71420d998dd3e784b785f9cc2a4c7749c75777ef1e5c9124711ec119f76e509e",
     "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
@@ -82,133 +101,133 @@
   "source_doi": "10.1016/j.cub.2021.06.038",
   "source_location": "Results: Light pollution alters orientation behavior; Figure 3A",
   "source_note": "The paper's 210-degree statistic is the beetles' mean heading, not a measured lamp bearing. The previous 225-degree analysis centre represented southwest.",
-  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Curves show kernel density estimates of the posterior population mean direction, with a common radial density scale; dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centred at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate centre. (c) Population-level within-individual concentration, converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual concentration: the resultant length of the ten fitted individual mean directions, calculated in each draw. (e) Probability of an exit within the marked sector, using population direction and concentration (individual offsets set to zero); the dashed line marks the uniform expectation of 0.25. (f) The paired draw-wise difference in this probability, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals. Small points below the bars in e and f show each beetle's posterior mean, computed from its own fitted direction and concentration. (g) Model comparison by leave-one-individual-out (LOIO) cross-validation of the treatment model (light effects on direction and concentration) and the same model without treatment terms: expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles. Points show ELPD and bars one standard error. The one beetle with Pareto k\u0302 > 0.7 is scored by an exact refit.",
+  "caption": "Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5\u00b0 with a 45\u00b0 half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I\u2081(\u03ba)/I\u2080(\u03ba). (d) Between-individual agreement: the agreement of a new individual's direction with the population direction, A(\u03ba_\u03bc), which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption. The names describe each beetle's mean direction offsets only; concentrations are partially pooled in every model. Intercept + contrast: an intercept offset plus a light-contrast offset, so each beetle's light-on direction is its light-off direction plus a light offset; this ties the two together, and light-on agreement cannot exceed light-off agreement. No intercept: a separate offset for each condition, each partially pooled around that condition's population direction. No intercept (off unpooled): the selected model, shown in b-e, with the light-on offsets partially pooled and a free light-off direction per beetle (uniform for a new beetle). No treatments: no light terms. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k\u0302 above 0.7 under the selected model.",
   "summaries": {
     "within": {
       "off": {
-        "mean": 0.8898756014473879,
-        "hdi_low": 0.8659719267960367,
-        "hdi_high": 0.9147084023889258
+        "mean": 0.8916170399670248,
+        "hdi_low": 0.8680357302511622,
+        "hdi_high": 0.9155822872724232
       },
       "on": {
-        "mean": 0.9188493583192255,
-        "hdi_low": 0.9005611552764183,
-        "hdi_high": 0.9386426295658155
+        "mean": 0.9187647202286575,
+        "hdi_low": 0.9004725589239154,
+        "hdi_high": 0.9384264250892603
       }
     },
     "between": {
       "off": {
-        "mean": 0.28210867936607775,
-        "hdi_low": 0.2189398421889893,
-        "hdi_high": 0.3486889699498639
+        "mean": 0.0,
+        "hdi_low": 0.0,
+        "hdi_high": 0.0
       },
       "on": {
-        "mean": 0.8923148090469922,
-        "hdi_low": 0.8561104825035285,
-        "hdi_high": 0.9318514566936871
+        "mean": 0.9612509363910683,
+        "hdi_low": 0.9398156722296446,
+        "hdi_high": 0.9821844691727146
       }
     },
     "mass": {
       "off": {
-        "mean": 0.2285876820152036,
-        "hdi_low": 2.7895292255664117e-05,
-        "hdi_high": 0.5728844412494121
+        "mean": 0.24999999999999997,
+        "hdi_low": 0.24999999999999992,
+        "hdi_high": 0.24999999999999992
       },
       "on": {
-        "mean": 0.7784219495127327,
-        "hdi_low": 0.4598718702171295,
-        "hdi_high": 0.9730826902215468
+        "mean": 0.9296852706359532,
+        "hdi_low": 0.8936664093631451,
+        "hdi_high": 0.9686848158279282
       }
     },
     "difference": {
       "on_minus_off": {
-        "mean": 0.5498342674975292,
-        "hdi_low": 0.07235378746955223,
-        "hdi_high": 0.9363811166077549
+        "mean": 0.6796852706359534,
+        "hdi_low": 0.6436664093631452,
+        "hdi_high": 0.7186848158279283
       }
     },
     "density": {
       "off": {
-        "mean": 0.09249120064634236,
-        "hdi_low": 7.765519028354424e-06,
-        "hdi_high": 0.2753332322108567
+        "mean": 0.15915494309189532,
+        "hdi_low": 0.15915494309189535,
+        "hdi_high": 0.15915494309189535
       },
       "on": {
-        "mean": 0.6272650979063351,
-        "hdi_low": 0.08545721323902504,
-        "hdi_high": 1.0644780540076946
+        "mean": 0.9445304750274225,
+        "hdi_low": 0.7940715019887699,
+        "hdi_high": 1.0837766607831425
       }
     },
     "density_difference": {
       "on_minus_off": {
-        "mean": 0.5347738972599926,
-        "hdi_low": -0.00024865185935118994,
-        "hdi_high": 1.0743421280686314
+        "mean": 0.7853755319355272,
+        "hdi_low": 0.6349165588968745,
+        "hdi_high": 0.9246217176912471
       }
     },
     "mass_individual": {
       "off": [
-        0.0049727243128905845,
-        0.28211988643518504,
-        0.0006120922624695722,
-        0.7042585993054893,
-        0.01208160258863371,
-        0.37795730106963854,
-        0.6294715396699204,
-        0.865024819844986,
-        0.0007337497059680397,
-        0.15862130243326367
+        0.0025722069440912917,
+        0.28588009948219695,
+        0.0006935224311094637,
+        0.6251012439821573,
+        0.007983615505901496,
+        0.3065744546790603,
+        0.6724488412226839,
+        0.8877234779703973,
+        0.0005670113859765315,
+        0.15395200486484045
       ],
       "on": [
-        0.915657917282977,
-        0.9196783531430114,
-        0.5173719103837189,
-        0.9160410686097942,
-        0.9627721744985511,
-        0.5436479162300893,
-        0.7047093940536796,
-        0.8606034676591972,
-        0.5563688376822061,
-        0.9437892910178538
+        0.9279332631031098,
+        0.9237489890037374,
+        0.6903520243985561,
+        0.937727999207804,
+        0.962520024700119,
+        0.6787401419369994,
+        0.758589065705357,
+        0.8947946059696896,
+        0.7580665884396343,
+        0.9452709457294965
       ]
     },
     "density_individual": {
       "off": [
-        0.0021020340351987936,
-        0.09320997874340863,
-        0.00023664015759985866,
-        0.4349470804595599,
-        0.0015606340574144915,
-        0.11280257392513698,
-        0.421696189618378,
-        0.7598310595676702,
-        0.0002862432722939372,
-        0.04856502005286623
+        0.0011164945022316794,
+        0.095182620315827,
+        0.0002433840988901131,
+        0.3241065081608593,
+        0.000954666772246433,
+        0.07366422756791015,
+        0.4784690580338185,
+        0.8205777067170441,
+        0.0002323921327704027,
+        0.04755816466202516
       ],
       "on": [
-        0.921561042448954,
-        0.9119553618624073,
-        0.16837690234664887,
-        0.8440978644996529,
-        1.1177964589434433,
-        0.14812350355359616,
-        0.504941444622812,
-        0.6004621025947826,
-        0.31272633983397224,
-        1.0355703640812939
+        0.9685345097560711,
+        0.9282911764142943,
+        0.3582278388246253,
+        0.942169931685125,
+        1.1113486537820092,
+        0.27219280017098907,
+        0.5925202810265093,
+        0.7118541593630276,
+        0.5946107396560709,
+        1.0418494056124128
       ]
     }
   },
-  "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector centre instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
+  "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector center instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "8b5a64b9ba86133d665251c650680a0657adaed121a075a7e74532d120946bb6",
-    ".pdf": "6809099e12ed3765475dba3aae707c003a14dffb623dd1a96437922f85100dc9",
-    ".png": "7e236278c51441df3280dcff4d79c1085a07bfe0b3dbcecc5bf7310db65a45f9",
-    ".html": "9d245b1edbda9e4578f61612277bd27909a1d24d9bc7469be97d675c4f0f64e9"
+    ".svg": "00214258e0188a9bafbd48e15b84c94ed7fdb263a7e97740c5ccc88bbabeed0c",
+    ".pdf": "0d1fb4a3a61ff5c2ee7bdde123cc73427622e63da398aa8010f48c785921bbda",
+    ".png": "bcca1a3d5ba6dccc9cf8ecc463975e60b5149896fd39547bb54f1313f2939058",
+    ".html": "1f118d98ca130e5f7c465374fcbe2d1a460f5e03be79f123b559c45aeb408310"
   },
   "supplement_outputs_sha256": {
-    ".svg": "35c9b597c61fb7b727586b3c757d78df0c5351a5d2cee709c81b6ab29e8f7035",
-    ".pdf": "5a434950c7de0b67b8c22b74b98745e236bd3d4d90d5e630ea2702969ab9f7fe",
-    ".png": "b09f4cac6840ab74ae516526857b34fc78aed53ad750e2101a2b76f868f5c1f2"
+    ".svg": "b9ebff6b42937d680949f0d0caff510901bc1adef5b871bb57a72cbb924e1d0d",
+    ".pdf": "c87ba3a33261dcb88bb223a9816cb02f15c95ced8b47a14e6928c2f73ae74e8c",
+    ".png": "d13a30aea5aa92ed5c10e32655048fbec28303bc3a53e8b4f009e1d59979aa40"
   }
 }
