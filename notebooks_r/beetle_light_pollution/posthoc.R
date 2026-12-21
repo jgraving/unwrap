@@ -143,8 +143,10 @@ posterior_directions <- function(fit, data, condition_labels) {
 }
 
 # Supplemental PPC: data bootstraps (group and per-individual) and the
-# fitted population posteriors that the twin figure compares against.
-ppc_bootstrap_stats <- function(fit, prediction_data, ys, J,
+# posterior group mean direction of the fitted beetles that the twin
+# figure compares against. `mu` is posterior_directions()'s draws x
+# (beetle, condition) matrix.
+ppc_bootstrap_stats <- function(mu, prediction_data, ys, J,
   B_group, B_indiv, condition_labels, group_alignment) {
   bootstrap_pair <- function(y, B) {
     z <- replicate(B, mean(exp(1i * y[sample.int(length(y), length(y), replace = TRUE)])))
@@ -164,9 +166,11 @@ ppc_bootstrap_stats <- function(fit, prediction_data, ys, J,
       boot_group_R[b, c] <- resultant(directions)
     }
   }
-  fixed <- as.data.frame(posterior::as_draws_df(fit))
-  population_mu <- cbind(mod_circular(fixed$b_beta0_Intercept),
-    mod_circular(fixed$b_beta0_Intercept + fixed$b_beta0_Light))
+  # The group mean direction of the fitted beetles per draw, comparable
+  # with the bootstrap's group mean (the light-off population has no mean
+  # direction; twin of Python's mu_pop_off_draw / mu_pop_on_draw).
+  population_mu <- cbind(Arg(rowMeans(exp(1i * mu[, seq_len(J), drop = FALSE]))),
+    Arg(rowMeans(exp(1i * mu[, J + seq_len(J), drop = FALSE]))))
   list(boot_individual = boot_individual, boot_group_mu = boot_group_mu,
     boot_group_R = boot_group_R, population_mu = population_mu)
 }
@@ -218,47 +222,70 @@ loio_baseline <- function(fit_base, data, cores = 1L) {
     cores = cores)
 }
 
-# Light model: S x G log-likelihood with all four of a beetle's offsets
-# integrated out. The light-on direction offset b1 ~ VonMises(0, kmu_slope)
-# acts on the light-on exits only, which group_marginal_log_lik does not
-# cover: it is integrated by the trapezoid rule on n_grid equally spaced
-# angles. At each angle group_marginal_log_lik integrates the rest: the
-# direction intercept offset in closed form and the concentration intercept
-# and light offsets by adaptive Gauss-Hermite with n_nodes per dimension.
-light_group_log_lik <- function(fit, data, n_grid = 32L, n_nodes = 8L,
-                                cores = 1L) {
+# Treatment model: S x G log-likelihood with all of a beetle's own terms
+# integrated out (twin of Python's condition_group_log_likelihood). Given
+# its two concentration offsets, the held-out beetle's light-off direction
+# returns to its circular-uniform prior and its light-on offset to the von
+# Mises population around betaon (concentration kmu_on), both in closed
+# form:
+#   int prod_j VM(y_j | u, k) du / (2 pi) = I0(k |sum_j e^{i y_j}|) /
+#     (2 pi I0(k))^n_off,
+#   int prod_j VM(y_j | betaon + b, k) VM(b | 0, kmu) db =
+#     I0(|kmu + k sum_j e^{i (y_j - betaon)}|) / (I0(kmu) (2 pi I0(k))^n_on).
+# The concentration predictor is the same for every exit of a beetle in one
+# condition, so each block needs only the sums of cos and sin of its exits.
+# The two concentration offsets, Normal(0, sd), are integrated by tensor
+# Gauss-Hermite quadrature with n_nodes per dimension (48, as in Python:
+# on the baseline model 48 nodes agree with the library's adaptive rule to
+# 0.014 ELPD; jgraving/unwrap#523).
+light_group_log_lik <- function(fit, data, n_nodes = 48L, chunk = 1000L) {
+  y <- data$HeadingRadians
   x <- data$Light
-  b0 <- beetle_draw(fit, "b_beta0_Intercept")
-  b1 <- beetle_draw(fit, "b_beta0_Light")
-  e0 <- beetle_draw(fit, "b_kappa_Intercept")
-  e1 <- beetle_draw(fit, "b_kappa_Light")
-  mu <- outer(b0, rep(1, length(x))) + outer(b1, x)
-  eta <- outer(e0, rep(1, length(x))) + outer(e1, x)
-  k1 <- beetle_draw(fit, "kmu_slope")
-  log_norm_k1 <- log(2 * pi) + log_i0(k1)
-  grid <- seq(-pi, pi, length.out = n_grid + 1L)[seq_len(n_grid)]
-  parts <- lapply(grid, function(b) {
-    ll <- group_marginal_log_lik(
-      data$HeadingRadians, as.character(data$Individual),
-      mu + outer(rep(b, length(b0)), x), eta,
-      direction_kappa = beetle_draw(fit, "kmu_intercept"),
-      concentration_sigma = beetle_draw(fit, "sd_Individual__kappa_Intercept"),
-      concentration_slopes = list(list(
-        sigma = beetle_draw(fit, "sd_Individual__kappa_Light"), x = x)),
-      n_nodes = n_nodes, cores = cores)
-    ll + (k1 * cos(b) - log_norm_k1)
-  })
-  arr <- simplify2array(parts)                      # S x G x n_grid
-  mx <- apply(arr, c(1, 2), max)
-  out <- mx + log(apply(exp(arr - as.vector(mx)), c(1, 2), sum)) +
-    log(2 * pi / n_grid)
-  dimnames(out) <- dimnames(parts[[1]])
+  g <- as.character(data$Individual)
+  labels <- sort(unique(g))
+  on <- beetle_draw(fit, "b_betaon_Intercept")
+  kmu <- beetle_draw(fit, "kmu_on")
+  e_off <- beetle_draw(fit, "b_kappa_Intercept")
+  e_on <- e_off + beetle_draw(fit, "b_kappa_Light")
+  sd0 <- beetle_draw(fit, "sd_Individual__kappa_Intercept")
+  sd1 <- beetle_draw(fit, "sd_Individual__kappa_Light")
+  S <- length(on)
+  gh <- gauss_hermite_normal(n_nodes)
+  Q <- length(gh$z)
+  # Node pairs (z0 slow, z1 fast): z0 shifts both conditions, z1 light on.
+  z0 <- rep(gh$z, each = Q)
+  z1 <- rep(gh$z, times = Q)
+  logw <- rep(gh$logw, each = Q) + rep(gh$logw, times = Q)
+  log_2pi <- log(2 * pi)
+  out <- matrix(NA_real_, S, length(labels), dimnames = list(NULL, labels))
+  for (j in seq_along(labels)) {
+    yo <- y[g == labels[j] & x == 0]
+    yn <- y[g == labels[j] & x == 1]
+    r_off <- Mod(sum(exp(1i * yo)))
+    for (s0 in seq(1L, S, by = chunk)) {
+      s <- s0:min(S, s0 + chunk - 1L)
+      # The light-off block depends on z0 only: draws x Q, then repeated
+      # over z1 to draws x node pairs.
+      k_off <- softplus(e_off[s] + outer(sd0[s], gh$z))
+      ll <- (log_i0(k_off * r_off) -
+        length(yo) * (log_2pi + log_i0(k_off)))[, rep(seq_len(Q), each = Q), drop = FALSE]
+      if (length(yn)) {
+        k_on <- softplus(e_on[s] + outer(sd0[s], z0) + outer(sd1[s], z1))
+        cn <- colSums(cos(outer(yn, on[s], "-")))
+        sn <- colSums(sin(outer(yn, on[s], "-")))
+        C <- kmu[s] + k_on * cn
+        Sn <- k_on * sn
+        ll <- ll + log_i0(sqrt(C * C + Sn * Sn)) - log_i0(kmu[s]) -
+          length(yn) * (log_2pi + log_i0(k_on))
+      }
+      out[s, j] <- log_sum_exp_rows(sweep(ll, 2, logw, "+"))
+    }
+  }
   out
 }
 
-loio_light <- function(fit, data, n_grid = 32L, n_nodes = 8L, cores = 1L,
-                       threshold = 0.7) {
-  ll <- light_group_log_lik(fit, data, n_grid, n_nodes, cores)
+loio_light <- function(fit, data, n_nodes = 48L, threshold = 0.7) {
+  ll <- light_group_log_lik(fit, data, n_nodes)
   r_eff <- loo::relative_eff(exp(ll), chain_id = beetle_chain_id(fit))
   res <- loo::loo(ll, r_eff = r_eff)
   group_loo_totals(list(elpd_i = res$pointwise[, "elpd_loo"],
@@ -304,12 +331,13 @@ beetle_direction_stanvars <- function(kmu) {
 # box prior is used, and the direction priors appear as target terms.
 beetle_check_stancode <- function(formula, data, prior, stanvars) {
   code <- make_stancode(formula, data = data, prior = prior, stanvars = stanvars)
-  stopifnot(grepl("vector[K_beta0] b_beta0;", code, fixed = TRUE),
-            grepl("vector[K_bias0] b_bias0;", code, fixed = TRUE),
-            grepl("vector[K_bias1] b_bias1;", code, fixed = TRUE),
+  stopifnot(grepl("vector[K_thetaoff] b_thetaoff;", code, fixed = TRUE),
+            grepl("vector[K_betaon] b_betaon;", code, fixed = TRUE),
+            grepl("vector[K_bon] b_bon;", code, fixed = TRUE),
             !grepl("uniform_lpdf", code, fixed = TRUE),
-            grepl("kmu_intercept", code, fixed = TRUE),
-            grepl("unwrap_von_mises_vect_lpdf", code, fixed = TRUE))
+            grepl("real<lower=0> kmu_on;", code, fixed = TRUE),
+            grepl("unwrap_von_mises_vect_lpdf(b_thetaoff | 0, 1e-6)", code, fixed = TRUE),
+            grepl("unwrap_von_mises_vect_lpdf(b_bon | 0, kmu_on)", code, fixed = TRUE))
   invisible(code)
 }
 
@@ -318,11 +346,12 @@ beetle_check_stancode <- function(formula, data, prior, stanvars) {
 # 2*pi, so the posterior is a countable family of equivalent classes
 # separated by high barriers, and chains in different classes fail sine
 # R-hat/ESS although each is converged. The anchors come from the data:
-# intercept = the light-off circular mean, slope = the wrapped difference of
-# the condition means, per-beetle offsets = their wrapped condition-mean
-# differences, with jitter too small to cross a seam. `light = FALSE` gives
-# the baseline model's (no light terms). Initial values change only the
-# sampler's path, never the posterior.
+# each beetle's light-off direction = its light-off circular mean, the
+# light-on population direction = the light-on circular mean, and each
+# beetle's light-on offset = its wrapped light-on mean minus that, with
+# jitter too small to cross a seam. `light = FALSE` gives the baseline
+# model's (no light terms). Initial values change only the sampler's path,
+# never the posterior.
 beetle_inits <- function(data, chains, seed, light = TRUE) {
   if (!light) {
     mu_ind <- as.numeric(tapply(data$HeadingRadians, data$Individual, circ_mean))
@@ -339,19 +368,17 @@ beetle_inits <- function(data, chains, seed, light = TRUE) {
   on <- data$Light == 1
   g_off_ind <- as.numeric(tapply(data$HeadingRadians[off], data$Individual[off], circ_mean))
   g_on_ind <- as.numeric(tapply(data$HeadingRadians[on], data$Individual[on], circ_mean))
-  mu_anchor <- as.numeric(circ_mean(data$HeadingRadians[off]))
-  ls_anchor <- as.numeric(mod_circular(circ_mean(data$HeadingRadians[on]) -
-                                       circ_mean(data$HeadingRadians[off])))
+  on_anchor <- as.numeric(circ_mean(data$HeadingRadians[on]))
   stopifnot(length(g_off_ind) == length(levels(data$Individual)),
     length(g_on_ind) == length(levels(data$Individual)),
-    abs(mu_anchor) < pi - 0.2, abs(ls_anchor) < pi - 0.5)
+    abs(on_anchor) < pi - 0.2)
   lapply(seq_len(chains), function(k) {
     set.seed(seed + k)
     j <- function(n) runif(n, -0.08, 0.08)
-    list(b_beta0 = as.numeric(c(mu_anchor + j(1), ls_anchor + j(1))),
-      b_bias0 = as.numeric(mod_circular(g_off_ind - mu_anchor) + j(length(g_off_ind))),
-      b_bias1 = as.numeric(mod_circular(g_on_ind - mu_anchor - ls_anchor) + j(length(g_on_ind))),
-      kmu_intercept = 30, kmu_slope = 30)
+    list(b_thetaoff = as.numeric(g_off_ind + j(length(g_off_ind))),
+      b_betaon = as.numeric(on_anchor + j(1)),
+      b_bon = as.numeric(mod_circular(g_on_ind - on_anchor) + j(length(g_on_ind))),
+      kmu_on = 30)
   })
 }
 
@@ -378,15 +405,46 @@ beetle_offset_diagnostics <- function(summary_frame) {
 # ---------------------------------------------------------------------
 
 # Draws x condition matrices of the population (fixed-effect, zero
-# individual deviation) mean direction and concentration, light off and on.
-# The main figure uses these, not an average over the observed individuals
-# or a marginal prediction for a new individual.
+# individual deviation) mean direction and concentration, light off and on
+# (twin of Python's population_directions). With the light off the
+# beetles' directions have no shared mean (a circular-uniform population),
+# so the light-off direction column is NA. The main figure uses these, not
+# an average over the observed individuals.
 beetle_population_draws <- function(fit) {
   fixed <- as.data.frame(posterior::as_draws_df(fit))
-  list(mu = cbind(mod_circular(fixed$b_beta0_Intercept),
-                  mod_circular(fixed$b_beta0_Intercept + fixed$b_beta0_Light)),
+  list(mu = cbind(NA_real_, mod_circular(fixed$b_betaon_Intercept)),
        kappa = cbind(softplus(fixed$b_kappa_Intercept),
                      softplus(fixed$b_kappa_Intercept + fixed$b_kappa_Light)))
+}
+
+# A typical beetle's (offsets at zero) sector mass and density at the lamp
+# bearing, draws x condition (twin of Python's typical_mass and
+# typical_density). A condition whose direction is NA has no mean
+# direction: averaged over its circular-uniform population, the mass is the
+# sector's share of the circle and the density 1 / (2 pi), whatever the
+# concentration.
+typical_mass <- function(mu, kappa, sector) {
+  out <- matrix(2 * sector$halfwidth / (2 * pi), nrow(kappa), ncol(kappa))
+  for (c in which(!is.na(mu[1, ])))
+    out[, c] <- sector_mass(mu[, c], kappa[, c], sector$center, sector$halfwidth)
+  out
+}
+typical_density <- function(mu, kappa, at) {
+  out <- matrix(1 / (2 * pi), nrow(kappa), ncol(kappa))
+  for (c in which(!is.na(mu[1, ])))
+    out[, c] <- exp(vm_logpdf(at, mu[, c], kappa[, c]))
+  out
+}
+
+# The agreement expected for a new beetle, draws x condition (twin of
+# Python's new_beetle_agreement): the mean resultant length of each
+# condition's population of directions, 0 with the light off (circular
+# uniform) and A(kmu_on) with it on. The between-beetle panel shows the
+# agreement of the ten fitted beetles (posterior_directions()'s
+# group_alignment) with these as open points.
+beetle_new_agreement <- function(fit) {
+  a_on <- A1_safe(beetle_draw(fit, "kmu_on"))
+  cbind(0 * a_on, a_on)
 }
 
 # The probability of an exit within the floodlight sector: at the
@@ -396,8 +454,7 @@ beetle_population_draws <- function(fit) {
 # posterior_directions()'s result and `sector` beetle_floodlight_sector()'s.
 beetle_floodlight_mass <- function(population, posterior, sector) {
   with(posterior, list(
-    population = sector_mass(population$mu, population$kappa, sector$center,
-                             sector$halfwidth),
+    population = typical_mass(population$mu, population$kappa, sector),
     individual = list(
       off = sector_mass(mu[, pre], kappa[, pre], sector$center, sector$halfwidth),
       on = sector_mass(mu[, post], kappa[, post], sector$center, sector$halfwidth))))
@@ -409,8 +466,7 @@ beetle_floodlight_mass <- function(population, posterior, sector) {
 beetle_floodlight_density <- function(population, posterior, sector) {
   at <- sector$center
   with(posterior, list(
-    population = cbind(exp(vm_logpdf(at, population$mu[, 1], population$kappa[, 1])),
-                       exp(vm_logpdf(at, population$mu[, 2], population$kappa[, 2]))),
+    population = typical_density(population$mu, population$kappa, at),
     individual = list(off = exp(vm_logpdf(at, mu[, pre], kappa[, pre])),
                       on = exp(vm_logpdf(at, mu[, post], kappa[, post])))))
 }

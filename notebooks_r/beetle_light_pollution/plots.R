@@ -65,15 +65,20 @@ data_polar_plot <- function(data, condition_colors, flood_dir, flood_halfwidth) 
 # condition on a common scale, drawn outward from a ring at radius 0.40,
 # each beetle's observed circular mean bearing as a dot on the outer ring,
 # compass labels and the floodlight sector as a capped arc.
-# `population_mu` is a draws x 2 (off, on) matrix of radians.
+# `population_mu` is a draws x 2 (off, on) matrix of radians; a column of
+# NA (the treatment model's light off, which has no population mean
+# direction) draws no curve.
 polar_mu_kde_plot <- function(population_mu, data, condition_colors, flood_dir,
   flood_halfwidth, kde_kappa = 80) {
   theta <- seq(-pi, pi, length.out = 721)
-  density <- sapply(1:2, function(k) vapply(theta, function(t)
-    mean(exp(vm_logpdf(t, population_mu[, k], kde_kappa))), numeric(1)))
+  drawn <- which(!is.na(population_mu[1, ]))
+  density <- sapply(1:2, function(k) if (k %in% drawn) vapply(theta, function(t)
+    mean(exp(vm_logpdf(t, population_mu[, k], kde_kappa))), numeric(1)) else
+    rep(NA_real_, length(theta)))
   base <- 0.40; amplitude <- 0.48
-  curves <- do.call(rbind, lapply(1:2, function(k) data.frame(
-    theta = theta %% (2 * pi), r = base + amplitude * density[, k] / max(density),
+  density <- density / max(density, na.rm = TRUE)
+  curves <- do.call(rbind, lapply(drawn, function(k) data.frame(
+    theta = theta %% (2 * pi), r = base + amplitude * density[, k],
     condition = levels(data$condition)[k])))
   curves <- curves[order(curves$condition, curves$theta), ]
   means <- do.call(rbind, lapply(split(data, list(data$Individual, data$condition),
@@ -97,7 +102,10 @@ polar_mu_kde_plot <- function(population_mu, data, condition_colors, flood_dir,
 # uniform 0.25) and its on-minus-off change. Population posterior mean and
 # 90% HDI per condition (Off above On); with mass_individual (draws x
 # beetle matrices $off and $on) each beetle's posterior mean is a small
-# point below the bars in e and f.
+# point below the bars in e and f. The between-individual panel shows the
+# agreement of the fitted beetles; with new_alignment (draws x condition)
+# the agreement expected for a new beetle is drawn below it as open points
+# and intervals (twin of figures.py's draw_summary `new`).
 summary_rows <- function(off, on, condition_colors, label = c("Off", "On")) {
   do.call(rbind, Map(function(x, lab, col) {
     iv <- interval_row(x, prob = 0.90)
@@ -123,13 +131,23 @@ difference_scale <- function(values, top = 1, step = 0.25) {
 }
 
 treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
-  condition_colors, mass_individual = NULL) {
+  condition_colors, mass_individual = NULL, new_alignment = NULL) {
   on_colour <- unname(condition_colors[2])
   within <- paper_row_panel(summary_rows(A1_safe(population_kappa[, 1]),
     A1_safe(population_kappa[, 2]), condition_colors), xlab = "Mean resultant length",
     title = "Within-individual")
   between <- paper_row_panel(summary_rows(group_alignment[, 1], group_alignment[, 2],
     condition_colors), xlab = "Mean resultant length", title = "Between-individual")
+  if (!is.null(new_alignment)) {
+    new_rows <- summary_rows(new_alignment[, 1], new_alignment[, 2], condition_colors)
+    new_rows$y <- seq_len(nrow(new_rows)) - 1 + 0.3
+    between <- between +
+      ggplot2::geom_errorbar(data = new_rows, ggplot2::aes(y = y, xmin = low,
+        xmax = high, colour = I(colour)), width = 0.16, orientation = "y",
+        linewidth = pt(1)) +
+      ggplot2::geom_point(data = new_rows, ggplot2::aes(value, y, colour = I(colour)),
+        shape = 21, fill = "white", stroke = 0.8, size = 2)
+  }
   indiv <- if (is.null(mass_individual)) NULL else individual_points(
     list(mass_individual$off, mass_individual$on), c("Off", "On"), unname(condition_colors))
   attraction <- paper_row_panel(summary_rows(flood_mass[, 1], flood_mass[, 2],
@@ -411,7 +429,7 @@ loio_comparison_plot <- function(table, results) {
     se = c(se(treat - best), se(base - best))) else
     data.frame(value = c(sum(treat), sum(base)), se = c(se(treat), se(base)))
   rows$se[!is.finite(rows$se) | rows$se == 0] <- 0
-  rows$label <- c("Treatment", "No treatment")
+  rows$label <- c("No intercept\n(off unpooled)", "No treatments")
   rows$colour <- c("#262626", "#a8a8a8")
   rows$shape <- c(21, 22)
   rows$y <- 0:1
@@ -431,7 +449,7 @@ loio_comparison_plot <- function(table, results) {
     scale_x_continuous(limits = range(ticks), breaks = labelled,
       minor_breaks = setdiff(ticks, labelled), expand = expansion(mult = 0.03),
       labels = function(v) sub("-", "\u2212", v), guide = paper_minor_ticks()) +
-    labs(x = if (overlap) "ELPD difference from best" else "ELPD (\u00b1 1 SE)", y = NULL,
+    labs(x = if (overlap) "ELPD difference" else "ELPD (\u00b1 1 SE)", y = NULL,
       title = "a. Model comparison") +
     theme_paper_rows() + theme(plot.title = element_text(hjust = 0))
   d <- data.frame(beetle = as.numeric(results[[1]]$groups), diff = treat - base)
@@ -444,7 +462,7 @@ loio_comparison_plot <- function(table, results) {
       size = 2.2) +
     scale_x_continuous(breaks = sort(d$beetle)) +
     scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +
-    labs(x = "Beetle", y = "ELPD difference\n(treatment \u2212 no treatment)",
+    labs(x = "Beetle", y = "ELPD difference\n(selected \u2212 no treatments)",
       title = "b. Per-beetle difference") +
     theme_paper() + theme(plot.title = element_text(hjust = 0))
   patchwork::wrap_plots(p_a, p_b, widths = c(1, 1.5))
