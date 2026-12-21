@@ -29,7 +29,8 @@ Stages::
 
     python notebooks/zebra_group_escape/lagged_mediators.py tables --out DIR
     python notebooks/zebra_group_escape/lagged_mediators.py fit --out DIR --window 5s [--only NAME ...]
-    python notebooks/zebra_group_escape/lagged_mediators.py loio --out DIR --window 5s
+    python notebooks/zebra_group_escape/lagged_mediators.py loio --out DIR --window 5s [--only NAME ...]
+    python notebooks/zebra_group_escape/lagged_mediators.py combine --out DIR --window 5s
     python notebooks/zebra_group_escape/lagged_mediators.py decompose --out DIR --window 5s
 
 ``fit`` refits the five models of :data:`models.MODELS` on the lagged
@@ -200,25 +201,48 @@ def _load_fit(out, window, name):
         obj.close()
 
 
-def loio(out, window, backend=None):
-    """Leave-one-zebra-out comparison of the five lagged fits, overall and by flight."""
+def loio(out, window, names=None, backend=None):
+    """Leave-one-zebra-out ELPD of the lagged fits ``names`` (default all five).
+
+    Each model's per-zebra ELPD and Pareto k do not depend on the other
+    models, so fits on different machines can be scored where they were
+    fitted: this writes ``loio_elpd_i_<window>_<code>.csv`` and
+    ``loio_pareto_k_<window>_<code>.csv`` per model, and :func:`combine`
+    turns the five into the comparison."""
     from zebra_group_escape import posthoc
 
     out = Path(out)
     df = load_table(out, window)
-    fits = {}
-    for name in models.MODELS:
+    for name in names or list(models.MODELS):
         model = models.build_model(name, df)
         model.build()
-        fits[name] = (model, _load_fit(out, window, name))
-    table = posthoc.loio_comparison(fits, df, backend=backend)
+        table = posthoc.loio_comparison({name: (model, _load_fit(out, window, name))},
+                                        df, backend=backend)
+        for key in ("elpd_i", "pareto_k"):
+            s = table.attrs[key][name].rename(name)
+            s.to_csv(out / f"loio_{key}_{window}_{_code(name)}.csv", index_label="Track")
+        e = table.attrs["elpd_i"][name]
+        k = table.attrs["pareto_k"][name]
+        print(f"{name}: ELPD {e.sum():.1f}, zebras with Pareto k > 0.7: {list(k.index[k > 0.7])}")
+    if all((out / f"loio_elpd_i_{window}_{_code(n)}.csv").exists() for n in models.MODELS):
+        combine(out, window)
+
+
+def combine(out, window):
+    """The ladder of paired LOIO gains from the five per-model CSVs, overall and by flight."""
+    from zebra_group_escape import posthoc
+
+    out = Path(out)
+    df = load_table(out, window)
+    read = lambda key, n: pd.read_csv(out / f"loio_{key}_{window}_{_code(n)}.csv",
+                                      index_col="Track", dtype={"Track": str})[n]
+    E = pd.DataFrame({n: read("elpd_i", n) for n in models.MODELS})
+    K = pd.DataFrame({n: read("pareto_k", n) for n in models.MODELS})
+    table = pd.DataFrame(index=list(models.MODELS))
+    table.attrs["elpd_i"] = {n: E[n] for n in E}
     steps = posthoc.loio_steps(table)
     flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
     flight.index = flight.index.astype(str)
-    E = pd.DataFrame(table.attrs["elpd_i"])
-    E.to_csv(out / f"loio_elpd_i_{window}.csv")
-    K = pd.DataFrame(table.attrs["pareto_k"])
-    K.to_csv(out / f"loio_pareto_k_{window}.csv")
     names = list(models.MODELS)
     by_flight = []
     for small, large in zip(names, names[1:]):
@@ -230,7 +254,7 @@ def loio(out, window, backend=None):
                               "zebras_better": int((g > 0).sum()), "zebras": len(g)})
     steps.to_csv(out / f"loio_steps_{window}.csv", index=False)
     pd.DataFrame(by_flight).to_csv(out / f"loio_steps_by_flight_{window}.csv", index=False)
-    print(table.drop(columns=[c for c in table.columns if c.startswith("_")], errors="ignore").to_string())
+    print(E.sum().to_string())
     print(steps.to_string())
     print(pd.DataFrame(by_flight).to_string())
     print("zebras with Pareto k > 0.7:", {m: list(K.index[K[m] > 0.7]) for m in K})
@@ -256,12 +280,13 @@ def main(argv=None):
     t.add_argument("--out", required=True)
     t.add_argument("--windows", nargs="*", default=list(WINDOWS))
     t.add_argument("--data-root", default=None)
-    for stage in ("fit", "loio", "decompose"):
+    for stage in ("fit", "loio", "combine", "decompose"):
         q = sub.add_parser(stage)
         q.add_argument("--out", required=True)
         q.add_argument("--window", default="5s", choices=list(WINDOWS))
-        if stage == "fit":
+        if stage in ("fit", "loio"):
             q.add_argument("--only", nargs="*", default=None)
+        if stage == "fit":
             q.add_argument("--sampler", default="numpyro")
     args = p.parse_args(argv)
     if args.stage == "tables":
@@ -269,7 +294,9 @@ def main(argv=None):
     elif args.stage == "fit":
         fit_models(args.out, args.window, args.only, args.sampler)
     elif args.stage == "loio":
-        loio(args.out, args.window)
+        loio(args.out, args.window, args.only)
+    elif args.stage == "combine":
+        combine(args.out, args.window)
     else:
         decompose(args.out, args.window)
 
