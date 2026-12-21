@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:ns4="http://www.w3.org/1999/xlink" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="518.4pt" height="332.64pt" viewBox="0 0 518.4 332.64" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual agreement: the agreement of a new individual's direction with the population direction, A(κ_μ), which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption. Pooled-unpooled: the selected model, with light-on directions pooled around a population direction and a free light-off direction per beetle (uniform for a new beetle). Both pooled: the light-off directions are also pooled, around a shared direction. Additive: each beetle's light-on direction is its light-off offset plus a light offset, which ties its two directions together, so light-on agreement cannot exceed light-off agreement. No treatment: no light terms. Pooled means partially pooled (hierarchical offsets around a population direction); unpooled, a free direction per individual. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k̂ above 0.7 under the selected model.</desc><metadata>
+ <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual agreement: the agreement of a new individual's direction with the population direction, A(κ_μ), which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption. The names describe each beetle's direction offsets. Intercept + contrast: an intercept offset plus a light-contrast offset, so each beetle's light-on direction is its light-off direction plus a light offset; this ties the two together, and light-on agreement cannot exceed light-off agreement. No intercept: a separate offset for each condition, each partially pooled around that condition's population direction. No intercept (off unpooled): the selected model, shown in b-e, with the light-on offsets partially pooled and a free light-off direction per beetle (uniform for a new beetle). No treatments: no light terms. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k̂ above 0.7 under the selected model.</desc><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -430,18 +430,18 @@
   </g>
   <g id="axes_3">
    <g id="patch_4">
-    <path d="M 142.599406 270.72  L 215.175406 270.72  L 215.175406 218.88  L 142.599406 218.88  z " style="fill: #ffffff" />
+    <path d="M 131.23925 270.72  L 203.81525 270.72  L 203.81525 218.88  L 131.23925 218.88  z " style="fill: #ffffff" />
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_6">
      <g id="line2d_25">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="144.653444" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="133.293288" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_11">
 
-      <g style="fill: #262626" transform="translate(142.429069 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(131.068913 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
       </g>
      </g>
@@ -449,12 +449,12 @@
     <g id="xtick_7">
      <g id="line2d_26">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="178.887406" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="167.52725" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_12">
 
-      <g style="fill: #262626" transform="translate(173.327406 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(161.96725 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -464,12 +464,12 @@
     <g id="xtick_8">
      <g id="line2d_27">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="213.121369" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="201.761212" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_13">
 
-      <g style="fill: #262626" transform="translate(210.896994 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(199.536837 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-14" />
       </g>
      </g>
@@ -477,20 +477,20 @@
     <g id="xtick_9">
      <g id="line2d_28">
       <g>
-       <use ns4:href="#m11f1a23063" x="161.770425" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m11f1a23063" x="150.410269" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
     </g>
     <g id="xtick_10">
      <g id="line2d_29">
       <g>
-       <use ns4:href="#m11f1a23063" x="196.004388" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m11f1a23063" x="184.644231" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
     </g>
     <g id="text_14">
 
-     <g style="fill: #262626" transform="translate(140.421781 294.75375) scale(0.08 -0.08)">
+     <g style="fill: #262626" transform="translate(129.061625 294.75375) scale(0.08 -0.08)">
       <use ns4:href="#ArialMT-30" />
       <use ns4:href="#ArialMT-48" transform="translate(83.296875 0)" />
       <use ns4:href="#ArialMT-44" transform="translate(138.90625 0)" />
@@ -520,7 +520,7 @@
      <g id="line2d_30" />
      <g id="text_15">
 
-      <g style="fill: #262626" transform="translate(128.076906 233.253743) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(116.71675 233.253743) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-32" />
        <use ns4:href="#ArialMT-49" transform="translate(77.78125 0)" />
        <use ns4:href="#ArialMT-49" transform="translate(103.75 0)" />
@@ -531,7 +531,7 @@
      <g id="line2d_31" />
      <g id="text_16">
 
-      <g style="fill: #262626" transform="translate(127.928156 260.537954) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(116.568 260.537954) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-32" />
        <use ns4:href="#ArialMT-51" transform="translate(77.78125 0)" />
       </g>
@@ -539,54 +539,54 @@
     </g>
    </g>
    <g id="patch_5">
-    <path d="M 144.653444 270.72  L 213.121369 270.72  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
+    <path d="M 133.293288 270.72  L 201.761212 270.72  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="line2d_32">
-    <path d="M 144.653444 230.339368  L 144.653444 230.339368  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 133.293288 230.339368  L 133.293288 230.339368  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_33">
-    <path d="M 144.653444 226.792421  L 144.653444 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 133.293288 226.792421  L 133.293288 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_34">
-    <path d="M 144.653444 226.792421  L 144.653444 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 133.293288 226.792421  L 133.293288 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_35">
-    <path d="M 209.000673 257.623579  L 211.901576 257.623579  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 197.640516 257.623579  L 200.54142 257.623579  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_36">
-    <path d="M 209.000673 254.076632  L 209.000673 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 197.640516 254.076632  L 197.640516 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_37">
-    <path d="M 211.901576 254.076632  L 211.901576 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 200.54142 254.076632  L 200.54142 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_25">
     <g>
-     <use ns4:href="#m84e3337b3b" x="144.653444" y="230.339368" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m84e3337b3b" x="133.293288" y="230.339368" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
    <g id="PathCollection_26">
     <g>
-     <use ns4:href="#m69d74a62ea" x="210.468301" y="257.623579" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m69d74a62ea" x="199.108144" y="257.623579" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>
   <g id="axes_4">
    <g id="patch_6">
-    <path d="M 263.174091 270.72  L 346.118091 270.72  L 346.118091 218.88  L 263.174091 218.88  z " style="fill: #ffffff" />
+    <path d="M 240.453779 270.72  L 323.397779 270.72  L 323.397779 218.88  L 240.453779 218.88  z " style="fill: #ffffff" />
    </g>
    <g id="line2d_38">
-    <path d="M 285.083827 270.72  L 285.083827 218.88  " clip-path="url(#pdfa470b38c)" style="fill: none; stroke-dasharray: 2.7,2.7; stroke-dashoffset: 0; stroke: #686868; stroke-width: 0.9" />
+    <path d="M 262.363514 270.72  L 262.363514 218.88  " clip-path="url(#pd087b3fdb5)" style="fill: none; stroke-dasharray: 2.7,2.7; stroke-dashoffset: 0; stroke: #686868; stroke-width: 0.9" />
    </g>
    <g id="matplotlib.axis_5">
     <g id="xtick_11">
      <g id="line2d_39">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="265.521563" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="242.80125" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_17">
 
-      <g style="fill: #262626" transform="translate(263.297188 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(240.576875 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
       </g>
      </g>
@@ -594,12 +594,12 @@
     <g id="xtick_12">
      <g id="line2d_40">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="304.646091" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="281.925779" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_18">
 
-      <g style="fill: #262626" transform="translate(299.086091 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(276.365779 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-13" />
        <use ns4:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use ns4:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -609,12 +609,12 @@
     <g id="xtick_13">
      <g id="line2d_41">
       <g>
-       <use ns4:href="#m03ffe6b5f3" x="343.770619" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m03ffe6b5f3" x="321.050307" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
      <g id="text_19">
 
-      <g style="fill: #262626" transform="translate(341.546244 282.544219) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(318.825932 282.544219) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-14" />
       </g>
      </g>
@@ -622,20 +622,20 @@
     <g id="xtick_14">
      <g id="line2d_42">
       <g>
-       <use ns4:href="#m11f1a23063" x="285.083827" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m11f1a23063" x="262.363514" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
     </g>
     <g id="xtick_15">
      <g id="line2d_43">
       <g>
-       <use ns4:href="#m11f1a23063" x="324.208355" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
+       <use ns4:href="#m11f1a23063" x="301.488043" y="270.72" style="fill: #262626; stroke: #262626; stroke-width: 0.7" />
       </g>
      </g>
     </g>
     <g id="text_20">
 
-     <g style="fill: #262626" transform="translate(266.616716 294.8025) scale(0.08 -0.08)">
+     <g style="fill: #262626" transform="translate(243.896404 294.8025) scale(0.08 -0.08)">
       <defs>
        <path id="ArialMT-5b" d="M 47 0  L 1259 1725  L 138 3319  L 841 3319  L 1350 2541  Q 1494 2319 1581 2169  Q 1719 2375 1834 2534  L 2394 3319  L 3066 3319  L 1919 1756  L 3153 0  L 2463 0  L 1781 1031  L 1600 1309  L 728 0  L 47 0  z " transform="scale(0.015625)" />
        <path id="ArialMT-4c" d="M 425 3934  L 425 4581  L 988 4581  L 988 3934  L 425 3934  z M 425 0  L 425 3319  L 988 3319  L 988 0  L 425 0  z " transform="scale(0.015625)" />
@@ -680,7 +680,7 @@
      <g id="line2d_44" />
      <g id="text_21">
 
-      <g style="fill: #262626" transform="translate(248.651591 233.253743) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(225.931279 233.253743) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-32" />
        <use ns4:href="#ArialMT-49" transform="translate(77.78125 0)" />
        <use ns4:href="#ArialMT-49" transform="translate(103.75 0)" />
@@ -691,7 +691,7 @@
      <g id="line2d_45" />
      <g id="text_22">
 
-      <g style="fill: #262626" transform="translate(248.502841 260.537954) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(225.782529 260.537954) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-32" />
        <use ns4:href="#ArialMT-51" transform="translate(77.78125 0)" />
       </g>
@@ -699,11 +699,11 @@
     </g>
    </g>
    <g id="patch_7">
-    <path d="M 265.521563 270.72  L 343.770619 270.72  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
+    <path d="M 242.80125 270.72  L 321.050307 270.72  " style="fill: none; stroke: #262626; stroke-width: 0.7; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="text_23">
 
-    <g style="fill: #262626" transform="translate(271.957655 217.301631) scale(0.075 -0.075)">
+    <g style="fill: #262626" transform="translate(249.237342 217.301631) scale(0.075 -0.075)">
      <defs>
       <path id="ArialMT-38" d="M 3500 4581  L 4106 4581  L 4106 1934  Q 4106 1244 3950 837  Q 3794 431 3386 176  Q 2978 -78 2316 -78  Q 1672 -78 1262 144  Q 853 366 678 786  Q 503 1206 503 1934  L 503 4581  L 1109 4581  L 1109 1938  Q 1109 1341 1220 1058  Q 1331 775 1601 622  Q 1872 469 2263 469  Q 2931 469 3215 772  Q 3500 1075 3500 1938  L 3500 4581  z " transform="scale(0.015625)" />
       <path id="ArialMT-50" d="M 422 0  L 422 3319  L 925 3319  L 925 2853  Q 1081 3097 1340 3245  Q 1600 3394 1931 3394  Q 2300 3394 2536 3241  Q 2772 3088 2869 2813  Q 3263 3394 3894 3394  Q 4388 3394 4653 3120  Q 4919 2847 4919 2278  L 4919 0  L 4359 0  L 4359 2091  Q 4359 2428 4304 2576  Q 4250 2725 4106 2815  Q 3963 2906 3769 2906  Q 3419 2906 3187 2673  Q 2956 2441 2956 1928  L 2956 0  L 2394 0  L 2394 2156  Q 2394 2531 2256 2718  Q 2119 2906 1806 2906  Q 1569 2906 1367 2781  Q 1166 2656 1075 2415  Q 984 2175 984 1722  L 984 0  L 422 0  z " transform="scale(0.015625)" />
@@ -719,58 +719,58 @@
    </g>
    <g id="PathCollection_27">
     <g>
-     <use ns4:href="#m558a001815" x="265.722835" y="237.264962" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="287.891411" y="239.444407" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="265.57583" y="236.413965" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="314.435145" y="236.833653" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="266.146273" y="238.29315" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="289.510725" y="240.542271" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="318.14005" y="238.17598" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="334.985087" y="240.529346" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="265.565931" y="237.65187" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m558a001815" x="277.568162" y="240.474314" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="243.002523" y="237.264962" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="265.171098" y="239.444407" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="242.855518" y="236.413965" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="291.714833" y="236.833653" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="243.425961" y="238.29315" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="266.790412" y="240.542271" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="295.419738" y="238.17598" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="312.264775" y="240.529346" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="242.845618" y="237.65187" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m558a001815" x="254.847849" y="240.474314" style="fill: #9e9e9e; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </g>
    </g>
    <g id="PathCollection_28">
     <g>
-     <use ns4:href="#m747d0f75cc" x="338.131465" y="263.734542" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="337.80405" y="263.73858" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="319.540957" y="266.158105" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="338.897894" y="266.846264" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="340.837847" y="264.079922" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="318.632338" y="265.737006" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="324.880441" y="266.983383" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="335.538396" y="265.395025" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="324.839558" y="263.839568" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
-     <use ns4:href="#m747d0f75cc" x="339.488122" y="266.833543" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="315.411153" y="263.734542" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="315.083737" y="263.73858" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="296.820645" y="266.158105" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="316.177581" y="266.846264" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="318.117534" y="264.079922" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="295.912026" y="265.737006" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="302.160129" y="266.983383" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="312.818084" y="265.395025" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="302.119246" y="263.839568" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
+     <use ns4:href="#m747d0f75cc" x="316.76781" y="266.833543" style="fill: #f4a300; fill-opacity: 0.85; stroke: #ffffff; stroke-opacity: 0.85; stroke-width: 0.35" />
     </g>
    </g>
    <g id="line2d_46">
-    <path d="M 285.083827 230.339368  L 285.083827 230.339368  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 262.363514 230.339368  L 262.363514 230.339368  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_47">
-    <path d="M 285.083827 226.792421  L 285.083827 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 262.363514 226.792421  L 262.363514 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_48">
-    <path d="M 285.083827 226.792421  L 285.083827 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 262.363514 226.792421  L 262.363514 233.886316  " style="fill: none; stroke: #9e9e9e; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_49">
-    <path d="M 335.450116 257.623579  L 341.320236 257.623579  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 312.729804 257.623579  L 318.599923 257.623579  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_50">
-    <path d="M 335.450116 254.076632  L 335.450116 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 312.729804 254.076632  L 312.729804 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_51">
-    <path d="M 341.320236 254.076632  L 341.320236 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 318.599923 254.076632  L 318.599923 261.170526  " style="fill: none; stroke: #f4a300; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_29">
     <g>
-     <use ns4:href="#m84e3337b3b" x="285.083827" y="230.339368" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m84e3337b3b" x="262.363514" y="230.339368" style="fill: #9e9e9e; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
    <g id="PathCollection_30">
     <g>
-     <use ns4:href="#m69d74a62ea" x="338.268558" y="257.623579" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m69d74a62ea" x="315.548246" y="257.623579" style="fill: #f4a300; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>
@@ -779,7 +779,7 @@
     <path d="M 435.445591 270.72  L 513.205591 270.72  L 513.205591 218.88  L 435.445591 218.88  z " style="fill: #ffffff" />
    </g>
    <g id="line2d_52">
-    <path d="M 512.027409 270.72  L 512.027409 218.88  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke-dasharray: 2.7,2.7; stroke-dashoffset: 0; stroke: #686868; stroke-width: 0.9" />
+    <path d="M 512.027409 270.72  L 512.027409 218.88  " clip-path="url(#pdd3f344802)" style="fill: none; stroke-dasharray: 2.7,2.7; stroke-dashoffset: 0; stroke: #686868; stroke-width: 0.9" />
    </g>
    <g id="matplotlib.axis_7">
     <g id="xtick_16">
@@ -893,25 +893,34 @@
      <g id="line2d_60" />
      <g id="text_28">
 
-      <g style="fill: #262626" transform="translate(370.954341 225.066215) scale(0.08 -0.08)">
-       <defs>
-        <path id="ArialMT-10" d="M 203 1375  L 203 1941  L 1931 1941  L 1931 1375  L 203 1375  z " transform="scale(0.015625)" />
-       </defs>
-       <use ns4:href="#ArialMT-33" />
-       <use ns4:href="#ArialMT-52" transform="translate(66.703125 0)" />
-       <use ns4:href="#ArialMT-52" transform="translate(122.3125 0)" />
-       <use ns4:href="#ArialMT-4f" transform="translate(177.921875 0)" />
-       <use ns4:href="#ArialMT-48" transform="translate(200.140625 0)" />
-       <use ns4:href="#ArialMT-47" transform="translate(255.75 0)" />
-       <use ns4:href="#ArialMT-10" transform="translate(311.359375 0)" />
-       <use ns4:href="#ArialMT-58" transform="translate(344.65625 0)" />
-       <use ns4:href="#ArialMT-51" transform="translate(400.265625 0)" />
-       <use ns4:href="#ArialMT-53" transform="translate(455.875 0)" />
-       <use ns4:href="#ArialMT-52" transform="translate(511.484375 0)" />
-       <use ns4:href="#ArialMT-52" transform="translate(567.09375 0)" />
-       <use ns4:href="#ArialMT-4f" transform="translate(622.703125 0)" />
-       <use ns4:href="#ArialMT-48" transform="translate(644.921875 0)" />
-       <use ns4:href="#ArialMT-47" transform="translate(700.53125 0)" />
+      <g style="fill: #262626" transform="translate(336.875591 225.066215) scale(0.08 -0.08)">
+       <use ns4:href="#ArialMT-31" />
+       <use ns4:href="#ArialMT-52" transform="translate(72.21875 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(127.828125 0)" />
+       <use ns4:href="#ArialMT-4c" transform="translate(155.609375 0)" />
+       <use ns4:href="#ArialMT-51" transform="translate(177.828125 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(233.4375 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(261.21875 0)" />
+       <use ns4:href="#ArialMT-55" transform="translate(316.828125 0)" />
+       <use ns4:href="#ArialMT-46" transform="translate(350.125 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(400.125 0)" />
+       <use ns4:href="#ArialMT-53" transform="translate(455.734375 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(511.34375 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(539.125 0)" />
+       <use ns4:href="#ArialMT-b" transform="translate(566.90625 0)" />
+       <use ns4:href="#ArialMT-52" transform="translate(600.203125 0)" />
+       <use ns4:href="#ArialMT-49" transform="translate(655.8125 0)" />
+       <use ns4:href="#ArialMT-49" transform="translate(681.78125 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(709.5625 0)" />
+       <use ns4:href="#ArialMT-58" transform="translate(737.34375 0)" />
+       <use ns4:href="#ArialMT-51" transform="translate(792.953125 0)" />
+       <use ns4:href="#ArialMT-53" transform="translate(848.5625 0)" />
+       <use ns4:href="#ArialMT-52" transform="translate(904.171875 0)" />
+       <use ns4:href="#ArialMT-52" transform="translate(959.78125 0)" />
+       <use ns4:href="#ArialMT-4f" transform="translate(1015.390625 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(1037.609375 0)" />
+       <use ns4:href="#ArialMT-47" transform="translate(1093.21875 0)" />
+       <use ns4:href="#ArialMT-c" transform="translate(1148.828125 0)" />
       </g>
      </g>
     </g>
@@ -919,21 +928,19 @@
      <g id="line2d_61" />
      <g id="text_29">
 
-      <g style="fill: #262626" transform="translate(388.745591 238.981162) scale(0.08 -0.08)">
-       <defs>
-        <path id="ArialMT-25" d="M 469 0  L 469 4581  L 2188 4581  Q 2713 4581 3030 4442  Q 3347 4303 3526 4014  Q 3706 3725 3706 3409  Q 3706 3116 3547 2856  Q 3388 2597 3066 2438  Q 3481 2316 3704 2022  Q 3928 1728 3928 1328  Q 3928 1006 3792 729  Q 3656 453 3456 303  Q 3256 153 2954 76  Q 2653 0 2216 0  L 469 0  z M 1075 2656  L 2066 2656  Q 2469 2656 2644 2709  Q 2875 2778 2992 2937  Q 3109 3097 3109 3338  Q 3109 3566 3000 3739  Q 2891 3913 2687 3977  Q 2484 4041 1991 4041  L 1075 4041  L 1075 2656  z M 1075 541  L 2216 541  Q 2509 541 2628 563  Q 2838 600 2978 687  Q 3119 775 3209 942  Q 3300 1109 3300 1328  Q 3300 1584 3169 1773  Q 3038 1963 2805 2039  Q 2572 2116 2134 2116  L 1075 2116  L 1075 541  z " transform="scale(0.015625)" />
-       </defs>
-       <use ns4:href="#ArialMT-25" />
-       <use ns4:href="#ArialMT-52" transform="translate(66.703125 0)" />
-       <use ns4:href="#ArialMT-57" transform="translate(122.3125 0)" />
-       <use ns4:href="#ArialMT-4b" transform="translate(150.09375 0)" />
-       <use ns4:href="#ArialMT-3" transform="translate(205.703125 0)" />
-       <use ns4:href="#ArialMT-53" transform="translate(233.484375 0)" />
-       <use ns4:href="#ArialMT-52" transform="translate(289.09375 0)" />
-       <use ns4:href="#ArialMT-52" transform="translate(344.703125 0)" />
-       <use ns4:href="#ArialMT-4f" transform="translate(400.3125 0)" />
-       <use ns4:href="#ArialMT-48" transform="translate(422.53125 0)" />
-       <use ns4:href="#ArialMT-47" transform="translate(478.140625 0)" />
+      <g style="fill: #262626" transform="translate(388.315591 238.981162) scale(0.08 -0.08)">
+       <use ns4:href="#ArialMT-31" />
+       <use ns4:href="#ArialMT-52" transform="translate(72.21875 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(127.828125 0)" />
+       <use ns4:href="#ArialMT-4c" transform="translate(155.609375 0)" />
+       <use ns4:href="#ArialMT-51" transform="translate(177.828125 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(233.4375 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(261.21875 0)" />
+       <use ns4:href="#ArialMT-55" transform="translate(316.828125 0)" />
+       <use ns4:href="#ArialMT-46" transform="translate(350.125 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(400.125 0)" />
+       <use ns4:href="#ArialMT-53" transform="translate(455.734375 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(511.34375 0)" />
       </g>
      </g>
     </g>
@@ -941,19 +948,31 @@
      <g id="line2d_62" />
      <g id="text_30">
 
-      <g style="fill: #262626" transform="translate(402.985591 252.896109) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(362.746841 252.896109) scale(0.08 -0.08)">
        <defs>
-        <path id="ArialMT-24" d="M -9 0  L 1750 4581  L 2403 4581  L 4278 0  L 3588 0  L 3053 1388  L 1138 1388  L 634 0  L -9 0  z M 1313 1881  L 2866 1881  L 2388 3150  Q 2169 3728 2063 4100  Q 1975 3659 1816 3225  L 1313 1881  z " transform="scale(0.015625)" />
-        <path id="ArialMT-59" d="M 1344 0  L 81 3319  L 675 3319  L 1388 1331  Q 1503 1009 1600 663  Q 1675 925 1809 1294  L 2547 3319  L 3125 3319  L 1869 0  L 1344 0  z " transform="scale(0.015625)" />
+        <path id="ArialMT-2c" d="M 597 0  L 597 4581  L 1203 4581  L 1203 0  L 597 0  z " transform="scale(0.015625)" />
+        <path id="ArialMT-e" d="M 1603 741  L 1603 1997  L 356 1997  L 356 2522  L 1603 2522  L 1603 3769  L 2134 3769  L 2134 2522  L 3381 2522  L 3381 1997  L 2134 1997  L 2134 741  L 1603 741  z " transform="scale(0.015625)" />
        </defs>
-       <use ns4:href="#ArialMT-24" />
-       <use ns4:href="#ArialMT-47" transform="translate(66.703125 0)" />
-       <use ns4:href="#ArialMT-47" transform="translate(122.3125 0)" />
-       <use ns4:href="#ArialMT-4c" transform="translate(177.921875 0)" />
-       <use ns4:href="#ArialMT-57" transform="translate(200.140625 0)" />
-       <use ns4:href="#ArialMT-4c" transform="translate(227.921875 0)" />
-       <use ns4:href="#ArialMT-59" transform="translate(250.140625 0)" />
-       <use ns4:href="#ArialMT-48" transform="translate(300.140625 0)" />
+       <use ns4:href="#ArialMT-2c" />
+       <use ns4:href="#ArialMT-51" transform="translate(27.78125 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(83.390625 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(111.171875 0)" />
+       <use ns4:href="#ArialMT-55" transform="translate(166.78125 0)" />
+       <use ns4:href="#ArialMT-46" transform="translate(200.078125 0)" />
+       <use ns4:href="#ArialMT-48" transform="translate(250.078125 0)" />
+       <use ns4:href="#ArialMT-53" transform="translate(305.6875 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(361.296875 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(389.078125 0)" />
+       <use ns4:href="#ArialMT-e" transform="translate(416.859375 0)" />
+       <use ns4:href="#ArialMT-3" transform="translate(475.265625 0)" />
+       <use ns4:href="#ArialMT-46" transform="translate(503.046875 0)" />
+       <use ns4:href="#ArialMT-52" transform="translate(553.046875 0)" />
+       <use ns4:href="#ArialMT-51" transform="translate(608.65625 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(664.265625 0)" />
+       <use ns4:href="#ArialMT-55" transform="translate(692.046875 0)" />
+       <use ns4:href="#ArialMT-44" transform="translate(725.34375 0)" />
+       <use ns4:href="#ArialMT-56" transform="translate(780.953125 0)" />
+       <use ns4:href="#ArialMT-57" transform="translate(830.953125 0)" />
       </g>
      </g>
     </g>
@@ -961,7 +980,7 @@
      <g id="line2d_63" />
      <g id="text_31">
 
-      <g style="fill: #262626" transform="translate(385.206841 266.811057) scale(0.08 -0.08)">
+      <g style="fill: #262626" transform="translate(381.206841 266.811057) scale(0.08 -0.08)">
        <use ns4:href="#ArialMT-31" />
        <use ns4:href="#ArialMT-52" transform="translate(72.21875 0)" />
        <use ns4:href="#ArialMT-3" transform="translate(127.828125 0)" />
@@ -974,6 +993,7 @@
        <use ns4:href="#ArialMT-48" transform="translate(438.984375 0)" />
        <use ns4:href="#ArialMT-51" transform="translate(494.59375 0)" />
        <use ns4:href="#ArialMT-57" transform="translate(550.203125 0)" />
+       <use ns4:href="#ArialMT-56" transform="translate(577.984375 0)" />
       </g>
      </g>
     </g>
@@ -1000,31 +1020,31 @@
     </g>
    </g>
    <g id="line2d_68">
-    <path d="M 499.141696 232.522105  L 499.141696 239.616  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 499.141696 232.522105  L 499.141696 239.616  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_69">
-    <path d="M 507.948648 232.522105  L 507.948648 239.616  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 507.948648 232.522105  L 507.948648 239.616  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_70">
-    <path d="M 482.194689 246.437053  L 482.194689 253.530947  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 482.194689 246.437053  L 482.194689 253.530947  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_71">
-    <path d="M 496.815539 246.437053  L 496.815539 253.530947  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 496.815539 246.437053  L 496.815539 253.530947  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_72">
-    <path d="M 438.730443 260.352  L 438.730443 267.445895  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 438.730443 260.352  L 438.730443 267.445895  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_73">
-    <path d="M 460.8116 260.352  L 460.8116 267.445895  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 460.8116 260.352  L 460.8116 267.445895  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_74">
-    <path d="M 499.141696 236.069053  L 507.948648 236.069053  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 499.141696 236.069053  L 507.948648 236.069053  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_75">
-    <path d="M 482.194689 249.984  L 496.815539 249.984  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 482.194689 249.984  L 496.815539 249.984  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_76">
-    <path d="M 438.730443 263.898947  L 460.8116 263.898947  " clip-path="url(#p0a1fd62cec)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 438.730443 263.898947  L 460.8116 263.898947  " clip-path="url(#pdd3f344802)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_31">
     <defs>
@@ -1244,7 +1264,7 @@
   </g>
   <g id="text_42">
 
-   <g style="fill: #262626" transform="translate(138.034281 205.92) scale(0.085 -0.085)">
+   <g style="fill: #262626" transform="translate(126.674125 205.92) scale(0.085 -0.085)">
     <defs>
      <path id="Arial-BoldMT-25" d="M 469 4581  L 2300 4581  Q 2844 4581 3111 4536  Q 3378 4491 3589 4347  Q 3800 4203 3940 3964  Q 4081 3725 4081 3428  Q 4081 3106 3907 2837  Q 3734 2569 3438 2434  Q 3856 2313 4081 2019  Q 4306 1725 4306 1328  Q 4306 1016 4161 720  Q 4016 425 3764 248  Q 3513 72 3144 31  Q 2913 6 2028 0  L 469 0  L 469 4581  z M 1394 3819  L 1394 2759  L 2000 2759  Q 2541 2759 2672 2775  Q 2909 2803 3045 2939  Q 3181 3075 3181 3297  Q 3181 3509 3064 3642  Q 2947 3775 2716 3803  Q 2578 3819 1925 3819  L 1394 3819  z M 1394 1997  L 1394 772  L 2250 772  Q 2750 772 2884 800  Q 3091 838 3220 983  Q 3350 1128 3350 1372  Q 3350 1578 3250 1722  Q 3150 1866 2961 1931  Q 2772 1997 2141 1997  L 1394 1997  z " transform="scale(0.015625)" />
      <path id="Arial-BoldMT-5a" d="M 1078 0  L 28 3319  L 881 3319  L 1503 1144  L 2075 3319  L 2922 3319  L 3475 1144  L 4109 3319  L 4975 3319  L 3909 0  L 3066 0  L 2494 2134  L 1931 0  L 1078 0  z " transform="scale(0.015625)" />
@@ -1272,14 +1292,14 @@
   </g>
   <g id="text_43">
 
-   <g style="fill: #262626" transform="translate(122.473578 205.92) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(111.113422 205.92) scale(0.13 -0.13)">
     <use ns4:href="#Arial-BoldMT-47" />
     <use ns4:href="#Arial-BoldMT-11" transform="translate(61.078125 0)" />
    </g>
   </g>
   <g id="text_44">
 
-   <g style="fill: #262626" transform="translate(263.571169 205.92) scale(0.085 -0.085)">
+   <g style="fill: #262626" transform="translate(240.850857 205.92) scale(0.085 -0.085)">
     <defs>
      <path id="Arial-BoldMT-29" d="M 472 0  L 472 4581  L 3613 4581  L 3613 3806  L 1397 3806  L 1397 2722  L 3309 2722  L 3309 1947  L 1397 1947  L 1397 0  L 472 0  z " transform="scale(0.015625)" />
     </defs>
@@ -1308,7 +1328,7 @@
   </g>
   <g id="text_45">
 
-   <g style="fill: #262626" transform="translate(248.707654 205.92) scale(0.13 -0.13)">
+   <g style="fill: #262626" transform="translate(225.987341 205.92) scale(0.13 -0.13)">
     <use ns4:href="#Arial-BoldMT-48" />
     <use ns4:href="#Arial-BoldMT-11" transform="translate(55.609375 0)" />
    </g>
@@ -1422,7 +1442,7 @@
 
     <g style="fill: #262626" transform="translate(299.744 89.940031) scale(0.08 -0.08)">
      <defs>
-      <path id="ArialMT-2c" d="M 597 0  L 597 4581  L 1203 4581  L 1203 0  L 597 0  z " transform="scale(0.015625)" />
+      <path id="ArialMT-59" d="M 1344 0  L 81 3319  L 675 3319  L 1388 1331  Q 1503 1009 1600 663  Q 1675 925 1809 1294  L 2547 3319  L 3125 3319  L 1869 0  L 1344 0  z " transform="scale(0.015625)" />
      </defs>
      <use ns4:href="#ArialMT-2c" />
      <use ns4:href="#ArialMT-51" transform="translate(27.78125 0)" />
@@ -1492,10 +1512,10 @@
   <clipPath id="p2d2acd7cc4">
    <path d="M 489.888 94.176  C 489.888 85.666542 488.211822 77.239828 484.955394 69.378114  C 481.698965 61.516399 476.925615 54.372576 470.908519 48.355481  C 464.891424 42.338385 457.747601 37.565035 449.885886 34.308606  C 442.024172 31.052178 433.597458 29.376 425.088 29.376  C 416.578542 29.376 408.151828 31.052178 400.290114 34.308606  C 392.428399 37.565035 385.284576 42.338385 379.267481 48.355481  C 373.250385 54.372576 368.477035 61.516399 365.220606 69.378114  C 361.964178 77.239828 360.288 85.666542 360.288 94.176  C 360.288 102.685458 361.964178 111.112172 365.220606 118.973886  C 368.477035 126.835601 373.250385 133.979424 379.267481 139.996519  C 385.284576 146.013615 392.428399 150.786965 400.290114 154.043394  C 408.151828 157.299822 416.578542 158.976 425.088 158.976  C 433.597458 158.976 442.024172 157.299822 449.885886 154.043394  C 457.747601 150.786965 464.891424 146.013615 470.908519 139.996519  C 476.925615 133.979424 481.698965 126.835601 484.955394 118.973886  C 488.211822 111.112172 489.888 102.685458 489.888 94.176  M 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  C 425.088 94.176 425.088 94.176 425.088 94.176  z " />
   </clipPath>
-  <clipPath id="pdfa470b38c">
-   <rect x="263.174091" y="218.88" width="82.944" height="51.84" />
+  <clipPath id="pd087b3fdb5">
+   <rect x="240.453779" y="218.88" width="82.944" height="51.84" />
   </clipPath>
-  <clipPath id="p0a1fd62cec">
+  <clipPath id="pdd3f344802">
    <rect x="435.445591" y="218.88" width="77.76" height="51.84" />
   </clipPath>
  </defs>
