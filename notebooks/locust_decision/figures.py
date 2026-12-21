@@ -109,7 +109,7 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache  # noqa: E402
+from unwrap import fit_cache, pinned  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc  # noqa: E402
@@ -1411,7 +1411,7 @@ def provenance(plotted):
                   "flow: a setup, b model selection, c predictive check, d-f "
                   "hypothesis testing)",
         "page_points": [PAGE_W, PAGE_H],
-        "code_revision": _git_revision(REPO),
+        "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": _git_revision(data_root / "unwrap-data"),
         "font_family": FONT_FAMILY,
@@ -1915,7 +1915,7 @@ def git_revision():
             cwd=REPO, text=True, stderr=subprocess.DEVNULL).strip()
         return rev, bool(dirty)
     except (OSError, subprocess.CalledProcessError):
-        return None, None
+        return pinned.code_revision(REPO), None
 
 
 def render(name, fits, df, plots, out_dir):

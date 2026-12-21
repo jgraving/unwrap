@@ -395,7 +395,9 @@ def git_revision() -> dict:
                                          "--untracked-files=no"], text=True).strip()
         return {"revision": rev, "dirty": bool(dirty)}
     except (OSError, subprocess.CalledProcessError):
-        return {"revision": None, "dirty": None}
+        # a release archive: its recorded commit, and no dirty flag
+        from unwrap.pinned import code_revision
+        return {"revision": code_revision(REPO), "dirty": None}
 
 
 def main(argv=None):

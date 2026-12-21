@@ -3164,7 +3164,7 @@ def supp_code_revision():
         dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
                                         cwd=ROOT, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "sources_differ_from_commit": None}
+        return {"commit": pinned.code_revision(ROOT), "sources_differ_from_commit": None}
     return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
 
 

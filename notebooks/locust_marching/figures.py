@@ -1143,7 +1143,7 @@ def code_revision():
     dirty = git("status", "--porcelain", "--", *CODE_FILES)
     return {
         "repository": "jgraving/unwrap",
-        "commit": git("rev-parse", "HEAD"),
+        "commit": pinned.code_revision(ROOT),
         "code_files_modified_vs_commit": None if dirty is None else bool(dirty),
         "code_files_sha256": {rel: supp_sha256(ROOT / rel) for rel in CODE_FILES},
     }
