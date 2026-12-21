@@ -727,7 +727,7 @@ def draw_loio(fig, rect, summary, drop=0.0):
 #: Figure size (inches). The top row (a, b) was laid out on a 4.8-inch
 #: figure; :func:`_top` keeps it in place now that the bottom row of
 #: horizontal panels needs less height.
-FIG_WIDTH, FIG_HEIGHT = 7.2, 4.62
+FIG_WIDTH, FIG_HEIGHT = 7.2, 4.77
 TOP_LAYOUT_HEIGHT = 4.8
 
 
@@ -742,7 +742,7 @@ FIVE_PANEL_WIDTHS = {"within": 0.14, "between": 0.14, "mass": 0.16, "difference"
                      "loio": 0.15}
 FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 # Headings and letters of the row share one baseline (inches from the bottom).
-ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (0.86, 0.72, 1.76))
+ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (1.01, 0.72, 1.91))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
 LOIO_DROP = 0.3  # inches panel f's axis sits below the others, for its four names
@@ -786,19 +786,18 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
     height = ROW_HEIGHT if height is None else height
     title_y = ROW_TITLE_Y if title_y is None else title_y
     renderer = fig.canvas.get_renderer()
-    # With the model comparison, c-e move down by half of its extra depth so
-    # the row's panels share a vertical centre.
-    shift = 0.5 * LOIO_DROP / FIG_HEIGHT if loio is not None else 0.0
+    # With the model comparison, c-e take its extra depth too, so the row's
+    # panels share a height and centre and the individual points have room.
+    extra = LOIO_DROP / FIG_HEIGHT if loio is not None else 0.0
     items = []
     for letter, title, ylabel, key in panels:
         ax = draw_summary(fig, None, arrays[key], FIVE_PANEL_LABELS.get(key, ylabel),
                           difference=(key == "difference"),
                           uniform=0.25 if key == "mass" else None,
                           individuals=arrays.get(f"{key}_individual"),
-                          rect=(0.4, bottom - shift, FIVE_PANEL_WIDTHS[key], height))
+                          rect=(0.4, bottom - extra, FIVE_PANEL_WIDTHS[key], height + extra))
         items.append((ax, letter, title))
     if loio is not None:
-        extra = LOIO_DROP / FIG_HEIGHT
         ax = draw_loio(fig, (0.4, bottom - extra, FIVE_PANEL_WIDTHS["loio"], height + extra),
                        loio, drop=extra / (height + extra))
         items.append((ax, chr(ord(panels[-1][0]) + 1), "Model comparison"))
