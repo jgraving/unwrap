@@ -586,7 +586,7 @@ def loio_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
     if idata_pooled is not None:
         results["Per-treatment offsets"] = loio_light(idata_pooled, df, **kw)
     if idata_additive is not None:
-        results["Shared offsets"] = loio_light(idata_additive, df, **kw)
+        results["Contrast offsets"] = loio_light(idata_additive, df, **kw)
     results["No treatment"] = loio_baseline(idata_baseline, df)
     return compare_group_loo(results), results
 

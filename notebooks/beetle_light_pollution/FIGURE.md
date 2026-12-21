@@ -155,13 +155,13 @@ environment replication, preserve the JSON and pin those versions.
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Per-treatment offsets"), the
-  additive-offsets model ("Shared offsets") and a model with no light
+  additive-offsets model ("Contrast offsets") and a model with no light
   terms ("No treatment"). Pooled and unpooled refer to the mean directions
   only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
   its own terms integrated out (PSIS from the pinned fits). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
   with bars of one standard error of the difference: per-treatment offsets −8.6
-  (4.5), shared offsets −22.9 (7.5), no treatment −114.1 (30.1). The axis is
+  (4.5), contrast offsets −22.9 (7.5), no treatment −114.1 (30.1). The axis is
   broken so the no-treatment model fits without squashing the others
   (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
   model (the largest is 0.61, beetle 3).

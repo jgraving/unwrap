@@ -86,7 +86,7 @@ FITS_HASHES = {
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
 LOIO_MODELS = (("light", "Per-treatment offsets\n(off unpooled)"), ("pooled", "Per-treatment offsets"),
-               ("additive", "Shared offsets"), ("baseline", "No treatment"))
+               ("additive", "Contrast offsets"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
@@ -142,7 +142,7 @@ CAPTION = (
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
     "uniform light-off assumption. The names describe each beetle's mean "
     "direction offsets only; concentrations are partially pooled in every "
-    "model. Shared offsets: one offset per beetle, plus a light change, so "
+    "model. Contrast offsets: a baseline offset per beetle plus a light-contrast offset, so "
     "each beetle's light-on direction is its light-off direction plus a "
     "light offset; this ties the two together, and light-on agreement "
     "cannot exceed light-off agreement. Per-treatment offsets: separate offsets "
