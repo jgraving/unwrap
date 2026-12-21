@@ -500,8 +500,8 @@ LOIO_CORES <- max(1L, parallel::detectCores() - 1L)
 # quiet_group_loo drops loo's per-call Pareto k warning; the table reports
 # pareto_k_max and n_k_over_threshold per model and k per beetle.
 loio_results <- quiet_group_loo(list(
-  "Treatment (direction and concentration)" = loio_light(fit, data),
-  "No treatment (baseline)" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
+  "No intercept (off unpooled)" = loio_light(fit, data),
+  "No treatments" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
 print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
 loio_by_beetle(loio_results)
 ```
@@ -514,6 +514,6 @@ save_figure(p_loio, "loio_elpd", 6.4, 2.1)
 
 ### What the comparison shows
 
-The treatment model predicts a new beetle much better than the baseline: ELPD higher by about 114 (SE of the paired difference about 30), the same totals as Python (−157.7 against −157.6 for the treatment model, −271.7 for the baseline). The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 27 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 3 under both models. The Python notebook also scores the additive-offsets model, about 23 lower than the treatment model.
+The selected model, No intercept (off unpooled), predicts a new beetle much better than the model without light terms (No treatments): ELPD higher by about 114 (SE of the paired difference about 30), the same totals as Python (−157.7 against −157.6 for the selected model, −271.7 without light terms). The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 27 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 3 under both models. The Python notebook also scores two more models: No intercept, which also pools the light-off directions around a shared direction (about 9 lower), and Intercept + contrast, the additive-offsets model (about 23 lower).
 
-No beetle has Pareto $\hat k$ above 0.7 under the treatment model (the highest is 0.62, beetle 3). Beetle 6 has $\hat k$ 0.75 under the baseline (0.70 in Python); it contributes 1.8 to a difference of about 114, so the comparison does not depend on it.
+No beetle has Pareto $\hat k$ above 0.7 under the selected model (the highest is 0.62, beetle 3). Beetle 6 has $\hat k$ 0.75 under No treatments (0.70 in Python); it contributes 1.8 to a difference of about 114, so the comparison does not depend on it.
