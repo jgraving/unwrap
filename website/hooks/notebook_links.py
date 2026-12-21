@@ -18,7 +18,7 @@ _REPO_NOTEBOOK = re.compile(r'(\]\(|href=")\.\./(notebooks(?:_r)?/[\w.-]+\.ipynb
 
 
 def on_page_markdown(markdown, page, files, **kwargs):
-    # Top-level docs pages link to notebooks in the repository. sync_docs_notebooks
+    # Top-level docs pages link to notebooks in the repository. website/sync_notebooks.py
     # copies them inside docs/ for MkDocs. Markdown links go through MkDocs'
     # resolver; raw HTML buttons need the rendered relative URL directly.
     if not page.file.src_uri.endswith(".md") or "/" in page.file.src_uri:
@@ -69,7 +69,7 @@ def on_page_content(html, page, config, files):
         target = files.get_file_from_path(path)
         if target is None and path.endswith(".ipynb"):
             # a notebook in a study folder (notebooks/<study>/<study>.ipynb)
-            # has a flat docs page (sync_docs_notebooks.py)
+            # has a flat docs page (website/sync_notebooks.py)
             flat = posixpath.join(posixpath.dirname(posixpath.dirname(path)),
                                   posixpath.basename(path))
             target = files.get_file_from_path(flat)

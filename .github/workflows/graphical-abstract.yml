@@ -9,8 +9,6 @@ on:
       - 'tests/test_graphical_abstract.py'
       - 'unwrap/circular.py'
       - 'unwrap/link/**'
-      - 'requirements.txt'
-      - 'setup.py'
       - 'pyproject.toml'
   workflow_dispatch:
 permissions:

@@ -1,5 +1,5 @@
 /* Full-screen viewer for notebook figures (images marked .uw-nbfig by
-   docs_hooks/notebook_figures.py). Click or press Enter on a figure to open
+   website/hooks/notebook_figures.py). Click or press Enter on a figure to open
    it; then zoom with the wheel, a pinch, double-click or the buttons, and
    pan by dragging or with the arrow keys. Escape or the close button
    closes it. Zooming resizes the image rather than scaling it with a

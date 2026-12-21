@@ -12,7 +12,7 @@ exact refit of every beetle whose PSIS Pareto k exceeds 0.7.
 
 Run from the repository root::
 
-    python scratch/beetle_loio/run.py --out /path/to/unwrap-data/loio/beetle_light
+    python tools/beetle_loio.py --out /path/to/unwrap-data/loio/beetle_light
 """
 import argparse
 import json
@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
 from scipy.special import logsumexp  # noqa: E402

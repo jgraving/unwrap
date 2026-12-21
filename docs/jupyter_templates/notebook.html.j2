@@ -186,7 +186,7 @@ mkdocs-material #}
   var bar = colab && colab.closest(".unwrap-nb-toolbar");
   var py = window.location.pathname.match(/\/notebooks\/([A-Za-z0-9_.\-]+)/);
   // notebooks that live in a study folder (notebooks/<study>/); the docs
-  // page URLs stay flat (sync_docs_notebooks.py), the repository path not
+  // page URLs stay flat (website/sync_notebooks.py), the repository path not
   var studies = {"bat_homing": "bat_homing/",
                  "beetle_light_pollution": "beetle_light_pollution/",
                  "locust_decision": "locust_decision/",
@@ -197,7 +197,7 @@ mkdocs-material #}
       + (studies[py[1]] || "") + py[1] + ".ipynb";
   } else if (colab) {
     // R notebook pages keep the toolbar for the Python | R switch
-    // (docs_hooks/example_languages.py) and drop only the Colab button.
+    // (website/hooks/example_languages.py) and drop only the Colab button.
     colab.remove();
   }
 })();

@@ -1,4 +1,4 @@
-/* Helper source on notebook pages (see docs_hooks/helper_source.py).
+/* Helper source on notebook pages (see website/hooks/helper_source.py).
  *
  * The build attaches the source of every example helper a page uses as a
  * <template id="uw-src-..."> at the end of the page. This script

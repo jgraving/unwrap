@@ -1,6 +1,6 @@
 """Dataset citations on the docs site, from one file.
 
-``docs_hooks/datasets.yml`` lists every dataset analysed in the examples,
+``website/hooks/datasets.yml`` lists every dataset analysed in the examples,
 with the study to cite, the data deposit, the ``unwrap-data`` folder and its
 licence. This hook renders that file in two places:
 

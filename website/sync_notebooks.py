@@ -15,7 +15,7 @@ workflow does this for you).
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 # notebook source folder (relative to the repository root) -> destination
 # inside docs/, mirroring the folder name so rendered URLs stay stable

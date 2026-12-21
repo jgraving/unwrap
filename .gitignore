@@ -70,7 +70,7 @@ instance/
 # Sphinx documentation
 docs/_build/
 
-# mkdocs study-notebook copies (sync_docs_notebooks.py; the notebooks in
+# mkdocs study-notebook copies (website/sync_notebooks.py; the notebooks in
 # notebooks/ and notebooks_r/ are the source of truth) and its render cache
 docs/notebooks/
 docs/notebooks_r/
@@ -154,6 +154,10 @@ figures/
 # local to each checkout (see docs/getting-started-r.md).
 .Rprofile
 
-# Regenerated paper-figure outputs from the examples/ notebooks
+# Regenerated paper-figure outputs from the tools/paper_figures/ notebook
 # (authoritative PDFs live in the paper repository)
-examples/figures/
+tools/paper_figures/figures/
+
+# Personal R session files
+.Rhistory
+*.Rproj

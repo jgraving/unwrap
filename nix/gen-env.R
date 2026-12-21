@@ -1,4 +1,4 @@
-# Generate ../default.nix, the optional Nix environment for this repository.
+# Generate nix/default.nix, the optional Nix environment for this repository.
 #
 # The Nix shell is an alternative to the renv + uv setup on the R setup
 # page, not a replacement: renv.lock stays the source of truth for R
@@ -11,9 +11,9 @@
 #
 #   nix-shell nix/rix-shell.nix --run "Rscript nix/gen-env.R"
 #
-# then rebuild with `nix-shell --run true` and commit default.nix. The
+# then rebuild with `nix-shell nix/default.nix --run true` and commit nix/default.nix. The
 # Nix environment workflow (.github/workflows/nix-env.yml) fails when
-# default.nix and this script's output differ.
+# nix/default.nix and this script's output differ.
 
 library(rix)
 
@@ -66,7 +66,7 @@ rix(
     "git"
   ),
   ide = "none",
-  project_path = ".",
+  project_path = "nix",
   overwrite = TRUE,
   print = FALSE,
   shell_hook = paste(
@@ -91,7 +91,7 @@ rix(
 # the shell does not even evaluate. The Nix Python already runs on the
 # Nix glibc, so wheels do not need it on the path; keep zlib and
 # libstdc++ only.
-nix_file <- "default.nix"
+nix_file <- "nix/default.nix"
 nix <- readLines(nix_file)
 rix_libs <- "(with pkgs; [ zlib gcc.cc glibc stdenv.cc.cc ])"
 fixed_libs <- "(with pkgs; [ zlib stdenv.cc.cc ])"

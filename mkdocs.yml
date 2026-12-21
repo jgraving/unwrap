@@ -3,7 +3,7 @@ site_url: https://circularstats.org/unwrap/
 site_description: "Bayesian circular GLMs and multilevel GLMs: von Mises regression in Python (PyMC, Bambi) and R (brms), with animal-behavior examples and a mathematical guide"
 repo_url: https://github.com/jgraving/unwrap
 # Study notebooks render from their committed outputs (never executed at
-# build time; see .github/workflows/docs.yml and sync_docs_notebooks.py).
+# build time; see .github/workflows/docs.yml and website/sync_notebooks.py).
 # The custom template adds the "Open in Google Colab" button.
 plugins:
   - mkdocs-jupyter:
@@ -37,7 +37,7 @@ plugins:
         notebooks_r/von_mises_policy.md: notebooks_r/normative_mechanistic.ipynb
   - llmstxt:
       full_output: llms-full.txt
-      preprocess: docs_hooks/llmstxt_math.py
+      preprocess: website/hooks/llmstxt_math.py
       markdown_description: >-
         unwrap is a Python and R package (with MATLAB examples) for Bayesian
         circular regression: von Mises GLMs, multilevel GLMs and mixtures of animal
@@ -87,17 +87,17 @@ plugins:
         Optional:
           - development.md: Tests, notebook execution, docs build, R environment maintenance, reproducing the paper figures
 hooks:
-  - docs_hooks/notebook_css.py
-  - docs_hooks/notebook_figures.py
-  - docs_hooks/notebook_links.py
-  - docs_hooks/notebook_titles.py
-  - docs_hooks/instant_notebooks.py
-  - docs_hooks/site_visuals.py
-  - docs_hooks/example_languages.py
-  - docs_hooks/nav_icons.py
-  - docs_hooks/dataset_citations.py
-  - docs_hooks/helper_source.py
-  - docs_hooks/social_cards.py
+  - website/hooks/notebook_css.py
+  - website/hooks/notebook_figures.py
+  - website/hooks/notebook_links.py
+  - website/hooks/notebook_titles.py
+  - website/hooks/instant_notebooks.py
+  - website/hooks/site_visuals.py
+  - website/hooks/example_languages.py
+  - website/hooks/nav_icons.py
+  - website/hooks/dataset_citations.py
+  - website/hooks/helper_source.py
+  - website/hooks/social_cards.py
 edit_uri: blob/main/docs/
 copyright: >-
   &copy; 2025&ndash;2026 Jake Graving and James Foster.
@@ -105,7 +105,7 @@ copyright: >-
 theme:
   name: material
   # Footer partial (copyright and institute logos).
-  custom_dir: overrides
+  custom_dir: website/overrides
   # The mark without its tile; the stylesheet swaps in the dark variant.
   logo: assets/unwrap-mark-plain.svg
   favicon: assets/unwrap-favicon.svg
