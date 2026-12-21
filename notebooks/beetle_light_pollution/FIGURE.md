@@ -151,17 +151,17 @@ environment replication, preserve the JSON and pin those versions.
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`loio/beetle_light/` in unwrap-fits, written by
-  `fit.py --loio`) of four models: the selected model ("Per-treatment (off unpooled)":
+  `fit.py --loio`) of four models: the selected model ("Pooled light-on only":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
-  directions pooled around a shared direction ("Per-treatment"), the
-  additive-offsets model ("Contrast") and a model with no light
+  directions pooled around a shared direction ("Pooled per treatment"), the
+  additive-offsets model ("Pooled contrast") and a model with no light
   terms ("No treatment"). Pooled and unpooled refer to the mean directions
   only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
   its own terms integrated out (PSIS from the pinned fits). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
-  with bars of one standard error of the difference: per-treatment −8.6
-  (4.5), contrast −22.9 (7.5), no treatment −114.1 (30.1). The axis is
+  with bars of one standard error of the difference: pooled per treatment −8.6
+  (4.5), pooled contrast −22.9 (7.5), no treatment −114.1 (30.1). The axis is
   broken so the no-treatment model fits without squashing the others
   (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
   model (the largest is 0.61, beetle 3).

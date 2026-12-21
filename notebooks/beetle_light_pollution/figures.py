@@ -85,8 +85,8 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Per-treatment\n(off unpooled)"), ("pooled", "Per-treatment"),
-               ("additive", "Contrast"), ("baseline", "No treatment"))
+LOIO_MODELS = (("light", "Pooled light-on only"), ("pooled", "Pooled per treatment"),
+               ("additive", "Pooled contrast"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
@@ -142,12 +142,12 @@ CAPTION = (
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
     "uniform light-off assumption. The names describe each beetle's mean "
     "direction offsets only; concentrations are partially pooled in every "
-    "model. Contrast: a baseline offset per beetle plus a light-contrast offset, so "
+    "model. Pooled contrast: a baseline offset per beetle plus a light-contrast offset, so "
     "each beetle's light-on direction is its light-off direction plus a "
     "light offset; this ties the two together, and light-on agreement "
-    "cannot exceed light-off agreement. Per-treatment: separate offsets "
+    "cannot exceed light-off agreement. Pooled per treatment: separate offsets "
     "for off and on, each partially pooled around that condition's population "
-    "direction. Per-treatment (off unpooled): the selected model, shown in "
+    "direction. Pooled light-on only: the selected model, shown in "
     "b-e, with the light-on offsets partially pooled and a free light-off "
     "direction per beetle (uniform for a new beetle). No treatment: no "
     "light terms. "
