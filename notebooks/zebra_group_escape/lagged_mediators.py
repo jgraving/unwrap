@@ -214,6 +214,7 @@ def loio(out, window, backend=None):
     table = posthoc.loio_comparison(fits, df, backend=backend)
     steps = posthoc.loio_steps(table)
     flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
+    flight.index = flight.index.astype(str)
     E = pd.DataFrame(table.attrs["elpd_i"])
     E.to_csv(out / f"loio_elpd_i_{window}.csv")
     K = pd.DataFrame(table.attrs["pareto_k"])
