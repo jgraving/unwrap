@@ -156,7 +156,8 @@ environment replication, preserve the JSON and pin those versions.
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("No intercept"), the
   additive-offsets model ("Intercept + contrast") and a model with no light
-  terms ("No treatments"). Each beetle is held out whole and its exits are scored with all of
+  terms ("No treatments"). Pooled and unpooled refer to the mean directions
+  only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
   its own terms integrated out (PSIS from the pinned fits). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
   with bars of one standard error of the difference: no intercept −8.6
