@@ -85,8 +85,8 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "No intercept\n(off unpooled)"), ("pooled", "No intercept"),
-               ("additive", "Intercept + contrast"), ("baseline", "No treatments"))
+LOIO_MODELS = (("light", "Per-treatment offsets\n(off unpooled)"), ("pooled", "Per-treatment offsets"),
+               ("additive", "Shared offsets"), ("baseline", "No treatment"))
 LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
 LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
@@ -142,14 +142,15 @@ CAPTION = (
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
     "uniform light-off assumption. The names describe each beetle's mean "
     "direction offsets only; concentrations are partially pooled in every "
-    "model. Intercept + contrast: an intercept offset plus a light-contrast "
-    "offset, so each beetle's light-on direction is its light-off direction "
-    "plus a light offset; this ties the two together, and light-on agreement "
-    "cannot exceed light-off agreement. No intercept: a separate offset for "
-    "each condition, each partially pooled around that condition's population "
-    "direction. No intercept (off unpooled): the selected model, shown in b-e, "
-    "with the light-on offsets partially pooled and a free light-off direction "
-    "per beetle (uniform for a new beetle). No treatments: no light terms. "
+    "model. Shared offsets: one offset per beetle, plus a light change, so "
+    "each beetle's light-on direction is its light-off direction plus a "
+    "light offset; this ties the two together, and light-on agreement "
+    "cannot exceed light-off agreement. Per-treatment offsets: separate offsets "
+    "for off and on, each partially pooled around that condition's population "
+    "direction. Per-treatment offsets (off unpooled): the selected model, shown in "
+    "b-e, with the light-on offsets partially pooled and a free light-off "
+    "direction per beetle (uniform for a new beetle). No treatment: no "
+    "light terms. "
     "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
@@ -651,7 +652,7 @@ def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
 def draw_loio(fig, rect, summary, drop=0.0):
     """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
     difference from the best model (± 1 SE of the difference across
-    beetles). A model far below the rest (no light effect) is shown past a
+    beetles). A model far below the rest (no treatment) is shown past a
     break in the axis, so the close comparisons are not squashed. ``drop`` is
     the fraction of ``rect``'s height by which the axes extend below the
     other panels' rows, at the same scale, to give the names room."""
