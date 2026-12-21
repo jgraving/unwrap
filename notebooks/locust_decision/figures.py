@@ -109,7 +109,7 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache  # noqa: E402
+from unwrap import fit_cache, pinned  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc  # noqa: E402
@@ -1372,6 +1372,17 @@ def _git_revision(*where):
     return None
 
 
+def _checked_archive_revision(data_root):
+    """The unwrap-data revision an archive tree was checked against by
+    ``tools/reproduce_paper.py --data-archive`` (its ``checked-archive.json``),
+    or None."""
+    try:
+        return json.loads((pathlib.Path(data_root) / "checked-archive.json")
+                          .read_text())["revision"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def _fit_spec(name):
     """The sampling settings recorded alongside the cached snapshot."""
     meta = fit_cache.cache_dir() / f"{name}.meta.json"
@@ -1411,9 +1422,10 @@ def provenance(plotted):
                   "flow: a setup, b model selection, c predictive check, d-f "
                   "hypothesis testing)",
         "page_points": [PAGE_W, PAGE_H],
-        "code_revision": _git_revision(REPO),
+        "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
-        "data_revision": _git_revision(data_root / "unwrap-data"),
+        "data_revision": (_git_revision(data_root / "unwrap-data")
+                          or _checked_archive_revision(data_root)),
         "font_family": FONT_FAMILY,
         "fonts": {weight: pathlib.Path(_resolve_font(weight)).name
                   for weight in ("normal", "bold")},
@@ -1915,7 +1927,7 @@ def git_revision():
             cwd=REPO, text=True, stderr=subprocess.DEVNULL).strip()
         return rev, bool(dirty)
     except (OSError, subprocess.CalledProcessError):
-        return None, None
+        return pinned.code_revision(REPO), None
 
 
 def render(name, fits, df, plots, out_dir):

@@ -3,6 +3,7 @@
 They read the driver's target table and never run a figure script.
 """
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -218,3 +219,60 @@ def test_model_figures_get_their_own_pinned_fit_dir(tmp_path, monkeypatch):
                      (root, const["BEAR_DATA_SHA256"], const["BEAR_DATA_REVISION"], True)]
     driver.model_figure_fits(tmp_path, offline=True)
     assert calls[-1][3] is False
+
+
+def _archive_setup(fresh, tmp_path, monkeypatch):
+    """A fake unwrap-data archive (one data file, in a top-level folder as a
+    release ZIP unpacks), a fits archive, and the pin and data tree for them."""
+    data = tmp_path / "data-zip" / "jgraving-unwrap-data-abc1234"
+    (data / "directional").mkdir(parents=True)
+    (data / "directional" / "a.csv").write_text("x\n1\n")
+    (data / "README.md").write_text("readme\n")
+    fits = tmp_path / "fits-zip" / "jgraving-unwrap-fits-def5678"
+    (fits / "fit_cache").mkdir(parents=True)
+    (fits / "fit_cache" / "fit.nc").write_bytes(b"pinned fit")
+    revision = "1" * 40
+    digest = fresh.sha256(fits / "fit_cache" / "fit.nc")
+    monkeypatch.setattr(fresh, "LOCUST_DECISION_PIN",
+                        {"revision": revision, "sha256": {"fit_cache/fit.nc": digest}})
+    monkeypatch.setattr(fresh, "pinned_fit_hashes", lambda: {"fit_cache/fit.nc": digest})
+    tree = tmp_path / "tree.json"
+    tree.write_text(json.dumps({"revision": revision, "files": {
+        "directional/a.csv": fresh.pinned.git_blob_sha1(data / "directional" / "a.csv")}}))
+    monkeypatch.setattr(fresh, "DATA_TREE", tree)
+    monkeypatch.setenv(fresh.pinned.MIRRORS_ENV, str(fits))
+    monkeypatch.setenv(fresh.pinned.NO_DOWNLOAD_ENV, "1")
+    return data, fits
+
+
+def test_checkout_from_archives(tmp_path, monkeypatch):
+    """The pinned checkout is built from extracted archives without Git, and a
+    changed data file is refused."""
+    fresh = _load(ROOT / "tools" / "reproduce_paper.py", "reproduce_paper_archive")
+    data, fits = _archive_setup(fresh, tmp_path, monkeypatch)
+    assert fresh.archive_root(data.parent) == data
+    monkeypatch.setitem(fresh.ARCHIVES, "data", data)
+    cache = tmp_path / "cache"
+    data_root = fresh.locust_decision_checkout(cache, offline=True)
+    checkout = data_root / "unwrap-data"
+    assert (checkout / "directional" / "a.csv").read_text() == "x\n1\n"
+    assert (checkout / "fit_cache" / "fit.nc").read_bytes() == b"pinned fit"
+    assert not (checkout / "README.md").exists()
+    assert fresh.locust_decision_checkout(cache, offline=True) == data_root
+
+    (data / "directional" / "a.csv").write_text("changed\n")
+    (data_root / "checked-archive.json").unlink()
+    with pytest.raises(fresh.ReproductionError, match="changed directional/a.csv"):
+        fresh.locust_decision_checkout(cache, offline=True)
+
+
+def test_archive_options_go_together(driver, tmp_path):
+    with pytest.raises(driver.ReproductionError, match="go together"):
+        driver.main(["--data-archive", str(tmp_path)])
+
+
+def test_data_tree_matches_the_pin(driver):
+    tree = json.loads(driver.DATA_TREE.read_text())
+    assert tree["revision"] == driver.LOCUST_DECISION_PIN["revision"]
+    assert tree["files"] and not any(p.startswith("fit_cache/") or "/" not in p
+                                     for p in tree["files"])

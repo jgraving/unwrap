@@ -18,17 +18,28 @@ naming unwrap-data revisions; a ``fit_cache/`` file is downloaded from
 unwrap-fits at :data:`FITS_REVISION` when its checksum matches there, and
 otherwise from unwrap-data's history at the pinned revision. The checksum
 decides, so the bytes are the same either way.
+
+Files can also come from local copies of those repositories, such as their
+extracted release archives, listed in the environment variable
+:data:`MIRRORS_ENV`. A missing file is copied from the first mirror that
+holds it with the pinned checksum, before any download, so the pinned
+inputs can be read without Git or a network connection.
 """
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
-__all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
-           "fetch", "rows_relpath", "check_table"]
+__all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "FITS_PREFIX", "MIRRORS_ENV",
+           "NO_DOWNLOAD_ENV",
+           "raw_url", "sha256", "git_blob_sha1", "mirrors", "fetch", "rows_relpath",
+           "check_table", "code_revision"]
 
 DATA_REPO = "jgraving/unwrap-data"
 #: Repository holding the model fit snapshots, split out of unwrap-data
@@ -40,6 +51,13 @@ FITS_REPO = "jgraving/unwrap-fits"
 FITS_REVISION = "e213b853c11325b9bad5ec210550c613d48734eb"
 #: Paths under this prefix are fit snapshots.
 FITS_PREFIX = "fit_cache/"
+#: Environment variable listing local mirrors of unwrap-data and unwrap-fits
+#: (directories with the repository layout, such as extracted release
+#: archives), separated by :data:`os.pathsep`.
+MIRRORS_ENV = "UNWRAP_PINNED_MIRRORS"
+#: Environment variable that, set to ``1``, makes every download an error,
+#: so a run can show that it read only local files.
+NO_DOWNLOAD_ENV = "UNWRAP_PINNED_NO_DOWNLOAD"
 
 
 def raw_url(revision: str, relative: str, repo: str = DATA_REPO) -> str:
@@ -56,6 +74,35 @@ def sha256(path) -> str:
     return h.hexdigest()
 
 
+def git_blob_sha1(path) -> str:
+    """Git's object ID of a file's contents (SHA-1 of ``blob <size>\\0`` and
+    the bytes), the hash a Git tree lists for it."""
+    path = Path(path)
+    h = hashlib.sha1(b"blob %d\0" % path.stat().st_size)
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def mirrors() -> list[Path]:
+    """The directories listed in :data:`MIRRORS_ENV`, in order."""
+    value = os.environ.get(MIRRORS_ENV, "")
+    return [Path(p) for p in value.split(os.pathsep) if p]
+
+
+def _from_mirror(relative: str, expected: str, path: Path) -> bool:
+    """Copy ``relative`` to ``path`` from the first mirror whose copy has
+    SHA-256 ``expected``. Returns whether a copy was made."""
+    for mirror in mirrors():
+        source = mirror / relative
+        if source.is_file() and sha256(source) == expected:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, path)
+            return True
+    return False
+
+
 def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = False,
           revisions: Mapping[str, str] | None = None, repo: str = DATA_REPO,
           timeout: float = 60) -> Path:
@@ -70,8 +117,8 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
     revision:
         Commit the files are fetched from.
     download:
-        Fetch missing files. Without it a missing file raises
-        :class:`FileNotFoundError`.
+        Fetch missing files. Without it a missing file that no mirror
+        (:data:`MIRRORS_ENV`) holds raises :class:`FileNotFoundError`.
     revisions:
         Per-file revision overrides, for files added to the data repository
         after ``revision``.
@@ -82,7 +129,7 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
     revisions = revisions or {}
     for relative, expected in hashes.items():
         path = root / relative
-        if not path.exists():
+        if not path.exists() and not _from_mirror(relative, expected, path):
             if not download:
                 raise FileNotFoundError(f"Missing {path}; supply --download or --data-root")
             data = _download(relative, expected, revisions.get(relative, revision),
@@ -109,6 +156,9 @@ def _download(relative: str, expected: str, revision: str, repo: str,
     """The bytes of ``relative`` with SHA-256 ``expected``, from the first
     source (:func:`_sources`) that serves them. Only the last source may
     raise a network error; any mismatch raises ``ValueError``."""
+    if os.environ.get(NO_DOWNLOAD_ENV) == "1":
+        raise FileNotFoundError(f"{relative} is not on disk or in a mirror, and downloads "
+                                f"are off ({NO_DOWNLOAD_ENV}=1)")
     sources = _sources(relative, revision, repo)
     for i, (src_repo, src_revision) in enumerate(sources):
         last = i == len(sources) - 1
@@ -154,3 +204,25 @@ def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
               repo=repo)
         rows_path = root / relative
     fit_cache.check_data(data, data_sha256, rows_path=rows_path, label=label)
+
+
+#: File that ``git archive`` (and so GitHub's release archives) fills with
+#: the commit ID through the ``export-subst`` attribute (``.gitattributes``).
+ARCHIVE_REVISION_FILE = "unwrap/ARCHIVE_REVISION"
+
+
+def code_revision(repo) -> str | None:
+    """Commit of the unwrap source tree at ``repo``: ``git rev-parse HEAD``
+    in a checkout, else the commit recorded in an archive's
+    :data:`ARCHIVE_REVISION_FILE`, else ``None``."""
+    repo = Path(repo)
+    try:
+        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
+                              capture_output=True, text=True).stdout.strip() or None
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    try:
+        text = (repo / ARCHIVE_REVISION_FILE).read_text().strip()
+    except OSError:
+        return None
+    return text if len(text) == 40 and all(c in "0123456789abcdef" for c in text) else None

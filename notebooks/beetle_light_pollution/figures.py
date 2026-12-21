@@ -1196,10 +1196,7 @@ def main_composite(argv=None):
     fitted_ids = set(post["Individual__factor_dim"].values.astype(str))
     if observed_ids != fitted_ids or df.groupby("Light").size().to_dict() != {0: 100, 1: 96}:
         raise ValueError("The pinned dataset does not match the ten-beetle figure design.")
-    try:
-        code_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        code_revision = None
+    code_revision = pinned.code_revision(REPO)
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
@@ -1399,7 +1396,7 @@ def supp_code_revision():
         dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
                                         cwd=REPO, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "sources_differ_from_commit": None}
+        return {"commit": pinned.code_revision(REPO), "sources_differ_from_commit": None}
     return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
 
 

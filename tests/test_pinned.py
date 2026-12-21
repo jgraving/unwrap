@@ -116,3 +116,55 @@ def test_data_files_never_come_from_unwrap_fits(tmp_path):
     with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
         pinned.fetch(tmp_path, {"directional/a.csv": _digest(b"data")}, "rev", download=True)
     assert urls == [pinned.raw_url("rev", "directional/a.csv")]
+
+
+def test_missing_file_is_copied_from_a_mirror_with_the_pinned_hash(tmp_path, monkeypatch):
+    stale, good = tmp_path / "stale", tmp_path / "good"
+    for mirror, data in ((stale, b"old"), (good, b"pinned")):
+        (mirror / "sub").mkdir(parents=True)
+        (mirror / "sub" / "a.txt").write_bytes(data)
+    monkeypatch.setenv(pinned.MIRRORS_ENV, f"{stale}{pinned.os.pathsep}{good}")
+    root = tmp_path / "root"
+    with patch.object(pinned.urllib.request, "urlopen") as download:
+        pinned.fetch(root, {"sub/a.txt": _digest(b"pinned")}, "rev")
+        download.assert_not_called()
+    assert (root / "sub" / "a.txt").read_bytes() == b"pinned"
+    with pytest.raises(FileNotFoundError, match="--download"):
+        pinned.fetch(root, {"sub/b.txt": _digest(b"x")}, "rev")
+
+
+def test_no_download_env_blocks_downloads(tmp_path, monkeypatch):
+    monkeypatch.setenv(pinned.NO_DOWNLOAD_ENV, "1")
+    with patch.object(pinned.urllib.request, "urlopen") as download:
+        with pytest.raises(FileNotFoundError, match="downloads are off"):
+            pinned.fetch(tmp_path, {"a.txt": _digest(b"x")}, "rev", download=True)
+        download.assert_not_called()
+
+
+def test_git_blob_sha1_matches_git(tmp_path):
+    import subprocess
+
+    path = tmp_path / "f.bin"
+    path.write_bytes(b"\x00" * (3 << 20) + b"tail")
+    expected = subprocess.check_output(["git", "hash-object", str(path)], text=True).strip()
+    assert pinned.git_blob_sha1(path) == expected
+
+
+def test_code_revision_from_an_archive(tmp_path):
+    rev = "0123456789abcdef0123456789abcdef01234567"
+    (tmp_path / "unwrap").mkdir()
+    assert pinned.code_revision(tmp_path) is None
+    (tmp_path / pinned.ARCHIVE_REVISION_FILE).write_text("$Format:%H$\n")
+    assert pinned.code_revision(tmp_path) is None
+    (tmp_path / pinned.ARCHIVE_REVISION_FILE).write_text(rev + "\n")
+    assert pinned.code_revision(tmp_path) == rev
+
+
+def test_git_archive_fills_the_archive_revision():
+    """The export-subst attribute is set, so archives record the commit."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    attributes = (root / ".gitattributes").read_text().split()
+    assert pinned.ARCHIVE_REVISION_FILE in attributes and "export-subst" in attributes
+    assert (root / pinned.ARCHIVE_REVISION_FILE).read_text().strip() == "$Format:%H$"

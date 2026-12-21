@@ -17,7 +17,6 @@ import argparse
 import importlib.metadata
 import json
 import platform
-import subprocess
 import sys
 from pathlib import Path
 
@@ -88,11 +87,7 @@ def main(argv=None) -> int:
                 metadata={"Software": None})
     plt.close(fig)
 
-    try:
-        code_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
-                                                text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        code_revision = None
+    code_revision = pinned.code_revision(REPO)
     record = {
         "figure": f"{STEM}.pdf",
         "numbers": posthoc.summary(fits, df, gate),

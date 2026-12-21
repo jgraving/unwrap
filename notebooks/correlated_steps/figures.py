@@ -42,7 +42,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -301,11 +300,8 @@ def render_zebra_step_length(out, output_dir):
 
 
 def _revision():
-    try:
-        return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], check=True,
-                              capture_output=True, text=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
+    from unwrap.pinned import code_revision
+    return code_revision(REPO)
 
 
 def register_fonts(font_dir):

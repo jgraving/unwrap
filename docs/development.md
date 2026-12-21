@@ -241,6 +241,22 @@ to `build/paper/figures/` under the file names the paper uses, the numbers to
 checksums, and which figures differ from the copies in `--paper-repo` (whose
 `figures/` folder they are copied into).
 
+The same command runs from the archived releases alone, with no Git and no
+network: extract the unwrap, unwrap-data and unwrap-fits archives (for
+example their Zenodo records), run it from the extracted unwrap folder, and
+point it at the other two:
+
+```bash
+uv run --no-project python tools/reproduce_paper.py --font-dir /path/to/arial \
+    --data-archive /path/to/unwrap-data --fits-archive /path/to/unwrap-fits
+```
+
+Every pinned file is then copied from the archives and checked against its
+SHA-256, and the data files that the zebra and locust figures read from one
+pinned unwrap-data revision are checked against that revision's Git blob IDs
+(`tools/reproduce_paper_data_tree.json`). Downloads are turned off, so a
+missing input fails the figure.
+
 Not every figure in the paper comes from this command:
 
 - Static artwork with no code, kept as is in the paper repository:

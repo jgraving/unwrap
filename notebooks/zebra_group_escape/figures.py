@@ -2607,8 +2607,7 @@ def main_composite(argv=None):
         "inputs_sha256": INPUT_HASHES,
         "step_table_revision": SUPP_DATA_REVISION,
         "step_table_inputs_sha256": step_inputs,
-        "code_revision": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "code_revision": pinned.code_revision(ROOT),
         "python": platform.python_version(),
         "font_family": args.font_family,
         "fonts": fonts,
@@ -3165,7 +3164,7 @@ def supp_code_revision():
         dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
                                         cwd=ROOT, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "sources_differ_from_commit": None}
+        return {"commit": pinned.code_revision(ROOT), "sources_differ_from_commit": None}
     return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
 
 
