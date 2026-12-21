@@ -429,7 +429,7 @@ loio_comparison_plot <- function(table, results) {
     se = c(se(treat - best), se(base - best))) else
     data.frame(value = c(sum(treat), sum(base)), se = c(se(treat), se(base)))
   rows$se[!is.finite(rows$se) | rows$se == 0] <- 0
-  rows$label <- c("No intercept\n(off unpooled)", "No treatments")
+  rows$label <- c("Per-treatment offsets\n(off unpooled)", "No treatment")
   rows$colour <- c("#262626", "#a8a8a8")
   rows$shape <- c(21, 22)
   rows$y <- 0:1
@@ -462,7 +462,7 @@ loio_comparison_plot <- function(table, results) {
       size = 2.2) +
     scale_x_continuous(breaks = sort(d$beetle)) +
     scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +
-    labs(x = "Beetle", y = "ELPD difference\n(selected \u2212 no treatments)",
+    labs(x = "Beetle", y = "ELPD difference\n(selected \u2212 no treatment)",
       title = "b. Per-beetle difference") +
     theme_paper() + theme(plot.title = element_text(hjust = 0))
   patchwork::wrap_plots(p_a, p_b, widths = c(1, 1.5))
