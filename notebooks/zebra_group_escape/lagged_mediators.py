@@ -180,7 +180,7 @@ def fit_models(out, window, names=None, sampler="numpyro", chain_method="vectori
         model = models.build_model(name, df)
         kw = dict(random_seed=SEED, progressbar=False, **models.MODEL_SAMPLING)
         if sampler == "numpyro":
-            kw.update(nuts_sampler="numpyro", nuts_sampler_kwargs={"chain_method": chain_method})
+            kw.update(inference_method="numpyro", nuts={"chain_method": chain_method})
         t0 = time.time()
         idata = model.fit(**kw)
         gate = posthoc.fit_gate(idata)
