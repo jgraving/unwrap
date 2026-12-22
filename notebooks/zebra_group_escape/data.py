@@ -60,10 +60,9 @@ MIN_NEIGHBORS = 3
 #: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
 #: (``knn_sweep.py``, ``assets/zebra_knn/``; seed 42, 4 x 2,000 draws,
 #: target_accept 0.95, the final model, log-scale predictors and linear
-#: speed): k = 3 gained +1,015 +/- 106 ELPD over all neighbors (56 of 59
-#: zebras better) and tied k = 2 (-2 +/- 43), and most of the gain is in the
-#: group heading (heading alone from the 3 nearest: +691 +/- 98). (With
-#: log1p predictors: +1,014 +/- 108, -20 +/- 45 and +696 +/- 99.) The
+#: speed): k = 3 gained +1,031 +/- 106 ELPD over all neighbors (56 of 59
+#: zebras better) and tied k = 2 (-15 +/- 44), and most of the gain is in the
+#: group heading (heading alone from the 3 nearest: +717 +/- 98). The
 #: environment variable ``UNWRAP_ZEBRA_NEIGHBOR_K`` overrides it; ``all``
 #: gives the all-neighbor predictors (the sensitivity analysis).
 _ENV_K = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower()

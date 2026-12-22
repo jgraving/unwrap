@@ -27,11 +27,11 @@ import numpy as np
 #: standardized angular spread of the neighbors' headings, sqrt(2 (1 - R))
 #: with its sign reversed (:func:`data.alignment_predictor`); figures and
 #: tables show the 0 to 1 alignment R. Entering R itself predicts a held-out
-#: zebra worse, by 56.7 +/- 11.8 ELPD (better for 11 of 59 zebras), and fits
+#: zebra worse, by 56.6 +/- 11.8 ELPD (better for 11 of 59 zebras), and fits
 #: the poorly aligned steps after the approach worse: at a mean alignment of
 #: 0.49 (130 of 3,271 steps) the observed mean resultant length is 0.41, the
-#: spread predicts 0.27 [0.16, 0.37] and R 0.14 [0.02, 0.22]. The approach
-#: decomposition is nearly the same (total +0.93 and +0.90)
+#: spread predicts 0.27 [0.18, 0.37] and R 0.14 [0.02, 0.22]. The approach
+#: decomposition is nearly the same (total +0.91 and +0.90)
 #: (``alignment_form.py``, ``assets/zebra_alignment_form/``; both fits seed
 #: 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95, 0 divergences).
 #: The symmetric model set: every predictor of the concentration enters
@@ -71,8 +71,10 @@ import numpy as np
 #: and -1.4 +/- 2.3 for "+ others' motion" (neither has the alignment). So own
 #: speed enters as a straight line in every model (fit names ``_log_lin``), and
 #: the quadratic is kept as the "(quadratic speed)" sensitivity variants (the
-#: step table keeps ``SpeedSq``). The comparison for
-#: "+ neighbor alignment" is being rerun with the angular spread.
+#: step table keeps ``SpeedSq``). For
+#: "+ neighbor alignment" it is -0.2 +/- 2.8 (34 of 59 zebras), with total
+#: +0.91 (straight line) and +0.92 (quadratic) and direct -0.16 [-0.28, -0.04]
+#: and -0.12 [-0.25, 0.02] (assets/zebra-group/quadratic_speed_decomposition.json).
 #: The comparisons above used 4 x 2,000 draws, tune 2,000, target_accept 0.95
 #: and seed 42 (jgraving/unwrap#485).
 _BASE = []
@@ -137,17 +139,17 @@ MODELS = {
 #: ``Observation`` terms when a formula has them.
 
 #: Concentration link of the models (Bambi name) and its inverse.
-#: The other studies use softplus. In fits with the 0 to 1 alignment score
-#: itself as the alignment predictor, softplus predicts a held-out zebra worse, by
-#: 316.7 +/- 29.6 ELPD for "+ neighbor alignment" (better for 3 of 59 zebras,
-#: worse in all four flights), and does not fix the misfit at low alignment
-#: after the approach (observed 0.41; log 0.14 [0.02, 0.22], softplus 0.13
-#: [0.03, 0.21]). The direct effect depends on the link: -0.16 [-0.30, -0.04]
-#: with log, +0.09 [0.00, 0.18] with softplus; the total (+0.90, +0.68) and
-#: every indirect effect are positive under both. One softplus fit, with
-#: priors matched as described in ``link_form.py`` (seed 42, 4 x 2,000 draws,
-#: tune 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0024, min bulk
-#: ESS 1,556).
+#: The other studies use softplus. Here it predicts a held-out zebra worse, by
+#: 326.0 +/- 29.6 ELPD for "+ neighbor alignment" (better for 4 of 59 zebras,
+#: worse in all four flights), and fits the poorly aligned steps after the
+#: approach worse (observed mean resultant length 0.41; log 0.27 [0.18, 0.37],
+#: softplus 0.16 [0.08, 0.26]). The direct effect depends on the link: -0.16
+#: [-0.28, -0.04] with log, +0.10 [0.00, 0.18] with softplus; the total (+0.91,
+#: +0.70) and the speed, distance and alignment effects are positive under
+#: both. One softplus fit, with priors matched as described in
+#: ``link_form.py`` (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95;
+#: 0 divergences, max R-hat 1.0028, min bulk ESS 1,149)
+#: (``assets/zebra_link_form/``).
 KAPPA_LINK = "log"
 
 

@@ -107,29 +107,28 @@ PIN_ROWS_SHA256 = {
 #: unwrap-fits commit (:data:`FITS_PIN_REPO`) holding the
 #: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
 #: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_spread_M2``), sampled
-#: at unwrap 7088b2a on 161 with the study's sampler settings and seed 42:
-#: every second 5 m step (2,980 steps; 0 divergences, max R-hat 1.0035, min
-#: bulk ESS 1,756) and all steps of the 2 m table (15,548 steps; 0 divergences,
-#: max R-hat 1.0034, min bulk ESS 1,414). They replace ``hac_zebra_masked5m_k3_M2_every2``
+#: at unwrap 4d7c22a on 161 with the study's sampler settings and seed 42:
+#: every second 5 m step (2,980 steps) and all steps of the 2 m table (15,548
+#: steps); both have 0 divergences, max R-hat <= 1.0066 and min bulk ESS >= 1,163. They replace ``hac_zebra_masked5m_k3_M2_every2``
 #: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
+FITS_PIN_REVISION = "4985ac2550699f78043814232555b890acdeb960"
 FITS_PIN_SHA256 = {
     "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.meta.json":
-        "1bca7a9d57da80443acbd445a8f55dff796418861ffa921213bde6f801a2479e",
+        "5b592286927d0686d60dd63fe20d701fa1f19c5c041fe49bf9873dd514a22b2f",
     "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.nc":
-        "d7c854d0a0e1c465c4078cdc91b962ae3e6d837a4020c385a1eb5875aa29d2fc",
+        "42d4f0683dfbdaa88c62e189a7bb23f44039bbff5a790d2d96e8d6cb2b4010af",
     "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.meta.json":
-        "dd9b6eb2ae62b3cb8860ce2090f16dd7d7c3fe3689287c5baed3e29f96aca1fa",
+        "e270d4aeab52e9dcebcd8362cc46cfe0d80a4573f61806bc17e8f822d25d0f3b",
     "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.nc":
-        "ea7b34765622db8238baa0470333f32a49ae1344741a3008c4da0a3256c62e9b",
+        "bce9b76241a615411db3d22762c8982e19f2eab79c2f9b7d6c908f75273733ee",
 }
 #: The stored rows of their two tables, at the same commit.
 FITS_PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/0ff48f685b33b352eccc40ee7a23fd4f1af5c61554d37426af35a2474ede83bf.json.gz":
-        "b4620b48b9d7bbacc62309be4e313e6c42d268cad3d93d5e6f67d0a017cf4495",
-    "fit_cache/data_rows/4a04f03f3d2f6b6801057f96c7d8f9560466a857141bfe499457d8fb344fe473.json.gz":
-        "b3c27cf32ce3bbf61a3298c6f5c9db55a8fcd5cc99c113520cb62907dce6374f",
+    "fit_cache/data_rows/d04c213588658c503c83fb393621531ef9ad20fdf8b81312a2690431d09cddad.json.gz":
+        "07b07542b8e59eb317d3fec1c3ed9b3cf63d7e58949f0e126a432ca6a96f8769",
+    "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
+        "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
 }
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 

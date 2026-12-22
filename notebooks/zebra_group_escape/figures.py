@@ -298,7 +298,8 @@ SCARE_FRAME_NOTE = (
 #: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
 #: neighbor distance on the log scale, with own speed as a straight line
 #: and neighbor alignment as the angular spread of their headings
-#: (``zebra_masked5m_k3_log_lin_spread_M0..M4``), sampled at unwrap 7088b2a on 161 (seed 42, 4 x 2,000 draws, target_accept
+#: (``zebra_masked5m_k3_log_lin_spread_M0..M4``), sampled at unwrap 4d7c22a
+#: on 161 (seed 42, 4 x 2,000 draws, target_accept
 #: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`)
 #: (:data:`GROUP_FIT_REVISION`; all five, so
 #: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
@@ -306,59 +307,59 @@ SCARE_FRAME_NOTE = (
 #: in unwrap-data 10b10ab.
 GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin_spread"
 GROUP_FIT_REPO = "jgraving/unwrap-fits"
-GROUP_FIT_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
-GROUP_FIT_M3_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
+GROUP_FIT_REVISION = "4985ac2550699f78043814232555b890acdeb960"
+GROUP_FIT_M3_REVISION = "4985ac2550699f78043814232555b890acdeb960"
 GROUP_FIT_M3_BRANCH = "main"
 GROUP_FIT_HASHES = {
     "zebra_masked5m_k3_log_lin_spread_M0.meta.json":
-        "7e92fa6adb32a7bca0dda5cd7ad334c3cb1e9cc74e73f52d86bad0b024905623",
+        "cb856d562b98db3109e032f14ad59540688b6536df92a57cdd3380e989ae4a39",
     "zebra_masked5m_k3_log_lin_spread_M0.nc":
-        "148b9d7d7e40c530f12f6724ace7e31a4fe1985ade0aaf63ff18bc6508ab4676",
+        "8b2cdae064550a2dc27df6258784633f489fc927a4f3a41a0b9936633dd98476",
     "zebra_masked5m_k3_log_lin_spread_M1.meta.json":
-        "d7c9bee0aa48ae22552f33394cbfc7dbd92e7ba64128d5a6aefbba355d856145",
+        "afa8ef01b0bc7ef3e71d1d7786591be2281ec349b97f984f88e26d6a54bc8381",
     "zebra_masked5m_k3_log_lin_spread_M1.nc":
-        "5341f6f2a5807412420f9c8fea05aa9345fc5f0f458061dd18c2244f87291412",
+        "7c31c60480dd56b70a0519d16d2caecb587505d13215a4b1415df6c2be2d5097",
     "zebra_masked5m_k3_log_lin_spread_M2.meta.json":
-        "21dbf81dabe66d08d3c2340c60af607d482b95a31abfd324fef76cbcdf339ae4",
+        "c597a0c6368228e475543eb0baee610431733f173c001c925ff0e130a96f01a7",
     "zebra_masked5m_k3_log_lin_spread_M2.nc":
-        "75a416c37311aeccbd749a42261da43bb53cce8688e84e7df64b707a2bd0abbc",
+        "1962e298e46a85f25941aaecf2d386efe38870b26744462c8da703ffd017c977",
     "zebra_masked5m_k3_log_lin_spread_M3.meta.json":
-        "9ac9fe78b35ac1e68e2e37a7d115958c5f67609027e54df386c516ba5de2f8b2",
+        "82dcdb6679208cd418c6e0148350d072826e619dbb01c52aea334cbad2558da5",
     "zebra_masked5m_k3_log_lin_spread_M3.nc":
-        "d201b3989a0c2cc10ab01f795d4cd6677f0471c373cfce3ced94c4d7a175a7a0",
+        "06f230e87ce7f4e1504780d4f2931fc0b8d45a2da0728c4cffcf4a82d3c39dfe",
     "zebra_masked5m_k3_log_lin_spread_M4.meta.json":
-        "89bb5031e7a398543a2952fbabc9acc932ba7fe74b69dae8a51c4b385d9b8faf",
+        "448e6f672924d66e5d680826151a677b329e01ed0d91ee0e89f8c095c7496d65",
     "zebra_masked5m_k3_log_lin_spread_M4.nc":
-        "78a8f2539427f41917bb8073bf470a9dd13efcd5eaa0ffaf24595e5f0d8aba66",
+        "6a3c0e3a23864972835f3a2ab7e7d811040d449a8e1f72649eaec052a5fa40c5",
 }
 #: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
 #: analysis) with the same log-scale, linear-speed predictors, pinned in
 #: unwrap-fits (all five in one commit):
 GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin_spread"
-GROUP_FIT_REVISION_ALL = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
+GROUP_FIT_REVISION_ALL = "4985ac2550699f78043814232555b890acdeb960"
 GROUP_FIT_M3_BRANCH_ALL = "main"
-GROUP_FIT_M3_REVISION_ALL = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
+GROUP_FIT_M3_REVISION_ALL = "4985ac2550699f78043814232555b890acdeb960"
 GROUP_FIT_HASHES_ALL = {
     "zebra_masked5m_log_lin_spread_M0.meta.json":
-        "69f0ad86d02c5337a8ddd7e5b802249391a23a3ddc052eee6c9cc6b6f49dc8b8",
+        "8ad727f0f038464242a19395ef0b131379286d21087dfb36f0cce9c25f536335",
     "zebra_masked5m_log_lin_spread_M0.nc":
-        "65263067de35ca0a6d67d63e47212ed51f61975fe9c8f4ad0b5ea5bb3b8f04c6",
+        "7517a2176048136ab5d0575287a6bba8e6b32cdbf30746bf42ffba3780507c16",
     "zebra_masked5m_log_lin_spread_M1.meta.json":
-        "c02c5486c7d261bbcbe230574b14c65e6eab9cf535f8423d67c75ceb7fd88dc3",
+        "04cea83f973d5cf92bb51bec89842c5ffd7a860593f2678e4c9a265604ce7dcb",
     "zebra_masked5m_log_lin_spread_M1.nc":
-        "ec5dd26db33bc8ad25da4f7773bc9608e7e809e140e258cf26d4089cdf7aebc8",
+        "3f9981ef995c5f1be345402a695f40debca045ab78b97a473f770b9f69400043",
     "zebra_masked5m_log_lin_spread_M2.meta.json":
-        "34bc97f3f6665d54e2d479a8bcf8a781e9ff09257aab866123dac794f9c49c50",
+        "47b86a2a8b6ac22d4f5e358d9bf7b0bdd9452097f1e3c31906089d4cd729295f",
     "zebra_masked5m_log_lin_spread_M2.nc":
-        "e7677182c7c57752d8947a801085750efcfbce57999fd79d857e83a33238f9c7",
+        "dc6fc7651f47294e533e79d552d553a05b229fdf538f815ef544fbf765c96c94",
     "zebra_masked5m_log_lin_spread_M3.meta.json":
-        "9ddd2d240aa41b8fa0518ed097d9ae2a16fb95090fccdc0a5ba2c7e76777a170",
+        "58f542b1a758206cf654ad9894a742da97c98c6f4a773def7797dba222248aa0",
     "zebra_masked5m_log_lin_spread_M3.nc":
-        "baf04753b8621e23c8fcfc6fa19ba54be33482cfb21e01cacd5fb5db17158dca",
+        "f62da9637d674bcd05e89815ad29bda5e6e83e6486e6ea84f03c35bcf4b6025c",
     "zebra_masked5m_log_lin_spread_M4.meta.json":
-        "065ccbe5c69156cc4537aa9272089e9ca8d56f7abbc3ddbff73eeeb921f8f6e8",
+        "835242ce9d80183457516e3f17bc48b377cc3e608580d6ede263e113ac6eb264",
     "zebra_masked5m_log_lin_spread_M4.nc":
-        "73fd7e60ef8301a4e4cabc404004fed51d56411762d3a1c2a0b179f1ab423d01",
+        "e27d68b80cf187c8b90430a8f905e866f16476930bc5c3797f759dfe3e152e01",
 }
 if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
     GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
