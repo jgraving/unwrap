@@ -43,13 +43,23 @@ def _candidate_tag(rhs):
     return rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
 
 
+def locust_refit(rhs, suffix):
+    """Name of a refit of the full locust density--order model."""
+    return f"hac_locust_density_own_direction_{_candidate_tag(rhs)}_integrated_{suffix}"
+
+
 REFITS = {
-    # Locust density--order, the final fit on each half of the steps.
-    "hac_locust_density_hier_every2": Refit("locust_marching", "final", 2, 0),
-    "hac_locust_density_hier_every2_other": Refit("locust_marching", "final", 2, 1),
+    # Locust density--order, the full model on each half of the steps. These
+    # refits integrate the locusts' mean directions out
+    # (``own_direction_model(..., integrate=True)``): the same model, and
+    # several times faster to sample.
+    locust_refit("t_density * t_order", "every2"):
+        Refit("locust_marching", "t_density * t_order", 2, 0),
+    locust_refit("t_density * t_order", "every2_other"):
+        Refit("locust_marching", "t_density * t_order", 2, 1),
     # The five candidates on every third step (leave-one-locust-out ranking).
-    **{f"hac_locust_density_hier_{_candidate_tag(rhs)}_every3":
-       Refit("locust_marching", rhs, 3, 0) for rhs in DENSITY_ORDER_CANDIDATES},
+    **{locust_refit(rhs, "every3"): Refit("locust_marching", rhs, 3, 0)
+       for rhs in DENSITY_ORDER_CANDIDATES},
     # Locust direction-choice mixture, bats and zebras on every second step.
     # The mixture with the study's 1,000 draws per chain missed the gates on
     # one locust (35 thinned steps): max R-hat 1.030, min bulk ESS 158 on
@@ -92,8 +102,7 @@ def build(refit: Refit, df):
     if refit.study == "locust_marching":
         from locust_marching import models as la_models
 
-        rhs = "t_density * t_order" if refit.model == "final" else refit.model
-        return la_models.hierarchical_model(df, rhs)
+        return la_models.own_direction_model(df, refit.model, integrate=True)
     if refit.study == "locust_decision":
         from locust_decision import models as ld_models
 

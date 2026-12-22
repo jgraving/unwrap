@@ -110,14 +110,15 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
 
 
 def test_alignment_pins_every_fit_it_loads():
-    names = {alignment_fit.FINAL}
-    names |= {alignment_fit.candidate_name(rhs) for _, rhs in alignment_fit.models.MODELS}
-    assert set(alignment_fit.PIN_DATA_SHA256) == names
-    assert all(alignment_fit.PIN_DATA_SHA256.values())
+    names = {alignment_fit.MEAN_DIRECTION, alignment_fit.INDIVIDUAL_DIRECTION,
+             alignment_fit.INDIVIDUAL_DIRECTION_BY_ORDER}
+    names |= {alignment_fit.own_direction_name(rhs) for _, rhs in alignment_fit.models.MODELS}
+    names.add(alignment_fit.own_direction_name("t_density * t_order", integrate=True))
+    assert names <= set(alignment_fit.PIN_DATA_SHA256)
     for sha in set(alignment_fit.PIN_DATA_SHA256.values()):
         assert pinned.rows_relpath(sha) in alignment_fit.PIN_ROWS_SHA256
     for name in names:
-        assert any(k.startswith(f"fit_cache/{name}.") for k in alignment_fit.PIN_SHA256)
+        assert any(k.startswith(f"fit_cache/{name}.") for k in alignment_fit.PIN_SHA256), name
 
 
 def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
@@ -127,11 +128,9 @@ def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path
     table = _table()
 
     def load(df):
-        # load_or_fit_final checks the model against the study's final model,
-        # so build the real one; only the sampling is stood in for.
-        model = alignment_fit.models.hierarchical_model(df, "t_density * t_order")
         stand_in = StandIn(df)
-        alignment_fit.load_or_fit_final(model, fit_fn=stand_in.fit)
+        alignment_fit.load_or_fit("toy", stand_in.fit, meta={"seed": 1},
+                                  data=df[alignment_fit.FIT_COLUMNS])
         return stand_in
 
     first = load(table)

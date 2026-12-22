@@ -93,7 +93,7 @@ THIN_PANELS = (("a", "locust_marching", "Locust density–order"),
                ("b", "locust_decision", "Locust mixture"),
                ("c", "bat_homing", "Bats"),
                ("d", "zebra_group_escape", "Zebras (5 m)"))
-KAPPA_XLABEL = {"locust_marching": "Concentration (link scale)",
+KAPPA_XLABEL = {"locust_marching": "κ and κ_μ (link scale)",
                 "locust_decision": "Concentration (link scale)",
                 "bat_homing": "Effect (link scale)",
                 "zebra_group_escape": "Concentration (log link, per SD)"}

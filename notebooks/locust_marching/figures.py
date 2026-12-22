@@ -59,21 +59,13 @@ import xarray as xr
 
 from unwrap import pinned
 from unwrap.pinned import sha256
-from unwrap.circular import circular_mean, vonmises_logpdf
-from unwrap.link.numpy import circular_modulo, softplus
+from unwrap.circular import vonmises_logpdf
+from unwrap.link.numpy import softplus
 from unwrap.plots import resolve_fonts
 
 
 # ---------------------------------------------------------------------------
-# Posterior summaries (formerly locust_density_reference.py)
-#
-# Posterior summaries behind the locust density/order publication figure.
-#
-# The reference curves (panels e-h), the coefficient table and the
-# predictive-density rings are computed here from the stored posterior of
-# ``locust_density_hier`` (the notebook's ``t_density * t_order`` model). Both
-# ``locust_marching.ipynb`` and the composite below call these
-# functions, so the figure and the notebook report the same numbers.
+# Constants and intervals shared by the panels
 #
 # Only NumPy, SciPy and unwrap are needed (no Bambi), so the figure script and
 # its CI job can import this module without the notebook dependencies.
@@ -93,76 +85,11 @@ def hdi(samples, probability):
     return np.take_along_axis(values, indices[None], axis=0)[0], np.take_along_axis(values, (indices + count)[None], axis=0)[0]
 
 
-def reference_parameters(post, order, density):
-    """Stored Bambi intercepts have already been uncentred after sampling.
-
-    Use the original scaled predictors and their product. In particular, do
-    not subtract training means again or multiply centred marginal columns.
-    The concentration random intercept is zero for these reference curves.
-    """
-    order, density = np.broadcast_arrays(np.asarray(order, float), np.asarray(density, float))
-    if (not np.isfinite(order).all() or not np.isfinite(density).all()
-            or np.any((order < 0) | (order > 1) | (density < 1) | (density > 64))):
-        raise ValueError("Prediction requested outside the fitted stimulus range")
-    o, d = 2 * order.ravel() - 1, np.log2(density.ravel()) / 3 - 1
-    design = np.stack([np.ones_like(o), d, o, d * o])
-    eta = []
-    for prefix in ("", "kappa_"):
-        coefs = np.stack([post[prefix + term].transpose("chain", "draw").values.ravel() for term in TERMS])
-        if not np.isfinite(coefs).all():
-            raise ValueError("Non-finite posterior coefficients")
-        eta.append(coefs.T @ design)
-    return circular_modulo(eta[0]), softplus(eta[1])
-
-
-def reference_summary(post, order, density):
-    mu, kappa = reference_parameters(post, order, density)
-    logp = vonmises_logpdf(0.0, mu, kappa)  # stable log density at zero
-    low, high = hdi(logp, .90)
-    return {"mean": np.exp(logp.mean(axis=0)), "low": np.exp(low), "high": np.exp(high)}
-
-
 #: Panel h rings: von Mises posterior predictive PDFs at three conditions
 #: along the top curve of each panel, (order, density).
 RINGS = {"over_order": ((0., 64.), (.5, 64.), (1., 64.)),
          "over_density": ((1., 1.), (1., 8.), (1., 64.))}
 RING_THETA = np.linspace(-np.pi, np.pi, 361)
-
-
-def ring_pdf(post, order, density):
-    """exp(mean log f(theta)) over draws with the concentration offset at
-    zero: the same geometric summary as panel h, so f(0) on the ring is the
-    plotted curve value."""
-    mu, kappa = reference_parameters(post, order, density)
-    mu, kappa = mu.ravel()[:, None], kappa.ravel()[:, None]
-    logp = vonmises_logpdf(RING_THETA[None], mu, kappa)
-    low, high = hdi(logp, .90)
-    return {"order": order, "density": density, "mean": np.exp(logp.mean(axis=0)),
-            "low": np.exp(low), "high": np.exp(high)}
-
-
-def statistics(post):
-    order_grid = np.linspace(0, 1, 101)
-    density_grid = np.geomspace(1, 64, 101)
-    coefficients = []
-    for term in TERMS:
-        row = []
-        for prefix in ("", "kappa_"):
-            values = post[prefix + term].values.ravel()
-            if term == "Intercept" and prefix == "":
-                mean = float(circular_mean(values))
-                lo, hi = hdi(circular_modulo(values - mean), .90)
-                lo, hi = lo + mean, hi + mean
-            else:
-                mean = float(values.mean())
-                lo, hi = hdi(values, .90)
-            row.append([mean, float(lo), float(hi)])
-        coefficients.append(row)
-    return {"order_grid": order_grid, "density_grid": density_grid,
-            "over_order": [reference_summary(post, order_grid, d) for d in DENSITY_LEVELS],
-            "over_density": [reference_summary(post, o, density_grid) for o in ORDER_LEVELS],
-            "coefficients": np.asarray(coefficients),
-            "rings": {k: [ring_pdf(post, o, d) for o, d in v] for k, v in RINGS.items()}}
 
 
 # ---------------------------------------------------------------------------
@@ -176,13 +103,14 @@ if str(NB) not in sys.path:
 ASSETS = NB / "assets/locust_density_order"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
-FIT_REVISION = "03146137506039b4e8281873acb1e58f949e8f67"
+FIT_REVISION = "957bfdbeb6b6c48ed3b6ca0eb9b0f654a849055e"
 OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order.nc"
 INPUT_HASHES = {
     OWN_DIRECTION_FIT: "81d45f0258c530fba19e6206e221eda4c862ac11ad633e70a4a4bfb596139268",
 }
+#: where the fit is downloaded
+FITS_ROOT = ROOT / ".cache/locust-figure" / FIT_REVISION
 INK, MUTED = "#262626", "#686868"
-MU_COLOR, KAPPA_COLOR = "#8c564b", "#2ca02c"
 SVG = "http://www.w3.org/2000/svg"
 CAPTION = (
     "Order and density of a virtual swarm shape locust directional responses. "
@@ -338,21 +266,6 @@ def style_axis(ax):
     ax.grid(False)
 
 
-def individual_sd_rows(selection, individual_sd=None):
-    """Panel g rows in panel f's order: one per model of ``selection``."""
-    if individual_sd is None:
-        individual_sd = json.loads((ASSETS / "individual_sd.json").read_text())
-    rows = {row["name"]: row for row in individual_sd["models"]}
-    names = [model["name"] for model in selection["models"]]
-    if sorted(names) != sorted(rows):
-        raise ValueError("Panel g and panel f list different models")
-    for name in names:
-        row = rows[name]
-        if not (0 < row["low"] <= row["mean"] <= row["high"]):
-            raise ValueError(f"Invalid between-individual SD summary: {name}")
-    return [rows[name] for name in names]
-
-
 def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3):
     """Round tick positions inside ``[lo, hi]``: the smallest step whose
     multiples there number two to ``max_ticks``, or every other one of an
@@ -484,13 +397,6 @@ def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=48
                handlelength=1.8, handletextpad=.5, columnspacing=1.6, borderaxespad=0)
 
 
-def draw_summary_title(fig):
-    """The letter and title of panel h."""
-    panel_letter(fig, 19, 347, "h")
-    page_text(fig, 262, 350, "Population-level summary", ha="center", va="top",
-              fontsize=11, weight="bold")
-
-
 def draw_model_name(ax, y, name):
     """A model's name left of row ``y``, each predictor in its own colour."""
     words = [TextArea(word, textprops={"size": 9, "color": {
@@ -526,102 +432,6 @@ def draw_selection_panel(fig, selection):
     ax.set_xlim(lo - pad, hi + pad)
     ax.set_xticks(round_ticks(lo - pad, hi + pad))
     ax.set_xlabel("ELPD difference", labelpad=6)
-
-
-def draw_variation_panel(fig, spread):
-    """The between-individual SD of the concentration intercepts under each
-    model (posterior mean and 90% HDI), beside panel f with its rows, symbols
-    and colours. ``spread`` is :func:`individual_sd_rows`. It is shown in the
-    notebook and is not part of the paper figure. Each individual saw one
-    treatment: a model without order has to treat the effect of order as
-    variation between individuals."""
-    ax = axes_at(fig, 566.0, 182.0, 170.0, 112.0)
-    style_axis(ax)
-    ax.spines["left"].set_visible(False)
-    for y, row in enumerate(spread[::-1]):
-        color = ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR
-        ax.errorbar(row["mean"], y, xerr=[[row["mean"] - row["low"]], [row["high"] - row["mean"]]],
-                    color=color, fmt="o" if row["has_order"] else "s", ms=5.7,
-                    capsize=3, elinewidth=1.1, capthick=1)
-    ax.set_ylim(-.5, 4.5); ax.set_yticks([])
-    lo, hi = min(r["low"] for r in spread), max(r["high"] for r in spread)
-    pad = .08 * (hi - lo)
-    ax.set_xlim(lo - pad, hi + pad)
-    ticks = round_ticks(lo - pad, hi + pad, steps=(.05, .1, .2, .25, .5, 1, 2))
-    ax.set_xticks(ticks, [f"{round(t, 2):g}" for t in ticks])
-    ax.set_xlabel("Between-individual SD", labelpad=6)
-
-
-def draw_summary_panels(fig, stats, *, family="Arial"):
-    """Panel h on the page: the population predictive density in the
-    marching direction against order (one curve per density) and against
-    density (one curve per order), posterior means with 90% HDI bands, with
-    the predictive heading density drawn as a ring above each axis.
-    ``stats`` is :func:`statistics`."""
-    width, height = PAGE_WIDTH, PAGE_HEIGHT
-    H_WIDTH, H_TOP, H_HEIGHT = 142.0, 418.0, 106.0
-    for key, grid, x, levels, cmap, xlabel in (
-        ("over_order", "order_grid", 62.0, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-        ("over_density", "density_grid", 304.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
-    ):
-        # Axes start lower to leave a row for the ring PDFs above them.
-        ax = axes_at(fig, x, H_TOP, H_WIDTH, H_HEIGHT)
-        style_axis(ax)
-        handles = []
-        for i in range(len(levels)-1, -1, -1):
-            curve = stats[key][i]
-            color = cmap(.45 + .10*i)
-            ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
-            line, = ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
-            handles.append(line)
-        ax.axhline(1/(2*np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
-        ax.text(.99, 1/(2*np.pi) - .02, "Uniform", transform=ax.get_yaxis_transform(),
-                ha="right", va="top", color=MUTED, fontsize=8)
-        ax.set_ylim(0, 1); ax.set_yticks(np.linspace(0, 1, 6))
-        ax.set_xlabel(xlabel, labelpad=6)
-        if key == "over_order":
-            ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
-            ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-            add_compact_unit_label(fig, 32, height - (H_TOP + H_HEIGHT/2),
-                                   "Predictive density", "rad", -1,
-                                   fontsize=9, family=family, rotation=90)
-        else:
-            ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
-            ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
-        # Ring PDFs (0° = marching direction, pointing right): density
-        # drawn outward from a unit ring, joined by a thin line to the
-        # curve point it summarises.
-        top_i = len(levels) - 1
-        ring_color = cmap(.45 + .10*top_i)
-        for r_i, ring in enumerate(stats["rings"][key]):
-            xval = ring["order"] if key == "over_order" else ring["density"]
-            f0 = float(np.interp(0.0, RING_THETA, ring["mean"]))
-            # place ring centre in page points above the axes
-            xa = ax.transData.transform((xval, f0))
-            xfig = fig.transFigure.inverted().transform(xa)
-            size = 46.0
-            cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
-            rax = fig.add_axes([(cx_pt - size/2)/width, (height - 368.0 - size)/height,
-                                size/width, size/height])
-            rax.set_aspect("equal"); rax.axis("off")
-            r_m = 1 + ring["mean"]
-            rax.fill(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA),
-                     color=ring_color, alpha=.35, lw=0)
-            rax.plot(r_m*np.cos(RING_THETA), r_m*np.sin(RING_THETA), color=ring_color, lw=.9)
-            rax.fill(np.cos(RING_THETA), np.sin(RING_THETA), color="white", lw=0)
-            rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
-            rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
-            rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
-            ax.add_artist(ConnectionPatch(
-                xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
-                color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
-        labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
-        ax.legend(handles=handles, labels=labels,
-                  title="Density" if key=="over_order" else "Order",
-                  loc="upper left", bbox_to_anchor=(1 + 14/H_WIDTH, 1.02), ncol=1,
-                  alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                  handlelength=1.4, handletextpad=.5, labelspacing=.45,
-                  borderpad=0, borderaxespad=0)
 
 
 #: Panels h and i: the two concentrations of the own-direction model, as
@@ -952,66 +762,6 @@ NOTEBOOK_REGIONS = {
 SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
 
 
-def selection_from_table(table):
-    """Panel f's model rows from ``posthoc.loio_comparison``'s table (best
-    model first)."""
-    return {"models": [{"name": row.pretty_name, "delta": float(row.delta_elpd),
-                        "se": float(row.se_delta_elpd), "has_order": bool(row.has_order)}
-                       for row in table.itertuples()]}
-
-
-def individual_sd_from_fits(fits, probability=.90):
-    """Panel g's rows from the candidate fits (``fit.fit_candidates``): the
-    posterior mean and 90% HDI of the SD of the individual concentration
-    intercepts (as ``notebooks/locust_marching/figure_individual_sd.py`` computes it
-    from the pinned snapshots)."""
-    rows = []
-    for name, (_, idata) in fits.items():
-        draws = idata.posterior["kappa_1|animal_id_sigma"].values.ravel()
-        low, high = hdi(draws, probability)
-        rows.append({"name": name, "has_order": "Order" in name, "mean": float(draws.mean()),
-                     "low": float(low), "high": float(high)})
-    return {"models": rows}
-
-
-def show_region(fig, region):
-    """Display only ``region`` (see :data:`NOTEBOOK_REGIONS`) of a page,
-    as SVG."""
-    from IPython.display import SVG as DisplaySVG
-    from matplotlib.transforms import Bbox
-
-    (x0, y0, x1, y1), = NOTEBOOK_REGIONS[region]
-    box = Bbox([[x0 / 72, (PAGE_HEIGHT - y1) / 72], [x1 / 72, (PAGE_HEIGHT - y0) / 72]])
-    buffer = io.StringIO()
-    fig.savefig(buffer, format="svg", bbox_inches=box, metadata={"Date": None})
-    plt.close(fig)
-    return DisplaySVG(buffer.getvalue())
-
-
-def panels_f_g(table=None, fits=None, *, family="Arial"):
-    """Panels f and g from the notebook's leave-one-individual-out ``table``
-    (``posthoc.loio_comparison``) and candidate ``fits``. Without them, the
-    checked-in assets."""
-    selection = (json.loads((ASSETS / "psis_loio_selection.json").read_text())
-                 if table is None else selection_from_table(table))
-    individual_sd = None if fits is None else individual_sd_from_fits(fits)
-    with mpl.rc_context(page_style(family)):
-        fig = new_page()
-        draw_selection_titles(fig, second="Individual variation", key_x=582.0)
-        draw_selection_panel(fig, selection)
-        draw_variation_panel(fig, individual_sd_rows(selection, individual_sd))
-        return show_region(fig, "f-g")
-
-
-def panel_h(idata, *, family="Arial"):
-    """Panel h from the final fit ``idata``."""
-    with mpl.rc_context(page_style(family)):
-        fig = new_page()
-        draw_summary_title(fig)
-        draw_summary_panels(fig, statistics(idata.posterior), family=family)
-        return show_region(fig, "h")
-
-
 def comparison_from_fits(table, results, df):
     """:func:`load_comparison`'s table from the notebook's own-direction
     comparison (``posthoc.own_direction_comparison``) and step table."""
@@ -1109,7 +859,7 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-root", type=Path, default=ROOT / ".cache/locust-figure" / pinned.FITS_REVISION)
+    parser.add_argument("--data-root", type=Path, default=FITS_ROOT)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "figures/locust-density")
     parser.add_argument("--font-dir", type=Path)
@@ -1158,14 +908,14 @@ Draws the seven supplementary figures of the paper that
   (re-discretized tracking data)
 * ``order_density_polar_pdfs_grid.pdf``, ``order_density_alignment_ppc_bootstrap.pdf``,
   ``order_density_cell_ppc_dots.pdf``, ``order_density_individual_cell_ppc.pdf``
-  (the final fit ``locust_density_hier``, the notebook's ``idata_hierarchical``)
+  (the full model's density x order fit, the notebook's ``idata_own``)
 
-Inputs come from a ``jgraving/unwrap-data`` checkout at :data:`DATA_REVISION`
-(``--data-root``, the checkout itself, i.e. the directory that holds
-``fit_cache/`` and ``density_order/``). Every file read is checked against
-:data:`INPUT_HASHES`; a missing, extra or changed file stops the run. The
-fit is loaded from its stored netCDF (``fit_cache.load_snapshot``); nothing
-is sampled or refit. Posterior-predictive simulations and bootstraps use the
+The tracks come from a ``jgraving/unwrap-data`` checkout at
+:data:`SUPP_DATA_REVISION` (``--data-root``, the directory that holds
+``density_order/``), and the fit is the composite's, from
+``jgraving/unwrap-fits`` (``--fits-root``, or downloaded). Every file read is
+checked against :data:`SUPP_INPUT_HASHES` or :data:`INPUT_HASHES`; a missing,
+extra or changed file stops the run. Nothing is sampled or refit. Posterior-predictive simulations and bootstraps use the
 notebook's fixed seeds.
 
 The re-discretized step table (about 20 s from the 870 MB of raw parts)
@@ -1193,13 +943,10 @@ STEP_CACHE = ROOT / ".cache" / SUPP_STEM
 
 DATA_REPO = "jgraving/unwrap-data"
 SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
-FIT_NAME = "locust_density_hier"
 NOTEBOOK_SEED = 123
 
 #: SHA-256 of every input file, relative to the unwrap-data checkout.
 SUPP_INPUT_HASHES = {
-    "fit_cache/locust_density_hier.nc": "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
-    "fit_cache/locust_density_hier.meta.json": "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
     "density_order/XY_part_00000.parquet": "031e9df6520fb39a412a08be89f7733456b53a00565e36289711b00422f9ebd2",
     "density_order/XY_part_00001.parquet": "8a4a75420bb2244709e370139fcbed3793e5484ff638a46755654418671ffb5a",
     "density_order/XY_part_00002.parquet": "d655310a182cffd24b8504ad94756aebf4d8fca6cb2f97730b0aab09540e69f0",
@@ -1308,8 +1055,7 @@ SUPP_INPUT_HASHES = {
     "density_order/XY_part_00109.parquet": "7c346807d6cd27562e64041d30e7df6b1af3f415f1b45112f25e20ee64ffa5ac",
     "density_order/XY_part_00110.parquet": "842f7fb5b5a3d4a8aa7ae6f0d661dd1333e3e79009af303875068b081f7fd457",
 }
-FIT_FILES = tuple(k for k in SUPP_INPUT_HASHES if k.startswith("fit_cache/"))
-STEP_FILES = tuple(k for k in SUPP_INPUT_HASHES if k.startswith("density_order/"))
+STEP_FILES = tuple(SUPP_INPUT_HASHES)
 
 #: Notebook code files whose content determines the figures.
 CODE_FILES = (
@@ -1330,7 +1076,7 @@ RC_SYNTHETIC = {  # plot_order_density_trajectories / ..._pairwise_trajectories
     "font.size": 7, "axes.linewidth": 0.8,
     "xtick.major.width": 0.8, "ytick.major.width": 0.8, "font.family": "Arial",
 }
-RC_ALIGNMENT = {  # plot_alignment / plot_elpd0
+RC_ALIGNMENT = {  # plot_alignment
     "font.family": "Arial",
     "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
     "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
@@ -1338,22 +1084,13 @@ RC_ALIGNMENT = {  # plot_alignment / plot_elpd0
     "xtick.major.width": 0.8, "ytick.major.width": 0.8,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5,
 }
-RC_SMALL = {  # plot_polar_pdfs / plot_coefficients
+RC_SMALL = {  # plot_polar_pdfs
     "font.size": 5, "axes.labelsize": 5, "axes.titlesize": 5,
     "legend.fontsize": 5, "xtick.labelsize": 5, "ytick.labelsize": 5,
     "font.family": "Arial", "svg.fonttype": "none",
     "axes.linewidth": 0.8, "lines.linewidth": 0.5,
     "xtick.major.width": 0.8, "ytick.major.width": 0.8,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-}
-RC_SELECTION = {  # plot_selection_and_coefficients (FONT_SIZE 7, LINE_LW 1.0)
-    "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
-    "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
-    "axes.linewidth": 0.8, "lines.linewidth": 1.0,
-    "xtick.major.width": 0.8, "ytick.major.width": 0.8,
-    "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-    "savefig.dpi": 300, "figure.dpi": 100,
-    "pdf.fonttype": 42, "ps.fonttype": 42,
 }
 RC_PPC_BOOTSTRAP = {  # plot_alignment_ppc_bootstrap (no lines.linewidth)
     "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
@@ -1383,20 +1120,15 @@ RC_ARIAL_MATHTEXT = {
 #: The notebook's figure cells in order, as (cell label, rcParams update it
 #: leaves behind). Cells that do not touch rcParams carry ``None``.
 NOTEBOOK_RC_SEQUENCE = (
-    ("trajectories_order_by_density_grid", None),       # cell 12
-    ("mean_vectors_order_by_density_grid", None),       # cell 13
-    ("order_density_trajectories", RC_SYNTHETIC),       # cell 14 (not drawn here)
-    ("order_density_pairwise_trajectories_only", RC_SYNTHETIC),  # cell 15
-    ("order_density_alignment_screening", None),        # cell 20 (not drawn)
-    ("order_density_model_selection", None),            # cell 28 (not drawn)
-    ("order_density_alignment", RC_ALIGNMENT),          # cell 36 (not drawn)
-    ("order_density_elpd0", RC_ALIGNMENT),              # cell 37 (not drawn)
-    ("order_density_polar_pdfs_grid", RC_SMALL),        # cell 38
-    ("order_density_coefficients", RC_SMALL),           # cell 39 (not drawn)
-    ("order_density_model_selection_and_coefficients", RC_SELECTION),  # cell 40 (not drawn)
-    ("order_density_alignment_ppc_bootstrap", RC_PPC_BOOTSTRAP),  # cell 41
-    ("order_density_cell_ppc_dots", RC_46_49),          # cell 42
-    ("order_density_individual_cell_ppc", RC_46_49),    # cell 43
+    ("trajectories_order_by_density_grid", None),
+    ("mean_vectors_order_by_density_grid", None),
+    ("order_density_pairwise_trajectories_only", RC_SYNTHETIC),
+    ("order_effects", None),                    # steps 1 to 4 (not drawn here)
+    ("order_density_alignment", RC_ALIGNMENT),  # not drawn here
+    ("order_density_polar_pdfs_grid", RC_SMALL),
+    ("order_density_alignment_ppc_bootstrap", RC_PPC_BOOTSTRAP),
+    ("order_density_cell_ppc_dots", RC_46_49),
+    ("order_density_individual_cell_ppc", RC_46_49),
 )
 
 #: Figures drawn here: file stem -> (plot function name, inputs it takes).
@@ -1556,11 +1288,11 @@ def load_steps(data_root, use_cache=True):
     return merged_df, record
 
 
-def load_fit(data_root):
-    from unwrap import fit_cache
-    os.environ[fit_cache.ENV_DIR] = str(Path(data_root) / "fit_cache")
-    from locust_marching import fit
-    return fit_cache.load_snapshot(FIT_NAME, expect=fit.final_meta())
+def load_fit(fits_root):
+    """The full model's fit that the composite draws, checked and, if it is
+    missing, downloaded."""
+    root = prepare_inputs(fits_root, download=True)
+    return xr.open_datatree(root / OWN_DIRECTION_FIT, engine="h5netcdf").load()
 
 
 def reset_rc(plots, stem):
@@ -1582,8 +1314,10 @@ def main_supplements(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, default=None,
                         help="unwrap-data checkout at revision " + SUPP_DATA_REVISION
-                             + " (holds fit_cache/ and density_order/); required "
+                             + " (holds density_order/); required "
                                "unless only the synthetic figure is drawn")
+    parser.add_argument("--fits-root", type=Path, default=FITS_ROOT,
+                        help="unwrap-fits checkout or cache that holds the fit")
     parser.add_argument("--font-dir", type=Path)
     parser.add_argument("--only", default=None,
                         help="comma-separated figure stems or file names to draw (default: all)")
@@ -1603,8 +1337,6 @@ def main_supplements(argv=None):
     needed_files = []
     if "merged_df" in needs or "df" in needs:
         needed_files += STEP_FILES
-    if "idata" in needs:
-        needed_files += FIT_FILES
     if needed_files:
         if args.data_root is None:
             parser.error("--data-root is required for " + ", ".join(
@@ -1613,7 +1345,7 @@ def main_supplements(argv=None):
 
     fonts = supp_resolve_fonts(args.font_dir)
 
-    from locust_marching import fit, plots, posthoc
+    from locust_marching import plots, posthoc
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -1642,7 +1374,7 @@ def main_supplements(argv=None):
         timings["load_steps"] = time.perf_counter() - t0
     if "idata" in needs:
         t1 = time.perf_counter()
-        inputs["idata"] = load_fit(args.data_root)
+        inputs["idata"] = load_fit(args.fits_root)
         timings["load_fit"] = time.perf_counter() - t1
 
     outputs = {}
@@ -1668,9 +1400,9 @@ def main_supplements(argv=None):
             "repository": DATA_REPO,
             "revision": SUPP_DATA_REVISION,
             "files_sha256": {rel: SUPP_INPUT_HASHES[rel] for rel in needed_files},
-            "fit": FIT_NAME if "idata" in needs else None,
-            "fit_metadata": fit.final_meta() if "idata" in needs else None,
         },
+        "fit": {"repository": pinned.FITS_REPO, "revision": FIT_REVISION,
+                "files_sha256": INPUT_HASHES} if "idata" in needs else None,
         "derived_cache": None if cache_record is None else {
             "kind": "re-discretized step table (merged_df)",
             "key": step_cache_key(),
@@ -1679,7 +1411,7 @@ def main_supplements(argv=None):
         },
         "figures": {stem: {"function": f"locust_marching.plots.{FIGURES[stem][0]}",
                            "inputs": list(FIGURES[stem][1]),
-                           "fit": FIT_NAME if "idata" in FIGURES[stem][1] else None,
+                           "fit": OWN_DIRECTION_FIT if "idata" in FIGURES[stem][1] else None,
                            "seeds": SEEDS.get(stem, {})} for stem in order},
         "seeds": SEEDS,
         "outputs_sha256": outputs,

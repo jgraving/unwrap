@@ -222,3 +222,42 @@ def test_the_r_fit_script_sources_what_the_r_notebook_does():
         return files[:files.index("notebooks_r/correlated_steps/models.R") + 1]
 
     assert sourced("fit.R") == sourced("correlated_steps.qmd")
+
+
+def _locust_fit(n_draws=50):
+    """A two-locust table and draws of the full density--order model."""
+    import xarray as xr
+
+    df = pd.DataFrame({"animal_id": ["a"] * 4 + ["b"] * 4, "y": 0.1,
+                       "density": 8.0, "order": [0.0] * 4 + [1.0] * 4,
+                       "t_density": 0.0, "t_order": [-0.5] * 4 + [0.5] * 4})
+    rng = np.random.default_rng(0)
+    terms = ["t_density", "t_order", "t_density:t_order"]
+    shape = (4, n_draws)
+    one = lambda c, sd=0.01: (("chain", "draw"), c + sd * rng.normal(size=shape))
+    slope = lambda c: (("chain", "draw", "term"), np.asarray(c) + 0.01 * rng.normal(size=(*shape, 3)))
+    post = xr.Dataset({
+        "mu": one(0.0), "sigma": one(1.0),
+        "kappa_intercept": one(2.0), "kappa_slope": slope([0.4, 1.5, 0.7]),
+        "kmu_intercept": one(2.5), "kmu_slope": slope([1.0, 3.0, 1.4]),
+        "direction": (("chain", "draw", "locust"),
+                      np.array([1.0, -2.0]) + 0.001 * rng.normal(size=(*shape, 2))),
+        "z": (("chain", "draw", "locust"), np.zeros((*shape, 2)))},
+        coords={"term": terms, "locust": ["a", "b"]})
+    return df, xr.DataTree.from_dict({"posterior": post})
+
+
+def test_locust_expected_vectors_follow_each_locusts_own_mean_direction():
+    df, idata = _locust_fit()
+    e = posthoc.expected_vectors("locust_marching", None, idata, df).mean(0)
+    assert np.allclose(np.angle(e), [1.0] * 4 + [-2.0] * 4, atol=0.01)
+    assert (np.abs(e) < 1).all()
+    assert np.abs(e[-1]) > np.abs(e[0])  # more concentrated at the higher order
+
+
+def test_locust_effects_cover_both_concentrations():
+    _, idata = _locust_fit()
+    t = posthoc.effect_table("locust_marching", {"All steps": idata}).set_index("effect")
+    assert np.isclose(t.loc["κ: density", "mean"], 0.4, atol=0.01)
+    assert np.isclose(t.loc["κ_μ: order", "mean"], 3.0, atol=0.01)
+    assert t.loc["μ: population", "kind"] == "mu"

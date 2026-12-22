@@ -46,7 +46,7 @@ library.
 
 The first run fetches only the Density × Order fit of the full model,
 `locust_density_own_direction_t_densityxt_order.nc`, from
-`jgraving/unwrap-fits` revision `03146137506039b4e8281873acb1e58f949e8f67`.
+`jgraving/unwrap-fits` revision `957bfdbeb6b6c48ed3b6ca0eb9b0f654a849055e`.
 Its SHA-256 checksum is verified before reading. Subsequent runs work
 offline. Existing files are never overwritten by a download. No fitting,
 notebook execution, or full tracking download is required. The fit has four
@@ -175,40 +175,13 @@ mean direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).
 The dashed line in h and i is the uniform density, `1/(2*pi)`, and each ring
 is the whole predictive density at one point of the darkest curve.
 
-## Correcting prediction coordinates
-
-The current notebook explicitly warns that its manual helpers subtract
-training means from **already uncentred** stored Bambi coefficients, then
-form an interaction from centred marginal predictors. That changes the
-fitted surface. The new generator corrects this reconstruction: it uses the
-stored intercept with the original scaled main effects and their product.
-The scientific fit, priors, and sampling settings are untouched.
-
-This follows the fitted Bambi 0.21 implementation: its backend subtracts
-`mean(design columns) @ slopes` from the sampled intercept when exporting
-the posterior. To evaluate its centred PyMC graph again,
-`Model._re_center_intercept` adds that factor back. Consequently, predictions
-from the exported coefficients use the **original** design columns.
-`tests/test_locust_marching_figures.py` verifies this against both components
-of a built Bambi/PyMC graph, without sampling, using an unbalanced design
-where the interaction mean differs from the product of marginal means.
-It evaluates the actual mean and softplus links, bypassing the
-known Bambi von Mises prediction special case.
-
-This correction affects the new publication curves. The existing notebook
-helpers, notebook prose, and saved notebook outputs are preserved in this PR.
-Their broader prediction/PPC correction and rebake remain separate work.
-Do not interpret a visual difference from the manuscript's old curves as a
-new fit or a change in the model specification.
-
 ## Validation
 
 ```bash
 python -m pytest tests/test_locust_marching_figures.py -q
 ```
 
-Checks cover the Bambi/PyMC graph comparison, stable density against SciPy,
-HDIs against ArviZ, periodicity, dimension order, the analytic uniform case,
+Checks cover the plotted densities against SciPy, the rings, the ranked scores,
 input integrity, original image hashes, deterministic SVG generation, and
 SVG/PDF export, unique composed SVG IDs, and the checksum of the preserved
 a–e artwork. The presentation check verifies photo geometry and calibrated
@@ -236,42 +209,21 @@ The workflow `Locust figure fidelity` (on pull requests and pushes to
 the SVG comes out the same both times, and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
 
-## Model selection (panel f)
+## Model selection (panels f and g)
 
-`notebooks/locust_marching/locust_marching.ipynb` fits the five specifications in Bambi
-(nutpie, low-rank mass matrix, 4 chains × 1000 draws after 2000 tuning
-steps, seed 123) and stops unless every free parameter of every fit has
-R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and there are 0 divergences. It then
-runs `unwrap.inference.loo_group_marginal` on each fit: each held-out
-individual's concentration random intercept is integrated over N(0, σ²)
-by adaptive quadrature around each draw's and individual's mode, and PSIS
-reweights the full-data posterior. Individuals with Pareto k > 0.7 have unreliable PSIS scores.
-Their number is reported for each specification. Treat those individuals'
-estimates with caution, and refit without such an individual if its score
-matters to a conclusion.
+`fit.fit_own_direction` fits the full model with five sets of predictors
+(nutpie, low-rank mass matrix, 4 chains × 3000 draws after 2000 tuning
+steps, seed 123) and stops unless every parameter has R-hat ≤ 1.01 and bulk
+and tail ESS ≥ 400. No divergences are allowed, except the one in the
+order-only fit (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_loio`
+then scores each held-out individual: its mean direction integrates out
+exactly, its concentration offset on a grid, and PSIS reweights the
+full-data posterior. No individual has Pareto k > 0.7.
 
 ```bash
-python notebooks/locust_marching/figure_loio_selection.py
+python notebooks/locust_marching/figure_own_direction.py --results <dir>
 ```
 
-## Individual variation (panel g)
-
-`notebooks/locust_marching/figure_individual_sd.py` reads the five cached candidate fits
-of the notebook (`fit_cache/locust_density_hier_*.nc` in
-`jgraving/unwrap-data`, the fits that panel f scores), checks each file
-against the SHA-256 in its metadata, rejects a fit with divergences, and
-writes the posterior mean and 90% HDI of `kappa_1|animal_id_sigma` for each
-specification. The asset records the data revision, each fit's checksum and
-sampler settings, and `variance_explained`, the share of the Intercept-only
-model's between-individual variance that a specification's predictors
-account for (`1 - E[sigma^2] / E[sigma^2 of Intercept-only]`; the fits are
-separate, so that ratio has no joint interval). Nothing is sampled, and the
-figure script itself reads only the small JSON asset.
-
-```bash
-python notebooks/locust_marching/figure_individual_sd.py --data-root /path/to/unwrap-data
-```
-
-The standard deviation is on the scale of the concentration predictor, before
-softplus. Compare the specifications with one another on that scale. The
-values are not differences in `kappa`.
+`notebooks/locust_marching/figure_model_comparison.py` draws the supplementary
+comparison of the full model with the two simpler ones, which have one
+agreement for all stimuli or one for each order level.

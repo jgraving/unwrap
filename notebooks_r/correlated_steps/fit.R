@@ -87,7 +87,7 @@ HAC_FULL_FITS <- list(
   bat_homing_vm = list(name = "bats_fit_vm_h2_d4000", seed = 123, iter = 6000L, warmup = 2000L),
   zebra_group_escape = list(name = "zebra_masked5m_k3_log_lin_M2_v1", seed = 42, iter = 4000L,
                             warmup = 2000L),
-  beetle_light_pollution = list(name = "beetles_fit_v2", seed = 42, iter = 4000L,
+  beetle_light_pollution = list(name = "beetles_light_fit_r", seed = 42, iter = 4000L,
                                 warmup = 2000L))
 
 hac_load_pinned <- function(name, seed, iter, warmup) {

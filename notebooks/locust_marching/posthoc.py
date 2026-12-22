@@ -4,15 +4,12 @@ Entry point per figure/evaluation block in the notebook (the matplotlib
 "how" lives in ``plots.py``, which calls into this module
 so the notebook cells stay one call):
 
-- :func:`fit_table`: the step-level modelling table of the hierarchical
+- :func:`fit_table`: the step-level modelling table of the
   fits (categorical ``animal_id``, wrapped ``y``, scaled predictors);
-- :func:`sampling_gates`: the hard sampling gates every candidate fit
+- :func:`sampling_gates`: the hard sampling gates a fit
   must pass (the models are in ``models.py``, the fits in ``fit.py``);
-- :func:`loio_comparison`: PSIS leave-one-individual-out of every
-  candidate (:func:`unwrap.inference.loo_group_marginal`), ranked by ΔELPD
-  vs the best, with the Pareto k summary (:func:`high_k_individuals`);
-- :func:`own_direction_comparison`: the same for the full model's
-  candidates, and :func:`step_comparison` for the models that build up to it;
+- :func:`own_direction_comparison`: PSIS leave-one-individual-out of the
+  full model's five candidates, ranked by ΔELPD vs the best, and :func:`step_comparison` for the models that build up to it;
 - :func:`alignment_stats`: posterior predictive alignment of a new animal
   under the full model on the order/density grids (90 % HDI);
 - :func:`polar_pdf_stats`: per-cell posterior predictive density of a
@@ -38,7 +35,6 @@ from unwrap.circular import (
     A_of_kappa as _A_of_kappa,
 )
 from unwrap.link import softplus as _softplus_np
-from unwrap.inference import compare_group_loo, loo_group_marginal
 
 # ----------------------------------------------------------------------
 # Transform helpers (the original analysis' definitions, kept verbatim).
@@ -149,9 +145,9 @@ def fit_table(merged_df):
 
 
 # ----------------------------------------------------------------------
-# Entry point 3: sampling gates and PSIS-LOIO of the five candidates
+# Entry point 3: sampling gates and leave-one-individual-out
 # ----------------------------------------------------------------------
-#: Hard gates on every free parameter of every candidate fit.
+#: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
 
 
@@ -184,48 +180,6 @@ def sampling_gates(idata):
                      and min(out["min_ess_bulk"], out["min_ess_tail"]) >= GATES["min_ess"]
                      and out["divergences"] <= GATES["max_divergences"])
     return out
-
-
-def loio(model, idata, df, n_nodes=60, method="adaptive"):
-    """PSIS leave-one-individual-out of one hierarchical fit.
-
-    Each held-out individual's concentration offset is integrated over
-    N(0, sigma^2) by adaptive quadrature around each draw's and
-    individual's mode (:func:`unwrap.inference.loo_group_marginal`).
-    ``n_nodes`` matters only with ``method="gauss_hermite"``, the earlier
-    prior-spread rule."""
-    # The predictors are constant within an individual, so predict once per
-    # individual (444 rows, not 23,740) and expand to the observations: this
-    # keeps the memory of five comparisons within a laptop's.
-    ids = df["animal_id"].astype(str).to_numpy()
-    first = df.groupby(ids, sort=False).head(1)
-    pred = model.predict(idata, data=first, kind="response_params",
-                         include_group_specific=False, inplace=False)
-    row = pd.Index(first["animal_id"].astype(str)).get_indexer(ids)
-    mu = pred.posterior["mu"].values[..., row]
-    kappa = pred.posterior["kappa"].values[..., row]
-    del pred
-    return loo_group_marginal(
-        idata, ids, mu=mu, kappa=kappa, y=df["y"].to_numpy(),
-        concentration_sigma="kappa_1|animal_id_sigma", n_nodes=n_nodes, method=method)
-
-
-def loio_comparison(fits, df, n_nodes=60):
-    """PSIS-LOIO of every candidate, ranked by ELPD with paired differences
-    across individuals. Returns ``(table, results)``; ``table`` has the
-    columns the figures read (``pretty_name``, ``delta_elpd``,
-    ``se_delta_elpd``, ``has_order``) and the Pareto k summary."""
-    import gc
-
-    results = {}
-    for name, (model, idata) in fits.items():
-        results[name] = loio(model, idata, df, n_nodes=n_nodes)
-        gc.collect()
-    table = compare_group_loo(results).rename(
-        columns={"model": "pretty_name", "se_delta": "se_delta_elpd"})
-    table["has_order"] = table["pretty_name"].str.contains("Order")
-    table["best_model"] = table.loc[0, "pretty_name"]
-    return table, results
 
 
 def mean_direction_table(df):
@@ -521,17 +475,6 @@ def observed_agreement(means):
     return pd.Series(np.abs(g.to_numpy()), index=((g.index + 1) / 2).round(6), name="observed")
 
 
-def high_k_individuals(results):
-    """Individuals with Pareto k above the threshold, per candidate."""
-    rows = []
-    for name, r in results.items():
-        for g in r.needs_refit:
-            i = int(np.flatnonzero(r.groups == g)[0])
-            rows.append({"model": name, "animal_id": g, "pareto_k": float(r.pareto_k[i]),
-                         "elpd_i": float(r.elpd_i[i])})
-    return pd.DataFrame(rows, columns=["model", "animal_id", "pareto_k", "elpd_i"])
-
-
 # ----------------------------------------------------------------------
 # Entry point 4: posterior predictive directional alignment
 # ----------------------------------------------------------------------
@@ -690,7 +633,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     return pd.DataFrame(out)
 
 
-def _fitted_animals(idata, df):
+def fitted_animals(idata, df):
     """The animals of the fit: a table with ``animal_id``, ``density``,
     ``order`` and ``n_steps``, and the draws of each one's mean direction and
     concentration, both (draw, animal) in the table's order."""
@@ -715,7 +658,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
     that animal's own mean direction and concentration under the full model
     and apply the identical hierarchical bootstrap to the simulated data. Returns the per-cell model mean and HDI."""
     rng_master = np.random.default_rng(seed)
-    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    animal_tbl, direction, kappa_all = fitted_animals(idata, df)
     S_total = len(direction)
     dens_arr = animal_tbl["density"].to_numpy(float)
     order_arr = animal_tbl["order"].to_numpy(float)
@@ -792,7 +735,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
     level posterior predictive (model: simulate the same number of steps
     from that animal's own mu/kappa). Returns a one-row-per-animal table;
     the 6x6 panel grid is drawn by the plots module."""
-    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    animal_tbl, direction, kappa_all = fitted_animals(idata, df)
     S_total = len(direction)
     y_by_animal = {str(aid): g["y"].to_numpy()
                    for aid, g in df.groupby("animal_id", observed=True)}
