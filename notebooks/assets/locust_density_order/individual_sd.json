@@ -1,6 +1,6 @@
 {
-  "data_repository": "jgraving/unwrap-data",
-  "data_revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+  "data_repository": "jgraving/unwrap-fits",
+  "data_revision": "ad0c96f0473e083e7bb1e9b6d0cd892df8cb8857",
   "variable": "kappa_1|animal_id_sigma",
   "basis": "Standard deviation of the individual concentration random intercepts (pre-softplus scale) in each of the five gated Bambi fits of the step-level hierarchical model that panel f scores (444 individuals, 23,740 headings; one treatment per individual). mean is the posterior mean; low and high bound the 90% highest-density interval. variance_explained is 1 - E[sigma^2] / E[sigma^2 of Intercept-only].",
   "hdi_probability": 0.9,

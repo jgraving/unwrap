@@ -2,7 +2,7 @@
 """Write panel g's between-individual standard deviations from the cached fits.
 
 Reads the five cached candidate fits of ``notebooks/locust_marching/locust_marching.ipynb``
-(``fit_cache/locust_density_hier_*.nc`` in ``jgraving/unwrap-data``, the same
+(``fit_cache/locust_density_hier_*.nc`` in ``jgraving/unwrap-fits``, the same
 gated fits that panel f scores) and writes
 ``notebooks/assets/locust_density_order/individual_sd.json``: for each
 specification, the posterior mean and 90% highest-density interval of the
@@ -71,12 +71,12 @@ def summarize(data_root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True,
-                        help="Checkout of jgraving/unwrap-data")
+                        help="Checkout of jgraving/unwrap-fits")
     parser.add_argument("--output", type=Path, default=OUT)
     args = parser.parse_args(argv)
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=args.data_root,
                               capture_output=True, text=True).stdout.strip() or None
-    obj = {"data_repository": "jgraving/unwrap-data", "data_revision": revision,
+    obj = {"data_repository": "jgraving/unwrap-fits", "data_revision": revision,
            "variable": VARIABLE,
            "basis": ("Standard deviation of the individual concentration random intercepts "
                      "(pre-softplus scale) in each of the five gated Bambi fits of the "
