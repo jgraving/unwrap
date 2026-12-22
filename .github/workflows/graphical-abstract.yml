@@ -8,6 +8,9 @@ on:
       - 'notebooks/assets/graphical_abstract/**'
       - 'tests/test_graphical_abstract.py'
       - 'unwrap/circular.py'
+      - 'unwrap/inference.py'
+      - 'unwrap/group_integral/**'
+      - 'assets/graphical-abstract/**'
       - 'unwrap/link/**'
       - 'pyproject.toml'
   workflow_dispatch:
@@ -34,7 +37,7 @@ jobs:
         run: |
           uv venv
           uv pip install -e '.[test,figure]'
-      - name: Check asset fidelity and export structure
+      - name: Check the example, the layout and the exports
         run: uv run --no-project python -m pytest -q tests/test_graphical_abstract.py
   deterministic-render:
     runs-on: ubuntu-latest

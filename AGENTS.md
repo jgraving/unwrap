@@ -204,6 +204,8 @@ Choose the plot that reads best:
 
 Every figure (PNG, PDF, SVG, HTML previews, and anything copied into the
 paper repository) must be set in Arial. This is a hard requirement.
+The only exception is the code window in the workflow figure
+(`notebooks/graphical_abstract.py`), which uses DejaVu Sans Mono.
 
 - Never fall back to another typeface (Liberation Sans, DejaVu Sans,
   Helvetica, Nimbus, "sans-serif", etc.), even if it is metrically similar,

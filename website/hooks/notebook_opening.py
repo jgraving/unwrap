@@ -119,7 +119,9 @@ def _box(entry, stem, page, page_html):
     text = {k: html.escape(entry[k].strip()) for k in ("finding", "detail", "caption", "alt")}
     return (
         '<section class="uw-finding" aria-label="What we found">'
-        f'<figure class="uw-finding__figure"><img src="{up}assets/findings/{stem}.png" alt="{text["alt"]}">'
+        '<figure class="uw-finding__figure">'
+        f'<img class="uw-only-light" src="{up}assets/findings/{stem}.png" alt="{text["alt"]}">'
+        f'<img class="uw-only-dark" src="{up}assets/findings/{stem}-dark.png" alt="{text["alt"]}">'
         f"<figcaption>{text['caption']}</figcaption></figure>"
         '<div class="uw-finding__text"><p class="uw-finding__label">What we found</p>'
         f'<p class="uw-finding__claim">{text["finding"]}</p><p>{text["detail"]}</p>'

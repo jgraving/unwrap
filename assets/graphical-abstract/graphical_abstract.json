@@ -1,96 +1,59 @@
 {
   "figure": "graphical_abstract",
-  "caption": "Overview of a modern Bayesian workflow for circular GLMs. In panel B, the faint polar curves are von Mises densities at individual prior and posterior draws of \u03bc and \u03ba. The blue curve is the posterior mean and the grey circle marks the uniform reference. Zero density starts on the inner ring. The 16 illustrative observations use 70% of the angles\u2019 original offsets from their circular mean. Each lane shows 400 consecutive unconstrained draws from three MCMC chains. The direction predictor uses the identity link, so each chain stays on the turn where it started; its draws are wrapped to \u2212180\u00b0 \u2264 \u03bc < 180\u00b0 (one ring per chain), and softplus maps concentration draws to \u03ba > 0. In panel C, unrolled on a line the direction chains sit a turn apart and a standard R\u0302 fails, while on the circle they overlap and the circular R\u0302 passes; \u03ba uses the standard R\u0302. In panel D, individual estimates are illustrative and partially pooled toward the population; H\u2080 is the uniform (null) reference and H\u2081 and H\u2082 are two hypothesized directions.",
+  "caption": "Overview of a modern Bayesian workflow for circular GLMs, shown with one simulated experiment (six control and six treatment individuals, 18 headings each). (a) Tracks give headings per individual (dots, one circle each); each locust faces its mean direction. (b) A multilevel von Mises model, written in code, gives a joint posterior for the mean direction \u03bc (angle) and concentration \u03ba (radius), and each draw gives one predictive density, vM(\u03bc, \u03ba) (curve; the dot inside the circle is its mean vector, with the mean resultant length as radius). (c) On a line, chains that sit a full turn apart fail the standard R\u0302, while on the circle they agree. Predictive checks compare the observed mean vectors (arrows) with 90% regions of the vectors predicted for new individuals (shading), and the outer curves are predictive densities of the headings. Models are compared by the leave-one-individual-out difference in expected log predictive density (ELPD; bars, one standard error). (d) Each hypothesis (H\u2081, H\u2082) is a \u00b145\u00b0 range of directions. The predictive probability of heading into it, for the population and for each individual (medians and 90% HDIs), is compared with uniform headings (H\u2080, dashed).",
   "page_pt": [
     599.0,
-    342.0
+    392.0
   ],
-  "inputs": {
-    "artwork_sha256": "c023c301812c2133648c7ec3b390804457ad119d46002c617f934cdda4dc4b95",
-    "reference_pdf_sha256": "5874a6da22930ff3b0e53f37c3ffd0074c2e88ddb25cdd4b909f7187a9e4e55c"
-  },
   "fonts": {
-    "ArialMT": "arial.ttf",
-    "Arial-BoldMT": "arialbd.ttf",
-    "Helvetica": "arial.ttf",
-    "Menlo-Regular": "arial.ttf",
-    "Menlo-Italic": "ariali.ttf"
+    "text": "Arial.TTF",
+    "bold": "Arialbd.TTF",
+    "italic": "Ariali.TTF",
+    "code": "DejaVuSansMono.ttf"
   },
-  "counts": {
-    "reference_paths": 377,
-    "reference_paths_with_group_alpha": 19,
-    "reference_text_drawn": 96,
-    "reference_text_skipped": 97
-  },
-  "illustrative_fit": {
-    "reference_observed_degrees": [
-      -76,
-      -55,
-      -55,
-      -33,
-      -33,
-      -33,
-      -12,
-      -12,
-      10,
-      10,
-      10,
-      31,
-      31,
-      53,
-      53,
-      75
-    ],
-    "observed_offset_factor": 0.7,
-    "observed_degrees": [
-      -53.979345636346714,
-      -39.27934563634668,
-      -39.27934563634668,
-      -23.8793456363467,
-      -23.8793456363467,
-      -23.8793456363467,
-      -9.1793456363467,
-      -9.1793456363467,
-      6.220654363653311,
-      6.220654363653311,
-      6.220654363653311,
-      20.920654363653288,
-      20.920654363653288,
-      36.3206543636533,
-      36.3206543636533,
-      51.7206543636533
-    ],
-    "method": "random-walk Metropolis on the unconstrained scale",
-    "prior_mean": [
-      0.0,
-      1.5
-    ],
-    "prior_sd": [
-      3.5,
-      2.5
-    ],
-    "seed": 159,
-    "warmup": 600,
-    "posterior_draws_per_chain": 1000,
-    "displayed_draws_per_chain": 400,
-    "marked_draws_per_chain": 18,
-    "display_dots_per_observation": 4,
-    "displayed_prior_predictive_draws": 36,
-    "displayed_posterior_predictive_draws": 44,
+  "simulated_example": {
+    "data_seed": 142,
+    "fit_seed": 1,
+    "individuals_per_condition": 6,
+    "headings_per_individual": 18,
+    "method": "Metropolis within Gibbs on the unconstrained scale",
     "chains": 3,
-    "initial_direction_turns": [
+    "start_turns": [
       -1,
       0,
       1
     ],
-    "rhat": {
-      "direction_unrolled": 2.3693,
-      "direction_circular": 1.0024,
-      "concentration": 1.0018
+    "warmup": 3000,
+    "draws_per_chain": 3000,
+    "thinning": 3,
+    "diagnostics": {
+      "direction_rhat_linear": 2.3678,
+      "direction_rhat_circular": 1.0003,
+      "max_rhat": 1.002,
+      "min_ess": 1286.0596
     },
-    "direction_proposal_sd": 0.42,
-    "concentration_updates_per_step": 2,
-    "concentration_proposal_sd": 1.6
+    "model_comparison": {
+      "both": {
+        "elpd_difference": 0.0,
+        "se": 0.0,
+        "refitted_individuals": [
+          1,
+          11
+        ]
+      },
+      "direction": {
+        "elpd_difference": -3.63,
+        "se": 2.23,
+        "refitted_individuals": []
+      },
+      "none": {
+        "elpd_difference": -16.33,
+        "se": 2.36,
+        "refitted_individuals": [
+          3
+        ]
+      }
+    }
   },
   "env": {
     "python": "3.12.3",
@@ -98,9 +61,9 @@
     "numpy": "2.5.5"
   },
   "exports": {
-    "svg_sha256": "6776d9337883c006c5fd3157c9a52d88c2b75942084729502acf0dd7de147a31",
-    "pdf_sha256": "94001e970439a488fd976528287c2d96b9dd9b2d3bce53c491775eb03ebe681d",
-    "png_sha256": "eb1291f0cb7a4c82da5a84cd46be4d1887c2cc890ca8124d30dfc222a75b8aa1",
-    "html_sha256": "97ae2dad45013e5668302c084ac50c82692218335bbf7f96841065c3b581f7ba"
+    "svg_sha256": "4024998e0cd7afbbef8d1d20dc7ba81ec64fb7bd6bb3a1e27abef44fabc5d187",
+    "pdf_sha256": "f0b1428611101192c33e8f800aec89a4332f57b1099f60b914480f8804405dc5",
+    "png_sha256": "6c99a9339a5ec274ca0dc7b94b0b323ad9248962b00bea1368315037b6813f82",
+    "html_sha256": "86a77dd2c97fe246e7afe57f8172cf5385b24736863b692d43626ec9038eba2c"
   }
 }
