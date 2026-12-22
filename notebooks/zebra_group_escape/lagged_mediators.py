@@ -73,12 +73,10 @@ def standardize(df):
     """The derived predictor columns of :func:`data.build_zebra_step_table`,
     recomputed from the raw mediator columns of ``df``."""
     df = df.copy()
-    a = np.clip(df["GroupAlignment"].to_numpy(float), *data.ALIGN_CLIP)
-    df["LogGroupKappa"] = np.log(data.vonmises_kappa_from_R(a))
-    for raw, z in (("LogGroupKappa", "AlignmentZ"), ("Speed", "SpeedZ"),
-                   ("GroupDistance", "DistanceZ"), ("NeighborSpeed", "NeighborSpeedZ")):
-        v = df[raw].to_numpy(float)
-        v = v if raw == "LogGroupKappa" else np.log(v)
+    df["AlignmentZ"] = data.standardized_alignment(df["GroupAlignment"])
+    for raw, z in (("Speed", "SpeedZ"), ("GroupDistance", "DistanceZ"),
+                   ("NeighborSpeed", "NeighborSpeedZ")):
+        v = np.log(df[raw].to_numpy(float))
         df[z] = (v - v.mean()) / v.std(ddof=1)
     sq = df["SpeedZ"] ** 2
     df["SpeedSq"] = (sq - sq.mean()) / sq.std(ddof=1)
