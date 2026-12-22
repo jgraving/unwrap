@@ -90,8 +90,9 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
   speed, neighbor distance and neighbor alignment (causal Shapley values,
   Heskes et al. 2020: the mediators move as one block from the same observed
-  post-approach steps, and within the block the unmoved mediators come from
-  matched pre-approach steps; an attribution, not path-specific effects;
+  post-approach steps, and within the block the unmoved mediators keep the
+  values of the same randomly drawn pre-approach step, the default
+  `within="interventional"`; an attribution, not path-specific effects;
   `posthoc.approach_decomposition`, drawn by
   `plots.draw_decomposition`). Blue bars raise the density and red
   ones lower it (seaborn's colorblind palette, as the orange and pink), each

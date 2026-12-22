@@ -273,11 +273,10 @@ MS_EMP_POST = 6.6           # e post circle, d = 7.4 pt
 PREVIEW_SCALE = 2               # PNG preview: 2 pixels per page point
 
 SCARE_FRAME_NOTE = (
-    "The per-frame pre_scare flag (used for the map's pre/post arrow "
-    "splitting, as in PR #154) flips at frame 53902 for all 18 "
-    "observation088 tracks. scare_frames.csv lists observation088 at frame "
-    "72703; the figure follows the per-frame flag and the discrepancy is "
-    "recorded as published."
+    "The raw per-frame pre_scare flag flips at frame 53902 for all 18 "
+    "observation088 tracks, while scare_frames.csv lists observation088 at "
+    "frame 72703. The map splits pre- and post-approach arrows at the "
+    "scare_frames.csv frame (72703), the frame the models use."
 )
 
 
@@ -865,8 +864,8 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
     df_pos, _ = preprocess.mask_glitches(df_pos)
     df_bearings = load_zebra_group_escape_raw(data_root=root, tracks=bearing_tracks)
-    # The raw pre_scare flag flips at observation053's frame for every
-    # flight (see SCARE_FRAME_NOTE); the map is split at this flight's own
+    # The raw pre_scare flag flips at frame 53902, not at this flight's
+    # approach (see SCARE_FRAME_NOTE); the map is split at this flight's own
     # approach frame instead, as the models do.
     scare = preprocess.load_scare_frames(root)[OBS]
     df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)

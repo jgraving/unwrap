@@ -1020,7 +1020,7 @@ SWEPT_PREDICTORS = {
 def _speed_override(df, speed):
     """Override of the speed factor at ``speed`` m/s: the zebra's own speed
     (and its square) and its neighbors' speed together, as the decomposition
-    moves them (they are correlated 0.91)."""
+    moves them (they are correlated 0.81 over all steps)."""
     ov = {"SpeedZ": speed_to_z(df, speed)}
     if "NeighborSpeedZ" in df:
         ov["NeighborSpeedZ"] = neighbor_speed_to_z(df, speed)
@@ -2193,7 +2193,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
 #: The factors of :func:`approach_decomposition`, in display order: the
 #: approach indicator itself (the direct effect) and the mediators. Own speed
 #: (with its square) and the neighbors' speed move together as one factor:
-#: they are correlated 0.91, and how the model splits their credit between
+#: they are correlated 0.81 over all steps, and how the model splits their credit between
 #: them depended on the form of the speed term, while their sum held.
 DECOMPOSITION_FACTORS = (("Direct", None),
                          ("Speed", ("SpeedZ", "SpeedSq", "NeighborSpeedZ")),
@@ -2236,7 +2236,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
       others keep the step's own pre-approach values. A mediator then gets
       credit only through its own model terms, so a mediator with no
       effect gets zero even when it is correlated with others (neighbor
-      speed is correlated 0.91 with own speed at 5 m steps). Each
+      speed is correlated 0.81 with own speed over all steps). Each
       mediator's contribution is its Shapley value within the block,
       averaged over the approach off and on (the Owen value for the
       coalition structure {approach}, {mediators}), so they add up to
