@@ -78,9 +78,9 @@ PIN_SHA256 = {
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
         "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_h2_every2.meta.json":
-        "9a386942e37731b4cd4f22f8c9f7d119818f8aa55d05ea577db57fbde863b0ca",
+        "3ca930705900a2cf14ceecdfd6794a2b39ef90b9bc0a68d556983c0a52652087",
     "fit_cache/hac_bats_vmu_h2_every2.nc":
-        "9e43f25a406626068d087f483aa4037f65e281c4ceb20341ca490a0e3fabfc35",
+        "d10347e7f0a6c9e38395a670c8f27ed06dcdc21fb13f57e4ab1fb1fa46185492",
 }
 #: unwrap-data commit holding the stored rows of the thinned tables, and the
 #: SHA-256 of each file (``fit_cache/data_rows/<data hash>.json.gz``). When a
