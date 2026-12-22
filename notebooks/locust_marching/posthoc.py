@@ -37,6 +37,7 @@ import arviz as az
 import xarray as xr
 
 from unwrap.circular import (
+    circular_summary,
     A_of_kappa as _A_of_kappa,
     circular_mean as _circular_mean,
     vonmises_logpdf,
@@ -255,14 +256,15 @@ def mean_direction_table(df):
 def _own_direction_eta(idata, df, name):
     """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
     own-direction model without the animals' offsets, (draw, animal)."""
-    from locust_marching.models import TERMS, animal_predictors
+    from locust_marching.models import animal_predictors
 
     post = idata.posterior
     n = df["animal_id"].nunique()
     eta = np.repeat(post[f"{name}_intercept"].values.reshape(-1, 1), n, axis=1)
-    terms = [t for t in TERMS if f"{name}_{t}" in post]
-    for t, x in animal_predictors(df, terms).items():
-        eta = eta + post[f"{name}_{t}"].values.reshape(-1, 1) * x.to_numpy()
+    if f"{name}_slope" in post:
+        terms = [str(t) for t in post["term"].values]
+        slope = post[f"{name}_slope"].values.reshape(-1, len(terms))
+        eta = eta + slope @ animal_predictors(df, terms).to_numpy().T
     return eta
 
 
@@ -284,7 +286,7 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     n = g.size().to_numpy(float)
     eta = _own_direction_eta(idata, df, "kappa")
     kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
-    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu_intercept", "sigma"))
+    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu", "sigma"))
     if sigma.min() < step:
         raise ValueError(f"the smallest between-animal SD ({sigma.min():.3g}) is below the "
                          f"grid spacing ({step:g}); pass a smaller step")
@@ -303,25 +305,6 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     return out
 
 
-def own_directions(idata, df, seed=123):
-    """Posterior draws of each animal's own direction, (draw, animal).
-
-    The own-direction models integrate the directions out. Given the other
-    parameters, an animal's direction is von Mises with mean direction and
-    concentration the angle and length of
-    ``kappa_i (C_i, S_i) + kappa_mu,i (cos mu, sin mu)``, so one exact draw
-    per posterior draw restores the full posterior."""
-    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
-    resultant = g["C"].sum().to_numpy() + 1j * g["S"].sum().to_numpy()
-    post = idata.posterior
-    sigma = post["sigma"].values.reshape(-1, 1)
-    offset = sigma * post["u_raw"].values.reshape(len(sigma), -1)
-    kappa = np.logaddexp(0.0, _own_direction_eta(idata, df, "kappa") + offset)
-    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
-    z = kappa * resultant + kmu * np.exp(1j * post["mu_intercept"].values.reshape(-1, 1))
-    return np.random.default_rng(seed).vonmises(np.angle(z), np.abs(z))
-
-
 def own_direction_loio(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
@@ -334,6 +317,26 @@ def own_direction_loio(idata, df):
     elpd_i, k, _ = loo_pointwise(tree, var_name="animal")
     ids = df.groupby("animal_id", observed=True).size().index.astype(str)
     return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
+
+
+def own_direction_gate(idata):
+    """The gate of :func:`sampling_gates` for an own-direction model, whose
+    ``direction`` needs circular diagnostics: some animals walk against the
+    march, at the seam of the angle. Returns the same worst values, and in
+    ``failed`` every quantity outside ``GATES`` with its R-hat and ESS."""
+    s = circular_summary(idata, circ_var_names=["mu", "direction"])
+    bad = s[(s["r_hat"] > GATES["max_rhat"])
+            | (s[["ess_bulk", "ess_tail"]].min(axis=1) < GATES["min_ess"])]
+    out = {"n_params": len(s),
+           "max_rhat": float(s["r_hat"].max()), "max_rhat_param": s["r_hat"].idxmax(),
+           "min_ess_bulk": float(s["ess_bulk"].min()),
+           "min_ess_bulk_param": s["ess_bulk"].idxmin(),
+           "min_ess_tail": float(s["ess_tail"].min()),
+           "min_ess_tail_param": s["ess_tail"].idxmin(),
+           "divergences": int(idata.sample_stats.diverging.sum()),
+           "failed": bad[["r_hat", "ess_bulk", "ess_tail"]].to_dict("index")}
+    out["passed"] = bad.empty and out["divergences"] <= GATES["max_divergences"]
+    return out
 
 
 def own_direction_comparison(fits, df, hdi_prob=0.9):
@@ -370,18 +373,16 @@ def order_effects(idata, df, hdi_prob=0.9):
     d = float(df["t_density"].mean())
     X = np.column_stack([np.full(len(orders), d), orders, d * orders])
     post = idata.posterior
-
-    def slopes(name):
-        return np.column_stack([post[f"{name}_{t}"].values.ravel() for t in TERMS])
-
-    if "kmu_intercept" in post:
+    if "kmu_slope" in post:
         product = df["t_density"] * df["t_order"]
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
-                     slopes(name))
+                     post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
                  for q, name in (("straightness", "kappa"), ("agreement", "kmu"))}
     else:  # Bambi stores the intercept for uncentred predictors
-        parts = {"agreement": (post["kappa_Intercept"].values.reshape(-1, 1), slopes("kappa"))}
+        parts = {"agreement": (
+            post["kappa_Intercept"].values.reshape(-1, 1),
+            np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
     for quantity, (intercept, slope) in parts.items():
         k = np.logaddexp(0.0, intercept + slope @ X.T)

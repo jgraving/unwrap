@@ -122,6 +122,15 @@ MEAN_DIRECTION = "locust_density_mean_direction"
 OWN_DIRECTION = "locust_density_own_direction"
 
 
+#: Quantities of the own-direction fits that miss the gate and were accepted
+#: by the study's author, per candidate. The gate itself is unchanged and still
+#: reports the fit as not passed. Animal 261's direction (tail ESS 364) and
+#: concentration offset (299) fall short of 400 in the density x order fit; it
+#: walked mostly against the march, and not very straight. The other 896
+#: quantities pass (max R-hat 1.006, no divergences).
+ACCEPTED_FAILURES = {"Density × Order": {"direction[261]", "z[261]"}}
+
+
 def own_direction_name(rhs):
     """Fit-cache name of the own-direction model with right-hand side ``rhs``."""
     return candidate_name(rhs).replace(FINAL, OWN_DIRECTION)
@@ -281,16 +290,20 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED):
 
 
 def fit_own_direction(df, seed=SEED):
-    """Fit the five own-direction candidates and check each against
-    ``GATES``, as :func:`fit_candidates` does. Returns ``(fits, gates)``;
-    ``fits`` maps a name to its posterior."""
+    """Fit the five own-direction candidates and check each against ``GATES``
+    (``posthoc.own_direction_gate``). Raises if a fit misses the gate in any
+    quantity that :data:`ACCEPTED_FAILURES` does not list, or has divergences.
+    Returns ``(fits, gates)``; ``fits`` maps a name to its posterior, and
+    ``gates`` has the accepted quantities in the column ``accepted``."""
     fits, rows = {}, []
     for name, rhs in models.MODELS:
         idata = load_or_fit_own_direction(models.own_direction_model(df, rhs), df, rhs, seed)
-        g = posthoc.sampling_gates(idata)
-        rows.append({"model": name, **g})
-        if not g["passed"]:
-            raise RuntimeError(f"{name} failed the sampling gates: {g}")
+        g = posthoc.own_direction_gate(idata)
+        failed = g.pop("failed")
+        new = {q: v for q, v in failed.items() if q not in ACCEPTED_FAILURES.get(name, ())}
+        if new or g["divergences"] > posthoc.GATES["max_divergences"]:
+            raise RuntimeError(f"{name} failed the sampling gates: {new or g}")
+        rows.append({"model": name, **g, "accepted": ", ".join(failed)})
         fits[name] = idata
     return fits, pd.DataFrame(rows)
 

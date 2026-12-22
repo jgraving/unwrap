@@ -142,55 +142,36 @@ def own_direction_model(df, rhs="t_density * t_order"):
 
     ``kappa_i`` is how straight animal ``i`` walks and ``kappa_mu`` how
     closely the animals' directions agree. Both depend on ``rhs``, one of the
-    right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors
-    on the concentration of a group-level effect, so this one is written in
-    PyMC.
-
-    The directions integrate out exactly. With ``C`` and ``S`` the sums of the
-    cosines and sines of an animal's ``n`` headings, the likelihood of all its
-    headings is
-
-        I0(z) / ((2 pi I0(kappa))^n I0(kappa_mu)),
-        z = |kappa (C, S) + kappa_mu (cos mu, sin mu)|.
-
-    Sampling the directions instead (``pm.VonMises("direction", mu, kappa_mu)``
-    and ``pm.VonMises("y", direction[animal], kappa[animal])``) gives the same
-    posterior and held-out score (within 0.2 nats), but took 73 minutes and
-    failed the gate on the tail ESS of one animal (299, limit 400; max R-hat
-    1.006, no divergences; same seed and sampler settings, density x order)."""
+    right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors on the
+    concentration of a group-level effect, so this one is written in PyMC."""
     import pymc as pm
     import pytensor.tensor as pt
 
-    def log_i0(x):
-        return pt.log(pt.ive(0, x)) + x
-
     terms = _terms(rhs)
-    X = animal_predictors(df, terms).to_numpy()
-    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
-    C, S = g["C"].sum().to_numpy(), g["S"].sum().to_numpy()
-    n = g.size().to_numpy(float)
+    X = animal_predictors(df, terms)
+    animal = X.index.get_indexer(df["animal_id"])
 
-    def linear_predictor(name, intercept_sd):
-        eta = pm.Normal(f"{name}_intercept", inverse_softplus(2.0), intercept_sd)
-        if terms:
-            slopes = pt.stack([pm.Normal(f"{name}_{t}", 0.0, SLOPE_PRIORS[t][1])
-                               for t in terms])
-            eta = eta + pt.dot(X, slopes)
-        return eta
+    def effect(name):
+        if not terms:
+            return 0.0
+        slope = pm.Normal(f"{name}_slope", 0.0, SLOPE_PRIORS["t_order"][1], dims="term")
+        return pt.dot(X.to_numpy(), slope)
 
-    with pm.Model() as model:
-        mu = pm.VonMises("mu_intercept", 0.0, 3.0)
-        eta = linear_predictor("kappa", 0.5)
-        zeta = linear_predictor("kmu", 1.0)
+    with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
+        # how straight each animal walks
+        kappa_intercept = pm.Normal("kappa_intercept", inverse_softplus(2.0), 0.5)
+        eta = kappa_intercept + effect("kappa")
         sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)
-        u = pm.Normal("u_raw", 0.0, 1.0, shape=len(X)) * sigma
-        kappa = pt.softplus(eta + u)   # how straight each animal walks
-        kappa_mu = pt.softplus(zeta)   # how closely the animals agree
+        z = pm.Normal("z", 0.0, 1.0, dims="locust")
+        kappa = pt.softplus(eta + sigma * z)
 
-        z = pt.sqrt((kappa * C + kappa_mu * pt.cos(mu)) ** 2
-                    + (kappa * S + kappa_mu * pt.sin(mu)) ** 2 + 1e-12)
-        pm.Potential("headings", pt.sum(
-            log_i0(z) - log_i0(kappa_mu) - n * (log_i0(kappa) + np.log(2 * np.pi))))
+        # how closely the animals' directions agree
+        kmu_intercept = pm.Normal("kmu_intercept", inverse_softplus(2.0), 1.0)
+        kappa_mu = pt.softplus(kmu_intercept + effect("kmu"))
+
+        mu = pm.VonMises("mu", 0.0, 3.0)
+        direction = pm.VonMises("direction", mu, kappa_mu, dims="locust")
+        pm.VonMises("y", direction[animal], kappa[animal], observed=df["y"].to_numpy())
     return model
 
 
