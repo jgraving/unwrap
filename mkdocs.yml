@@ -98,6 +98,7 @@ hooks:
   - website/hooks/nav_icons.py
   - website/hooks/dataset_citations.py
   - website/hooks/helper_source.py
+  - website/hooks/notebook_opening.py
   - website/hooks/social_cards.py
 edit_uri: blob/main/docs/
 copyright: >-

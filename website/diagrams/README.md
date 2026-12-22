@@ -64,6 +64,12 @@ UNWRAP_DOCS_THEME=dark python website/diagrams/draw_bayes_basics.py
 The scripts are deterministic: re-running them without code changes leaves
 the assets unchanged.
 
+`crop_findings.py` cuts the picture in each study page's "What we found" box
+out of the study's committed figure and writes it to `docs/assets/findings/`.
+The figure, the box around the panel and the text are in
+`website/hooks/findings.yml`. Run it again after one of those figures is
+redrawn, and check that the box still frames the panel.
+
 `draw_social_cards.py` draws the link preview images in `docs/assets/social/`
 and their index `cards.json`, which `website/hooks/social_cards.py` turns into
 Open Graph and Twitter card tags (see "Link previews" in
