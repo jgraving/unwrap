@@ -21,6 +21,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 #: Modules whose source is part of every key: the summaries and what they call.
 CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
+              "notebooks/zebra_group_escape/step_terms.py",
+              "notebooks/zebra_group_escape/directions.py",
+              "notebooks/zebra_group_escape/model_comparison.py",
+              "notebooks/zebra_group_escape/response_curves.py",
+              "notebooks/zebra_group_escape/joint_density.py",
+              "notebooks/zebra_group_escape/ppc.py",
+              "notebooks/zebra_group_escape/decomposition.py",
               "notebooks/zebra_group_escape/data.py",
               "notebooks/zebra_group_escape/models.py",
               "unwrap/_decomposition_jax.py", "unwrap/_loio_jax.py",
