@@ -1,4 +1,5 @@
 """Offline checks for the workflow figure and the simulated example behind it."""
+import hashlib
 import re
 import struct
 import sys
@@ -112,5 +113,8 @@ def test_committed_exports_match_their_record():
     assert record["caption"] == ga.CAPTION
     assert record["fonts"]["text"].lower().startswith("arial")
     for name, digest in record["exports"].items():
-        path = folder / f"{ga.FIGURE_NAME}.{name.removesuffix('_sha256')}"
-        assert digest == ga.sha256(path)
+        ext = name.removesuffix("_sha256")
+        data = (folder / f"{ga.FIGURE_NAME}.{ext}").read_bytes()
+        if ext in ("svg", "html"):  # Git may check text files out with CRLF on Windows.
+            data = data.replace(b"\r\n", b"\n")
+        assert digest == hashlib.sha256(data).hexdigest()
