@@ -575,7 +575,9 @@ check every file against a SHA-256 checksum. The fits (`fit_cache/...`)
 moved to `jgraving/unwrap-fits` (`FITS_REPO`) under the same paths: a
 missing fit is downloaded from unwrap-fits at `FITS_REVISION` when the
 checksum matches there, and otherwise from unwrap-data at the pinned
-revision.
+revision. Every fit is tried first in `jgraving/unwrap-fits-slim`
+(`SLIM_FITS_REPO` at `SLIM_FITS_REVISION`), which holds byte-identical
+copies of only the fits the notebooks pin.
 
 - `fetch(root, hashes, revision, *, download=False, revisions=None)` checks
   each `{relative path: sha256}` file under `root`. With `download=True`,

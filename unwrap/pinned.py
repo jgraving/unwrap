@@ -1,5 +1,5 @@
-"""Pinned inputs from the ``jgraving/unwrap-data`` and ``jgraving/unwrap-fits``
-repositories.
+"""Pinned inputs from the ``jgraving/unwrap-data``, ``jgraving/unwrap-fits-slim``
+and ``jgraving/unwrap-fits`` repositories.
 
 A figure or analysis that must be reproducible names the unwrap-data
 revision it reads and the SHA-256 of every file. :func:`fetch` downloads
@@ -18,6 +18,12 @@ naming unwrap-data revisions; a ``fit_cache/`` file is downloaded from
 unwrap-fits at :data:`FITS_REVISION` when its checksum matches there, and
 otherwise from unwrap-data's history at the pinned revision. The checksum
 decides, so the bytes are the same either way.
+
+Every ``fit_cache/`` file is tried first in :data:`SLIM_FITS_REPO` at
+:data:`SLIM_FITS_REVISION`, which holds byte-identical copies of the fits the
+notebooks pin (jgraving/unwrap#549). Pins keep naming unwrap-fits and
+unwrap-data revisions, which stay the fallbacks, so a fit left out of the slim
+repository still downloads.
 """
 from __future__ import annotations
 
@@ -27,7 +33,8 @@ import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
-__all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
+__all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "SLIM_FITS_REPO",
+           "SLIM_FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
            "fetch", "rows_relpath", "check_table"]
 
 DATA_REPO = "jgraving/unwrap-data"
@@ -38,6 +45,12 @@ FITS_REPO = "jgraving/unwrap-fits"
 #: every fit a script pins to an unwrap-data revision or to unwrap-fits (the
 #: zebra ``_log`` fits of jgraving/unwrap#485, branch zebra-log-fits).
 FITS_REVISION = "e213b853c11325b9bad5ec210550c613d48734eb"
+#: Repository holding only the fits the notebooks pin, copied byte for byte
+#: from unwrap-fits 0022b6b (jgraving/unwrap#549). Tried first for every
+#: ``fit_cache/`` file, whichever repository the pin names.
+SLIM_FITS_REPO = "jgraving/unwrap-fits-slim"
+#: Commit of :data:`SLIM_FITS_REPO` tried first.
+SLIM_FITS_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 #: Paths under this prefix are fit snapshots.
 FITS_PREFIX = "fit_cache/"
 
@@ -99,8 +112,10 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
 def _sources(relative: str, revision: str, repo: str) -> list[tuple[str, str]]:
     """``(repo, revision)`` pairs to try, in order, for one pinned file."""
     sources = [(repo, revision)]
-    if repo == DATA_REPO and relative.startswith(FITS_PREFIX):
-        sources.insert(0, (FITS_REPO, FITS_REVISION))
+    if relative.startswith(FITS_PREFIX):
+        if repo == DATA_REPO:
+            sources.insert(0, (FITS_REPO, FITS_REVISION))
+        sources.insert(0, (SLIM_FITS_REPO, SLIM_FITS_REVISION))
     return sources
 
 
@@ -126,7 +141,7 @@ def _download(relative: str, expected: str, revision: str, repo: str,
 
 
 def rows_relpath(data_sha256: str) -> str:
-    """Path, within unwrap-fits (and unwrap-data's history), of the stored rows of the table with
+    """Path, within unwrap-fits-slim, unwrap-fits (and unwrap-data's history), of the stored rows of the table with
     fingerprint ``data_sha256`` (see :func:`unwrap.fit_cache.data_rows_path`)."""
     return f"fit_cache/data_rows/{data_sha256}.json.gz"
 
