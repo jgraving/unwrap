@@ -11,7 +11,7 @@ Self -> + neighbor speed,observation088,85.18145614791705,26.857867199486,14,18
 + neighbor speed -> + others' motion,observation074,1.4648821852596114,2.8504567726891494,4,12
 + neighbor speed -> + others' motion,observation083,14.640329771580767,8.480831751034081,6,11
 + neighbor speed -> + others' motion,observation088,-0.03478809157374485,4.748782533978442,10,18
-+ others' motion -> + neighbor alignment,observation066,68.58725538144762,21.26002133034127,16,18
-+ others' motion -> + neighbor alignment,observation074,-4.150469198336538,3.5857214527399783,4,12
-+ others' motion -> + neighbor alignment,observation083,33.14871159095658,15.466700096076769,6,11
-+ others' motion -> + neighbor alignment,observation088,21.656858504692885,10.938850685559238,12,18
++ others' motion -> + neighbor alignment,observation066,106.73854201092067,31.43118055312219,15,18
++ others' motion -> + neighbor alignment,observation074,-1.9803792075686104,5.756114946777801,5,12
++ others' motion -> + neighbor alignment,observation083,31.08994126728524,14.510545455929428,6,11
++ others' motion -> + neighbor alignment,observation088,25.665171358669447,12.638558037500786,12,18
