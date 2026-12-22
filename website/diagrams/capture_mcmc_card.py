@@ -6,7 +6,7 @@ installed, and the built site served locally:
 
     mkdocs build --site-dir /tmp/site/unwrap
     python -m http.server 8765 --directory /tmp/site &
-    python tools/capture_mcmc_card.py http://localhost:8765/unwrap/
+    python website/diagrams/capture_mcmc_card.py http://localhost:8765/unwrap/
 
 The chains are random, so each capture differs in detail.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-OUT = Path(__file__).resolve().parents[1] / "docs" / "assets" / "mcmc"
+OUT = Path(__file__).resolve().parents[2] / "docs" / "assets" / "mcmc"
 SET_MEAN = """
 const input = document.getElementById('circ-mu');
 input.value = 20;

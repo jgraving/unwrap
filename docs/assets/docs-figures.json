@@ -2,7 +2,7 @@
   "figures": {
     "angle-basics": {
       "title": "Two headings on two number lines and on the circle",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-basics.svg",
         "docs/assets/angle-basics.png",
@@ -12,7 +12,7 @@
     },
     "angle-conventions": {
       "title": "One heading as a unit vector, in Cartesian and compass form",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-conventions.svg",
         "docs/assets/angle-conventions.png",
@@ -22,7 +22,7 @@
     },
     "angle-same-mrl": {
       "title": "Different patterns of headings and their mean resultant lengths",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/angle-same-mrl.svg",
         "docs/assets/angle-same-mrl.png",
@@ -32,7 +32,7 @@
     },
     "bayes-heading-curves": {
       "title": "Each parameter draw is a distribution of headings",
-      "script": "tools/draw_bayes_basics.py",
+      "script": "website/diagrams/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-heading-curves.svg",
         "docs/assets/bayes-heading-curves.png",
@@ -42,7 +42,7 @@
     },
     "bayes-heading-prediction": {
       "title": "Predicting the next heading",
-      "script": "tools/draw_bayes_basics.py",
+      "script": "website/diagrams/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-heading-prediction.svg",
         "docs/assets/bayes-heading-prediction.png",
@@ -52,7 +52,7 @@
     },
     "bayes-predictive-check": {
       "title": "Comparing simulated sets of ten headings with the data",
-      "script": "tools/draw_bayes_basics.py",
+      "script": "website/diagrams/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-predictive-check.svg",
         "docs/assets/bayes-predictive-check.png",
@@ -62,7 +62,7 @@
     },
     "bayes-update": {
       "title": "Prior, likelihood and posterior over mean direction and concentration",
-      "script": "tools/draw_bayes_basics.py",
+      "script": "website/diagrams/draw_bayes_basics.py",
       "files": [
         "docs/assets/bayes-update.svg",
         "docs/assets/bayes-update.png",
@@ -72,7 +72,7 @@
     },
     "diagnostics-rhat": {
       "title": "Ordinary and circular R-hat for the same four chains",
-      "script": "tools/draw_diagnostics.py",
+      "script": "website/diagrams/draw_diagnostics.py",
       "files": [
         "docs/assets/diagnostics-rhat.svg",
         "docs/assets/diagnostics-rhat.png",
@@ -82,7 +82,7 @@
     },
     "glm-linear-predictors": {
       "title": "Linear predictors become a direction and a concentration",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/glm-linear-predictors.svg",
         "docs/assets/glm-linear-predictors.png",
@@ -92,7 +92,7 @@
     },
     "glmm-alignment": {
       "title": "Within-animal concentration and between-animal alignment",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-alignment.svg",
         "docs/assets/glmm-alignment.png",
@@ -102,7 +102,7 @@
     },
     "glmm-prediction-levels": {
       "title": "Prediction for a reference animal and a new animal",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-prediction-levels.svg",
         "docs/assets/glmm-prediction-levels.png",
@@ -112,7 +112,7 @@
     },
     "glossary/alignment": {
       "title": "Alignment of a group",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/alignment.svg",
         "docs/assets/glossary/alignment.png",
@@ -122,7 +122,7 @@
     },
     "glossary/autocorrelation": {
       "title": "Autocorrelation between steps",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/autocorrelation.svg",
         "docs/assets/glossary/autocorrelation.png",
@@ -132,7 +132,7 @@
     },
     "glossary/bessel": {
       "title": "Modified Bessel functions",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/bessel.svg",
         "docs/assets/glossary/bessel.png",
@@ -142,7 +142,7 @@
     },
     "glossary/circular-data": {
       "title": "Circular data",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/circular-data.svg",
         "docs/assets/glossary/circular-data.png",
@@ -152,7 +152,7 @@
     },
     "glossary/circular-variance": {
       "title": "Circular variance",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/circular-variance.svg",
         "docs/assets/glossary/circular-variance.png",
@@ -162,7 +162,7 @@
     },
     "glossary/concentration": {
       "title": "Concentration kappa",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/concentration.svg",
         "docs/assets/glossary/concentration.png",
@@ -172,7 +172,7 @@
     },
     "glossary/contrast": {
       "title": "A contrast between conditions",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/contrast.svg",
         "docs/assets/glossary/contrast.png",
@@ -182,7 +182,7 @@
     },
     "glossary/divergence": {
       "title": "Divergent transitions",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/divergence.svg",
         "docs/assets/glossary/divergence.png",
@@ -192,7 +192,7 @@
     },
     "glossary/elpd": {
       "title": "ELPD differences",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/elpd.svg",
         "docs/assets/glossary/elpd.png",
@@ -202,7 +202,7 @@
     },
     "glossary/ess": {
       "title": "Effective sample size",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/ess.svg",
         "docs/assets/glossary/ess.png",
@@ -212,7 +212,7 @@
     },
     "glossary/glm": {
       "title": "Generalized linear model",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/glm.svg",
         "docs/assets/glossary/glm.png",
@@ -222,7 +222,7 @@
     },
     "glossary/goalward": {
       "title": "Goalward component",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/goalward.svg",
         "docs/assets/glossary/goalward.png",
@@ -232,7 +232,7 @@
     },
     "glossary/hdi": {
       "title": "Highest density interval",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/hdi.svg",
         "docs/assets/glossary/hdi.png",
@@ -242,7 +242,7 @@
     },
     "glossary/heading-bearing-track": {
       "title": "Track, heading and goal bearing",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/heading-bearing-track.svg",
         "docs/assets/glossary/heading-bearing-track.png",
@@ -252,7 +252,7 @@
     },
     "glossary/hierarchical-bootstrap": {
       "title": "Hierarchical bootstrap",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/hierarchical-bootstrap.svg",
         "docs/assets/glossary/hierarchical-bootstrap.png",
@@ -262,7 +262,7 @@
     },
     "glossary/interaction": {
       "title": "An interaction",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/interaction.svg",
         "docs/assets/glossary/interaction.png",
@@ -272,7 +272,7 @@
     },
     "glossary/intercept-slope": {
       "title": "Intercept and slope",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/intercept-slope.svg",
         "docs/assets/glossary/intercept-slope.png",
@@ -282,7 +282,7 @@
     },
     "glossary/label-switching": {
       "title": "Label switching in a mixture",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/label-switching.svg",
         "docs/assets/glossary/label-switching.png",
@@ -292,7 +292,7 @@
     },
     "glossary/linear-predictor": {
       "title": "Linear predictor",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/linear-predictor.svg",
         "docs/assets/glossary/linear-predictor.png",
@@ -302,7 +302,7 @@
     },
     "glossary/link-function": {
       "title": "Inverse link functions",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/link-function.svg",
         "docs/assets/glossary/link-function.png",
@@ -312,7 +312,7 @@
     },
     "glossary/loio": {
       "title": "Leave-one-individual-out",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/loio.svg",
         "docs/assets/glossary/loio.png",
@@ -322,7 +322,7 @@
     },
     "glossary/loo": {
       "title": "Leave-one-out cross-validation",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/loo.svg",
         "docs/assets/glossary/loo.png",
@@ -332,7 +332,7 @@
     },
     "glossary/mcmc": {
       "title": "MCMC chains",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/mcmc.svg",
         "docs/assets/glossary/mcmc.png",
@@ -342,7 +342,7 @@
     },
     "glossary/mean-direction": {
       "title": "Mean direction",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/mean-direction.svg",
         "docs/assets/glossary/mean-direction.png",
@@ -352,7 +352,7 @@
     },
     "glossary/mean-resultant-length": {
       "title": "Mean resultant length",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/mean-resultant-length.svg",
         "docs/assets/glossary/mean-resultant-length.png",
@@ -362,7 +362,7 @@
     },
     "glossary/mixture": {
       "title": "A von Mises–uniform mixture",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/mixture.svg",
         "docs/assets/glossary/mixture.png",
@@ -372,7 +372,7 @@
     },
     "glossary/modality": {
       "title": "Unimodal, bimodal and axial distributions",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/modality.svg",
         "docs/assets/glossary/modality.png",
@@ -382,7 +382,7 @@
     },
     "glossary/multilevel": {
       "title": "Individuals around a population",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/multilevel.svg",
         "docs/assets/glossary/multilevel.png",
@@ -392,7 +392,7 @@
     },
     "glossary/pareto-k": {
       "title": "Pareto k-hat",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/pareto-k.svg",
         "docs/assets/glossary/pareto-k.png",
@@ -402,7 +402,7 @@
     },
     "glossary/partial-pooling": {
       "title": "Partial pooling",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/partial-pooling.svg",
         "docs/assets/glossary/partial-pooling.png",
@@ -412,7 +412,7 @@
     },
     "glossary/posterior-predictive-check": {
       "title": "Posterior predictive check",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/posterior-predictive-check.svg",
         "docs/assets/glossary/posterior-predictive-check.png",
@@ -422,7 +422,7 @@
     },
     "glossary/predictive-density": {
       "title": "Predictive density and predictive mass",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/predictive-density.svg",
         "docs/assets/glossary/predictive-density.png",
@@ -432,7 +432,7 @@
     },
     "glossary/prior-posterior": {
       "title": "Prior, likelihood and posterior",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/prior-posterior.svg",
         "docs/assets/glossary/prior-posterior.png",
@@ -442,7 +442,7 @@
     },
     "glossary/radian": {
       "title": "One radian",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/radian.svg",
         "docs/assets/glossary/radian.png",
@@ -452,7 +452,7 @@
     },
     "glossary/rediscretization": {
       "title": "Rediscretizing a track",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/rediscretization.svg",
         "docs/assets/glossary/rediscretization.png",
@@ -462,7 +462,7 @@
     },
     "glossary/rhat": {
       "title": "R-hat for an angle",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/rhat.svg",
         "docs/assets/glossary/rhat.png",
@@ -472,7 +472,7 @@
     },
     "glossary/softplus": {
       "title": "Softplus compared with exp",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/softplus.svg",
         "docs/assets/glossary/softplus.png",
@@ -482,7 +482,7 @@
     },
     "glossary/uniform": {
       "title": "Circular uniform distribution",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/uniform.svg",
         "docs/assets/glossary/uniform.png",
@@ -492,7 +492,7 @@
     },
     "glossary/unit-vector": {
       "title": "A heading as a unit vector",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/unit-vector.svg",
         "docs/assets/glossary/unit-vector.png",
@@ -502,7 +502,7 @@
     },
     "glossary/von-mises": {
       "title": "A von Mises density",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/von-mises.svg",
         "docs/assets/glossary/von-mises.png",
@@ -512,7 +512,7 @@
     },
     "glossary/wrapping": {
       "title": "Wrapping with the circular modulo",
-      "script": "tools/draw_glossary.py",
+      "script": "website/diagrams/draw_glossary.py",
       "files": [
         "docs/assets/glossary/wrapping.svg",
         "docs/assets/glossary/wrapping.png",
@@ -522,7 +522,7 @@
     },
     "goal-aim-scatter": {
       "title": "Aim and scatter together set the goal probability",
-      "script": "tools/draw_goal_probability.py",
+      "script": "website/diagrams/draw_goal_probability.py",
       "files": [
         "docs/assets/goal-aim-scatter.svg",
         "docs/assets/goal-aim-scatter.png",
@@ -532,7 +532,7 @@
     },
     "goal-individuals": {
       "title": "Consistent individuals can disagree or agree",
-      "script": "tools/draw_goal_probability.py",
+      "script": "website/diagrams/draw_goal_probability.py",
       "files": [
         "docs/assets/goal-individuals.svg",
         "docs/assets/goal-individuals.png",
@@ -542,7 +542,7 @@
     },
     "goal-point-density": {
       "title": "The density at the goal against sector probabilities",
-      "script": "tools/draw_goal_probability.py",
+      "script": "website/diagrams/draw_goal_probability.py",
       "files": [
         "docs/assets/goal-point-density.svg",
         "docs/assets/goal-point-density.png",
@@ -552,7 +552,7 @@
     },
     "goal-sector-width": {
       "title": "The sector width decides what the comparison asks",
-      "script": "tools/draw_goal_probability.py",
+      "script": "website/diagrams/draw_goal_probability.py",
       "files": [
         "docs/assets/goal-sector-width.svg",
         "docs/assets/goal-sector-width.png",
@@ -562,7 +562,7 @@
     },
     "link-circular": {
       "title": "Wrap functions report an unwrapped angle in −180° to 180°",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/link-circular.svg",
         "docs/assets/link-circular.png",
@@ -572,7 +572,7 @@
     },
     "link-positive": {
       "title": "Positive inverse links for the concentration",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/link-positive.svg",
         "docs/assets/link-positive.png",
@@ -582,7 +582,7 @@
     },
     "mean-resultant": {
       "title": "Mean unit vectors for three pairs of headings",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/mean-resultant.svg",
         "docs/assets/mean-resultant.png",
@@ -592,7 +592,7 @@
     },
     "mixture-two-component": {
       "title": "Two-component von Mises mixtures",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/mixture-two-component.svg",
         "docs/assets/mixture-two-component.png",
@@ -602,7 +602,7 @@
     },
     "mixture-vmu": {
       "title": "A von Mises–uniform mixture and its responsibilities",
-      "script": "tools/draw_math_guide.py",
+      "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/mixture-vmu.svg",
         "docs/assets/mixture-vmu.png",
@@ -612,7 +612,7 @@
     },
     "prior-alignment": {
       "title": "Hyperpriors for between-animal concentration and angular offsets",
-      "script": "tools/draw_prior_choices.py",
+      "script": "website/diagrams/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-alignment.svg",
         "docs/assets/prior-alignment.png",
@@ -622,7 +622,7 @@
     },
     "prior-angles": {
       "title": "Baseline directions and rotations over a predictor",
-      "script": "tools/draw_prior_choices.py",
+      "script": "website/diagrams/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-angles.svg",
         "docs/assets/prior-angles.png",
@@ -632,7 +632,7 @@
     },
     "prior-concentration": {
       "title": "A pre-softplus Normal prior and its implied heading spreads",
-      "script": "tools/draw_prior_choices.py",
+      "script": "website/diagrams/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-concentration.svg",
         "docs/assets/prior-concentration.png",
@@ -642,7 +642,7 @@
     },
     "prior-mixture": {
       "title": "A prior on animal mixture weights and its consequences for headings",
-      "script": "tools/draw_prior_choices.py",
+      "script": "website/diagrams/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-mixture.svg",
         "docs/assets/prior-mixture.png",
@@ -652,7 +652,7 @@
     },
     "rediscretization-correlation-measures": {
       "title": "Which measure of correlation between steps to use",
-      "script": "tools/draw_rediscretization.py",
+      "script": "website/diagrams/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-correlation-measures.svg",
         "docs/assets/rediscretization-correlation-measures.png",
@@ -662,7 +662,7 @@
     },
     "rediscretization-how": {
       "title": "How a track is resampled to equal steps",
-      "script": "tools/draw_rediscretization.py",
+      "script": "website/diagrams/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-how.svg",
         "docs/assets/rediscretization-how.png",
@@ -672,7 +672,7 @@
     },
     "rediscretization-step-length": {
       "title": "What the step length trades off",
-      "script": "tools/draw_rediscretization.py",
+      "script": "website/diagrams/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-step-length.svg",
         "docs/assets/rediscretization-step-length.png",
@@ -682,7 +682,7 @@
     },
     "rediscretization-why": {
       "title": "Headings from every fix versus headings from equal steps",
-      "script": "tools/draw_rediscretization.py",
+      "script": "website/diagrams/draw_rediscretization.py",
       "files": [
         "docs/assets/rediscretization-why.svg",
         "docs/assets/rediscretization-why.png",
@@ -692,7 +692,7 @@
     },
     "regression-continuous": {
       "title": "A circular GLM with a continuous predictor",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-continuous.svg",
         "docs/assets/regression-continuous.png",
@@ -702,7 +702,7 @@
     },
     "regression-cue-effects": {
       "title": "Three ways a cue can change a heading distribution",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-cue-effects.svg",
         "docs/assets/regression-cue-effects.png",
@@ -712,7 +712,7 @@
     },
     "regression-partial-pooling": {
       "title": "Partial pooling with two and twelve headings",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-partial-pooling.svg",
         "docs/assets/regression-partial-pooling.png",
@@ -722,7 +722,7 @@
     },
     "regression-shrinkage": {
       "title": "Shrinkage toward the population mean for six animals",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-shrinkage.svg",
         "docs/assets/regression-shrinkage.png",
@@ -732,7 +732,7 @@
     },
     "regression-treatment-concentration": {
       "title": "An additive treatment effect on concentration, before and after softplus",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-treatment-concentration.svg",
         "docs/assets/regression-treatment-concentration.png",
@@ -742,7 +742,7 @@
     },
     "regression-treatment-interaction": {
       "title": "A treatment can change the intercept, the slope, or both",
-      "script": "tools/draw_regression_basics.py",
+      "script": "website/diagrams/draw_regression_basics.py",
       "files": [
         "docs/assets/regression-treatment-interaction.svg",
         "docs/assets/regression-treatment-interaction.png",
@@ -752,7 +752,7 @@
     },
     "von-mises-density": {
       "title": "Rotation and concentration of a von Mises density",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/von-mises-density.svg",
         "docs/assets/von-mises-density.png",
@@ -762,7 +762,7 @@
     },
     "von-mises-mrl": {
       "title": "Concentration mapped to the population mean resultant length",
-      "script": "tools/draw_angle_basics.py",
+      "script": "website/diagrams/draw_angle_basics.py",
       "files": [
         "docs/assets/von-mises-mrl.svg",
         "docs/assets/von-mises-mrl.png",

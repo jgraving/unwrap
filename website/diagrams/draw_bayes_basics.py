@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_bayes_basics.py
+    python website/diagrams/draw_bayes_basics.py
 
 Ten beetle headings (compass bearings clockwise from a cue at 0°) are
 modelled as von Mises with unknown mean direction μ and concentration κ.

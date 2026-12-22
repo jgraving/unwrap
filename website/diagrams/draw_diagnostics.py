@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_diagnostics.py
+    python website/diagrams/draw_diagnostics.py
 
 Page: docs/math/diagnostics.md. Four simulated chains sample the same mean
 direction, two of them a full turn away from the other two. The left panel
