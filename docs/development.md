@@ -148,10 +148,9 @@ bottom of a notebook page.
 
 The example notebooks keep their plotting and data-prep code in helper
 modules next to them, and `website/hooks/helper_source.py` lets a reader see
-that code without leaving the page. Under each code cell that calls a helper,
-a collapsed "Helper code" block lists the helpers, and opening it shows each
-function's source with a link to the same lines on GitHub. Helper names in the
-cell's code, and in the helper source itself, open the source in a popover.
+that code without leaving the page. Helper names in a cell's code are buttons
+that open the function's source in a popover, with a link to the same lines on
+GitHub. Helper names in that source open the functions it calls in turn.
 
 The hook reads the source notebook and the helper files at build time and
 never imports or runs them. In Python notebooks it follows the `import` and

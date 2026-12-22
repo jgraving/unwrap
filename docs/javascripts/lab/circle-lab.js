@@ -2056,7 +2056,9 @@
       pre.dataset.uwCopy = "1";
       pre.classList.add("uw-cite");
       pre.tabIndex = 0;
-      pre.setAttribute("role", "button");
+      // A button hides the buttons inside it from screen readers, so a box
+      // with helper names in it (helper-source.js) is a group instead.
+      pre.setAttribute("role", pre.querySelector(".uw-src-ref") ? "group" : "button");
       const isCite = pre.closest(".tabbed-set") && /(Plain text|BibTeX|RIS)/.test(
         (pre.closest(".tabbed-set").querySelector(".tabbed-labels") || {}).textContent || "");
       pre.setAttribute("aria-label", isCite ? "Copy this citation" : "Copy this code");
