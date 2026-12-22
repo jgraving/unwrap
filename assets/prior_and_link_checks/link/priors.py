@@ -1,0 +1,17 @@
+import numpy as np
+r=np.random.default_rng(0); n=400000
+isp=lambda k: np.log(np.expm1(k)); sp=lambda x: np.logaddexp(0,x); N=lambda s: r.normal(0,s,n); H=lambda s: N(1)*np.abs(N(s))
+q=[2.5,10,50,90,97.5]; show=lambda t,k: print(f"{t:46s}",np.percentile(k,q).round(3))
+d=r.choice([-1,-1/3,0,1/3,2/3,1],n); o=r.choice(np.linspace(-1,1,6),n)
+def od(m,i,s,x,h): return m+N(i)+d*N(s)+o*N(s)+d*o*N(x)+H(h)
+print("order-density"); show("softplus",sp(od(isp(2),.5,2,2,2)))
+for i,s in ((.25,.5),(.25,.75),(.25,1),(.5,1),(.5,.75)): show(f"log int {i} slopes/sd {s}",np.exp(od(np.log(2),i,s,s,s)))
+L=r.integers(0,2,n)
+def bt(m,i,s): return m+N(i)+L*N(s)+H(s)+L*H(s)
+def bat(m,i,s): return m+N(i)+L*N(s)+H(s)
+print("beetles"); show("softplus",sp(bt(isp(5),1,1)))
+for i,s in ((.2,.2),(.25,.25),(.5,.5),(.25,.5)): show(f"log {i} {s}",np.exp(bt(np.log(5),i,s)))
+print("bats"); show("softplus",sp(bat(isp(5),1,1)))
+for i,s in ((.2,.2),(.25,.25),(.5,.5)): show(f"log {i} {s}",np.exp(bat(np.log(5),i,s)))
+print("decision"); show("softplus",sp(isp(2)+N(.5)+H(1.5)))
+for i,s in ((.25,.5),(.25,.75),(.25,1),(.5,.75),(.5,1)): show(f"log {i} {s}",np.exp(np.log(2)+N(i)+H(s)))
