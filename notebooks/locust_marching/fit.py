@@ -8,7 +8,9 @@ the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 * the five candidates (:func:`fit_candidates`,
   ``locust_density_hier_<terms>``), sampled with nutpie and checked against
   the hard gates of ``posthoc``;
-* the final fit (:func:`load_or_fit_final`, ``locust_density_hier``).
+* the final fit (:func:`load_or_fit_final`, ``locust_density_hier``): the
+  density x order candidate, sampled the same way and saved with Bambi's
+  uncentred intercepts.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -99,16 +101,14 @@ FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
 #: where the snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
-#: Final fit (``model.fit``; Bambi's default sampler, the published fit).
+#: Final fit: the density x order candidate, with the same sampler and seed
+#: (:func:`sample_final`), so its draws are the candidate's.
 FINAL = "locust_density_hier"
-FINAL_SAMPLER = dict(draws=1000, tune=2000, chains=4, cores=4, target_accept=0.9,
-                     init="jitter+adapt_diag", omit_offsets=False)
 
 
 def final_meta(seed=SEED):
-    return {"model": FINAL, "seed": int(seed), "tune": 2000, "draws": 1000,
-            "target_accept": 0.9, "chains": 4, "init": "jitter+adapt_diag",
-            "omit_offsets": False}
+    return {"model": FINAL, "seed": int(seed), "sampler": "nutpie", **SAMPLER,
+            "kappa_priors": models.KAPPA_PRIORS, "intercepts": "uncentred"}
 
 
 def candidate_name(rhs):
@@ -126,7 +126,7 @@ PIN_DATA_SHA256 = {
 
 def candidate_meta(rhs, seed=SEED):
     return {"model": f"{FINAL} ({rhs or '1'})", "seed": int(seed),
-            "sampler": "nutpie", **SAMPLER}
+            "sampler": "nutpie", **SAMPLER, "kappa_priors": models.KAPPA_PRIORS}
 
 
 #: Sampler settings of the candidate fits: nutpie with a low-rank mass
@@ -154,6 +154,12 @@ def fit_hierarchical(model, seed=123, cores=4):
     idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False,
                           **SAMPLER)
     return idata
+
+
+def sample_final(model, seed=SEED, cores=4):
+    """Sample the final ``model`` as the candidates are sampled, with the
+    intercepts on Bambi's uncentred scale (:func:`uncentre_intercepts`)."""
+    return uncentre_intercepts(model, fit_hierarchical(model, seed=seed, cores=cores))
 
 
 def _pinned_root() -> Path:
@@ -207,8 +213,8 @@ def load_or_fit_final(model, seed=SEED, fit_fn=None):
     final model out); it is checked against
     :func:`models.hierarchical_model` (formula, family, links and priors, as
     Bambi prints them), so the pinned fit belongs to it, and a difference
-    raises ``ValueError``. ``fit_fn`` samples it (default: ``model.fit`` with
-    :data:`FINAL_SAMPLER`); it is only called with ``UNWRAP_PY_FIT_CACHE=1``
+    raises ``ValueError``. ``fit_fn`` samples it (default:
+    :func:`sample_final`); it is only called with ``UNWRAP_PY_FIT_CACHE=1``
     and no valid snapshot."""
     reference = models.hierarchical_model(model.data, "t_density * t_order")
     if model.backend is None:
@@ -219,7 +225,7 @@ def load_or_fit_final(model, seed=SEED, fit_fn=None):
             f"which the pinned fit {FINAL} was sampled from:\n{model}\n-- expected --\n{reference}")
     if fit_fn is None:
         def fit_fn():
-            return model.fit(**FINAL_SAMPLER, random_seed=seed, progressbar=False)
+            return sample_final(model, seed=seed)
     return load_or_fit(
         FINAL, fit_fn,
         meta=final_meta(seed), data=model.data[FIT_COLUMNS],
@@ -276,15 +282,6 @@ def fit_candidates(df, seed=SEED):
         rows.append({"model": name, **g})
         print(f"{name}: R-hat {g['max_rhat']:.4f}, bulk ESS {g['min_ess_bulk']:.0f}, "
               f"tail ESS {g['min_ess_tail']:.0f}, divergences {g['divergences']}")
-        if not g["passed"] and name in posthoc.TAIL_ESS_FLOOR:
-            g["passed"] = (g["max_rhat"] <= posthoc.GATES["max_rhat"]
-                           and g["min_ess_bulk"] >= posthoc.GATES["min_ess"]
-                           and g["min_ess_tail"] >= posthoc.TAIL_ESS_FLOOR[name]
-                           and g["divergences"] <= posthoc.GATES["max_divergences"])
-            if g["passed"]:
-                print(f"  {name}: tail ESS below {posthoc.GATES['min_ess']} accepted "
-                      f"(floor {posthoc.TAIL_ESS_FLOOR[name]}; see posthoc.TAIL_ESS_FLOOR)")
-            rows[-1]["passed"] = g["passed"]
         if not g["passed"]:
             raise RuntimeError(f"{name} failed the sampling gates: {g}")
         fits[name] = (model, idata)

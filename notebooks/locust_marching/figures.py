@@ -856,18 +856,6 @@ STEP_CACHE = ROOT / ".cache" / SUPP_STEM
 DATA_REPO = "jgraving/unwrap-data"
 SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 FIT_NAME = "locust_density_hier"
-#: The notebook's fit metadata for ``locust_density_hier`` (cell
-#: ``fit_cache.load_or_fit("locust_density_hier", ...)``); checked on load.
-FIT_META = {
-    "model": "locust_density_hier",
-    "seed": 123,
-    "tune": 2000,
-    "draws": 1000,
-    "target_accept": 0.9,
-    "chains": 4,
-    "init": "jitter+adapt_diag",
-    "omit_offsets": False,
-}
 NOTEBOOK_SEED = 123
 
 #: SHA-256 of every input file, relative to the unwrap-data checkout.
@@ -1233,7 +1221,8 @@ def load_steps(data_root, use_cache=True):
 def load_fit(data_root):
     from unwrap import fit_cache
     os.environ[fit_cache.ENV_DIR] = str(Path(data_root) / "fit_cache")
-    return fit_cache.load_snapshot(FIT_NAME, expect=FIT_META)
+    from locust_marching import fit
+    return fit_cache.load_snapshot(FIT_NAME, expect=fit.final_meta())
 
 
 def reset_rc(plots, stem):
@@ -1286,7 +1275,7 @@ def main_supplements(argv=None):
 
     fonts = supp_resolve_fonts(args.font_dir)
 
-    from locust_marching import plots, posthoc
+    from locust_marching import fit, plots, posthoc
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -1342,7 +1331,7 @@ def main_supplements(argv=None):
             "revision": SUPP_DATA_REVISION,
             "files_sha256": {rel: SUPP_INPUT_HASHES[rel] for rel in needed_files},
             "fit": FIT_NAME if "idata" in needs else None,
-            "fit_metadata": FIT_META if "idata" in needs else None,
+            "fit_metadata": fit.final_meta() if "idata" in needs else None,
         },
         "derived_cache": None if cache_record is None else {
             "kind": "re-discretized step table (merged_df)",

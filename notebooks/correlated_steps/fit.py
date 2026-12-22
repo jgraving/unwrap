@@ -3,8 +3,8 @@
 The thinned refits (:data:`models.REFITS`) use each study's own sampler
 settings and seed:
 
-* density--order final fit: ``locust_marching.fit.FINAL_SAMPLER``, seed 123;
-* density--order candidates: nutpie, ``locust_marching.fit.SAMPLER``, seed 123;
+* density--order final fit and candidates: nutpie, ``locust_marching.fit.SAMPLER``,
+  seed 123;
 * direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
   chain instead of 1,000 (see ``models.REFITS``), seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
@@ -149,9 +149,6 @@ def sampler_of(refit):
     if refit.study == "locust_marching":
         from locust_marching import fit as la_fit
 
-        if refit.model == "final":
-            return {"sampler": "pymc", **{k: v for k, v in la_fit.FINAL_SAMPLER.items()
-                                          if k != "cores"}}
         return {"sampler": "nutpie", **la_fit.SAMPLER}
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit
@@ -177,8 +174,17 @@ def meta(name):
             **({"step_length": refit.step_length} if refit.step_length else {}),
             **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
                else {}),
-            "every": refit.every, "offset": refit.offset,
+            **_prior_meta(refit), "every": refit.every, "offset": refit.offset,
             "seed": seed_of(refit.study), **sampler_of(refit)}
+
+
+def _prior_meta(refit):
+    """The density--order concentration priors, which its fits record."""
+    if refit.study != "locust_marching":
+        return {}
+    from locust_marching import models as la_models
+
+    return {"kappa_priors": la_models.KAPPA_PRIORS}
 
 
 def _zebra_neighbor_k():
@@ -216,7 +222,7 @@ def _sample(refit, model):
         from locust_marching import fit as la_fit
 
         if refit.model == "final":
-            return model.fit(**la_fit.FINAL_SAMPLER, random_seed=seed, progressbar=False)
+            return la_fit.sample_final(model, seed=seed)
         return la_fit.fit_hierarchical(model, seed=seed)
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit

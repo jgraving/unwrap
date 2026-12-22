@@ -31,10 +31,20 @@ MODELS = [
 
 #: Slope priors (direction, concentration) of each population-level term.
 SLOPE_PRIORS = {
-    "t_density": (0.5 * np.pi, 0.6),
-    "t_order": (0.5 * np.pi, 0.6),
-    "t_density:t_order": (0.25 * np.pi, 0.4),
+    "t_density": (0.5 * np.pi, 2.0),
+    "t_order": (0.5 * np.pi, 2.0),
+    "t_density:t_order": (0.25 * np.pi, 2.0),
 }
+#: Scale of the HalfNormal prior on the between-animal SD of the
+#: concentration intercepts.
+SIGMA_PRIOR = 2.0
+#: The concentration priors, recorded in the metadata of every fit. Until
+#: jgraving/unwrap#563 the slopes had Normal(0, 0.6) priors (interaction 0.4)
+#: and the SD a Normal(0.54, 0.3) one, which lay far below their posteriors.
+KAPPA_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), interaction "
+                f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g}), "
+                f"between-animal SD HalfNormal({SIGMA_PRIOR:g})")
+
 
 def _terms(rhs):
     terms = [t.strip() for t in rhs.split("+") if t.strip()]
@@ -52,15 +62,12 @@ def hierarchical_model(df, rhs="t_density * t_order"):
     """The step-level hierarchical model: population direction and
     concentration on ``rhs``, plus a concentration random intercept per
     individual (``1 | animal_id``). Priors as described in the notebook."""
-    from pymc.distributions.transforms import LogExpM1
-
     mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
     k_priors = {
         "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
         "1|animal_id": bmb.Prior(
             "Normal", mu=0.0,
-            sigma=bmb.Prior("Normal", mu=inverse_softplus(1.0), sigma=0.3,
-                            transform=LogExpM1())),
+            sigma=bmb.Prior("HalfNormal", sigma=SIGMA_PRIOR)),
     }
     for term in _terms(rhs):
         s_mu, s_k = SLOPE_PRIORS[term]

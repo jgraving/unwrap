@@ -169,13 +169,6 @@ def fit_table(merged_df):
 #: Hard gates on every free parameter of every candidate fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
 
-#: Accepted exception, reviewed: the intercept-only fit (seed 123) has one
-#: individual's concentration offset at tail ESS 298, below the 400 gate,
-#: with max R-hat 1.007, min bulk ESS 975 and 0 divergences. It is the
-#: worst-predicting candidate and is kept as is; its tail ESS must stay
-#: at or above this floor, and every other gate still applies.
-TAIL_ESS_FLOOR = {"Intercept-only": 250}
-
 
 def sampling_gates(idata):
     """R-hat, bulk and tail ESS over every free parameter, and the number
