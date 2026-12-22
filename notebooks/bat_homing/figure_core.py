@@ -609,36 +609,6 @@ def _vmum_model_graph(df_track, *, sample: bool = False):
     return model
 
 
-def fit_diagnostics(idata) -> dict:
-    """Independent ArviZ reads of a cached fit's convergence statistics
-    (recorded for provenance, not a new sample)."""
-    import arviz as az
-
-    posterior = idata.posterior
-
-    def _to_dataset(obj):
-        if hasattr(obj, "ds"):
-            return obj.ds
-        return obj
-
-    try:
-        return {
-            "max_rhat_split": float(_to_dataset(az.rhat(posterior))
-                                    .to_array().max()),
-            "max_rhat_rank": float(_to_dataset(az.rhat(posterior,
-                                                       method="rank"))
-                                   .to_array().max()),
-            "min_ess_bulk": float(_to_dataset(az.ess(posterior,
-                                                     method="bulk"))
-                                  .to_array().min()),
-            "min_ess_tail": float(_to_dataset(az.ess(posterior,
-                                                     method="tail"))
-                                  .to_array().min()),
-        }
-    except Exception as exc:       # diagnostics must not gate exports
-        return {"error": f"{type(exc).__name__}: {exc}"}
-
-
 # ---------------------------------------------------------------------------
 # Panel drawing (the notebook cells' calls, verbatim arguments)
 # ---------------------------------------------------------------------------

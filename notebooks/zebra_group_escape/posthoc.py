@@ -56,19 +56,6 @@ SUMMARY_HDI_PROB = 0.90
 # paper reports every interval at 90%.
 PPC_HDI_PROB = 0.90
 
-def _circ_hdi(samples, prob=0.95):
-    """Smallest arc on [0, 2pi) containing `prob` mass."""
-    a = np.sort(samples % (2 * np.pi))
-    n = len(a)
-    k = int(np.ceil(prob * n))
-    a_ext = np.concatenate([a, a + 2 * np.pi])
-    spans = a_ext[k - 1:n + k - 1] - a
-    j = np.argmin(spans)
-    low = a[j]
-    high = (a_ext[j + k - 1]) % (2 * np.pi)
-    return low, high
-
-
 def _as_samples(da):
     """Flatten xarray (chain, draw, *levels) into (S, *levels)."""
     vals = da.values
@@ -82,17 +69,6 @@ def _as_samples(da):
         return vals.reshape(c * d, L)
     else:
         raise ValueError(f"Unexpected shape {vals.shape}")
-
-
-def _circ_mean_series(a):
-    a = np.asarray(a)
-    if a.size == 0:
-        return np.nan
-    return _circ_mean(_wrap_0_2pi(a))
-
-
-def _arc_width(a, b):
-    return (b - a) % (2 * np.pi)
 
 
 def _circ_hdi_centered(samples, prob=0.95):
@@ -1437,26 +1413,6 @@ def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_
     return pd.DataFrame(rows)
 
 
-def observed_following_trace(df, scare_frame, *, bin_s=30.0, min_steps=8, fps=30.0):
-    """Observed mean resultant length around the group direction over time.
-
-    The steps of one flight (``df``) are binned by their mid-frame time
-    from the approach (``scare_frame``) into ``bin_s`` second bins; each bin
-    with at least ``min_steps`` steps gives the mean resultant length of
-    ``RelHeading`` (the empirical counterpart of the model's ``A(kappa)``)
-    and the mean alignment of the other zebras over those steps.
-    """
-    t = ((df["FrameStart"] + df["FrameEnd"]) / 2 - scare_frame) / fps
-    g = pd.DataFrame({"bin": np.floor(t / bin_s), "rel": df["RelHeading"].to_numpy(float),
-                      "align": df["GroupAlignment"].to_numpy(float)})
-    out = g.groupby("bin").agg(
-        mrl=("rel", lambda a: float(np.hypot(np.cos(a).mean(), np.sin(a).mean()))),
-        cos=("rel", lambda a: float(np.cos(a).mean())),
-        alignment=("align", "mean"), n=("rel", "size")).reset_index()
-    out["time_s"] = (out.pop("bin") + 0.5) * bin_s
-    return out[out["n"] >= min_steps].reset_index(drop=True)
-
-
 #: Half-width of the window around the group direction over which the
 #: *observed* density at the group direction is measured (the share of steps
 #: in the window per radian, :func:`observed_alignment_bins_boot`): a point
@@ -2082,52 +2038,6 @@ def ppc_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
          **dict(zip(("ppc_mean", "ppc_low", "ppc_high"), summ(pp_ind[:, i])))}
         for i, (t, c) in enumerate(ind)])
     return pop, indiv
-
-
-def pointwise_log_likelihood(idata, df):
-    """``(chain, draw, step)`` von Mises log-likelihood of a stored fit.
-
-    Evaluates the three models of :data:`MODELS` directly from their
-    posterior draws (no Bambi graph), with the raw predictors exactly as
-    the models were fitted (``center_predictors=False``): the mean
-    direction is ``GroupHeading`` (if the model has it) + ``Intercept`` +
-    ``Approach`` + the zebra's ``1|Track`` (and ``Approach|Track``)
-    offsets, plus the flight terms of a pooled fit
-    (:func:`_observation_terms`); the concentration is :func:`_kappa_of` of the
-    kappa terms. Used by
-    the publication figure, which reads cached fits without Bambi.
-    """
-    from scipy.special import i0e
-
-    post = idata.posterior
-    tracks = [str(t) for t in post["1|Track"].coords[
-        [d for d in post["1|Track"].dims if d not in ("chain", "draw")][0]].to_numpy()]
-    j = np.array([tracks.index(str(t)) for t in df["Track"]])
-    x = df["Approach"].to_numpy(float)
-    y = df["Heading"].to_numpy(float)
-
-    def v(name):
-        return post[name].to_numpy() if name in post else None
-
-    def per_track(name):
-        a = v(name)
-        return None if a is None else a[..., j]
-
-    mu = v("Intercept")[..., None] + v("Approach")[..., None] * x + per_track("1|Track")
-    if "Approach|Track" in post:
-        mu = mu + per_track("Approach|Track") * x
-    # Group models carry the offset: every pooled model (they have flight
-    # terms), and the single-flight models with an alignment term.
-    if _has_group_offset(post):
-        mu = mu + df["GroupHeading"].to_numpy(float)
-    mu_obs, eta_obs = _observation_terms(post, df, x)
-    mu = mu + mu_obs
-    shape = post["kappa_Intercept"].shape
-    S = shape[0] * shape[1]
-    eta = np.concatenate([_step_kappa_eta(idata, df, np.arange(c, min(c + 500, S)))
-                          for c in range(0, S, 500)]).reshape(shape + (len(df),))
-    kappa = _kappa_of(eta)
-    return kappa * (np.cos(y - mu) - 1.0) - np.log(2 * np.pi * i0e(kappa))
 
 
 def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,

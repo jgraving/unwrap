@@ -25,7 +25,6 @@ import numpy as np
 import pandas as pd
 import arviz as az
 import matplotlib as mpl
-import scipy.special as sps
 from scipy.special import expit, logit
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -34,7 +33,6 @@ from scipy.stats import norm
 
 from unwrap.circular import sector_probability
 from unwrap.link import circular_modulo, softplus
-from unwrap.bessel import log_i0 as _log_i0
 from unwrap.circular import (
     A_of_kappa,
     von_mises_kde,
@@ -109,16 +107,6 @@ def hdi_band(arr, prob=0.90):
         nan = np.full(arr.shape[1], np.nan)
         return med, nan, nan.copy()
     lo, hi = hdi_along_samples(arr, prob=prob)
-    return med, lo, hi
-
-
-def quantile_band(arr, prob=0.95):
-    arr = np.asarray(arr, float)
-    qlo = (1.0 - prob) / 2.0
-    qhi = 1.0 - qlo
-    med = np.nanmedian(arr, axis=0)
-    lo  = np.nanquantile(arr, qlo, axis=0)
-    hi  = np.nanquantile(arr, qhi, axis=0)
     return med, lo, hi
 
 
@@ -207,68 +195,6 @@ def log_vonmises_pdf(y, mu, kappa):
 LOG2PI = np.log(2.0 * np.pi)
 
 
-def _as_sample_obs(arr_da, n_obs, *, want_components=False):
-    """
-    Convert posterior var to numpy with:
-      - if want_components=True: (S, n_obs, 2)
-      - else:                   (S, n_obs)
-    Works even if dims are unnamed like *_dim_0, *_dim_1.
-    """
-    da = _stack_samples_first(arr_da)
-    dims = [d for d in da.dims if d != "sample"]
-    sizes = [da.sizes[d] for d in dims]
-
-    x = da.values.astype(float)
-
-    if not dims:
-        # scalar -> broadcast
-        if want_components:
-            raise ValueError("Got scalar but want components (obs,2).")
-        return np.broadcast_to(x.reshape(-1, 1), (x.shape[0], n_obs))
-
-    if want_components:
-        if len(dims) != 2:
-            raise ValueError(f"Expected 2 dims (obs,comp) for mixture weights; got dims={da.dims} sizes={sizes}")
-        # find obs dim (n_obs) and comp dim (2)
-        if n_obs not in sizes or 2 not in sizes:
-            raise ValueError(
-                f"Can't identify obs/comp dims: need sizes include n_obs={n_obs} and 2; got dims={da.dims} sizes={sizes}"
-            )
-        obs_axis = sizes.index(n_obs)  # among the 2 dims
-        comp_axis = sizes.index(2)
-
-        # current x shape is (S, dim0, dim1)
-        # we want (S, n_obs, 2)
-        if obs_axis == 0 and comp_axis == 1:
-            return x
-        elif obs_axis == 1 and comp_axis == 0:
-            return np.swapaxes(x, 1, 2)
-        else:
-            # shouldn't happen
-            raise ValueError(f"Unexpected axis mapping dims={da.dims} sizes={sizes}")
-
-    # want (S, n_obs)
-    if len(dims) == 1:
-        if sizes[0] == n_obs:
-            return x
-        # scalar-ish per tag etc; we can't safely align
-        raise ValueError(f"Expected obs dim size {n_obs} but got {sizes[0]} for dims={da.dims}")
-
-    # if more dims, try to find an obs axis and squeeze the rest
-    if n_obs in sizes:
-        obs_axis = sizes.index(n_obs)  # among dims
-        # move obs axis to position 1 (after S)
-        x2 = np.moveaxis(x, 1 + obs_axis, 1)
-        # now x2 is (S, n_obs, ...)
-        # if trailing dims are all 1, squeeze
-        trailing = x2.shape[2:]
-        if np.prod(trailing) == 1:
-            return x2.reshape(x2.shape[0], x2.shape[1])
-        raise ValueError(f"Variable has extra non-singleton dims beyond obs: shape={x2.shape} dims={da.dims}")
-
-    raise ValueError(f"Could not find obs dim size {n_obs} in dims={da.dims} sizes={sizes}")
-
-
 # ---------------------------------------------------------------------------
 # Modeling table
 # ---------------------------------------------------------------------------
@@ -343,33 +269,6 @@ def build_modeling_table(track_w_treat: pd.DataFrame, *,
 # ---------------------------------------------------------------------------
 
 
-def estimate_kappa_from_Rbar(Rbar: float, n: int | None = None) -> float:
-    """
-    Approximate kappa for von Mises from mean resultant length Rbar in [0,1].
-    Optionally applies a common small-sample correction when n is provided.
-    """
-    if Rbar is None or not np.isfinite(Rbar):
-        return np.nan
-    Rbar = float(np.clip(Rbar, 0.0, 0.999999999))  # avoid 1 exactly
-
-    if Rbar < 0.53:
-        kappa = 2*Rbar + Rbar**3 + (5/6)*Rbar**5
-    elif Rbar < 0.85:
-        kappa = -0.4 + 1.39*Rbar + 0.43/(1 - Rbar)
-    else:
-        kappa = 1.0 / (Rbar**3 - 4*Rbar**2 + 3*Rbar)
-
-    # small-sample correction (common in circular-statistics implementations)
-    if n is not None and np.isfinite(n) and n > 1:
-        n = int(n)
-        if kappa < 2:
-            kappa = max(kappa - 2/(n*kappa), 0.0) if kappa > 0 else 0.0
-        else:
-            kappa = (n - 1)**3 * kappa / (n**3 + n)
-
-    return float(kappa)
-
-
 def mean_resultant_length(theta_rad: np.ndarray) -> float:
     """Mean resultant length Rbar for angles in radians."""
     theta = np.asarray(theta_rad, float)
@@ -379,135 +278,6 @@ def mean_resultant_length(theta_rad: np.ndarray) -> float:
     C = np.mean(np.cos(theta))
     S = np.mean(np.sin(theta))
     return float(np.hypot(C, S))
-
-
-def kappa_by_tag_full_trajectory(
-    track_w_treat: pd.DataFrame,
-    *,
-    angle_col="flightAngDiffDest_deg",   # degrees
-    tag_col="tag",
-    treat_col="treatment",
-    treat_name_col="treatmentName",
-) -> pd.DataFrame:
-    """
-    Per-tag circular concentration on the FULL trajectory (no phase split).
-
-    Returns columns:
-      tag, n, Rbar, kappa_hat, treatment, treatmentName
-    """
-    cols = [tag_col, angle_col]
-    if treat_col in track_w_treat.columns:
-        cols.append(treat_col)
-    if treat_name_col in track_w_treat.columns:
-        cols.append(treat_name_col)
-
-    df = track_w_treat[cols].copy()
-    df = df.dropna(subset=[tag_col, angle_col])
-
-    # degrees -> radians, wrapped to [0, 2pi)
-    df["_theta"] = np.deg2rad(np.mod(df[angle_col].astype(float), 360.0))
-
-    out_rows = []
-    for tag, sub in df.groupby(tag_col, sort=False):
-        th = sub["_theta"].to_numpy()
-        n = int(th.size)
-        Rbar = mean_resultant_length(th)
-        kappa_hat = estimate_kappa_from_Rbar(Rbar, n=n)
-
-        row = {
-            tag_col: tag,
-            "n": n,
-            "Rbar": Rbar,
-            "kappa_hat": kappa_hat,
-        }
-        if treat_col in sub.columns:
-            row[treat_col] = sub[treat_col].iloc[0]
-        if treat_name_col in sub.columns:
-            row[treat_name_col] = sub[treat_name_col].iloc[0]
-
-        out_rows.append(row)
-
-    out = pd.DataFrame(out_rows)
-
-    # nice ordering
-    if treat_col in out.columns:
-        out = out.sort_values([treat_col, tag_col]).reset_index(drop=True)
-    else:
-        out = out.sort_values([tag_col]).reset_index(drop=True)
-
-    return out
-
-
-def mean_alignment_to_zero(theta_rad: np.ndarray, *, ref_rad: float = 0.0) -> float:
-    """
-    Alignment to reference direction (default 0): E[cos(theta - ref)] in [-1, 1].
-      1   = perfectly aligned with ref
-      0   = no net alignment (e.g. roughly uniform / symmetric)
-     -1   = perfectly opposite ref
-    """
-    theta = np.asarray(theta_rad, float)
-    theta = theta[np.isfinite(theta)]
-    if theta.size == 0:
-        return np.nan
-    return float(np.mean(np.cos(theta - ref_rad)))
-
-
-def alignment_by_tag_full_trajectory(
-    track_w_treat: pd.DataFrame,
-    *,
-    angle_col="flightAngDiffDest_deg",   # degrees (diff from destination), so 0 = aligned
-    tag_col="tag",
-    treat_col="treatment",
-    treat_name_col="treatmentName",
-    ref_deg=0.0,
-) -> pd.DataFrame:
-    """
-    Per-tag alignment to ref_deg (default 0) on the FULL trajectory (no phase split).
-
-    Returns columns:
-      tag, n, alignment0, treatment, treatmentName
-    """
-    cols = [tag_col, angle_col]
-    if treat_col in track_w_treat.columns:
-        cols.append(treat_col)
-    if treat_name_col in track_w_treat.columns:
-        cols.append(treat_name_col)
-
-    df = track_w_treat[cols].copy().dropna(subset=[tag_col, angle_col])
-
-    # degrees -> radians; wrap to (-pi, pi] (not strictly required for cos, but keeps things tidy)
-    theta = np.deg2rad(np.mod(df[angle_col].astype(float), 360.0))
-    df["_theta"] = (theta + np.pi) % (2 * np.pi) - np.pi
-
-    ref_rad = np.deg2rad(ref_deg)
-
-    out_rows = []
-    for tag, sub in df.groupby(tag_col, sort=False):
-        th = sub["_theta"].to_numpy()
-        n = int(th.size)
-
-        row = {
-            tag_col: tag,
-            "n": n,
-            "alignment0": mean_alignment_to_zero(th, ref_rad=ref_rad),
-        }
-        if treat_col in sub.columns:
-            row[treat_col] = sub[treat_col].iloc[0]
-        if treat_name_col in sub.columns:
-            row[treat_name_col] = sub[treat_name_col].iloc[0]
-
-        out_rows.append(row)
-
-    out = pd.DataFrame(out_rows)
-
-    # nice ordering
-    if treat_col in out.columns:
-        out = out.sort_values([treat_col, tag_col]).reset_index(drop=True)
-    else:
-        out = out.sort_values([tag_col]).reset_index(drop=True)
-
-    return out
-
 
 
 # The percentiles of P = sigmoid(X) for X ~ Normal(mu, sigma): converts
@@ -923,141 +693,6 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     out.attrs["uniform_goalward"] = {
         f"goal{int(round(d))}": float(d) / 180.0 for d in goalward_half_widths_deg}
     return out
-
-
-def summarize_pop_params_for_2x2_by_treatment(
-    idata_mix_full,
-    df_fit,
-    *,
-    treat_col="treatment",
-    treat_name_col="treatmentName",
-    treatment_order=None,
-    hdi_prob=0.95,
-    max_draws=2000,
-):
-    """
-    Returns DataFrame with columns:
-      mu_deg_mean, mu_deg_lo, mu_deg_hi  (mean angle, degrees; HDI computed around circular mean)
-      p_mean, p_lo, p_hi                 (mixture weight)
-      mrl_mean, mrl_lo, mrl_hi           (I1/I0(kappa))
-      dens0_dir_mean, dens0_dir_lo, dens0_dir_hi  (directed-component density at 0)
-    """
-    post = idata_mix_full.posterior
-    for v in ["mu0", "logit_p0", "eta_kappa0"]:
-        if v not in post.data_vars:
-            raise KeyError(f"Missing '{v}' in posterior. Found: {list(post.data_vars)[:80]} ...")
-
-    has_beta = "beta_treat" in post.data_vars
-    has_kt   = "kappa_treat" in post.data_vars
-    has_mt   = "mu_treat" in post.data_vars
-
-    treat_levels, labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
-
-    # enforce explicit order if provided
-    if treatment_order is not None:
-        treat_levels = list(treatment_order)
-        # map labels accordingly (fallback to formatted level)
-        lab_map = dict(zip(*_treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)))
-        labels = [_format_treatment_name(lab_map.get(t, t)) for t in treat_levels]
-
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    rng = np.random.default_rng(123)
-
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]).reshape(-1))
-    lp0 = _stack_samples_first(post["logit_p0"]).reshape(-1)
-    ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)
-
-    if has_beta:
-        beta = _stack_samples_first(post["beta_treat"])
-        if beta.ndim == 1:
-            beta = beta[:, None]
-    if has_kt:
-        kt = _stack_samples_first(post["kappa_treat"])
-        if kt.ndim == 1:
-            kt = kt[:, None]
-    if has_mt:
-        mt = _stack_samples_first(post["mu_treat"])
-        if mt.ndim == 1:
-            mt = mt[:, None]
-
-    S = lp0.size
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=max_draws, replace=False)
-        mu0 = mu0[idx]
-        lp0 = lp0[idx]
-        ek0 = ek0[idx]
-        if has_beta: beta = beta[idx, :]
-        if has_kt:   kt   = kt[idx, :]
-        if has_mt:   mt   = mt[idx, :]
-        S = max_draws
-
-    rows = []
-    for i, t in enumerate(treat_levels):
-        is_ref = (t == ref)
-
-        # mixture weight
-        lp = lp0.copy()
-        if (not is_ref) and has_beta:
-            j = nonref.index(t)
-            lp = lp + beta[:, j]
-        p = sigmoid(lp)
-
-        # kappa and MRL
-        ek = ek0.copy()
-        if (not is_ref) and has_kt:
-            j = nonref.index(t)
-            ek = ek + kt[:, j]
-        kappa = softplus(ek)
-        mrl = A_of_kappa(kappa)
-
-        # mu (radians)
-        mu = mu0.copy()
-        if (not is_ref) and has_mt:
-            j = nonref.index(t)
-            mu = circular_modulo(mu + mt[:, j])
-
-        # circular mean + HDI around the mean (avoid wrap issues)
-        mu_bar = circ_mean(mu)
-        dmu = circular_modulo(mu - mu_bar)            # centered deviations in (-pi, pi]
-        dmu_deg = np.rad2deg(dmu)
-        dlo, dhi = hdi_1d(dmu_deg, prob=hdi_prob)
-
-        mu_bar_deg = float(np.rad2deg(mu_bar))
-        mu_lo_deg = mu_bar_deg + float(dlo)
-        mu_hi_deg = mu_bar_deg + float(dhi)
-
-        # directed-component predictive density at 0
-        f0_dir = vonmises_pdf_scalar(0.0, mu, kappa)
-
-        # summarize
-        p_lo, p_hi = hdi_1d(p, prob=hdi_prob)
-        mrl_lo, mrl_hi = hdi_1d(mrl, prob=hdi_prob)
-        f_lo, f_hi = hdi_1d(f0_dir, prob=hdi_prob)
-
-        rows.append({
-            "treatment": t,
-            "label": labels[i],
-
-            "mu_deg_mean": mu_bar_deg,
-            "mu_deg_lo": mu_lo_deg,
-            "mu_deg_hi": mu_hi_deg,
-
-            "p_mean": float(np.mean(p)),
-            "p_lo": p_lo,
-            "p_hi": p_hi,
-
-            "mrl_mean": float(np.mean(mrl)),
-            "mrl_lo": mrl_lo,
-            "mrl_hi": mrl_hi,
-
-            "dens0_dir_mean": float(np.mean(f0_dir)),
-            "dens0_dir_lo": f_lo,
-            "dens0_dir_hi": f_hi,
-        })
-
-    return pd.DataFrame(rows)
 
 
 def build_res_treat_from_vonmises_idata(
@@ -2277,97 +1912,6 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
 # ---------------------------------------------------------------------------
 # Per-step posterior responsibility p(goal component | step)
 # ---------------------------------------------------------------------------
-
-
-# The first (logit-space) implementation, summarized on the logit scale
-# (the "summarize_on" quirk of the annotated notebook is kept verbatim);
-# it drives the p_goal maps of the per-treatment track panels.
-
-def posterior_prob_goal_per_step(
-    idata,
-    y_obs,
-    *,
-    max_draws=1200,
-    hdi_prob=0.95,
-    eps=1e-9,
-    summarize_on="logit",  # "logit" or "prob"
-):
-    """
-    Posterior responsibility for a 2-component mixture:
-      goal ~ von Mises(mu, kappa)
-      other ~ UniformCircle (density 1/(2π))
-
-    r = p(goal | y, draw) = sigmoid( logit(w) + log f_goal(y) - log f_unif(y) )
-
-    With proper uniform on the circle:
-      log f_goal - log f_unif = kappa*cos(y-mu) - log I0(kappa)
-    """
-    post = idata.posterior
-    y_obs = np.asarray(y_obs, float).reshape(-1)
-    n_obs = y_obs.size
-
-    # --- mixture weight w(goal) per obs per draw ---
-    if "p_goal" in post.data_vars:
-        w_full = _as_sample_obs(post["p_goal"], n_obs, want_components=True)  # (S, n_obs, 2)
-        w = w_full[:, :, 0]
-    else:
-        if "logit_p" not in post.data_vars:
-            raise KeyError("Need either posterior var 'p_goal' (preferred) or 'logit_p'.")
-        logit_p = _as_sample_obs(post["logit_p"], n_obs, want_components=False)
-        w = sps.expit(logit_p)
-
-    # --- mu, kappa per obs per draw ---
-    if "mu" in post.data_vars:
-        mu = _as_sample_obs(post["mu"], n_obs, want_components=False)
-    elif "mu0" in post.data_vars:
-        mu0 = _stack_samples_first(post["mu0"]).values.astype(float).reshape(-1)  # (S,)
-        mu = np.broadcast_to(mu0[:, None], (mu0.size, n_obs))
-    else:
-        raise KeyError("Need posterior var 'mu' or 'mu0'.")
-
-    if "kappa" in post.data_vars:
-        kappa = _as_sample_obs(post["kappa"], n_obs, want_components=False)
-    elif "eta_kappa0" in post.data_vars:
-        ek0 = _stack_samples_first(post["eta_kappa0"]).values.astype(float).reshape(-1)  # (S,)
-        k0 = softplus(ek0)
-        kappa = np.broadcast_to(k0[:, None], (k0.size, n_obs))
-    else:
-        raise KeyError("Need posterior var 'kappa' or 'eta_kappa0'.")
-
-    # --- subsample draws once ---
-    S = w.shape[0]
-    rng = np.random.default_rng(123)
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=max_draws, replace=False)
-        w = w[idx, :]
-        mu = mu[idx, :]
-        kappa = kappa[idx, :]
-        S = max_draws
-
-    # --- compute responsibility logit using exact uniform circle ---
-    w = np.clip(w, eps, 1.0 - eps)
-    logit_w = np.log(w) - np.log1p(-w)  # (S, n_obs)
-
-    y = y_obs[None, :]
-    ll_diff = kappa * np.cos(y - mu) - _log_i0(kappa)  # log f_VM - log f_unif
-
-    logit_r = logit_w + ll_diff
-    resp = sps.expit(logit_r)
-
-    if summarize_on == "prob":
-        mean_r = resp.mean(axis=0)
-        hdi = az.hdi(resp, prob=hdi_prob, skipna=True)
-        return mean_r, hdi, resp
-
-    if summarize_on == "logit":
-        mean_logit = logit_r.mean(axis=0)
-        hdi_logit = az.hdi(logit_r, prob=hdi_prob, skipna=True)
-
-        mean_r = sps.expit(mean_logit * 2)
-        hdi = sps.expit(hdi_logit)
-        return mean_r, hdi, resp
-
-    raise ValueError("summarize_on must be 'prob' or 'logit'")
 
 
 # The curves implementation: draws the per-step responsibility and

@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import arviz as az
-from scipy.stats import circmean, circstd, vonmises
+from scipy.stats import circstd, vonmises
 from matplotlib.lines import Line2D
 
 from unwrap import plots as _plots
@@ -37,7 +37,6 @@ from unwrap.circular import (
     circular_mean as _circ_mean,
     linear_hdi as _linear_hdi,
     resultant_length_angles,
-    von_mises_kde,
 )
 
 from unwrap.link.numpy import circular_modulo as _circular_modulo, softplus as _softplus
@@ -96,16 +95,6 @@ def _save(fig, save, save_path):
 
 
 # ---------------------------------------------------------------------------
-# Small circular-statistics helpers (plotting-adjacent, kept here).
-# ---------------------------------------------------------------------------
-def circ_median(angles):
-    """Circular median by the minimum cumulative angular difference."""
-    angles = np.sort(angles)
-    diffs = np.abs(np.angle(np.exp(1j * (angles[:, None] - angles[None, :]))))
-    sum_diffs = np.sum(diffs, axis=1)
-    return angles[np.argmin(sum_diffs)]
-
-
 # Figure 1: ring plots of the raw bearings, one per beetle.
 # ---------------------------------------------------------------------------
 #: Ink and rule colours of the publication figure.
@@ -174,87 +163,6 @@ def plot_data_polar(df, *, save=True,
     _save(fig, save, save_path)
     return fig
 
-
-
-# ---------------------------------------------------------------------------
-# Figure 2 (panel b): polar KDE of the population-level mu posterior.
-# ---------------------------------------------------------------------------
-def plot_polar_mu_kde(idata_treat, df, circular_modulo, flood_dir=None,
-                      flood_halfwidth=FLOOD_HALFWIDTH, theta_grid_n=361,
-                      kappa_bw=80.0, *, save=True,
-                      save_path="figures/beetles/treat_polar_mu_kde_clean.pdf"):
-    """Polar kernel density of the population-level posterior of mu under each
-    lighting condition (grey = off, gold = on), with the floodlight direction
-    marked by an arc and each individual's condition mean as a dot on the outer
-    ring."""
-    _ensure_style()
-
-    post = idata_treat.posterior
-    mu_off, mu_on = (None if m is None else m.reshape(-1)
-                     for m in population_directions(post))
-
-    # With no light-off mean direction (the treatment model) only the
-    # light-on population direction has a posterior to draw.
-    theta = np.linspace(-np.pi, np.pi, theta_grid_n)
-    kde_on = von_mises_kde(mu_on, theta, kappa_bw)
-    kde_off = None if mu_off is None else von_mises_kde(mu_off, theta, kappa_bw)
-
-    max_kde = kde_on.max() if kde_off is None else max(kde_off.max(), kde_on.max())
-    ring_base, ring_amp = 0.5, 0.5
-    r_on = ring_base + ring_amp * (kde_on / max_kde)
-    r_off = None if kde_off is None else ring_base + ring_amp * (kde_off / max_kde)
-
-    fig = plt.figure(figsize=(3.0, 3.0))
-    ax = fig.add_subplot(111, projection="polar")
-    ax.set_theta_zero_location("N")
-    ax.set_theta_direction(-1)
-
-    ax.set_xticklabels([])
-    ax.set_yticklabels([])
-    ax.grid(False)
-    ax.spines["polar"].set_visible(False)
-
-    if r_off is not None:
-        ax.fill_between(theta, ring_base, r_off, color=OFF, alpha=0.22, linewidth=0)
-        ax.plot(theta, r_off, color=OFF, lw=2)
-    ax.fill_between(theta, ring_base, r_on, color=ON, alpha=0.22, linewidth=0)
-    ax.plot(theta, r_on, color=ON, lw=2)
-
-    r_pts = ring_base + ring_amp * 1.22
-    ax.plot(theta, np.full_like(theta, r_pts), color="0.75", lw=0.9, zorder=1)
-
-    if flood_dir is not None:
-        th = np.linspace(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 200)
-        r_on_max = float(np.max(r_on))
-        r_mark = r_on_max + 0.4 * (r_pts - r_on_max)
-
-        ax.plot(th, np.full_like(th, r_mark), color="black", lw=1.1, ls="-",
-                alpha=0.75, zorder=6)
-
-        cap = 0.03 * r_pts
-        ax.plot([flood_dir, flood_dir], [r_mark - cap, r_mark + cap],
-                color="black", lw=1.1, alpha=0.75, zorder=7)
-        for t_end in (flood_dir - flood_halfwidth, flood_dir + flood_halfwidth):
-            ax.plot([t_end, t_end], [r_mark - cap, r_mark + cap],
-                    color="black", lw=1.1, alpha=0.75, zorder=7)
-
-    for ind in df["Individual"].unique():
-        sub = df[df["Individual"] == ind]
-        off_heads = sub.loc[sub["Light"] == 0, "HeadingRadians"].dropna().to_numpy()
-        on_heads = sub.loc[sub["Light"] == 1, "HeadingRadians"].dropna().to_numpy()
-
-        if off_heads.size:
-            ang = circular_modulo(circmean(off_heads, high=np.pi, low=-np.pi))
-            ax.scatter([ang], [r_pts], s=100, color=OFF, edgecolor="none", alpha=0.95, zorder=3)
-        if on_heads.size:
-            ang = circular_modulo(circmean(on_heads, high=np.pi, low=-np.pi))
-            ax.scatter([ang], [r_pts], s=100, color=ON, edgecolor="none", alpha=0.95, zorder=3)
-
-    ax.set_rlim(0, r_pts * 1.1)
-
-    fig.tight_layout(pad=0.2)
-    _save(fig, save, save_path)
-    return fig
 
 
 def _ensure_style():
