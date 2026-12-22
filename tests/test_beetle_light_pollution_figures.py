@@ -246,13 +246,13 @@ def test_density_supplement_export(posterior, tmp_path):
 
 
 def _write_loio(root, light, baseline, beetles=("1", "2", "3")):
-    folder = root / "loio" / "beetle_light"
+    folder = root / "fit_cache"
     folder.mkdir(parents=True, exist_ok=True)
     for name, elpd in (("light", light), ("baseline", baseline)):
         pd.DataFrame({"beetle": beetles, "n_exits": 20, "elpd_psis": elpd,
                       "pareto_k": [0.2, 0.8, 0.3], "elpd": elpd,
                       "method": ["psis", "exact_refit", "psis"]}).to_csv(
-            folder / f"loio_{name}.csv", index=False)
+            folder / f"beetles_loio_{name}.csv", index=False)
 
 
 def test_loio_summary_pairs_differences_across_beetles(tmp_path):
@@ -266,8 +266,8 @@ def test_loio_summary_pairs_differences_across_beetles(tmp_path):
     assert out["light"]["exact_refits"] == ["2"]
     assert out["light"]["n_pareto_k_above_0.7"] == 1
     _write_loio(tmp_path, light, baseline, beetles=("1", "3", "2"))
-    (tmp_path / "loio/beetle_light/loio_light.csv").write_text(
-        (tmp_path / "loio/beetle_light/loio_light.csv").read_text().replace("\n3,", "\n9,"))
+    (tmp_path / "fit_cache/beetles_loio_light.csv").write_text(
+        (tmp_path / "fit_cache/beetles_loio_light.csv").read_text().replace("\n3,", "\n9,"))
     with pytest.raises(ValueError, match="different order"):
         figure.loio_summary(tmp_path)
 

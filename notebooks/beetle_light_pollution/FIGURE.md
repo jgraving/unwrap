@@ -150,8 +150,8 @@ environment replication, preserve the JSON and pin those versions.
   each beetle's posterior mean probability, from its own fitted direction and
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
-- **f:** LOIO comparison (`loio/beetle_light/` in unwrap-fits, written by
-  `fit.py --loio`) of four models: the selected model ("Pooled light-on only":
+- **f:** LOIO comparison (`fit_cache/beetles_loio_*.csv` in unwrap-fits,
+  written by `fit.py --loio`) of four models: the selected model ("Pooled light-on only":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Pooled per treatment"), the
@@ -315,7 +315,7 @@ pinned fits, plus an exact refit without each beetle whose Pareto k exceeds
 a compute machine:
 
 ```sh
-python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/unwrap-data/loio/beetle_light
+python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/output
 ```
 
 ## Validation

@@ -17,7 +17,7 @@ not in CI.
 
 Run from the repository root::
 
-    python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/unwrap-data/loio/beetle_light
+    python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/output
 """
 import argparse
 import json
@@ -128,7 +128,7 @@ def main():
             f.loc[i, "method"] = "exact_refit"
 
     for kind, f in frames.items():
-        f.to_csv(args.out / f"loio_{kind}.csv", index=False)
+        f.to_csv(args.out / f"beetles_loio_{kind}.csv", index=False)
 
     # Comparison from the final per-beetle ELPD (PSIS, exact where refit).
     class R:  # minimal stand-in for GroupLOO in compare_group_loo
