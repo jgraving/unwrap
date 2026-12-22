@@ -17,6 +17,7 @@ module without the notebook dependencies.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import importlib.metadata
 import io
@@ -48,7 +49,7 @@ if "ipykernel" not in sys.modules:
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
-from matplotlib.patches import PathPatch
+from matplotlib.patches import FancyArrowPatch, PathPatch
 from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath, TextToPath
 from matplotlib.transforms import Affine2D
@@ -265,7 +266,7 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
                  .scale(1/(fig.get_figwidth()*72), 1/(fig.get_figheight()*72))
                  + fig.transFigure)
     patch = PathPatch(path, transform=transform, facecolor=INK, edgecolor="none",
-                      gid="predictive-density-label")
+                      gid=f"{label.lower().replace(' ', '-')}-label")
     fig.patches.append(patch)
     return patch
 
@@ -300,7 +301,7 @@ def restore_pdf_source_images(path, creation_date=None):
                if item[2] > 24}
     temporary_page = len(document)
     scratch = fitz.open()
-    scratch.new_page(width=750, height=525)
+    scratch.new_page(width=PAGE_WIDTH, height=PAGE_HEIGHT)
     for name, item in manifest["images"].items():
         scratch[0].insert_image(fitz.Rect(0, 0, item["width"], item["height"]),
                                 filename=str(ASSETS / name))
@@ -363,7 +364,38 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
 
 
 #: The page of the paper figure, in points.
-PAGE_WIDTH, PAGE_HEIGHT = 750, 525
+PAGE_WIDTH, PAGE_HEIGHT = 750, 560
+#: The page of the original manuscript artwork (panels a-e).
+SOURCE_WIDTH, SOURCE_HEIGHT = 750, 525
+PHOTO_TOP, PHOTO_HEIGHT = 8.0, 111.0
+STIMULUS_LEFT, STIMULUS_STEP, STIMULUS_SIZE = 77.0, 45.0, 39.25
+DENSITY_TOP, ORDER_TOP = 191.0, 257.0
+
+
+def artwork_placements():
+    """Where each piece of the original artwork goes: ``(panel, source box,
+    x, y, scale)``, with boxes ``(x0, y0, x1, y1)`` on the original page and
+    ``x, y`` the piece's top left corner on this page. Every piece is moved
+    and scaled as a whole, so the scale bar stays true to its photograph."""
+    pieces = []
+    x = 19.0
+    for panel, box in (("a", (19.4, 5.2, 215.3, 178.5)), ("b", (228.6, 5.0, 353.0, 178.2)),
+                       ("c", (366.1, 4.7, 732.9, 177.9))):
+        scale = PHOTO_HEIGHT / (box[3] - box[1])
+        pieces.append((panel, box, x, PHOTO_TOP, scale))
+        x += (box[2] - box[0]) * scale + 8
+    for panel, top, x in (("d-real", 220.4, 501.0), ("d-virtual", 358.6, 623.0)):
+        box = (51.0, top, 171.4, top + 120.1)
+        pieces.append((panel, box, x, PHOTO_TOP, PHOTO_HEIGHT / 120.1))
+    # The original stacks the levels from high (top) to low; here they run
+    # from low to high, left to right.
+    for panel, left, top in (("e-density", 224.3877, DENSITY_TOP), ("e-order", 274.6666, ORDER_TOP)):
+        for level in range(6):
+            y0 = 228.6369 + 47.1 * (5 - level)
+            box = (left - .6, y0 - .6, left + STIMULUS_SIZE + .6, y0 + STIMULUS_SIZE + .6)
+            pieces.append((f"{panel}-{level}", box, STIMULUS_LEFT + level * STIMULUS_STEP - .6,
+                           top - .6, 1.0))
+    return pieces
 
 
 def axes_at(fig, x, y, w, h):
@@ -389,20 +421,70 @@ def new_page():
     return fig
 
 
+def page_text(fig, x, y, text, **kwargs):
+    """Text at ``(x, y)`` page points from the page's top left."""
+    return fig.text(x / PAGE_WIDTH, 1 - y / PAGE_HEIGHT, text, **kwargs)
+
+
+def panel_letter(fig, x, y, letter, **kwargs):
+    """A panel letter whose top left corner is at ``(x, y)`` page points."""
+    page_text(fig, x, y, f"{letter}.", va="top", fontsize=16, weight="bold", **kwargs)
+
+
+def march_arrow(fig, x0, x1, y):
+    """An arrow in the marching direction (rightwards), in page points."""
+    fig.add_artist(FancyArrowPatch((x0 / PAGE_WIDTH, 1 - y / PAGE_HEIGHT),
+                                   (x1 / PAGE_WIDTH, 1 - y / PAGE_HEIGHT),
+                                   transform=fig.transFigure, arrowstyle="-|>", color=INK,
+                                   lw=1.2, mutation_scale=9, shrinkA=0, shrinkB=0))
+
+
+def draw_artwork_labels(fig, *, family="Arial"):
+    """The lettering of panels a-e around the placed original artwork."""
+    pieces = {panel: (x, y, (box[2] - box[0]) * scale)
+              for panel, box, x, y, scale in artwork_placements()}
+    for panel, label in (("a", "Real locust"), ("b", "Virtual locust"), ("c", "Virtual reality arena"),
+                         ("d-real", "Real swarm"), ("d-virtual", "Virtual swarm")):
+        x, y, width = pieces[panel]
+        page_text(fig, x + width / 2, PHOTO_TOP + PHOTO_HEIGHT + 5, label, ha="center", va="top")
+        if panel in "abc":
+            panel_letter(fig, x + 7, y + 5, panel, color="white" if panel == "c" else INK)
+    panel_letter(fig, 480, PHOTO_TOP + 1, "d")
+    page_text(fig, 611, 146, "Marching direction", ha="right", va="center")
+    march_arrow(fig, 618, 662, 146)
+
+    panel_letter(fig, 19, 159, "e")
+    page_text(fig, STIMULUS_LEFT + 2.5 * STIMULUS_STEP + STIMULUS_SIZE / 2, 162, "Virtual swarm stimuli",
+              ha="center", va="top", fontsize=11, weight="bold")
+    add_compact_unit_label(fig, 45, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 3),
+                           "Density", "m", -2, family=family)
+    page_text(fig, 45, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
+    march_arrow(fig, 32, 59, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
+    for level, (density, order) in enumerate(zip(DENSITY_LEVELS, ORDER_LEVELS, strict=True)):
+        x = STIMULUS_LEFT + level * STIMULUS_STEP + STIMULUS_SIZE / 2
+        page_text(fig, x, DENSITY_TOP + STIMULUS_SIZE + 4, f"{density:g}", ha="center", va="top")
+        page_text(fig, x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
+
+
 def draw_selection_titles(fig):
-    """The titles of panels f and g."""
-    width, height = PAGE_WIDTH, PAGE_HEIGHT
-    for text, x, y in (("Model selection", 482.0, 198.81),
-                       ("Individual variation", 658.0, 198.81)):
-        fig.text(x/width, 1-y/height, text, ha="center", va="top",
-                 fontsize=11, weight="bold", linespacing=1)
+    """The letters and titles of panels f and g, and their shared key."""
+    panel_letter(fig, 352, 159, "f")
+    panel_letter(fig, 558, 159, "g")
+    for text, x in (("Model selection", 482.0), ("Individual variation", 658.0)):
+        page_text(fig, x, 162, text, ha="center", va="top", fontsize=11, weight="bold")
+    key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
+           for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Model includes order"),
+                                        (ORDER_EXCLUDED_COLOR, "s", "Model leaves order out"))]
+    fig.legend(handles=key, frameon=False, ncols=2, loc="center", fontsize=9,
+               bbox_to_anchor=(582 / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
+               handlelength=1.8, handletextpad=.5, columnspacing=2, borderaxespad=0)
 
 
 def draw_summary_title(fig):
-    """The title of panel h."""
-    width, height = PAGE_WIDTH, PAGE_HEIGHT
-    fig.text(558.0/width, 1-377.55/height, "Population-level summary", ha="center",
-             va="top", fontsize=11, weight="bold", linespacing=1)
+    """The letter and title of panel h."""
+    panel_letter(fig, 19, 347, "h")
+    page_text(fig, 375, 350, "Population-level summary", ha="center", va="top",
+              fontsize=11, weight="bold")
 
 
 def draw_selection_panels(fig, selection, spread):
@@ -412,8 +494,7 @@ def draw_selection_panels(fig, selection, spread):
     intercepts under each model (posterior mean and 90% HDI). Blue circles
     are models with order, orange squares models without it. ``spread`` is
     :func:`individual_sd_rows`."""
-    # Wider than the original 107.2 pt so f meets g without a gap.
-    ax = axes_at(fig, 420.534, 220.492, 123.0, 116.196)
+    ax = axes_at(fig, 422.0, 182.0, 122.0, 112.0)
     style_axis(ax)
     rows = selection["models"]
     for y, row in enumerate(rows[::-1]):
@@ -423,8 +504,7 @@ def draw_selection_panels(fig, selection, spread):
                     capsize=3, elinewidth=1.1, capthick=1)
     ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
     ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-    # No legend: the row labels carry the colour of their group
-    # (blue includes order, orange excludes it).
+    # The row labels carry the colour of their group, as in the key below.
     for label, row in zip(ax.get_yticklabels(), rows[::-1]):
         label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
     ax.set_ylim(-.5, 4.5)
@@ -441,7 +521,7 @@ def draw_selection_panels(fig, selection, spread):
     # f's symbols and colours (so g needs no row labels). Each individual
     # saw one treatment: a model without order has to treat the effect of
     # order as variation between individuals.
-    ax = axes_at(fig, 566.0, 220.492, 178.0, 116.196)
+    ax = axes_at(fig, 566.0, 182.0, 170.0, 112.0)
     style_axis(ax)
     ax.spines["left"].set_visible(False)
     for y, row in enumerate(spread[::-1]):
@@ -465,15 +545,13 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
     the predictive heading density drawn as a ring above each axis.
     ``stats`` is :func:`statistics`."""
     width, height = PAGE_WIDTH, PAGE_HEIGHT
-    H_WIDTH = 96.0
+    H_WIDTH, H_TOP, H_HEIGHT = 226.0, 418.0, 106.0
     for key, grid, x, levels, cmap, xlabel in (
-        ("over_order", "order_grid", 405.066, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-        ("over_density", "density_grid", 583.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
+        ("over_order", "order_grid", 77.0, DENSITY_LEVELS, plt.cm.Reds, "Order"),
+        ("over_density", "density_grid", 440.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
     ):
         # Axes start lower to leave a row for the ring PDFs above them.
-        # Narrower than the original 110.7 pt so each legend has its own
-        # column between the subpanels and before the page edge.
-        ax = axes_at(fig, x, 432.301, H_WIDTH, 58.75)
+        ax = axes_at(fig, x, H_TOP, H_WIDTH, H_HEIGHT)
         style_axis(ax)
         handles = []
         for i in range(len(levels)-1, -1, -1):
@@ -483,12 +561,14 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
             line, = ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
             handles.append(line)
         ax.axhline(1/(2*np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
+        ax.text(.99, 1/(2*np.pi) - .02, "Uniform", transform=ax.get_yaxis_transform(),
+                ha="right", va="top", color=MUTED, fontsize=8)
         ax.set_ylim(0, 1); ax.set_yticks(np.linspace(0, 1, 6))
         ax.set_xlabel(xlabel, labelpad=6)
         if key == "over_order":
             ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
             ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-            add_compact_unit_label(fig, 380.576, height - (432.301 + 58.75/2),
+            add_compact_unit_label(fig, 47, height - (H_TOP + H_HEIGHT/2),
                                    "Predictive density", "rad", -1,
                                    fontsize=9, family=family, rotation=90)
         else:
@@ -505,9 +585,9 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
             # place ring centre in page points above the axes
             xa = ax.transData.transform((xval, f0))
             xfig = fig.transFigure.inverted().transform(xa)
-            size = 28.0
+            size = 46.0
             cx_pt = np.clip(xfig[0]*width, x + size/2, x + H_WIDTH - size/2)
-            rax = fig.add_axes([(cx_pt - size/2)/width, (height - 392.0 - size)/height,
+            rax = fig.add_axes([(cx_pt - size/2)/width, (height - 368.0 - size)/height,
                                 size/width, size/height])
             rax.set_aspect("equal"); rax.axis("off")
             r_m = 1 + ring["mean"]
@@ -525,25 +605,22 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
         labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
         ax.legend(handles=handles, labels=labels,
                   title="Density" if key=="over_order" else "Order",
-                  loc="upper left", bbox_to_anchor=(1 + 12/H_WIDTH, 1.16), ncol=1,
+                  loc="upper left", bbox_to_anchor=(1 + 14/H_WIDTH, 1.02), ncol=1,
                   alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                  handlelength=1.4, handletextpad=.5, labelspacing=.28,
+                  handlelength=1.4, handletextpad=.5, labelspacing=.45,
                   borderpad=0, borderaxespad=0)
 
 
 def draw_figure(stats, selection, *, individual_sd=None, family="Arial", original=True):
-    """Polish the manuscript's 750 × 525-point multipanel layout.
-
-    Source photo transforms and the calibrated scale bar are retained.
-    The presentation pass lightens frames, updates typography, and redraws
-    f–h from the same numerical inputs. Units remain single math expressions.
+    """Draw the paper figure: the original artwork of panels a-e, placed by
+    :func:`artwork_placements`, with its lettering and panels f-h redrawn.
     ``individual_sd`` is the panel g table (default: the checked-in asset).
     ``original=False`` leaves out the artwork of panels a-e.
     """
     spread = individual_sd_rows(selection, individual_sd)
     with mpl.rc_context(page_style(family)):
         fig = new_page()
-        # Retain the original title wording and positions with a common weight.
+        draw_artwork_labels(fig, family=family)
         draw_selection_titles(fig)
         draw_summary_title(fig)
         draw_selection_panels(fig, selection, spread)
@@ -557,49 +634,96 @@ def draw_figure(stats, selection, *, individual_sd=None, family="Arial", origina
     return embed_original_panels(buffer.getvalue())
 
 
-def polish_original_panels(root):
-    """Style selected vector elements without moving photos or the scale bar.
+def _path_bounds(node):
+    """Page bounds ``(x0, y0, x1, y1)`` of a clip rectangle or path whose
+    transform (if any) is an axis-aligned ``matrix``."""
+    xs, ys = [], []
+    for command, numbers in re.findall(r"([MLHVCZ])([^MLHVCZ]*)", node.get("d", "")):
+        values = [float(v) for v in re.findall(r"-?\d*\.?\d+", numbers)]
+        if command != "V":
+            xs += values if command == "H" else values[::2]
+        if command != "H":
+            ys += values if command == "V" else values[1::2]
+    match = re.fullmatch(r"matrix\(([^)]+)\)", node.get("transform", "matrix(1,0,0,1,0,0)"))
+    a, _, _, d, e, f = (float(v) for v in match[1].split(","))
+    xs, ys = [a*x + e for x in xs], [d*y + f for y in ys]
+    return min(xs), min(ys), max(xs), max(ys)
 
-    Operate on a parsed copy; the checksum-verified reproduction asset stays
-    intact. The source SVG retains its original PDF coordinates and clips.
-    """
-    parents = {child: parent for parent in root.iter() for child in parent}
-    anchors = [(28.97936, 25.457), (237.8304, 25.739808), (377.0035, 24.89151),
-               (28.45983, 209.1947), (189.6003, 209.1947), (351.6703, 209.1947),
-               (557.7246, 209.1947), (349.0309, 392.63349)]
-    changed_letters = removed_titles = schematic_borders = photo_borders = 0
-    for node in list(root.iter()):
-        transform = node.get("transform", "")
-        match = re.fullmatch(r"matrix\(([^)]+)\)", transform)
-        values = [float(v) for v in re.split(r"[ ,]+", match[1])] if match else []
-        if node.tag == f"{{{SVG}}}use" and len(values) == 6:
-            size, _, _, _, x, y = values
-            if abs(size - 19) < .001:
-                ax, ay = min(anchors, key=lambda a: abs(a[0]-x) + 10*abs(a[1]-y))
-                scale = 16/19
-                node.set("transform", f"matrix(16,0,0,-16,{ax+(x-ax)*scale},{ay-1.5})")
-                changed_letters += 1
-            elif abs(size - 11) < .001 and x > 420 and (198 < y < 215 or 385 < y < 390):
-                parents[node].remove(node)
-                removed_titles += 1
-        if node.tag != f"{{{SVG}}}path" or node.get("stroke") != "#000000":
-            continue
-        path = node.get("d", "")
-        if transform.startswith("matrix(1.651933,") and node.get("stroke-width") == ".8" \
-                and re.fullmatch(r"M[\d.]+ [\d.]+[VH][\d.]+", path):
-            node.set("stroke-width", ".4")
-            node.set("stroke", "#858585")
-            schematic_borders += 1
-        elif node.get("stroke-width") == "1.5" and path == "M0 0V119.125H119.4375V0H0ZM0 0":
-            node.set("stroke-width", ".75")
-            node.set("stroke", "#858585")
-            photo_borders += 1
-    if (changed_letters, schematic_borders, photo_borders) != (16, 48, 2) or removed_titles < 50:
-        raise ValueError("Original SVG structure changed; review the targeted presentation edits")
+
+def _visible_bounds(group, clips):
+    """Intersection of a group's clip with those of its only children."""
+    bounds = (0.0, 0.0, float(SOURCE_WIDTH), float(SOURCE_HEIGHT))
+    while group is not None:
+        if group.get("clip-path"):
+            shape = clips[group.get("clip-path")[5:-1]][0]
+            box = _path_bounds(shape)
+            bounds = (max(bounds[0], box[0]), max(bounds[1], box[1]),
+                      min(bounds[2], box[2]), min(bounds[3], box[3]))
+        group = group[0] if len(group) == 1 and group[0].tag == f"{{{SVG}}}g" else None
+    return bounds
+
+
+def arrange_original_panels(root):
+    """Place the original artwork of panels a-e on this page.
+
+    ``root`` is the checksum-verified reproduction asset, changed in place.
+    Each piece of :func:`artwork_placements` becomes a clipped, translated
+    and scaled group of the original drawing commands. The original lettering
+    is left out (:func:`draw_artwork_labels` sets it), except the scale bar's
+    label, and the frames are lightened."""
+    group_tag, path_tag, use_tag = (f"{{{SVG}}}{name}" for name in ("g", "path", "use"))
+    clips = {clip.get("id"): clip for clip in root.iter(f"{{{SVG}}}clipPath")}
+    visible = next(node for node in root if node.get("clip-path") == "url(#original-visible-panels)")
+    layers = []
+    for layer in visible[0]:
+        bounds = _visible_bounds(layer, clips)
+        if len(layer) and bounds != (0.0, 0.0, SOURCE_WIDTH, SOURCE_HEIGHT):
+            layers.append((bounds, layer))
+    root.remove(visible)
+    defs = root.find(f"{{{SVG}}}defs")
+    frames = 0
+    for panel, box, x, y, scale in artwork_placements():
+        clip = ET.SubElement(defs, f"{{{SVG}}}clipPath", id=f"original-piece-{panel}")
+        ET.SubElement(clip, f"{{{SVG}}}rect", x=f"{box[0]:g}", y=f"{box[1]:g}",
+                      width=f"{box[2]-box[0]:g}", height=f"{box[3]-box[1]:g}")
+        placed = ET.SubElement(root, group_tag, id=f"artwork-{panel}", transform=(
+            f"matrix({scale:.6g},0,0,{scale:.6g},{x - scale*box[0]:.6g},{y - scale*box[1]:.6g})"))
+        piece = ET.SubElement(placed, group_tag, {"clip-path": f"url(#original-piece-{panel})"})
+        for bounds, layer in layers:
+            overlap = (min(bounds[2], box[2]) - max(bounds[0], box[0]),
+                       min(bounds[3], box[3]) - max(bounds[1], box[1]))
+            if min(overlap) <= .7:
+                continue
+            layer = deepcopy(layer)
+            for glyph in [node for node in layer if node.tag == use_tag]:
+                if not glyph.get("transform").startswith("matrix(8,"):  # the scale bar's "10 cm"
+                    layer.remove(glyph)
+            for node in layer.iter(path_tag):
+                if node.get("stroke") != "#000000":
+                    continue
+                tile = node.get("stroke-width") == ".8" and re.fullmatch(
+                    r"M[\d.]+ [\d.]+[VH][\d.]+", node.get("d"))
+                photo = node.get("stroke-width") == "1.5" and node.get("d", "").startswith("M0 0V119.125")
+                if tile or photo:
+                    node.set("stroke-width", ".4" if tile else ".75")
+                    node.set("stroke", "#858585")
+                    frames += 1
+            if len(layer):
+                piece.append(layer)
+    images = sum(1 for _ in root.iter(f"{{{SVG}}}image"))
+    if images != 9 or not frames:
+        raise ValueError("Original SVG structure changed; review the artwork placement")
+
+
+def place_original_panels(root):
+    """:func:`arrange_original_panels`, and size the artwork to this page."""
+    arrange_original_panels(root)
+    root.set("x", "0"); root.set("y", "0")
+    root.set("height", str(PAGE_HEIGHT)); root.set("viewBox", f"0 0 {PAGE_WIDTH} {PAGE_HEIGHT}")
 
 
 def embed_original_panels(svg):
-    """Compose preserved a–e artwork underneath newly computed f–h panels."""
+    """Compose the placed a–e artwork underneath the lettering and panels f–h."""
     ET.register_namespace("", SVG)
     root = ET.fromstring(svg)
     manifest = json.loads((ASSETS / "images.json").read_text())
@@ -608,11 +732,11 @@ def embed_original_panels(svg):
     if sha256(path) != info["sha256"]:
         raise ValueError("Original panel artwork checksum mismatch")
     original = ET.parse(path).getroot()
-    polish_original_panels(original)
-    original.set("x", "0"); original.set("y", "0")
+    place_original_panels(original)
     title = ET.Element(f"{{{SVG}}}title", id="figure-title"); title.text = "Locust density and order"
     desc = ET.Element(f"{{{SVG}}}desc", id="figure-description"); desc.text = CAPTION
-    background = ET.Element(f"{{{SVG}}}rect", x="0", y="0", width="750", height="525", fill="white")
+    background = ET.Element(f"{{{SVG}}}rect", x="0", y="0", width=str(PAGE_WIDTH),
+                            height=str(PAGE_HEIGHT), fill="white")
     for index, item in enumerate((title, desc, background, original)):
         root.insert(index, item)
     root.set("role", "img"); root.set("aria-labelledby", "figure-title figure-description")
@@ -623,14 +747,13 @@ def embed_original_panels(svg):
 # ---------------------------------------------------------------------------
 # The paper panels in the notebook
 # ---------------------------------------------------------------------------
-#: Regions of the 750 x 525-point page (x0, y0, x1, y1 in points from the
-#: top left) that the notebook shows on their own.
+#: Regions of the page (boxes x0, y0, x1, y1 in points from the top left)
+#: that the notebook shows on their own; several boxes are stacked.
 NOTEBOOK_REGIONS = {
-    "a-c": (0.0, 0.0, 750.0, 182.0),
-    "d-e": (0.0, 182.0, 345.0, 525.0),
-    "f-g": (340.0, 182.0, 750.0, 372.0),
-    "h": (340.0, 372.0, 750.0, 525.0),
-    "f-h": (340.0, 182.0, 750.0, 525.0),
+    "a-c": ((0.0, 0.0, 478.0, 140.0),),
+    "d-e": ((478.0, 0.0, 750.0, 156.0), (0.0, 156.0, 348.0, 312.0)),
+    "f-g": ((348.0, 156.0, 750.0, 344.0),),
+    "h": ((0.0, 344.0, 750.0, 560.0),),
 }
 SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
 
@@ -663,7 +786,7 @@ def show_region(fig, region):
     from IPython.display import SVG as DisplaySVG
     from matplotlib.transforms import Bbox
 
-    x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
+    (x0, y0, x1, y1), = NOTEBOOK_REGIONS[region]
     box = Bbox([[x0 / 72, (PAGE_HEIGHT - y1) / 72], [x1 / 72, (PAGE_HEIGHT - y0) / 72]])
     buffer = io.StringIO()
     fig.savefig(buffer, format="svg", bbox_inches=box, metadata={"Date": None})
@@ -727,9 +850,14 @@ def notebook_artwork(region="a-c", width=900):
             with urllib.request.urlopen(url) as response:  # noqa: S310
                 path.write_bytes(response.read())
     page = PIL.Image.open(path).convert("RGB")
-    scale = page.width / 750.0
-    x0, y0, x1, y1 = NOTEBOOK_REGIONS[region]
-    crop = page.crop(tuple(round(v * scale) for v in (x0, y0, x1, y1)))
+    scale = page.width / PAGE_WIDTH
+    parts = [page.crop(tuple(round(v * scale) for v in box)) for box in NOTEBOOK_REGIONS[region]]
+    crop = PIL.Image.new("RGB", (max(part.width for part in parts),
+                                 sum(part.height for part in parts)), "white")
+    top = 0
+    for part in parts:
+        crop.paste(part, ((crop.width - part.width) // 2, top))
+        top += part.height
     crop = crop.resize((width, round(crop.height * width / crop.width)), PIL.Image.LANCZOS)
     out = io.BytesIO()
     crop.save(out, format="JPEG", quality=88)
@@ -795,7 +923,7 @@ def main_composite(argv=None):
         "individual_sd_source": individual_sd,
         "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
         "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
-        "coefficient_hdi_probability": .90, "layout": "Polished original 750 × 525-point manuscript layout",
+        "coefficient_hdi_probability": .90, "layout": f"{PAGE_WIDTH} × {PAGE_HEIGHT}-point page; original artwork moved and scaled piece by piece",
         "illustration_basis": "Original PDF artwork for panels a–e, including calibrated scale bar",
         "presentation": {"panel_letter_points": 16, "title_points": 11, "title_weight": "bold",
                          "statistical_label_points": 9, "prediction_line_points": 1.5,
