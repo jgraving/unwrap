@@ -43,6 +43,10 @@ written by `notebooks/locust_marching/figure_own_direction.py`.
 cached candidate fits), written by `notebooks/locust_marching/figure_individual_sd.py`
 with the data revision and each fit's checksum.
 
+`model_comparison.json` holds the held-out scores and the concentration of the
+individuals' mean directions in the two simpler models of the supplementary
+comparison, written by `notebooks/locust_marching/figure_model_comparison.py`.
+
 Photo credit: Centre for the Advanced Study of Collective Behaviour. The
 manuscript caption states used with permission; no additional redistribution
 licence is inferred. Preserve the credit with the figure.
