@@ -886,6 +886,35 @@ def plot_polar_pdfs(idata, df, *, save=True,
 # Coefficient posteriors (fixed effects only), mu (diamonds) vs
 # kappa (triangles) stacked per term, with 95% HDI error bars.
 # ---------------------------------------------------------------------------
+#: Colour, marker and label of each quantity of ``posthoc.order_effects``.
+ORDER_EFFECT_STYLE = {
+    "agreement": ("#2f64ad", "o", "agreement between locusts"),
+    "straightness": ("#f4a300", "s", "straightness of each locust"),
+}
+
+
+def plot_order_effects(effects, observed=None, *, save=True,
+                       save_path="figures/locust/order_effects.pdf"):
+    """Mean resultant lengths by order (``posthoc.order_effects``) with 90 %
+    HDIs, and optionally the observed agreement (open circles)."""
+    fig, ax = plt.subplots(figsize=(4.0, 1.9), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    for quantity, t in effects.groupby("quantity", sort=False):
+        color, marker, label = ORDER_EFFECT_STYLE[quantity]
+        ax.errorbar(t["order"], t["mean"], yerr=[t["mean"] - t["low"], t["high"] - t["mean"]],
+                    color=color, marker=marker, markersize=3.5, lw=1.0, elinewidth=0.8,
+                    capsize=2, label=label)
+    if observed is not None:
+        ax.plot(observed.index, observed.to_numpy(), "o", mfc="none", mec="#3a3a3a", ms=6,
+                mew=0.8, label="observed agreement")
+    ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
+           yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
+    _style_axis(ax)
+    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5),
+              fontsize=7)
+    fig.tight_layout()
+    _save(fig, save, save_path)
+
+
 def plot_coefficients(idata, *, save=True,
                       save_path="figures/locust/order_density_coefficients.pdf"):
     """Fixed-effect posteriors for mu and kappa (pre-link scale) with 95 %

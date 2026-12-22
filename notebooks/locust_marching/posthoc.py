@@ -35,7 +35,6 @@ import numpy as np
 import pandas as pd
 import arviz as az
 import xarray as xr
-from joblib import Parallel, delayed
 
 from unwrap.circular import (
     A_of_kappa as _A_of_kappa,
@@ -315,35 +314,45 @@ def own_direction_loio(idata, df):
     return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
 
 
-def order_effects(idata_mean, idata_own, df, hdi_prob=0.9):
-    """Mean resultant lengths by order at the mean density of the steps: the
-    agreement between animals in the mean-direction and own-direction models,
-    and the straightness of a typical animal in the own-direction model.
-    One row per quantity and order level: ``mean``, ``low``, ``high``."""
-    from locust_marching.models import TERMS
+def order_effects(idata, df, hdi_prob=0.9):
+    """Mean resultant lengths by order, at the mean density of the steps, of
+    the mean-direction model (``agreement`` between animals) or the
+    own-direction model (``agreement``, and the ``straightness`` of a typical
+    animal). One row per quantity and order level: ``mean``, ``low``,
+    ``high``."""
     from scipy.special import i0e, i1e
+
+    from locust_marching.models import TERMS
 
     orders = np.unique(df["t_order"])
     d = float(df["t_density"].mean())
     X = np.column_stack([np.full(len(orders), d), orders, d * orders])
-    raw = df[["t_density", "t_order"]].assign(i=df["t_density"] * df["t_order"])
-    centre = raw.mean().to_numpy()
-    post = idata_mean.posterior
-    eta = {"agreement, one direction per locust": post["kappa_Intercept"].values.reshape(-1, 1)
-           + np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]) @ X.T}
-    post = idata_own.posterior
-    for label, name in (("agreement", "kmu"), ("straightness", "kappa")):
-        slope = post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS))
-        eta[label] = post[f"{name}_intercept"].values.reshape(-1, 1) + slope @ (X - centre).T
+    post = idata.posterior
+    if "kmu_slope" in post:
+        product = df["t_density"] * df["t_order"]
+        X = X - np.array([d, df["t_order"].mean(), product.mean()])
+        parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
+                     post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
+                 for q, name in (("straightness", "kappa"), ("agreement", "kmu"))}
+    else:  # Bambi stores the intercept for uncentred predictors
+        parts = {"agreement": (
+            post["kappa_Intercept"].values.reshape(-1, 1),
+            np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
-    for label, e in eta.items():
-        k = np.logaddexp(0.0, e)
+    for quantity, (intercept, slope) in parts.items():
+        k = np.logaddexp(0.0, intercept + slope @ X.T)
         R = i1e(k) / i0e(k)
         for j, o in enumerate(orders):
-            low, high = np.asarray(az.hdi(R[:, j], prob=hdi_prob)).ravel()[:2]
-            rows.append({"quantity": label, "order": round((o + 1) / 2, 6),
+            low, high = _linear_hdi_mean(R[:, j], hdi_prob)[1:]
+            rows.append({"quantity": quantity, "order": round((o + 1) / 2, 6),
                          "mean": float(R[:, j].mean()), "low": float(low), "high": float(high)})
     return pd.DataFrame(rows)
+
+
+def observed_agreement(means):
+    """Mean resultant length of the animals' mean directions at each order."""
+    g = means.assign(z=np.exp(1j * means["y"])).groupby(means["t_order"].round(6))["z"].mean()
+    return pd.Series(np.abs(g.to_numpy()), index=((g.index + 1) / 2).round(6), name="observed")
 
 
 def high_k_individuals(results):
@@ -696,6 +705,8 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     cells = list(cell_groups.items())
     cell_seeds = rng_master.integers(0, 2**32 - 1, size=len(cells), dtype=np.uint32)
 
+    from joblib import Parallel, delayed
+
     out = Parallel(n_jobs=n_jobs, prefer="threads", verbose=verbose)(
         delayed(_bootstrap_one_cell)(cell_key, animals, int(cell_seeds[i]))
         for i, (cell_key, animals) in enumerate(cells)
@@ -864,6 +875,8 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
 
     cells = list(cell_to_rows.items())
     cell_seeds = rng_master.integers(0, 2**32 - 1, size=len(cells), dtype=np.uint32)
+
+    from joblib import Parallel, delayed
 
     out = Parallel(n_jobs=n_jobs, prefer="threads", verbose=0)(
         delayed(_one_cell)(cell_key, row_idx_list, int(cell_seeds[i]))

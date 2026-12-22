@@ -1,0 +1,100 @@
+"""The one-direction-per-locust and own-direction models of the locust marching study."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("pymc")
+pytest.importorskip("bambi")
+pd = pytest.importorskip("pandas")
+az = pytest.importorskip("arviz")
+
+NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
+if str(NOTEBOOKS) not in sys.path:
+    sys.path.insert(0, str(NOTEBOOKS))
+
+posthoc = pytest.importorskip("locust_marching.posthoc")
+from locust_marching import models  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def steps():
+    rng = np.random.default_rng(3)
+    n = np.array([2, 5, 9, 14])
+    i = np.repeat(np.arange(4), n)
+    return pd.DataFrame({
+        "animal_id": pd.Categorical([f"a{j}" for j in i]),
+        "y": rng.vonmises(np.array([0.2, -1.0, 2.5, 0.0])[i], np.array([1.0, 4.0, 2.0, 8.0])[i]),
+        "t_density": np.array([-1.0, 1.0, 0.0, 1.0])[i],
+        "t_order": np.array([-1.0, -0.2, 0.6, 1.0])[i]})
+
+
+@pytest.fixture(scope="module")
+def draws():
+    rng = np.random.default_rng(4)
+    shape = (2, 3)
+    return az.from_dict(
+        {"posterior": {
+            "mu": rng.normal(0, 0.2, shape), "sigma": rng.uniform(0.8, 1.6, shape),
+            "kappa_intercept": rng.normal(2.0, 0.2, shape),
+            "kmu_intercept": rng.normal(1.5, 0.2, shape),
+            "kappa_slope": rng.normal(0.5, 0.2, (*shape, 3)),
+            "kmu_slope": rng.normal(0.5, 0.2, (*shape, 3))}},
+        coords={"term": models.TERMS}, dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
+
+
+def test_mean_direction_table_has_one_row_per_animal(steps):
+    means = posthoc.mean_direction_table(steps)
+    assert len(means) == 4
+    first = steps[steps["animal_id"] == "a1"]["y"]
+    assert means["y"][1] == pytest.approx(np.angle(np.exp(1j * first).sum()))
+
+
+def test_held_out_likelihood_matches_direct_integration(steps, draws):
+    """Integrate the direction and the concentration offset numerically."""
+    from scipy.special import i0e
+
+    ll = posthoc.own_direction_log_lik(draws, steps)
+    X = models.animal_predictors(steps).to_numpy()
+    post = draws.posterior
+    phi = np.linspace(-np.pi, np.pi, 400, endpoint=False)
+    z = np.linspace(-9, 9, 1201)
+    logpdf = lambda y, m, k: k * (np.cos(y - m) - 1) - np.log(2 * np.pi * i0e(k))  # noqa: E731
+    for d, (c, s) in enumerate(np.ndindex(2, 3)):
+        p = {v: post[v].values[c, s] for v in post.data_vars}
+        for a in range(4):
+            y = steps.loc[steps["animal_id"] == f"a{a}", "y"].to_numpy()
+            kmu = np.logaddexp(0, p["kmu_intercept"] + X[a] @ p["kmu_slope"])
+            k = np.logaddexp(0, p["kappa_intercept"] + X[a] @ p["kappa_slope"] + p["sigma"] * z)
+            joint = (logpdf(y[:, None, None], phi[:, None], k).sum(0)
+                     + logpdf(phi, p["mu"], kmu)[:, None]
+                     - 0.5 * z ** 2 - 0.5 * np.log(2 * np.pi))
+            total = np.exp(joint).sum() * (phi[1] - phi[0]) * (z[1] - z[0])
+            assert ll[d, a] == pytest.approx(np.log(total), abs=1e-4)
+
+
+def test_a_small_between_animal_sd_needs_a_finer_grid(steps, draws):
+    small = draws.copy()
+    small.posterior["sigma"] = small.posterior["sigma"] * 0.01
+    with pytest.raises(ValueError, match="smaller step"):
+        posthoc.own_direction_log_lik(small, steps)
+
+
+def test_models_have_the_parameters_the_summaries_read(steps):
+    own = models.own_direction_model(steps)
+    assert {v.name for v in own.free_RVs} == {
+        "kappa_intercept", "kappa_slope", "sigma", "z", "kmu_intercept", "kmu_slope",
+        "mu", "direction"}
+    first = models.mean_direction_model(posthoc.mean_direction_table(steps))
+    assert {v.name for v in first.backend.model.free_RVs} >= {"Intercept", "kappa_Intercept",
+                                                              "kappa_t_order"}
+
+
+def test_order_effects_rows(steps, draws):
+    table = posthoc.order_effects(draws, steps)
+    assert set(table["quantity"]) == {"straightness", "agreement"}
+    assert (table["low"] <= table["mean"]).all() and (table["mean"] <= table["high"]).all()
+    assert table["high"].max() < 1
