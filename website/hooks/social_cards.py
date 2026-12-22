@@ -1,7 +1,7 @@
 """Link previews: Open Graph and Twitter card tags on every page.
 
 The images, titles and descriptions come from docs/assets/social/cards.json,
-written by tools/draw_social_cards.py with the PNGs next to it. A page that
+written by website/diagrams/draw_social_cards.py with the PNGs next to it. A page that
 has no card of its own (a new page, before the cards are redrawn) gets the
 home page's image with its own title, and the build logs which pages those are.
 """
@@ -36,7 +36,7 @@ def on_post_page(output, page, config):
     src = page.file.src_uri
     card = _cards.get(src)
     if card is None:
-        log.info("social_cards: no card for %s; using the home page's image (rerun tools/draw_social_cards.py).", src)
+        log.info("social_cards: no card for %s; using the home page's image (rerun website/diagrams/draw_social_cards.py).", src)
         home = _cards["index.md"]
         card = {"image": home["image"], "title": page.title or config["site_name"], "description": None}
     # A description set in the page's front matter wins over the card's. The

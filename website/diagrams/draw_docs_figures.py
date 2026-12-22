@@ -2,8 +2,8 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_docs_figures.py            # every script, both themes
-    python tools/draw_docs_figures.py bayes_basics math_guide
+    python website/diagrams/draw_docs_figures.py            # every script, both themes
+    python website/diagrams/draw_docs_figures.py bayes_basics math_guide
 
 Each ``tools/draw_*.py`` figure script below is run once per theme, with
 ``UNWRAP_DOCS_THEME`` set to ``light`` and then ``dark``. The light run
@@ -19,7 +19,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 SCRIPTS = (
     "angle_basics",
     "bayes_basics",
@@ -42,9 +43,9 @@ def main(names):
         for theme in THEMES:
             print(f"draw_{name}.py ({theme})", flush=True)
             subprocess.run(
-                [sys.executable, str(TOOLS / f"draw_{name}.py")],
+                [sys.executable, str(HERE / f"draw_{name}.py")],
                 check=True,
-                cwd=TOOLS.parent,
+                cwd=ROOT,
                 env={**os.environ, "UNWRAP_DOCS_THEME": theme},
             )
 

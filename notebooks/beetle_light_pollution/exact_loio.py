@@ -10,9 +10,14 @@ exact refit of every beetle whose PSIS Pareto k exceeds 0.7.
 3. Write per-beetle CSVs (PSIS and final ELPD), the gates and a summary to
    ``--out``.
 
+These are the beetle LOIO tables (PSIS, with exact refits where k > 0.7)
+that the paper's beetle LOIO numbers come from. Formerly
+``tools/beetle_loio.py``. It refits models, so run it on a compute machine,
+not in CI.
+
 Run from the repository root::
 
-    python tools/beetle_loio.py --out /path/to/unwrap-data/loio/beetle_light
+    python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/unwrap-data/loio/beetle_light
 """
 import argparse
 import json
@@ -24,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
 from scipy.special import logsumexp  # noqa: E402

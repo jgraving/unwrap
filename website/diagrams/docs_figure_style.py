@@ -21,7 +21,7 @@ paper's study figures:
   ``dark``); dark files get a ``-dark`` suffix and are drawn on the
   background of the site's dark (slate) scheme. Pages show the right one
   with Material's ``#only-light`` / ``#only-dark`` image fragments.
-  ``tools/draw_docs_figures.py`` runs every script in both themes.
+  ``website/diagrams/draw_docs_figures.py`` runs every script in both themes.
 
 Install Arial before running (see AGENTS.md). The helpers refuse to render
 with any other typeface.
@@ -46,7 +46,7 @@ import numpy as np  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.font_manager import FontProperties  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "docs" / "assets"
 PROVENANCE = ASSETS / "docs-figures.json"
 

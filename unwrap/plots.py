@@ -372,3 +372,34 @@ def resolve_fonts(directory=None, family="Arial"):
                              "--font-dir") from exc
         fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
     return fonts
+
+
+def register_pinned_fonts(font_dir, font_hashes, family="Arial"):
+    """Register the pinned font files and require that ``family`` resolves to them.
+
+    ``font_hashes`` maps each file name in ``font_dir`` to its SHA-256.
+    Every file is checked (:func:`unwrap.pinned.check_files`) and
+    registered with matplotlib. Matplotlib may still pick an installed copy
+    of ``family`` over the registered one, so the regular and bold faces it
+    resolves must each be byte-identical to a pinned file; otherwise this
+    raises ``SystemExit``. Returns the provenance record
+    ``{"font_family", "files_sha256", "resolved"}``.
+    """
+    from matplotlib import font_manager
+
+    from unwrap.pinned import check_files, sha256
+
+    font_dir = Path(font_dir)
+    pinned = check_files(font_dir, font_hashes, "fonts")
+    for name in font_hashes:
+        font_manager.fontManager.addfont(str(font_dir / name))
+    resolved = {}
+    for weight in ("normal", "bold"):
+        path = Path(font_manager.findfont(
+            font_manager.FontProperties(family=family, weight=weight),
+            fallback_to_default=False))
+        digest = sha256(path)
+        if digest not in font_hashes.values():
+            raise SystemExit(f"{family} ({weight}) resolved to {path}, which is not a pinned file")
+        resolved[weight] = {"file": path.name, "sha256": digest}
+    return {"font_family": family, "files_sha256": pinned, "resolved": resolved}

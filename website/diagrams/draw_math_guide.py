@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_math_guide.py
+    python website/diagrams/draw_math_guide.py
 
 Pages: docs/links.md, docs/math/glms.md, docs/math/glmms.md and
 docs/math/mixtures.md. Densities over a direction are ring plots (compass

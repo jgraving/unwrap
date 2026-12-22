@@ -62,8 +62,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
 import numpy as np
 from unwrap import pinned
-from unwrap.pinned import sha256
-from unwrap.plots import resolve_fonts
+from unwrap.pinned import check_files, sha256
+from unwrap.plots import register_pinned_fonts, resolve_fonts
 
 HERE = Path(__file__).resolve().parent
 NB = HERE.parent
@@ -2968,21 +2968,6 @@ ZEBRA_DATA_INPUTS = {
 }
 
 
-def check_inputs(root, pinned, label):
-    """Hash every pinned file under ``root``; raise on a missing or changed file."""
-    root = Path(root)
-    bad = []
-    for rel, expected in pinned.items():
-        path = root / rel
-        if not path.is_file():
-            bad.append(f"missing {path}")
-        elif sha256(path) != expected:
-            bad.append(f"checksum mismatch {path}")
-    if bad:
-        raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
-    return {rel: pinned[rel] for rel in sorted(pinned)}
-
-
 def zebra_files_read(root):
     """The per-track files ``build_zebra_step_table`` reads (from spp_ids.csv)."""
     from zebra_group_escape import data as preprocess
@@ -2997,25 +2982,9 @@ def zebra_files_read(root):
 
 
 def register_fonts(font_dir):
-    """Register the pinned Arial files and require that Arial resolves to them."""
-    from matplotlib import font_manager
-
-    font_dir = Path(font_dir)
-    pinned = check_inputs(font_dir, FONT_INPUTS, "fonts")
-    for name in FONT_INPUTS:
-        font_manager.fontManager.addfont(str(font_dir / name))
-    resolved = {}
-    for weight in ("normal", "bold"):
-        path = Path(font_manager.findfont(
-            font_manager.FontProperties(family="Arial", weight=weight),
-            fallback_to_default=False))
-        # matplotlib may pick an installed copy over the registered one; it
-        # must be byte-identical to a pinned file.
-        digest = sha256(path)
-        if digest not in FONT_INPUTS.values():
-            raise SystemExit(f"Arial ({weight}) resolved to {path}, which is not a pinned file")
-        resolved[weight] = {"file": path.name, "sha256": digest}
-    return {"font_family": "Arial", "files_sha256": pinned, "resolved": resolved}
+    """Register the pinned Arial files (:data:`FONT_INPUTS`) and require that
+    Arial resolves to them (:func:`unwrap.plots.register_pinned_fonts`)."""
+    return register_pinned_fonts(font_dir, FONT_INPUTS)
 
 
 def save_pdf(fig, path):
@@ -3152,7 +3121,8 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/plots.py",
                 "notebooks/zebra_group_escape/posthoc.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py")
+                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
+                "unwrap/pinned.py")
 
 
 def supp_code_revision():
@@ -3189,12 +3159,12 @@ def main_supplements(argv=None):
     zebra = [f for f in only if f.startswith("zebra")]
     if zebra:
         inputs.setdefault("data_root", {}).update(
-            check_inputs(args.data_root, ZEBRA_DATA_INPUTS, "zebra data inputs"))
+            check_files(args.data_root, ZEBRA_DATA_INPUTS, "zebra data inputs"))
         # The pinned species list decides which track files are read: all pinned.
         unpinned = sorted(set(zebra_files_read(args.data_root)) - set(ZEBRA_DATA_INPUTS))
         if unpinned:
             raise SystemExit(f"zebra step table reads unpinned files: {unpinned}")
-        inputs["zebra_fit_dir"] = check_inputs(fit_dir, ZEBRA_FIT_INPUTS, "zebra fits")
+        inputs["zebra_fit_dir"] = check_files(fit_dir, ZEBRA_FIT_INPUTS, "zebra fits")
     inputs["data_root"] = dict(sorted(inputs.get("data_root", {}).items()))
 
     out_dir = args.output_dir

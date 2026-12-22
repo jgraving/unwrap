@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_angle_basics.py
+    python website/diagrams/draw_angle_basics.py
 
 Angle basics uses Cartesian angles (zero to the right, positive
 anticlockwise) except in the conventions figure, which sets a compass

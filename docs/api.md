@@ -583,6 +583,13 @@ revision.
   `revisions`). A checksum mismatch raises, and existing files are never
   overwritten.
 - `sha256(path)` and `raw_url(revision, relative)` are the helpers it uses.
+- `find_root(hashes, revision, fallback, *, repo=DATA_REPO, include_data_root=False)`
+  returns the first local checkout (`$UNWRAP_DATA_ROOT/unwrap-data`, then
+  `~/.cache/unwrap-data/unwrap-data`) that already holds every pinned file,
+  or `fallback`, the folder the study downloads them to.
+- `check_files(root, hashes, label)` checks files that ship with the
+  repository (fonts, artwork) and never downloads. A missing or changed
+  file raises `SystemExit` listing every bad file.
 
 ### Saved fits: `unwrap.fit_cache`
 
@@ -708,6 +715,7 @@ covers the full figure style.
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |
 | `resolve_fonts(directory=None, family="Arial")` | Register the fonts in `directory` and require `family` without fallback. Returns the font files and their SHA-256 for a figure's provenance |
+| `register_pinned_fonts(font_dir, font_hashes, family="Arial")` | Like `resolve_fonts`, but every font file must match its pinned SHA-256, and the faces matplotlib resolves must be those files |
 
 ## Google Colab: `unwrap.colab`
 

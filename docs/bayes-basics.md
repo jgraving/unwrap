@@ -149,7 +149,7 @@ conditions.
 
 With only two parameters, the posterior can be computed exactly on a fine
 grid of $(\mu,\kappa)$ values, which is how these figures were made
-(`tools/draw_bayes_basics.py`). Grids do not scale to models with many
+(`website/diagrams/draw_bayes_basics.py`). Grids do not scale to models with many
 parameters. Samplers such as the Markov chain Monte
 Carlo methods used by PyMC and Stan produce draws like the dots above
 without ever building the grid.

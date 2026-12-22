@@ -54,8 +54,8 @@ from beetle_light_pollution.posthoc import (  # noqa: E402
 from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
-from unwrap.pinned import sha256
-from unwrap.plots import resolve_fonts
+from unwrap.pinned import check_files, sha256
+from unwrap.plots import register_pinned_fonts, resolve_fonts
 
 ASSET = NB / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
@@ -1281,44 +1281,14 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py")
-
-
-def check_inputs(root, pinned_files, label):
-    """Hash every pinned file under ``root``; raise on a missing or changed file."""
-    root = Path(root)
-    bad = []
-    for rel, expected in pinned_files.items():
-        path = root / rel
-        if not path.is_file():
-            bad.append(f"missing {path}")
-        elif sha256(path) != expected:
-            bad.append(f"checksum mismatch {path}")
-    if bad:
-        raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
-    return {rel: pinned_files[rel] for rel in sorted(pinned_files)}
+                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
+                "unwrap/pinned.py")
 
 
 def register_fonts(font_dir):
-    """Register the pinned Arial files and require that Arial resolves to them."""
-    from matplotlib import font_manager
-
-    font_dir = Path(font_dir)
-    pinned_fonts = check_inputs(font_dir, FONT_INPUTS, "fonts")
-    for name in FONT_INPUTS:
-        font_manager.fontManager.addfont(str(font_dir / name))
-    resolved = {}
-    for weight in ("normal", "bold"):
-        path = Path(font_manager.findfont(
-            font_manager.FontProperties(family="Arial", weight=weight),
-            fallback_to_default=False))
-        # matplotlib may pick an installed copy over the registered one; it
-        # must be byte-identical to a pinned file.
-        digest = sha256(path)
-        if digest not in FONT_INPUTS.values():
-            raise SystemExit(f"Arial ({weight}) resolved to {path}, which is not a pinned file")
-        resolved[weight] = {"file": path.name, "sha256": digest}
-    return {"font_family": "Arial", "files_sha256": pinned_fonts, "resolved": resolved}
+    """Register the pinned Arial files (:data:`FONT_INPUTS`) and require that
+    Arial resolves to them (:func:`unwrap.plots.register_pinned_fonts`)."""
+    return register_pinned_fonts(font_dir, FONT_INPUTS)
 
 
 def save_pdf(fig, path):
@@ -1416,7 +1386,7 @@ def main_supplements(argv=None):
     # Every pinned input is checked before any work.
     fonts = register_fonts(args.font_dir)
     inputs = {"fonts": fonts["files_sha256"],
-              "data_root": check_inputs(args.data_root, SUPP_INPUTS, "beetle inputs")}
+              "data_root": check_files(args.data_root, SUPP_INPUTS, "beetle inputs")}
     out_dir = args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     record = {"script": "notebooks/beetle_light_pollution/figures.py supplements",

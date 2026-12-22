@@ -19,7 +19,7 @@ from docs_figure_style import (
 from docs_figure_style import save as save_figure
 
 
-ASSETS = Path(__file__).resolve().parents[1] / "docs" / "assets"
+ASSETS = Path(__file__).resolve().parents[2] / "docs" / "assets"
 STYLES = ((BLUE, "-"), (AMBER, (0, (4, 2))), (MUTED, (0, (1.5, 1.5))))
 DEGREES = np.linspace(-180, 180, 721)
 RADIANS = np.deg2rad(DEGREES)
