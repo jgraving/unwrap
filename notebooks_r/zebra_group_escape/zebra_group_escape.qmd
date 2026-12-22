@@ -160,7 +160,7 @@ head(df_steps)
 
 Flight 074 has only 55 steps before the approach and flight 083 only 74 steps from 4 zebras after it. Mean neighbor alignment is high, 0.72 to 0.97 per flight and period (0.63 in flight 083 after the approach).
 
-The time series for flight 088 (panel d of the publication figure) measures each zebra as the models measure a step. Every second, it gets a 5 m step centred on that moment: the frame window widens equally both ways until its ends are 5 m apart, and there is no step while the zebra stands or across a tracking gap. Speed, neighbor distance, neighbor alignment and heading come from the step-table code, with each step's own 3 nearest neighbors (`zebra_flight_time_series` in `zebra_group_escape/data.R`). The 5 s bins average speed and distance on the log scale and alignment as log neighbor concentration, then convert back to m/s, m and resultant length. Heading alignment is the mean cosine of the step's heading relative to its neighbors' direction over 30 s; it is negative when steps point away from where the neighbors face, as grazing zebras often do before the approach. Every centred step and every binned value agrees with the Python twin to within 1e-10. Speed, neighbor distance and alignment, and heading alignment change together when the group starts moving, which is why the models include speed.
+The time series for flight 088 (panel d of the publication figure) measures each zebra as the models measure a step. Every second, it gets a 5 m step centred on that moment: the frame window widens equally both ways until its ends are 5 m apart, and there is no step while the zebra stands or across a tracking gap. Speed, neighbor distance, neighbor alignment and heading come from the step-table code, with each step's own 3 nearest neighbors (`zebra_flight_time_series` in `zebra_group_escape/data.R`). The 5 s bins average speed and distance on the log scale, converted back to m/s and m, and alignment as it is. Heading alignment is the mean cosine of the step's heading relative to its neighbors' direction over 30 s; it is negative when steps point away from where the neighbors face, as grazing zebras often do before the approach. Every centred step and every binned value agrees with the Python twin to within 1e-10. Speed, neighbor distance and alignment, and heading alignment change together when the group starts moving, which is why the models include speed.
 
 ```{r}
 #| cell-id: "b5c65f2c"
@@ -189,7 +189,7 @@ Each step's travel direction $\theta$ is von Mises with mean $\mu$ and concentra
       + \sum_j (\gamma_j + \delta_j\,\mathrm{approach})\,x_j
       + a_{0i} + a_{1i}\,\mathrm{approach} + \sum_j c_{ji}\,x_j .
   $$
-  The $x_j$ are the focal speed (standardized log), the neighbors' speed (standardized log), the neighbor distance (standardized log) and the neighbor alignment (standardized log of the group's own concentration $A^{-1}(R)$). Each zebra has its own intercept, approach slope and slopes on every predictor.
+  The $x_j$ are the focal speed (standardized log), the neighbors' speed (standardized log), the neighbor distance (standardized log) and the neighbor alignment (the 0 to 1 resultant length $R$ itself, standardized). Each zebra has its own intercept, approach slope and slopes on every predictor.
 
 On the log scale own speed enters as a straight line: adding its square changes leave-one-zebra-out by about 1 ELPD in the Python twin (−1.0 ± 2.4 for the full model). We report concentration as the mean resultant length $A(\kappa)=I_1(\kappa)/I_0(\kappa)$.
 
