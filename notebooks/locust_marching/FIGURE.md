@@ -165,8 +165,9 @@ error of the paired difference.
 
 **g — Individual-level prediction.** The terms of f's sums for two pairs of
 models: each individual's ELPD under Order minus that under Intercept-only
-(top) and under Density × Order minus that under Order (bottom), ranked. Both
-plots share one scale.
+(top) and under Density × Order minus that under Order (bottom), ranked. The
+bottom plot shows what density adds once order is in the model, because density
+matters mainly together with order. Both plots share one scale.
 
 **h — Between individuals.** Posterior predictive density, at the marching
 direction, of the individuals' mean directions (`mu`, `kappa_mu`), against
