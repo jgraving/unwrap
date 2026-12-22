@@ -114,15 +114,7 @@ def sample(model, seed: int = SEED):
 def _pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
-    data_root = os.environ.get("UNWRAP_DATA_ROOT")
-    candidates = [Path(data_root) / "unwrap-data"] if data_root else []
-    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
-    for root in candidates:
-        try:
-            return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
-        except (FileNotFoundError, ValueError):
-            continue
-    return PIN_CACHE
+    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
 
 
 def load_pinned(kind: str, root=None):

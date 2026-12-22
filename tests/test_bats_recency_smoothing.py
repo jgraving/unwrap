@@ -17,10 +17,10 @@ on shared fixtures including gaps, missing headings, away-facing steps and
 short tracks.
 
 The math is pure numpy; the functions live in
-``notebooks/bat_homing/posthoc.py``, whose module-level imports are not
-guaranteed in every CI dependency set, so the module skips when absent.
+``notebooks/bat_homing/directedness.py`` (re-exported by ``posthoc``),
+whose module-level imports are not guaranteed in every CI dependency set,
+so the module skips when absent.
 """
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -36,15 +36,10 @@ pytest.importorskip("matplotlib")
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _NOTEBOOKS = _REPO_ROOT / "notebooks"
-_spec = importlib.util.spec_from_file_location(
-    "bat_homing_posthoc_under_test",
-    _NOTEBOOKS / "bat_homing" / "posthoc.py",
-)
-ph = importlib.util.module_from_spec(_spec)
-# exec_module needs the module registered first (a @dataclass in the module
-# resolves its namespace via sys.modules).
-sys.modules[_spec.name] = ph
-_spec.loader.exec_module(ph)
+# posthoc re-exports its topic modules (relative imports), so it is imported
+# as part of the bat_homing package.
+sys.path.insert(0, str(_NOTEBOOKS))
+from bat_homing import posthoc as ph  # noqa: E402
 
 
 def _alpha(window):

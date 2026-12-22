@@ -154,10 +154,6 @@ figures/
 # local to each checkout (see docs/getting-started-r.md).
 .Rprofile
 
-# Regenerated paper-figure outputs from the tools/paper_figures/ notebook
-# (authoritative PDFs live in the paper repository)
-tools/paper_figures/figures/
-
 # Personal R session files
 .Rhistory
 *.Rproj

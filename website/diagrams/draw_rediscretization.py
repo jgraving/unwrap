@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_rediscretization.py
+    python website/diagrams/draw_rediscretization.py
 
 Every track here is simulated, in body lengths, so the figures show the
 idea without depending on a study dataset. The resampling itself is the

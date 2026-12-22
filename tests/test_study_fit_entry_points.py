@@ -125,14 +125,21 @@ def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path
     monkeypatch.setenv(fit_cache.ENV_ENABLE, "1")
     monkeypatch.setenv(fit_cache.ENV_DIR, str(tmp_path))
     table = _table()
-    first = StandIn(table)
-    alignment_fit.load_or_fit_final(first)
-    alignment_fit.load_or_fit_final(StandIn(table))  # same inputs: cached
+
+    def load(df):
+        # load_or_fit_final checks the model against the study's final model,
+        # so build the real one; only the sampling is stood in for.
+        model = alignment_fit.models.hierarchical_model(df, "t_density * t_order")
+        stand_in = StandIn(df)
+        alignment_fit.load_or_fit_final(model, fit_fn=stand_in.fit)
+        return stand_in
+
+    first = load(table)
+    same = load(table)  # same inputs: cached
     changed = table.copy()
     changed.loc[0, "y"] += 0.1
-    again = StandIn(changed)
-    alignment_fit.load_or_fit_final(again)
-    assert (first.fits, again.fits) == (1, 1)
+    again = load(changed)
+    assert (first.fits, same.fits, again.fits) == (1, 0, 1)
 
 
 @pytest.mark.parametrize("value", ["0", "false"])

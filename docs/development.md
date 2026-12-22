@@ -169,7 +169,7 @@ Every page carries Open Graph and Twitter card tags, so a link to it shows a
 preview image, title and description in Slack, Mastodon, Bluesky, LinkedIn,
 email and so on. `website/hooks/social_cards.py` writes the tags from
 `docs/assets/social/cards.json`. The 1200 by 630 images next to it, and the
-JSON, are drawn by `tools/draw_social_cards.py`: the logo and the page title in
+JSON, are drawn by `website/diagrams/draw_social_cards.py`: the logo and the page title in
 large type, with an example's drawing or a tile's icon where there is one
 (from `website/hooks/site_visuals.py`). Previews are shown small, so the cards
 leave out descriptions and figures with axis text. Rerun it after
@@ -178,7 +178,7 @@ Chrome or Chromium and Pillow:
 
 ```bash
 uv pip install --python .venv-docs pillow
-uv run --no-project --python .venv-docs python tools/draw_social_cards.py
+uv run --no-project --python .venv-docs python website/diagrams/draw_social_cards.py
 ```
 
 A page without a card of its own uses the home page's image, and the build
@@ -246,7 +246,7 @@ Not every figure in the paper comes from this command:
 - Static artwork with no code, kept as is in the paper repository:
   `locust_vr_schematic.pdf`.
 - The getting-started map `unwrap-model-map.pdf` and its link overlay
-  `unwrap-model-map.tex`, drawn by `python tools/draw_starting_model_map.py
+  `unwrap-model-map.tex`, drawn by `python website/diagrams/draw_starting_model_map.py
   --paper unwrap-model-map.svg --paper-tex unwrap-model-map.tex` and converted
   to PDF with Arial installed (for example with CairoSVG).
 - Not reproduced yet: the simulation-appendix figure

@@ -110,6 +110,7 @@ sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
 from unwrap import fit_cache  # noqa: E402
+from unwrap.pinned import sha256  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc  # noqa: E402
@@ -1787,14 +1788,6 @@ CREATOR = "unwrap notebooks/locust_direction_supplement_figures.py"
 
 class InputError(RuntimeError):
     """A pinned input is missing or does not match its hash."""
-
-
-def sha256(path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def data_checkout() -> pathlib.Path:

@@ -445,7 +445,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                {n: n for n in ("vonmises_gaussian.pdf", "link-functions-and-gradients.pdf")},
                numbers=("paper_example_figures.json",)),
         # schematic von Mises curves with stated parameters, no data or fits
-        Target("interpretation-cartoons", "../tools/draw_goal_probability.py",
+        Target("interpretation-cartoons", "../website/diagrams/draw_goal_probability.py",
                {n: n for n in ("interpretation_cartoons.pdf", "interpretation_cartoons.png")},
                numbers=("interpretation_cartoons.json",)),
     ]

@@ -1,3 +1,18 @@
+# Repository tools
+
+* `reproduce_paper.py`: reproduces every paper figure from the pinned fits
+  (see `docs/development.md`).
+* `notebook_cells.py`: safe one-cell-at-a-time notebook editing (below).
+* `ipynb_to_qmd.py`: generates the R notebooks' `.qmd` files from the
+  `.ipynb` sources.
+* `prepare_zebra_map_data.py`: rebuilds the zebra map data files for
+  unwrap-data.
+* `extract_locust_*.py`, `prepare_locust_figure_assets.py`,
+  `refresh_locust_figure_artwork.py`, `upgrade_locust_figure_images.py`: the
+  locust marching figure's assets (see `notebooks/locust_marching/FIGURE.md`).
+
+The scripts that draw the docs figures are in `website/diagrams/`.
+
 # Editing notebooks one cell at a time
 
 `notebook_cells.py` creates a working copy of each cell's source without printing or extracting saved outputs into the source files. It uses Python's standard library. The complete notebook is parsed in the local process, but only the requested cell needs to be read by an editor or assistant.
@@ -32,58 +47,3 @@ Run the preservation tests with:
 ```sh
 python -m unittest discover -s tests -p test_notebook_cells.py
 ```
-
-# Foundations figures
-
-The figures on the foundations pages (angle, Bayesian and regression basics,
-priors, the mathematical guide and the circular links page) are drawn by
-`draw_angle_basics.py`, `draw_bayes_basics.py`, `draw_regression_basics.py`,
-`draw_prior_choices.py`, `draw_math_guide.py`, `draw_rediscretization.py` and `draw_glossary.py` (the thumbnails of the visual glossary, in `docs/assets/glossary/`). They share `docs_figure_style.py`, which sets the
-palette of the study figures (grey and amber, with blue for posteriors),
-renders in Arial with text outlined to paths, writes an SVG for the site and a
-PNG for pull-request previews, and records the Arial font files in
-`docs/assets/docs-figures.json`.
-
-Distributions over a direction are drawn on the circle; functions of a
-predictor (link curves, effects of continuous predictors) use ordinary axes,
-with `unwrap.plots.plot_wrapped_band` for directions. Densities over a
-direction are ring plots: compass bearings, with zero density on a ring at
-radius 1 rather than at the centre, which avoids the fisheye distortion of a
-radial axis that starts at zero. Intervals are 90% highest density intervals,
-drawn as capped arcs.
-
-Every figure has a light and a dark version. The dark one (`<name>-dark.svg`
-and `.png`) is drawn on the background of the site's dark (slate) scheme, with
-the same colour roles lightened where they would vanish on it. Pages include
-both, and Material shows the one that matches the reader's theme:
-
-```markdown
-![Description](assets/bayes-update.svg#only-light)
-![Description](assets/bayes-update-dark.svg#only-dark)
-```
-
-When you add a figure, add both lines, and keep the descriptions the same
-unless the text names a colour that differs between themes.
-
-Install Arial first (see `AGENTS.md`), then redraw every figure in both
-themes from the repository root:
-
-```sh
-python tools/draw_docs_figures.py
-python tools/draw_docs_figures.py bayes_basics   # one script, both themes
-```
-
-A single script draws the light theme by default; set `UNWRAP_DOCS_THEME=dark`
-for the dark one:
-
-```sh
-UNWRAP_DOCS_THEME=dark python tools/draw_bayes_basics.py
-```
-
-The scripts are deterministic: re-running them without code changes leaves
-the assets unchanged.
-
-`draw_social_cards.py` draws the link preview images in `docs/assets/social/`
-and their index `cards.json`, which `website/hooks/social_cards.py` turns into
-Open Graph and Twitter card tags (see "Link previews" in
-`docs/development.md`). It renders each card in headless Chrome.
