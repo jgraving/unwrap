@@ -473,8 +473,8 @@ def draw_selection_titles(fig):
     for text, x in (("Model selection", 482.0), ("Individual variation", 658.0)):
         page_text(fig, x, 162, text, ha="center", va="top", fontsize=11, weight="bold")
     key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
-           for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Model includes order"),
-                                        (ORDER_EXCLUDED_COLOR, "s", "Model leaves order out"))]
+           for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
+                                        (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
     fig.legend(handles=key, frameon=False, ncols=2, loc="center", fontsize=9,
                bbox_to_anchor=(582 / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
                handlelength=1.8, handletextpad=.5, columnspacing=2, borderaxespad=0)
@@ -545,10 +545,10 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
     the predictive heading density drawn as a ring above each axis.
     ``stats`` is :func:`statistics`."""
     width, height = PAGE_WIDTH, PAGE_HEIGHT
-    H_WIDTH, H_TOP, H_HEIGHT = 226.0, 418.0, 106.0
+    H_WIDTH, H_TOP, H_HEIGHT = 142.0, 418.0, 106.0
     for key, grid, x, levels, cmap, xlabel in (
-        ("over_order", "order_grid", 77.0, DENSITY_LEVELS, plt.cm.Reds, "Order"),
-        ("over_density", "density_grid", 440.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
+        ("over_order", "order_grid", 62.0, DENSITY_LEVELS, plt.cm.Reds, "Order"),
+        ("over_density", "density_grid", 304.0, ORDER_LEVELS, plt.cm.Purples, "Density"),
     ):
         # Axes start lower to leave a row for the ring PDFs above them.
         ax = axes_at(fig, x, H_TOP, H_WIDTH, H_HEIGHT)
@@ -568,7 +568,7 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
         if key == "over_order":
             ax.set_xlim(0, 1); ax.set_xticks(np.linspace(0, 1, 6))
             ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-            add_compact_unit_label(fig, 47, height - (H_TOP + H_HEIGHT/2),
+            add_compact_unit_label(fig, 32, height - (H_TOP + H_HEIGHT/2),
                                    "Predictive density", "rad", -1,
                                    fontsize=9, family=family, rotation=90)
         else:
