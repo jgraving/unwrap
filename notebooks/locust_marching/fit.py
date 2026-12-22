@@ -129,11 +129,6 @@ OWN_DIRECTION = "locust_density_own_direction"
 #: walked mostly against the march, and its headings are not very
 #: concentrated. The other 896 quantities pass (max R-hat 1.006, no divergences).
 ACCEPTED_FAILURES = {"Density × Order": {"direction[261]", "z[261]"}}
-#: Divergent transitions accepted in the same way. The order fit has one in
-#: 12,000 draws. It lies in the middle of the posterior, the four chains agree
-#: (max R-hat 1.005, lowest ESS 945), and the integrated version gives the same
-#: estimates.
-ACCEPTED_DIVERGENCES = {"Order": 1}
 
 
 def own_direction_name(rhs, integrate=False):
@@ -318,8 +313,7 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
 def fit_own_direction(df, seed=SEED):
     """Fit the five own-direction candidates and check each against ``GATES``
     (``posthoc.own_direction_gate``). Raises if a fit misses the gate in any
-    quantity that :data:`ACCEPTED_FAILURES` does not list, or has more
-    divergences than :data:`ACCEPTED_DIVERGENCES` allows.
+    quantity that :data:`ACCEPTED_FAILURES` does not list, or has divergences.
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior, and
     ``gates`` has the accepted quantities in the column ``accepted``."""
     fits, rows = {}, []
@@ -328,8 +322,7 @@ def fit_own_direction(df, seed=SEED):
         g = posthoc.own_direction_gate(idata)
         failed = g.pop("failed")
         new = {q: v for q, v in failed.items() if q not in ACCEPTED_FAILURES.get(name, ())}
-        allowed = max(posthoc.GATES["max_divergences"], ACCEPTED_DIVERGENCES.get(name, 0))
-        if new or g["divergences"] > allowed:
+        if new or g["divergences"] > posthoc.GATES["max_divergences"]:
             raise RuntimeError(f"{name} failed the sampling gates: {new or g}")
         rows.append({"model": name, **g, "accepted": ", ".join(failed)})
         fits[name] = idata
