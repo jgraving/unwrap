@@ -1487,3 +1487,43 @@ html { scrollbar-gutter: stable; }
 .uw-figview__btn svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
 .uw-figview__level { min-width: 3.2rem; text-align: center; font-size: .72rem; font-variant-numeric: tabular-nums; }
 html.uw-figview-open, html.uw-figview-open body { overflow: hidden !important; }
+
+/* The top of an example page (website/hooks/notebook_opening.py): the finding
+   with its picture, and the setup cells folded into one block. */
+.md-typeset .uw-finding { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 1.4rem; align-items: center; margin: 1rem 0 1rem; padding: 1.1rem 1.3rem 1.1rem 1.1rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
+.md-typeset .uw-finding__figure { margin: 0; width: auto; max-width: none; text-align: left; }
+/* The figures are drawn for a white page, in both themes. */
+.md-typeset .uw-finding__figure img { display: block; box-sizing: border-box; width: 100%; max-height: 17rem; object-fit: contain; margin: 0; padding: .6rem; border-radius: var(--uw-shape-m); background: #ffffff; }
+.md-typeset .uw-finding__figure figcaption { max-width: none; margin: .5rem .3rem 0; font-size: .64rem; line-height: 1.45; font-style: normal; color: var(--uw-on-surface-variant); }
+.md-typeset .uw-finding__text p { margin: 0 0 .6rem; }
+.md-typeset .uw-finding__text p:last-child { margin-bottom: 0; }
+.md-typeset .uw-finding__text .uw-finding__label { margin-bottom: .3rem; font-size: .7rem; font-weight: 650; color: var(--uw-primary); }
+.md-typeset .uw-finding__text .uw-finding__claim { font-size: 1.05rem; line-height: 1.38; font-weight: 600; text-wrap: pretty; }
+@media (max-width: 44.984375em) {
+  .md-typeset .uw-finding { grid-template-columns: minmax(0, 1fr); gap: .9rem; padding: .8rem .8rem 1rem; }
+  .md-typeset .uw-finding__text { order: -1; padding: .2rem .3rem 0; }
+}
+.md-typeset details.uw-setup { margin: .8rem 4px 1.4rem; padding: 0; border: 1px solid var(--uw-outline-variant); border-radius: var(--uw-shape-m); background: none; box-shadow: none; font-size: inherit; overflow: hidden; }
+.md-typeset details.uw-setup > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; margin: 0; padding: .7rem 1rem .7rem 2.2rem; background: none; border: 0; border-radius: 0; font-family: var(--uw-font); font-size: .76rem; line-height: 1.4; font-weight: 400; min-height: 0; }
+.md-typeset details.uw-setup > summary::before { display: none; }
+.md-typeset details.uw-setup > summary::-webkit-details-marker { display: none; }
+.md-typeset details.uw-setup > summary::after { content: ""; position: absolute; left: 1rem; right: auto; top: 1.05rem; width: .42rem; height: .42rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; background: none; -webkit-mask-image: none; mask-image: none; transform: rotate(-45deg); transition: transform .15s; }
+.md-typeset details.uw-setup[open] > summary::after { transform: rotate(45deg); }
+.md-typeset details.uw-setup > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); }
+.md-typeset details.uw-setup > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: -2px; }
+.md-typeset .uw-setup__label { font-weight: 650; }
+.md-typeset .uw-setup__what { color: var(--uw-on-surface-variant); }
+:root[data-uw-motion="reduce"] .md-typeset details.uw-setup > summary::after { transition: none; }
+/* The finding on the example cards and in the home page list. */
+.md-typeset .uw-card__text:has(+ .uw-card__finding) { flex: none; }
+.md-typeset .uw-card__finding { margin: 0; flex: 1; font-size: .76rem; line-height: 1.4; font-weight: 600; color: var(--uw-on-surface); text-wrap: pretty; }
+.md-typeset .uw-map .uw-map__examples li:has(.uw-map__thumb) { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: start; gap: .35rem .9rem; padding-block: .6rem; }
+.uw-map__examples li:has(.uw-map__thumb) > :last-child { grid-column: 2; }
+.md-typeset .uw-map__thumb { grid-row: span 2; width: 5.6rem; height: 4.7rem; box-sizing: border-box; padding: .25rem; margin: 0; object-fit: contain; border-radius: var(--uw-shape-s); background: #ffffff; border: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-map__finding { display: block; margin-top: .15rem; line-height: 1.4; color: var(--uw-on-surface); }
+/* The widest lane has room for the language buttons beside the text. */
+@media screen and (min-width: 45em) {
+  .md-typeset .uw-map .uw-map__lane--wide li:has(.uw-map__thumb) { grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; }
+  .uw-map__lane--wide li:has(.uw-map__thumb) > :last-child { grid-column: 3; }
+  .md-typeset .uw-map .uw-map__lane--wide .uw-map__thumb { grid-row: auto; }
+}

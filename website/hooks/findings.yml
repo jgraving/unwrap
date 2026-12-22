@@ -1,0 +1,127 @@
+# The main finding of each study, shown in the "What we found" box at the top
+# of its example pages (website/hooks/notebook_opening.py), on its example card
+# and in the list on the home page (website/hooks/site_visuals.py).
+#
+#   finding  one sentence, the result the page is about
+#   short    the finding again in a few words, for the example cards and the
+#            list on the home page
+#   detail   one or two more sentences that qualify it
+#   section  id of the heading on both the Python and the R page where the
+#            result is worked out
+#   panel    where the picture is cut from: a committed figure (PDF) and the box
+#            around the panel as fractions of the page (left, top, right,
+#            bottom). website/diagrams/crop_findings.py writes
+#            docs/assets/findings/<study>.png; run it again after the figure or
+#            the box changes. "erase" lists boxes to paint white first, for a
+#            title or panel letter that reaches into the box. "strips" keeps
+#            only these left-to-right ranges of the box and joins them, to close
+#            up wide gaps between groups.
+#   caption  what the picture shows, as short as possible
+#   alt      the same for readers who cannot see it
+#
+# Keep numbers out of this file: they change when a model is refitted, and the
+# notebook states them.
+beetle_light_pollution:
+  finding: >-
+    With a floodlight on, dung beetles that each held their own bearing converge
+    on one shared direction, close to the light.
+  short: >-
+    The light draws beetles toward one shared direction.
+  detail: >-
+    Each beetle repeats its own bearing only slightly more consistently. What
+    changes most is that the beetles agree with each other.
+  section: interpret-the-response-to-artificial-light
+  panel:
+    figure: assets/beetles-publication/beetles_publication.pdf
+    box: [0.704, 0.062, 0.944, 0.532]
+  caption: >-
+    Exit directions from the arena. Each dot is one beetle's mean direction, and
+    the curves are the model's predictions for a new beetle.
+  alt: >-
+    Compass plot. With the light off the beetles' mean directions are scattered
+    around the circle. With the light on they cluster near the floodlight in the
+    south-southwest.
+
+locust_marching:
+  finding: >-
+    Locusts march more consistently in the group's direction as the group itself
+    becomes more ordered.
+  short: >-
+    Locusts follow a group more consistently when it is more ordered.
+  detail: >-
+    Models that include order predict a new locust better than models without it.
+    Adding the group's density does not clearly improve them.
+  section: reading-the-final-predictions
+  panel:
+    figure: assets/locust-density-publication/locust_density_publication.pdf
+    box: [0.494, 0.749, 0.730, 0.996]
+  caption: >-
+    How likely a locust is to head in the group's direction, against the group's
+    order. The dashed line is random headings.
+  alt: >-
+    Predictive density in the marching direction rises with order, from near the
+    value for random headings when the group is disordered, at each of six
+    densities.
+
+zebra_group_escape:
+  finding: >-
+    When a person approaches, zebras align more closely with their neighbors.
+  short: >-
+    After an approach, zebras align more closely with their neighbors.
+  detail: >-
+    Most of the change runs through the group itself: the zebras move faster,
+    bunch up and line up.
+  section: what-drives-the-approach-response
+  panel:
+    figure: assets/zebra-group-publication/zebra_publication.pdf
+    box: [0.336, 0.592, 0.576, 0.800]
+    erase: [[0.320, 0.575, 0.350, 0.599]]
+  caption: >-
+    How likely a zebra is to move the way its neighbors face, against speed.
+    Orange is before the approach and purple after.
+  alt: >-
+    Predictive density at the neighbor direction rises with speed and is higher
+    after the approach than before it.
+
+bat_homing:
+  finding: >-
+    Sensory deprivation makes homing bats less precise, not less goal-directed.
+  short: >-
+    Deprived bats are less precise, but still head for home.
+  detail: >-
+    Every group keeps a strong pull toward home. In the bats with covered eyes,
+    directed headings spread more widely around it.
+  section: goal-directedness-and-precision-across-treatments
+  panel:
+    figure: assets/goldshtein-bats-layout-review/bat_composite.pdf
+    box: [0.238, 0.313, 0.896, 0.434]
+    erase: [[0.060, 0.300, 0.305, 0.324], [0.060, 0.340, 0.262, 0.364]]
+    strips: [[0.238, 0.286], [0.323, 0.395], [0.475, 0.566], [0.639, 0.726], [0.798, 0.888]]
+  caption: >-
+    Top: predicted directed headings, with home straight up. Bottom: change from
+    control in the probability of heading within 30° (open) or 90° (filled) of
+    home.
+  alt: >-
+    All four groups' headings point toward home. The probability of heading
+    within 30 degrees of home is lower than control in the three groups with
+    covered eyes.
+
+locust_decision:
+  finding: >-
+    Between two virtual swarms, locusts turn toward one of them instead of
+    marching along with both.
+  short: >-
+    Locusts turn toward one of the swarms instead of marching along with both.
+  detail: >-
+    This is what vectorial encoding predicts. Heading straight on, the
+    optic-flow prediction, is less likely than it would be at random.
+  section: testing-the-directional-predictions-of-the-two-hypotheses
+  panel:
+    figure: assets/locust-circ-stats/locust_circ_stats_figure.pdf
+    box: [0.612, 0.070, 0.964, 0.410]
+  caption: >-
+    Predicted headings (orange), with the swarms at ±90° and their marching
+    direction at 0°. The dashed ring is random headings.
+  alt: >-
+    The predicted heading density bulges beyond the random ring at plus and minus
+    90 degrees, toward the swarms, and falls inside it at 0 degrees.

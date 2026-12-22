@@ -153,7 +153,7 @@ $$
 so with an interaction, "the treatment effect" only has a meaning at a
 stated wind speed. Report it at a few values that matter, such as the
 average, the calmest and the windiest conditions, computing it within each
-posterior draw. In the right panel, the shaded line leaves the top of the
+posterior draw. In "Different intercept and slope", the shaded line leaves the top of the
 axis and re-enters at the bottom: the direction keeps turning past ±180°,
 and the turn between the groups is still measured on the circle.
 

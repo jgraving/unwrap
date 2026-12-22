@@ -89,6 +89,7 @@ plugins:
 hooks:
   - website/hooks/notebook_css.py
   - website/hooks/notebook_figures.py
+  - website/hooks/phone_diagrams.py
   - website/hooks/notebook_links.py
   - website/hooks/notebook_titles.py
   - website/hooks/instant_notebooks.py
@@ -97,6 +98,7 @@ hooks:
   - website/hooks/nav_icons.py
   - website/hooks/dataset_citations.py
   - website/hooks/helper_source.py
+  - website/hooks/notebook_opening.py
   - website/hooks/social_cards.py
 edit_uri: blob/main/docs/
 copyright: >-
