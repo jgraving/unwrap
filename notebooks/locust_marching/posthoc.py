@@ -255,15 +255,14 @@ def mean_direction_table(df):
 def _own_direction_eta(idata, df, name):
     """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
     own-direction model without the animals' offsets, (draw, animal)."""
-    from locust_marching.models import animal_predictors
+    from locust_marching.models import TERMS, animal_predictors
 
     post = idata.posterior
     n = df["animal_id"].nunique()
     eta = np.repeat(post[f"{name}_intercept"].values.reshape(-1, 1), n, axis=1)
-    if f"{name}_slope" in post:
-        terms = [str(t) for t in post["term"].values]
-        slope = post[f"{name}_slope"].values.reshape(-1, len(terms))
-        eta = eta + slope @ animal_predictors(df, terms).to_numpy().T
+    terms = [t for t in TERMS if f"{name}_{t}" in post]
+    for t, x in animal_predictors(df, terms).items():
+        eta = eta + post[f"{name}_{t}"].values.reshape(-1, 1) * x.to_numpy()
     return eta
 
 
@@ -285,7 +284,7 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     n = g.size().to_numpy(float)
     eta = _own_direction_eta(idata, df, "kappa")
     kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
-    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu", "sigma"))
+    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu_intercept", "sigma"))
     if sigma.min() < step:
         raise ValueError(f"the smallest between-animal SD ({sigma.min():.3g}) is below the "
                          f"grid spacing ({step:g}); pass a smaller step")
@@ -305,7 +304,7 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
 
 
 def own_direction_loio(idata, df):
-    """PSIS leave-one-individual-out of the own-direction model, one row per
+    """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
     from unwrap.inference import loo_pointwise
 
@@ -316,6 +315,26 @@ def own_direction_loio(idata, df):
     elpd_i, k, _ = loo_pointwise(tree, var_name="animal")
     ids = df.groupby("animal_id", observed=True).size().index.astype(str)
     return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
+
+
+def own_direction_comparison(fits, df, hdi_prob=0.9):
+    """PSIS leave-one-individual-out of the own-direction candidates
+    (``fit.fit_own_direction``), ranked by ELPD with paired differences
+    across animals, and the between-animal SD ``sigma`` of the concentration
+    with its HDI. Returns ``(table, results)`` with one table of
+    :func:`own_direction_loio` per candidate in ``results``."""
+    results = {name: own_direction_loio(idata, df) for name, idata in fits.items()}
+    best = max(results, key=lambda name: results[name]["elpd_i"].sum())
+    rows = []
+    for name, r in results.items():
+        d = (r["elpd_i"] - results[best]["elpd_i"]).to_numpy()
+        sigma, low, high = _linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob)
+        rows.append({"model": name, "elpd": r["elpd_i"].sum(), "delta": d.sum(),
+                     "se_delta": np.sqrt(len(d) * d.var(ddof=1)),
+                     "pareto_k_max": r["pareto_k"].max(),
+                     "n_k_over_0_7": int((r["pareto_k"] > 0.7).sum()),
+                     "sigma": sigma, "sigma_low": low, "sigma_high": high})
+    return (pd.DataFrame(rows).sort_values("elpd", ascending=False, ignore_index=True), results)
 
 
 def order_effects(idata, df, hdi_prob=0.9):
@@ -332,16 +351,18 @@ def order_effects(idata, df, hdi_prob=0.9):
     d = float(df["t_density"].mean())
     X = np.column_stack([np.full(len(orders), d), orders, d * orders])
     post = idata.posterior
-    if "kmu_slope" in post:
+
+    def slopes(name):
+        return np.column_stack([post[f"{name}_{t}"].values.ravel() for t in TERMS])
+
+    if "kmu_intercept" in post:
         product = df["t_density"] * df["t_order"]
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
-                     post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
+                     slopes(name))
                  for q, name in (("straightness", "kappa"), ("agreement", "kmu"))}
     else:  # Bambi stores the intercept for uncentred predictors
-        parts = {"agreement": (
-            post["kappa_Intercept"].values.reshape(-1, 1),
-            np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
+        parts = {"agreement": (post["kappa_Intercept"].values.reshape(-1, 1), slopes("kappa"))}
     rows = []
     for quantity, (intercept, slope) in parts.items():
         k = np.logaddexp(0.0, intercept + slope @ X.T)

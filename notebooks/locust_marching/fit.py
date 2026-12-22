@@ -133,8 +133,11 @@ def step_meta(name, seed=SEED):
     priors = models.KAPPA_PRIORS
     if name == MEAN_DIRECTION:  # no between-animal SD
         priors = priors.split(", between-animal")[0]
-    return {"model": name, "seed": int(seed), "sampler": "nutpie", **SAMPLER,
+    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **SAMPLER,
             "kappa_priors": priors, "intercepts": intercepts}
+    if name != MEAN_DIRECTION:
+        meta["agreement_priors"] = models.AGREEMENT_PRIORS
+    return meta
 
 
 def candidate_name(rhs):
@@ -277,6 +280,21 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED):
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
+def fit_own_direction(df, seed=SEED):
+    """Fit the five own-direction candidates and check each against
+    ``GATES``, as :func:`fit_candidates` does. Returns ``(fits, gates)``;
+    ``fits`` maps a name to its posterior."""
+    fits, rows = {}, []
+    for name, rhs in models.MODELS:
+        idata = load_or_fit_own_direction(models.own_direction_model(df, rhs), df, rhs, seed)
+        g = posthoc.sampling_gates(idata)
+        rows.append({"model": name, **g})
+        if not g["passed"]:
+            raise RuntimeError(f"{name} failed the sampling gates: {g}")
+        fits[name] = idata
+    return fits, pd.DataFrame(rows)
+
+
 def uncentre_intercepts(model, idata):
     """Put the intercepts of a raw-graph fit on Bambi's uncentred scale.
 
@@ -375,8 +393,7 @@ def main(argv=None) -> int:
                   step_meta(own_direction_name(rhs))) for _, rhs in models.MODELS]
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
-        rows = pm_model.observed_RVs[0].shape.eval()[0]
-        print(f"{name}: {len(pm_model.free_RVs)} free variables, {rows} rows; meta {meta}")
+        print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
@@ -388,8 +405,7 @@ def main(argv=None) -> int:
     if "final" in args.only:
         load_or_fit_final(built[FINAL])
     if "own-direction" in args.only:
-        for _, rhs in models.MODELS:
-            load_or_fit_own_direction(built[own_direction_name(rhs)], df, rhs)
+        fit_own_direction(df)
     return 0
 
 
