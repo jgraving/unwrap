@@ -1,6 +1,6 @@
 # Reproduce the locust density–order figure
 
-The page is 750 × 742 points. Panels a–e use the original manuscript
+The page is 750 × 560 points. Panels a–e use the original manuscript
 artwork (photographs, renderings and the vector stimulus schematics), cut
 into pieces that are each moved and scaled as a whole
 (`artwork_placements` in `figures.py`), so panel d's calibrated 10 cm scale
@@ -21,7 +21,7 @@ Arial and the original red and purple stimulus palettes are retained. Statistica
 vector. PDF export restores the checked-in high-resolution JPEG image
 objects from the author's Keynote export, with interpolation settings,
 without changing pixel dimensions. PNG previews are
-rendered from that PDF at 3000 × 2968.
+rendered from that PDF at 3000 × 2240.
 The source scale-label backing/mask retains its original raster content. No generated imagery or screenshots of
 statistical panels are used. The faithful reproduction baseline is retained
 at commit `fb1ad2d60e58facca79c16d597d0d9fbc2b1a9f8`.
@@ -170,7 +170,7 @@ plots share one scale.
 
 **h — Between individuals.** Posterior predictive density, at the marching
 direction, of the individuals' mean directions (`mu`, `kappa_mu`), against
-order (top) and density (bottom): posterior mean and 90% HDI.
+order (left) and density (right): posterior mean and 90% HDI.
 
 **i — Within individuals.** The same for the headings of an individual whose
 own direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).

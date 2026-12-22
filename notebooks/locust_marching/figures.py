@@ -202,8 +202,8 @@ CAPTION = (
     "model against the Order model (bottom). Individuals in color are predicted "
     "better by the first model, those in gray by the second. "
     "(h) Between individuals: posterior predictive density, at the march "
-    "direction, of the individuals' mean directions, against order (top, one "
-    "curve per density) and density (bottom, one curve per order). "
+    "direction, of the individuals' mean directions, against order (left, one "
+    "curve per density) and density (right, one curve per order). "
     "(i) Within individuals: the same for the headings of an individual whose "
     "own mean direction is the population's, with its concentration offset at "
     "zero. Curves are posterior means with 90% highest-density intervals; "
@@ -262,7 +262,7 @@ def compact_unit_path(label, unit, exponent, *, fontsize=9, family="Arial", prop
 
 
 def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
-                           fontsize=9, family="Arial", rotation=0, prop=None, gid=None):
+                           fontsize=9, family="Arial", rotation=0, prop=None):
     """Place a vector label in page points, centred along its baseline."""
     path, advance = compact_unit_path(label, unit, exponent, fontsize=fontsize,
                                      family=family, prop=prop)
@@ -271,7 +271,7 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
                  .scale(1/(fig.get_figwidth()*72), 1/(fig.get_figheight()*72))
                  + fig.transFigure)
     patch = PathPatch(path, transform=transform, facecolor=INK, edgecolor="none",
-                      gid=gid or f"{label.lower().replace(' ', '-')}-label")
+                      gid=f"{label.lower().replace(' ', '-')}-label")
     fig.patches.append(patch)
     return patch
 
@@ -369,7 +369,7 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
 
 
 #: The page of the paper figure, in points.
-PAGE_WIDTH, PAGE_HEIGHT = 750, 742
+PAGE_WIDTH, PAGE_HEIGHT = 750, 560
 #: The page of the original manuscript artwork (panels a-e).
 SOURCE_WIDTH, SOURCE_HEIGHT = 750, 525
 PHOTO_TOP, PHOTO_HEIGHT = 8.0, 111.0
@@ -628,9 +628,9 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
 
 #: Panels h and i: the two concentrations of the own-direction model, as
 #: (letter, title, parameter prefix, left edge of the axes).
-LEVELS = (("h", "Between individuals", "kmu", 66.0), ("i", "Within individuals", "kappa", 385.0))
-LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 270.0, 86.0, 190.0
-LEVEL_TOP = 422.0
+LEVELS = (("h", "Between individuals", "kmu", 62.0), ("i", "Within individuals", "kappa", 386.0))
+LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_STEP = 130.0, 100.0, 148.0
+LEVEL_TOP, RING_SIZE = 420.0, 44.0
 
 
 def level_concentration(post, prefix, centres, order, density):
@@ -695,18 +695,21 @@ def draw_ring(fig, ax, center, top, size, ring, point, color):
 def draw_level_panels(fig, stats, *, family="Arial"):
     """Panels h and i on the page: the predictive density in the marching
     direction of the individuals' mean directions (h) and of the headings
-    within an individual (i), against order (top, one curve per density) and
-    density (bottom, one curve per order). ``stats`` is
+    within an individual (i), each against order (left, one curve per
+    density) and density (right, one curve per order). All four plots share
+    their vertical axis and the two keys. ``stats`` is
     :func:`level_statistics`."""
-    rows = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
-            ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
-    for letter, title, prefix, x in LEVELS:
-        panel_letter(fig, x - (47 if letter == "h" else 26), 347, letter)
-        page_text(fig, x + LEVEL_WIDTH / 2, 350, title, ha="center", va="top",
+    plots = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
+             ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
+    highest = max(curve["high"].max() for _, _, prefix, _ in LEVELS
+                  for key in ("over_order", "over_density") for curve in stats[prefix][key])
+    for letter, title, prefix, left in LEVELS:
+        panel_letter(fig, left - (43 if letter == "h" else 26), 347, letter)
+        page_text(fig, left + (LEVEL_STEP + LEVEL_WIDTH) / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
-        for row, (key, grid, levels, cmap, xlabel, legend) in enumerate(rows):
-            top = LEVEL_TOP + row * LEVEL_ROW
-            ax = axes_at(fig, x, top, LEVEL_WIDTH, LEVEL_HEIGHT)
+        for column, (key, grid, levels, cmap, xlabel, legend) in enumerate(plots):
+            x = left + column * LEVEL_STEP
+            ax = axes_at(fig, x, LEVEL_TOP, LEVEL_WIDTH, LEVEL_HEIGHT)
             style_axis(ax)
             handles = []
             for i in range(len(levels) - 1, -1, -1):
@@ -716,32 +719,31 @@ def draw_level_panels(fig, stats, *, family="Arial"):
             ax.axhline(1 / (2 * np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
             ax.text(.99, 1 / (2 * np.pi) - .03, "Uniform", transform=ax.get_yaxis_transform(),
                     ha="right", va="top", color=MUTED, fontsize=8)
-            highest = max(curve["high"].max() for _, _, p, _ in LEVELS for k in ("over_order", "over_density")
-                          for curve in stats[p][k])
             ax.set_ylim(0, max(1.2, 1.04 * highest)); ax.set_yticks([0, .4, .8, 1.2])
+            if column:
+                ax.tick_params(labelleft=False)
             ax.set_xlabel(xlabel, labelpad=4)
             if key == "over_order":
                 ax.set_xlim(0, 1); ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
             else:
                 ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
                 ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
-            if letter == "h":
-                add_compact_unit_label(fig, 38, PAGE_HEIGHT - (top + LEVEL_HEIGHT / 2),
-                                       "Predictive density", "rad", -1, fontsize=9,
-                                       family=family, rotation=90,
-                                       gid=f"predictive-density-label-{row + 1}")
             for ring in stats[prefix]["rings"][key]:
                 at = ring["order"] if key == "over_order" else ring["density"]
                 fraction = at if key == "over_order" else np.log2(at) / 6
-                center = np.clip(x + LEVEL_WIDTH * fraction, x + 25, x + LEVEL_WIDTH - 25)
+                center = np.clip(x + LEVEL_WIDTH * fraction, x + RING_SIZE / 2,
+                                 x + LEVEL_WIDTH - RING_SIZE / 2)
                 f0 = ring["mean"][len(RING_THETA) // 2]
-                draw_ring(fig, ax, center, top - 54, 50, ring, (at, f0), cmap(.95))
+                draw_ring(fig, ax, center, LEVEL_TOP - 50, RING_SIZE, ring, (at, f0), cmap(.95))
             if letter == "i":
                 labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
-                ax.legend(handles, labels, title=legend, loc="upper left",
-                          bbox_to_anchor=(1 + 12 / LEVEL_WIDTH, 1.04), alignment="left",
-                          frameon=False, fontsize=9, title_fontsize=9, handlelength=1.4,
-                          handletextpad=.5, labelspacing=.25, borderpad=0, borderaxespad=0)
+                fig.legend(handles, labels, title=legend, loc="upper left",
+                           bbox_to_anchor=(680 / PAGE_WIDTH, 1 - (372 + 82 * column) / PAGE_HEIGHT),
+                           alignment="left", frameon=False, fontsize=9, title_fontsize=9,
+                           handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0,
+                           borderaxespad=0)
+    add_compact_unit_label(fig, 34, PAGE_HEIGHT - (LEVEL_TOP + LEVEL_HEIGHT / 2),
+                           "Predictive density", "rad", -1, fontsize=9, family=family, rotation=90)
 
 
 #: Panel g: (better model, simpler model, what it adds, colour) per row.
