@@ -1,0 +1,16 @@
+# Stan against PyMC for the full locust model
+
+The scripts that fitted `notebooks_r/locust_marching/own_direction.stan` and compared it with the PyMC model, as they were run (jgraving/unwrap#577). They are a record and not a maintained tool.
+
+They expect a work folder that holds this repository as `unwrap/`, the Python fits (jgraving/unwrap-fits, branch `locust-sampled-directions`) as `unwrap-fits/`, and folders `fit_cache/` and `cmp/`. The Python scripts run from the work folder. The R scripts run from `unwrap/`, in the Nix shell.
+
+| Script | What it does |
+|---|---|
+| `prep.R` | saves the step table and each locust's n, C and S |
+| `density_points.py`, `density_points_log.py` | PyMC log density at random parameter values, for the softplus and the log link. The second reads the model from branch `locust-own-direction` |
+| `density_check.R` | the Stan log density at the same values |
+| `run.R` | fits the predictor sets named on the command line |
+| `scores_r.R`, `scores_python.py` | estimates, sampling checks (R) and leave-one-individual-out (LOIO) scores |
+| `compare.py` | compares the two; its output is `comparison.txt` |
+
+The compared fits have softplus links and 2,000 draws per chain. They were run with the program at commit 2ebbea34, before the links and priors became data and the default became 4,000 draws. The Density and Intercept_only fits narrowly failed the sampling checks. The Stan fits are on the unwrap-fits branch `r-locust-stan`.
