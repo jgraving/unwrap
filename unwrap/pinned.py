@@ -22,13 +22,14 @@ decides, so the bytes are the same either way.
 from __future__ import annotations
 
 import hashlib
+import os
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
 __all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
-           "fetch", "rows_relpath", "check_table"]
+           "check_files", "fetch", "find_root", "rows_relpath", "check_table"]
 
 DATA_REPO = "jgraving/unwrap-data"
 #: Repository holding the model fit snapshots, split out of unwrap-data
@@ -54,6 +55,53 @@ def sha256(path) -> str:
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def check_files(root, hashes: Mapping[str, str], label: str) -> dict[str, str]:
+    """Hash every pinned file under ``root``; raise on a missing or changed file.
+
+    Unlike :func:`fetch`, this never downloads. It is for inputs that ship
+    with the repository (fonts, artwork). A failure raises ``SystemExit``
+    listing every bad file, since the callers are figure scripts. Returns
+    ``hashes`` sorted by path, for the provenance record.
+    """
+    root = Path(root)
+    bad = []
+    for rel, expected in hashes.items():
+        path = root / rel
+        if not path.is_file():
+            bad.append(f"missing {path}")
+        elif sha256(path) != expected:
+            bad.append(f"checksum mismatch {path}")
+    if bad:
+        raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
+    return {rel: hashes[rel] for rel in sorted(hashes)}
+
+
+def find_root(hashes: Mapping[str, str], revision: str, fallback, *,
+              repo: str = DATA_REPO, include_data_root: bool = False) -> Path:
+    """A local checkout that already holds the pinned files, or ``fallback``.
+
+    Tries ``$UNWRAP_DATA_ROOT/unwrap-data`` (and, with
+    ``include_data_root``, ``$UNWRAP_DATA_ROOT`` itself first), then the
+    data cache ``~/.cache/unwrap-data/unwrap-data``. The first one where
+    every file of ``hashes`` is present and matches (:func:`fetch` without
+    downloading) wins. Otherwise ``fallback`` is returned, which is where
+    the study downloads them.
+    """
+    data_root = os.environ.get("UNWRAP_DATA_ROOT")
+    candidates = []
+    if data_root:
+        if include_data_root:
+            candidates.append(Path(data_root))
+        candidates.append(Path(data_root) / "unwrap-data")
+    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
+    for root in candidates:
+        try:
+            return fetch(root, hashes, revision, repo=repo)
+        except (FileNotFoundError, ValueError):
+            continue
+    return Path(fallback)
 
 
 def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = False,

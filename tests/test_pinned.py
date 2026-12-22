@@ -116,3 +116,34 @@ def test_data_files_never_come_from_unwrap_fits(tmp_path):
     with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
         pinned.fetch(tmp_path, {"directional/a.csv": _digest(b"data")}, "rev", download=True)
     assert urls == [pinned.raw_url("rev", "directional/a.csv")]
+
+
+def test_check_files_lists_every_bad_file(tmp_path):
+    (tmp_path / "a.txt").write_bytes(b"a")
+    (tmp_path / "b.txt").write_bytes(b"changed")
+    hashes = {"b.txt": _digest(b"b"), "a.txt": _digest(b"a"), "c.txt": _digest(b"c")}
+    with pytest.raises(SystemExit, match=r"inputs: pinned inputs failed \(2\)") as err:
+        pinned.check_files(tmp_path, hashes, "inputs")
+    assert "checksum mismatch" in str(err.value) and "missing" in str(err.value)
+    ok = {"b.txt": _digest(b"changed"), "a.txt": _digest(b"a")}
+    assert list(pinned.check_files(tmp_path, ok, "inputs")) == ["a.txt", "b.txt"]
+
+
+def test_find_root_prefers_a_complete_checkout(tmp_path, monkeypatch):
+    monkeypatch.setattr(pinned.Path, "home", lambda: tmp_path / "home")
+    data_root = tmp_path / "data"
+    checkout = data_root / "unwrap-data"
+    checkout.mkdir(parents=True)
+    (checkout / "a.txt").write_bytes(b"pinned")
+    hashes = {"a.txt": _digest(b"pinned")}
+    fallback = tmp_path / "cache"
+    monkeypatch.delenv("UNWRAP_DATA_ROOT", raising=False)
+    assert pinned.find_root(hashes, "rev", fallback) == fallback
+    monkeypatch.setenv("UNWRAP_DATA_ROOT", str(data_root))
+    assert pinned.find_root(hashes, "rev", fallback) == checkout
+    # A checkout with a changed file is skipped.
+    (checkout / "a.txt").write_bytes(b"changed")
+    assert pinned.find_root(hashes, "rev", fallback) == fallback
+    # include_data_root also looks in $UNWRAP_DATA_ROOT itself, first.
+    (data_root / "a.txt").write_bytes(b"pinned")
+    assert pinned.find_root(hashes, "rev", fallback, include_data_root=True) == data_root
