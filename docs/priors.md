@@ -20,8 +20,8 @@ that information. Its concentration describes your uncertainty about the
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg#only-light)
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles-dark.svg#only-dark)
 
-*The cue-centered prior has concentration 4. The two slopes on the right
-differ by a full turn per unit, so data from only the ends of the predictor
+*The cue-centered prior has concentration 4. The two slopes for the
+predictor differ by a full turn per unit, so data from only the ends of the predictor
 range cannot tell them apart, because both predict a 90° shift. Halfway, they
 predict 45° and −135°.*
 
@@ -70,7 +70,7 @@ heading reliably even if the animals move in different directions.
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg#only-light)
 ![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment-dark.svg#only-dark)
 
-*Each density on the right averages over its whole hyperprior, so it shows
+*Each implied density averages over its whole hyperprior, so it shows
 how far a new animal's baseline direction could sit from the population
 direction (0°).*
 
