@@ -50,7 +50,9 @@ HEATMAP_NORM = mpl.colors.TwoSlopeNorm(vmin=0, vcenter=.5, vmax=1)
 PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 PAGE_W, PAGE_H = 532, 850
-POPULATION_POLAR_SIZE = 45
+#: Side of the polar diagrams in panel b and of the population curves in panel c.
+MODEL_POLAR_SIZE = 45
+POPULATION_POLAR_SIZE = 70
 #: Tile zoom for the live CartoDB raster fallback (used only when the
 #: vector extract below is absent): pinned rather than left to
 #: contextily's auto-zoom, which matches screen-pixel sizes and on a
@@ -75,11 +77,15 @@ STEM = "bat_composite"
 ONSET_INK = "#262626"
 DIRECTED_FILL = "#87a1af"
 UNDIRECTED_FILL = "#d4d5d5"
-DIRECTEDNESS_CMAP = mpl.colors.ListedColormap(
-    np.loadtxt(source.ASSET_DIR / "vanimo.txt"), name="vanimo"
-).reversed().with_extremes(bad="white")
+#: Green for undirected and purple for directed evidence, dark at both ends and
+#: grey where the evidence is evenly split, so the clearest steps stand out.
+#: The middle stays darker than the map face and the white unavailable cells.
+DIRECTEDNESS_CMAP = mpl.colors.LinearSegmentedColormap.from_list(
+    "directedness", ("#1b6e2b", "#5fa458", "#a6bca0", "#bebabe", "#bd92bd", "#994799", "#5e0f63")
+).with_extremes(bad="white")
 MAP_DROPOUT_COLOR = "#959b9c"
 MAP_DROPOUT_STYLE = (0, (2, 2))
+CONTROL_OUTLINE_STYLE = (0, (2.6, 1.6))
 ONSET_MARKERS = {
     "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% HDI"),
     "flight_start": ("white", ONSET_INK, 2.6, "Directed at first usable step of flight"),
@@ -259,8 +265,12 @@ def _draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
 
 
 def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg, *,
-                       close_half_width_deg=None, zero_radius=1.0, line_scale=1.0):
-    """Draw the directed component around a common zero-density reference ring."""
+                       close_half_width_deg=None, zero_radius=1.0, line_scale=1.0,
+                       control=None):
+    """Draw the directed component around a common zero-density reference ring.
+
+    ``control`` is a ``(mean, color)`` pair: the control group's mean density,
+    drawn as a dashed outline over a treatment's curve for comparison."""
     ax.set_theta_zero_location('N')
     ax.set_theta_direction(-1)
     ax.set(ylim=(0, radius_max), xticks=[], yticks=[])
@@ -279,6 +289,10 @@ def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg,
     ax.fill_between(bearings, zero_radius + profile['lo'], zero_radius + profile['hi'],
                     color=color, alpha=.26, linewidth=0)
     ax.plot(bearings, mean_radius, color=color, lw=1.05 * line_scale)
+    if control is not None:
+        control_mean, control_color = control
+        ax.plot(bearings, zero_radius + control_mean, color=control_color,
+                lw=.9 * line_scale, ls=CONTROL_OUTLINE_STYLE)
 
 
 def draw_predictive_panel(data, colors, axes_at, page_text):
@@ -295,14 +309,20 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
         center = left + (i + .5) * column_width
         page_text(center, 273, label, ha="center", color=colors[level], fontsize=8.5)
-        polar = axes_at(center - size / 2, 281, size, size, projection="polar", facecolor="none")
+        polar = axes_at(center - size / 2, 280, size, size, projection="polar", facecolor="none")
         draw_polar_density(polar, bearings, profiles[level], colors[level], population_radius,
-                           half_width, close_half_width_deg=PANEL_C_CLOSE_HALF_WIDTH_DEG, line_scale=.76)
+                           half_width, close_half_width_deg=PANEL_C_CLOSE_HALF_WIDTH_DEG, line_scale=.9,
+                           control=(profiles[levels[0]]["mean"], colors[levels[0]]) if i else None)
 
-    page_text(18, 302, "Population heading density", fontsize=8.8, weight="bold")
-    page_text(18, 337, "Treatment − control", fontsize=8.8, weight="bold")
-    page_text(18, 349, "Goalward probability difference", fontsize=7.7)
-    contrast = axes_at(left, 324, width, 43)
+    page_text(18, 309, "Population heading density", fontsize=8.8, weight="bold")
+    polar.figure.legend(
+        handles=[Line2D([], [], color=colors[levels[0]], lw=.9, ls=CONTROL_OUTLINE_STYLE,
+                        label="Control, for comparison")],
+        frameon=False, loc="center left", bbox_to_anchor=(18 / PAGE_W, 1 - 322 / PAGE_H),
+        fontsize=8.2, handlelength=1.6, handletextpad=.5, borderaxespad=0)
+    page_text(18, 361, "Treatment − control", fontsize=8.8, weight="bold")
+    page_text(18, 373, "Goalward probability difference", fontsize=7.7)
+    contrast = axes_at(left, 348, width, 43)
     contrast.axhline(0, color="#777777", lw=.40, ls=(0, (3, 2)), zorder=0)
     windows = data["goal_window_summaries_by_half_width_degrees"]
     contrast_intervals = []
@@ -321,7 +341,7 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
                               markerfacecolor=INK if filled else "white", markeredgewidth=.75,
                               label=f"±{cutoff:g}°"))
     contrast.figure.legend(handles=markers, frameon=False, ncols=2, loc="center left",
-                           bbox_to_anchor=(18 / PAGE_W, 1 - 362 / PAGE_H), fontsize=8.2,
+                           bbox_to_anchor=(18 / PAGE_W, 1 - 386 / PAGE_H), fontsize=8.2,
                            handlelength=.8, handletextpad=.4, columnspacing=1.1, borderaxespad=0)
     lo = min(-.2, *(interval[1] for interval in contrast_intervals))
     hi = max(0, *(interval[2] for interval in contrast_intervals))
@@ -333,7 +353,7 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
 
     # Rank bats only within their observed treatment. Horizontal position encodes
     # rank, while the vertical axis is the fitted probability for each bat.
-    individual = axes_at(left, 379, width, 37)
+    individual = axes_at(left, 402, width, 33)
     rows = data["goal_window_by_bat"]
     uniform = 2 * half_width / 360
     individual.set(xlim=contrast.get_xlim(), ylim=(0, 1), xticks=[], yticks=(0, .5, 1))
@@ -343,8 +363,8 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
     individual.axhline(uniform, color="#494949", lw=.65, ls=(0, (3, 2)), zorder=1)
     individual.annotate("Uniform", (1, uniform), xycoords=individual.get_yaxis_transform(),
                         xytext=(5, 0), textcoords="offset points", va="center", fontsize=7.1, color="#595959")
-    page_text(18, 391, "Individual bats", fontsize=8.8, weight="bold")
-    page_text(18, 403, f"Goalward probability (±{half_width:g}°)", fontsize=8.2)
+    page_text(18, 413, "Individual bats", fontsize=8.8, weight="bold")
+    page_text(18, 425, f"Goalward probability (±{half_width:g}°)", fontsize=8.2)
     dot_positions = {}
     for i, level in enumerate(levels):
         bats = sorted((r for r in rows if r["treatment"] == level), key=lambda r: (r["mean"], r["tag"]))
@@ -361,7 +381,7 @@ def draw_predictive_panel(data, colors, axes_at, page_text):
     # The thumbnails share a radial scale. A smaller zero-density ring leaves
     # room for the individual lobes at this print size. Their centers fall
     # under the low, middle and high ranks with a gutter between treatments.
-    density_center = 437.5
+    density_center = 457
     page_text(18, density_center - 1.5, "Individual heading density", fontsize=8.8, weight="bold")
     zero_radius = .60
     largest_band = max(p["hi"].max() for group in examples.values() for p in group.values())
@@ -886,7 +906,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     letter(18, body_top, "b")
     page_text(39, body_top, "Model selection", weight="bold", fontsize=11)
     vm_center, vmu_center = (48, 134) if loio is None else (44, 118)
-    model_top, model_size = 197, POPULATION_POLAR_SIZE
+    model_top, model_size = 197, MODEL_POLAR_SIZE
     page_text(vm_center, 190, "von Mises (vM)", fontsize=8.7, ha="center")
     page_text(vmu_center, 190, "vM–Uniform mixture", fontsize=8.7, ha="center")
     draw_likelihood_diagrams(
@@ -927,10 +947,10 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     draw_predictive_panel(data, colors, axes_at, page_text)
     bearings = data["density_bearings"]
 
-    flight_top = 464
+    flight_top = 483
     letter(18, flight_top, "d")
     page_text(39, flight_top, "Directedness along homing routes", weight="bold", fontsize=11)
-    map_h = 160
+    map_h = 152
     map_w = map_h * map_ratio
     map_x = 18
     map_lefts = (map_x, map_x + map_w + 14)
@@ -939,8 +959,8 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     row_height = 4
     upper_rows = max(data["counts"][level] for level in levels[:2])
     lower_rows = max(data["counts"][level] for level in levels[2:])
-    heatmap_top = grid_top + 111
-    heatmap_tops = (heatmap_top, heatmap_top + upper_rows * row_height + 40)
+    heatmap_top = grid_top + 102
+    heatmap_tops = (heatmap_top, heatmap_top + upper_rows * row_height + 36)
     tile_x, tile_w, tile_gap = 187, 159, 11
     tile_lefts = (tile_x, tile_x + tile_w + tile_gap)
     right_width = 2 * tile_w + tile_gap
@@ -949,7 +969,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     distance_limits = ((source.LAST_N_STEPS + .5) * step_km, -.5 * step_km)
     distance_ticks = (6, 3, 0)
     population_x = 221
-    population_ax = axes_at(population_x, grid_top, tile_x + right_width - population_x, 69)
+    population_ax = axes_at(population_x, grid_top, tile_x + right_width - population_x, 60)
     draw_population_directedness(plots, population_ax, population, colors, distance_limits)
 
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):

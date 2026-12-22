@@ -33,9 +33,6 @@ OpenStreetMap extract. The supporting materials are:
   file directly — no map service or download at render time. Features
   are © OpenStreetMap contributors (ODbL), so the figure caption should
   credit "Basemap © OpenStreetMap contributors".
-* `vanimo.txt` — Fabio Crameri's Vanimo colour table (256 stops) used
-  for the directedness scale, so renders do not depend on the Scientific
-  Colour Maps package being installed.
 * `reference.pdf` — the 583 × 626 pt authored original
   (`goldshtein_bat_figure.pdf`, polished in Inkscape). Not used at render
   time; it is the layout reference the composite's page geometry was
