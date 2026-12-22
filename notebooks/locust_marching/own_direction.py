@@ -5,15 +5,18 @@ The study's models (:mod:`models`) give every locust under the same stimulus
 the same mean direction, so a locust that walks straight, but not with the
 march, can only be described by a low concentration. Here locust ``i`` has
 
-    y_it ~ vonMises(mu(x_i) + b_i, kappa_i)
+    y_it ~ vonMises(mu + b_i, kappa_i)
     b_i  ~ vonMises(0, kappa_mu(x_i))
     kappa_i = softplus(eta(x_i) + u_i),  u_i ~ Normal(0, sigma)
     kappa_mu(x_i) = softplus(zeta(x_i))
 
 ``kappa_i`` is how consistently a locust keeps its own direction, and
-``kappa_mu`` how closely the locusts' own directions agree. Both, and the
-population direction ``mu``, depend on the same stimulus terms, with the five
-right-hand sides of the study.
+``kappa_mu`` how closely the locusts' own directions agree. Both depend on the
+same stimulus terms, with the five right-hand sides of the study. The
+population direction ``mu`` is one constant: headings are measured from the
+march direction, so a slope there would mean that a stronger stimulus turns
+locusts consistently to one side of the march. ``--mu-terms`` adds those
+slopes, as in the study's current models, to check that they do not matter.
 
 The direction offsets ``b_i`` integrate out exactly: with ``C_i`` and ``S_i``
 the sums of the cosines and sines of locust ``i``'s ``n_i`` headings,
@@ -28,6 +31,7 @@ so the sampler sees one term per locust. Leave-one-locust-out scores integrate
     python own_direction.py --out DIR              # fit, score and summarise
     python own_direction.py --out DIR --every 2    # on every second step
     python own_direction.py --out DIR --kmu-scale 2   # wider agreement priors
+    python own_direction.py --out DIR --mu-terms      # stimulus terms on the direction too
 
 This script is a comparison: it changes none of the study's pinned fits.
 """
@@ -75,11 +79,11 @@ def locust_table(df):
     return t
 
 
-def build(t, terms, *, kmu_scale=1.0):
+def build(t, terms, *, kmu_scale=1.0, mu_terms=False):
     import pymc as pm
     import pytensor.tensor as pt
 
-    def lp(name, prior, sds):
+    def lp(name, prior, sds, terms=terms):
         a = prior(f"{name}_intercept")
         if not terms:
             return a * pt.ones(len(t))
@@ -93,7 +97,8 @@ def build(t, terms, *, kmu_scale=1.0):
     X = (t[terms] - centre(t, terms)).to_numpy() if terms else None
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     with pm.Model() as model:
-        mu = lp("mu", lambda k: pm.VonMises(k, 0.0, 3.0), MU_SD)
+        mu = lp("mu", lambda k: pm.VonMises(k, 0.0, 3.0), MU_SD,
+                terms if mu_terms else [])
         eta = lp("kappa", lambda k: pm.Normal(k, inverse_softplus(2.0), 0.5),
                  dict.fromkeys(MU_SD, KAPPA_SD))
         zeta = lp("kmu", lambda k: pm.Normal(k, inverse_softplus(2.0), 1.0 * kmu_scale),
@@ -254,6 +259,8 @@ def main(argv=None):
     p.add_argument("--every", type=int, default=1, help="use every k-th step of each locust")
     p.add_argument("--kmu-scale", type=float, default=1.0,
                    help="multiply the prior SDs of the agreement between locusts")
+    p.add_argument("--mu-terms", action="store_true",
+                   help="also put the stimulus terms on the population direction")
     p.add_argument("--only", nargs="+", choices=list(RHS), default=list(RHS))
     args = p.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -265,9 +272,14 @@ def main(argv=None):
         df = df[df.groupby("animal_id", observed=True).cumcount() % args.every == 0]
     t = locust_table(df)
     print(f"{len(t)} locusts, {int(t.n.sum())} headings")
-    result = {"every": args.every, "kmu_scale": args.kmu_scale, "sampler": SAMPLER, "seed": SEED,
+    result = {"every": args.every, "kmu_scale": args.kmu_scale, "mu_terms": args.mu_terms, "sampler": SAMPLER, "seed": SEED,
               "observed_by_order": by_order(t, t.C.to_numpy(), t.S.to_numpy()).tolist(),
               "models": {}}
+    # the locusts' mean headings, pooled within each order level (degrees, and
+    # their resultant length): near 0 degrees if the stimulus does not turn them
+    z = np.exp(1j * np.arctan2(t.S, t.C)).groupby(t.t_order.round(6)).mean()
+    result["observed_direction_by_order"] = [[float(np.degrees(np.angle(v))), float(abs(v))]
+                                             for v in z]
     scores = pd.DataFrame({c: t[c] for c in ("n", "t_density", "t_order")})
     if args.every == 1:
         cur = current_model(t, df)
@@ -279,10 +291,12 @@ def main(argv=None):
         print("current model, density x order: ELPD", round(e.sum(), 2))
     for name in args.only:
         terms = RHS[name]
-        idata = sample(build(t, terms, kmu_scale=args.kmu_scale))
+        idata = sample(build(t, terms, kmu_scale=args.kmu_scale,
+                             mu_terms=args.mu_terms))
         post = idata.posterior
         g = gate(idata)
-        par = dict(mu=predictors(post, t, terms, "mu"), eta=predictors(post, t, terms, "kappa"),
+        par = dict(mu=predictors(post, t, terms if args.mu_terms else [], "mu"),
+                   eta=predictors(post, t, terms, "kappa"),
                    sigma=post["sigma"].values.ravel(),
                    kmu=softplus(predictors(post, t, terms, "kmu")))
         ll = marginal_log_lik(t, **par)
