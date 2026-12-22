@@ -27,7 +27,7 @@ from unwrap.inference import loo_pointwise
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", type=Path, required=True)
-ap.add_argument("--codings", nargs="+", default=list(common.CODINGS))
+ap.add_argument("--codings", nargs="+", default=["full", "pooled", "null"])
 ap.add_argument("--thin", type=int, default=4)
 ap.add_argument("--K", type=int, default=9, help="Gauss-Hermite nodes (rule gauss_hermite)")
 ap.add_argument("--rule", default="nested", choices=["nested", "gauss_hermite", "qmc"])

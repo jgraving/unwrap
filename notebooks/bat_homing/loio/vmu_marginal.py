@@ -219,7 +219,7 @@ def marginal_ll(Y, M, m, e, l, kb, sa, sc, *, K=9, n_scan=36, n_newton=60,
     m, e, l : (S, G) population linear predictors of each bat (direction,
         pre-softplus concentration, logit weight).
     kb, sa, sc : (S,) hyperparameters (mu_tag_kappa, sigma_kappa_tag,
-        sigma_p_tag).
+        sigma_p_tag); kb may also be (S, G), one value per bat.
     rule : "nested" (default; see ``_nested``: n_t x n_t sinh-trapezoid nodes
         over (za, zc) reaching +-``reach`` prior SDs, K_b Gauss-Hermite nodes
         over b), "qmc" or "gauss_hermite". On the real bats both of the
@@ -259,13 +259,14 @@ def marginal_ll(Y, M, m, e, l, kb, sa, sc, *, K=9, n_scan=36, n_newton=60,
     npdt = np.float32 if float32 else np.float64
     m, e, l = (np.asarray(a, npdt).reshape(-1) for a in (m, e, l))
     kb, sa, sc = (np.asarray(a, npdt) for a in (kb, sa, sc))
+    kb = (kb if kb.ndim == 2 else np.repeat(kb[:, None], G, 1)).reshape(-1)
     for c0 in range(0, P, pair_chunk):
         sl = slice(c0, min(P, c0 + pair_chunk))
         idx = np.arange(sl.start, sl.stop)
         pad = pair_chunk - idx.size            # keep one compiled shape
         idx_p = np.r_[idx, np.full(pad, idx[-1])]
         v, gm, th = f(Yj[gi[idx_p]], Mj[gi[idx_p]], m[idx_p], e[idx_p], l[idx_p],
-                      kb[si[idx_p]], sa[si[idx_p]], sc[si[idx_p]])
+                      kb[idx_p], sa[si[idx_p]], sc[si[idx_p]])
         if c0 == 0 and progress:
             print("  computing in", v.dtype, flush=True)
         v, gm, th = np.asarray(v, float), np.asarray(gm, float), np.asarray(th, float)

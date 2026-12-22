@@ -8,6 +8,10 @@ codings:
 - `pooled`: control vs eye-covered (Eye cover, + Magnet and + Anosmia pooled);
 - `null`: no treatment terms.
 
+A fourth coding, `agreement`, is a test: `full` with a between-bat
+concentration of directions (`mu_tag_kappa`) for each treatment.
+`fit.py --tag-kappa-prior MEDIAN SD` changes the prior on it.
+
 These scripts made the pooled and null fits in jgraving/unwrap-fits
 (`fit_cache/bats_vmu_h2_{pooled,null}.nc` and their `.gate.json`) and the
 per-bat tables in its `loio/bat_treatment/`, which the bat

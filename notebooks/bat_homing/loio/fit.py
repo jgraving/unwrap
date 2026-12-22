@@ -27,6 +27,9 @@ ap.add_argument("--cache-dir", type=Path, default=None,
 ap.add_argument("--drop-tag", default=None,
                 help="exact LOIO: leave this bat out of the fit")
 ap.add_argument("--seed", type=int, default=123)
+ap.add_argument("--tag-kappa-prior", type=float, nargs=2, metavar=("MEDIAN", "SD"),
+                default=common.MU_TAG_KAPPA_PRIOR,
+                help="prior of mu_tag_kappa, to test the sensitivity to it")
 args = ap.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 
@@ -35,8 +38,9 @@ print("steps", len(df), "bats", df["tag"].nunique())
 assert len(df) == 13573 and df["tag"].nunique() == 67, "step table differs from the notebook's"
 
 name = args.coding if args.drop_tag is None else f"{args.coding}_drop_{args.drop_tag}"
+same_prior = tuple(args.tag_kappa_prior) == tuple(common.MU_TAG_KAPPA_PRIOR)
 t0 = time.time()
-if args.coding == "full" and args.drop_tag is None:
+if args.coding == "full" and args.drop_tag is None and same_prior:
     from unwrap import fit_cache
     fd = common.fit_data_frame(df)
     snap = fit_cache.load_snapshot(
@@ -53,7 +57,9 @@ else:
         assert (~keep).sum() > 0, f"no bat {args.drop_tag}"
         df = df[keep].copy()
     d = common.design(df, args.coding)
-    model = common.build_vmu(d["y"], d["tag_idx"], d["treat_idx"], d["n_treat"])
+    model = common.build_vmu(d["y"], d["tag_idx"], d["treat_idx"], d["n_treat"],
+                             by_treatment=args.coding == "agreement",
+                             tag_kappa_prior=args.tag_kappa_prior)
     with model:
         idata = pm.sample(tune=2000, draws=4000, target_accept=0.9, random_seed=args.seed,
                           progressbar=False)
@@ -76,6 +82,8 @@ worst = {"max_rhat": float(summ["r_hat"].max()), "min_ess_bulk": float(summ["ess
          "worst_rhat_param": str(summ["r_hat"].idxmax()),
          "worst_ess_param": str(summ["ess_bulk"].idxmin()),
          "seconds": round(time.time() - t0)}
+worst["mu_tag_kappa_prior"] = list(args.tag_kappa_prior)
+worst["mu_tag_kappa"] = summ[summ.index.str.startswith("mu_tag_kappa")].iloc[:, :4].astype(float).to_dict("index")
 worst["ok"] = bool(div == 0 and worst["max_rhat"] <= 1.01 and worst["min_ess_bulk"] >= 400
                    and worst["min_ess_tail"] >= 400)
 print(json.dumps(worst, indent=1))

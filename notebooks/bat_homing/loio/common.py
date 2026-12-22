@@ -9,6 +9,8 @@ kappa:
               published fit ``bats_vmu_h2``.
 - ``pooled``: control vs eye-covered (eye cover, + magnet, + anosmia pooled).
 - ``null``:   no treatment terms at all.
+- ``agreement``: ``full`` with a between-bat concentration of directions
+              (``mu_tag_kappa``) for each treatment instead of one for all bats.
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ from bat_homing import data, posthoc  # noqa: E402
 from bat_homing.models import MU_TAG_KAPPA_META, MU_TAG_KAPPA_PRIOR  # noqa: E402,F401
 
 LOG_UNIF = -np.log(2 * np.pi)
-CODINGS = ("full", "pooled", "null")
+CODINGS = ("full", "pooled", "null", "agreement")
 
 
 def build_step_table():
@@ -60,7 +62,7 @@ def design(df_track, coding):
     tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(), return_inverse=True)
     treat_cat = pd.Categorical(df_track["treatment"])
     full_idx = np.asarray(treat_cat.codes)
-    if coding == "full":
+    if coding in ("full", "agreement"):
         treat_idx, n_treat = full_idx, len(treat_cat.categories)
     elif coding == "pooled":
         treat_idx, n_treat = (full_idx > 0).astype(int), 2
@@ -72,9 +74,12 @@ def design(df_track, coding):
                 n_treat=n_treat, treat_levels=list(treat_cat.categories), full_idx=full_idx)
 
 
-def build_vmu(y, tag_idx, treat_idx, n_treat):
+def build_vmu(y, tag_idx, treat_idx, n_treat, *, by_treatment=False,
+              tag_kappa_prior=MU_TAG_KAPPA_PRIOR):
     """The notebook's ``fit_vmum_model_full`` graph (same priors), with
-    treatment on p, mu and kappa when n_treat > 1 and none when n_treat == 1."""
+    treatment on p, mu and kappa when n_treat > 1 and none when n_treat == 1.
+    ``by_treatment`` gives each treatment its own ``mu_tag_kappa``;
+    ``tag_kappa_prior`` is the median and log-scale SD of its prior."""
     import pymc as pm
     import pytensor.tensor as pt
     from scipy.special import logit
@@ -90,8 +95,13 @@ def build_vmu(y, tag_idx, treat_idx, n_treat):
         treat = pm.Data("treat", treat_idx)
 
         mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
-        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(MU_TAG_KAPPA_PRIOR[0]),
-                                    sigma=MU_TAG_KAPPA_PRIOR[1])
+        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(tag_kappa_prior[0]),
+                                    sigma=tag_kappa_prior[1],
+                                    shape=n_treat if by_treatment else None)
+        if by_treatment:
+            treat_of_tag = np.zeros(n_tag, int)
+            treat_of_tag[tag_idx] = treat_idx
+            mu_tag_kappa = mu_tag_kappa[treat_of_tag]
         mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa, shape=n_tag)
         if n_treat > 1:
             mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0, shape=n_treat - 1)
@@ -132,7 +142,8 @@ LATENTS = ["mu0", "mu_treat", "mu_tag_kappa", "eta_kappa0", "kappa_treat", "sigm
 
 
 def population_predictors(post, treat_of_bat, n_treat, thin=1):
-    """(S, G) m, e, l and (S,) kb, sa, sc from a posterior Dataset.
+    """(S, G) m, e, l and (S,) kb, sa, sc from a posterior Dataset
+    (kb is (S, G) when each treatment has its own ``mu_tag_kappa``).
 
     treat_of_bat : (G,) treatment index of each bat in this model's coding.
     Draws are stacked chain-major after thinning every ``thin``-th draw.
@@ -154,4 +165,7 @@ def population_predictors(post, treat_of_bat, n_treat, thin=1):
     G = len(treat_of_bat)
     S = m.shape[0]
     m, e, l = (np.broadcast_to(a, (S, G)).copy() for a in (m, e, l))
-    return m, e, l, get("mu_tag_kappa"), get("sigma_kappa_tag"), get("sigma_p_tag")
+    kb = get("mu_tag_kappa")
+    if kb.ndim == 2:
+        kb = kb[:, treat_of_bat]
+    return m, e, l, kb, get("sigma_kappa_tag"), get("sigma_p_tag")
