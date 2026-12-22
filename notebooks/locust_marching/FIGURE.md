@@ -1,13 +1,13 @@
 # Reproduce the locust density–order figure
 
-The page is 750 × 560 points. Panels a–e use the original manuscript
+The page is 750 × 742 points. Panels a–e use the original manuscript
 artwork (photographs, renderings and the vector stimulus schematics), cut
 into pieces that are each moved and scaled as a whole
 (`artwork_placements` in `figures.py`), so panel d's calibrated 10 cm scale
 bar keeps its length relative to its photograph. The photographs share one
 row, the density and order levels run from low to high, and the lettering is
-set again around them. Panels f–h are redrawn from the numerical inputs; the
-blue (order included) and orange (order left out) of f and g have a key.
+set again around them. Panels f–j are redrawn from the numerical inputs. Density is
+red and order purple in every panel; models without order are gray.
 
 The current styling uses 16-point panel letters, bold 11-point titles,
 9-point statistical labels, thin left/bottom axes, and legends without
@@ -17,12 +17,11 @@ typography: ordinary Arial parentheses, a two-thirds size exponent, and a
 baseline rise of 2.626465/11 em. No extensible mathematical parentheses or
 extra-high superscripts are used.
 
-Arial and the original red/purple, brown/green, and blue/orange palettes are
-retained. Statistical curves, bands, axes, schematics, and typography remain
+Arial and the original red and purple stimulus palettes are retained. Statistical curves, bands, axes, schematics, and typography remain
 vector. PDF export restores the checked-in high-resolution JPEG image
 objects from the author's Keynote export, with interpolation settings,
 without changing pixel dimensions. PNG previews are
-rendered from that PDF at 3000 × 2240.
+rendered from that PDF at 3000 × 2968.
 The source scale-label backing/mask retains its original raster content. No generated imagery or screenshots of
 statistical panels are used. The faithful reproduction baseline is retained
 at commit `fb1ad2d60e58facca79c16d597d0d9fbc2b1a9f8`.
@@ -153,43 +152,36 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-**f — Model comparison.** Five specifications of the step-level hierarchical
-model are compared by **PSIS leave-one-individual-out** over 444 individuals.
-The input is `assets/locust_density_order/psis_loio_selection.json`, which
-`notebooks/locust_marching/figure_loio_selection.py` parses from the notebook's saved
-output. It records, for each specification, the ELPD, the difference from
-the best model with its paired SE, the maximum Pareto k and the number of
-individuals with k > 0.7. Bars are ±1 SE. See "Model selection (panel f)"
-below.
+All five panels come from the own-direction model
+(`models.own_direction_model`), in which each individual has its own mean
+direction: `direction_i ~ vonMises(mu, kappa_mu)` and `y_it ~
+vonMises(direction_i, kappa_i)`. Panels f, g and j read
+`assets/locust_density_order/own_direction.json`; h and i are computed from
+the posterior of the density × order fit.
 
-**g — Individual variation.** For each of the five fits that panel f scores,
-points and bars show the posterior mean and 90% highest-density interval of
-the standard deviation of the individual concentration intercepts
-(`kappa_1|animal_id_sigma`, on the pre-softplus scale). Rows, symbols and
-colours follow panel f, so g has no row labels. The input is
-`assets/locust_density_order/individual_sd.json`. Each individual experienced
-one combination of density and order, so the stimulus effects are estimated
-between individuals: a model without order has to treat the effect of order
-as variation between individuals. See "Individual variation (panel g)" below.
+**f — Model comparison.** ELPD difference from the best of five models by
+PSIS leave-one-individual-out over 444 individuals, with bars of ±1 standard
+error of the paired difference.
 
-**h — Density in the march direction.** Reference predictions set the
-individual concentration offset to zero. They do not average fitted offsets
-or integrate over a new individual's offset. The curves show
-`exp(mean(log f(0)))`, with 90% HDIs formed on log density then exponentiated,
-matching the notebook's intended geometric summary. The label explicitly
-uses density per radian. This quantity is neither a probability nor an
-ELPD score; the dashed uniform reference is `1/(2*pi)`. Curves show uncertainty
-in the reference prediction, rather than the spread of individual headings.
+**g — Individual variation.** Posterior mean and 90% highest-density interval
+of `sigma`, the standard deviation between individuals of the concentration
+intercepts, before softplus. It describes only how consistently each
+individual keeps its own direction, because the spread of the directions is
+`kappa_mu`. Rows, symbols and colours follow f.
 
-**i — Individual-level prediction.** Panel f sums one held-out score per
-individual. Panel i shows those terms for two of its models: the ELPD of each
-individual under Order minus that under Intercept-only, against the order it
-experienced. Points use the colours of f and g, by which model predicts the
-individual better; diamonds are means ±1 SE per order level, and open points
-have Pareto k > 0.7 in either model. The input is
-`assets/locust_density_order/psis_loio_individuals.json`, written by
-`notebooks/locust_marching/figure_loio_individuals.py`, which checks that the
-scores add up to panel f's totals.
+**h — Between individuals.** Posterior predictive density, at the marching
+direction, of the individuals' mean directions (`mu`, `kappa_mu`), against
+order (top) and density (bottom): posterior mean and 90% HDI.
+
+**i — Within individuals.** The same for the headings of an individual whose
+own direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).
+The dashed line in h and i is the uniform density, `1/(2*pi)`, and each ring
+is the whole predictive density at one point of the darkest curve.
+
+**j — Individual-level prediction.** The terms of f's sums for two pairs of
+models: each individual's ELPD under Order minus that under Intercept-only
+(top) and under Density × Order minus that under Order (bottom), ranked. Both
+plots share one scale.
 
 ## Correcting prediction coordinates
 

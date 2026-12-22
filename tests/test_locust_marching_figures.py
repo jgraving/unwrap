@@ -15,6 +15,9 @@ import xarray as xr
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
 from locust_marching import figures as figure
 
+MODELS = ("Density × Order", "Density + Order", "Order", "Density", "Intercept-only")
+CENTRES = {"t_density": .15, "t_order": .2, "t_density:t_order": .08}
+
 
 @pytest.fixture
 def posterior():
@@ -90,7 +93,7 @@ def test_input_integrity_never_replaces_existing_file(tmp_path, monkeypatch):
     assert path.read_bytes() == b"modified"
 
 
-def test_assets_selection_and_vector_export(posterior, tmp_path):
+def test_assets_selection_and_vector_export(own_direction, comparison, tmp_path):
     pytest.importorskip("cairosvg")
     manifest = json.loads((figure.ASSETS / "images.json").read_text())
     assert len(manifest["images"]) == 7
@@ -101,9 +104,9 @@ def test_assets_selection_and_vector_export(posterior, tmp_path):
     # The Pareto k summary is reported for every specification.
     assert all((row["n_k_over_0_7"] > 0) == (row["pareto_k_max"] > .7)
                for row in selection["models"])
-    stats = figure.statistics(posterior)
-    svg = figure.draw_figure(stats, selection, family="DejaVu Sans")
-    assert svg == figure.draw_figure(stats, selection, family="DejaVu Sans")
+    stats = figure.level_statistics(own_direction, CENTRES)
+    svg = figure.draw_figure(stats, comparison, family="DejaVu Sans")
+    assert svg == figure.draw_figure(stats, comparison, family="DejaVu Sans")
     root = ET.fromstring(svg)
     # Seven source photos/renderings plus the original scale-label backing
     # and its alpha mask; statistical panels contain no raster images.
@@ -116,7 +119,7 @@ def test_assets_selection_and_vector_export(posterior, tmp_path):
     assert len(ids) == len(set(ids))
     assert not root.findall(".//{http://www.w3.org/2000/svg}text")
     assert root.find("{http://www.w3.org/2000/svg}desc").text == figure.CAPTION
-    stem = figure.write_outputs(tmp_path, stats, selection, {}, family="DejaVu Sans")
+    stem = figure.write_outputs(tmp_path, stats, comparison, {}, family="DejaVu Sans")
     assert stem.with_suffix(".pdf").read_bytes().startswith(b"%PDF-")
     assert stem.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
 
@@ -225,11 +228,10 @@ def test_artwork_is_moved_and_scaled_as_whole_pieces():
     assert len(figure.artwork_placements()) == 17
 
 
-def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
+def test_pdf_export_preserves_native_photo_streams(own_direction, comparison, tmp_path):
     """PDF rendering must retain each checked-in high-resolution JPEG stream."""
     fitz = pytest.importorskip("fitz")
-    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
-    stem = figure.write_outputs(tmp_path, figure.statistics(posterior), selection, {},
+    stem = figure.write_outputs(tmp_path, figure.level_statistics(own_direction, CENTRES), comparison, {},
                                 family="DejaVu Sans")
     with fitz.open(stem.with_suffix(".pdf")) as exported:
         actual = {(row[2], row[3]): exported.xref_stream_raw(row[0])
@@ -245,7 +247,57 @@ def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
                 assert row[5] == "ICCBased"
 
 
-def test_individual_scores_cover_every_individual():
-    order, difference, unreliable = figure.individual_scores()
-    assert len(order) == len(difference) == len(unreliable) == 444
-    assert np.isfinite(difference).all()
+@pytest.fixture
+def own_direction():
+    """Posterior draws of the own-direction density x order model."""
+    rng = np.random.default_rng(7)
+    names = [f"{p}_{t}" for p in ("kmu", "kappa") for t in ("intercept", *figure.TERMS[1:])]
+    return xr.Dataset({name: (("chain", "draw"), rng.normal(.5, .3, size=(2, 30)))
+                       for name in ("mu_intercept", *names)})
+
+
+@pytest.fixture
+def comparison():
+    """A comparison table with the structure of ``own_direction.json``."""
+    rng = np.random.default_rng(8)
+    base = rng.normal(-60, 5, 444)
+    scores = {name: (base - .1 * i + rng.normal(0, .3, 444)).tolist() for i, name in enumerate(MODELS)}
+    return {"centres": CENTRES, "scores": scores, "models": [
+        {"name": name, "has_order": "Order" in name, "delta": -20.0 * i, "se": 5.0,
+         "sigma": {"mean": 1.5 + .1 * i, "low": 1.4 + .1 * i, "high": 1.6 + .1 * i}}
+        for i, name in enumerate(MODELS)]}
+
+
+def test_level_density_matches_scipy(own_direction):
+    """Panels h and i: each level uses its own concentration, with the
+    predictors centred as in the model."""
+    order, density = .8, 16.
+    o, d = 2 * order - 1, np.log2(density) / 3 - 1
+    for prefix in ("kmu", "kappa"):
+        eta = own_direction[f"{prefix}_intercept"].values.ravel() + sum(
+            own_direction[f"{prefix}_{t}"].values.ravel() * (x - CENTRES[t])
+            for t, x in zip(figure.TERMS[1:], (d, o, d * o)))
+        pdf = vonmises.pdf(0, np.logaddexp(0, eta), loc=own_direction["mu_intercept"].values.ravel())
+        result = figure.level_density(own_direction, prefix, CENTRES, order, density)
+        np.testing.assert_allclose(result["mean"], pdf.mean(), atol=1e-12)
+        assert result["low"] <= result["mean"] <= result["high"]
+    with pytest.raises(ValueError, match="outside"):
+        figure.level_density(own_direction, "kmu", CENTRES, 0, 128)
+
+
+def test_ring_meets_its_curve(own_direction):
+    stats = figure.level_statistics(own_direction, CENTRES)
+    for prefix in ("kmu", "kappa"):
+        ring = stats[prefix]["rings"]["over_order"][-1]
+        np.testing.assert_allclose(ring["mean"][len(figure.RING_THETA) // 2],
+                                   stats[prefix]["over_order"][-1]["mean"][-1])
+        # each ring is a density on the circle
+        step = figure.RING_THETA[1] - figure.RING_THETA[0]
+        np.testing.assert_allclose(ring["mean"][:-1].sum() * step, 1, atol=1e-6)
+
+
+def test_ranked_differences():
+    scores = {"a": [1., 5., 2.], "b": [2., 1., 2.5]}
+    np.testing.assert_allclose(figure.ranked_differences(scores, "a", "b"), [4., -.5, -1.])
+    with pytest.raises(ValueError, match="Invalid individual scores"):
+        figure.ranked_differences({"a": [np.nan], "b": [0.]}, "a", "b")

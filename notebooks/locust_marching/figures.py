@@ -49,7 +49,8 @@ if "ipykernel" not in sys.modules:
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, PathPatch
+from matplotlib.offsetbox import AnnotationBbox, HPacker, TextArea
+from matplotlib.patches import ConnectionPatch, FancyArrowPatch, PathPatch
 from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath, TextToPath
 from matplotlib.transforms import Affine2D
@@ -178,6 +179,8 @@ INPUT_HASHES = {
     "fit_cache/locust_density_hier.nc": "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
     "fit_cache/locust_density_hier.meta.json": "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
 }
+#: The final own-direction fit (panels h and i).
+OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order.nc"
 INK, MUTED = "#262626", "#686868"
 MU_COLOR, KAPPA_COLOR = "#8c564b", "#2ca02c"
 SVG = "http://www.w3.org/2000/svg"
@@ -185,36 +188,31 @@ CAPTION = (
     "Order and density of a virtual swarm shape locust directional responses. "
     "(a) Real locust. (b) Original front, lateral, and rear renderings of the "
     "virtual locust. (c) Panoramic VR arena and spherical treadmill, with the "
-    "projection screen raised. (d) Real and virtual swarms; arrow indicates "
-    "the virtual march direction. (e) Seeded illustrations of density and "
-    "motion order; these are stimulus schematics, not recorded trajectories. "
-    "(f) Model selection by PSIS leave-one-individual-out: one gated fit of the "
-    "step-level hierarchical model per specification, each held-out individual "
-    "scored with its concentration random intercept integrated out; 1–6 of 444 "
-    "individuals per specification have Pareto k > 0.7. "
-    "Points show ELPD differences from the best model, bars ±1 standard error; "
-    "blue models include order, orange models exclude it. "
-    "(g) Variation between individuals that each model in (f) leaves "
-    "unexplained: the standard deviation of the individual concentration "
-    "intercepts (pre-softplus scale) in the same five fits. Points show "
-    "posterior means, bars 90% highest-density intervals; rows, symbols and "
-    "colors as in (f). Each individual experienced one combination of density "
-    "and order, so the stimulus effects are estimated between individuals. "
-    "(h) Rings: posterior predictive von Mises densities (0°, the march "
-    "direction, pointing right and marked by a line) from the saved "
-    "hierarchical fit to 23,740 headings from 444 individuals, linked to "
-    "their f(0) on the curve. Reference density at the march direction, f(0), with "
-    "the individual concentration offset set to zero. Curves are exp(mean(log "
-    "f(0))), with exponentiated 90% highest-density intervals of log f(0). "
-    "These are geometric posterior summaries of density per radian, not "
-    "probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). "
-    "Curves use the original scaled coordinates of the stored Bambi "
-    "coefficients, correcting the notebook helper's extra centering. "
-    "(i) The terms of (f)'s sums: the held-out ELPD of each of the 444 "
-    "individuals under the Order model minus that under the Intercept-only "
-    "model, against the order it experienced. Blue, better predicted by the "
-    "model with order; orange, better without. Diamonds, mean ±1 standard "
-    "error at each order level; open circles, Pareto k > 0.7 in either model. "
+    "projection screen raised. (d) Real (left) and virtual (right) swarms; the "
+    "arrow indicates the virtual march direction. (e) Seeded illustrations of "
+    "density (top) and motion order (bottom); these are stimulus schematics, "
+    "not recorded trajectories. Panels f-j come from a model in which each of "
+    "the 444 individuals has its own mean direction. Red marks density and "
+    "purple order throughout. "
+    "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
+    "each model from the best one, with bars of ±1 standard error. "
+    "(g) Standard deviation between individuals of the concentration "
+    "intercepts (pre-softplus scale) under each model in (f): posterior means "
+    "and 90% highest-density intervals. In (f) and (g), purple circles are "
+    "models with order and gray squares models without it. "
+    "(h) Between individuals: posterior predictive density, at the march "
+    "direction, of the individuals' mean directions, against order (top, one "
+    "curve per density) and density (bottom, one curve per order). "
+    "(i) Within individuals: the same for the headings of an individual whose "
+    "own mean direction is the population's, with its concentration offset at "
+    "zero. Curves are posterior means with 90% highest-density intervals; "
+    "dashed lines mark the uniform density 1/(2π). Rings show the whole "
+    "predictive density at three points of the darkest curve, with the march "
+    "direction to the right. "
+    "(j) Difference in held-out ELPD for each individual, ranked: the Order "
+    "model against the Intercept-only model (top), and the Density × Order "
+    "model against the Order model (bottom). Individuals in color are predicted "
+    "better by the first model, those in gray by the second. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
     "(manuscript states used with permission)."
@@ -227,9 +225,11 @@ def prepare_inputs(root, *, download=False):
     return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
 
 
-#: Panel f: blue for models that include order, orange for those that do
-#: not (kept apart from the stimulus reds and purples of e, g and h).
-ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = "#1f77b4", "#ff7f0e"
+#: Density is red and order purple in every panel (the hues of the stimulus
+#: levels in e). Models that include order are purple, the others grey.
+DENSITY_COLOR, ORDER_COLOR = "#a50f15", "#54278f"
+WITHOUT_COLOR = "#7f7f7f"
+ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = ORDER_COLOR, WITHOUT_COLOR
 
 
 # Native superscript metrics measured in the original manuscript PDF:
@@ -262,7 +262,7 @@ def compact_unit_path(label, unit, exponent, *, fontsize=9, family="Arial", prop
 
 
 def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
-                           fontsize=9, family="Arial", rotation=0, prop=None):
+                           fontsize=9, family="Arial", rotation=0, prop=None, gid=None):
     """Place a vector label in page points, centred along its baseline."""
     path, advance = compact_unit_path(label, unit, exponent, fontsize=fontsize,
                                      family=family, prop=prop)
@@ -271,7 +271,7 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
                  .scale(1/(fig.get_figwidth()*72), 1/(fig.get_figheight()*72))
                  + fig.transFigure)
     patch = PathPatch(path, transform=transform, facecolor=INK, edgecolor="none",
-                      gid=f"{label.lower().replace(' ', '-')}-label")
+                      gid=gid or f"{label.lower().replace(' ', '-')}-label")
     fig.patches.append(patch)
     return patch
 
@@ -369,7 +369,7 @@ def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3)
 
 
 #: The page of the paper figure, in points.
-PAGE_WIDTH, PAGE_HEIGHT = 750, 560
+PAGE_WIDTH, PAGE_HEIGHT = 750, 742
 #: The page of the original manuscript artwork (panels a-e).
 SOURCE_WIDTH, SOURCE_HEIGHT = 750, 525
 PHOTO_TOP, PHOTO_HEIGHT = 8.0, 111.0
@@ -492,12 +492,22 @@ def draw_summary_title(fig):
               fontsize=11, weight="bold")
 
 
+def draw_model_name(ax, y, name):
+    """A model's name left of row ``y``, each predictor in its own colour."""
+    words = [TextArea(word, textprops={"size": 9, "color": {
+        "Density": DENSITY_COLOR, "Order": ORDER_COLOR}.get(word, INK)}) for word in name.split()]
+    ax.add_artist(AnnotationBbox(
+        HPacker(children=words, pad=0, sep=2.5, align="baseline"), (0, y),
+        xycoords=ax.get_yaxis_transform(), xybox=(-6, 0), boxcoords="offset points",
+        box_alignment=(1, .5), frameon=False, pad=0, annotation_clip=False))
+
+
 def draw_selection_panels(fig, selection, spread):
     """Panels f and g on the page: (f) each candidate model's
     leave-one-individual-out ELPD difference from the best model with its
     standard error, and (g) the between-individual SD of the concentration
-    intercepts under each model (posterior mean and 90% HDI). Blue circles
-    are models with order, orange squares models without it. ``spread`` is
+    intercepts under each model (posterior mean and 90% HDI). Purple circles
+    are models with order, grey squares models without it. ``spread`` is
     :func:`individual_sd_rows`."""
     ax = axes_at(fig, 422.0, 182.0, 122.0, 112.0)
     style_axis(ax)
@@ -508,10 +518,9 @@ def draw_selection_panels(fig, selection, spread):
                     fmt="o" if row["has_order"] else "s", ms=5.7,
                     capsize=3, elinewidth=1.1, capthick=1)
     ax.axvline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
-    ax.set_yticks(range(5), [r["name"] for r in rows[::-1]])
-    # The row labels carry the colour of their group, as in the key below.
-    for label, row in zip(ax.get_yticklabels(), rows[::-1]):
-        label.set_color(ORDER_INCLUDED_COLOR if row["has_order"] else ORDER_EXCLUDED_COLOR)
+    ax.set_yticks(range(5), [""] * 5)
+    for y, row in enumerate(rows[::-1]):
+        draw_model_name(ax, y, row["name"])
     ax.set_ylim(-.5, 4.5)
     # Fit the ELPD axis to the plotted whiskers (5% of their span past
     # each end, never short of 0) so a refit cannot clip a model's bar.
@@ -603,7 +612,6 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
             rax.plot(np.cos(RING_THETA), np.sin(RING_THETA), color=MUTED, lw=.5)
             rax.plot([0, 1.95], [0, 0], color=INK, lw=.5, solid_capstyle="butt")  # 0°
             rax.set_xlim(-2.0, 2.0); rax.set_ylim(-2.0, 2.0)
-            from matplotlib.patches import ConnectionPatch
             ax.add_artist(ConnectionPatch(
                 xyA=(0, -1.15), coordsA=rax.transData, xyB=(xval, f0), coordsB=ax.transData,
                 color="#9e9e9e", lw=.6, zorder=4, clip_on=False))
@@ -616,88 +624,192 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
                   borderpad=0, borderaxespad=0)
 
 
-#: The two models panel i compares: a locust above zero is predicted better
-#: by the first.
-INDIVIDUAL_SCORE_MODELS = ("Order", "Intercept-only")
+#: Panels h and i: the two concentrations of the own-direction model, as
+#: (letter, title, parameter prefix, left edge of the axes).
+LEVELS = (("h", "Between individuals", "kmu", 66.0), ("i", "Within individuals", "kappa", 276.0))
+LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 165.0, 86.0, 190.0
+LEVEL_TOP = 422.0
 
 
-def individual_scores(scores=None):
-    """Panel i's points: for each individual, its order level, the
-    difference between its held-out scores under
-    :data:`INDIVIDUAL_SCORE_MODELS`, and whether either score has Pareto
-    k > 0.7. ``scores`` is the table of ``figure_loio_individuals.py``
-    (default: the checked-in asset). Returns three arrays."""
-    if scores is None:
-        scores = json.loads((ASSETS / "psis_loio_individuals.json").read_text())
-    rows = scores["individuals"]
-    first, second = INDIVIDUAL_SCORE_MODELS
-    order = np.array([row["order"] for row in rows])
-    difference = np.array([row["elpd"][first] - row["elpd"][second] for row in rows])
-    unreliable = np.array([max(row["pareto_k"][m] for m in (first, second)) > .7 for row in rows])
-    if not np.isfinite(difference).all() or not np.isin(order, ORDER_LEVELS).all():
+def level_concentration(post, prefix, centres, order, density):
+    """Draws (rows) of one concentration of the own-direction model at each
+    stimulus: ``kmu``, how closely the individuals' mean directions agree, or
+    ``kappa``, how closely one individual keeps to its own direction (with
+    its concentration offset at zero). The model's predictors are centred on
+    ``centres``, the step-weighted means it was fitted with."""
+    order, density = np.broadcast_arrays(np.asarray(order, float), np.asarray(density, float))
+    if (not np.isfinite(order).all() or not np.isfinite(density).all()
+            or np.any((order < 0) | (order > 1) | (density < 1) | (density > 64))):
+        raise ValueError("Prediction requested outside the fitted stimulus range")
+    o, d = 2 * order.ravel() - 1, np.log2(density.ravel()) / 3 - 1
+    design = np.stack([d, o, d * o]) - np.array([[centres[t]] for t in TERMS[1:]])
+    draws = {t: post[f"{prefix}_{t}"].transpose("chain", "draw").values.ravel()
+             for t in ("intercept", *TERMS[1:])}
+    slopes = np.stack([draws[t] for t in TERMS[1:]])
+    return softplus(draws["intercept"][:, None] + slopes.T @ design)
+
+
+def level_density(post, prefix, centres, order, density, theta=0.0):
+    """Posterior predictive density at ``theta`` (mean over draws and 90%
+    HDI) of the individuals' mean directions (``kmu``) or of the headings of
+    an individual whose own direction is the population's (``kappa``)."""
+    mu = post["mu_intercept"].transpose("chain", "draw").values.ravel()[:, None]
+    pdf = np.exp(vonmises_logpdf(theta, mu, level_concentration(post, prefix, centres, order, density)))
+    low, high = hdi(pdf, .90)
+    return {"mean": pdf.mean(axis=0), "low": low, "high": high}
+
+
+def level_statistics(post, centres):
+    """The curves and rings of panels h and i, by parameter prefix."""
+    order_grid, density_grid = np.linspace(0, 1, 101), np.geomspace(1, 64, 101)
+    out = {"order_grid": order_grid, "density_grid": density_grid}
+    for _, _, prefix, _ in LEVELS:
+        out[prefix] = {
+            "over_order": [level_density(post, prefix, centres, order_grid, d) for d in DENSITY_LEVELS],
+            "over_density": [level_density(post, prefix, centres, o, density_grid) for o in ORDER_LEVELS],
+            "rings": {key: [{"order": o, "density": d,
+                             **level_density(post, prefix, centres, o, d, RING_THETA[None])}
+                            for o, d in conditions] for key, conditions in RINGS.items()}}
+    return out
+
+
+def draw_ring(fig, ax, center, top, size, ring, point, color):
+    """A predictive density drawn outward from a unit circle (0 degrees, the
+    marching direction, to the right), joined to its ``point`` on ``ax``."""
+    rax = axes_at(fig, center - size / 2, top, size, size)
+    rax.set_aspect("equal"); rax.axis("off")
+    rax.set_xlim(-2.2, 2.2); rax.set_ylim(-2.2, 2.2)
+    cos, sin, r = np.cos(RING_THETA), np.sin(RING_THETA), 1 + ring["mean"]
+    rax.fill(r * cos, r * sin, color=color, alpha=.35, lw=0)
+    rax.plot(r * cos, r * sin, color=color, lw=.9)
+    rax.fill(cos, sin, color="white", lw=0)
+    rax.plot(cos, sin, color=MUTED, lw=.5)
+    rax.plot([0, 2.1], [0, 0], color=INK, lw=.5, solid_capstyle="butt")
+    ax.add_artist(ConnectionPatch(xyA=(0, -1.15), coordsA=rax.transData, xyB=point,
+                                  coordsB=ax.transData, color="#9e9e9e", lw=.6, zorder=4,
+                                  clip_on=False))
+
+
+def draw_level_panels(fig, stats, *, family="Arial"):
+    """Panels h and i on the page: the predictive density in the marching
+    direction of the individuals' mean directions (h) and of the headings
+    within an individual (i), against order (top, one curve per density) and
+    density (bottom, one curve per order). ``stats`` is
+    :func:`level_statistics`."""
+    rows = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
+            ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
+    for letter, title, prefix, x in LEVELS:
+        panel_letter(fig, x - (47 if letter == "h" else 24), 347, letter)
+        page_text(fig, x + LEVEL_WIDTH / 2, 350, title, ha="center", va="top",
+                  fontsize=11, weight="bold")
+        for row, (key, grid, levels, cmap, xlabel, legend) in enumerate(rows):
+            top = LEVEL_TOP + row * LEVEL_ROW
+            ax = axes_at(fig, x, top, LEVEL_WIDTH, LEVEL_HEIGHT)
+            style_axis(ax)
+            handles = []
+            for i in range(len(levels) - 1, -1, -1):
+                curve, color = stats[prefix][key][i], cmap(.45 + .10 * i)
+                ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
+                handles += ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
+            ax.axhline(1 / (2 * np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
+            ax.text(.99, 1 / (2 * np.pi) - .03, "Uniform", transform=ax.get_yaxis_transform(),
+                    ha="right", va="top", color=MUTED, fontsize=8)
+            highest = max(curve["high"].max() for _, _, p, _ in LEVELS for k in ("over_order", "over_density")
+                          for curve in stats[p][k])
+            ax.set_ylim(0, max(1.2, 1.04 * highest)); ax.set_yticks([0, .4, .8, 1.2])
+            ax.set_xlabel(xlabel, labelpad=4)
+            if key == "over_order":
+                ax.set_xlim(0, 1); ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
+            else:
+                ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
+                ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
+            if letter == "h":
+                add_compact_unit_label(fig, 38, PAGE_HEIGHT - (top + LEVEL_HEIGHT / 2),
+                                       "Predictive density", "rad", -1, fontsize=9,
+                                       family=family, rotation=90,
+                                       gid=f"predictive-density-label-{row + 1}")
+            for ring in stats[prefix]["rings"][key]:
+                at = ring["order"] if key == "over_order" else ring["density"]
+                fraction = at if key == "over_order" else np.log2(at) / 6
+                center = np.clip(x + LEVEL_WIDTH * fraction, x + 25, x + LEVEL_WIDTH - 25)
+                f0 = ring["mean"][len(RING_THETA) // 2]
+                draw_ring(fig, ax, center, top - 54, 50, ring, (at, f0), cmap(.95))
+            if letter == "i":
+                labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
+                ax.legend(handles, labels, title=legend, loc="upper left",
+                          bbox_to_anchor=(1 + 12 / LEVEL_WIDTH, 1.04), alignment="left",
+                          frameon=False, fontsize=9, title_fontsize=9, handlelength=1.4,
+                          handletextpad=.5, labelspacing=.25, borderpad=0, borderaxespad=0)
+
+
+#: Panel j: (better model, simpler model, what it adds, colour) per row.
+RANKED = (("Order", "Intercept-only", "order", ORDER_COLOR),
+          ("Density × Order", "Order", "density", DENSITY_COLOR))
+
+
+def ranked_differences(scores, first, second):
+    """Each held-out individual's ELPD under model ``first`` minus that under
+    ``second``, largest first. ``scores`` maps a model to its scores."""
+    difference = np.asarray(scores[first], float) - np.asarray(scores[second], float)
+    if not np.isfinite(difference).all():
         raise ValueError("Invalid individual scores")
-    return order, difference, unreliable
+    return np.sort(difference)[::-1]
 
 
-def draw_individual_scores(fig, scores):
-    """Panel i on the page: how much better (above zero) or worse the model
-    with order predicts each held-out individual than the model without
-    predictors, against the order it experienced. Colours follow the key of
-    f and g: blue where the model with order predicts the individual better,
-    orange where the other one does. Black diamonds are means at each order
-    level with +-1 standard error; open points have an unreliable score.
-    ``scores`` is :func:`individual_scores`."""
-    order, difference, unreliable = scores
-    panel_letter(fig, 512, 347, "i")
-    page_text(fig, 648, 350, "Individual-level prediction", ha="center", va="top",
+def draw_ranked_scores(fig, scores):
+    """Panel j on the page: every held-out individual, ranked by how much
+    better the first model of each :data:`RANKED` pair predicts it. Coloured
+    individuals are predicted better by the first model, grey ones by the
+    second. Both plots share one scale."""
+    panel_letter(fig, 520, 347, "j")
+    page_text(fig, 654, 350, "Individual-level prediction", ha="center", va="top",
               fontsize=11, weight="bold")
-    ax = axes_at(fig, 560.0, 378.0, 176.0, 146.0)
-    style_axis(ax)
-    # Spread the points of a level sideways in the order of their scores'
-    # rank modulo a low-discrepancy step, so neighbours do not overlap.
-    x = np.empty(len(order))
-    for level in ORDER_LEVELS:
-        members = np.flatnonzero(order == level)
-        members = members[np.argsort(difference[members], kind="stable")]
-        x[members] = level + .13 * ((np.arange(len(members)) * .618034) % 1 - .5)
-    for better, color in ((True, ORDER_INCLUDED_COLOR), (False, ORDER_EXCLUDED_COLOR)):
-        group = (difference > 0) == better
-        ax.plot(x[group & ~unreliable], difference[group & ~unreliable], "o", ms=2.8,
-                mfc=color, mec="none", alpha=.5)
-        ax.plot(x[group & unreliable], difference[group & unreliable], "o", ms=3,
-                mfc="white", mec=color, mew=.8)
-    for level in ORDER_LEVELS:
-        values = difference[order == level]
-        ax.errorbar(level, values.mean(), yerr=values.std(ddof=1) / np.sqrt(len(values)),
-                    fmt="D", color=INK, mec="white", mew=.6, ms=5, elinewidth=1.1,
-                    capsize=3, capthick=1, zorder=5)
-    ax.axhline(0, lw=.8, color=MUTED, ls=(0, (4, 3)), zorder=1)
-    pad = .04 * np.ptp(difference)
-    ax.set_ylim(difference.min() - pad, difference.max() + pad)
-    for y, text, color in ((.945, "Better with order", ORDER_INCLUDED_COLOR),
-                           (.18, "Better without order", ORDER_EXCLUDED_COLOR)):
-        ax.text(.62, y, text, transform=ax.transAxes, ha="center", va="center", color=color)
-    ax.set_xlim(-.09, 1.09)
-    ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-    ax.set_xlabel("Order", labelpad=6)
-    ax.set_ylabel("ELPD difference\n(Order vs. Intercept-only)", labelpad=4)
+    values = [ranked_differences(scores, first, second) for first, second, _, _ in RANKED]
+    low, high = min(v[-1] for v in values), max(v[0] for v in values)
+    for row, ((first, second, added, color), v) in enumerate(zip(RANKED, values)):
+        n, better = len(v), int((v > 0).sum())
+        ax = axes_at(fig, 572, LEVEL_TOP - 44 + row * LEVEL_ROW, 164, 130)
+        style_axis(ax)
+        for part, start, c in ((v[:better], 0, color), (v[better:], better, WITHOUT_COLOR)):
+            if len(part):
+                ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0,
+                          fill=True, color=c, lw=0)
+        ax.axhline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
+        ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
+        ax.set_yticks([t for t in range(-10, 11, 2) if 1.08 * low <= t <= 1.18 * high])
+        ax.set_xticks(range(0, n + 1, 100))
+        ax.set_xlabel("Individuals (ranked)", labelpad=4)
+        ax.set_ylabel(f"ELPD difference\n({first} vs. {second})", labelpad=4)
+        ax.text(.97, .9, f"{better} better with {added}", transform=ax.transAxes,
+                ha="right", va="center", color=color)
+        ax.text(.04, .12, f"{n - better} better without {added}", transform=ax.transAxes,
+                va="center", color=WITHOUT_COLOR)
 
 
-def draw_figure(stats, selection, *, individual_sd=None, scores=None, family="Arial", original=True):
+def load_comparison(path=None):
+    """The table behind panels f, g and j (``figure_own_direction.py``):
+    ``models``, best first, with the ELPD difference from the best model and
+    its standard error, and the between-individual SD of the concentration;
+    ``scores``, each individual's held-out ELPD by model; and ``centres``, the
+    predictor means that the models subtract."""
+    return json.loads((path or ASSETS / "own_direction.json").read_text(encoding="utf-8"))
+
+
+def draw_figure(stats, comparison, *, family="Arial", original=True):
     """Draw the paper figure: the original artwork of panels a-e, placed by
-    :func:`artwork_placements`, with its lettering and panels f-h redrawn.
-    ``individual_sd`` is the panel g table (default: the checked-in asset).
-    ``original=False`` leaves out the artwork of panels a-e.
+    :func:`artwork_placements`, with its lettering and panels f-j redrawn.
+    ``stats`` is :func:`level_statistics` and ``comparison``
+    :func:`load_comparison`. ``original=False`` leaves out the artwork.
     """
-    spread = individual_sd_rows(selection, individual_sd)
+    spread = individual_sd_rows(comparison, {"models": [
+        {"name": m["name"], "has_order": m["has_order"], **m["sigma"]} for m in comparison["models"]]})
     with mpl.rc_context(page_style(family)):
         fig = new_page()
         draw_artwork_labels(fig, family=family)
         draw_selection_titles(fig)
-        draw_summary_title(fig)
-        draw_selection_panels(fig, selection, spread)
-        draw_summary_panels(fig, stats, family=family)
-        draw_individual_scores(fig, individual_scores(scores))
+        draw_selection_panels(fig, comparison, spread)
+        draw_level_panels(fig, stats, family=family)
+        draw_ranked_scores(fig, comparison["scores"])
         buffer = io.StringIO()
         # the former script name, kept so the outputs stay byte-identical
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
@@ -890,17 +1002,31 @@ def panel_h(idata, *, family="Arial"):
         return show_region(fig, "h")
 
 
-def paper_figure(idata, table=None, fits=None, *, family="Arial"):
-    """The complete paper figure, panels f-h drawn from the notebook's
-    final fit, comparison table and candidate fits, with the photographs
-    and schematics of panels a-e."""
+def comparison_from_fits(table, results, df):
+    """:func:`load_comparison`'s table from the notebook's own-direction
+    comparison (``posthoc.own_direction_comparison``) and step table."""
+    product = df["t_density"] * df["t_order"]
+    return {"centres": {"t_density": float(df["t_density"].mean()),
+                        "t_order": float(df["t_order"].mean()),
+                        "t_density:t_order": float(product.mean())},
+            "models": [{"name": row.model, "has_order": "Order" in row.model,
+                        "elpd": float(row.elpd), "delta": float(row.delta), "se": float(row.se_delta),
+                        "pareto_k_max": float(row.pareto_k_max), "n_k_over_0_7": int(row.n_k_over_0_7),
+                        "sigma": {"mean": float(row.sigma), "low": float(row.sigma_low),
+                                  "high": float(row.sigma_high)}}
+                       for row in table.itertuples()],
+            "scores": {name: [round(float(v), 6) for v in r["elpd_i"]] for name, r in results.items()}}
+
+
+def paper_figure(idata, comparison=None, *, family="Arial"):
+    """The complete paper figure: panels h and i from the own-direction
+    density x order fit ``idata``, and f, g and j from ``comparison``
+    (:func:`comparison_from_fits`; default: the checked-in table)."""
     from IPython.display import SVG as DisplaySVG
 
-    selection = (json.loads((ASSETS / "psis_loio_selection.json").read_text())
-                 if table is None else selection_from_table(table))
-    individual_sd = None if fits is None else individual_sd_from_fits(fits)
-    return DisplaySVG(draw_figure(statistics(idata.posterior), selection,
-                                  individual_sd=individual_sd, family=family))
+    comparison = comparison or load_comparison()
+    stats = level_statistics(idata.posterior, comparison["centres"])
+    return DisplaySVG(draw_figure(stats, comparison, family=family))
 
 
 def notebook_artwork(region="a-c", width=900):
@@ -937,11 +1063,11 @@ def notebook_artwork(region="a-c", width=900):
     return Image(data=out.getvalue(), width=round(width * 0.8))
 
 
-def write_outputs(output, stats, selection, metadata, *, individual_sd=None, family="Arial"):
+def write_outputs(output, stats, comparison, metadata, *, family="Arial"):
     import cairosvg
     output = Path(output); output.mkdir(parents=True, exist_ok=True)
     stem = output / "locust_density_publication"
-    svg = draw_figure(stats, selection, individual_sd=individual_sd, family=family)
+    svg = draw_figure(stats, comparison, family=family)
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
@@ -956,12 +1082,16 @@ def write_outputs(output, stats, selection, metadata, *, individual_sd=None, fam
 main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figure{{background:white;padding:20px;border:1px solid #e6e6e6}}svg{{display:block;width:100%;height:auto}}figcaption{{max-width:96ch;margin:24px auto}}a{{color:#665017}}</style>
 <main><nav><a href="locust_density_publication.svg">SVG</a> · <a href="locust_density_publication.pdf">PDF</a></nav>
 <figure><div class="figure">{svg}</div><figcaption>{CAPTION}</figcaption></figure></main></html>''')
-    metadata["summaries"] = {"coefficients": stats["coefficients"].tolist(),
-        "g_between_individual_sd": [dict(model=r["name"], mean=r["mean"], low=r["low"], high=r["high"])
-            for r in individual_sd_rows(selection, individual_sd)],
-        "density_at_zero_order_endpoints": [dict(density=float(d), geometric_mean=curve["mean"][[0,-1]].tolist(),
-            low=curve["low"][[0,-1]].tolist(), high=curve["high"][[0,-1]].tolist())
-            for d,curve in zip(DENSITY_LEVELS,stats["over_order"])]}
+    ends = [0, -1]
+    metadata["summaries"] = {
+        "models": comparison["models"],
+        "better_predicted_individuals": {
+            f"{first} vs. {second}": int((ranked_differences(comparison["scores"], first, second) > 0).sum())
+            for first, second, _, _ in RANKED},
+        "density_at_zero_order_endpoints": {title: [
+            {"density": float(d), **{k: curve[k][ends].tolist() for k in ("mean", "low", "high")}}
+            for d, curve in zip(DENSITY_LEVELS, stats[prefix]["over_order"])]
+            for _, title, prefix, _ in LEVELS}}
     metadata["outputs_sha256"] = {s: sha256(stem.with_suffix(s)) for s in (".svg", ".pdf", ".png", ".html")}
     stem.with_suffix(".json").write_text(json.dumps(metadata, indent=2) + "\n")
     return stem
@@ -977,33 +1107,30 @@ def main_composite(argv=None):
     args = parser.parse_args(argv)
     fonts = resolve_fonts(args.font_dir, args.font_family)
     root = prepare_inputs(args.data_root, download=args.download)
-    path = root / "fit_cache/locust_density_hier.nc"
+    path = root / OWN_DIRECTION_FIT
     with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
         post = ds.load()
     with xr.open_dataset(path, group="sample_stats", engine="h5netcdf") as ds:
         divergences = int(ds.diverging.sum())
     if divergences:
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
-    selection = json.loads((ASSETS / "psis_loio_selection.json").read_text())
-    individual_sd = json.loads((ASSETS / "individual_sd.json").read_text())
+    comparison = load_comparison()
     metadata = {"data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "inputs_sha256": INPUT_HASHES, "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in source_files()},
         "python": platform.python_version(), "font_family": args.font_family, "fonts": fonts,
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
         "posterior_chains": post.sizes["chain"], "posterior_draws_per_chain": post.sizes["draw"],
-        "divergences": divergences, "selection_source": selection,
-        "individual_sd_source": individual_sd,
-        "prediction_basis": "Original scaled coordinates of stored Bambi coefficients; concentration offset zero",
-        "prediction_summary": "exp(mean(log density at zero)); exponentiated 90% log-density HDI",
-        "coefficient_hdi_probability": .90, "layout": f"{PAGE_WIDTH} × {PAGE_HEIGHT}-point page; original artwork moved and scaled piece by piece",
+        "divergences": divergences,
+        "prediction_basis": "Own-direction model: predictors centred on their step-weighted means; concentration offset zero",
+        "prediction_summary": "Posterior mean and 90% HDI of the von Mises density at the marching direction", "layout": f"{PAGE_WIDTH} × {PAGE_HEIGHT}-point page; original artwork moved and scaled piece by piece",
         "illustration_basis": "Original PDF artwork for panels a–e, including calibrated scale bar",
         "presentation": {"panel_letter_points": 16, "title_points": 11, "title_weight": "bold",
                          "statistical_label_points": 9, "prediction_line_points": 1.5,
                          "prediction_band_alpha": .16, "legend_columns": 1, "legend_frames": False},
         "caption": CAPTION}
-    stem = write_outputs(args.output_dir, statistics(post), selection, metadata,
-                         individual_sd=individual_sd, family=args.font_family)
+    stem = write_outputs(args.output_dir, level_statistics(post, comparison["centres"]), comparison,
+                         metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 # ---------------------------------------------------------------------------
