@@ -3222,10 +3222,6 @@ def main(argv=None):
     return (main_supplements if command == "supplements" else main_composite)(argv)
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 # --- Standalone panels the notebook draws ---------------------------------
 
 
@@ -3296,3 +3292,7 @@ def joint_maps(idata, df, save_path="figures/zebra/zebra_joint_density.pdf"):
     fig = plot_joint_maps(df, joint)
     plots._save(fig, save_path is not None, save_path)
     return fig, joint
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
