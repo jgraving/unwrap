@@ -303,15 +303,15 @@ def test_ranked_differences():
         figure.ranked_differences({"a": [np.nan], "b": [0.]}, "a", "b")
 
 
-def test_bambi_comparison_differences():
-    from locust_marching import figure_bambi_comparison as comparison
+def test_mean_direction_comparison_differences():
+    from locust_marching import figure_mean_direction_comparison as comparison
 
     names = comparison.SPECIFICATIONS
     full = {name: np.array([-1., -2., -3.]) - i for i, name in enumerate(names)}
-    bambi = {name: values - np.array([1., 2., 6.]) for name, values in full.items()}
-    rows = comparison.model_differences(bambi, full)
+    shared = {name: values - np.array([1., 2., 6.]) for name, values in full.items()}
+    rows = comparison.model_differences(shared, full)
     assert rows["full", comparison.BEST] == (0., 0.)
-    np.testing.assert_allclose(rows["bambi", comparison.BEST], (-9., 7 ** .5 * 3 ** .5))
+    np.testing.assert_allclose(rows["shared", comparison.BEST], (-9., 7 ** .5 * 3 ** .5))
     np.testing.assert_allclose(rows["full", names[1]], (-3., 0.), atol=1e-12)
     with pytest.raises(ValueError):
-        comparison.model_differences({**bambi, names[2]: [np.nan] * 3}, full)
+        comparison.model_differences({**shared, names[2]: [np.nan] * 3}, full)
