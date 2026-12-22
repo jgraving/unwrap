@@ -14,15 +14,20 @@ OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L
 # and SD of the normal priors, and the SD of the half-normal prior on sigma.
 # Each intercept is centred where the concentration is 2. With a log link the
 # SDs are the softplus ones ("wide"), or those times d log(kappa) / d eta of
-# softplus at kappa = 2 ("matched"), as in own_direction_link.py.
+# softplus at kappa = 2 ("matched"), as in own_direction_link.py. "medium"
+# keeps the intercept's SD and halves those of the slopes and of sigma.
 own_direction_priors <- function(kappa_link = "softplus", kmu_link = "softplus",
-                                 log_priors = c("matched", "wide")) {
+                                 log_priors = c("matched", "wide", "medium")) {
   log_priors <- match.arg(log_priors)
   prior <- function(link, intercept_sd) {
     link <- match.arg(link, c("softplus", "log"))
-    f <- if (link == "log" && log_priors == "matched") (1 - exp(-2)) / 2 else 1
-    list(intercept = c(if (link == "log") log(2) else log(expm1(2)), f * intercept_sd),
-         slope = c(0, f * 2), sigma = f * 2)
+    f <- c(intercept = 1, other = 1)
+    if (link == "log") {
+      m <- (1 - exp(-2)) / 2
+      f[] <- switch(log_priors, matched = c(m, m), wide = c(1, 1), medium = c(1, 0.5))
+    }
+    list(intercept = c(if (link == "log") log(2) else log(expm1(2)), f[["intercept"]] * intercept_sd),
+         slope = c(0, f[["other"]] * 2), sigma = f[["other"]] * 2)
   }
   kappa <- prior(kappa_link, 0.5)
   kmu <- prior(kmu_link, 1)

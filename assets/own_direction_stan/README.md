@@ -9,6 +9,8 @@ They expect a work folder that holds this repository as `unwrap/`, the Python fi
 | `prep.R` | saves the step table and each locust's n, C and S |
 | `density_points.py`, `density_points_log.py` | PyMC log density at random parameter values, for the softplus and the log link. The second reads the model from branch `locust-own-direction` |
 | `density_check.R` | the Stan log density at the same values |
+| `density_points_mixed.py`, `density_check_mixed.R` | the same check for a log link on kappa and softplus on kappa_mu, and the LOIO likelihood in R against Python |
+| `run_log.R` | fits with a log link on kappa, softplus on kappa_mu and 4,000 draws per chain |
 | `run.R` | fits the predictor sets named on the command line |
 | `scores_r.R`, `scores_python.py` | estimates, sampling checks (R) and leave-one-individual-out (LOIO) scores |
 | `compare.py` | compares the two; its output is `comparison.txt` |
