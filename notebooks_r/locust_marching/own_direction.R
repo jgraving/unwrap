@@ -7,8 +7,30 @@
 # Needs R/unwrap_helpers.R and notebooks_r/locust_marching/posthoc.R (the
 # candidates candidate_rhs and rhs_terms, and the gates LOIO_GATES).
 
-OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 2000L,
+OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L,
                       adapt_delta = 0.95)
+
+# Priors on the linear predictors, for the link of kappa and of kappa_mu: mean
+# and SD of the normal priors, and the SD of the half-normal prior on sigma.
+# Each intercept is centred where the concentration is 2. With a log link the
+# SDs are the softplus ones ("wide"), or those times d log(kappa) / d eta of
+# softplus at kappa = 2 ("matched"), as in own_direction_link.py.
+own_direction_priors <- function(kappa_link = "softplus", kmu_link = "softplus",
+                                 log_priors = c("matched", "wide")) {
+  log_priors <- match.arg(log_priors)
+  prior <- function(link, intercept_sd) {
+    link <- match.arg(link, c("softplus", "log"))
+    f <- if (link == "log" && log_priors == "matched") (1 - exp(-2)) / 2 else 1
+    list(intercept = c(if (link == "log") log(2) else log(expm1(2)), f * intercept_sd),
+         slope = c(0, f * 2), sigma = f * 2)
+  }
+  kappa <- prior(kappa_link, 0.5)
+  kmu <- prior(kmu_link, 1)
+  list(kappa_log = as.integer(kappa_link == "log"), kmu_log = as.integer(kmu_link == "log"),
+       kappa_intercept_prior = kappa$intercept, kappa_slope_prior = kappa$slope,
+       kmu_intercept_prior = kmu$intercept, kmu_slope_prior = kmu$slope,
+       sigma_prior = kappa$sigma)
+}
 
 # One row per locust: its number of headings n and the sums C and S of their
 # cosines and sines, with density, order and their product centred on their
@@ -27,20 +49,23 @@ own_direction_data <- function(df, rhs = "t_density * t_order") {
        terms = colnames(X), ids = levels(ids))
 }
 
-own_direction_stan_data <- function(d) d[c("I", "K", "X", "n", "C", "S")]
+own_direction_stan_data <- function(d, priors = own_direction_priors()) {
+  c(d[c("I", "K", "X", "n", "C", "S")], priors)
+}
 
 # Samples the model and returns a list with the draws (iteration x chain x
-# variable) and the sampler diagnostics.
-fit_own_direction <- function(data, stan_file, settings = OWN_DIRECTION, ...) {
+# variable) and the sampler diagnostics. `priors` also sets the links.
+fit_own_direction <- function(data, stan_file, priors = own_direction_priors(),
+                              settings = OWN_DIRECTION, ...) {
   model <- cmdstanr::cmdstan_model(stan_file, ...)
-  fit <- model$sample(data = own_direction_stan_data(data), seed = settings$seed,
+  fit <- model$sample(data = own_direction_stan_data(data, priors), seed = settings$seed,
     chains = settings$chains, parallel_chains = settings$chains,
     iter_warmup = settings$warmup, iter_sampling = settings$sampling,
     adapt_delta = settings$adapt_delta, refresh = 500)
   keep <- c("lp__", "mu", "kappa_intercept", if (data$K) "kappa_slope", "sigma", "z",
             "kmu_intercept", if (data$K) "kmu_slope", "direction")
   list(draws = fit$draws(keep), sampler = fit$sampler_diagnostics(), data = data,
-       settings = settings, cmdstan = as.character(cmdstanr::cmdstan_version()))
+       priors = priors, settings = settings, cmdstan = as.character(cmdstanr::cmdstan_version()))
 }
 
 # R-hat, bulk and tail ESS of every parameter, and the divergences. Angles are
@@ -65,11 +90,26 @@ own_direction_gates <- function(fit) {
       divergences <= LOIO_GATES$max_divergences)
 }
 
+# log I0(x) for x >= 0. besselI() returns 0 above 1e5, and the grid below needs
+# larger values, so x above 50 uses the asymptotic series (error below 1e-13).
+log_i0_wide <- function(x) {
+  large <- x > 50
+  out <- x
+  out[!large] <- log_i0(x[!large])
+  y <- 1 / (8 * x[large])
+  out[large] <- x[large] - 0.5 * log(2 * pi * x[large]) +
+    log1p(y * (1 + y * (9 / 2 + y * (75 / 2 + y * (3675 / 8 + y * (59535 / 8 + y * 2401245 / 16))))))
+  out
+}
+
 # Log likelihood of each locust's headings as a new locust (draw x locust).
 # The mean direction integrates out exactly and the concentration offset on a
-# grid of the linear predictor with spacing `step`.
-own_direction_log_lik <- function(fit, step = 0.125, cores = getOption("mc.cores", 1L)) {
+# grid of the linear predictor with spacing `step`, finer with a log link,
+# where sigma is smaller.
+own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores", 1L)) {
   data <- fit$data
+  if (is.null(step)) step <- if (fit$priors$kappa_log) 0.04 else 0.125
+  inverse_link <- function(eta, log_link) if (log_link) exp(eta) else log1p(exp(eta))
   m <- posterior::as_draws_matrix(fit$draws)
   linear <- function(name) {
     eta <- matrix(m[, paste0(name, "_intercept")], nrow(m), data$I)
@@ -80,19 +120,19 @@ own_direction_log_lik <- function(fit, step = 0.125, cores = getOption("mc.cores
   if (min(sigma) < step) stop("the smallest sigma is below the grid spacing; use a smaller step")
   mu <- as.vector(m[, "mu"])
   eta <- linear("kappa")
-  kappa_mu <- log1p(exp(linear("kmu")))
-  grid <- seq(-15, 60, by = step)
-  kappa <- log1p(exp(grid))
-  log_i0_kappa <- log_i0(kappa) + log(2 * pi)
+  kappa_mu <- inverse_link(linear("kmu"), fit$priors$kmu_log)
+  grid <- if (fit$priors$kappa_log) seq(-20, 20, by = step) else seq(-15, 60, by = step)
+  kappa <- inverse_link(grid, fit$priors$kappa_log)
+  log_i0_kappa <- log_i0_wide(kappa) + log(2 * pi)
   one <- function(i) {
     ll <- vapply(seq_along(grid), function(g) {
       a <- kappa[g] * data$C[i] + kappa_mu[, i] * cos(mu)
       b <- kappa[g] * data$S[i] + kappa_mu[, i] * sin(mu)
-      log_i0(sqrt(a^2 + b^2)) - data$n[i] * log_i0_kappa[g] +
+      log_i0_wide(sqrt(a^2 + b^2)) - data$n[i] * log_i0_kappa[g] +
         stats::dnorm(grid[g], eta[, i], sigma, log = TRUE)
     }, numeric(nrow(m)))
     top <- apply(ll, 1, max)
-    top + log(rowSums(exp(ll - top))) + log(step) - log_i0(kappa_mu[, i])
+    top + log(rowSums(exp(ll - top))) + log(step) - log_i0_wide(kappa_mu[, i])
   }
   out <- simplify2array(parallel::mclapply(seq_len(data$I), one, mc.cores = cores))
   colnames(out) <- data$ids
