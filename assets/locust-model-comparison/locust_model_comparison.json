@@ -1,0 +1,36 @@
+{
+  "script": "notebooks/locust_marching/figure_model_comparison.py",
+  "inputs_sha256": {
+    "fit_cache/locust_density_own_direction_t_densityxt_order.nc": "81d45f0258c530fba19e6206e221eda4c862ac11ad633e70a4a4bfb596139268",
+    "model_comparison.json": "0fdf13892bb12c182f191c8187af907f461aa0509ad630954e2bc282c9c0fff1",
+    "own_direction.json": "b3b7e7aeb88847ecece90e4e942fed38815cde8a4c879a7413ea0cf2f68d9415"
+  },
+  "fits_repository": "jgraving/unwrap-fits",
+  "fits_revision": "03146137506039b4e8281873acb1e58f949e8f67",
+  "font_family": "Arial",
+  "fonts": {
+    "normal": {
+      "file": "Arial.TTF",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    },
+    "bold": {
+      "file": "Arialbd.TTF",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+    }
+  },
+  "elpd_difference_from_full": {
+    "one_level": {
+      "delta": -77.03180899999994,
+      "se": 12.209521039304507
+    },
+    "by_order": {
+      "delta": -7.442527999999832,
+      "se": 5.885264040828976
+    },
+    "full": {
+      "delta": 0.0,
+      "se": 0.0
+    }
+  },
+  "caption": "Three models of how closely the locusts' mean directions agree. In every model each of the 444 individuals has its own mean direction, and density, order and their interaction act on the concentration of its headings. The models differ in the concentration κμ of the individuals' mean directions around the population mean direction: one value for all stimuli (gray), one value for each order level (purple), or a smooth function of density, order and their interaction (the full model, blue, used in the main figure). (a) PSIS leave-one-individual-out ELPD, as the difference from the full model, with bars of ±1 standard error of the paired difference. (b) κμ against order. Gray line and band: one value for all stimuli. Purple points: one value for each order level. Red curves: the full model at each density. Lines and points are posterior means, with 90% highest-density intervals. (c) Difference in held-out ELPD for each individual, ranked: one value per order level minus one value for all stimuli (left), and the full model minus one value per order level (right). Each color marks the individuals that the model of that color predicts better."
+}

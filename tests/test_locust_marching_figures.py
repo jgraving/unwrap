@@ -307,14 +307,29 @@ def test_ranked_differences():
         figure.ranked_differences({"a": [np.nan], "b": [0.]}, "a", "b")
 
 
-def test_mean_direction_comparison_scores():
-    from locust_marching import figure_mean_direction_comparison as comparison
+def test_model_comparison_table(own_direction):
+    """The supplementary comparison pairs the three models by individual."""
+    from locust_marching import figure_model_comparison as models
 
-    names = comparison.SPECIFICATIONS
-    full = {name: np.array([-1., -2., -3.]) - i for i, name in enumerate(names)}
-    shared = {name: 2 * values for name, values in full.items()}
-    rows = comparison.model_scores(shared, full)
-    np.testing.assert_allclose(rows["full", names[0]], (-6., 3 ** .5))
-    np.testing.assert_allclose(rows["shared", names[1]], (-18., 2 * 3 ** .5))
-    with pytest.raises(ValueError):
-        comparison.model_scores({**shared, names[2]: [np.nan] * 3}, full)
+    table = json.loads(models.TABLE.read_text(encoding="utf-8"))
+    scores = models.load_scores(table)
+    assert {len(v) for v in scores.values()} == {444}
+    rows = models.differences(scores)
+    assert rows["full"] == (0, 0)
+    d = scores["by_order"] - scores["full"]
+    np.testing.assert_allclose(rows["by_order"], (d.sum(), np.sqrt(444 * d.var(ddof=1))))
+    for model in table["models"].values():
+        np.testing.assert_allclose(sum(model["scores"]), model["elpd"], atol=.01)
+        assert model["gate"]["divergences"] == 0 and model["n_k_over_0_7"] == 0
+        assert all(low <= mean <= high for mean, low, high in model["kappa_mu"])
+    assert len(table["models"]["by_order"]["kappa_mu"]) == len(figure.ORDER_LEVELS)
+
+    # the full model's curve is its between-individual concentration
+    order, curves = models.agreement_curves(own_direction, CENTRES)
+    kappa = figure.level_concentration(own_direction, "kmu", CENTRES, order, figure.DENSITY_LEVELS[-1])
+    np.testing.assert_allclose(curves[-1]["mean"], kappa.mean(axis=0))
+
+    other = dict(table, models={k: dict(m, animal_id=m["animal_id"][::-1])
+                                for k, m in table["models"].items()})
+    with pytest.raises(ValueError, match="different individuals"):
+        models.load_scores(other)
