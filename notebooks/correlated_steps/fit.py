@@ -89,8 +89,8 @@ PIN_SHA256 = {
 #: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
 ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/7fe42c7e157ef32b529a6623335f5525ec5d3be1e0811706deda36d36e3f28d8.json.gz":
-        "e6e79d056364dea3af9bf44421cb866c0739cbce049967797aa65ff0b6a8a5e6",
+    "fit_cache/data_rows/d57e77d86351967820071650647720e7ea982c043635bde173c685c9070c6125.json.gz":
+        "04e31716f14dc2264e38211e9ebfd599f5f2a021ebf8af306557734b805e58ab",
     "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
         "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
     "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":

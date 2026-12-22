@@ -357,8 +357,6 @@ def targets(cache: Path, offline: bool, only: set | None,
             prepare: bool = True) -> list[Target]:
     """The figure targets; ``prepare=False`` skips fetching their pinned inputs."""
     download = [] if offline else ["--download"]
-    bats_rev = module_constants(NB / "bat_homing" / "figure_core.py",
-                                "DATA_REVISION")["DATA_REVISION"]
     want = (lambda name: only is None or name in only)
     out = [
         Target("graphical-abstract", "graphical_abstract.py",
@@ -393,7 +391,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                 "bat_goalward_sweep.png": "goldshtein_bat_goalward_sweep.png"},
                numbers=("bat_goalward_sweep.json",),
                extra_args=["--data-root",
-                           str(REPO / ".cache/goldshtein-bats-figure" / bats_rev), *download]),
+                           str(REPO / ".cache/goldshtein-bats-figure" / pinned.FITS_REVISION), *download]),
         Target("bat-homing-individual-ppc", "bat_homing/individual_ppc.py",
                {"bat_individual_ppc.pdf": "goldshtein_bat_individual_ppc.pdf",
                 "bat_individual_ppc.png": "goldshtein_bat_individual_ppc.png"},

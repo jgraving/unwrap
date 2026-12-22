@@ -72,7 +72,7 @@ def load_pinned(name, *, meta, data):
 
     files = {path: sha for path, sha in INPUT_HASHES.items()
              if Path(path).name.startswith(name + ".")}
-    root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / DATA_REVISION)
+    root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / pinned.FITS_REVISION)
     pinned.fetch(root, files, DATA_REVISION, download=True)
     return fit_cache.load_snapshot(
         name, expect=meta, directory=root / "fit_cache",
