@@ -124,7 +124,7 @@ def test_name_sorted_leaves_the_one_direction_fit_alone():
 
 
 def test_notebook_model_uses_the_same_names(model):
-    cells = json.loads((NB / "locust_decision.ipynb").read_text())["cells"]
+    cells = json.loads((NB / "locust_decision.ipynb").read_text(encoding="utf-8"))["cells"]
     source = next(s for s in ("".join(c["source"]) for c in cells)
                   if "as hierarchical_directional_model_bimodal:" in s)
     for v in model.free_RVs + model.deterministics:
@@ -132,13 +132,13 @@ def test_notebook_model_uses_the_same_names(model):
 
 
 def test_notebook_gate_is_the_tested_one():
-    source = (NB / "posthoc.py").read_text()
+    source = (NB / "posthoc.py").read_text(encoding="utf-8")
     assert "from .models import mixture_gate" in source
     assert "def mixture_gate" not in source
 
 
 def test_r_twin_checks_only_sorted_quantities():
-    source = (NOTEBOOKS.parent / "notebooks_r" / "locust_decision" / "posthoc.R").read_text()
+    source = (NOTEBOOKS.parent / "notebooks_r" / "locust_decision" / "posthoc.R").read_text(encoding="utf-8")
     mixture = source[source.index("quantities <- list(logit_sigma"):source.index("chain_matrix <-")]
     names = re.findall(r'quantities\[\[paste0\("([a-z_]+)\[', mixture)
     assert set(names) == SORTED - {"weights_pop_sorted"}
