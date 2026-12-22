@@ -46,8 +46,7 @@ def main(argv=None):
     original_node = next(item for item in root if item.tag == "{"+figure.SVG+"}svg")
     index = list(root).index(original_node)
     source = ET.fromstring(source_svg)
-    figure.polish_original_panels(source)
-    source.set("x", "0"); source.set("y", "0")
+    figure.place_original_panels(source)
     root.remove(original_node); root.insert(index, source)
     ET.register_namespace("", figure.SVG)
     svg = "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
@@ -65,8 +64,8 @@ def main(argv=None):
             print("FIGURE_PREVIEW_START")
             print(base64.b64encode(preview.tobytes("png")).decode())
             print("FIGURE_PREVIEW_END")
-            for name, rect in (("units", (225, 199, 267, 232)),
-                               ("ylabel", (368, 389, 387, 503))):
+            for name, rect in (("units", (15, 195, 75, 230)),
+                               ("ylabel", (35, 405, 55, 535))):
                 pix = output[0].get_pixmap(matrix=fitz.Matrix(5, 5), clip=fitz.Rect(rect))
                 print("PREVIEW_" + name + "_START")
                 print(base64.b64encode(pix.tobytes("png")).decode())
@@ -83,9 +82,9 @@ def main(argv=None):
         "source": "Original manuscript PDF",
         "superscript_scale": figure.SUPERSCRIPT_SCALE,
         "superscript_rise_em": figure.SUPERSCRIPT_RISE,
-        "density_unit": "Retained original vector artwork",
+        "density_unit": "Redrawn with the compact unit typography",
         "pdf_photos": "Checked-in high-resolution JPEG streams (Keynote export)",
-        "png_pixels": [3000, 2100],
+        "png_pixels": [4 * figure.PAGE_WIDTH, 4 * figure.PAGE_HEIGHT],
         "numerical_summaries": "Unchanged"
     }
     metadata["outputs_sha256"] = {s: figure.sha256(stem.with_suffix(s))
