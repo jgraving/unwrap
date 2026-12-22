@@ -39,8 +39,9 @@ STEM = "locust_mean_direction_comparison"
 SPECIFICATIONS = ("Density × Order", "Density + Order", "Order", "Density", "Intercept-only")
 BEST = SPECIFICATIONS[0]
 FULL_COLOR, SHARED_COLOR = "#2f64ad", "#7f7f7f"
-#: Bottom of the drawn part of the page, in points from its top.
-BOTTOM = 432.0
+#: Right and bottom edges of the drawn part of the page, in points from its
+#: top left.
+RIGHT, BOTTOM = 526.0, 444.0
 
 CAPTION = (
     "What a mean direction for each individual adds to the locust model. In the "
@@ -107,8 +108,8 @@ def _title(fig, letter, x, y, center, text):
 def draw(shared, full, stats):
     """The figure, on the upper part of a page of the paper figure."""
     fig = F.new_page()
-    _title(fig, "a", 19, 14, 235, "Model comparison")
-    ax = F.axes_at(fig, 130, 48, 210, 128)
+    _title(fig, "a", 8, 14, 168, "Model comparison")
+    ax = F.axes_at(fig, 88, 44, 160, 128)
     F.style_axis(ax)
     rows = model_differences(shared, full)
     for (label, name), (delta, se) in rows.items():
@@ -126,22 +127,23 @@ def draw(shared, full, stats):
     lo = min(delta - se for delta, se in rows.values())
     hi = max(delta + se for delta, se in rows.values())
     ax.set_xlim(lo - .05 * (hi - lo), hi + .05 * (hi - lo))
-    ax.set_xticks([t for t in range(-10000, 1, 1000) if t > lo])
+    ax.set_xticks([t for t in range(-10000, 1, 2000) if t > lo])
     ax.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}".replace("-", "\N{MINUS SIGN}"))
     ax.set_xlabel("ELPD difference", labelpad=4)
-    ax.legend(loc="center", bbox_to_anchor=(.59, .5), frameon=False, fontsize=9,
-              handletextpad=.4, borderpad=0)
+    ax.legend(loc="upper center", bbox_to_anchor=(.4, -.26), ncols=2, frameon=False,
+              fontsize=9, handlelength=1.4, handletextpad=.4, columnspacing=1.2, borderpad=0)
 
-    _title(fig, "b", 372, 14, 575, "Individual-level prediction")
+    _title(fig, "b", 268, 14, 414, "Individual-level prediction")
     v = np.sort(np.asarray(full[BEST], float) - np.asarray(shared[BEST], float))[::-1]
     better = int((v > 0).sum())
-    ax = F.axes_at(fig, 430, 48, 290, 128)
+    ax = F.axes_at(fig, 314, 44, 200, 128)
     F.style_axis(ax)
     for part, start, color in ((v[:better], 0, FULL_COLOR), (v[better:], better, SHARED_COLOR)):
         ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0, fill=True,
                   color=color, lw=0)
     ax.axhline(0, lw=.8, color=F.MUTED, ls=(0, (4, 3)))
-    ax.set_xlim(0, len(v)); ax.set_ylim(min(-.06 * v[0], 1.1 * v[-1]), 1.06 * v[0])
+    ax.set_xlim(-6, len(v))  # keeps the first bar clear of the axis line
+    ax.set_ylim(min(-.06 * v[0], 1.1 * v[-1]), 1.06 * v[0])
     ax.set_xticks(range(0, len(v) + 1, 100))
     ax.text(.98, .86, f"{better} better with the full model", transform=ax.transAxes,
             ha="right", va="center", color=FULL_COLOR)
@@ -150,12 +152,12 @@ def draw(shared, full, stats):
     ax.set_xlabel("Individuals (ranked)", labelpad=4)
     ax.set_ylabel("ELPD difference", labelpad=4)
 
-    width, step, left, top = 210, 234, 130, 290
-    _title(fig, "c", 19, 215, left + (step + width) / 2, "Predictions of the shared-direction model")
+    width, step, left, top = 160, 178, 88, 302
+    _title(fig, "c", 8, 227, left + (step + width) / 2, "Predictions of the shared-direction model")
     highest = max(curve["high"].max() for key in ("over_order", "over_density")
                   for curve in stats["shared"][key])
     F.draw_level_curves(fig, stats, "shared", left, top, max(1.2, 1.04 * highest),
-                        width=width, step=step, key_at=(604, 232))
+                        width=width, step=step, key_at=(442, 244))
     F.add_compact_unit_label(fig, left - 28, F.PAGE_HEIGHT - (top + F.LEVEL_HEIGHT / 2),
                              "Predictive density", "rad", -1, fontsize=9, rotation=90)
     return fig
@@ -164,7 +166,7 @@ def draw(shared, full, stats):
 def save(fig, output):
     """Write the drawn part of the page as PDF and PNG."""
     output.mkdir(parents=True, exist_ok=True)
-    box = Bbox([[0, (F.PAGE_HEIGHT - BOTTOM) / 72], [F.PAGE_WIDTH / 72, F.PAGE_HEIGHT / 72]])
+    box = Bbox([[0, (F.PAGE_HEIGHT - BOTTOM) / 72], [RIGHT / 72, F.PAGE_HEIGHT / 72]])
     fig.savefig(output / f"{STEM}.pdf", bbox_inches=box, facecolor="white",
                 metadata={"CreationDate": None, "Creator": "unwrap figure_mean_direction_comparison.py"})
     fig.savefig(output / f"{STEM}.png", bbox_inches=box, facecolor="white", dpi=200)
