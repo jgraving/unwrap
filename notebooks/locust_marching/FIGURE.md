@@ -173,7 +173,7 @@ direction, of the individuals' mean directions (`mu`, `kappa_mu`), against
 order (left) and density (right): posterior mean and 90% HDI.
 
 **i — Within individuals.** The same for the headings of an individual whose
-own direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).
+mean direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).
 The dashed line in h and i is the uniform density, `1/(2*pi)`, and each ring
 is the whole predictive density at one point of the darkest curve.
 

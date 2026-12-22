@@ -205,13 +205,13 @@ CAPTION = (
     "direction, of the individuals' mean directions, against order (left, one "
     "curve per density) and density (right, one curve per order). "
     "(i) Within individuals: the same for the headings of an individual whose "
-    "own mean direction is the population's, with its concentration offset at "
+    "mean direction is the population's, with its concentration offset at "
     "zero. Curves are posterior means with 90% highest-density intervals; "
     "dashed lines mark the uniform density 1/(2π). Rings show the whole "
     "predictive density at three points of the darkest curve, with the march "
     "direction to the right. "
     "One locust (number 261) has a tail effective sample size below 400 for "
-    "its concentration offset (299) and its direction (364) in the Density × "
+    "its concentration offset (299) and its mean direction (364) in the Density × "
     "Order fit; everything else passes. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
@@ -636,7 +636,7 @@ LEVEL_TOP, RING_SIZE = 420.0, 44.0
 def level_concentration(post, prefix, centres, order, density):
     """Draws (rows) of one concentration of the own-direction model at each
     stimulus: ``kmu``, how closely the individuals' mean directions agree, or
-    ``kappa``, how closely one individual keeps to its own direction (with
+    ``kappa``, how closely one individual keeps to its mean direction (with
     its concentration offset at zero). The model's predictors are centred on
     ``centres``, the step-weighted means it was fitted with."""
     order, density = np.broadcast_arrays(np.asarray(order, float), np.asarray(density, float))
@@ -654,7 +654,7 @@ def level_concentration(post, prefix, centres, order, density):
 def level_density(post, prefix, centres, order, density, theta=0.0):
     """Posterior predictive density at ``theta`` (mean over draws and 90%
     HDI) of the individuals' mean directions (``kmu``) or of the headings of
-    an individual whose own direction is the population's (``kappa``)."""
+    an individual whose mean direction is the population's (``kappa``)."""
     mu = post["mu_intercept"].transpose("chain", "draw").values.ravel()[:, None]
     pdf = np.exp(vonmises_logpdf(theta, mu, level_concentration(post, prefix, centres, order, density)))
     low, high = hdi(pdf, .90)
