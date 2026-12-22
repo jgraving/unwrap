@@ -181,6 +181,16 @@ uses density per radian. This quantity is neither a probability nor an
 ELPD score; the dashed uniform reference is `1/(2*pi)`. Curves show uncertainty
 in the reference prediction, rather than the spread of individual headings.
 
+**i — Prediction of each locust.** Panel f sums one held-out score per
+individual. Panel i shows those terms for two of its models: the ELPD of each
+individual under Order minus that under Intercept-only, against the order it
+experienced. Points use the colours of f and g, by which model predicts the
+individual better; diamonds are means ±1 SE per order level, and open points
+have Pareto k > 0.7 in either model. The input is
+`assets/locust_density_order/psis_loio_individuals.json`, written by
+`notebooks/locust_marching/figure_loio_individuals.py`, which checks that the
+scores add up to panel f's totals.
+
 ## Correcting prediction coordinates
 
 The current notebook explicitly warns that its manual helpers subtract

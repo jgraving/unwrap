@@ -210,6 +210,11 @@ CAPTION = (
     "probabilities or ELPD scores. Dashed lines mark uniform density 1/(2π). "
     "Curves use the original scaled coordinates of the stored Bambi "
     "coefficients, correcting the notebook helper's extra centering. "
+    "(i) The terms of (f)'s sums: the held-out ELPD of each of the 444 "
+    "individuals under the Order model minus that under the Intercept-only "
+    "model, against the order it experienced. Blue, better predicted by the "
+    "model with order; orange, better without. Diamonds, mean ±1 standard "
+    "error at each order level; open circles, Pareto k > 0.7 in either model. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
     "(manuscript states used with permission)."
@@ -483,7 +488,7 @@ def draw_selection_titles(fig):
 def draw_summary_title(fig):
     """The letter and title of panel h."""
     panel_letter(fig, 19, 347, "h")
-    page_text(fig, 375, 350, "Population-level summary", ha="center", va="top",
+    page_text(fig, 262, 350, "Population-level summary", ha="center", va="top",
               fontsize=11, weight="bold")
 
 
@@ -611,7 +616,74 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
                   borderpad=0, borderaxespad=0)
 
 
-def draw_figure(stats, selection, *, individual_sd=None, family="Arial", original=True):
+#: The two models panel i compares: a locust above zero is predicted better
+#: by the first.
+INDIVIDUAL_SCORE_MODELS = ("Order", "Intercept-only")
+
+
+def individual_scores(scores=None):
+    """Panel i's points: for each individual, its order level, the
+    difference between its held-out scores under
+    :data:`INDIVIDUAL_SCORE_MODELS`, and whether either score has Pareto
+    k > 0.7. ``scores`` is the table of ``figure_loio_individuals.py``
+    (default: the checked-in asset). Returns three arrays."""
+    if scores is None:
+        scores = json.loads((ASSETS / "psis_loio_individuals.json").read_text())
+    rows = scores["individuals"]
+    first, second = INDIVIDUAL_SCORE_MODELS
+    order = np.array([row["order"] for row in rows])
+    difference = np.array([row["elpd"][first] - row["elpd"][second] for row in rows])
+    unreliable = np.array([max(row["pareto_k"][m] for m in (first, second)) > .7 for row in rows])
+    if not np.isfinite(difference).all() or not np.isin(order, ORDER_LEVELS).all():
+        raise ValueError("Invalid individual scores")
+    return order, difference, unreliable
+
+
+def draw_individual_scores(fig, scores):
+    """Panel i on the page: how much better (above zero) or worse the model
+    with order predicts each held-out individual than the model without
+    predictors, against the order it experienced. Colours follow the key of
+    f and g: blue where the model with order predicts the individual better,
+    orange where the other one does. Black diamonds are means at each order
+    level with +-1 standard error; open points have an unreliable score.
+    ``scores`` is :func:`individual_scores`."""
+    order, difference, unreliable = scores
+    panel_letter(fig, 512, 347, "i")
+    page_text(fig, 648, 350, "Prediction of each locust", ha="center", va="top",
+              fontsize=11, weight="bold")
+    ax = axes_at(fig, 560.0, 378.0, 176.0, 146.0)
+    style_axis(ax)
+    # Spread the points of a level sideways in the order of their scores'
+    # rank modulo a low-discrepancy step, so neighbours do not overlap.
+    x = np.empty(len(order))
+    for level in ORDER_LEVELS:
+        members = np.flatnonzero(order == level)
+        members = members[np.argsort(difference[members], kind="stable")]
+        x[members] = level + .13 * ((np.arange(len(members)) * .618034) % 1 - .5)
+    for better, color in ((True, ORDER_INCLUDED_COLOR), (False, ORDER_EXCLUDED_COLOR)):
+        group = (difference > 0) == better
+        ax.plot(x[group & ~unreliable], difference[group & ~unreliable], "o", ms=2.8,
+                mfc=color, mec="none", alpha=.5)
+        ax.plot(x[group & unreliable], difference[group & unreliable], "o", ms=3,
+                mfc="white", mec=color, mew=.8)
+    for level in ORDER_LEVELS:
+        values = difference[order == level]
+        ax.errorbar(level, values.mean(), yerr=values.std(ddof=1) / np.sqrt(len(values)),
+                    fmt="D", color=INK, mec="white", mew=.6, ms=5, elinewidth=1.1,
+                    capsize=3, capthick=1, zorder=5)
+    ax.axhline(0, lw=.8, color=MUTED, ls=(0, (4, 3)), zorder=1)
+    pad = .04 * np.ptp(difference)
+    ax.set_ylim(difference.min() - pad, difference.max() + pad)
+    for y, text, color in ((.945, "Better with order", ORDER_INCLUDED_COLOR),
+                           (.18, "Better without order", ORDER_EXCLUDED_COLOR)):
+        ax.text(.62, y, text, transform=ax.transAxes, ha="center", va="center", color=color)
+    ax.set_xlim(-.09, 1.09)
+    ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
+    ax.set_xlabel("Order", labelpad=6)
+    ax.set_ylabel("ELPD difference\n(Order vs. Intercept-only)", labelpad=4)
+
+
+def draw_figure(stats, selection, *, individual_sd=None, scores=None, family="Arial", original=True):
     """Draw the paper figure: the original artwork of panels a-e, placed by
     :func:`artwork_placements`, with its lettering and panels f-h redrawn.
     ``individual_sd`` is the panel g table (default: the checked-in asset).
@@ -625,6 +697,7 @@ def draw_figure(stats, selection, *, individual_sd=None, family="Arial", origina
         draw_summary_title(fig)
         draw_selection_panels(fig, selection, spread)
         draw_summary_panels(fig, stats, family=family)
+        draw_individual_scores(fig, individual_scores(scores))
         buffer = io.StringIO()
         # the former script name, kept so the outputs stay byte-identical
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
@@ -753,7 +826,7 @@ NOTEBOOK_REGIONS = {
     "a-c": ((0.0, 0.0, 478.0, 140.0),),
     "d-e": ((478.0, 0.0, 750.0, 156.0), (0.0, 156.0, 348.0, 312.0)),
     "f-g": ((348.0, 156.0, 750.0, 344.0),),
-    "h": ((0.0, 344.0, 750.0, 560.0),),
+    "h": ((0.0, 344.0, 506.0, 560.0),),
 }
 SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
 
