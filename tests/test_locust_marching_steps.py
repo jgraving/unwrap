@@ -98,3 +98,18 @@ def test_order_effects_rows(steps, draws):
     assert set(table["quantity"]) == {"straightness", "agreement"}
     assert (table["low"] <= table["mean"]).all() and (table["mean"] <= table["high"]).all()
     assert table["high"].max() < 1
+
+
+@pytest.mark.parametrize("rhs", [rhs for _, rhs in models.MODELS])
+def test_own_direction_candidates_build_and_score(steps, rhs):
+    model = models.own_direction_model(steps, rhs)
+    names = {v.name for v in model.free_RVs}
+    assert ("kmu_slope" in names) == ("kappa_slope" in names) == bool(rhs)
+    assert np.isfinite(model.compile_logp()(model.initial_point()))
+    terms = models._terms(rhs)
+    post = {"mu": np.zeros((1, 2)), "sigma": np.ones((1, 2)),
+            "kappa_intercept": np.full((1, 2), 2.0), "kmu_intercept": np.ones((1, 2))}
+    slopes = {f"{k}_slope": np.zeros((1, 2, len(terms))) for k in ("kappa", "kmu") if terms}
+    idata = az.from_dict({"posterior": post | slopes}, coords={"term": terms},
+                         dims={k: ["term"] for k in slopes})
+    assert posthoc.own_direction_log_lik(idata, steps).shape == (2, 4)

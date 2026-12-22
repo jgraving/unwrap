@@ -119,44 +119,49 @@ def mean_direction_model(means):
 TERMS = ["t_density", "t_order", "t_density:t_order"]
 
 
-def animal_predictors(df):
-    """One row per animal with its predictors, centred on their means over
+def animal_predictors(df, terms=TERMS):
+    """One row per animal with its predictors ``terms``, centred on their means over
     the steps, as Bambi centres them in :func:`hierarchical_model`."""
     x = df.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
     x["t_density:t_order"] = x["t_density"] * x["t_order"]
     n = df.groupby("animal_id", observed=True).size()
-    return x[TERMS] - np.average(x[TERMS], axis=0, weights=n)
+    return x[list(terms)] - np.average(x[list(terms)], axis=0, weights=n)
 
 
-def own_direction_model(df):
+def own_direction_model(df, rhs="t_density * t_order"):
     """The step-level model with a direction of its own for each animal::
 
         direction_i ~ vonMises(mu, kappa_mu(x_i))
         y_it        ~ vonMises(direction_i, kappa_i)
 
     ``kappa_i`` is how straight animal ``i`` walks and ``kappa_mu`` how
-    closely the animals' directions agree. Both depend on density, order and
-    their interaction. A Bambi formula cannot put predictors on the
+    closely the animals' directions agree. Both depend on ``rhs``, one of the
+    right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors on the
     concentration of a group-level effect, so this one is written in PyMC."""
     import pymc as pm
     import pytensor.tensor as pt
 
-    X = animal_predictors(df)
+    terms = _terms(rhs)
+    X = animal_predictors(df, terms)
     animal = X.index.get_indexer(df["animal_id"])
-    slope_sd = SLOPE_PRIORS["t_order"][1]
-    with pm.Model(coords={"locust": X.index.astype(str), "term": TERMS}) as model:
+
+    def effect(name):
+        if not terms:
+            return 0.0
+        slope = pm.Normal(f"{name}_slope", 0.0, SLOPE_PRIORS["t_order"][1], dims="term")
+        return pt.dot(X.to_numpy(), slope)
+
+    with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
         # how straight each animal walks
         kappa_intercept = pm.Normal("kappa_intercept", inverse_softplus(2.0), 0.5)
-        kappa_slope = pm.Normal("kappa_slope", 0.0, slope_sd, dims="term")
+        eta = kappa_intercept + effect("kappa")
         sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)
         z = pm.Normal("z", 0.0, 1.0, dims="locust")
-        kappa = pt.softplus(
-            kappa_intercept + pt.dot(X.to_numpy(), kappa_slope) + sigma * z)
+        kappa = pt.softplus(eta + sigma * z)
 
         # how closely the animals' directions agree
         kmu_intercept = pm.Normal("kmu_intercept", inverse_softplus(2.0), 1.0)
-        kmu_slope = pm.Normal("kmu_slope", 0.0, slope_sd, dims="term")
-        kappa_mu = pt.softplus(kmu_intercept + pt.dot(X.to_numpy(), kmu_slope))
+        kappa_mu = pt.softplus(kmu_intercept + effect("kmu"))
 
         mu = pm.VonMises("mu", 0.0, 3.0)
         direction = pm.VonMises("direction", mu, kappa_mu, dims="locust")

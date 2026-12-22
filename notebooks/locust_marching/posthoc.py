@@ -253,14 +253,18 @@ def mean_direction_table(df):
 
 
 def _own_direction_eta(idata, df, name):
-    """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of the
+    """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
     own-direction model without the animals' offsets, (draw, animal)."""
-    from locust_marching.models import TERMS, animal_predictors
+    from locust_marching.models import animal_predictors
 
     post = idata.posterior
-    slope = post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS))
-    return (post[f"{name}_intercept"].values.reshape(-1, 1)
-            + slope @ animal_predictors(df).to_numpy().T)
+    n = df["animal_id"].nunique()
+    eta = np.repeat(post[f"{name}_intercept"].values.reshape(-1, 1), n, axis=1)
+    if f"{name}_slope" in post:
+        terms = [str(t) for t in post["term"].values]
+        slope = post[f"{name}_slope"].values.reshape(-1, len(terms))
+        eta = eta + slope @ animal_predictors(df, terms).to_numpy().T
+    return eta
 
 
 def own_direction_log_lik(idata, df, step=0.125, chunk=100):

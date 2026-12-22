@@ -13,8 +13,8 @@ the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 * the final fit (:func:`load_or_fit_final`, ``locust_density_hier``): the
   density x order candidate, sampled the same way and saved with Bambi's
   uncentred intercepts;
-* the own-direction model (``locust_density_own_direction``), density x
-  order in PyMC with a direction for each animal.
+* the own-direction models (``locust_density_own_direction_<terms>``), the
+  five candidates in PyMC with a direction for each animal.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -122,9 +122,14 @@ MEAN_DIRECTION = "locust_density_mean_direction"
 OWN_DIRECTION = "locust_density_own_direction"
 
 
+def own_direction_name(rhs):
+    """Fit-cache name of the own-direction model with right-hand side ``rhs``."""
+    return candidate_name(rhs).replace(FINAL, OWN_DIRECTION)
+
+
 def step_meta(name, seed=SEED):
-    """Fit metadata of :data:`MEAN_DIRECTION` and :data:`OWN_DIRECTION`."""
-    intercepts = {MEAN_DIRECTION: "uncentred", OWN_DIRECTION: "centred"}[name]
+    """Fit metadata of :data:`MEAN_DIRECTION` and the own-direction fits."""
+    intercepts = "uncentred" if name == MEAN_DIRECTION else "centred"
     priors = models.KAPPA_PRIORS
     if name == MEAN_DIRECTION:  # no between-animal SD
         priors = priors.split(", between-animal")[0]
@@ -142,7 +147,7 @@ def candidate_name(rhs):
 PIN_DATA_SHA256 = {
     FINAL: HIER_DATA_SHA256,
     MEAN_DIRECTION: HIER_DATA_SHA256,
-    OWN_DIRECTION: HIER_DATA_SHA256,
+    **{own_direction_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
     **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
 }
 
@@ -264,11 +269,12 @@ def load_or_fit_mean_direction(model, df, seed=SEED):
                        label="density x order on one direction per locust")
 
 
-def load_or_fit_own_direction(model, df, seed=SEED):
-    """The fit of ``models.own_direction_model(df)``."""
-    return load_or_fit(OWN_DIRECTION, lambda: fit_hierarchical(model, seed=seed),
-                       meta=step_meta(OWN_DIRECTION, seed), data=df[FIT_COLUMNS],
-                       label="density x order with a direction for each locust")
+def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED):
+    """The fit of ``models.own_direction_model(df, rhs)``."""
+    name = own_direction_name(rhs)
+    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed),
+                       meta=step_meta(name, seed), data=df[FIT_COLUMNS],
+                       label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
 def uncentre_intercepts(model, idata):
@@ -365,7 +371,8 @@ def main(argv=None) -> int:
     if "final" in args.only:
         plan.append((FINAL, models.hierarchical_model(df, "t_density * t_order"), final_meta()))
     if "own-direction" in args.only:
-        plan.append((OWN_DIRECTION, models.own_direction_model(df), step_meta(OWN_DIRECTION)))
+        plan += [(own_direction_name(rhs), models.own_direction_model(df, rhs),
+                  step_meta(own_direction_name(rhs))) for _, rhs in models.MODELS]
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         rows = pm_model.observed_RVs[0].shape.eval()[0]
@@ -381,7 +388,8 @@ def main(argv=None) -> int:
     if "final" in args.only:
         load_or_fit_final(built[FINAL])
     if "own-direction" in args.only:
-        load_or_fit_own_direction(built[OWN_DIRECTION], df)
+        for _, rhs in models.MODELS:
+            load_or_fit_own_direction(built[own_direction_name(rhs)], df, rhs)
     return 0
 
 
