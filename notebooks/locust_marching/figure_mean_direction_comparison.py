@@ -129,7 +129,7 @@ def draw(shared, full, stats):
     ax.set_xticks([t for t in range(-10000, 1, 1000) if t > lo])
     ax.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}".replace("-", "\N{MINUS SIGN}"))
     ax.set_xlabel("ELPD difference", labelpad=4)
-    ax.legend(loc="center", bbox_to_anchor=(.5, .5), frameon=False, fontsize=9,
+    ax.legend(loc="center", bbox_to_anchor=(.59, .5), frameon=False, fontsize=9,
               handletextpad=.4, borderpad=0)
 
     _title(fig, "b", 372, 14, 575, "Individual-level prediction")
