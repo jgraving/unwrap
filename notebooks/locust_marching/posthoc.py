@@ -34,7 +34,6 @@ from unwrap.circular import (
     circular_summary,
     A_of_kappa as _A_of_kappa,
 )
-from unwrap.link import softplus as _softplus_np
 
 # ----------------------------------------------------------------------
 # Transform helpers (the original analysis' definitions, kept verbatim).
@@ -87,7 +86,7 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     the concentration offset, times that of the mean direction with the
     march."""
     x, w = _offset_nodes()
-    within = sum(wi * _A_of_kappa(_softplus_np(eta + sigma * xi)) for xi, wi in zip(x, w))
+    within = sum(wi * _A_of_kappa(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
     return within * _A_of_kappa(kmu) * np.cos(mu)
 
 
@@ -101,7 +100,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
     x, w = _offset_nodes()
     out = 0.0
     for xi, wi in zip(x, w):
-        k = _softplus_np(eta + sigma * xi)
+        k = np.exp(eta + sigma * xi)
         length = np.sqrt(k ** 2 + kmu ** 2 + 2 * k * kmu * np.cos(theta - mu))
         out = out + wi * np.exp(log_i0(length) - log_i0(k) - log_i0(kmu))
     return out / (2 * np.pi)
@@ -269,7 +268,7 @@ def _own_direction_eta(idata, df, name):
     return eta
 
 
-def own_direction_log_lik(idata, df, step=0.125, chunk=100):
+def own_direction_log_lik(idata, df, step=0.04, chunk=100):
     """Log likelihood of each animal's headings as a new animal, (draw,
     animal). The direction integrates out in closed form,
 
@@ -294,8 +293,8 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     if sigma.min() < step:
         raise ValueError(f"the smallest between-animal SD ({sigma.min():.3g}) is below the "
                          f"grid spacing ({step:g}); pass a smaller step")
-    grid = np.arange(-15.0, 60.0, step)
-    k = np.logaddexp(0.0, grid)
+    grid = np.arange(-12.0, 12.0, step)
+    k = np.exp(grid)
     base = -np.outer(n, log_i0(k) + np.log(2 * np.pi)) + np.log(step)
     out = np.empty(eta.shape)
     for i in range(0, len(eta), chunk):
@@ -322,7 +321,7 @@ def own_directions(idata, df, seed=123):
     post = idata.posterior
     sigma = post["sigma"].values.reshape(-1, 1)
     offset = sigma * post["z"].values.reshape(len(sigma), -1)
-    kappa = np.logaddexp(0.0, _own_direction_eta(idata, df, "kappa") + offset)
+    kappa = np.exp(_own_direction_eta(idata, df, "kappa") + offset)
     kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
     v = kappa * resultant + kmu * np.exp(1j * post["mu"].values.reshape(-1, 1))
     return np.random.default_rng(seed).vonmises(np.angle(v), np.abs(v))
@@ -458,7 +457,9 @@ def order_effects(idata, df, hdi_prob=0.9):
             post["kappa_Intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
-    kappas = {q: np.logaddexp(0.0, intercept + slope @ X.T)
+    # log link for the concentration of the headings, softplus for the agreement
+    inverse = {"concentration": np.exp, "agreement": lambda x: np.logaddexp(0.0, x)}
+    kappas = {q: inverse[q](intercept + slope @ X.T)
               for q, (intercept, slope) in parts.items()} | direct
     for quantity, k in kappas.items():
         R = i1e(k) / i0e(k)
@@ -645,7 +646,7 @@ def fitted_animals(idata, df):
     assert list(post["locust"].values.astype(str)) == list(table["animal_id"])
     direction = post["direction"].values.reshape(-1, len(table))
     offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
-    return table, direction, _softplus_np(_own_direction_eta(idata, df, "kappa") + offset)
+    return table, direction, np.exp(_own_direction_eta(idata, df, "kappa") + offset)
 
 
 # ----------------------------------------------------------------------

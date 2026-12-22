@@ -455,7 +455,8 @@ def level_concentration(post, prefix, centres, order, density):
     design = np.stack([d, o, d * o]) - np.array([[centres[t]] for t in TERMS[1:]])
     intercept = post[f"{prefix}_intercept"].transpose("chain", "draw").values.reshape(-1, 1)
     slopes = post[f"{prefix}_slope"].sel(term=list(TERMS[1:])).transpose("chain", "draw", "term")
-    return softplus(intercept + slopes.values.reshape(-1, len(design)) @ design)
+    inverse = {"kappa": np.exp, "kmu": softplus}[prefix]
+    return inverse(intercept + slopes.values.reshape(-1, len(design)) @ design)
 
 
 def level_density(post, prefix, centres, order, density, theta=0.0):

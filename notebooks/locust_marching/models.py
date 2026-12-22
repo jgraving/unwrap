@@ -35,21 +35,29 @@ MODELS = [
     ("Density × Order", "t_density * t_order"),
 ]
 
-#: Slope priors (direction, concentration) of each population-level term.
+#: Slope priors (direction, concentration) of each population-level term of
+#: :func:`mean_direction_model`, with the softplus link on the concentration.
+#: :func:`own_direction_model` has the same priors on ``kappa_mu``.
 SLOPE_PRIORS = {
     "t_density": (0.5 * np.pi, 2.0),
     "t_order": (0.5 * np.pi, 2.0),
     "t_density:t_order": (0.25 * np.pi, 2.0),
 }
-#: Scale of the HalfNormal prior on the between-animal SD of the
-#: concentration intercepts.
-SIGMA_PRIOR = 2.0
-#: The concentration priors, recorded in the metadata of every fit. Until
-#: jgraving/unwrap#563 the slopes had Normal(0, 0.6) priors (interaction 0.4)
-#: and the SD a Normal(0.54, 0.3) one, which lay far below their posteriors.
-KAPPA_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), interaction "
-                f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g}), "
+#: ``kappa``, how concentrated an animal's headings are around its own mean
+#: direction, has a log link in the models of every heading. Held-out animals
+#: are predicted better than with softplus (jgraving/unwrap#578), while the
+#: agreement ``kappa_mu`` between animals is described better by softplus.
+#: Priors on the log scale: SD of the intercept, which is centred on log(2),
+#: SD of the slopes and interaction, and scale of the HalfNormal prior on the
+#: between-animal SD.
+KAPPA_INTERCEPT_SD, KAPPA_SLOPE_SD, SIGMA_PRIOR = 0.5, 1.0, 1.0
+#: The concentration priors, recorded in the metadata of every fit: of the
+#: models of every heading, and of :func:`mean_direction_model`.
+KAPPA_PRIORS = (f"log link, intercept Normal(log(2), {KAPPA_INTERCEPT_SD:g}), slopes and "
+                f"interaction Normal(0, {KAPPA_SLOPE_SD:g}), "
                 f"between-animal SD HalfNormal({SIGMA_PRIOR:g})")
+MEAN_DIRECTION_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), interaction "
+                         f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g})")
 
 
 #: The priors of the agreement between animals in :func:`own_direction_model`,
@@ -150,12 +158,12 @@ def individual_direction_model(df, by_order=False):
         data=df,
         family="vonmises",
         priors={**direction, "kappa": {
-            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
-            **{t: bmb.Prior("Normal", mu=0.0, sigma=SLOPE_PRIORS[t][1]) for t in terms},
+            "Intercept": bmb.Prior("Normal", mu=np.log(2.0), sigma=KAPPA_INTERCEPT_SD),
+            **{t: bmb.Prior("Normal", mu=0.0, sigma=KAPPA_SLOPE_SD) for t in terms},
             "1|animal_id": bmb.Prior(
                 "Normal", mu=0.0, sigma=bmb.Prior("HalfNormal", sigma=SIGMA_PRIOR),
                 noncentered=True)}},
-        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
+        link={"mu": "identity", "kappa": "log"},
         center_predictors=True,
         noncentered=False,  # Bambi has no non-centred form of a von Mises prior
         categorical=["animal_id", *(f"locust_{v}" for v in levels)],
@@ -187,7 +195,8 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
     ``kappa_i`` is how concentrated animal ``i``'s headings are around its own
     mean direction and ``kappa_mu`` how closely the animals' mean directions
     agree. Both depend on ``rhs``, one of the
-    right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors on the
+    right-hand sides in :data:`MODELS`, ``kappa`` with a log link and
+    ``kappa_mu`` with softplus. A Bambi formula cannot put predictors on the
     concentration of a group-level effect, so this one is written in PyMC.
 
     ``integrate=False`` samples every animal's direction. The study reports
@@ -209,10 +218,10 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
     X = animal_predictors(df, terms)
     animal = X.index.get_indexer(df["animal_id"])
 
-    def effect(name):
+    def effect(name, sd):
         if not terms:
             return 0.0
-        slope = pm.Normal(f"{name}_slope", 0.0, SLOPE_PRIORS["t_order"][1], dims="term")
+        slope = pm.Normal(f"{name}_slope", 0.0, sd, dims="term")
         return pt.dot(X.to_numpy(), slope)
 
     def log_i0(x):
@@ -220,15 +229,15 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
 
     with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
         # how concentrated each animal's headings are around its own mean direction
-        kappa_intercept = pm.Normal("kappa_intercept", inverse_softplus(2.0), 0.5)
-        eta = kappa_intercept + effect("kappa")
+        kappa_intercept = pm.Normal("kappa_intercept", np.log(2.0), KAPPA_INTERCEPT_SD)
+        eta = kappa_intercept + effect("kappa", KAPPA_SLOPE_SD)
         sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)
         z = pm.Normal("z", 0.0, 1.0, dims="locust")
-        kappa = pt.softplus(eta + sigma * z)
+        kappa = pt.exp(eta + sigma * z)
 
         # how closely the animals' directions agree
         kmu_intercept = pm.Normal("kmu_intercept", inverse_softplus(2.0), 1.0)
-        kappa_mu = pt.softplus(kmu_intercept + effect("kmu"))
+        kappa_mu = pt.softplus(kmu_intercept + effect("kmu", SLOPE_PRIORS["t_order"][1]))
 
         mu = pm.VonMises("mu", 0.0, 3.0)
         if integrate:

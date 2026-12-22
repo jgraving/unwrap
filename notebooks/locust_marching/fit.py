@@ -128,12 +128,9 @@ INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
 
 #: Divergent transitions of the own-direction fits that the study's author
-#: accepted, per candidate. The gate itself is unchanged and still reports the
-#: fit as not passed. The order fit has one in
-#: 12,000 draws. It lies in the middle of the posterior, the four chains agree
-#: (max R-hat 1.005, lowest ESS 945), and the integrated version gives the same
-#: estimates.
-ACCEPTED_DIVERGENCES = {"Order": 1}
+#: accepted, per candidate (name in ``models.MODELS``: number). The gate itself
+#: is unchanged and still reports such a fit as not passed.
+ACCEPTED_DIVERGENCES: dict[str, int] = {}
 
 
 def own_direction_name(rhs, integrate=False):
@@ -147,9 +144,7 @@ def step_meta(name, seed=SEED):
     """Fit metadata of :data:`MEAN_DIRECTION`, the
     :data:`INDIVIDUAL_DIRECTION` fits and the own-direction fits."""
     intercepts = "centred" if name.startswith(OWN_DIRECTION) else "uncentred"
-    priors = models.KAPPA_PRIORS
-    if name == MEAN_DIRECTION:  # no between-animal SD
-        priors = priors.split(", between-animal")[0]
+    priors = models.MEAN_DIRECTION_PRIORS if name == MEAN_DIRECTION else models.KAPPA_PRIORS
     meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
             "kappa_priors": priors, "intercepts": intercepts}
     if name.startswith(OWN_DIRECTION):
