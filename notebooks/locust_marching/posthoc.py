@@ -243,6 +243,109 @@ def loio_comparison(fits, df, n_nodes=60):
     return table, results
 
 
+def mean_direction_table(df):
+    """One row per animal: the direction ``y`` of its mean step vector (the
+    steps have equal length) and its scaled predictors."""
+    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
+    out = g.agg(C=("C", "sum"), S=("S", "sum"), t_density=("t_density", "first"),
+                t_order=("t_order", "first")).reset_index()
+    out["y"] = np.arctan2(out["S"], out["C"])
+    return out.drop(columns=["C", "S"])
+
+
+def _own_direction_eta(idata, df, name):
+    """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of the
+    own-direction model without the animals' offsets, (draw, animal)."""
+    from locust_marching.models import TERMS, animal_predictors
+
+    post = idata.posterior
+    slope = post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS))
+    return (post[f"{name}_intercept"].values.reshape(-1, 1)
+            + slope @ animal_predictors(df).to_numpy().T)
+
+
+def own_direction_log_lik(idata, df, step=0.125, chunk=100):
+    """Log likelihood of each animal's headings as a new animal, (draw,
+    animal). The direction integrates out in closed form,
+
+        p(y_i | mu, kappa, kappa_mu)
+            = I0(|kappa (C_i, S_i) + kappa_mu (cos mu, sin mu)|)
+              / ((2 pi I0(kappa))^n_i I0(kappa_mu)),
+
+    with ``C_i`` and ``S_i`` the sums of the cosines and sines of the
+    ``n_i`` headings, and the concentration offset on a grid of the linear
+    predictor with spacing ``step``."""
+    from unwrap.bessel import log_i0
+
+    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
+    C, S = (g[c].sum().to_numpy()[:, None] for c in ("C", "S"))
+    n = g.size().to_numpy(float)
+    eta = _own_direction_eta(idata, df, "kappa")
+    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
+    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu", "sigma"))
+    if sigma.min() < step:
+        raise ValueError(f"the smallest between-animal SD ({sigma.min():.3g}) is below the "
+                         f"grid spacing ({step:g}); pass a smaller step")
+    grid = np.arange(-15.0, 60.0, step)
+    k = np.logaddexp(0.0, grid)
+    base = -np.outer(n, log_i0(k) + np.log(2 * np.pi)) + np.log(step)
+    out = np.empty(eta.shape)
+    for i in range(0, len(eta), chunk):
+        s = slice(i, i + chunk)
+        m, sd, q = mu[s, None, None], sigma[s, None, None], kmu[s][:, :, None]
+        ll = (log_i0(np.hypot(k * C + q * np.cos(m), k * S + q * np.sin(m))) - log_i0(q) + base
+              - 0.5 * ((grid - eta[s][:, :, None]) / sd) ** 2 - np.log(sd)
+              - 0.5 * np.log(2 * np.pi))
+        top = ll.max(-1, keepdims=True)
+        out[s] = np.log(np.exp(ll - top).sum(-1)) + top[..., 0]
+    return out
+
+
+def own_direction_loio(idata, df):
+    """PSIS leave-one-individual-out of the own-direction model, one row per
+    animal with ``elpd_i`` and ``pareto_k``."""
+    from unwrap.inference import loo_pointwise
+
+    ll = own_direction_log_lik(idata, df)
+    ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
+    tree = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
+                         "log_likelihood": {"animal": ll}})
+    elpd_i, k, _ = loo_pointwise(tree, var_name="animal")
+    ids = df.groupby("animal_id", observed=True).size().index.astype(str)
+    return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
+
+
+def order_effects(idata_mean, idata_own, df, hdi_prob=0.9):
+    """Mean resultant lengths by order at the mean density of the steps: the
+    agreement between animals in the mean-direction and own-direction models,
+    and the straightness of a typical animal in the own-direction model.
+    One row per quantity and order level: ``mean``, ``low``, ``high``."""
+    from locust_marching.models import TERMS
+    from scipy.special import i0e, i1e
+
+    orders = np.unique(df["t_order"])
+    d = float(df["t_density"].mean())
+    X = np.column_stack([np.full(len(orders), d), orders, d * orders])
+    raw = df[["t_density", "t_order"]].assign(i=df["t_density"] * df["t_order"])
+    centre = raw.mean().to_numpy()
+    post = idata_mean.posterior
+    eta = {"agreement, one direction per locust": post["kappa_Intercept"].values.reshape(-1, 1)
+           + np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]) @ X.T}
+    post = idata_own.posterior
+    for label, name in (("agreement", "kmu"), ("straightness", "kappa")):
+        slope = post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS))
+        eta[label] = post[f"{name}_intercept"].values.reshape(-1, 1) + slope @ (X - centre).T
+    rows = []
+    for label, e in eta.items():
+        k = np.logaddexp(0.0, e)
+        R = i1e(k) / i0e(k)
+        for j, o in enumerate(orders):
+            low, high = np.asarray(az.hdi(R[:, j], prob=hdi_prob)).ravel()[:2]
+            rows.append({"quantity": label, "order": round((o + 1) / 2, 6),
+                         "mean": float(R[:, j].mean()), "low": float(low), "high": float(high)})
+    return pd.DataFrame(rows)
+
+
 def high_k_individuals(results):
     """Individuals with Pareto k above the threshold, per candidate."""
     rows = []

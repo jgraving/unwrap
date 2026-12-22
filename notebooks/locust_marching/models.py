@@ -3,10 +3,16 @@
 ``locust_marching.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
+* :func:`mean_direction_model`: one mean direction per animal, so the
+  concentration is how closely the animals agree with each other;
 * :func:`hierarchical_model`: the step-level hierarchical model with a
   concentration random intercept per animal, for each of the five
   candidate right-hand sides in :data:`MODELS` (the final fit is the
-  ``t_density * t_order`` one).
+  ``t_density * t_order`` one). Animals under one stimulus share a mean
+  direction, so the concentration mixes how straight an animal walks with
+  how closely the animals agree;
+* :func:`own_direction_model`: the step-level model in PyMC with a direction
+  of its own for each animal, which separates the two.
 """
 from __future__ import annotations
 
@@ -85,6 +91,76 @@ def hierarchical_model(df, rhs="t_density * t_order"):
         dropna=True,
     )
     model.build()
+    return model
+
+
+def mean_direction_model(means):
+    """Density x order on the direction and concentration of one mean
+    direction per animal (``posthoc.mean_direction_table``). There is one
+    observation per animal, so there are no random effects."""
+    mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
+    k_priors = {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)}
+    for term, (s_mu, s_k) in SLOPE_PRIORS.items():
+        mu_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_mu)
+        k_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_k)
+    model = bmb.Model(
+        bmb.Formula("y ~ t_density * t_order", "kappa ~ t_density * t_order"),
+        data=means,
+        family="vonmises",
+        priors={**mu_priors, "kappa": k_priors},
+        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
+        center_predictors=True,
+    )
+    model.build()
+    return model
+
+
+#: The predictors of :func:`own_direction_model`, in the order of its slopes.
+TERMS = ["t_density", "t_order", "t_density:t_order"]
+
+
+def animal_predictors(df):
+    """One row per animal with its predictors, centred on their means over
+    the steps, as Bambi centres them in :func:`hierarchical_model`."""
+    x = df.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
+    x["t_density:t_order"] = x["t_density"] * x["t_order"]
+    n = df.groupby("animal_id", observed=True).size()
+    return x[TERMS] - np.average(x[TERMS], axis=0, weights=n)
+
+
+def own_direction_model(df):
+    """The step-level model with a direction of its own for each animal::
+
+        direction_i ~ vonMises(mu, kappa_mu(x_i))
+        y_it        ~ vonMises(direction_i, kappa_i)
+
+    ``kappa_i`` is how straight animal ``i`` walks and ``kappa_mu`` how
+    closely the animals' directions agree. Both depend on density, order and
+    their interaction. A Bambi formula cannot put predictors on the
+    concentration of a group-level effect, so this one is written in PyMC."""
+    import pymc as pm
+    import pytensor.tensor as pt
+
+    X = animal_predictors(df)
+    animal = X.index.get_indexer(df["animal_id"])
+    slope_sd = SLOPE_PRIORS["t_order"][1]
+    with pm.Model(coords={"locust": X.index.astype(str), "term": TERMS}) as model:
+        # how straight each animal walks
+        kappa_intercept = pm.Normal("kappa_intercept", inverse_softplus(2.0), 0.5)
+        kappa_slope = pm.Normal("kappa_slope", 0.0, slope_sd, dims="term")
+        sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)
+        z = pm.Normal("z", 0.0, 1.0, dims="locust")
+        kappa = pt.softplus(
+            kappa_intercept + pt.dot(X.to_numpy(), kappa_slope) + sigma * z)
+
+        # how closely the animals' directions agree
+        kmu_intercept = pm.Normal("kmu_intercept", inverse_softplus(2.0), 1.0)
+        kmu_slope = pm.Normal("kmu_slope", 0.0, slope_sd, dims="term")
+        kappa_mu = pt.softplus(kmu_intercept + pt.dot(X.to_numpy(), kmu_slope))
+
+        mu = pm.VonMises("mu", 0.0, 3.0)
+        direction = pm.VonMises("direction", mu, kappa_mu, dims="locust")
+        pm.VonMises("y", direction[animal], kappa[animal], observed=df["y"].to_numpy())
     return model
 
 

@@ -3,14 +3,18 @@
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
 the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
-:data:`PIN_SHA256`). Two kinds of fit:
+:data:`PIN_SHA256`). Four kinds of fit:
 
+* the first look (``locust_density_mean_direction``), density x order on one
+  mean direction per animal;
 * the five candidates (:func:`fit_candidates`,
   ``locust_density_hier_<terms>``), sampled with nutpie and checked against
   the hard gates of ``posthoc``;
 * the final fit (:func:`load_or_fit_final`, ``locust_density_hier``): the
   density x order candidate, sampled the same way and saved with Bambi's
-  uncentred intercepts.
+  uncentred intercepts;
+* the own-direction model (``locust_density_own_direction``), density x
+  order in PyMC with a direction for each animal.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -20,7 +24,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_marching/fit.py [--dry-run] [--only candidates final]
+    python notebooks/locust_marching/fit.py [--dry-run] [--only mean-direction own-direction]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -112,6 +116,22 @@ def final_meta(seed=SEED):
             "kappa_priors": models.KAPPA_PRIORS, "intercepts": "uncentred"}
 
 
+#: The first look at one mean direction per animal, and the model with a
+#: direction of its own for each animal.
+MEAN_DIRECTION = "locust_density_mean_direction"
+OWN_DIRECTION = "locust_density_own_direction"
+
+
+def step_meta(name, seed=SEED):
+    """Fit metadata of :data:`MEAN_DIRECTION` and :data:`OWN_DIRECTION`."""
+    intercepts = {MEAN_DIRECTION: "uncentred", OWN_DIRECTION: "centred"}[name]
+    priors = models.KAPPA_PRIORS
+    if name == MEAN_DIRECTION:  # no between-animal SD
+        priors = priors.split(", between-animal")[0]
+    return {"model": name, "seed": int(seed), "sampler": "nutpie", **SAMPLER,
+            "kappa_priors": priors, "intercepts": intercepts}
+
+
 def candidate_name(rhs):
     """Fit-cache name of the candidate with right-hand side ``rhs``."""
     tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
@@ -121,6 +141,8 @@ def candidate_name(rhs):
 #: Fingerprint of each pinned fit's input table (see :data:`HIER_DATA_SHA256`).
 PIN_DATA_SHA256 = {
     FINAL: HIER_DATA_SHA256,
+    MEAN_DIRECTION: HIER_DATA_SHA256,
+    OWN_DIRECTION: HIER_DATA_SHA256,
     **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
 }
 
@@ -140,14 +162,15 @@ SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
                adaptation="low_rank")
 
 def fit_hierarchical(model, seed=123, cores=4):
-    """Sample ``model`` with nutpie (low-rank mass matrix, ``SAMPLER``)."""
+    """Sample ``model``, a Bambi or PyMC model, with nutpie (low-rank mass
+    matrix, ``SAMPLER``)."""
     import nutpie
 
     # Store the parameters only: the per-observation deterministics (mu,
     # kappa: 23,740 values per draw) are left out, and Bambi's predict
     # recomputes them. (In the intercept-only model they also have a
     # broadcast shape that nutpie rejects.)
-    pm_model = model.backend.model
+    pm_model = model.backend.model if hasattr(model, "backend") else model
     keep = [v.name for v in pm_model.free_RVs]
     keep += [v.name for v in pm_model.deterministics
              if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
@@ -233,6 +256,21 @@ def load_or_fit_final(model, seed=SEED, fit_fn=None):
         label=f"density hierarchical fit ({FINAL})")
 
 
+def load_or_fit_mean_direction(model, df, seed=SEED):
+    """The fit of ``models.mean_direction_model(posthoc.mean_direction_table(df))``;
+    ``df`` is the step table that the directions come from."""
+    return load_or_fit(MEAN_DIRECTION, lambda: sample_final(model, seed=seed),
+                       meta=step_meta(MEAN_DIRECTION, seed), data=df[FIT_COLUMNS],
+                       label="density x order on one direction per locust")
+
+
+def load_or_fit_own_direction(model, df, seed=SEED):
+    """The fit of ``models.own_direction_model(df)``."""
+    return load_or_fit(OWN_DIRECTION, lambda: fit_hierarchical(model, seed=seed),
+                       meta=step_meta(OWN_DIRECTION, seed), data=df[FIT_COLUMNS],
+                       label="density x order with a direction for each locust")
+
+
 def uncentre_intercepts(model, idata):
     """Put the intercepts of a raw-graph fit on Bambi's uncentred scale.
 
@@ -298,14 +336,17 @@ def load_steps(data_root=None, step_length=None):
         load_locust_marching(data_root=data_root), **kw))
 
 
+#: What ``--only`` selects.
+KINDS = ("mean-direction", "candidates", "final", "own-direction")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Refit the locust marching models and save the snapshots.")
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", choices=("candidates", "final"),
-                        default=["candidates", "final"])
+    parser.add_argument("--only", nargs="+", default=list(KINDS), choices=KINDS)
     args = parser.parse_args(argv)
 
     if not args.dry_run:
@@ -315,23 +356,32 @@ def main(argv=None) -> int:
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
+    if "mean-direction" in args.only:
+        plan.append((MEAN_DIRECTION, models.mean_direction_model(posthoc.mean_direction_table(df)),
+                     step_meta(MEAN_DIRECTION)))
     if "candidates" in args.only:
         plan += [(candidate_name(rhs), models.hierarchical_model(df, rhs), candidate_meta(rhs))
                  for _, rhs in models.MODELS]
     if "final" in args.only:
         plan.append((FINAL, models.hierarchical_model(df, "t_density * t_order"), final_meta()))
+    if "own-direction" in args.only:
+        plan.append((OWN_DIRECTION, models.own_direction_model(df), step_meta(OWN_DIRECTION)))
     for name, model, meta in plan:
-        if model.backend is None:
-            model.build()
-        print(f"{name}: {len(model.backend.model.free_RVs)} free variables, "
-              f"{len(model.data)} rows; meta {meta}")
+        pm_model = model.backend.model if hasattr(model, "backend") else model
+        rows = pm_model.observed_RVs[0].shape.eval()[0]
+        print(f"{name}: {len(pm_model.free_RVs)} free variables, {rows} rows; meta {meta}")
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
+    built = {name: model for name, model, _ in plan}
+    if "mean-direction" in args.only:
+        load_or_fit_mean_direction(built[MEAN_DIRECTION], df)
     if "candidates" in args.only:
         fit_candidates(df)
     if "final" in args.only:
-        load_or_fit_final(plan[-1][1])
+        load_or_fit_final(built[FINAL])
+    if "own-direction" in args.only:
+        load_or_fit_own_direction(built[OWN_DIRECTION], df)
     return 0
 
 
