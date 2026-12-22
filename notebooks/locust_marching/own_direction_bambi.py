@@ -23,9 +23,27 @@ so only the six ``none`` offsets have no data instead of 5 x 444.
 one concentration for every level. Both are sampled with the direction offsets
 as parameters and scored with the integrals of :mod:`own_direction`.
 
+An intercept plus an offset for each locust mixes slowly: the intercept and the
+offsets drift together, while their sums, the directions, are well determined.
+With 3,000 draws the intercept misses the gate in both versions (R-hat 1.036
+and bulk ESS 226 with ``shared``, 1.023 and 276 with ``nested``). ``--direct``
+drops the intercept, so each group effect is a locust's direction itself, and
+puts the population direction into its prior,
+
+    y ~ 0 + (1 | animal_id),  1|animal_id ~ vonMises(mu, kappa_mu)
+
+``shared`` estimates ``mu``. In ``nested`` the six terms cannot share an
+unknown mean, so it is fixed at 0, the direction of the march (the fit with an
+intercept estimates 0.022 [-0.041, 0.086]). With 3,000 draws both pass the gate
+(max R-hat 1.004; min bulk ESS 1,202 and 1,050).
+
     python own_direction_bambi.py --out DIR
     python own_direction_bambi.py --out DIR --pooling nested
     python own_direction_bambi.py --out DIR --pooling shared
+    python own_direction_bambi.py --out DIR --pooling shared --direct --draws 3000
+    python own_direction_bambi.py --out DIR --pooling nested --direct --draws 3000
+
+``--posterior FILE`` scores a saved fit of the same model instead of sampling.
 
 This script is a comparison: it changes none of the study's pinned fits.
 """
@@ -70,17 +88,29 @@ def with_levels(df):
     return df
 
 
-def own_direction_model(df, pooling="by-order"):
+def formula(pooling, direct=False):
+    """Formula of the direction; ``direct`` leaves out the intercept."""
+    return FORMULA[pooling].replace("y ~ 1 +", "y ~ 0 +") if direct else FORMULA[pooling]
+
+
+def direction_prior(pooling, direct=False):
+    """Prior of the group effects: offsets around 0, or with ``direct`` the
+    directions around the population direction."""
+    mu = bmb.Prior("VonMises", mu=0.0, kappa=3.0) if direct and pooling == "shared" else 0.0
+    return bmb.Prior("VonMises", mu=mu, kappa=bmb.Prior("HalfNormal", sigma=KMU_SD))
+
+
+def own_direction_model(df, pooling="by-order", direct=False):
     groups = NESTED if pooling == "nested" else [GROUP[pooling]]
+    common = {} if direct else {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
     model = bmb.Model(
-        bmb.Formula(FORMULA[pooling], "kappa ~ t_density * t_order + (1 | animal_id)"),
+        bmb.Formula(formula(pooling, direct), "kappa ~ t_density * t_order + (1 | animal_id)"),
         with_levels(df),
         family="vonmises",
         link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
         priors={
-            "Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0),
-            **{g: bmb.Prior("VonMises", mu=0.0, kappa=bmb.Prior("HalfNormal", sigma=KMU_SD))
-               for g in groups},
+            **common,
+            **{g: direction_prior(pooling, direct) for g in groups},
             "kappa": {
                 "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
                 **{t: bmb.Prior("Normal", mu=0.0, sigma=SLOPE_PRIORS[t][1]) for t in TERMS},
@@ -137,9 +167,10 @@ def gate(idata, t, pooling):
     keep = {v: post[v] for v in post.data_vars
             if v not in (NESTED if pooling == "nested" else [GROUP[pooling]])
             and "__obs__" not in post[v].dims}
-    data = {v: x.values for v, x in keep.items()} | {"direction_offset": b}
-    s = circular_summary(az.from_dict({"posterior": data}),
-                         circ_var_names=["Intercept", "direction_offset"])
+    effect = "direction_offset" if "Intercept" in post else "direction"
+    data = {v: x.values for v, x in keep.items()} | {effect: b}
+    s = circular_summary(az.from_dict({"posterior": data}), circ_var_names=[
+        v for v in ("Intercept", f"{GROUP['shared']}_mu", effect) if v in data])
     worst = s["r_hat"].astype(float).nlargest(8)
     out = {"divergences": int(idata.sample_stats.diverging.sum()), "n": len(s),
            "max_rhat": float(s["r_hat"].max()), "worst": worst.to_dict(),
@@ -159,17 +190,26 @@ def agreement(post, pooling):
     return k.reshape(-1, *k.shape[2:])
 
 
+def population_direction(post):
+    """Draws of the population direction: the intercept, the mean of the
+    directions, or 0 where it is fixed."""
+    for v in ("Intercept", f"{GROUP['shared']}_mu"):
+        if v in post:
+            return post[v].values.ravel()
+    return np.zeros(post.sizes["chain"] * post.sizes["draw"])
+
+
 def parameters(post, t, pooling):
     """Arguments of :func:`own_direction.marginal_log_lik`."""
     _, level = used_offsets(post, t, pooling)
     flat = {v: post[v].values.reshape(-1, *post[v].shape[2:])
-            for v in ["Intercept", "kappa_Intercept", "kappa_1|animal_id_sigma",
+            for v in ["kappa_Intercept", "kappa_1|animal_id_sigma",
                       *(f"kappa_{c}" for c in TERMS)]}
     kmu = agreement(post, pooling)
     kmu = kmu[:, level] if pooling != "shared" else np.repeat(kmu.reshape(-1, 1), len(t), 1)
     eta = flat["kappa_Intercept"].reshape(-1, 1) + sum(
         flat[f"kappa_{c}"].reshape(-1, 1) * t[c].to_numpy() for c in TERMS)
-    return dict(mu=np.repeat(flat["Intercept"].reshape(-1, 1), len(t), 1), eta=eta,
+    return dict(mu=np.repeat(population_direction(post).reshape(-1, 1), len(t), 1), eta=eta,
                 sigma=flat["kappa_1|animal_id_sigma"].ravel(), kmu=kmu)
 
 
@@ -178,12 +218,16 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--every", type=int, default=1, help="use every k-th step of each locust")
     p.add_argument("--pooling", choices=list(FORMULA), default="by-order")
+    p.add_argument("--direct", action="store_true",
+                   help="no intercept: the group effects are the directions themselves")
+    p.add_argument("--posterior", type=Path, help="score this saved fit instead of sampling")
     p.add_argument("--draws", type=int, default=own.SAMPLER["draws"])
     p.add_argument("--tune", type=int, default=own.SAMPLER["tune"])
     args = p.parse_args(argv)
+    if args.direct and args.pooling == "by-order":
+        p.error("--direct needs --pooling shared or nested")
+    tag = args.pooling + ("_direct" if args.direct else "")
     args.out.mkdir(parents=True, exist_ok=True)
-
-    import nutpie
 
     from locust_marching import fit
 
@@ -191,18 +235,27 @@ def main(argv=None):
     if args.every > 1:
         df = df[df.groupby("animal_id", observed=True).cumcount() % args.every == 0]
     t = own.locust_table(df)
-    model = own_direction_model(df, args.pooling)
-    pm_model = model.backend.model
-    names = [v.name for v in pm_model.free_RVs] + [
-        v.name for v in pm_model.deterministics
-        if "__obs__" not in (pm_model.named_vars_to_dims.get(v.name) or ())]
     settings = own.SAMPLER | dict(draws=args.draws, tune=args.tune)
-    idata = nutpie.sample(nutpie.compile_pymc_model(pm_model, var_names=names), seed=own.SEED,
-                          progress_bar=False, save_warmup=False, **settings)
-    idata = fit.uncentre_intercepts(model, idata)
-    idata.to_netcdf(args.out / f"own_direction_bambi_{args.pooling}.nc")
+    if args.posterior:
+        import xarray as xr
+
+        idata = xr.open_datatree(args.posterior).load()
+        if idata.posterior.sizes["draw"] != args.draws:
+            p.error(f"{args.posterior} has {idata.posterior.sizes['draw']} draws per chain")
+    else:
+        import nutpie
+
+        model = own_direction_model(df, args.pooling, args.direct)
+        pm_model = model.backend.model
+        names = [v.name for v in pm_model.free_RVs] + [
+            v.name for v in pm_model.deterministics
+            if "__obs__" not in (pm_model.named_vars_to_dims.get(v.name) or ())]
+        idata = nutpie.sample(nutpie.compile_pymc_model(pm_model, var_names=names),
+                              seed=own.SEED, progress_bar=False, save_warmup=False, **settings)
+        idata = fit.uncentre_intercepts(model, idata)
+        idata.to_netcdf(args.out / f"own_direction_bambi_{tag}.nc")
     post = idata.posterior
-    result = {"formula": FORMULA[args.pooling], "every": args.every, "sampler": settings,
+    result = {"formula": formula(args.pooling, args.direct), "every": args.every, "sampler": settings,
               "seed": own.SEED, "gate": gate(idata, t, args.pooling)}
     print(json.dumps(result["gate"], indent=1), flush=True)
     result["summary"] = {v: own.hdi(post[v].values) for v in post.data_vars if post[v].ndim == 2}
@@ -216,8 +269,8 @@ def main(argv=None):
                "ppc_90": q.tolist(), "observed_by_order": own.by_order(
                    t, t.C.to_numpy(), t.S.to_numpy()).tolist()}
     pd.DataFrame({"elpd": e, "k": k}, index=t.index).to_csv(
-        args.out / f"scores_bambi_{args.pooling}.csv")
-    (args.out / f"summary_bambi_{args.pooling}.json").write_text(
+        args.out / f"scores_bambi_{tag}.csv")
+    (args.out / f"summary_bambi_{tag}.json").write_text(
         json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("ELPD", round(result["elpd"], 2))
     return 0
