@@ -1514,3 +1514,16 @@ html.uw-figview-open, html.uw-figview-open body { overflow: hidden !important; }
 .md-typeset .uw-setup__label { font-weight: 650; }
 .md-typeset .uw-setup__what { color: var(--uw-on-surface-variant); }
 :root[data-uw-motion="reduce"] .md-typeset details.uw-setup > summary::after { transition: none; }
+/* The finding on the example cards and in the home page list. */
+.md-typeset .uw-card__text:has(+ .uw-card__finding) { flex: none; }
+.md-typeset .uw-card__finding { margin: 0; flex: 1; font-size: .76rem; line-height: 1.4; font-weight: 600; color: var(--uw-on-surface); text-wrap: pretty; }
+.md-typeset .uw-map .uw-map__examples li:has(.uw-map__thumb) { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: start; gap: .35rem .9rem; padding-block: .6rem; }
+.uw-map__examples li:has(.uw-map__thumb) > :last-child { grid-column: 2; }
+.md-typeset .uw-map__thumb { grid-row: span 2; width: 5.6rem; height: 4.7rem; box-sizing: border-box; padding: .25rem; margin: 0; object-fit: contain; border-radius: var(--uw-shape-s); background: #ffffff; border: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-map__finding { display: block; margin-top: .15rem; line-height: 1.4; color: var(--uw-on-surface); }
+/* The widest lane has room for the language buttons beside the text. */
+@media screen and (min-width: 45em) {
+  .md-typeset .uw-map .uw-map__lane--wide li:has(.uw-map__thumb) { grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; }
+  .uw-map__lane--wide li:has(.uw-map__thumb) > :last-child { grid-column: 3; }
+  .md-typeset .uw-map .uw-map__lane--wide .uw-map__thumb { grid-row: auto; }
+}
