@@ -10,3 +10,4 @@ Comparisons behind jgraving/unwrap#563. None of these fits is used by a notebook
 The locust density–order fits here give locusts under the same stimulus one shared mean direction. That model has since been replaced by one with a mean direction for each locust.
 
 The fits are on the `prior-and-link-checks` branch of jgraving/unwrap-fits, in `checks/`.
+Two kinds of fit there failed the sampling checks: the log-link locust decision fits, and the locust density–order fit with the final sampler settings (`locust_final`).

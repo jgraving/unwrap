@@ -115,7 +115,7 @@ I then ran the fit once more with 2,000 draws per chain instead of 1,000, which 
 
 ## Files
 
-Code: unwrap branch bat-direction-wider-prior, commit 497d301, with the scripts in `link/`. The fits are on the unwrap-fits branch `prior-and-link-checks`, in `checks/`, except the two softplus references, which are refits of `bats_vmu_h2` and `locust_density_hier`.
+Code: unwrap branch bat-direction-wider-prior, commit 497d301, with the scripts in `link/`. The fits are on the unwrap-fits branch `prior-and-link-checks`, in `checks/` (its README maps the names below).
 
 | File | SHA-256 |
 |---|---|
