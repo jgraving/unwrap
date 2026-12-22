@@ -1,4 +1,5 @@
 """Unit tests of the correlated-steps helpers (no data, no fits)."""
+import re
 import sys
 from pathlib import Path
 
@@ -207,3 +208,17 @@ def test_metric_comparison_separates_directedness_from_dependence():
         assert abs(t.loc[(o, "centred"), "null_mean"]) < 0.06
         assert abs(t.loc[(o, "turning"), "turns_null_mean"]) < 0.06
     assert t.loc[(1, "turning"), "null_mean"] < t.loc[(0, "turning"), "null_mean"] - 0.1
+
+
+def test_the_r_fit_script_sources_what_the_r_notebook_does():
+    """``Rscript fit.R`` sources its files itself. It needs every file that
+    the notebook sources up to ``models.R``, in the same order (``data.R``
+    calls ``rediscretize_cpp_engine`` from ``R/unwrap_preprocess.R``)."""
+    folder = Path(__file__).resolve().parents[1] / "notebooks_r" / "correlated_steps"
+
+    def sourced(name):
+        block = re.search(r"for \(f in c\((.*?)\)\)", (folder / name).read_text(), re.S)[1]
+        files = re.findall(r'"([^"]+)"', block)
+        return files[:files.index("notebooks_r/correlated_steps/models.R") + 1]
+
+    assert sourced("fit.R") == sourced("correlated_steps.qmd")
