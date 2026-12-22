@@ -16,4 +16,7 @@ on ``sys.path``)::
 * ``plots``:         the notebook's figures;
 * ``summary_cache``: an on-disk cache of the paper figure's summaries;
 * ``figures``:       the paper figures (CLI).
+
+``posthoc`` and ``plots`` re-export the functions of the topic modules listed
+in their docstrings, so call them as ``posthoc.<name>`` and ``plots.<name>``.
 """

@@ -2689,7 +2689,7 @@ Figures (file names as in the paper repository, ``figures/``):
 
 The study code saves PDFs; as for ``assets/zebra-group/*.png``, the PDF is
 rasterized at 150 dpi with poppler's ``pdftoppm``. The figure functions
-write through ``plots._save``; this command replaces that hook (for the
+write through their module's ``_save``; this command replaces that hook (for the
 duration of the call) with one that writes with fixed PDF metadata, so two
 runs give identical bytes. A provenance file
 ``zebra_group_escape_supplements.json`` records the input hashes, seeds,
@@ -2996,7 +2996,10 @@ def save_pdf(fig, path):
 
 
 class redirect_save:
-    """Temporarily route a plots module's ``_save`` to ``path``."""
+    """Temporarily route a plots module's ``_save`` to ``path``.
+
+    ``module`` must be the one that defines the figure function: ``plots``
+    only re-exports it, so patching ``plots`` would change nothing."""
 
     def __init__(self, module, path):
         self.module, self.path, self.calls = module, Path(path), 0
@@ -3064,7 +3067,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import plots, posthoc
+    from zebra_group_escape import plots, posthoc, ppc_plots, result_plots
 
     code = posthoc.CACHE_CODES[ZEBRA_BEST]
     if code != "M2":
@@ -3085,7 +3088,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
             ppc_dir_group, _ = posthoc.ppc_direction_stats(best, df, by="group_direction")
             ppc_align = posthoc.ppc_individual_alignment(best, df)
             pdf = Path(tmp) / "zebra_group_ppc.pdf"
-            with redirect_save(plots, pdf):
+            with redirect_save(ppc_plots, pdf):
                 fig = plots.plot_ppc(ppc_pop, ppc_ind, ppc_align,
                                      posthoc.group_summary_stats(best, df),
                                      ppc_dir_pop, ppc_dir_ind, ppc_dir_group,
@@ -3102,7 +3105,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
             speed_curves = posthoc.speed_density_curves(best, df, min_speed=ZEBRA_MIN_SPEED)
             distance_curves = posthoc.predictor_density_curves(best, df, predictor="distance")
             pdf = Path(tmp) / "zebra_density_curves.pdf"
-            with redirect_save(plots, pdf):
+            with redirect_save(result_plots, pdf):
                 fig = plots.plot_density_curves_supplement(
                     effects, individuals, speed_curves, distance_curves,
                     save_path="figures/zebra/zebra_density_curves.pdf")
@@ -3119,7 +3122,19 @@ def render_zebra(data_root, fit_dir, out_dir, only):
 SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/models.py",
                 "notebooks/zebra_group_escape/plots.py",
+                "notebooks/zebra_group_escape/plot_common.py",
+                "notebooks/zebra_group_escape/map_plots.py",
+                "notebooks/zebra_group_escape/design_plots.py",
+                "notebooks/zebra_group_escape/ppc_plots.py",
+                "notebooks/zebra_group_escape/result_plots.py",
                 "notebooks/zebra_group_escape/posthoc.py",
+                "notebooks/zebra_group_escape/step_terms.py",
+                "notebooks/zebra_group_escape/directions.py",
+                "notebooks/zebra_group_escape/model_comparison.py",
+                "notebooks/zebra_group_escape/response_curves.py",
+                "notebooks/zebra_group_escape/joint_density.py",
+                "notebooks/zebra_group_escape/ppc.py",
+                "notebooks/zebra_group_escape/decomposition.py",
                 "notebooks/zebra_group_escape/data.py",
                 "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
                 "unwrap/pinned.py")
