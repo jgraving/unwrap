@@ -126,8 +126,8 @@ OWN_DIRECTION = "locust_density_own_direction"
 #: by the study's author, per candidate. The gate itself is unchanged and still
 #: reports the fit as not passed. Animal 261's direction (tail ESS 364) and
 #: concentration offset (299) fall short of 400 in the density x order fit; it
-#: walked mostly against the march, and not very straight. The other 896
-#: quantities pass (max R-hat 1.006, no divergences).
+#: walked mostly against the march, and its headings are not very
+#: concentrated. The other 896 quantities pass (max R-hat 1.006, no divergences).
 ACCEPTED_FAILURES = {"Density × Order": {"direction[261]", "z[261]"}}
 
 

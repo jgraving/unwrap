@@ -889,7 +889,7 @@ def plot_polar_pdfs(idata, df, *, save=True,
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
     "agreement": ("#2f64ad", "o", "agreement between locusts"),
-    "straightness": ("#f4a300", "s", "straightness of each locust"),
+    "concentration": ("#f4a300", "s", "concentration of each locust's headings"),
 }
 
 

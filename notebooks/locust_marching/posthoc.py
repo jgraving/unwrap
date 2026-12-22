@@ -404,8 +404,8 @@ def own_direction_comparison(fits, df, hdi_prob=0.9):
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
     the mean-direction model (``agreement`` between animals) or the
-    own-direction model (``agreement``, and the ``straightness`` of a typical
-    animal). One row per quantity and order level: ``mean``, ``low``,
+    own-direction model (``agreement``, and the ``concentration`` of
+    a typical animal's headings). One row per quantity and order level: ``mean``, ``low``,
     ``high``."""
     from scipy.special import i0e, i1e
 
@@ -420,7 +420,7 @@ def order_effects(idata, df, hdi_prob=0.9):
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
                      post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
-                 for q, name in (("straightness", "kappa"), ("agreement", "kmu"))}
+                 for q, name in (("concentration", "kappa"), ("agreement", "kmu"))}
     else:  # Bambi stores the intercept for uncentred predictors
         parts = {"agreement": (
             post["kappa_Intercept"].values.reshape(-1, 1),

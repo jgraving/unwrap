@@ -9,8 +9,8 @@ models from here, so they cannot drift apart:
   concentration random intercept per animal, for each of the five
   candidate right-hand sides in :data:`MODELS` (the final fit is the
   ``t_density * t_order`` one). Animals under one stimulus share a mean
-  direction, so the concentration mixes how straight an animal walks with
-  how closely the animals agree;
+  direction, so the concentration mixes how concentrated an animal's
+  headings are with how closely the animals agree;
 * :func:`own_direction_model`: the step-level model in PyMC with a direction
   of its own for each animal, which separates the two.
 """
@@ -140,8 +140,9 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
         direction_i ~ vonMises(mu, kappa_mu(x_i))
         y_it        ~ vonMises(direction_i, kappa_i)
 
-    ``kappa_i`` is how straight animal ``i`` walks and ``kappa_mu`` how
-    closely the animals' directions agree. Both depend on ``rhs``, one of the
+    ``kappa_i`` is how concentrated animal ``i``'s headings are around its own
+    mean direction and ``kappa_mu`` how closely the animals' mean directions
+    agree. Both depend on ``rhs``, one of the
     right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors on the
     concentration of a group-level effect, so this one is written in PyMC.
 
@@ -174,7 +175,7 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
         return pt.log(pt.ive(0, x)) + x
 
     with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
-        # how straight each animal walks
+        # how concentrated each animal's headings are around its own mean direction
         kappa_intercept = pm.Normal("kappa_intercept", inverse_softplus(2.0), 0.5)
         eta = kappa_intercept + effect("kappa")
         sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)

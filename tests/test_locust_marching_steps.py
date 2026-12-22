@@ -95,7 +95,7 @@ def test_models_have_the_parameters_the_summaries_read(steps):
 
 def test_order_effects_rows(steps, draws):
     table = posthoc.order_effects(draws, steps)
-    assert set(table["quantity"]) == {"straightness", "agreement"}
+    assert set(table["quantity"]) == {"concentration", "agreement"}
     assert (table["low"] <= table["mean"]).all() and (table["mean"] <= table["high"]).all()
     assert table["high"].max() < 1
 
