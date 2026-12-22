@@ -10,12 +10,15 @@
 #            result is worked out
 #   panel    where the picture is cut from: a committed figure (PDF) and the box
 #            around the panel as fractions of the page (left, top, right,
-#            bottom). website/diagrams/crop_findings.py writes
-#            docs/assets/findings/<study>.png; run it again after the figure or
-#            the box changes. "erase" lists boxes to paint white first, for a
+#            bottom). The figure can also be a notebook, with "cell" the
+#            number of the cell that shows it. website/diagrams/crop_findings.py
+#            writes docs/assets/findings/<study>.png and <study>-dark.png; run
+#            it again after the figure or the box changes. "erase" lists boxes to paint white first, for a
 #            title or panel letter that reaches into the box. "strips" keeps
 #            only these left-to-right ranges of the box and joins them, to close
-#            up wide gaps between groups.
+#            up wide gaps between groups. "pale_inks" lists the colours of
+#            solid lines that are pale enough to pass for a tint, so that they
+#            stay bright in the dark version.
 #   caption  what the picture shows, as short as possible
 #   alt      the same for readers who cannot see it
 #
@@ -76,6 +79,7 @@ zebra_group_escape:
     figure: assets/zebra-group-publication/zebra_publication.pdf
     box: [0.336, 0.592, 0.576, 0.800]
     erase: [[0.320, 0.575, 0.350, 0.599]]
+    pale_inks: ["#cc78bc"]
   caption: >-
     How likely a zebra is to move the way its neighbors face, against speed.
     Orange is before the approach and purple after.
@@ -125,3 +129,25 @@ locust_decision:
   alt: >-
     The predicted heading density bulges beyond the random ring at plus and minus
     90 degrees, toward the swarms, and falls inside it at 0 degrees.
+
+periodic_not_circular:
+  finding: >-
+    Black bears are active around dawn and dusk in spring, but mostly in the
+    evening in fall.
+  short: >-
+    Bears are active at dawn and dusk in spring, and mostly in the evening in
+    fall.
+  detail: >-
+    Time of day is periodic, so it enters as sine and cosine terms. The outcome
+    is a count of detections, not an angle, so the likelihood is binomial.
+  section: 3-black-bear-activity-through-the-day
+  panel:
+    figure: notebooks/periodic_not_circular.ipynb
+    cell: 11
+    box: [0, 0, 1, 1]
+  caption: >-
+    Detections per 1,000 camera-hours at a typical site over the day, in spring
+    (orange) and fall (blue).
+  alt: >-
+    In spring the detection curve has two peaks, in the morning and the evening.
+    In fall it is lower and has a single evening peak.
