@@ -193,7 +193,9 @@ def test_only_the_sampled_own_direction_fits_take_more_draws():
 
 
 @pytest.mark.parametrize("divergences, accepted", [(1, True), (2, False)])
-def test_one_accepted_divergence_in_the_order_fit_only(steps, monkeypatch, divergences, accepted):
+def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, divergences,
+                                                            accepted):
+    monkeypatch.setattr(fit, "ACCEPTED_DIVERGENCES", {"Order": 1})
     monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed: rhs)
     monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs: None)
 
