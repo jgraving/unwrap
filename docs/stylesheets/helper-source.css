@@ -1,5 +1,5 @@
-/* Helper source on notebook pages: the "Helper code" block under a cell,
-   the clickable helper names in code, and the source popover.
+/* Helper source on notebook pages: the clickable helper names in code
+   and the source popover.
    See website/hooks/helper_source.py and docs/javascripts/helper-source.js. */
 
 /* Helper names in the code: plain text with a dotted underline. */
@@ -15,75 +15,6 @@
 }
 .uw-src-ref:hover { background: color-mix(in srgb, var(--uw-primary) 14%, transparent); text-decoration-style: solid; }
 .uw-src-ref:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 1px; }
-
-/* The block under a cell: a small pill that opens to the sources. It
-   overrides Material's admonition-style details. */
-.md-typeset details.uw-src-details {
-  margin: .3rem 0 .6rem;
-  padding: 0 0 0 calc(var(--jp-cell-prompt-width, 64px) + var(--jp-cell-collapser-width, 8px));
-  border: 0;
-  background: none;
-  box-shadow: none;
-  overflow: visible;
-  font-size: .68rem;
-}
-.md-typeset details.uw-src-details > summary {
-  /* A rounded rectangle, not a pill: with several helpers the names wrap
-     onto more lines, hanging under the first name. */
-  display: inline-flex;
-  align-items: baseline;
-  gap: .45rem;
-  box-sizing: border-box;
-  max-width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: .25rem .7rem .25rem .6rem;
-  border-radius: var(--uw-shape-s, 12px);
-  border: 1px solid var(--uw-outline-variant);
-  background: none;
-  color: var(--md-default-fg-color--light);
-  font-weight: 400;
-  line-height: 1.5;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-  transition: background-color .15s, color .15s;
-}
-.md-typeset details.uw-src-details > summary::-webkit-details-marker { display: none; }
-.md-typeset details.uw-src-details > summary::before { display: none; }
-.md-typeset details.uw-src-details > summary::after {
-  content: "";
-  position: static;
-  order: -1;
-  width: .4em;
-  height: .4em;
-  flex: none;
-  align-self: flex-start;
-  margin: .55em .1rem 0 0;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  background: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-  transform: rotate(-45deg);
-  transition: transform .15s;
-}
-.md-typeset details.uw-src-details[open] > summary::after { transform: rotate(45deg); }
-.md-typeset details.uw-src-details > summary:hover { background: color-mix(in srgb, var(--uw-primary) 8%, transparent); color: var(--md-default-fg-color); }
-.md-typeset details.uw-src-details > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
-.md-typeset .uw-src-label { flex: none; font-weight: 600; }
-.md-typeset .uw-src-names { flex: 1 1 auto; min-width: 0; }
-.md-typeset .uw-src-item { white-space: nowrap; }
-.md-typeset .uw-src-names code { padding: 0 .1em; border: 0; box-shadow: none; background: none; font-size: .95em; white-space: normal; overflow-wrap: anywhere; }
-/* Phones: no prompt column to line up with, and the names go under the label. */
-@media screen and (max-width: 44.984375em) {
-  .md-typeset details.uw-src-details { padding-left: 0; }
-  .md-typeset details.uw-src-details > summary { flex-wrap: wrap; row-gap: .1rem; }
-  .md-typeset .uw-src-names { flex-basis: 100%; padding-left: 1.05rem; }
-  .md-typeset .uw-src-item { white-space: normal; }
-}
-.md-typeset .uw-src-slot { margin-top: .45rem; }
-.md-typeset .uw-src-slot:not(.is-filled) { color: var(--md-default-fg-color--light); }
 
 /* One helper: name, file link, code. */
 .uw-src-block {
