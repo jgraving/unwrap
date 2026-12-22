@@ -204,8 +204,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
                          levels = c("pre-approach", "post-approach"))
   df$RelHeading <- wrap(df$Heading - df$GroupHeading)
   df$StepSeconds <- (df$FrameEnd - df$FrameStart) / ZEBRA_FPS
-  df$AlignmentZ <- (df$GroupAlignment - mean(df$GroupAlignment)) /
-    sd(df$GroupAlignment)
+  df$AlignmentZ <- zscore(zebra_alignment_predictor(df$GroupAlignment))
   rownames(df) <- NULL
   df
 }
@@ -351,6 +350,12 @@ zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
 
 zscore <- function(v) (v - mean(v)) / sd(v)
 
+# Neighbor alignment on the scale it enters the models, before standardizing:
+# the angular spread (mean angular deviation, sqrt(2 (1 - R)) in radians) of
+# the neighbors' headings, with its sign reversed so that larger is more
+# aligned. R is the 0 to 1 alignment (GroupAlignment).
+zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 1)))
+
 # The centres, bearings and tracking pieces of one flight on its frame grid
 # (tracks x frames, column f + 1 for frame f), built exactly as the step
 # table builds them (twin of knn_sweep._flight_arrays): Grevy's centres
@@ -441,9 +446,9 @@ build_zebra_step_table <- function(data_dir,
   df <- do.call(rbind, parts)
   rownames(df) <- NULL
   df$Observation <- factor(df$Observation, levels = observations)
-  # Alignment enters the concentration model as the 0 to 1 score itself, a
-  # straight line; AlignmentZ only centers and scales it.
-  df$AlignmentZ <- zscore(df$GroupAlignment)
+  # Alignment enters the concentration model as the angular spread of the
+  # neighbors' headings (zebra_alignment_predictor), centered and scaled.
+  df$AlignmentZ <- zscore(zebra_alignment_predictor(df$GroupAlignment))
   # Step speed (m/s), at least one frame per step (never zero); SpeedZ
   # standardizes log(speed). DistanceZ standardizes log(group distance).
   df$Speed <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)

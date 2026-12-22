@@ -159,8 +159,7 @@ def derive_columns(df, step_length=data.STEP_LENGTH_M):
     recomputed from ``FEATURES`` (and the unchanged speed)."""
     df = df.copy()
     df["RelHeading"] = data.wrap_pi(df["Heading"] - df["GroupHeading"])
-    a = df["GroupAlignment"]
-    df["AlignmentZ"] = (a - a.mean()) / a.std()
+    df["AlignmentZ"] = data.standardized_alignment(df["GroupAlignment"])
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / data.FPS)
     log_speed = np.log(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()

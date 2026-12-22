@@ -160,16 +160,17 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_masked5m_k3_log_lin_align01_M0..M4` caches of the notebook
+The fits are the `zebra_masked5m_k3_log_lin_spread_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
 come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
 speed, neighbor speed (a shifted geometric mean) and neighbor distance on
-the log scale and neighbor alignment as the 0 to 1 score, all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
+the log scale and neighbor alignment as the angular spread of the
+neighbors' headings, √(2(1 − R)), all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
 `GROUP_FIT_REVISION`. The earlier
 log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
 10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the all-neighbor version instead, from the
-`zebra_masked5m_log_lin_align01_M0..M4` fits (`GROUP_FIT_HASHES_ALL`); `knn_sweep.py` compares the two by leave-one-zebra-out
+`zebra_masked5m_log_lin_spread_M0..M4` fits (`GROUP_FIT_HASHES_ALL`); `knn_sweep.py` compares the two by leave-one-zebra-out
 ELPD (`assets/zebra_knn/`). Each fit must pass the notebook
 gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400 with circular diagnostics
 on angular parameters) before the figure is drawn.
@@ -211,7 +212,7 @@ two cannot drift apart.
 The same script draws the paper's two zebra supplementary figures,
 `zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
 (`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
-alignment" fit (`zebra_masked5m_k3_log_lin_align01_M2`):
+alignment" fit (`zebra_masked5m_k3_log_lin_spread_M2`):
 
 ```bash
 python notebooks/zebra_group_escape/figures.py supplements \

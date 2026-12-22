@@ -96,6 +96,24 @@ SMOOTH_FRAMES = 15
 TOLERANCE_M = 0.01
 
 
+def alignment_predictor(alignment):
+    """Neighbor alignment on the scale it enters the models, before standardizing.
+
+    The angular spread (mean angular deviation, ``sqrt(2 (1 - R))`` in
+    radians) of the neighbors' headings, with its sign reversed so that
+    larger is more aligned. ``R`` is the 0 to 1 alignment
+    (``GroupAlignment``). It is finite over the whole range: 0 when the
+    neighbors are perfectly aligned, -1.41 when their headings cancel out.
+    """
+    return -np.sqrt(2.0 * (1.0 - np.minimum(np.asarray(alignment, float), 1.0)))
+
+
+def standardized_alignment(alignment):
+    """``AlignmentZ``: :func:`alignment_predictor` standardized over the table."""
+    v = alignment_predictor(alignment)
+    return (v - v.mean()) / v.std(ddof=1)
+
+
 def load_zebra_model_table():
     """Load the block-averaged bearings table (end to end).
 
@@ -359,7 +377,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     df["StepSeconds"] = (df["FrameEnd"] - df["FrameStart"]) / FPS
     # Standardized alignment (z-score over the table), so the kappa
     # intercept is the concentration at average alignment.
-    df["AlignmentZ"] = (df["GroupAlignment"] - df["GroupAlignment"].mean()) / df["GroupAlignment"].std()
+    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
     return df.reset_index(drop=True)
 
 
@@ -510,11 +528,9 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
-    # Alignment enters the concentration model as the 0 to 1 score itself, a
-    # straight line, as order does in the locust marching study. AlignmentZ
-    # only centers and scales it.
-    a = df["GroupAlignment"]
-    df["AlignmentZ"] = (a - a.mean()) / a.std()
+    # Alignment enters the concentration model as the angular spread of the
+    # neighbors' headings (alignment_predictor), centered and scaled.
+    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
     # Step speed (m/s): the step length over the step's duration, at least
     # one frame (a few steps cross the step length within a single frame,
     # tracking jumps). SpeedZ standardizes log(speed), the scale it enters

@@ -297,67 +297,67 @@ SCARE_FRAME_NOTE = (
 #: neighbors (``data.NEIGHBOR_K``) and enter own speed, neighbor speed (a
 #: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
 #: neighbor distance on the log scale, with own speed as a straight line
-#: and the 0 to 1 neighbor alignment score
-#: (``zebra_masked5m_k3_log_lin_align01_M0..M4``), sampled at unwrap 7088b2a on 161 (seed 42, 4 x 2,000 draws, target_accept
+#: and neighbor alignment as the angular spread of their headings
+#: (``zebra_masked5m_k3_log_lin_spread_M0..M4``), sampled at unwrap 7088b2a on 161 (seed 42, 4 x 2,000 draws, target_accept
 #: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`)
 #: (:data:`GROUP_FIT_REVISION`; all five, so
 #: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
 #: ``zebra_masked5m_k3_M0..M4`` (log1p, arithmetic-mean neighbor speed) are
 #: in unwrap-data 10b10ab.
-GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin_align01"
+GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin_spread"
 GROUP_FIT_REPO = "jgraving/unwrap-fits"
 GROUP_FIT_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
 GROUP_FIT_M3_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
 GROUP_FIT_M3_BRANCH = "main"
 GROUP_FIT_HASHES = {
-    "zebra_masked5m_k3_log_lin_align01_M0.meta.json":
+    "zebra_masked5m_k3_log_lin_spread_M0.meta.json":
         "7e92fa6adb32a7bca0dda5cd7ad334c3cb1e9cc74e73f52d86bad0b024905623",
-    "zebra_masked5m_k3_log_lin_align01_M0.nc":
+    "zebra_masked5m_k3_log_lin_spread_M0.nc":
         "148b9d7d7e40c530f12f6724ace7e31a4fe1985ade0aaf63ff18bc6508ab4676",
-    "zebra_masked5m_k3_log_lin_align01_M1.meta.json":
+    "zebra_masked5m_k3_log_lin_spread_M1.meta.json":
         "d7c9bee0aa48ae22552f33394cbfc7dbd92e7ba64128d5a6aefbba355d856145",
-    "zebra_masked5m_k3_log_lin_align01_M1.nc":
+    "zebra_masked5m_k3_log_lin_spread_M1.nc":
         "5341f6f2a5807412420f9c8fea05aa9345fc5f0f458061dd18c2244f87291412",
-    "zebra_masked5m_k3_log_lin_align01_M2.meta.json":
+    "zebra_masked5m_k3_log_lin_spread_M2.meta.json":
         "21dbf81dabe66d08d3c2340c60af607d482b95a31abfd324fef76cbcdf339ae4",
-    "zebra_masked5m_k3_log_lin_align01_M2.nc":
+    "zebra_masked5m_k3_log_lin_spread_M2.nc":
         "75a416c37311aeccbd749a42261da43bb53cce8688e84e7df64b707a2bd0abbc",
-    "zebra_masked5m_k3_log_lin_align01_M3.meta.json":
+    "zebra_masked5m_k3_log_lin_spread_M3.meta.json":
         "9ac9fe78b35ac1e68e2e37a7d115958c5f67609027e54df386c516ba5de2f8b2",
-    "zebra_masked5m_k3_log_lin_align01_M3.nc":
+    "zebra_masked5m_k3_log_lin_spread_M3.nc":
         "d201b3989a0c2cc10ab01f795d4cd6677f0471c373cfce3ced94c4d7a175a7a0",
-    "zebra_masked5m_k3_log_lin_align01_M4.meta.json":
+    "zebra_masked5m_k3_log_lin_spread_M4.meta.json":
         "89bb5031e7a398543a2952fbabc9acc932ba7fe74b69dae8a51c4b385d9b8faf",
-    "zebra_masked5m_k3_log_lin_align01_M4.nc":
+    "zebra_masked5m_k3_log_lin_spread_M4.nc":
         "78a8f2539427f41917bb8073bf470a9dd13efcd5eaa0ffaf24595e5f0d8aba66",
 }
 #: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
 #: analysis) with the same log-scale, linear-speed predictors, pinned in
 #: unwrap-fits (all five in one commit):
-GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin_align01"
+GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin_spread"
 GROUP_FIT_REVISION_ALL = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
 GROUP_FIT_M3_BRANCH_ALL = "main"
 GROUP_FIT_M3_REVISION_ALL = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
 GROUP_FIT_HASHES_ALL = {
-    "zebra_masked5m_log_lin_align01_M0.meta.json":
+    "zebra_masked5m_log_lin_spread_M0.meta.json":
         "69f0ad86d02c5337a8ddd7e5b802249391a23a3ddc052eee6c9cc6b6f49dc8b8",
-    "zebra_masked5m_log_lin_align01_M0.nc":
+    "zebra_masked5m_log_lin_spread_M0.nc":
         "65263067de35ca0a6d67d63e47212ed51f61975fe9c8f4ad0b5ea5bb3b8f04c6",
-    "zebra_masked5m_log_lin_align01_M1.meta.json":
+    "zebra_masked5m_log_lin_spread_M1.meta.json":
         "c02c5486c7d261bbcbe230574b14c65e6eab9cf535f8423d67c75ceb7fd88dc3",
-    "zebra_masked5m_log_lin_align01_M1.nc":
+    "zebra_masked5m_log_lin_spread_M1.nc":
         "ec5dd26db33bc8ad25da4f7773bc9608e7e809e140e258cf26d4089cdf7aebc8",
-    "zebra_masked5m_log_lin_align01_M2.meta.json":
+    "zebra_masked5m_log_lin_spread_M2.meta.json":
         "34bc97f3f6665d54e2d479a8bcf8a781e9ff09257aab866123dac794f9c49c50",
-    "zebra_masked5m_log_lin_align01_M2.nc":
+    "zebra_masked5m_log_lin_spread_M2.nc":
         "e7677182c7c57752d8947a801085750efcfbce57999fd79d857e83a33238f9c7",
-    "zebra_masked5m_log_lin_align01_M3.meta.json":
+    "zebra_masked5m_log_lin_spread_M3.meta.json":
         "9ddd2d240aa41b8fa0518ed097d9ae2a16fb95090fccdc0a5ba2c7e76777a170",
-    "zebra_masked5m_log_lin_align01_M3.nc":
+    "zebra_masked5m_log_lin_spread_M3.nc":
         "baf04753b8621e23c8fcfc6fa19ba54be33482cfb21e01cacd5fb5db17158dca",
-    "zebra_masked5m_log_lin_align01_M4.meta.json":
+    "zebra_masked5m_log_lin_spread_M4.meta.json":
         "065ccbe5c69156cc4537aa9272089e9ca8d56f7abbc3ddbff73eeeb921f8f6e8",
-    "zebra_masked5m_log_lin_align01_M4.nc":
+    "zebra_masked5m_log_lin_spread_M4.nc":
         "73fd7e60ef8301a4e4cabc404004fed51d56411762d3a1c2a0b179f1ab423d01",
 }
 if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
@@ -616,11 +616,8 @@ GROUP_CAPTION = (
     'neighbor alignment and neighbor distance), whose combined contribution '
     'exceeds the total; the direct effect is negative: at the same speed, '
     'neighbor distance and neighbor alignment, headings were less concentrated '
-    'around the neighbor direction after the approach than before. Focal speed '
-    'enters the model as a quadratic, which leave-one-individual-out cross-validation '
-    'prefers modestly over a straight line; with a straight line, the total is '
-    'the same and speed takes a larger share from the direct effect '
-    '(supplement). Limitations: the '
+    'around the neighbor direction after the approach than before. '
+    'Limitations: the '
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(g-i) Predictive density at the '

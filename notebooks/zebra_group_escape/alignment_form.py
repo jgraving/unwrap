@@ -1,15 +1,14 @@
-"""Check: neighbor alignment as the 0 to 1 score or as a log concentration.
+"""Check: neighbor alignment as an angular spread or as the 0 to 1 score.
 
-The study's final model takes neighbor alignment as the 0 to 1 score
-(``AlignmentZ`` in :func:`data.build_zebra_step_table`, a straight line on
-log kappa). Earlier fits used the log of the von Mises concentration it
-implies, ``log A^-1(R)``, which goes to infinity as ``R`` goes to 1 and so
-needed an upper bound, 0.99. This script fits (or reads) the final model with
-the 0 to 1 score and compares it with the pinned fit of the earlier form on
-the same steps, with the same code: sampling gate, leave-one-zebra-out ELPD,
-posterior predictive checks and the approach decomposition.
+The study's final model takes neighbor alignment as the angular spread of the
+neighbors' headings, ``sqrt(2 (1 - R))`` (:func:`data.alignment_predictor`),
+with ``R`` the 0 to 1 alignment score. This script compares it with the pinned
+fit of the same model with ``R`` itself on the same steps, with the same code:
+sampling gate, leave-one-zebra-out ELPD, posterior predictive checks and the
+approach decomposition. Both fits have the same formulas, priors, seed and
+sampler settings.
 
-    UNWRAP_PY_FIT_CACHE_DIR=DIR python notebooks/zebra_group_escape/alignment_form.py --out OUT
+    python notebooks/zebra_group_escape/alignment_form.py --out OUT
 """
 from __future__ import annotations
 
@@ -25,21 +24,18 @@ import numpy as np
 import pandas as pd
 
 MODEL = "+ neighbor alignment"
-SCORE, LOG = "0 to 1 score", "log concentration, bounded at 0.99"
-#: Pinned fit of the earlier form (unwrap-fits, ``fit_cache/``) and its bound.
-EARLIER = "zebra_masked5m_k3_log_lin_M2"
-EARLIER_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
-EARLIER_SHA256 = "6435077b90ee88a32d2f3e452e9f079b0e77c73fad7b476d85fb1d766359ca98"
-EARLIER_CLIP = (1e-3, 0.99)
+SPREAD, SCORE = "spread", "score"
+#: Pinned fit with the 0 to 1 score (unwrap-fits, ``fit_cache/``), sampled at
+#: unwrap 7088b2a.
+SCORE_FIT = "zebra_masked5m_k3_log_lin_align01_M2"
+SCORE_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
+SCORE_SHA256 = "75a416c37311aeccbd749a42261da43bb53cce8688e84e7df64b707a2bd0abbc"
 
 
-def earlier_table(df):
-    """The step table with ``AlignmentZ`` as the earlier fits had it."""
-    from unwrap.circular import vonmises_kappa_from_R
-
-    v = np.log(vonmises_kappa_from_R(
-        np.clip(df["GroupAlignment"].to_numpy(float), *EARLIER_CLIP)))
-    return df.assign(AlignmentZ=(v - v.mean()) / v.std(ddof=1))
+def score_table(df):
+    """The step table with ``AlignmentZ`` as the standardized 0 to 1 score."""
+    a = df["GroupAlignment"]
+    return df.assign(AlignmentZ=(a - a.mean()) / a.std())
 
 
 def summarise_fit(idata, table, out, tag, backend=None):
@@ -94,7 +90,7 @@ def elpd_difference(a, b, df):
 def main(argv=None):
     import arviz as az
 
-    from unwrap import fit_cache, pinned
+    from unwrap import pinned
     from zebra_group_escape import data, fit
 
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -104,22 +100,17 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    fit_cache.enable_for_refit()
     df = data.build_zebra_step_table(data_root=None if a.data_root is None else Path(a.data_root))
-    df_log = earlier_table(df)
-    root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / EARLIER_REVISION,
-                        {f"fit_cache/{EARLIER}.nc": EARLIER_SHA256}, EARLIER_REVISION,
+    spread = fit.fit_models(df, [MODEL])[MODEL][1]
+    root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / SCORE_REVISION,
+                        {f"fit_cache/{SCORE_FIT}.nc": SCORE_SHA256}, SCORE_REVISION,
                         download=True, repo=pinned.FITS_REPO)
-    earlier = az.from_netcdf(root / "fit_cache" / f"{EARLIER}.nc")
-    score = fit.fit_models(df, [MODEL])[MODEL][1]
+    score = az.from_netcdf(root / "fit_cache" / f"{SCORE_FIT}.nc")
 
-    al = df["GroupAlignment"]
-    report = {"steps": len(df), "alignment_mean": float(al.mean()), "alignment_sd": float(al.std()),
-              "share_above_0.99": float((al > EARLIER_CLIP[1]).mean()), "forms": {}}
-    elpd = {}
-    for label, idata, table, tag in ((SCORE, score, df, "score"), (LOG, earlier, df_log, "log")):
-        report["forms"][label], elpd[label] = summarise_fit(idata, table, out, tag)
-    report["score_minus_log"] = elpd_difference(elpd[SCORE], elpd[LOG], df)
+    report, elpd = {"steps": len(df), "forms": {}}, {}
+    for tag, idata, table in ((SPREAD, spread, df), (SCORE, score, score_table(df))):
+        report["forms"][tag], elpd[tag] = summarise_fit(idata, table, out, tag)
+    report["spread_minus_score"] = elpd_difference(elpd[SPREAD], elpd[SCORE], df)
     pd.DataFrame(elpd).to_csv(out / "loio_elpd_i.csv", index_label="Track")
     (out / "alignment_form.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))

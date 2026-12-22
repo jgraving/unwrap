@@ -106,7 +106,7 @@ PIN_ROWS_SHA256 = {
 }
 #: unwrap-fits commit (:data:`FITS_PIN_REPO`) holding the
 #: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
-#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_align01_M2``), sampled
+#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_spread_M2``), sampled
 #: at unwrap 7088b2a on 161 with the study's sampler settings and seed 42:
 #: every second 5 m step (2,980 steps; 0 divergences, max R-hat 1.0035, min
 #: bulk ESS 1,756) and all steps of the 2 m table (15,548 steps; 0 divergences,
@@ -115,13 +115,13 @@ PIN_ROWS_SHA256 = {
 FITS_PIN_REPO = pinned.FITS_REPO
 FITS_PIN_REVISION = "61e8eda939218ffea5aebfc3665dfe34bd6d601a"
 FITS_PIN_SHA256 = {
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_align01_M2_every2.meta.json":
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.meta.json":
         "1bca7a9d57da80443acbd445a8f55dff796418861ffa921213bde6f801a2479e",
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_align01_M2_every2.nc":
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.nc":
         "d7c854d0a0e1c465c4078cdc91b962ae3e6d837a4020c385a1eb5875aa29d2fc",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_align01_M2.meta.json":
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.meta.json":
         "dd9b6eb2ae62b3cb8860ce2090f16dd7d7c3fe3689287c5baed3e29f96aca1fa",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_align01_M2.nc":
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.nc":
         "ea7b34765622db8238baa0470333f32a49ae1344741a3008c4da0a3256c62e9b",
 }
 #: The stored rows of their two tables, at the same commit.
@@ -501,7 +501,7 @@ if __name__ == "__main__":
 EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_align01_M2_every2"}
+          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
 
 
 def load_every_second(tables):

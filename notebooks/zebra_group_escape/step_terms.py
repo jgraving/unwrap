@@ -50,16 +50,19 @@ def _circ_hdi_centered(samples, prob=0.95):
 def _alignment_to_z(df, alignment):
     """The model's alignment predictor (``AlignmentZ``) at raw group alignments.
 
-    ``AlignmentZ`` standardizes ``GroupAlignment`` (0 to 1). The
+    ``AlignmentZ`` standardizes the angular spread of the neighbors' headings
+    (:func:`data.alignment_predictor` of ``GroupAlignment``). The
     standardization is read back from the two columns rather than
     recomputed, so a subset of the fitted table (one flight) keeps the
     fit's scale.
     """
-    a = df["GroupAlignment"].to_numpy(float)
+    from .data import alignment_predictor
+
+    v = alignment_predictor(df["GroupAlignment"])
     z = df["AlignmentZ"].to_numpy(float)
-    sd = float(np.std(a) / np.std(z))
-    mean = float(a.mean() - sd * z.mean())
-    return (np.asarray(alignment, float) - mean) / sd
+    sd = float(np.std(v) / np.std(z))
+    mean = float(v.mean() - sd * z.mean())
+    return (alignment_predictor(alignment) - mean) / sd
 
 
 def _n_draws(idata):

@@ -62,7 +62,7 @@ HAC_REFITS <- c(
     # lake (13,573 steps, bat_homing #376).
     hac_r_bats_vmu_h2_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
       offset = 0L),
-    hac_r_zebra_masked5m_k3_log_lin_align01_M2_every2 = list(study = "zebra_group_escape",
+    hac_r_zebra_masked5m_k3_log_lin_spread_M2_every2 = list(study = "zebra_group_escape",
       model = "+ neighbor alignment", every = 2L, offset = 0L)))
 
 HAC_SAMPLERS <- list(
@@ -243,4 +243,4 @@ hac_refit_table <- function(refits = names(HAC_REFITS)) {
 HAC_EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
                 locust_decision = "hac_r_locust_direction_bimodal_every2",
                 bat_homing = "hac_r_bats_vmu_h2_every2",
-                zebra_group_escape = "hac_r_zebra_masked5m_k3_log_lin_align01_M2_every2")
+                zebra_group_escape = "hac_r_zebra_masked5m_k3_log_lin_spread_M2_every2")

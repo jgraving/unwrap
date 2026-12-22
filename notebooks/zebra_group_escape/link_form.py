@@ -95,8 +95,6 @@ def main(argv=None):
     a = p.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    if fit_cache.enabled():
-        raise SystemExit("unset UNWRAP_PY_FIT_CACHE: the log-link fit is read from its pin")
 
     df = data.build_zebra_step_table(data_root=None if a.data_root is None else Path(a.data_root))
     log_fit = fit.fit_models(df, [MODEL])[MODEL][1]
