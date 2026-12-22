@@ -17,7 +17,7 @@ if str(NOTEBOOKS) not in sys.path:
     sys.path.insert(0, str(NOTEBOOKS))
 
 posthoc = pytest.importorskip("locust_marching.posthoc")
-from locust_marching import models  # noqa: E402
+from locust_marching import fit, models  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -181,3 +181,12 @@ def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
         p = np.exp(logp - logp.max())
         want = (p * np.exp(1j * phi)).sum() / p.sum()
         assert abs(np.exp(1j * draws[:, a]).mean() - want) < 0.03
+
+
+def test_only_the_sampled_own_direction_fits_take_more_draws():
+    draws = {name: fit.step_meta(name)["draws"] for name in
+             (fit.MEAN_DIRECTION, *(fit.own_direction_name(rhs, integrate)
+                                    for _, rhs in models.MODELS for integrate in (False, True)))}
+    for name, n in draws.items():
+        sampled = name.startswith(fit.OWN_DIRECTION) and not name.endswith("_integrated")
+        assert n == (3000 if sampled else 1000)

@@ -143,7 +143,7 @@ def step_meta(name, seed=SEED):
     priors = models.KAPPA_PRIORS
     if name == MEAN_DIRECTION:  # no between-animal SD
         priors = priors.split(", between-animal")[0]
-    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **SAMPLER,
+    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
             "kappa_priors": priors, "intercepts": intercepts}
     if name != MEAN_DIRECTION:
         meta["agreement_priors"] = models.AGREEMENT_PRIORS
@@ -180,9 +180,25 @@ def candidate_meta(rhs, seed=SEED):
 SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
                adaptation="low_rank")
 
-def fit_hierarchical(model, seed=123, cores=4):
+#: Draws per chain of the own-direction fits that sample every direction.
+#: With 1000 the kappa intercept and slopes mixed too slowly: density + order
+#: failed the gates (R-hat 1.020, bulk ESS 316, 0 divergences), as did order
+#: (R-hat 1.019, bulk ESS 370) and intercept-only (bulk ESS 345). With 3000
+#: density + order passes (max R-hat 1.007, min bulk ESS 898, min tail ESS
+#: 1709, 0 divergences). The integrated version keeps ``SAMPLER``.
+OWN_DIRECTION_DRAWS = 3000
+
+
+def _sampler(name):
+    """The sampler settings of the fit ``name``."""
+    if name.startswith(OWN_DIRECTION) and not name.endswith("_integrated"):
+        return {**SAMPLER, "draws": OWN_DIRECTION_DRAWS}
+    return SAMPLER
+
+
+def fit_hierarchical(model, seed=123, cores=4, sampler=None):
     """Sample ``model``, a Bambi or PyMC model, with nutpie (low-rank mass
-    matrix, ``SAMPLER``)."""
+    matrix, ``sampler`` or else ``SAMPLER``)."""
     import nutpie
 
     # Store the parameters only: the per-observation deterministics (mu,
@@ -195,7 +211,7 @@ def fit_hierarchical(model, seed=123, cores=4):
              if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
     compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
     idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False, save_warmup=False,
-                          **SAMPLER)
+                          **(sampler or SAMPLER))
     return idata
 
 
@@ -289,7 +305,7 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
     study reports the sampled version; the integrated one is the faster
     alternative, checked against it in the notebook."""
     name = own_direction_name(rhs, integrate)
-    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed),
+    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=_sampler(name)),
                        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
