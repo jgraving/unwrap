@@ -14,7 +14,7 @@ import re
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 NOTEBOOK = ROOT / "notebooks/locust_marching/locust_marching.ipynb"
 OUT = ROOT / "notebooks/assets/locust_density_order/psis_loio_selection.json"
 NUM = r"(-?\d+\.\d+)"

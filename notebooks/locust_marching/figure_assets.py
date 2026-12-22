@@ -2,7 +2,7 @@
 """Extract the original JPEGs and panels a–e from the manuscript figure.
 
 Panel f's model comparison is extracted from the notebook by
-``tools/extract_locust_loio_selection.py``.
+``notebooks/locust_marching/figure_loio_selection.py``.
 
 No page screenshots or resampling: image streams retain their native pixels.
 PyMuPDF is required only for this optional source-preparation command.
@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PAPER_REV = "9bef710eb44fd8d20a61a7119a12e4933d02ce6d"
 PDF_SHA = "48609fdc9185e20227ae0b1c20dd377301d5aa962c7d57078ef1bf5873d0bf21"
 IMAGES = {11: "vr_arena", 12: "real_locust", 13: "virtual_locust_lateral",

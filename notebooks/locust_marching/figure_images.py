@@ -19,7 +19,7 @@ measured per-channel bias before dropping them is below 0.5/255), and both
 the checked-in ``.jpeg`` files and the in-SVG payloads are replaced with the
 same bytes. ``images.json`` records the new dimensions and hashes alongside
 the manuscript hashes, so ``upgrade_svg_payloads`` can re-apply the swap to
-a freshly extracted SVG — which ``tools/refresh_locust_figure_artwork.py``
+a freshly extracted SVG — which ``notebooks/locust_marching/figure_refresh.py``
 does after every artwork re-extraction.
 """
 import argparse
@@ -35,7 +35,7 @@ from PIL import Image
 
 SVG = "http://www.w3.org/2000/svg"
 XLINK = "http://www.w3.org/1999/xlink"
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "notebooks/assets/locust_density_order"
 EXPORT_SHA = "4b953238e985098c1d87c82e7ce6c8f25de6374aefc528900a4ee1cd6e471bf2"
 IMAGES = {11: "vr_arena", 12: "real_locust", 13: "virtual_locust_lateral",
