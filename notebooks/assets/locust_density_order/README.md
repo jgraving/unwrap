@@ -34,7 +34,11 @@ from it and deterministically re-applies the high-resolution payloads.
 five-model PSIS leave-one-individual-out table by
 `notebooks/locust_marching/figure_loio_selection.py`; it is not inferred from plotted
 coordinates.
-`individual_sd.json` holds panel g's between-individual standard deviations
+`own_direction.json` holds the numbers behind panels f and g: the
+leave-one-individual-out scores of the five full-model fits, in which every
+individual has its own mean direction, with each fit's sampling checks. It is
+written by `notebooks/locust_marching/figure_own_direction.py`.
+`individual_sd.json` holds the notebook's between-individual standard deviations
 (posterior mean and 90% HDI of `kappa_1|animal_id_sigma` in each of the five
 cached candidate fits), written by `notebooks/locust_marching/figure_individual_sd.py`
 with the data revision and each fit's checksum.
@@ -52,9 +56,9 @@ checks that retained a–e pixels are unchanged, excluding the unit line.
 The original scale-label backing and its transparency mask are retained.
 `images.json` records the SVG hash and preservation result. The generator
 rebuilds statistical panels f–h in code and inserts a correctly typeset unit.
-The presentation pass edits a parsed copy of this asset to reduce panel
-letters, replace f–h titles with bold versions of the same wording, and
-lighten d/e borders. Image geometry, clipping, and the complete scale-bar
-path are preserved; the source asset itself is not rewritten.
+The figure script works on a parsed copy of this asset: it cuts panels a–e
+into pieces, moves and scales each piece as a whole, sets the lettering again
+and lightens the d/e borders. Each image keeps its proportions, and the scale
+bar moves with its photograph; the source asset itself is not rewritten.
 
 To repeat extraction, see [the figure instructions](../../locust_marching/FIGURE.md).
