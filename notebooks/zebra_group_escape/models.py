@@ -150,6 +150,16 @@ MODELS = {
 #: ``Observation`` terms when a formula has them.
 
 #: Concentration link of the models (Bambi name) and its inverse.
+#: The other studies use softplus. Here it predicts a held-out zebra worse, by
+#: 316.7 +/- 29.6 ELPD for "+ neighbor alignment" (better for 3 of 59 zebras,
+#: worse in all four flights), and does not fix the misfit at low alignment
+#: after the approach (observed 0.41; log 0.14 [0.02, 0.22], softplus 0.13
+#: [0.03, 0.21]). The direct effect depends on the link: -0.16 [-0.30, -0.04]
+#: with log, +0.09 [0.00, 0.18] with softplus; the total (+0.90, +0.68) and
+#: every indirect effect are positive under both. One softplus fit, with
+#: priors matched as described in ``link_form.py`` (seed 42, 4 x 2,000 draws,
+#: tune 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0024, min bulk
+#: ESS 1,556).
 KAPPA_LINK = "log"
 
 
