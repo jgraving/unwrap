@@ -59,7 +59,6 @@ import xarray as xr
 
 from unwrap import pinned
 from unwrap.pinned import sha256
-from unwrap.bessel import log_i0
 from unwrap.circular import circular_mean, vonmises_logpdf
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap.plots import resolve_fonts
@@ -192,7 +191,7 @@ CAPTION = (
     "projection screen raised. (d) Real (left) and virtual (right) swarms; the "
     "arrow indicates the virtual march direction. (e) Seeded illustrations of "
     "density (top) and motion order (bottom); these are stimulus schematics, "
-    "not recorded trajectories. Panels f-j come from a model in which each of "
+    "not recorded trajectories. Panels f-i come from a model in which each of "
     "the 444 individuals has its own mean direction. Red marks density and "
     "purple order throughout. "
     "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
@@ -207,9 +206,7 @@ CAPTION = (
     "curve per density) and density (bottom, one curve per order). "
     "(i) Within individuals: the same for the headings of an individual whose "
     "own mean direction is the population's, with its concentration offset at "
-    "zero. (j) Population: the same for one heading of a new individual, with "
-    "its direction and concentration offset integrated out, which combines "
-    "(h) and (i). Curves are posterior means with 90% highest-density intervals; "
+    "zero. Curves are posterior means with 90% highest-density intervals; "
     "dashed lines mark the uniform density 1/(2π). Rings show the whole "
     "predictive density at three points of the darkest curve, with the march "
     "direction to the right. "
@@ -629,11 +626,10 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
                   borderpad=0, borderaxespad=0)
 
 
-#: Panels h-j: the two concentrations of the own-direction model and both, as
+#: Panels h and i: the two concentrations of the own-direction model, as
 #: (letter, title, parameter prefix, left edge of the axes).
-LEVELS = (("h", "Between individuals", "kmu", 62.0), ("i", "Within individuals", "kappa", 263.0),
-          ("j", "Population", "both", 464.0))
-LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 158.0, 86.0, 190.0
+LEVELS = (("h", "Between individuals", "kmu", 66.0), ("i", "Within individuals", "kappa", 385.0))
+LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 270.0, 86.0, 190.0
 LEVEL_TOP = 422.0
 
 
@@ -655,33 +651,11 @@ def level_concentration(post, prefix, centres, order, density):
     return softplus(draws["intercept"][:, None] + slopes.T @ design)
 
 
-def population_density(post, centres, order, density, theta, mu, nodes=15):
-    """Density at ``theta`` of one heading of a new individual, whose own
-    direction and concentration offset are integrated out. The direction has
-    a closed form; the offset uses Gauss-Hermite quadrature."""
-    kmu = level_concentration(post, "kmu", centres, order, density)
-    kappa = level_concentration(post, "kappa", centres, order, density)
-    eta = kappa + np.log(-np.expm1(-kappa))  # inverse softplus
-    sigma = post["sigma"].transpose("chain", "draw").values.ravel()[:, None]
-    z, w = np.polynomial.hermite_e.hermegauss(nodes)
-    total = 0.0
-    for zi, wi in zip(z, w / w.sum()):
-        k = softplus(eta + sigma * zi)
-        both = np.sqrt(kmu**2 + k**2 + 2 * kmu * k * np.cos(theta - mu))
-        total = total + wi * np.exp(log_i0(both) - log_i0(kmu) - log_i0(k)) / (2 * np.pi)
-    return total
-
-
 def level_density(post, prefix, centres, order, density, theta=0.0):
     """Posterior predictive density at ``theta`` (mean over draws and 90%
-    HDI) of the individuals' mean directions (``kmu``), of the headings of an
-    individual whose own direction is the population's (``kappa``), or of a
-    heading of a new individual (``both``, :func:`population_density`)."""
+    HDI) of the individuals' mean directions (``kmu``) or of the headings of
+    an individual whose own direction is the population's (``kappa``)."""
     mu = post["mu_intercept"].transpose("chain", "draw").values.ravel()[:, None]
-    if prefix == "both":
-        pdf = population_density(post, centres, order, density, theta, mu)
-        low, high = hdi(pdf, .90)
-        return {"mean": pdf.mean(axis=0), "low": low, "high": high}
     pdf = np.exp(vonmises_logpdf(theta, mu, level_concentration(post, prefix, centres, order, density)))
     low, high = hdi(pdf, .90)
     return {"mean": pdf.mean(axis=0), "low": low, "high": high}
@@ -727,7 +701,7 @@ def draw_level_panels(fig, stats, *, family="Arial"):
     rows = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
             ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
     for letter, title, prefix, x in LEVELS:
-        panel_letter(fig, x - (43 if letter == "h" else 26), 347, letter)
+        panel_letter(fig, x - (47 if letter == "h" else 26), 347, letter)
         page_text(fig, x + LEVEL_WIDTH / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
         for row, (key, grid, levels, cmap, xlabel, legend) in enumerate(rows):
@@ -762,7 +736,7 @@ def draw_level_panels(fig, stats, *, family="Arial"):
                 center = np.clip(x + LEVEL_WIDTH * fraction, x + 25, x + LEVEL_WIDTH - 25)
                 f0 = ring["mean"][len(RING_THETA) // 2]
                 draw_ring(fig, ax, center, top - 54, 50, ring, (at, f0), cmap(.95))
-            if letter == LEVELS[-1][0]:
+            if letter == "i":
                 labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
                 ax.legend(handles, labels, title=legend, loc="upper left",
                           bbox_to_anchor=(1 + 12 / LEVEL_WIDTH, 1.04), alignment="left",
@@ -826,7 +800,7 @@ def load_comparison(path=None):
 
 def draw_figure(stats, comparison, *, family="Arial", original=True):
     """Draw the paper figure: the original artwork of panels a-e, placed by
-    :func:`artwork_placements`, with its lettering and panels f-j redrawn.
+    :func:`artwork_placements`, with its lettering and panels f-i redrawn.
     ``stats`` is :func:`level_statistics` and ``comparison``
     :func:`load_comparison`. ``original=False`` leaves out the artwork.
     """

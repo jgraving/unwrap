@@ -253,8 +253,7 @@ def own_direction():
     rng = np.random.default_rng(7)
     names = [f"{p}_{t}" for p in ("kmu", "kappa") for t in ("intercept", *figure.TERMS[1:])]
     return xr.Dataset({name: (("chain", "draw"), rng.normal(.5, .3, size=(2, 30)))
-                       for name in ("mu_intercept", *names)}).assign(
-        sigma=(("chain", "draw"), rng.uniform(1, 2, size=(2, 30))))
+                       for name in ("mu_intercept", *names)})
 
 
 @pytest.fixture
@@ -286,22 +285,9 @@ def test_level_density_matches_scipy(own_direction):
         figure.level_density(own_direction, "kmu", CENTRES, 0, 128)
 
 
-def test_population_density_matches_simulation(own_direction):
-    """Panel j integrates over a new individual's direction and offset."""
-    one = own_direction.isel(chain=[0], draw=[0, 0]).assign(sigma=(("chain", "draw"), np.full((1, 2), 1.5)))
-    rng = np.random.default_rng(3)
-    kmu, kappa = (figure.level_concentration(one, p, CENTRES, 1., 64.)[0, 0] for p in ("kmu", "kappa"))
-    offset = 1.5 * rng.normal(size=1_000_000)
-    direction = rng.vonmises(one["mu_intercept"].values[0, 0], kmu, offset.size)
-    y = rng.vonmises(direction, np.logaddexp(0, np.log(np.expm1(kappa)) + offset))
-    simulated = (np.abs(np.angle(np.exp(1j * y))) < .1).mean() / .2
-    result = figure.level_density(one, "both", CENTRES, 1., 64.)
-    np.testing.assert_allclose(result["mean"], simulated, rtol=.02)
-
-
 def test_ring_meets_its_curve(own_direction):
     stats = figure.level_statistics(own_direction, CENTRES)
-    for prefix in ("kmu", "kappa", "both"):
+    for prefix in ("kmu", "kappa"):
         ring = stats[prefix]["rings"]["over_order"][-1]
         np.testing.assert_allclose(ring["mean"][len(figure.RING_THETA) // 2],
                                    stats[prefix]["over_order"][-1]["mean"][-1])
