@@ -24,14 +24,19 @@ import numpy as np
 #: groups are aligned, so speed is a likely common cause of both). The
 #: second model adds group alignment to the concentration and the third its
 #: interaction with the approach. Alignment enters as ``AlignmentZ``, the
-#: standardized log of the group's own concentration (see
-#: ``data``), and the concentration link is ``log``: a zebra's
-#: kappa then scales as a power of the group's. In short test fits (seed 42,
-#: 4 x 400 draws, tune 600) this fixed the post-approach misfit at low
-#: alignment (observed mean resultant length 0.51 and 0.55 at alignment
-#: <= 0.4 and 0.4-0.5; predicted 0.08 and 0.12 with linear alignment on
-#: softplus, 0.41 and 0.50 with this form) and raised the leave-one-zebra-out
-#: ELPD by about 450.
+#: 0 to 1 score itself, centered and scaled (a straight line on log kappa, as
+#: order is a straight line in the locust marching models). Earlier fits used
+#: the log of the concentration the alignment implies, which goes to infinity
+#: as alignment goes to 1 and so needed an upper bound of 0.99, a bound that
+#: 35% of the steps exceeded. That form predicts a held-out zebra better, by
+#: 47.9 +/- 16.8 ELPD (39 of 59 zebras), and fits the poorly aligned steps
+#: after the approach better: at a mean alignment of 0.49 (130 of 3,271
+#: steps) the observed mean resultant length is 0.41, the score predicts 0.14
+#: [0.02, 0.22] and the bounded log form 0.39 [0.29, 0.47]. The approach
+#: decomposition is nearly the same (total +0.90 against +0.92). The score is
+#: kept because it is simpler and has no bound (``alignment_form.py``,
+#: ``assets/zebra_alignment_form/``; both fits seed 42, 4 x 2,000 draws, tune
+#: 2,000, target_accept 0.95, 0 divergences).
 #: The symmetric model set: every predictor of the concentration enters
 #: with an approach interaction and a per-zebra slope, so no predictor gets
 #: more flexibility than another. "Self" has the zebra's own speed;
@@ -79,7 +84,8 @@ import numpy as np
 #: "+ neighbor alignment", -3.5 +/- 4.4 for "Self" and -1.4 +/- 2.3 for
 #: "+ others' motion"; total +0.920 (linear) and +0.921 (quadratic), direct
 #: -0.165 [-0.272, -0.045] and -0.129 [-0.274, 0.003]
-#: (assets/zebra-group/quadratic_speed_decomposition.json). The comparisons
+#: (assets/zebra-group/quadratic_speed_decomposition.json). These speed
+#: comparisons were made with the earlier alignment form. The comparisons
 #: above used 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed 42
 #: (jgraving/unwrap#485).
 _BASE = []
