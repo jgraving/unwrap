@@ -888,8 +888,8 @@ def plot_polar_pdfs(idata, df, *, save=True,
 # ---------------------------------------------------------------------------
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "agreement": ("#2f64ad", "o", "agreement between locusts"),
-    "concentration": ("#f4a300", "s", "concentration of each locust's headings"),
+    "agreement": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
+    "concentration": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
 }
 
 
@@ -897,7 +897,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                        save_path="figures/locust/order_effects.pdf"):
     """Mean resultant lengths by order (``posthoc.order_effects``) with 90 %
     HDIs, and optionally the observed agreement (open circles)."""
-    fig, ax = plt.subplots(figsize=(4.0, 1.9), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=_plots.DEFAULT_DISPLAY_DPI)
     for quantity, t in effects.groupby("quantity", sort=False):
         color, marker, label = ORDER_EFFECT_STYLE[quantity]
         ax.errorbar(t["order"], t["mean"], yerr=[t["mean"] - t["low"], t["high"] - t["mean"]],
