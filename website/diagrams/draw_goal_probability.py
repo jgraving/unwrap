@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_goal_probability.py
+    python website/diagrams/draw_goal_probability.py
 
 The figures are schematic: every curve is a von Mises density with stated
 parameters, not a fit. They explain the ideas the worked examples rely on:
@@ -27,7 +27,7 @@ with Arial embedded as TrueType so ``pdffonts`` can confirm the face, and
 
 ``tools/reproduce_paper.py`` calls it as
 
-    python tools/draw_goal_probability.py --output-dir OUT [--font-dir DIR]
+    python website/diagrams/draw_goal_probability.py --output-dir OUT [--font-dir DIR]
 
 which writes only the paper figure and its JSON into ``OUT``.
 """

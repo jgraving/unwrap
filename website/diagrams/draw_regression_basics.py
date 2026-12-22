@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_regression_basics.py
+    python website/diagrams/draw_regression_basics.py
 
 All angles are compass bearings (zero at the top, clockwise) and densities
 are ring plots (zero density at radius 1). The partial pooling examples are

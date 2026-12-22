@@ -17,7 +17,7 @@ from docs/assets/fonts/.
 Rerun after adding a page or changing a page title, tile or example card.
 Needs Google Chrome or Chromium and Pillow:
 
-    python tools/draw_social_cards.py [path/to/chrome]
+    python website/diagrams/draw_social_cards.py [path/to/chrome]
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 OUT = DOCS / "assets" / "social"
 sys.path.insert(0, str(ROOT / "website" / "hooks"))

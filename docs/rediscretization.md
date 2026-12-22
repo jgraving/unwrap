@@ -272,5 +272,5 @@ resamples along the geodesic, splits at
 gaps, and carries the per-fix metadata. The R notebooks repeat the same
 resampling inline, so the Python and R examples analyse the same headings.
 
-The figures on this page are drawn by `tools/draw_rediscretization.py`,
+The figures on this page are drawn by `website/diagrams/draw_rediscretization.py`,
 which calls `rediscretize_trajectory` on simulated tracks.

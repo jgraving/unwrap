@@ -2,7 +2,7 @@
 section overview pages and the MCMC explorer.
 
 - The getting-started map on the overview and on "Choose a circular model"
-  is embedded as an SVG drawn by ``tools/draw_starting_model_map.py`` (the
+  is embedded as an SVG drawn by ``website/diagrams/draw_starting_model_map.py`` (the
   same drawing as the README and the paper). The site replaces that embed
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.

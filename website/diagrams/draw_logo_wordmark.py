@@ -13,7 +13,7 @@ mark and the colors are left as they are.
 Requires ``fonttools``, ``brotli`` and ``uharfbuzz``::
 
     uv run --with fonttools --with brotli --with uharfbuzz \
-        python tools/draw_logo_wordmark.py
+        python website/diagrams/draw_logo_wordmark.py
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "docs/assets/fonts/google-sans-flex-v5-web.woff2"
 LOGOS = [ROOT / "docs/assets/unwrap-logo.svg", ROOT / "docs/assets/unwrap-logo-dark.svg"]
 

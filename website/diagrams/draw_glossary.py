@@ -2,7 +2,7 @@
 
 Run from the repository root with Arial installed (see AGENTS.md):
 
-    python tools/draw_glossary.py
+    python website/diagrams/draw_glossary.py
 
 Each glossary term has one thumbnail, ``docs/assets/glossary/<term>.svg``
 (and ``-dark``), drawn at the same size so the page reads as a grid. The
