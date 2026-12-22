@@ -323,7 +323,7 @@ $$
 
 PSIS approximates this from one full-data fit instead of 444 refits (`unwrap.inference.loo_group_marginal`), and differences are paired across individuals. Individuals with Pareto $\hat k>0.7$ have unreliable scores and are listed after the final fit.
 
-All candidates are fitted with nutpie (low-rank mass matrix, 2000 tuning steps) and must pass R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and no divergences on every free parameter. The one accepted exception is the intercept-only fit, where one individual's offset has a tail ESS just below 400 (`TAIL_ESS_FLOOR` in `locust_marching/posthoc.py`).
+All candidates are fitted with brms (4 chains, 2000 warmup iterations) and must pass R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and no divergences on every population-level, group-level and standard-deviation parameter.
 
 
 ```{r}
