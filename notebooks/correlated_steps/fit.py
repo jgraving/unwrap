@@ -264,7 +264,8 @@ def _pinned_root():
             return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
         except (FileNotFoundError, ValueError):
             continue
-    return PIN_CACHE_ROOT / PIN_REVISION
+    # keyed by the fits commit, because a refit keeps its file names
+    return PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
 
 
 def _pin(name):
@@ -430,7 +431,7 @@ def _bat_root():
             return Path(figure_core.prepare_inputs(root))
         except (FileNotFoundError, ValueError):
             continue
-    root = PIN_CACHE_ROOT / "bat-inputs" / figure_core.DATA_REVISION
+    root = PIN_CACHE_ROOT / f"bat-inputs-{pinned.FITS_REVISION[:8]}"
     return Path(figure_core.prepare_inputs(root, download=DOWNLOAD))
 
 

@@ -768,7 +768,7 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-root", type=Path, default=ROOT / ".cache/locust-figure" / DATA_REVISION)
+    parser.add_argument("--data-root", type=Path, default=ROOT / ".cache/locust-figure" / pinned.FITS_REVISION)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "figures/locust-density")
     parser.add_argument("--font-dir", type=Path)

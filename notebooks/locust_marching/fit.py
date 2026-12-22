@@ -99,7 +99,8 @@ PIN_ROWS_SHA256 = {
 #: Columns of each model's data that the fit depends on.
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
 #: where the snapshots are downloaded when no checkout holds them
-PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
+#: (keyed by the fits commit, because a refit keeps its file names)
+PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / f"locust-marching-{pinned.FITS_REVISION[:8]}"
 
 #: Final fit: the density x order candidate, with the same sampler and seed
 #: (:func:`sample_final`), so its draws are the candidate's.
