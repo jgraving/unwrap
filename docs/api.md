@@ -572,12 +572,10 @@ emit a `DeprecationWarning`; they are removed after 1.0.
 
 Paper figures read their data and fits at a fixed unwrap-data commit, and
 check every file against a SHA-256 checksum. The fits (`fit_cache/...`)
-moved to `jgraving/unwrap-fits` (`FITS_REPO`) under the same paths: a
-missing fit is downloaded from unwrap-fits at `FITS_REVISION` when the
-checksum matches there, and otherwise from unwrap-data at the pinned
-revision. Every fit is tried first in `jgraving/unwrap-fits-slim`
-(`SLIM_FITS_REPO` at `SLIM_FITS_REVISION`), which holds byte-identical
-copies of only the fits the notebooks pin.
+the notebooks pin are in `jgraving/unwrap-fits` (`FITS_REPO`). A missing
+fit is tried there first, at `FITS_REVISION`, then in the read-only
+`jgraving/unwrap-fits-archive` (`ARCHIVE_FITS_REPO`), which holds every
+earlier fit, and last at the pinned repository and revision.
 
 - `fetch(root, hashes, revision, *, download=False, revisions=None)` checks
   each `{relative path: sha256}` file under `root`. With `download=True`,

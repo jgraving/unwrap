@@ -280,7 +280,7 @@ for example the locust ones:
     git -C <fits-root> sparse-checkout set --no-cone 'fit_cache/locust_*'
 
 (leave out the `sparse-checkout` line to get all of them, about
-3.3 GB). Then start RStudio or Jupyter with
+2.2 GB). Then start RStudio or Jupyter with
 
     UNWRAP_R_FIT_CACHE=1
     UNWRAP_R_FIT_CACHE_DIR=<fits-root>/fit_cache

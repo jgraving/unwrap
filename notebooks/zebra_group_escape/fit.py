@@ -45,7 +45,7 @@ SEED = 42
 CACHE_PREFIX = ("zebra_masked5m" + data.neighbor_suffix() + "_log_lin"
                 + data.shift_suffix())
 
-#: unwrap-fits commit (:data:`PIN_REPO`, branch zebra-log-fits) holding the
+#: unwrap-fits commit (:data:`PIN_REPO`) holding the
 #: snapshots the notebook's and the paper's numbers come from: the
 #: 3-nearest-neighbor fits with log-scale speed and the shifted geometric-mean
 #: neighbor speed, own speed as a straight line (``_log_lin``), sampled at
@@ -53,7 +53,7 @@ CACHE_PREFIX = ("zebra_masked5m" + data.neighbor_suffix() + "_log_lin"
 #: target_accept 0.95; 0 divergences, max R-hat 1.0058, min bulk ESS 1,327),
 #: and the SHA-256 of each file.
 PIN_REPO = pinned.FITS_REPO
-PIN_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
+PIN_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 PIN_SHA256 = {
     "fit_cache/zebra_masked5m_k3_log_lin_M0.meta.json":
         "b80ea799e8b835bbf95a870a027cf654b79cd1964bd4b92f3a83fcbc5bd4b141",
@@ -83,7 +83,7 @@ PIN_SHA256 = {
 #: min bulk ESS 1,619) and pinned in unwrap-fits, and the SHA-256 of each file.
 #: The earlier all-neighbor fits (``zebra_masked5m_M0..M4``, log1p) are in
 #: unwrap-data e1fb83f.
-PIN_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
+PIN_REVISION_ALL = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 PIN_SHA256_ALL = {
     "fit_cache/zebra_masked5m_log_lin_M0.meta.json":
         "a382cbc22821b07655f9d3699fb61eb4fe335b5f0cceede0cbc15920f68a25fd",
@@ -121,7 +121,7 @@ ZEBRA_STEP_TABLE_SHA256_ALL = "d5522be317d14ba39b50230f19e193223b935c641b7b8917f
 ZEBRA_STEP_TABLE_SHA256 = "fc624e8aff6d83c4241e6ae5bb891d248b1e62659f4941807ff0914ef3f3ff98"
 #: unwrap-fits commit holding the stored rows of both tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "c05bc758762175da3a641f863f02ef35c1d09dbd"
+ROWS_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/d5522be317d14ba39b50230f19e193223b935c641b7b8917ff4f16509bf4fb86.json.gz":
         "b1de35615cd3d48c2265e8a173d9e7c0e913864ff93292cccfdfddcbf0b4c61a",

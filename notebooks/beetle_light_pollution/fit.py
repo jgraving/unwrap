@@ -59,7 +59,7 @@ PIN_SHA256 = {
 #: (``beetles_light_fit``) and the pooled light-off fit
 #: (``beetles_pooled_light_off_fit``), both sampled at seed 42 with
 #: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
-FITS_PIN_REVISION = "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458"
+FITS_PIN_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 FITS_PIN_SHA256 = {
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",

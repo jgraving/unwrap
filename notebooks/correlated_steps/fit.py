@@ -104,7 +104,7 @@ PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
         "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
 }
-#: unwrap-fits commit (:data:`FITS_PIN_REPO`, branch zebra-log-fits) holding the
+#: unwrap-fits commit (:data:`FITS_PIN_REPO`) holding the
 #: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
 #: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_M2``), sampled at
 #: unwrap 5993b6a on 161 with the study's sampler settings and seed 42: every
@@ -113,7 +113,7 @@ PIN_ROWS_SHA256 = {
 #: R-hat 1.0066, min bulk ESS 923). They replace ``hac_zebra_masked5m_k3_M2_every2``
 #: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
+FITS_PIN_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 FITS_PIN_SHA256 = {
     "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json":
         "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",

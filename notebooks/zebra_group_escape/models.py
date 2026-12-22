@@ -71,7 +71,7 @@ import numpy as np
 #: 59), kappa_SpeedSq is -0.065 [-0.166, 0.045], and the two forms give the
 #: same decomposition: total +0.920 under both, direct -0.135 [-0.265, 0.000]
 #: (quadratic) and -0.170 [-0.289, -0.048] (straight line)
-#: (first log-scale refits, in jgraving/unwrap-fits 426f921). So own speed
+#: (first log-scale refits, in jgraving/unwrap-fits-archive 426f921). So own speed
 #: now enters as a straight line in every model (fit names ``_log_lin``), and
 #: the quadratic is kept as the "(quadratic speed)" sensitivity variants (the
 #: step table keeps ``SpeedSq``). Refit that way (``_log_lin_M*`` against

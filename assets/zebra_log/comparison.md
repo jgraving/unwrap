@@ -2,7 +2,7 @@
 
 **Old** is the analysis on main: `zebra_masked5m_k3_M0..M4` (unwrap-data 10b10ab). Own speed and neighbor distance are standardized on log1p, own speed enters as a quadratic (`SpeedZ` + `SpeedSq`, each with its approach interaction), and neighbor speed is the arithmetic mean of the 3 nearest neighbors' speeds.
 
-**New** is this branch: `zebra_masked5m_k3_log_lin_M0..M4` (unwrap-fits f71a592). Own speed and neighbor distance are standardized on log, own speed enters as a straight line (no `SpeedSq`), and neighbor speed is the shifted geometric mean `exp(mean(log((d + 0.05 m) / dt)))` over the 3 nearest neighbors, standardized on log.
+**New** is this branch: `zebra_masked5m_k3_log_lin_M0..M4` (unwrap-fits-archive f71a592). Own speed and neighbor distance are standardized on log, own speed enters as a straight line (no `SpeedSq`), and neighbor speed is the shifted geometric mean `exp(mean(log((d + 0.05 m) / dt)))` over the 3 nearest neighbors, standardized on log.
 
 Unchanged between the two: the steps (5,862 from 59 zebras), the other predictors, the priors, the sampler settings (tune 2,000, draws 2,000, 4 chains, target_accept 0.95, PyMC on CPU) and seed 42.
 
@@ -208,7 +208,7 @@ On the new fits, k = 3 against k = 2 is −2 ± 43 ELPD (27 of 59 zebras); on th
 | Indirect | — | +0.766 [0.594, 0.980] |
 | Speed (share of total) | +0.278 [0.114, 0.417] | +0.338 [0.201, 0.459] (77%) |
 
-The five all-neighbor ladder fits (`zebra_masked5m_log_lin_M0..M4`, unwrap-fits e213b85) have 0 divergences, max R-hat ≤ 1.0048 and min bulk ESS ≥ 1,619.
+The five all-neighbor ladder fits (`zebra_masked5m_log_lin_M0..M4`, unwrap-fits-archive e213b85) have 0 divergences, max R-hat ≤ 1.0048 and min bulk ESS ≥ 1,619.
 
 ### Panel d (time series)
 

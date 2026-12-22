@@ -66,15 +66,15 @@ def test_resolve_fonts_never_substitutes():
         resolve_fonts(family="AnIntentionallyMissingFigureFont")
 
 
-def _slim_url(relative):
-    return pinned.raw_url(pinned.SLIM_FITS_REVISION, relative, pinned.SLIM_FITS_REPO)
-
-
 def _fits_url(relative):
     return pinned.raw_url(pinned.FITS_REVISION, relative, pinned.FITS_REPO)
 
 
-def test_fit_snapshots_come_from_the_slim_repository_first(tmp_path):
+def _archive_url(relative):
+    return pinned.raw_url(pinned.ARCHIVE_FITS_REVISION, relative, pinned.ARCHIVE_FITS_REPO)
+
+
+def test_fit_snapshots_come_from_unwrap_fits_first(tmp_path):
     urls = []
 
     def fake_urlopen(url, timeout):
@@ -84,30 +84,30 @@ def test_fit_snapshots_come_from_the_slim_repository_first(tmp_path):
     hashes = {"fit_cache/x.nc": _digest(b"fit")}
     with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
         pinned.fetch(tmp_path, hashes, "rev", download=True)
-    assert urls == [_slim_url("fit_cache/x.nc")]
+    assert urls == [_fits_url("fit_cache/x.nc")]
     assert (tmp_path / "fit_cache" / "x.nc").read_bytes() == b"fit"
 
 
-def test_fit_snapshot_falls_back_to_unwrap_fits_then_unwrap_data_history(tmp_path):
-    slim, fits = _slim_url("fit_cache/x.nc"), _fits_url("fit_cache/x.nc")
+def test_fit_snapshot_falls_back_to_the_archive_then_unwrap_data_history(tmp_path):
+    fits, archive = _fits_url("fit_cache/x.nc"), _archive_url("fit_cache/x.nc")
     urls = []
 
     def fake_urlopen(url, timeout):
         urls.append(url)
-        if url == slim:
-            raise pinned.urllib.error.HTTPError(url, 404, "Not Found", None, None)
         if url == fits:
+            raise pinned.urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        if url == archive:
             return io.BytesIO(b"newer fit")
         return io.BytesIO(b"old fit")
 
     hashes = {"fit_cache/x.nc": _digest(b"old fit")}
     with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
         pinned.fetch(tmp_path, hashes, "rev", download=True)
-    assert urls == [slim, fits, pinned.raw_url("rev", "fit_cache/x.nc")]
+    assert urls == [fits, archive, pinned.raw_url("rev", "fit_cache/x.nc")]
     assert (tmp_path / "fit_cache" / "x.nc").read_bytes() == b"old fit"
 
     def missing_in_both(url, timeout):
-        if url in (slim, fits):
+        if url in (fits, archive):
             raise pinned.urllib.error.HTTPError(url, 404, "Not Found", None, None)
         return io.BytesIO(b"old fit")
 
@@ -116,20 +116,19 @@ def test_fit_snapshot_falls_back_to_unwrap_fits_then_unwrap_data_history(tmp_pat
     assert (tmp_path / "b" / "fit_cache" / "x.nc").read_bytes() == b"old fit"
 
 
-def test_unwrap_fits_pin_tries_the_slim_repository_first(tmp_path):
+def test_pin_to_an_old_unwrap_fits_commit_resolves(tmp_path):
     urls = []
 
     def fake_urlopen(url, timeout):
         urls.append(url)
-        if url == _slim_url("fit_cache/x.nc"):
+        if url != _archive_url("fit_cache/x.nc"):
             raise pinned.urllib.error.HTTPError(url, 404, "Not Found", None, None)
         return io.BytesIO(b"fit")
 
     hashes = {"fit_cache/x.nc": _digest(b"fit")}
     with patch.object(pinned.urllib.request, "urlopen", fake_urlopen):
         pinned.fetch(tmp_path, hashes, "abc123", download=True, repo=pinned.FITS_REPO)
-    assert urls == [_slim_url("fit_cache/x.nc"),
-                    pinned.raw_url("abc123", "fit_cache/x.nc", pinned.FITS_REPO)]
+    assert urls == [_fits_url("fit_cache/x.nc"), _archive_url("fit_cache/x.nc")]
 
 
 def test_data_files_never_come_from_unwrap_fits(tmp_path):
