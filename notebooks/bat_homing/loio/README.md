@@ -1,0 +1,37 @@
+# Bat treatment LOIO
+
+Leave-one-bat-out (PSIS LOIO, each bat's offsets integrated out) for the vMU
+mixture of `notebooks/bat_homing/bat_homing.ipynb`, with three treatment
+codings:
+
+- `full`: the 4-level treatment, the published fit `bats_vmu_h2` (loaded, not refitted);
+- `pooled`: control vs eye-covered (Eye cover, + Magnet and + Anosmia pooled);
+- `null`: no treatment terms.
+
+These scripts made the pooled and null fits in jgraving/unwrap-fits
+(`fit_cache/bats_vmu_h2_{pooled,null}.nc` and their `.gate.json`) and the
+per-bat tables in jgraving/unwrap-data `loio/bat_treatment/`, which the bat
+figure reads (`figure_core.py` pins `loio_{full,pooled,null}.csv`). They were
+first committed on the `bat-loio-treatment` branch (commit 320dbf3) and are
+copied here unchanged.
+
+- `common.py`: the notebook's step table (67 bats, 13,573 steps) and the vMU
+  model for each coding.
+- `fit.py`: loads `full` from the fit cache, or fits `pooled` / `null` with the
+  notebook's sampler settings (PyMC NUTS, 4 chains, tune 2000, draws 4000,
+  target_accept 0.9, seed 123), and writes the convergence gate.
+- `vmu_marginal.py`: the group-marginal log-likelihood of one bat (JAX).
+- `loio.py`: PSIS LOIO over the (draws × 67) marginal log-likelihood matrix
+  (nested rule: sinh-mapped trapezoid over concentration and weight with
+  n_t 61, Gauss–Hermite over direction with K 9; float64; thin 4).
+- `exact.py`: scores one bat from an exact refit without it (`fit.py --drop-tag`).
+
+Run from this folder, on a GPU machine (about 80 minutes per coding):
+
+```bash
+python fit.py --coding full   --out out --cache-dir /path/to/unwrap-fits/fit_cache
+python fit.py --coding pooled --out out
+python fit.py --coding null   --out out
+python loio.py --out out --check   # quadrature checks only
+python loio.py --out out
+```
