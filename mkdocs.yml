@@ -89,6 +89,7 @@ plugins:
 hooks:
   - website/hooks/notebook_css.py
   - website/hooks/notebook_figures.py
+  - website/hooks/phone_diagrams.py
   - website/hooks/notebook_links.py
   - website/hooks/notebook_titles.py
   - website/hooks/instant_notebooks.py

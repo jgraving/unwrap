@@ -67,7 +67,11 @@
         "docs/assets/bayes-update.svg",
         "docs/assets/bayes-update.png",
         "docs/assets/bayes-update-dark.svg",
-        "docs/assets/bayes-update-dark.png"
+        "docs/assets/bayes-update-dark.png",
+        "docs/assets/bayes-update-phone.svg",
+        "docs/assets/bayes-update-phone.png",
+        "docs/assets/bayes-update-dark-phone.svg",
+        "docs/assets/bayes-update-dark-phone.png"
       ]
     },
     "diagnostics-rhat": {
@@ -527,7 +531,11 @@
         "docs/assets/goal-aim-scatter.svg",
         "docs/assets/goal-aim-scatter.png",
         "docs/assets/goal-aim-scatter-dark.svg",
-        "docs/assets/goal-aim-scatter-dark.png"
+        "docs/assets/goal-aim-scatter-dark.png",
+        "docs/assets/goal-aim-scatter-phone.svg",
+        "docs/assets/goal-aim-scatter-phone.png",
+        "docs/assets/goal-aim-scatter-dark-phone.svg",
+        "docs/assets/goal-aim-scatter-dark-phone.png"
       ]
     },
     "goal-individuals": {
@@ -557,7 +565,11 @@
         "docs/assets/goal-sector-width.svg",
         "docs/assets/goal-sector-width.png",
         "docs/assets/goal-sector-width-dark.svg",
-        "docs/assets/goal-sector-width-dark.png"
+        "docs/assets/goal-sector-width-dark.png",
+        "docs/assets/goal-sector-width-phone.svg",
+        "docs/assets/goal-sector-width-phone.png",
+        "docs/assets/goal-sector-width-dark-phone.svg",
+        "docs/assets/goal-sector-width-dark-phone.png"
       ]
     },
     "link-circular": {
@@ -697,7 +709,11 @@
         "docs/assets/regression-continuous.svg",
         "docs/assets/regression-continuous.png",
         "docs/assets/regression-continuous-dark.svg",
-        "docs/assets/regression-continuous-dark.png"
+        "docs/assets/regression-continuous-dark.png",
+        "docs/assets/regression-continuous-phone.svg",
+        "docs/assets/regression-continuous-phone.png",
+        "docs/assets/regression-continuous-dark-phone.svg",
+        "docs/assets/regression-continuous-dark-phone.png"
       ]
     },
     "regression-cue-effects": {
@@ -727,7 +743,11 @@
         "docs/assets/regression-shrinkage.svg",
         "docs/assets/regression-shrinkage.png",
         "docs/assets/regression-shrinkage-dark.svg",
-        "docs/assets/regression-shrinkage-dark.png"
+        "docs/assets/regression-shrinkage-dark.png",
+        "docs/assets/regression-shrinkage-phone.svg",
+        "docs/assets/regression-shrinkage-phone.png",
+        "docs/assets/regression-shrinkage-dark-phone.svg",
+        "docs/assets/regression-shrinkage-dark-phone.png"
       ]
     },
     "regression-treatment-concentration": {
@@ -767,7 +787,11 @@
         "docs/assets/von-mises-mrl.svg",
         "docs/assets/von-mises-mrl.png",
         "docs/assets/von-mises-mrl-dark.svg",
-        "docs/assets/von-mises-mrl-dark.png"
+        "docs/assets/von-mises-mrl-dark.png",
+        "docs/assets/von-mises-mrl-phone.svg",
+        "docs/assets/von-mises-mrl-phone.png",
+        "docs/assets/von-mises-mrl-dark-phone.svg",
+        "docs/assets/von-mises-mrl-dark-phone.png"
       ]
     }
   },

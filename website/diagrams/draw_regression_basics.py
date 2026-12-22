@@ -80,7 +80,7 @@ def cue_effects():
          "both.")
 
 
-def continuous():
+def continuous(phone=False):
     """Heading against a continuous predictor: predictor on x, wrapped heading on y."""
     beta0, beta1 = np.deg2rad(-20), np.deg2rad(50)
     alpha0, alpha1 = 1.0, 1.3
@@ -94,8 +94,9 @@ def continuous():
     kappa_g = softplus(alpha0 + alpha1 * grid)
     half = vm_half_width(kappa_g)
 
-    fig = plt.figure(figsize=(6.4, 4.6))
-    gs = GridSpec(2, 1, figure=fig, left=0.13, right=0.97, top=0.92, bottom=0.2,
+    fig = plt.figure(figsize=(3.6, 4.9) if phone else (6.4, 4.6))
+    gs = GridSpec(2, 1, figure=fig, left=0.2 if phone else 0.13, right=0.97,
+                  top=0.89 if phone else 0.92, bottom=0.25 if phone else 0.2,
                   height_ratios=[2.3, 1], hspace=0.15)
     top = fig.add_subplot(gs[0])
     bottom = fig.add_subplot(gs[1], sharex=top)
@@ -108,7 +109,8 @@ def continuous():
     top.set_ylabel("Heading")
     top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     top.tick_params(labelbottom=False)
-    top.set_title("True mean direction turns and the spread of headings narrows", loc="center")
+    top.set_title("True mean direction turns and"
+                  + ("\n" if phone else " ") + "the spread of headings narrows", loc="center")
     bottom.plot(grid, kappa_g, color=BLUE, lw=1.8)
     bottom.set(xlim=(-1.5, 1.5), ylim=(0, 3.3), xlabel="Predictor x (standardized)",
                ylabel="κ(x)")
@@ -116,14 +118,14 @@ def continuous():
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4, label="Simulated heading"),
         Line2D([], [], color=BLUE, lw=1.8, label=r"True $\mu(x)$ and $\kappa(x)$"),
         Patch(facecolor=BLUE, alpha=0.25, label="Where 90% of headings fall"),
-    ], y=0.0)
+    ], ncol=1 if phone else None, y=0.0)
     save(fig, "regression-continuous", "A circular GLM with a continuous predictor",
          "Top: ninety simulated headings against a standardized predictor, with the wrapped "
          "heading on the vertical axis (its top and bottom edges are the same direction). "
          "The curves are the true values used to simulate the data, not a fit. "
          "The mean direction line rises from about −95° to +55°, and the band holding 90% of "
          "headings wraps through ±180° at low predictor values and narrows to about ±60° at "
-         "high values. Bottom: the concentration rises from about 0.3 to 3.")
+         "high values. Bottom: the concentration rises from about 0.3 to 3.", phone=phone)
 
 
 # Treatment by continuous predictor: control (grey) and shaded (amber) beetles
@@ -267,7 +269,7 @@ def partial_pooling():
          "interval of ±36°. With twelve headings it stays near −145°, with an interval of ±19°.")
 
 
-def shrinkage():
+def shrinkage(phone=False):
     """Raw and pooled means for six animals, as points with 90% HDI error bars."""
     rng = np.random.default_rng(7)
     counts = np.array([2, 3, 5, 8, 15, 30])
@@ -283,8 +285,9 @@ def shrinkage():
     def offset(a):  # signed turn from the population mean, within ±180°
         return (np.asarray(a) - POPULATION + 180) % 360 - 180
 
-    fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    fig.subplots_adjust(left=0.14, right=0.97, top=0.9, bottom=0.3)
+    fig, ax = plt.subplots(figsize=(3.6, 4.0) if phone else (5.6, 3.6))
+    fig.subplots_adjust(left=0.2 if phone else 0.14, right=0.97, top=0.87 if phone else 0.9,
+                        bottom=0.32 if phone else 0.3)
     ax.axhline(0, color=GREY, lw=1.0, ls=(0, (3, 2)), zorder=1)
     for i, (n, raw, center, half) in enumerate(rows):
         r, c = offset(raw), offset(center)
@@ -298,19 +301,20 @@ def shrinkage():
     ax.set(xlim=(-0.6, len(rows) - 0.4), ylim=(-95, 95),
            xlabel="Headings recorded for the animal", ylabel="Turn from population mean")
     ax.set_yticks([-90, -45, 0, 45, 90], ["−90°", "−45°", "0°", "45°", "90°"])
-    ax.set_title("Few headings: estimates borrow from the population", loc="center")
+    ax.set_title("Few headings: estimates borrow" + ("\n" if phone else " ")
+                 + "from the population", loc="center")
     ring_legend(fig, [
         Line2D([], [], marker="o", ls="none", markerfacecolor=PAPER,
                markeredgecolor=AMBER_TEXT, markeredgewidth=1.3, label="Animal's own mean"),
         Line2D([], [], marker="o", color=BLUE, lw=1.3, label="Pooled estimate, 90% HDI"),
         Line2D([], [], color=GREY, lw=1.0, ls=(0, (3, 2)), label="Population mean 165°"),
-    ], y=0.0)
+    ], ncol=1 if phone else None, y=0.0)
     save(fig, "regression-shrinkage", "Shrinkage toward the population mean for six animals",
          "Six animals recorded with 2 to 30 headings, plotted as the turn from the population "
          "mean of 165°. Arrows run from each animal's own circular mean to its partially "
          "pooled estimate. Animals with few headings move furthest toward the population mean "
          "and have wide 90% intervals; animals with many headings barely move and have narrow "
-         "intervals.")
+         "intervals.", phone=phone)
     return rows
 
 
@@ -318,10 +322,12 @@ def main():
     with figure_style():
         cue_effects()
         continuous()
+        continuous(phone=True)
         treatment_interaction()
         treatment_concentration()
         partial_pooling()
         rows = shrinkage()
+        shrinkage(phone=True)
     for samples in ([-165, -105], list(-135 + np.array([-45, -35, -25, -20, -15, -5, 5, 15,
                                                          20, 25, 35, 45]))):
         print("pooled", [round(float(v), 1) for v in pooled(samples)])

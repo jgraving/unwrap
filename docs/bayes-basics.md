@@ -44,8 +44,8 @@ own.
 ![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update.svg#only-light)
 ![A grid of panels. Top row: ten headings on a circle, then the prior, the likelihood and the posterior over the mean direction μ (angle) and the concentration κ (radius, with κ = 0 on the inner ring). The prior spreads around the whole circle at low to moderate κ, and the likelihood and posterior are compact regions near μ = 43° and κ between about 1.3 and 5. Middle row: μ alone as ring plots, narrowing from a broad prior to a posterior 90% interval from 19° to 63°. Bottom row: κ alone, with a posterior 90% interval from 1.3 to 3.5.](assets/bayes-update-dark.svg#only-dark)
 
-**Both parameters together.** In the top-row polar plots, the angle is a
-candidate mean direction $\mu$ and the distance from the inner ring is a
+**Both parameters together.** In the dotted plots of the prior, the likelihood and
+the posterior, the angle is a candidate mean direction $\mu$ and the distance from the inner ring is a
 candidate concentration $\kappa$, starting from zero. Each dot is one
 random draw of $(\mu,\kappa)$.
 

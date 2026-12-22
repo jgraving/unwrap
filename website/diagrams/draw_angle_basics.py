@@ -214,8 +214,8 @@ def density_curves():
          "turns that same narrow peak a quarter turn clockwise.")
 
 
-def concentration_curve():
-    fig, ax = plt.subplots(figsize=(6.4, 3.0), layout="constrained")
+def concentration_curve(phone=False):
+    fig, ax = plt.subplots(figsize=(3.5, 2.9) if phone else (6.4, 3.0), layout="constrained")
     kappa = np.linspace(0, 10, 401)
     ax.plot(kappa, i1e(kappa) / i0e(kappa), color=BLUE, lw=2.0)
     for k in (1, 2, 4, 8):
@@ -229,7 +229,8 @@ def concentration_curve():
            ylabel="Population MRL")
     save(fig, "von-mises-mrl", "Concentration mapped to the population mean resultant length",
          "The curve starts at zero and approaches one. Kappa values one, two, four, "
-         "and eight correspond to mean resultant lengths 0.45, 0.70, 0.86, and 0.94.")
+         "and eight correspond to mean resultant lengths 0.45, 0.70, 0.86, and 0.94.",
+         phone=phone)
 
 
 def main():
@@ -240,6 +241,7 @@ def main():
         same_mrl()
         density_curves()
         concentration_curve()
+        concentration_curve(phone=True)
 
 
 if __name__ == "__main__":

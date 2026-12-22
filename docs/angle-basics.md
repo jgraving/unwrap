@@ -82,7 +82,7 @@ interpretations.
 ![Twenty headings in one cluster have an MRL of 0.91. Twenty headings scattered around the circle and twenty headings in two opposite clusters both have an MRL close to zero.](assets/angle-same-mrl-dark.svg#only-dark)
 
 Plot the headings before summarizing them with a mean direction and an
-MRL. If the data look like the right-hand panel, consider a
+MRL. If the data look like two opposite clusters, consider a
 [two-component mixture](math/mixtures.md#two-competing-directions-a-two-component-von-mises-mixture)
 instead of a single mean direction.
 

@@ -10,6 +10,7 @@ Each ``tools/draw_*.py`` figure script below is run once per theme, with
 writes ``docs/assets/<name>.svg`` and ``.png``; the dark run writes
 ``<name>-dark.svg`` and ``.png`` on the site's dark background. The
 getting-started map has its own generator (``draw_starting_model_map.py``).
+``phone_layouts.py`` then checks how the figures stack on a phone.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ def main(names):
                 cwd=ROOT,
                 env={**os.environ, "UNWRAP_DOCS_THEME": theme},
             )
+    subprocess.run([sys.executable, str(HERE / "phone_layouts.py")], check=True, cwd=ROOT)
 
 
 if __name__ == "__main__":
