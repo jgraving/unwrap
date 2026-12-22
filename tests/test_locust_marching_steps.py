@@ -185,10 +185,10 @@ def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
 
 def test_only_the_sampled_own_direction_fits_take_more_draws():
     draws = {name: fit.step_meta(name)["draws"] for name in
-             (fit.MEAN_DIRECTION, *(fit.own_direction_name(rhs, integrate)
+             (fit.MEAN_DIRECTION, fit.INDIVIDUAL_DIRECTION, *(fit.own_direction_name(rhs, integrate)
                                     for _, rhs in models.MODELS for integrate in (False, True)))}
     for name, n in draws.items():
-        sampled = name.startswith(fit.OWN_DIRECTION) and not name.endswith("_integrated")
+        sampled = name != fit.MEAN_DIRECTION and not name.endswith("_integrated")
         assert n == (3000 if sampled else 1000)
 
 
@@ -209,3 +209,84 @@ def test_one_accepted_divergence_in_the_order_fit_only(steps, monkeypatch, diver
     monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_density"))
     with pytest.raises(RuntimeError, match="Density failed"):
         fit.fit_own_direction(steps)
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["one agreement", "by order"])
+def individual_fit(request, steps):
+    """The Bambi model with prior-like draws under the names Bambi gives them."""
+    by_order = request.param
+    model = models.individual_direction_model(steps, by_order)
+    rng = np.random.default_rng(7)
+    shape, dims, post = (2, 8), {}, {}
+    pm_model = model.backend.model
+    for v in [*pm_model.free_RVs, *pm_model.deterministics]:
+        names = [str(d) for d in pm_model.named_vars_to_dims.get(v.name) or ()]
+        if "__obs__" in names:
+            continue
+        size = [len(pm_model.coords[d]) for d in names]
+        x = rng.uniform(0.6, 1.6, (*shape, *size))
+        post[v.name], dims[v.name] = x, names
+    coords = {d: list(pm_model.coords[d]) for names in dims.values() for d in names}
+    idata = az.from_dict({"posterior": post, "sample_stats": {"diverging": np.zeros(shape, bool)}},
+                         coords=coords, dims=dims)
+    return by_order, model, idata
+
+
+def test_individual_direction_model_has_no_intercept_for_the_direction(individual_fit):
+    by_order, model, _ = individual_fit
+    names = {v.name for v in model.backend.model.free_RVs}
+    assert "Intercept" not in names
+    assert ("1|animal_id_mu" in names) == (not by_order)
+    # one agreement, or one for each of the four order levels of the table
+    assert sum(n.endswith("_kappa") for n in names) == (4 if by_order else 1)
+
+
+def test_standard_names_keep_each_animals_values(steps, individual_fit):
+    by_order, _, idata = individual_fit
+    post = posthoc.standard_names(idata, steps).posterior
+    for j in range(4):
+        name, factor = ((f"is_L{j}|locust_L{j}", f"locust_L{j}__factor_dim") if by_order
+                        else ("1|animal_id", "animal_id__factor_dim"))
+        want = idata.posterior[name].sel({factor: f"a{j}"}).values.reshape(2, 8)
+        np.testing.assert_array_equal(post["direction"].values[..., j], want)
+    assert "mu" in post or by_order
+    g = posthoc.own_direction_gate(posthoc.standard_names(idata, steps))
+    assert g["n_params"] == 4 + 1 + 4 + 4 + (4 if by_order else 2)
+
+
+def test_individual_direction_scores_match_the_full_model_without_slopes(steps, individual_fit):
+    """The same numbers in the full model's parameters give the same scores."""
+    by_order, _, idata = individual_fit
+    fitted = posthoc.standard_names(idata, steps)
+    ll = posthoc.own_direction_log_lik(fitted, steps)
+    post = fitted.posterior
+    X = models.animal_predictors(steps)
+    raw = steps.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
+    raw["t_density:t_order"] = raw["t_density"] * raw["t_order"]
+    shift = (raw - X).iloc[0].to_numpy()
+    slope = np.stack([post[f"kappa_{t}"].values for t in models.TERMS], -1)
+    for a in range(4):
+        k = post["agreement"].values
+        k = k[..., a] if by_order else k
+        same = az.from_dict({"posterior": {
+            "mu": post["mu"].values if not by_order else np.zeros((2, 8)),
+            "sigma": post["sigma"].values, "kappa_slope": slope,
+            "kappa_intercept": post["kappa_intercept"].values + slope @ shift,
+            "kmu_intercept": np.log(np.expm1(k)), "kmu_slope": np.zeros((2, 8, 3))}},
+            coords={"term": models.TERMS},
+            dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
+        np.testing.assert_allclose(ll[:, a], posthoc.own_direction_log_lik(same, steps)[:, a])
+
+
+def test_individual_direction_effects_by_order(steps, individual_fit):
+    by_order, _, idata = individual_fit
+    table = posthoc.order_effects(posthoc.standard_names(idata, steps), steps)
+    agreement = table[table["quantity"] == "agreement"]
+    assert len(table) == 8 and agreement["mean"].nunique() == (4 if by_order else 1)
+
+
+def test_step_comparison_pairs_the_animals():
+    a = pd.Series([-1.0, -2.0, -3.0], index=["x", "y", "z"])
+    b = pd.Series([-1.0, -1.5, -2.0], index=["z", "y", "x"])  # another order of animals
+    table = posthoc.step_comparison({"first": a, "second": b})
+    assert table["gain"][1] == pytest.approx(1.5) and table["better"][1] == 2

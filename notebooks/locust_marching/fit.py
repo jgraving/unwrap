@@ -3,7 +3,7 @@
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
 the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
-:data:`PIN_SHA256`). Four kinds of fit:
+:data:`PIN_SHA256`). Five kinds of fit:
 
 * the first look (``locust_density_mean_direction``), density x order on one
   mean direction per animal;
@@ -13,8 +13,12 @@ the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 * the final fit (:func:`load_or_fit_final`, ``locust_density_hier``): the
   density x order candidate, sampled the same way and saved with Bambi's
   uncentred intercepts;
+* the individual-direction models (``locust_density_individual_direction``
+  and ``..._by_order``), density x order in Bambi with a mean direction for
+  each animal;
 * the own-direction models (``locust_density_own_direction_<terms>``), the
-  five candidates in PyMC with a direction for each animal.
+  five candidates in PyMC, in which the agreement between animals depends on
+  the stimulus too.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -122,6 +126,13 @@ MEAN_DIRECTION = "locust_density_mean_direction"
 OWN_DIRECTION = "locust_density_own_direction"
 
 
+#: The Bambi models with a mean direction for each animal
+#: (``models.individual_direction_model``): one agreement for all stimuli, or
+#: one per order level.
+INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
+INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
+
+
 #: Divergent transitions of the own-direction fits that the study's author
 #: accepted, per candidate. The gate itself is unchanged and still reports the
 #: fit as not passed. The order fit has one in
@@ -138,15 +149,18 @@ def own_direction_name(rhs, integrate=False):
 
 
 def step_meta(name, seed=SEED):
-    """Fit metadata of :data:`MEAN_DIRECTION` and the own-direction fits."""
-    intercepts = "uncentred" if name == MEAN_DIRECTION else "centred"
+    """Fit metadata of :data:`MEAN_DIRECTION`, the
+    :data:`INDIVIDUAL_DIRECTION` fits and the own-direction fits."""
+    intercepts = "centred" if name.startswith(OWN_DIRECTION) else "uncentred"
     priors = models.KAPPA_PRIORS
     if name == MEAN_DIRECTION:  # no between-animal SD
         priors = priors.split(", between-animal")[0]
     meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
             "kappa_priors": priors, "intercepts": intercepts}
-    if name != MEAN_DIRECTION:
+    if name.startswith(OWN_DIRECTION):
         meta["agreement_priors"] = models.AGREEMENT_PRIORS
+    elif name.startswith(INDIVIDUAL_DIRECTION):
+        meta["agreement_priors"] = f"HalfNormal({models.AGREEMENT_SCALE:g})"
     return meta
 
 
@@ -160,6 +174,8 @@ def candidate_name(rhs):
 PIN_DATA_SHA256 = {
     FINAL: HIER_DATA_SHA256,
     MEAN_DIRECTION: HIER_DATA_SHA256,
+    INDIVIDUAL_DIRECTION: HIER_DATA_SHA256,
+    INDIVIDUAL_DIRECTION_BY_ORDER: HIER_DATA_SHA256,
     **{own_direction_name(rhs, integrate): HIER_DATA_SHA256
        for _, rhs in models.MODELS for integrate in (False, True)},
     **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
@@ -180,7 +196,8 @@ def candidate_meta(rhs, seed=SEED):
 SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
                adaptation="low_rank")
 
-#: Draws per chain of the own-direction fits that sample every direction.
+#: Draws per chain of the fits that sample every animal's mean direction, the
+#: own-direction ones and the two Bambi ones.
 #: With 1000 the kappa intercept and slopes mixed too slowly: density + order
 #: failed the gates (R-hat 1.020, bulk ESS 316, 0 divergences), as did order
 #: (R-hat 1.019, bulk ESS 370) and intercept-only (bulk ESS 345). With 3000
@@ -191,7 +208,8 @@ OWN_DIRECTION_DRAWS = 3000
 
 def _sampler(name):
     """The sampler settings of the fit ``name``."""
-    if name.startswith(OWN_DIRECTION) and not name.endswith("_integrated"):
+    if (name.startswith((OWN_DIRECTION, INDIVIDUAL_DIRECTION))
+            and not name.endswith("_integrated")):
         return {**SAMPLER, "draws": OWN_DIRECTION_DRAWS}
     return SAMPLER
 
@@ -299,6 +317,18 @@ def load_or_fit_mean_direction(model, df, seed=SEED):
                        label="density x order on one direction per locust")
 
 
+def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
+    """The fit of ``models.individual_direction_model(df, by_order)``. Sampling
+    takes about one hour, or two with ``by_order``, on 4 cores."""
+    name = INDIVIDUAL_DIRECTION_BY_ORDER if by_order else INDIVIDUAL_DIRECTION
+    return load_or_fit(
+        name, lambda: uncentre_intercepts(
+            model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),
+        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
+        label="a mean direction for each locust, one agreement "
+              + ("per order level" if by_order else "for all stimuli"))
+
+
 def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
                               integrate=False):
     """The fit of ``models.own_direction_model(df, rhs, integrate)``. The
@@ -394,8 +424,8 @@ def load_steps(data_root=None, step_length=None):
 
 
 #: What ``--only`` selects.
-KINDS = ("mean-direction", "candidates", "final", "own-direction",
-         "own-direction-integrated")
+KINDS = ("mean-direction", "candidates", "final", "individual-direction",
+         "own-direction", "own-direction-integrated")
 
 
 def main(argv=None) -> int:
@@ -422,6 +452,10 @@ def main(argv=None) -> int:
                  for _, rhs in models.MODELS]
     if "final" in args.only:
         plan.append((FINAL, models.hierarchical_model(df, "t_density * t_order"), final_meta()))
+    if "individual-direction" in args.only:
+        plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
+                 for name, by_order in ((INDIVIDUAL_DIRECTION, False),
+                                        (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
     if "own-direction" in args.only:
         plan += [(own_direction_name(rhs), models.own_direction_model(df, rhs),
                   step_meta(own_direction_name(rhs))) for _, rhs in models.MODELS]
@@ -442,6 +476,9 @@ def main(argv=None) -> int:
         fit_candidates(df)
     if "final" in args.only:
         load_or_fit_final(built[FINAL])
+    if "individual-direction" in args.only:
+        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
+        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
     if "own-direction" in args.only:
         fit_own_direction(df)
     if "own-direction-integrated" in args.only:

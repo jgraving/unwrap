@@ -253,12 +253,74 @@ def mean_direction_table(df):
     return out.drop(columns=["C", "S"])
 
 
+def standard_names(idata, df):
+    """A fit of ``models.individual_direction_model`` with the names and the
+    order of animals of ``models.own_direction_model``: ``mu`` (0 with one
+    agreement per order level, where it is fixed and left out), ``direction``,
+    ``sigma``, ``z``, the ``kappa`` coefficients, and ``agreement``, one value
+    or one per order level. The offsets of the empty group ``none``, which
+    have no data, are dropped."""
+    import xarray as xr
+
+    from locust_marching.models import TERMS
+
+    post = idata.posterior
+    table = df.groupby("animal_id", observed=True)["t_order"].first()
+    ids = table.index.astype(str)
+
+    def of_animals(name, factor, rows):
+        x = post[name].transpose("chain", "draw", f"{factor}__factor_dim", ...)
+        found = x.get_index(f"{factor}__factor_dim").astype(str).get_indexer(ids[rows])
+        assert (found >= 0).all(), name
+        return x.values.reshape(*x.shape[:3])[:, :, found]
+
+    out = {"kappa_intercept": post["kappa_Intercept"],
+           **{f"kappa_{t}": post[f"kappa_{t}"] for t in TERMS},
+           "sigma": post["kappa_1|animal_id_sigma"]}
+    every = np.ones(len(ids), bool)
+    out["z"] = (("chain", "draw", "locust"),
+                of_animals("kappa_1|animal_id_offset", "animal_id", every))
+    if "1|animal_id" in post:
+        out["mu"] = post["1|animal_id_mu"]
+        out["agreement"] = post["1|animal_id_kappa"]
+        direction = of_animals("1|animal_id", "animal_id", every)
+    else:
+        level = np.unique(table.round(6), return_inverse=True)[1]
+        groups = [f"is_L{j}|locust_L{j}" for j in range(level.max() + 1)]
+        out["agreement"] = (("chain", "draw", "level"),
+                            np.stack([post[f"{g}_kappa"].values for g in groups], -1))
+        direction = np.empty((*post["kappa_Intercept"].shape, len(ids)))
+        for j, g in enumerate(groups):
+            direction[:, :, level == j] = of_animals(g, f"locust_L{j}", level == j)
+    out["direction"] = (("chain", "draw", "locust"), direction)
+    keep = {"chain": post["chain"], "draw": post["draw"], "locust": ids}
+    tree = az.from_dict({"posterior": {"_": np.zeros(direction.shape[:2])},
+                         "sample_stats": {"diverging": idata.sample_stats["diverging"].values}})
+    tree["posterior"] = xr.DataTree(xr.Dataset(out, coords=keep))
+    return tree
+
+
+def _agreement_by_animal(post, df):
+    """``agreement`` of :func:`standard_names` for each animal, (draw, animal)."""
+    k = post["agreement"].values.reshape(post["agreement"].shape[0]
+                                         * post["agreement"].shape[1], -1)
+    table = df.groupby("animal_id", observed=True)["t_order"].first()
+    level = np.unique(table.round(6), return_inverse=True)[1]
+    return k[:, level] if k.shape[1] > 1 else np.repeat(k, len(table), axis=1)
+
+
 def _own_direction_eta(idata, df, name):
     """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
     own-direction model without the animals' offsets, (draw, animal)."""
-    from locust_marching.models import animal_predictors
+    from locust_marching.models import TERMS, animal_predictors
 
     post = idata.posterior
+    if "agreement" in post:  # standard_names: Bambi's uncentred intercept
+        x = animal_predictors(df, TERMS)
+        first = df.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
+        x = x.assign(**first, **{TERMS[2]: first["t_density"] * first["t_order"]})
+        return post["kappa_intercept"].values.reshape(-1, 1) + sum(
+            post[f"kappa_{t}"].values.reshape(-1, 1) * x[t].to_numpy() for t in TERMS)
     n = df["animal_id"].nunique()
     eta = np.repeat(post[f"{name}_intercept"].values.reshape(-1, 1), n, axis=1)
     if f"{name}_slope" in post:
@@ -285,8 +347,11 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     C, S = (g[c].sum().to_numpy()[:, None] for c in ("C", "S"))
     n = g.size().to_numpy(float)
     eta = _own_direction_eta(idata, df, "kappa")
-    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
-    mu, sigma = (idata.posterior[v].values.ravel() for v in ("mu", "sigma"))
+    post = idata.posterior
+    kmu = (_agreement_by_animal(post, df) if "agreement" in post
+           else np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu")))
+    sigma = post["sigma"].values.ravel()
+    mu = post["mu"].values.ravel() if "mu" in post else np.zeros(len(sigma))
     if sigma.min() < step:
         raise ValueError(f"the smallest between-animal SD ({sigma.min():.3g}) is below the "
                          f"grid spacing ({step:g}); pass a smaller step")
@@ -401,11 +466,31 @@ def own_direction_comparison(fits, df, hdi_prob=0.9):
     return (pd.DataFrame(rows).sort_values("elpd", ascending=False, ignore_index=True), results)
 
 
+def step_comparison(scores):
+    """What each model adds to the one before it. ``scores`` maps the models'
+    names, in that order, to the scores of the animals (a Series by animal).
+    One row per model with ``elpd``, the paired ``gain`` over the previous
+    model with its standard error, and the number of animals it predicts
+    ``better``."""
+    rows, before = [], None
+    for name, s in scores.items():
+        row = {"model": name, "elpd": s.sum()}
+        if before is not None:
+            d = s - before.reindex(s.index)
+            assert d.notna().all()
+            row |= {"gain": d.sum(), "se_gain": np.sqrt(len(d) * d.var(ddof=1)),
+                    "better": int((d > 0).sum()), "n": len(d)}
+        rows.append(row)
+        before = s
+    return pd.DataFrame(rows)
+
+
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
-    the mean-direction model (``agreement`` between animals) or the
-    own-direction model (``agreement``, and the ``concentration`` of
-    a typical animal's headings). One row per quantity and order level: ``mean``, ``low``,
+    the mean-direction model (``agreement`` between animals) or an
+    own-direction model, the PyMC one or the :func:`standard_names` of a Bambi
+    one (``agreement``, and the ``concentration`` of a typical animal's
+    headings). The agreement of a Bambi one does not depend on density. One row per quantity and order level: ``mean``, ``low``,
     ``high``."""
     from scipy.special import i0e, i1e
 
@@ -415,19 +500,28 @@ def order_effects(idata, df, hdi_prob=0.9):
     d = float(df["t_density"].mean())
     X = np.column_stack([np.full(len(orders), d), orders, d * orders])
     post = idata.posterior
+    direct = {}
     if "kmu_slope" in post:
         product = df["t_density"] * df["t_order"]
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
                      post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
                  for q, name in (("concentration", "kappa"), ("agreement", "kmu"))}
+    elif "agreement" in post:  # standard_names of a Bambi fit
+        parts = {"concentration": (
+            post["kappa_intercept"].values.reshape(-1, 1),
+            np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
+        k = post["agreement"].values
+        direct["agreement"] = np.broadcast_to(k.reshape(k.shape[0] * k.shape[1], -1),
+                                              (k.shape[0] * k.shape[1], len(orders)))
     else:  # Bambi stores the intercept for uncentred predictors
         parts = {"agreement": (
             post["kappa_Intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
-    for quantity, (intercept, slope) in parts.items():
-        k = np.logaddexp(0.0, intercept + slope @ X.T)
+    kappas = {q: np.logaddexp(0.0, intercept + slope @ X.T)
+              for q, (intercept, slope) in parts.items()} | direct
+    for quantity, k in kappas.items():
         R = i1e(k) / i0e(k)
         for j, o in enumerate(orders):
             low, high = _linear_hdi_mean(R[:, j], hdi_prob)[1:]

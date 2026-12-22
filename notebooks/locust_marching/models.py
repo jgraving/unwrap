@@ -11,8 +11,11 @@ models from here, so they cannot drift apart:
   ``t_density * t_order`` one). Animals under one stimulus share a mean
   direction, so the concentration mixes how concentrated an animal's
   headings are with how closely the animals agree;
-* :func:`own_direction_model`: the step-level model in PyMC with a direction
-  of its own for each animal, which separates the two.
+* :func:`individual_direction_model`: the same with a mean direction for
+  each animal, still a Bambi formula, and one agreement between the animals'
+  mean directions for all stimuli or one for each order level;
+* :func:`own_direction_model`: the full model in PyMC, in which the
+  agreement depends on density and order like the concentration does.
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ from math import pi
 
 import bambi as bmb
 import numpy as np
+import pandas as pd
 
 from unwrap.link import BAMBI_LINKS, inverse_softplus
 from unwrap.link.bambi import softplus
@@ -121,6 +125,80 @@ def mean_direction_model(means):
     return model
 
 
+#: Scale of the HalfNormal prior on the agreement ``kappa_mu`` of
+#: :func:`individual_direction_model`.
+AGREEMENT_SCALE = 5.0
+
+
+def order_groups(df):
+    """``df`` with the columns that give each order level its own group-level
+    term: for level ``j``, ``is_Lj`` is 1 for the animals tested at that level
+    and 0 for the others, and ``locust_Lj`` holds the animal, or ``none`` for
+    the others. Each animal was tested at one level, so ``(0 + is_Lj |
+    locust_Lj)`` adds one offset for each animal and no empty ones except
+    ``none``. Returns ``(df, levels)``."""
+    order = df["t_order"].round(6)
+    levels = [f"L{j}" for j in range(order.nunique())]
+    code = np.searchsorted(np.unique(order), order)
+    df = df.copy()
+    for j, level in enumerate(levels):
+        here = code == j
+        df[f"is_{level}"] = here.astype(float)
+        df[f"locust_{level}"] = pd.Categorical(
+            np.where(here, df["animal_id"].astype(str), "none"))
+    return df, levels
+
+
+def individual_direction_model(df, by_order=False):
+    """The step-level Bambi model with a mean direction for each animal::
+
+        y     ~ 0 + (1 | animal_id)
+        kappa ~ t_density * t_order + (1 | animal_id)
+
+    The group-level term of ``y`` has a von Mises prior, so the animals' mean
+    directions come from vonMises(mu, kappa_mu), with ``mu`` the population
+    mean direction and ``kappa_mu`` how closely they agree. There is one
+    ``kappa_mu`` for all stimuli, because a formula cannot put predictors on
+    the concentration of a group-level effect.
+
+    ``by_order=True`` uses one term per order level (:func:`order_groups`)
+    instead, so each level has its own ``kappa_mu``. The population mean
+    direction is then the march direction, 0.
+
+    The formula has no intercept for ``y``. With one, the intercept and the
+    mean of the animals' offsets can shift against each other, and the fits
+    failed the gate (R-hat 1.036, bulk ESS 226)."""
+    terms = _terms("t_density * t_order")
+    agreement = bmb.Prior("HalfNormal", sigma=AGREEMENT_SCALE)
+    if by_order:
+        df, levels = order_groups(df)
+        groups = [f"is_{v}|locust_{v}" for v in levels]
+        rhs = "0 + " + " + ".join(f"(0 + is_{v} | locust_{v})" for v in levels)
+        direction = {g: bmb.Prior("VonMises", mu=0.0, kappa=agreement) for g in groups}
+    else:
+        levels, rhs = [], "0 + (1 | animal_id)"
+        direction = {"1|animal_id": bmb.Prior(
+            "VonMises", mu=bmb.Prior("VonMises", mu=0.0, kappa=3.0), kappa=agreement)}
+    model = bmb.Model(
+        bmb.Formula(f"y ~ {rhs}", "kappa ~ t_density * t_order + (1 | animal_id)"),
+        data=df,
+        family="vonmises",
+        priors={**direction, "kappa": {
+            "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
+            **{t: bmb.Prior("Normal", mu=0.0, sigma=SLOPE_PRIORS[t][1]) for t in terms},
+            "1|animal_id": bmb.Prior(
+                "Normal", mu=0.0, sigma=bmb.Prior("HalfNormal", sigma=SIGMA_PRIOR),
+                noncentered=True)}},
+        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
+        center_predictors=True,
+        noncentered=False,  # Bambi has no non-centred form of a von Mises prior
+        categorical=["animal_id", *(f"locust_{v}" for v in levels)],
+        dropna=True,
+    )
+    model.build()
+    return model
+
+
 #: The predictors of :func:`own_direction_model`, in the order of its slopes.
 TERMS = ["t_density", "t_order", "t_density:t_order"]
 
@@ -208,8 +286,6 @@ def candidate_table():
     individual (``1 | animal_id``); the table lists the population terms and
     their slope priors (direction, concentration; ``SLOPE_PRIORS``).
     """
-    import pandas as pd
-
     rows = []
     for name, rhs in MODELS:
         terms = _terms(rhs)
