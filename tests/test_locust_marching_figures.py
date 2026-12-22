@@ -149,11 +149,11 @@ def test_level_density_matches_scipy(own_direction):
     predictors centred as in the model."""
     order, density = .8, 16.
     o, d = 2 * order - 1, np.log2(density) / 3 - 1
-    for prefix in ("kmu", "kappa"):
+    for prefix, inverse in (("kmu", lambda x: np.logaddexp(0, x)), ("kappa", np.exp)):
         eta = own_direction[f"{prefix}_intercept"].values.ravel() + sum(
             own_direction[f"{prefix}_slope"].sel(term=t).values.ravel() * (x - CENTRES[t])
             for t, x in zip(figure.TERMS[1:], (d, o, d * o)))
-        pdf = vonmises.pdf(0, np.logaddexp(0, eta), loc=own_direction["mu"].values.ravel())
+        pdf = vonmises.pdf(0, inverse(eta), loc=own_direction["mu"].values.ravel())
         result = figure.level_density(own_direction, prefix, CENTRES, order, density)
         np.testing.assert_allclose(result["mean"], pdf.mean(), atol=1e-12)
         assert result["low"] <= result["mean"] <= result["high"]

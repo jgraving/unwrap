@@ -38,8 +38,8 @@ def draws():
     shape = (2, 3)
     return az.from_dict(
         {"posterior": {
-            "mu": rng.normal(0, 0.2, shape), "sigma": rng.uniform(0.8, 1.6, shape),
-            "kappa_intercept": rng.normal(2.0, 0.2, shape),
+            "mu": rng.normal(0, 0.2, shape), "sigma": rng.uniform(0.4, 0.8, shape),
+            "kappa_intercept": rng.normal(0.8, 0.2, shape),
             "kmu_intercept": rng.normal(1.5, 0.2, shape),
             "kappa_slope": rng.normal(0.5, 0.2, (*shape, 3)),
             "kmu_slope": rng.normal(0.5, 0.2, (*shape, 3))}},
@@ -68,7 +68,7 @@ def test_held_out_likelihood_matches_direct_integration(steps, draws):
         for a in range(4):
             y = steps.loc[steps["animal_id"] == f"a{a}", "y"].to_numpy()
             kmu = np.logaddexp(0, p["kmu_intercept"] + X[a] @ p["kmu_slope"])
-            k = np.logaddexp(0, p["kappa_intercept"] + X[a] @ p["kappa_slope"] + p["sigma"] * z)
+            k = np.exp(p["kappa_intercept"] + X[a] @ p["kappa_slope"] + p["sigma"] * z)
             joint = (logpdf(y[:, None, None], phi[:, None], k).sum(0)
                      + logpdf(phi, p["mu"], kmu)[:, None]
                      - 0.5 * z ** 2 - 0.5 * np.log(2 * np.pi))
@@ -154,7 +154,7 @@ def test_integrated_version_is_the_sampled_model(steps, rhs):
     X = models.animal_predictors(steps, models._terms(rhs)).to_numpy()
     eta = {k: point[f"{k}_intercept"] + X @ point.get(f"{k}_slope", np.zeros(X.shape[1]))
            for k in ("kappa", "kmu")}
-    kappa = np.logaddexp(0, eta["kappa"] + np.exp(point["sigma_log__"]) * point["z"])
+    kappa = np.exp(eta["kappa"] + np.exp(point["sigma_log__"]) * point["z"])
     kmu = np.logaddexp(0, eta["kmu"])
     mu = point[next(k for k in point if k.startswith("mu"))]
     want = 0.0
@@ -176,7 +176,7 @@ def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
     draws = posthoc.own_directions(idata, steps)
     for a in range(4):
         eta = 0.4 * X[a].sum()
-        phi, logp = _pdf_grid(steps, a, np.logaddexp(0, 1.5 + eta + 0.7 * z[a]),
+        phi, logp = _pdf_grid(steps, a, np.exp(1.5 + eta + 0.7 * z[a]),
                               np.logaddexp(0, 1.0 + eta), 0.3)
         p = np.exp(logp - logp.max())
         want = (p * np.exp(1j * phi)).sum() / p.sum()
@@ -193,7 +193,9 @@ def test_only_the_sampled_own_direction_fits_take_more_draws():
 
 
 @pytest.mark.parametrize("divergences, accepted", [(1, True), (2, False)])
-def test_one_accepted_divergence_in_the_order_fit_only(steps, monkeypatch, divergences, accepted):
+def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, divergences,
+                                                            accepted):
+    monkeypatch.setattr(fit, "ACCEPTED_DIVERGENCES", {"Order": 1})
     monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed: rhs)
     monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs: None)
 
@@ -295,7 +297,7 @@ def test_step_comparison_pairs_the_animals():
 def test_new_animal_predictions_match_simulated_animals():
     """The closed form and the quadrature against animals drawn from the model."""
     rng = np.random.default_rng(8)
-    mu, eta, kmu, sigma = (np.array([[v]]) for v in (0.3, 1.2, 1.7, 1.1))
+    mu, eta, kmu, sigma = (np.array([[v]]) for v in (0.3, 0.5, 1.7, 0.6))
     theta = np.linspace(-np.pi, np.pi, 400, endpoint=False)
     pdf = posthoc.new_animal_pdf(theta[None, :], mu, eta, kmu, sigma)[0]
     step = theta[1] - theta[0]
@@ -303,7 +305,7 @@ def test_new_animal_predictions_match_simulated_animals():
     align = posthoc.new_animal_alignment(mu, eta, kmu, sigma)[0, 0]
     assert (pdf * np.cos(theta)).sum() * step == pytest.approx(align, abs=1e-6)
     n = 400_000
-    kappa = np.logaddexp(0, 1.2 + 1.1 * rng.normal(size=n))
+    kappa = np.exp(0.5 + 0.6 * rng.normal(size=n))
     y = rng.vonmises(rng.vonmises(0.3, 1.7, n), kappa)
     assert np.cos(y).mean() == pytest.approx(align, abs=0.005)
     density = np.histogram(y, bins=20, range=(-np.pi, np.pi), density=True)[0]
@@ -359,12 +361,10 @@ def test_notebook_writes_out_the_model_of_step_2(steps):
     import json
 
     import bambi as bmb
-    from unwrap.link.bambi import LINKS
-    from unwrap.link.numpy import inverse_softplus
 
     nb = json.loads((NOTEBOOKS / "locust_marching/locust_marching.ipynb").read_text("utf-8"))
     source = "".join(next(c for c in nb["cells"] if c["id"] == "step2-fit")["source"])
-    scope = {"bmb": bmb, "LINKS": LINKS, "inverse_softplus": inverse_softplus, "df": steps}
+    scope = {"bmb": bmb, "np": np, "df": steps}
     exec(source.split("print(individual_model)")[0], scope)  # noqa: S102
     model = scope["individual_model"]
     model.build()
