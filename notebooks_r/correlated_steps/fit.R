@@ -148,6 +148,7 @@ if (sys.nframe() == 0L) {
   repo_root <- normalizePath(file.path(here, "..", ".."))
   suppressPackageStartupMessages(library(brms))
   for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
+              "R/unwrap_preprocess.R",
               "notebooks_r/locust_marching/posthoc.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
