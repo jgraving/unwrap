@@ -693,6 +693,50 @@ def draw_ring(fig, ax, center, top, size, ring, point, color):
                                   clip_on=False))
 
 
+def draw_level_curves(fig, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH,
+                      step=LEVEL_STEP, key_at=None):
+    """Two plots of the predictive density in the marching direction, against
+    order (one curve per density) and against density (one curve per order),
+    with the rings above them. ``stats[prefix]`` holds the curves and rings;
+    ``key_at`` is the page position of the two keys."""
+    plots = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
+             ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
+    for column, (key, grid, levels, cmap, xlabel, legend) in enumerate(plots):
+        x = left + column * step
+        ax = axes_at(fig, x, top, width, LEVEL_HEIGHT)
+        style_axis(ax)
+        handles = []
+        for i in range(len(levels) - 1, -1, -1):
+            curve, color = stats[prefix][key][i], cmap(.45 + .10 * i)
+            ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
+            handles += ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
+        ax.axhline(1 / (2 * np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
+        ax.text(.99, 1 / (2 * np.pi) - .03, "Uniform", transform=ax.get_yaxis_transform(),
+                ha="right", va="top", color=MUTED, fontsize=8)
+        ax.set_ylim(0, ymax); ax.set_yticks([0, .4, .8, 1.2])
+        if column:
+            ax.tick_params(labelleft=False)
+        ax.set_xlabel(xlabel, labelpad=4)
+        if key == "over_order":
+            ax.set_xlim(0, 1); ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
+        else:
+            ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
+            ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
+        for ring in stats[prefix]["rings"][key]:
+            at = ring["order"] if key == "over_order" else ring["density"]
+            fraction = at if key == "over_order" else np.log2(at) / 6
+            center = np.clip(x + width * fraction, x + RING_SIZE / 2, x + width - RING_SIZE / 2)
+            f0 = ring["mean"][len(RING_THETA) // 2]
+            draw_ring(fig, ax, center, top - 50, RING_SIZE, ring, (at, f0), cmap(.95))
+        if key_at:
+            labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
+            fig.legend(handles, labels, title=legend, loc="upper left",
+                       bbox_to_anchor=(key_at[0] / PAGE_WIDTH, 1 - (key_at[1] + 82 * column) / PAGE_HEIGHT),
+                       alignment="left", frameon=False, fontsize=9, title_fontsize=9,
+                       handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0,
+                       borderaxespad=0)
+
+
 def draw_level_panels(fig, stats, *, family="Arial"):
     """Panels h and i on the page: the predictive density in the marching
     direction of the individuals' mean directions (h) and of the headings
@@ -700,49 +744,14 @@ def draw_level_panels(fig, stats, *, family="Arial"):
     density) and density (right, one curve per order). All four plots share
     their vertical axis and the two keys. ``stats`` is
     :func:`level_statistics`."""
-    plots = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
-             ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
     highest = max(curve["high"].max() for _, _, prefix, _ in LEVELS
                   for key in ("over_order", "over_density") for curve in stats[prefix][key])
     for letter, title, prefix, left in LEVELS:
         panel_letter(fig, left - (43 if letter == "h" else 26), 347, letter)
         page_text(fig, left + (LEVEL_STEP + LEVEL_WIDTH) / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
-        for column, (key, grid, levels, cmap, xlabel, legend) in enumerate(plots):
-            x = left + column * LEVEL_STEP
-            ax = axes_at(fig, x, LEVEL_TOP, LEVEL_WIDTH, LEVEL_HEIGHT)
-            style_axis(ax)
-            handles = []
-            for i in range(len(levels) - 1, -1, -1):
-                curve, color = stats[prefix][key][i], cmap(.45 + .10 * i)
-                ax.fill_between(stats[grid], curve["low"], curve["high"], color=color, alpha=.16, lw=0)
-                handles += ax.plot(stats[grid], curve["mean"], color=color, lw=1.5)
-            ax.axhline(1 / (2 * np.pi), color=MUTED, lw=.8, ls=(0, (4, 3)))
-            ax.text(.99, 1 / (2 * np.pi) - .03, "Uniform", transform=ax.get_yaxis_transform(),
-                    ha="right", va="top", color=MUTED, fontsize=8)
-            ax.set_ylim(0, max(1.2, 1.04 * highest)); ax.set_yticks([0, .4, .8, 1.2])
-            if column:
-                ax.tick_params(labelleft=False)
-            ax.set_xlabel(xlabel, labelpad=4)
-            if key == "over_order":
-                ax.set_xlim(0, 1); ax.set_xticks(ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-            else:
-                ax.set_xscale("log", base=2); ax.set_xlim(1, 64)
-                ax.set_xticks([1, 2, 4, 8, 16, 32, 64], ["1", "2", "4", "8", "16", "32", "64"])
-            for ring in stats[prefix]["rings"][key]:
-                at = ring["order"] if key == "over_order" else ring["density"]
-                fraction = at if key == "over_order" else np.log2(at) / 6
-                center = np.clip(x + LEVEL_WIDTH * fraction, x + RING_SIZE / 2,
-                                 x + LEVEL_WIDTH - RING_SIZE / 2)
-                f0 = ring["mean"][len(RING_THETA) // 2]
-                draw_ring(fig, ax, center, LEVEL_TOP - 50, RING_SIZE, ring, (at, f0), cmap(.95))
-            if letter == "i":
-                labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
-                fig.legend(handles, labels, title=legend, loc="upper left",
-                           bbox_to_anchor=(680 / PAGE_WIDTH, 1 - (372 + 82 * column) / PAGE_HEIGHT),
-                           alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                           handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0,
-                           borderaxespad=0)
+        draw_level_curves(fig, stats, prefix, left, LEVEL_TOP, max(1.2, 1.04 * highest),
+                          key_at=(680, 372) if letter == "i" else None)
     add_compact_unit_label(fig, 34, PAGE_HEIGHT - (LEVEL_TOP + LEVEL_HEIGHT / 2),
                            "Predictive density", "rad", -1, fontsize=9, family=family, rotation=90)
 
