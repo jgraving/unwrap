@@ -2,7 +2,7 @@ suppressPackageStartupMessages({library(brms)}); for (f in c("R/unwrap_functions
 for (nm in commandArgs(TRUE)) {
   p <- file.path("../fit_cache", paste0("locust_d_own_direction_", nm, ".rds")); fit <- readRDS(p)
   if (is.null(fit$draws)) fit <- fit$fit
-  if (is.null(fit$priors)) fit$priors <- own_direction_priors()
+  if (is.null(fit$priors)) fit$priors <- own_direction_priors("softplus", "softplus")
   g <- own_direction_gates(fit); m <- posterior::as_draws_matrix(fit$draws)
   v <- grep("^(mu$|kappa_|kmu_|sigma)", colnames(m), value = TRUE)
   s <- t(apply(m[, v, drop = FALSE], 2, function(x) { h <- { y <- sort(x); k <- floor(.9 * length(y)); w <- y[(k + 1):length(y)] - y[seq_len(length(y) - k)]; i <- which.min(w); c(y[i], y[i + k]) }; c(mean = mean(x), lo = h[[1]], hi = h[[2]], sd = sd(x)) }))

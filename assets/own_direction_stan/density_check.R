@@ -4,6 +4,6 @@ d <- own_direction_data(readRDS("../df.rds")); m <- cmdstan_model("notebooks_r/l
 go <- function(p, pr) { write_stan_json(own_direction_stan_data(d, pr), "../data.json"); write_stan_json(lapply(p[!names(p) %in% c("lp","prior")], unlist), "../p.json")
   system2(m$exe_file(), c("log_prob", "constrained_params=../p.json", "jacobian=0", "data", "file=../data.json", "output", "file=../lp.csv", "sig_figs=14"), stdout = FALSE)
   s <- read.csv("../lp.csv", comment.char = "#")[1, 1]; cat(sprintf("%s Stan %.6f PyMC %.6f diff %.1e\n", paste(pr$kappa_log, pr$kmu_log, p$prior), s, p$lp, s - p$lp)) }
-for (p in jsonlite::fromJSON("../points.json", simplifyVector = FALSE)) go(p, own_direction_priors())
+for (p in jsonlite::fromJSON("../points.json", simplifyVector = FALSE)) go(p, own_direction_priors("softplus", "softplus"))
 for (p in jsonlite::fromJSON("../points_log.json", simplifyVector = FALSE)) go(p, own_direction_priors("log", "log", p$prior))
 str(own_direction_priors("log", "softplus"))
