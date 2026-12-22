@@ -20,6 +20,10 @@ Lag windows (:data:`WINDOWS`):
   study table, one step earlier; the focal speed is 5 m over that step's
   duration.
 
+A window name with ``"_h"`` appended (``"5s_h"``) also takes the neighbor
+direction from the lag window, so the outcome is the step's heading
+relative to where the neighbors faced before the step.
+
 Neighbors are the 3 nearest over the lag window (:func:`knn_sweep.knn_features`).
 A step is dropped when its lag window starts before the recording, leaves
 the focal zebra's tracking piece, crosses the approach onset, or has fewer
@@ -57,6 +61,9 @@ from zebra_group_escape.knn_sweep import FEATURES, _flight_arrays, knn_features
 
 #: Lag windows: seconds before the step, or "prev" for the previous step.
 WINDOWS = {"2s": 2.0, "5s": 5.0, "10s": 10.0, "prev": None}
+#: The same windows with the neighbor direction also taken from the lag
+#: window (:func:`lagged_table`).
+WINDOW_NAMES = (*WINDOWS, *(w + "_h" for w in WINDOWS))
 K = 3
 #: Mediator columns replaced by their lagged values (raw scale).
 RAW = ("Speed", "NeighborSpeed", "GroupDistance", "GroupAlignment")
@@ -103,7 +110,14 @@ def lag_windows(steps, segments, approach, tracks, window):
 
 def lagged_table(window, study, data_root=None):
     """The study table with the four mediators measured over ``window``,
-    and the study table (same rows) for comparison."""
+    and the study table (same rows) for comparison.
+
+    A window name ending in ``"_h"`` (``"5s_h"``) also takes the neighbor
+    direction (``GroupHeading``, and so ``RelHeading``) from the lag window,
+    so that the outcome is the step's heading relative to where the
+    neighbors faced before it and every predictor precedes the step."""
+    base, lag_heading = window.removesuffix("_h"), window.endswith("_h")
+    window = base
     parts = []
     for obs in data.OBSERVATIONS:
         tracks, positions, bearings, segments, approach = _flight_arrays(obs, data_root)
@@ -121,10 +135,13 @@ def lagged_table(window, study, data_root=None):
             d = np.hypot(*(positions[ti, lb] - positions[ti, la]).T)
             f["Speed"] = [data.shifted_geometric_speed([x], WINDOWS[window]) for x in d]
         f = f[(f["NAvailable"] >= data.MIN_NEIGHBORS) & f[list(RAW)].notna().all(axis=1)
-              & np.isfinite(f["Speed"])]
+              & np.isfinite(f["Speed"]) & np.isfinite(f["GroupHeading"])]
         part = steps.loc[f.index].copy()
         for c in RAW:
             part[c] = f[c]
+        if lag_heading:
+            part["GroupHeading"] = f["GroupHeading"]
+            part["RelHeading"] = data.wrap_pi(part["Heading"] - part["GroupHeading"])
         part["LagStart"], part["LagEnd"] = lag.loc[f.index, "FrameStart"], lag.loc[f.index, "FrameEnd"]
         parts.append(part)
     df = standardize(pd.concat(parts))
@@ -148,6 +165,8 @@ def build_tables(out, windows=tuple(WINDOWS), data_root=None):
                      "share_kept": float(len(df) / len(study)),
                      "by_flight": counts(df),
                      "corr_with_current": corr,
+                     "group_heading_mean_cos_with_current": float(np.mean(np.cos(
+                         df["GroupHeading"].to_numpy() - same["GroupHeading"].to_numpy()))),
                      "lag_seconds_median": float(np.median((df["LagEnd"] - df["LagStart"]) / data.FPS))}
         print(w, json.dumps(report[w], indent=2))
     (out / "tables.json").write_text(json.dumps(report, indent=2))
@@ -278,12 +297,12 @@ def main(argv=None):
     sub = p.add_subparsers(dest="stage", required=True)
     t = sub.add_parser("tables")
     t.add_argument("--out", required=True)
-    t.add_argument("--windows", nargs="*", default=list(WINDOWS))
+    t.add_argument("--windows", nargs="*", default=list(WINDOWS), choices=WINDOW_NAMES)
     t.add_argument("--data-root", default=None)
     for stage in ("fit", "loio", "combine", "decompose"):
         q = sub.add_parser(stage)
         q.add_argument("--out", required=True)
-        q.add_argument("--window", default="5s", choices=list(WINDOWS))
+        q.add_argument("--window", default="5s", choices=WINDOW_NAMES)
         if stage in ("fit", "loio"):
             q.add_argument("--only", nargs="*", default=None)
         if stage == "fit":
