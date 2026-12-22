@@ -177,7 +177,6 @@ PAGE_W, PAGE_H = 900.0, 1080.0
 PAGE_X0, PAGE_Y0 = 0.0, 0.0
 MAP_RECT = (15.9, 12.3, 365.8, 1073.0)
 MAP_FRAME_RECT = (13.7, 10.1, 367.9, 1075.2)
-GRID_BACKING_RECT = (376.0, 370.7, 872.2, 1074.4)
 POLAR_RMAX = 2.5
 POLAR_RTICKS = (1.0, 2.0)     # grid circles at KDE density 0 and 1
 
@@ -237,12 +236,12 @@ G_INSET_POSE = dict(fill="white", fill_alpha=0.7, edge="0.15", lw=1.1,
 G_GHOST_MIN_MOVE = 1.0
 
 #: Map legend: on the open ground left of the track, between the callouts.
-G_MAP_LEGEND_ANCHOR = (0.22, 0.51)
+G_MAP_LEGEND_ANCHOR = (0.30, 0.51)
 # The reference scales the original map's point-based arrow styling by
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
 #: Map styling (lighter than the published artwork).
-G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
+G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.9,
              other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
              ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
              saturation=0.55, brightness=0.72)
@@ -250,7 +249,7 @@ G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.4, arrow_edge=0.9,
 # scale bar and north arrow, measured
 SCALE_RECTS = ((296.5, 1014.2, 22.5, 8.7), (319.0, 1014.2, 22.6, 8.7))
 SCALE_RECT_COLORS = ("white", "black")
-SCALE_LABEL = (319.05, 1039.35)
+SCALE_LABEL = (319.05, 1044.0)
 NORTH_X = 319.05
 NORTH_Y = 911.4                 # "N" text centre
 NORTH_TIP_Y = 930.48
@@ -421,14 +420,11 @@ G_LOO_RECT = (500.0, 500.0, 630.0, 650.0)   # same bottom as f, nearly its heigh
 #: the curve axes, in the empty space above the curves (the y scale leaves
 #: room for them). The curve axes are as short as they can be with every
 #: polar clear of the curves and bands below it (:func:`_compact_curve_bottom`).
-#: The upper row's top is 18 pt under the g-i letters (y 716), the gap e and
-#: f leave under theirs.
-G_MINI_ROWS = (747.0, 775.0)   # centres (pt) of the upper and lower rows of polars
+G_MINI_ROWS = (826.0, 867.0)   # centres (pt) of the upper and lower rows of polars
 G_MINI_CLEAR = 1.0             # gap (pt) between a polar and the band under it
-#: Height (pt) of the highest band above 0 (181 pt before e and f were made
-#: taller and g-i shorter).
-G_CURVE_DATA_H = 135.0
-G_MINI_EDGE = 26.0
+#: Height (pt) of the highest band above 0.
+G_CURVE_DATA_H = 190.0
+G_MINI_EDGE = 38.0
 #: Slowest speed drawn (m/s): below it a zebra is standing.
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
@@ -436,47 +432,47 @@ G_POLAR_EDGE_PT = 36.0
 G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
 G_FOREST = (748.0, 496.0, 880.0, 650.0)      # f: log-kappa effects
-#: g, h, i: predictive density against neighbor alignment, speed and
-#: neighbor distance (curve axes), with a step-density strip under each.
-#: (The bottom, 964, is replaced when drawn: :func:`_compact_curve_bottom`.)
-G_CURVES = ((434.0, 734.0, 572.0, 964.0), (588.0, 734.0, 726.0, 964.0),
-            (742.0, 734.0, 880.0, 964.0))
-#: The step-density strips sit 6-38 pt under the curve axes (whose bottom
-#: is set by :func:`_compact_curve_bottom`).
-#: j-l: predictive density over pairs of predictors, a full-width row under
-#: the map: (x, y) of each pair; per pair the pre- and post-approach maps
-#: side by side, each with its steps' densities below (x) and to the right
-#: (y). The group page is taller by this row. The values below are for the
-#: map at full size; the row, its letters and the page's bottom move up by
-#: as much as the map is shortened (:func:`_group_layout`).
-G_PAGE_H = 1314.0
+#: g, h, i: predictive density against speed, neighbor distance and neighbor
+#: alignment (curve axes), a row across the whole page under a-f, with a
+#: step-density strip under each. (The bottom, 1100, is replaced when drawn:
+#: :func:`_compact_curve_bottom`.)
+G_CURVES = ((76.0, 806.0, 374.0, 1100.0), (409.0, 806.0, 707.0, 1100.0),
+            (742.0, 806.0, 1040.0, 1100.0))
+G_CURVE_LETTERS_Y = 786.0
+#: The step-density strips' top and bottom below the curve axes' bottom (pt).
+G_GI_STRIP = (8.0, 54.0)
+#: The figure supplement on pairs of predictors (:func:`plot_joint_maps`):
+#: one row per pair, the pre- and post-approach maps side by side, each with
+#: its steps' densities below (x) and to the right (y). In points on the
+#: supplement's own page.
 G_JOINT_PAIRS = (("speed", "distance"), ("speed", "alignment"),
                  ("distance", "alignment"))
-G_JOINT_X0 = (70.0, 410.0, 750.0)    # left edge of each pair's pre-approach map
-G_JOINT_Y = (1132.0, 1232.0)         # top and bottom of the maps
-G_JOINT_W = 100.0                    # map width
-G_JOINT_GAP = 26.0                   # from the pre map's side strip to the post map
-G_JOINT_STRIP = 20.0                 # marginal strips (below and beside)
-G_JOINT_LETTERS_Y = 1100.0
-G_JOINT_CBAR = (842.0, 1093.0, 958.0, 1099.0)   # colour bars: pre, then post below
+G_JOINT_PAGE = (548.0, 728.0)
+G_JOINT_X0 = (64.0, 316.0)           # left edges of the pre and post maps
+G_JOINT_Y0 = (34.0, 250.0, 466.0)    # top of each pair's maps
+G_JOINT_SIZE = (190.0, 130.0)        # map width and height
+G_JOINT_STRIP = 26.0                 # marginal strips (below and beside)
+G_JOINT_CBAR = (194.0, 690.0, 354.0, 698.0)   # colour bars: pre, then post below
 #: Row titles, left-aligned beside the row's first letter.
 G_HEADINGS = [("Model comparison", 416.0, 482.0),
               ("Approach effect contribution", 674.5, 482.0)]
-G_COLUMN_TITLES = []
 G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
              ("c", 640.0, 22.0, "black"), ("d", 390.6, 202.0, "black"),
-             ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black"),
-             ("g", 390.6, 716.0, "black"), ("h", 580.0, 716.0, "black"),
-             ("i", 734.0, 716.0, "black")]
+             ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black")]
 
-#: The figure is wider than the published page: the right-hand column
-#: (d-i) is stretched horizontally, its left edge (x = 390 pt as laid out)
-#: moved to _G_X1 so its letters line up with b's, beside the map; the map
-#: (a) and the step panel (b) keep their size.
+#: The figure is wider than the published page: d-f are stretched
+#: horizontally, their left edge (x = 390 pt as laid out) moved to _G_X1 so
+#: their letters line up with b's.
 G_PAGE_W = 1060.0
 _G_X0 = 390.0
 _G_X1 = 346.0
 _G_SCALE = (G_PAGE_W - 20.0 - _G_X1) / (880.0 - _G_X0)
+#: Then b-f are enlarged together, about the top of the page, to fill the
+#: width beside the map (a), which ends level with e and f: their left edge
+#: moves from _G_X1 to _G_BLOCK_X. Type keeps its size.
+_G_BLOCK_X = 274.0
+_G_BLOCK_Y = 12.0
+_G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
 
 
 def _widen_x(x):
@@ -488,20 +484,37 @@ def _widen_rect(rect):
     return (_widen_x(x0), y0, _widen_x(x1), y1)
 
 
-G_DAG_RECT = (670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3])
+def _block_x(x):
+    return _G_BLOCK_X + (x - _G_X1) * _G_BLOCK_SCALE
+
+
+def _block_y(y):
+    return _G_BLOCK_Y + (y - _G_BLOCK_Y) * _G_BLOCK_SCALE
+
+
+def _block_rect(rect):
+    x0, y0, x1, y1 = rect
+    return (_block_x(x0), _block_y(y0), _block_x(x1), _block_y(y1))
+
+
+G_DAG_RECT = _block_rect((670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
-    _widen_rect(r) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW,
-                             G_LOO_RECT, G_FOREST))
-G_CURVES = tuple(_widen_rect(r) for r in G_CURVES)
-# Headings keep their 25.5 pt offset from their row letters (e at 390.6, f
-# at 649.1 before widening).
-G_HEADINGS = [(t, _widen_x(x - 25.5) + 25.5, y) for t, x, y in G_HEADINGS]
-G_LETTERS = [(c, x if c in "ab" else 662.0 if c == "c" else _widen_x(x), y, col)
+    _block_rect(_widen_rect(r)) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN,
+                                          G_TS_FOLLOW, G_LOO_RECT, G_FOREST))
+G_STEP_POSE_RECT = _block_rect(G_STEP_POSE_RECT)
+G_STEP_TILE *= _G_BLOCK_SCALE
+G_STEP_TILE_X = tuple(map(_block_x, G_STEP_TILE_X))
+G_STEP_TILE_Y = tuple(map(_block_y, G_STEP_TILE_Y))
+# Headings keep their 25.5 pt offset from their row letters.
+G_HEADINGS = [(t, _block_x(_widen_x(x - 25.5)) + 25.5, _block_y(y)) for t, x, y in G_HEADINGS]
+G_LETTERS = [(c, x if c == "a" else
+              _block_x(x if c == "b" else 662.0 if c == "c" else _widen_x(x)),
+              y if c == "a" else _block_y(y), col)
              for c, x, y, col in G_LETTERS]
-G_LETTERS += [(c, x0 - 54.0, G_JOINT_LETTERS_Y, "black")
-              for c, x0 in zip("jkl", G_JOINT_X0)]
-G_HEADINGS += [("Predictive density over pairs of predictors",
-                G_JOINT_X0[0] - 54.0 + 25.5, G_JOINT_LETTERS_Y)]
+G_LETTERS += [(c, max(rect[0] - 58.0 if c == "g" else rect[0] - 24.0, 18.0),
+               G_CURVE_LETTERS_Y, "black") for c, rect in zip("ghi", G_CURVES)]
+#: Page y where the map (a) ends: level with the bottom of e's and f's x labels.
+G_MAP_BOTTOM = G_FOREST[3] + 38.0
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
 #: direction at the top, clockwise), as (text, dx, dy) on the compass grid.
 G_ANGLE_LABELS = [("0\u00b0", 0.0, -96.0), ("+90\u00b0", 96.0, 0.0),
@@ -511,7 +524,7 @@ GROUP_CAPTION = (
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
     ' 12, 11 and 18 respectively); panels a and d show one approach '
-    '(observation088, 18 tracked individuals), and panels e-l all four '
+    '(observation088, 18 tracked individuals), and panels e-i all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
     'the grazing site: the focal individual in black, its neighbors (the rest'
     " of the group) in white, with the focal individual's body orientation every 8 m of "
@@ -563,15 +576,15 @@ GROUP_CAPTION = (
     "neighbor alignment (resultant length of those neighbors' "
     'orientations) and heading are computed with the step-table code. Speed, '
     'distance and alignment are averaged per individual (thin lines; thick, '
-    'the median) in 5 s bins on the model scale and converted back: '
-    'geometric means of speed (m/s) and distance (m), and the mean log '
-    'neighbor concentration shown as a resultant length. Heading alignment '
+    'the median) in 5 s bins: '
+    'geometric means of speed (m/s) and distance (m), and the mean '
+    'neighbor alignment. Heading alignment '
     "(blue) is the mean cosine of the steps' headings relative to their "
     "neighbors' direction (1 when steps follow the neighbors, 0 when "
     'unrelated to them, negative when they point away) over centered 30 s '
     'windows, per individual (thin) and pooled (thick). Time is in minutes '
     'from the approach (dashed line). '
-    '(e-l) Each track was resampled '
+    '(e-i) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction, neighbor alignment, neighbor distance and neighbors' speed are "
     "taken over that step's frames from its 3 nearest neighbors (by mean "
@@ -582,8 +595,8 @@ GROUP_CAPTION = (
     "standardised log neighbors' speed (the geometric-mean speed "
     'of the 3 nearest neighbors), the standardised log neighbor distance (the '
     'geometric-mean distance to the 3 nearest neighbors) and the standardised '
-    'log group concentration (the von '
-    'Mises kappa whose mean resultant length is the neighbor alignment), each '
+    'neighbor alignment (entered as the angular spread of the neighbors\' '
+    'headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each '
     'with its approach interaction, with a per-individual intercept and '
     'per-individual slopes on the approach and each predictor. (e) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density '
@@ -642,22 +655,12 @@ GROUP_CAPTION = (
     'density drawn outward from a gray ring) at both ends and the midpoint '
     '(geometric for g and h) of each period\'s curve, each tied to its point on '
     'the curve, the period whose curve is higher in the upper row. '
-    '(j-l) The model is a surface over all the predictors, not a set of '
-    'curves: the same predictive density (posterior mean) over pairs of '
-    'predictors, speed and neighbor distance (j), speed and neighbor alignment '
-    '(k), and neighbor distance and neighbor alignment (l), before (orange) and '
-    'after (purple) the approach, showing how the prediction varies jointly '
-    'over each pair. The third predictor is averaged over its values observed '
-    'in that period, not held fixed. Each map covers the region holding 98% of '
-    'the period\'s steps (two-dimensional Gaussian kernel density, on log speed '
-    'and distance and logit alignment; gray outline), so it does not '
-    'extrapolate. Below and '
-    'beside each map, the period\'s steps over each predictor, as under g-i. '
-    'Each individual\'s curves are in the supplement, and the '
+    'Each individual\'s curves and the same density over pairs of predictors '
+    'are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
     'predictor (identity link); directions are wrapped to (-180°, 180°] for'
-    ' display only. Panels f-l come from the full model (4 chains x '
+    ' display only. Panels f-i come from the full model (4 chains x '
     '2,000 draws, zero divergent transitions).'
 )
 
@@ -806,10 +809,6 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
     speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
     distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
     effects = cache(posthoc.approach_effects, best, df)
-    # j-l: the same density over pairs of predictors (GPU when JAX has one).
-    # (The cache keys on keyword arguments, so the pair goes by keyword.)
-    joint = {(x, y): cache(posthoc.joint_density_grid, best, df, x=x, y=y)
-             for x, y in G_JOINT_PAIRS}
     bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root),
@@ -826,7 +825,6 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
             "speed_curves": speed_curves, "distance_curves": distance_curves,
-            "joint": joint,
             "distance_rel": distance_rel, "individuals": individuals,
             "bins": bins, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
@@ -1762,7 +1760,7 @@ def _draw_density_sweeps(fig, g, sizes):
     top, bottom_y = lay["top"], lay["gi_bottom"]
     yticks = list(np.arange(0.0, top + 1e-9, 0.5))
     ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
-    strip_y = (bottom_y + 6.0, bottom_y + 38.0)
+    strip_y = tuple(bottom_y + dy for dy in G_GI_STRIP)
     for i_p, ((name, xlabel, curves, key, column, logx), rect) in enumerate(
             zip(panels, G_CURVES)):
         rect = (rect[0], rect[1], rect[2], bottom_y)
@@ -1903,8 +1901,9 @@ def _step_kde(values, grid, name):
     return gaussian_kde(np.log(np.maximum(v, 1e-3)))(np.log(grid))
 
 
-def _draw_joint_row(fig, g, sizes, shift=0.0):
-    """Panels j-l: predictive density at the neighbor direction over predictor pairs."""
+def _draw_joint_maps(fig, g, sizes):
+    """The supplement on pairs of predictors (:func:`plot_joint_maps`): the
+    predictive density at the neighbor direction, a row of maps per pair."""
     from zebra_group_escape import plots
 
     colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
@@ -1914,10 +1913,12 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
                for grids in joint.values() for v in grids.values())
     vmin = 0.0
     axes_before = list(fig.axes)
-    y0, y1 = (y - shift for y in G_JOINT_Y)
-    s = G_JOINT_STRIP
+    (w, height), s = G_JOINT_SIZE, G_JOINT_STRIP
     df = g["df"]
-    for (xn, yn), left in zip(G_JOINT_PAIRS, G_JOINT_X0):
+    for letter, (xn, yn), y0 in zip("abc", G_JOINT_PAIRS, G_JOINT_Y0):
+        y1 = y0 + height
+        fig.text(*_figure_point((8.0, y0 - 14.0)), letter + ".", ha="left", va="center",
+                 fontsize=sizes["letter"] * 0.85, weight="bold")
         grids = joint[(xn, yn)]
         xlab, xcol, xlog, xticks = _JOINT_AXES[xn]
         ylab, ycol, ylog, yticks = _JOINT_AXES[yn]
@@ -1934,8 +1935,8 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
 
         for j, k in enumerate(("pre", "post")):
             v = grids[k]
-            x0 = left + j * (G_JOINT_W + 2.0 + s + G_JOINT_GAP)
-            ax = fig.add_axes(_figure_rect((x0, y0, x0 + G_JOINT_W, y1)), zorder=5)
+            x0 = G_JOINT_X0[j]
+            ax = fig.add_axes(_figure_rect((x0, y0, x0 + w, y1)), zorder=5)
             _style_bar(ax, tick_color="0.22", tick_lw=1.0)
             dens = np.ma.masked_where(~v["inside"], v["density"])
             # Vector filled contours on fine levels (the exports keep only
@@ -1960,15 +1961,15 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
                 ax.set_ylabel(ylab, fontsize=sizes["axis"] * 0.85, labelpad=3)
             steps = df[df["Approach"].to_numpy() == (k == "post")]
             # Below: the period's steps over x; beside: over y.
-            ax_b = fig.add_axes(_figure_rect((x0, y1 + 2.0, x0 + G_JOINT_W, y1 + 2.0 + s)),
+            ax_b = fig.add_axes(_figure_rect((x0, y1 + 2.0, x0 + w, y1 + 2.0 + s)),
                                 sharex=ax, zorder=5)
             gx = np.geomspace(xlo, xhi, 300) if xlog else np.linspace(0.005, 0.995, 300)
             dx = _step_kde(steps[xcol], gx, xn)
             ax_b.fill_between(gx, dx, color=colors[k], alpha=0.25, linewidth=0)
             ax_b.plot(gx, dx, color=colors[k], lw=0.9)
             ax_b.set_ylim(0.0, dx.max() * 1.05)
-            ax_s = fig.add_axes(_figure_rect((x0 + G_JOINT_W + 2.0, y0,
-                                              x0 + G_JOINT_W + 2.0 + s, y1)),
+            ax_s = fig.add_axes(_figure_rect((x0 + w + 2.0, y0,
+                                              x0 + w + 2.0 + s, y1)),
                                 sharey=ax, zorder=5)
             gy = np.geomspace(ylo, yhi, 300) if ylog else np.linspace(0.005, 0.995, 300)
             dy = _step_kde(steps[ycol], gy, yn)
@@ -1985,10 +1986,11 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
             ax_s.tick_params(axis="y", which="both", labelleft=False)
             ax_s.spines["left"].set_visible(False)
             ax_s.tick_params(axis="y", which="both", left=False)
-        # One x label under the pair.
-        mid = left + G_JOINT_W + 1.0 + (2.0 + s + G_JOINT_GAP) / 2.0
-        fig.text(*_figure_point((mid, y1 + s + 34.0)), xlab, ha="center", va="center",
-                 fontsize=sizes["axis"] * 0.85)
+            fig.text(*_figure_point((x0 + w / 2.0, y1 + s + 30.0)), xlab, ha="center",
+                     va="center", fontsize=sizes["axis"] * 0.85)
+    for x0, k, title in zip(G_JOINT_X0, ("pre", "post"), ("Pre-approach", "Post-approach")):
+        fig.text(*_figure_point((x0 + w / 2.0, G_JOINT_Y0[0] - 16.0)), title, ha="center",
+                 va="center", color=colors[k], fontsize=sizes["tick"] * 0.9, weight="bold")
     # Colour bars: one per period, on the shared density scale.
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
@@ -1996,7 +1998,6 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
     cx0, cy0, cx1, cy1 = G_JOINT_CBAR
     cbar_axes = []
     maps = [a for a in fig.axes if a not in axes_before]
-    cy0, cy1 = cy0 - shift, cy1 - shift
     h = cy1 - cy0
     for i, k in enumerate(("pre", "post")):
         top = cy0 + i * (h + 3.0)
@@ -2024,15 +2025,15 @@ def _draw_joint_row(fig, g, sizes, shift=0.0):
 
 
 def _check_joint_clear(fig, cbar_parts, maps):
-    """Fail if the colour bars (with ticks and labels) touch any j-l axes."""
+    """Fail if the colour bars (with ticks and labels) touch any map's axes."""
     r = fig.canvas.get_renderer()
     boxes = [p.get_tightbbox(r) if hasattr(p, "get_tightbbox") else p.get_window_extent(r)
              for p in cbar_parts]
     hits = [(i, j) for i, cb in enumerate(boxes) for j, ax in enumerate(maps)
             if cb.overlaps(ax.get_tightbbox(r))]
     if hits:
-        raise RuntimeError(f"j-l color bar overlaps panel axes: {hits}")
-    print(f"j-l color bars clear of {len(maps)} map/marginal axes "
+        raise RuntimeError(f"color bar overlaps panel axes: {hits}")
+    print(f"color bars clear of {len(maps)} map/marginal axes "
           f"(incl. ticks and labels)")
 
 
@@ -2046,31 +2047,30 @@ def _gi_panels(g):
          "GroupAlignment", False))
 
 
-#: Page y of the g-i x labels' bottom below the curve axes' bottom (strip
-#: 6-38 pt below, tick labels and the label under it).
-G_GI_LABEL_BELOW = 78.0
+#: Page y of the g-i x labels' bottom below the curve axes' bottom (the
+#: strip, its tick labels and the label under it).
+G_GI_LABEL_BELOW = G_GI_STRIP[1] + 40.0
 #: Map's top-left corner, the fixed point when the map is scaled.
 G_MAP_ORIGIN = (MAP_RECT[0], MAP_RECT[1])
 
 
 def _group_layout(g):
-    """Where g-i end, and the map scale that ends the map level with them.
+    """Where g-i and the page end, and the scale of the map.
 
-    Returns ``{"gi_bottom", "map_scale", "shift"}``: the curve axes'
-    bottom (:func:`_compact_curve_bottom`), the factor the map (and what
-    is drawn on it in page units: callouts, scale bar, north arrow) is
-    scaled by about its top-left corner so that it ends at the g-i x
-    labels, and how far up the j-l row and the page's bottom move.
+    Returns ``{"gi_bottom", "top", "map_scale", "page_h"}``: the curve axes'
+    bottom (:func:`_compact_curve_bottom`), the top of the highest band, the
+    factor the map (and what is drawn on it in page units: callouts, scale
+    bar, north arrow) is scaled by about its top-left corner so that it ends
+    at :data:`G_MAP_BOTTOM`, and the page height.
     """
     panels = _gi_panels(g)
     top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
     bottom = _compact_curve_bottom(
         [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
          in zip(panels, G_CURVES)], top)
-    map_bottom = bottom + G_GI_LABEL_BELOW
-    scale = (map_bottom - MAP_RECT[1]) / (MAP_RECT[3] - MAP_RECT[1])
+    scale = (G_MAP_BOTTOM - MAP_RECT[1]) / (MAP_RECT[3] - MAP_RECT[1])
     return {"gi_bottom": bottom, "top": top, "map_scale": scale,
-            "shift": MAP_RECT[3] - map_bottom}
+            "page_h": bottom + G_GI_LABEL_BELOW + 8.0}
 
 
 def _map_point(p, scale):
@@ -2257,20 +2257,19 @@ def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
 
 
 def plot_joint_maps(df, joint):
-    """j-l: the predictive density at the neighbor direction over each pair
-    of predictors, before and after the approach, with the steps' kernel
-    densities beside each map and the shared colour bars
-    (:func:`_draw_joint_row`, the composite's code).
+    """The predictive density at the neighbor direction over each pair of
+    predictors (a: speed and neighbor distance, b: speed and neighbor
+    alignment, c: neighbor distance and neighbor alignment), before and after
+    the approach, with the steps' kernel densities beside each map and the
+    shared colour bars. A figure supplement to g-i of the main figure.
 
     ``joint`` maps each pair in :data:`G_JOINT_PAIRS` to
     ``posthoc.joint_density_grid``'s output; ``df`` is the step table.
     Returns the figure.
     """
-    x0, x1 = G_JOINT_X0[0] - 62.0, G_PAGE_W - 6.0
-    y0, y1 = G_JOINT_CBAR[1] - 8.0, G_JOINT_Y[1] + G_JOINT_STRIP + 50.0
-    with _standalone_rc(), _page(x0, y0, x1, y1):
-        fig, _ = _page_figure(x0, y0, x1, y1)
-        _draw_joint_row(fig, {"df": df, "joint": joint}, FS)
+    with _standalone_rc(), _page(0.0, 0.0, *G_JOINT_PAGE):
+        fig, _ = _page_figure(0.0, 0.0, *G_JOINT_PAGE)
+        _draw_joint_maps(fig, {"df": df, "joint": joint}, FS)
     return fig
 
 
@@ -2281,8 +2280,8 @@ def draw_figure(ctx, *, family="Arial"):
     global PAGE_W, PAGE_H
     PAGE_W = G_PAGE_W
     lay = _group_layout(ctx["group"])
-    ms, shift = lay["map_scale"], lay["shift"]
-    PAGE_H = G_PAGE_H - shift
+    ms = lay["map_scale"]
+    PAGE_H = lay["page_h"]
     sizes = FS
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
 
@@ -2311,11 +2310,9 @@ def draw_figure(ctx, *, family="Arial"):
         base.add_patch(Rectangle((0, 0), PAGE_W, PAGE_H,
                                  facecolor="white", edgecolor="none",
                                  zorder=1))
-        for rect in (_map_rect(MAP_FRAME_RECT, ms), GRID_BACKING_RECT):
-            x0, y0, x1, y1 = rect
-            base.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0,
-                                     facecolor="white", edgecolor="none",
-                                     zorder=2))
+        x0, y0, x1, y1 = _map_rect(MAP_FRAME_RECT, ms)
+        base.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="white",
+                                 edgecolor="none", zorder=2))
 
         # -- panel a: the escape map ----------------------------------------
         map_ax = fig.add_axes(_figure_rect(_map_rect(MAP_RECT, ms)), aspect="equal",
@@ -2352,9 +2349,8 @@ def draw_figure(ctx, *, family="Arial"):
             framealpha=0.85, scale_bar=False, compass=False,
             period_labels=("Pre-approach", "Post-approach"))
 
-        # -- panels c-l: the group models -----------------------------------
+        # -- panels c-i: the group models -----------------------------------
         _draw_group_panels(fig, ctx["group"], sizes)
-        _draw_joint_row(fig, ctx["group"], sizes, shift=shift)
 
         # -- overlay: callouts, scale bar, north arrow, text ----------------
         overlay = page_axes(10)
@@ -2401,18 +2397,11 @@ def draw_figure(ctx, *, family="Arial"):
             joinstyle="miter", zorder=8))
 
         # (the periods are labelled in panel d)
-        for text, tx, ty in [(t, x, y - shift if y > 1000 else y)
-                             for t, x, y in G_HEADINGS]:
+        for text, tx, ty in G_HEADINGS:
             overlay.text(tx, ty, text, ha="left", va="center",
                          fontsize=sizes["title"], weight="bold",
                          color="black", zorder=9)
-        for text, tx, ty in G_COLUMN_TITLES:
-            overlay.text(tx, ty, text, ha="center", va="center",
-                         fontsize=sizes["title"], weight="bold",
-                         linespacing=1.1, color="black", zorder=9)
         for character, lx, ly, color in G_LETTERS:
-            if character in "jkl":
-                ly -= shift
             overlay.text(lx, ly, character + ".", ha="left", va="center",
                          fontsize=sizes["letter"], weight="bold", color=color,
                          zorder=9)
@@ -2672,7 +2661,7 @@ def main_composite(argv=None):
 # ---------------------------------------------------------------------------
 # Supplements
 # ---------------------------------------------------------------------------
-SUPPLEMENTS_DOC = """Render the two zebra supplementary figures from a pinned, stored fit.
+SUPPLEMENTS_DOC = """Render the three zebra supplementary figures from a pinned, stored fit.
 
 Nothing is refitted: the "+ neighbor alignment" fit (``zebra_masked5m_M2``)
 is read from a stored posterior whose SHA-256 is pinned below, and every
@@ -2684,7 +2673,9 @@ Figures (file names as in the paper repository, ``figures/``):
 * ``zebra_ppc.png``: ``plots.plot_ppc``, called as in
   ``zebra_group_escape.ipynb``;
 * ``zebra_density_curves.png``: ``plots.plot_density_curves_supplement``,
-  with the inputs :func:`load_group_context` computes.
+  with the inputs :func:`load_group_context` computes;
+* ``zebra_joint_density.png``: :func:`joint_maps`, the predictive density
+  over pairs of predictors.
 
 The study code saves PDFs; as for ``assets/zebra-group/*.png``, the PDF is
 rasterized at 150 dpi with poppler's ``pdftoppm``. The figure functions
@@ -2698,7 +2689,7 @@ code revision and output hashes.
 #: jgraving/unwrap-data revision every data and fit file below comes from.
 SUPP_DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 SUPP_STEM = "zebra_group_escape_supplements"
-SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png")
+SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png", "zebra_joint_density.png")
 #: The zebra figures' draws and bootstraps use the posthoc functions'
 #: default seeds (recorded in the provenance file).
 ZEBRA_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
@@ -3111,6 +3102,13 @@ def render_zebra(data_root, fit_dir, out_dir, only):
             plt.close(fig)
             results["zebra_density_curves.png"] = {"pdf_fonts": pdffonts(pdf)}
             rasterize(pdf, Path(out_dir) / "zebra_density_curves.png")
+        if "zebra_joint_density.png" in only:
+            pdf = Path(tmp) / "zebra_joint_density.pdf"
+            with redirect_save(plots, pdf):
+                fig, _ = joint_maps(best, df)
+            plt.close(fig)
+            results["zebra_joint_density.png"] = {"pdf_fonts": pdffonts(pdf)}
+            rasterize(pdf, Path(out_dir) / "zebra_joint_density.png")
     return {"figures": results, "model": ZEBRA_BEST, "fit": f"zebra_masked5m_{code}",
             "n_steps": int(len(df)),
             "gate": {k: (float(v) if isinstance(v, float) else int(v))
@@ -3284,7 +3282,7 @@ def density_sweeps(idata, df, save_path="figures/zebra/zebra_density_sweeps.pdf"
 
 
 def joint_maps(idata, df, save_path="figures/zebra/zebra_joint_density.pdf"):
-    """Panels j-l on their own, from the "+ neighbor alignment" fit.
+    """The supplement on pairs of predictors, from the "+ neighbor alignment" fit.
 
     The predictive density at the neighbor direction over each pair of
     predictors in :data:`G_JOINT_PAIRS` (``posthoc.joint_density_grid``),

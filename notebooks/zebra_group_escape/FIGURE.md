@@ -116,10 +116,9 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   speed / log distance (per unit log value), cut at the curve's end points.
 - Supplementary: each individual's curves against the three predictors
   (`plots.plot_density_curves_supplement`,
-  `assets/zebra-group/zebra_density_curves.png`); two predictors together,
-  one curve per level of the other (`posthoc.joint_density_curves`,
-  `plots.plot_joint_density_curves`,
-  `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
+  `assets/zebra-group/zebra_density_curves.png`); the density
+  over each pair of predictors (`posthoc.joint_density_grid`,
+  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
   directions and per-zebra curves, the LOIO table, the posterior predictive
   checks and the same summary for every flight
   (`plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
@@ -203,15 +202,17 @@ script's own drawing code, each on a figure of its own that shows that
 panel's window of the page (`_page`): `plot_callouts` (a's two callouts,
 from `load_frame_insets`, with the drone frame drawn under the poses),
 `plot_step_panel` (b, from `load_step_panel`, with its cartoon ground),
-`plot_density_sweeps` (g-i, `_draw_density_sweeps`) and `plot_joint_maps`
-(j-l, `_draw_joint_row`). The composite calls the same functions, so the
-two cannot drift apart.
+and `plot_density_sweeps` (g-i, `_draw_density_sweeps`). The composite calls
+the same functions, so the two cannot drift apart. The notebook also draws the
+supplement on pairs of predictors (`plot_joint_maps`).
 
 ### Supplementary figures
 
-The same script draws the paper's two zebra supplementary figures,
-`zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
-(`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
+The same script draws the paper's three zebra supplementary figures,
+`zebra_ppc.png` (`plots.plot_ppc`), `zebra_density_curves.png`
+(`plots.plot_density_curves_supplement`) and `zebra_joint_density.png`
+(`plot_joint_maps`: the density of g-i over each pair of predictors, before
+and after the approach, one row per pair), from the pinned "+ neighbor
 alignment" fit (`zebra_masked5m_k3_log_lin_spread_M2`):
 
 ```bash
