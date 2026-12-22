@@ -137,6 +137,7 @@ def load_pinned(kind: str, root=None):
         obj = obj.load()
     finally:
         obj.close()
+    obj = models.name_sorted(obj)
     print(f"Pinned fit: {label(kind)} <- unwrap-data {PIN_REVISION[:8]}")
     return obj
 
@@ -157,7 +158,8 @@ def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
     if fit_fn is None:
         def fit_fn():
             return sample(model)
-    return fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind))
+    return models.name_sorted(
+        fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind)))
 
 
 def main(argv=None) -> int:
