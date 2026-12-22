@@ -190,3 +190,22 @@ def test_only_the_sampled_own_direction_fits_take_more_draws():
     for name, n in draws.items():
         sampled = name.startswith(fit.OWN_DIRECTION) and not name.endswith("_integrated")
         assert n == (3000 if sampled else 1000)
+
+
+@pytest.mark.parametrize("divergences, accepted", [(1, True), (2, False)])
+def test_one_accepted_divergence_in_the_order_fit_only(steps, monkeypatch, divergences, accepted):
+    monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed: rhs)
+    monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs: None)
+
+    def gate(name):
+        return lambda rhs: {"failed": {}, "divergences": divergences * (rhs == name)}
+
+    monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_order"))
+    if accepted:
+        assert fit.fit_own_direction(steps)[1]["divergences"].sum() == 1
+    else:
+        with pytest.raises(RuntimeError, match="Order failed"):
+            fit.fit_own_direction(steps)
+    monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_density"))
+    with pytest.raises(RuntimeError, match="Density failed"):
+        fit.fit_own_direction(steps)
