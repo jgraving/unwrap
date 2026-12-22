@@ -158,6 +158,10 @@ before they land in a notebook or a PR:
 - Test the full fit at the proposed specification and check the notebook's
   own hard gates (R-hat, effective sample size, divergences) on identifiable
   quantities. An untested specification change does not go in.
+- In a mixture with exchangeable components, name every sorted quantity
+  `*_sorted` and every label-dependent one `*_unsorted`, and check only the
+  sorted ones for convergence (`locust_decision/models.py`,
+  `gated_parameters`; `tests/test_locust_mixture_sorted.py` enforces it).
 - Isolate changes: do not mix a prior change with a sampling-configuration
   change in one untested step. Change one thing, test it, then layer the
   next.

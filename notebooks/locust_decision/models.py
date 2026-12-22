@@ -6,10 +6,12 @@ draws, so the paper figure and the notebook cannot drift apart.
 
 * ``build_bimodal``: a hierarchical two-component von Mises mixture per
   animal, components sorted by the wrapped population means so the
-  labelling agrees across chains;
+  labelling agrees across chains. Every sorted quantity ends in ``_sorted``
+  and every label-dependent one in ``_unsorted``; only the sorted ones are
+  checked for convergence (:func:`gated_parameters`) or reported;
 * ``build_unimodal``: a hierarchical von Mises with one component per animal.
 
-Both use the identity mean link (``mu`` is stored wrapped to [-pi, pi) for
+Both use the identity mean link (the individual means are stored wrapped to [-pi, pi) for
 reporting only) and the softplus concentration link.
 """
 from __future__ import annotations
@@ -20,7 +22,16 @@ import pytensor.tensor as pt
 
 from unwrap.link.pymc import circular_modulo
 
-__all__ = ["build_bimodal", "build_unimodal", "build_models"]
+__all__ = ["build_bimodal", "build_unimodal", "build_models",
+           "gated_parameters", "name_sorted"]
+
+#: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
+SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
+          "weights_pop", "weights")
+#: Parameters of the bimodal model that do not depend on the component
+#: labels: swapping the components flips the sign of the weights' logits,
+#: which leaves their between-animal SD unchanged.
+LABEL_FREE = ("logit_sigma",)
 
 
 def inverse_softplus(x):
@@ -47,39 +58,84 @@ def build_bimodal(df):
         # settle in different 2*pi classes of the unwrapped means.
         mu_pop_unsorted = pm.VonMises("mu_pop_unsorted", mu=0, kappa=1e-6, shape=(2,))
         sort_idx = pt.argsort(circular_modulo(mu_pop_unsorted))
-        pm.Deterministic("mu_pop", sort(mu_pop_unsorted, sort_idx))
+        pm.Deterministic("mu_pop_sorted", sort(mu_pop_unsorted, sort_idx))
         # Concentration of the individual means around each population mean.
         mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=0.1,
                                          shape=(2,))
-        pm.Deterministic("mu_kappa", sort(mu_kappa_unsorted, sort_idx))
+        pm.Deterministic("mu_kappa_sorted", sort(mu_kappa_unsorted, sort_idx))
         # Individual means (identity link: the sum needs no wrapping).
         mu_unsorted = (pm.VonMises("mu_unsorted", mu=0, kappa=mu_kappa_unsorted,
                                    shape=(n_ind, 2)) + mu_pop_unsorted)
         eta_mu = sort(mu_unsorted, sort_idx)
-        pm.Deterministic("mu", circular_modulo(eta_mu))
+        pm.Deterministic("mu_sorted", circular_modulo(eta_mu))
         # Population and individual concentration (softplus link).
         kappa_log_pop_unsorted = pm.Normal("kappa_log_pop_unsorted", mu=inverse_softplus(2.0),
                                            sigma=0.5, shape=(2,))
-        pm.Deterministic("kappa_pop", sort(pt.softplus(kappa_log_pop_unsorted), sort_idx))
+        pm.Deterministic("kappa_pop_sorted", sort(pt.softplus(kappa_log_pop_unsorted), sort_idx))
         kappa_sigma_unsorted = pm.HalfNormal("kappa_sigma_unsorted", sigma=1.5, shape=(2,))
-        pm.Deterministic("kappa_sigma", sort(kappa_sigma_unsorted, sort_idx))
+        pm.Deterministic("kappa_sigma_sorted", sort(kappa_sigma_unsorted, sort_idx))
         kappa_log_unsorted = (pm.Normal("kappa_log_unsorted", mu=0, sigma=1.0, shape=(n_ind, 2))
                               * kappa_sigma_unsorted + kappa_log_pop_unsorted)
-        kappa = pm.Deterministic("kappa", sort(pt.softplus(kappa_log_unsorted), sort_idx))
+        kappa = pm.Deterministic("kappa_sorted", sort(pt.softplus(kappa_log_unsorted), sort_idx))
         # Mixture weights, sorted with the components.
-        weights_logit_pop = pm.Normal("weights_logit_pop", mu=0, sigma=0.5)
+        weights_logit_pop = pm.Normal("weights_logit_pop_unsorted", mu=0, sigma=0.5)
         weights_pop_unsorted = pm.math.sigmoid(pt.stack([weights_logit_pop, -weights_logit_pop]))
-        pm.Deterministic("weights_pop", sort(weights_pop_unsorted, sort_idx))
+        pm.Deterministic("weights_pop_sorted", sort(weights_pop_unsorted, sort_idx))
         logit_sigma = pm.HalfNormal("logit_sigma", sigma=3.0)
         weights_logit = (pm.Normal("weights_logit_unsorted", mu=0, sigma=1.0, shape=(n_ind,))
                          * logit_sigma + weights_logit_pop)
         weights_unsorted = pm.math.sigmoid(pt.stack([weights_logit, -weights_logit], axis=-1))
-        weights = pm.Deterministic("weights", sort(weights_unsorted, sort_idx))
+        weights = pm.Deterministic("weights_sorted", sort(weights_unsorted, sort_idx))
         # Likelihood.
         components = pm.VonMises.dist(mu=eta_mu[individuals], kappa=kappa[individuals])
         pm.Mixture("directions_obs", w=weights[individuals], comp_dists=components,
                    observed=directions)
     return model
+
+
+def gated_parameters(posterior):
+    """Names of the bimodal model's parameters to check for convergence: the
+    ``*_sorted`` ones and :data:`LABEL_FREE`.
+
+    The two components are exchangeable, so chains can settle with them in
+    either order, and the R-hat of a ``*_unsorted`` parameter measures which
+    order each chain picked, not mixing. A variable that is neither sorted,
+    unsorted nor label-free raises ``ValueError``, so that a new or renamed
+    parameter cannot be checked, or skipped, by accident.
+    """
+    names = [str(v) for v in posterior.data_vars]
+    unknown = [n for n in names
+               if not n.endswith(("_sorted", "_unsorted")) and n not in LABEL_FREE]
+    if unknown:
+        raise ValueError("bimodal model variables without a _sorted or _unsorted suffix: "
+                         f"{unknown}")
+    missing = [n for n in [f"{v}_sorted" for v in SORTED] + list(LABEL_FREE) if n not in names]
+    if missing:
+        raise ValueError(f"bimodal model variables missing from the posterior: {missing}")
+    return [n for n in names if not n.endswith("_unsorted")]
+
+
+def name_sorted(idata):
+    """``idata`` with the bimodal model's variables named as the model names
+    them now.
+
+    The saved fits were sampled when the sorted quantities had no suffix
+    (``mu_pop`` for ``mu_pop_sorted``) and the population weight's logit had
+    no ``_unsorted``. The draws are unchanged. Fits of other models, and fits
+    that already have the new names, are returned as they are.
+    """
+    post = idata["posterior"]
+    post = post.to_dataset() if hasattr(post, "to_dataset") else post
+    if "mu_pop_unsorted" not in post or "mu_pop_sorted" in post:
+        return idata
+    names = {v: f"{v}_sorted" for v in SORTED}
+    names["weights_logit_pop"] = "weights_logit_pop_unsorted"
+    dims = {d: f"{names[v]}_dim_{d.rsplit('_', 1)[1]}" for v in names if v in post
+            for d in post[v].dims if str(d).startswith(f"{v}_dim_")}
+    out = idata.copy()
+    out["posterior"] = type(idata["posterior"])(
+        post.rename({k: v for k, v in {**names, **dims}.items() if k in post.variables or k in post.dims}))
+    return out
 
 
 def build_unimodal(df):
