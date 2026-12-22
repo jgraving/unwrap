@@ -49,8 +49,20 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "4a8fb6ccd9beb32c5c6c5836998bf97159eecae0"
+PIN_REVISION = "957bfdbeb6b6c48ed3b6ca0eb9b0f654a849055e"
 PIN_SHA256 = {
+    "fit_cache/locust_density_individual_direction.meta.json":
+        "643f837faaaf215a1bbc86f63350a5291f31e9d2b6f13d1d83009c874d7b62a6",
+    "fit_cache/locust_density_individual_direction.nc":
+        "eb579d4dac82a0f8664d6ab66aa0daea3c5732cebff8843ba81edd4662137a6d",
+    "fit_cache/locust_density_individual_direction_by_order.meta.json":
+        "36e6300bd1b13dc95447504ff48033271c334c43567a7bbe1181ae45756227a1",
+    "fit_cache/locust_density_individual_direction_by_order.nc":
+        "f34a76dc44c3ca35a698f75cf822d1634a1aa7fb050867f6376840630dfd7733",
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.meta.json":
+        "57dd2f7e8f254ebc4bb14afec5d45b1a7fe7d08b694b475b1a564d7142bd2e26",
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc":
+        "1ee05c861488e752a44f33ba52cb562ff16fa756ab79d3a96f16cf22dacf2ddd",
     "fit_cache/locust_density_mean_direction.meta.json":
         "d004e4ee3a3c04ee86d1d6e2c0722f18e3fc70e62575d6a0766025ec8ebf2c6a",
     "fit_cache/locust_density_mean_direction.nc":

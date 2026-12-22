@@ -46,7 +46,7 @@ library.
 
 The first run fetches only the Density × Order fit of the full model,
 `locust_density_own_direction_t_densityxt_order.nc`, from
-`jgraving/unwrap-fits` revision `4a8fb6ccd9beb32c5c6c5836998bf97159eecae0`.
+`jgraving/unwrap-fits` revision `957bfdbeb6b6c48ed3b6ca0eb9b0f654a849055e`.
 Its SHA-256 checksum is verified before reading. Subsequent runs work
 offline. Existing files are never overwritten by a download. No fitting,
 notebook execution, or full tracking download is required. The fit has four
