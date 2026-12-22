@@ -181,7 +181,7 @@ uses density per radian. This quantity is neither a probability nor an
 ELPD score; the dashed uniform reference is `1/(2*pi)`. Curves show uncertainty
 in the reference prediction, rather than the spread of individual headings.
 
-**i — Prediction of each locust.** Panel f sums one held-out score per
+**i — Individual-level prediction.** Panel f sums one held-out score per
 individual. Panel i shows those terms for two of its models: the ELPD of each
 individual under Order minus that under Intercept-only, against the order it
 experienced. Points use the colours of f and g, by which model predicts the

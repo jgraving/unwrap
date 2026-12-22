@@ -649,7 +649,7 @@ def draw_individual_scores(fig, scores):
     ``scores`` is :func:`individual_scores`."""
     order, difference, unreliable = scores
     panel_letter(fig, 512, 347, "i")
-    page_text(fig, 648, 350, "Prediction of each locust", ha="center", va="top",
+    page_text(fig, 648, 350, "Individual-level prediction", ha="center", va="top",
               fontsize=11, weight="bold")
     ax = axes_at(fig, 560.0, 378.0, 176.0, 146.0)
     style_axis(ax)
