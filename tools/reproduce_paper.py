@@ -187,8 +187,15 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     if dirty:
         raise ReproductionError(f"{checkout} has local changes:\n{dirty}")
     if sparse:
+        hashes = pinned_fit_hashes()
+        if not offline:
+            # a refit keeps its file name: drop downloads of the earlier fit
+            for relative, expected in hashes.items():
+                path = checkout / relative
+                if path.is_file() and sha256(path) != expected:
+                    path.unlink()
         try:
-            pinned.fetch(checkout, pinned_fit_hashes(), pin["revision"],
+            pinned.fetch(checkout, hashes, pin["revision"],
                          download=not offline)
         except (FileNotFoundError, ValueError) as exc:
             raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc

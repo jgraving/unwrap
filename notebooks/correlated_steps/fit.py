@@ -46,33 +46,33 @@ from correlated_steps import data, models
 PIN_REVISION = "a8ff4dd962685653263706f16ed0f0c8373157fb"
 PIN_SHA256 = {
     "fit_cache/hac_locust_density_hier_every2.meta.json":
-        "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
+        "c4cef996cab1858082c4182a4869366559f3fc6ca23f16026ad4717da8cfeaa2",
     "fit_cache/hac_locust_density_hier_every2.nc":
-        "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
+        "9927d86401d94e397a15295b352dd85906b8e24c9f579ad9a87ec8dfde51f645",
     "fit_cache/hac_locust_density_hier_every2_other.meta.json":
-        "22a41fc29d70025f8fab30bc276a414006c343e72a7296b6f692a7202748fd62",
+        "6bc72db94ab756e9d7261c1a43d25588fba732940e897e8b15f7e0a5d4349ad1",
     "fit_cache/hac_locust_density_hier_every2_other.nc":
-        "9ae51cedc370b1c8a936f5f19757428ca095eac522223f37aa247449b3a20614",
+        "af19e8161c4bcf320906f149ae39f2233e5573cb086a26e6069fc8425ef189be",
     "fit_cache/hac_locust_density_hier_intercept_every3.meta.json":
-        "cda449c2eb6c13fe706b8f8b13dde781ca1e2953751d1856df3cdee4ce89213a",
+        "950e8e66844c0d21132be375dc128b15b920f8a8d272faeb50980aa3ed6bc78b",
     "fit_cache/hac_locust_density_hier_intercept_every3.nc":
-        "3921c44906b76d8a885d4b32c439192d538b6fd15ecac4f6ef2a5ebfaaa98f65",
+        "ff4b3729d73d3afef4bb9615122eb16c24bf604dfbc653d108324f4ed73849cb",
     "fit_cache/hac_locust_density_hier_t_density_every3.meta.json":
-        "bc60beda888a1afbc7c0622e0a4f6168f8e169037dfc69e6d464bd4072500e71",
+        "af6e251e90261088563ecaf04e5c22595c476daad85c2d083239d54941a15e5b",
     "fit_cache/hac_locust_density_hier_t_density_every3.nc":
-        "0aaef50d4d48e141764a0b9f248fbf0db6564aa5dbaa5293cad91adac198a473",
+        "c68bc932a364522740b50394e9c5ee6c285c036e72f00035bcbfbb4dde8dfd4b",
     "fit_cache/hac_locust_density_hier_t_order_every3.meta.json":
-        "e7e45f6990a62ac9eeee4c3b6d58bdb346ac3892d5a4f3b55e929bc4cad5ca4b",
+        "c56c2be86b25276ee20a3f1c28d89524b85bc990512cbea89e235aa367a5ca3e",
     "fit_cache/hac_locust_density_hier_t_order_every3.nc":
-        "37b37bb041ffeedb76108d9de74b5713ac3120297e246d32af84657dc36e95c2",
+        "e06aef484f3696c9c20a2321cc366e55ff527d5ebb590cfb837deb4aedb3f6ee",
     "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.meta.json":
-        "1706e129aa710493238df864f136cb809cddcd81480f79c797d410c95680901b",
+        "a808c9c4209793388ede3fccda2bb364f5a2356e0340398bf345cf8292b6913f",
     "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.nc":
-        "4dcc32654335b1f7cfd0c75e97823724d2781a700cef34d5bd5e809b366cda17",
+        "9cbd24063148231229b714e1d0cabf9e289903391f880684dbe33cc6989cadcf",
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.meta.json":
-        "52a9df33fc6133563ef1ade8393c594e673a2f5932f9873428dbca8001d6da38",
+        "fc27cd4777c9e9c31eddf72f22dd88f1e60b1520c9fb469bf1b6c16eabf668d3",
     "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc":
-        "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
+        "5e98a55946d5226cc621b4aa96070a1bec1c42a6113ce4733c418c7200d1a061",
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
         "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
@@ -268,7 +268,8 @@ def _pinned_root():
             return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
         except (FileNotFoundError, ValueError):
             continue
-    return PIN_CACHE_ROOT / PIN_REVISION
+    # keyed by the fits commit, because a refit keeps its file names
+    return PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
 
 
 def _pin(name):
@@ -434,7 +435,7 @@ def _bat_root():
             return Path(figure_core.prepare_inputs(root))
         except (FileNotFoundError, ValueError):
             continue
-    root = PIN_CACHE_ROOT / "bat-inputs" / figure_core.DATA_REVISION
+    root = PIN_CACHE_ROOT / f"bat-inputs-{pinned.FITS_REVISION[:8]}"
     return Path(figure_core.prepare_inputs(root, download=DOWNLOAD))
 
 

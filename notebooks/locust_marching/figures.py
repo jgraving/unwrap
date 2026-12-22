@@ -174,8 +174,8 @@ if str(NB) not in sys.path:
 ASSETS = NB / "assets/locust_density_order"
 DATA_REVISION = "32388a4fa045701b67115cdfa6e4fb2dfca3da42"
 INPUT_HASHES = {
-    "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
-    "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
+    "fit_cache/locust_density_hier.nc": "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
+    "fit_cache/locust_density_hier.meta.json": "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
 }
 INK, MUTED = "#262626", "#686868"
 MU_COLOR, KAPPA_COLOR = "#8c564b", "#2ca02c"
@@ -768,7 +768,7 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
 
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-root", type=Path, default=ROOT / ".cache/locust-figure" / DATA_REVISION)
+    parser.add_argument("--data-root", type=Path, default=ROOT / ".cache/locust-figure" / pinned.FITS_REVISION)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "figures/locust-density")
     parser.add_argument("--font-dir", type=Path)
@@ -860,8 +860,8 @@ NOTEBOOK_SEED = 123
 
 #: SHA-256 of every input file, relative to the unwrap-data checkout.
 SUPP_INPUT_HASHES = {
-    "fit_cache/locust_density_hier.nc": "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
-    "fit_cache/locust_density_hier.meta.json": "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
+    "fit_cache/locust_density_hier.nc": "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
+    "fit_cache/locust_density_hier.meta.json": "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
     "density_order/XY_part_00000.parquet": "031e9df6520fb39a412a08be89f7733456b53a00565e36289711b00422f9ebd2",
     "density_order/XY_part_00001.parquet": "8a4a75420bb2244709e370139fcbed3793e5484ff638a46755654418671ffb5a",
     "density_order/XY_part_00002.parquet": "d655310a182cffd24b8504ad94756aebf4d8fca6cb2f97730b0aab09540e69f0",
