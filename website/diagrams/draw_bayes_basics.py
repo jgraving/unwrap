@@ -130,57 +130,84 @@ def joint_surface(ax, weights, color, rng, n=1200):
     ax.contour(m, r, w, levels=[hdr_level(weights)], colors=[color], linewidths=1.2, zorder=4)
 
 
+NAMES = ("prior", "likelihood", "posterior")
+
+
+def data_panel(fig, spec):
+    ax = ring_axes(fig, spec, rim=2.0, labels=CUE_LABELS, label_size=8)
+    rim_points(ax, HEADINGS, s=34)
+    z = np.exp(1j * np.deg2rad(HEADINGS)).mean()
+    ax.set_title("Data", y=1.12)
+    caption(ax, f"ten headings\nmean {deg(np.angle(z, deg=True))}, MRL {abs(z):.2f}",
+            color=DATA)
+
+
+def joint_panel(fig, spec, name, weights, rng, labels):
+    ax = joint_axes(fig, spec, labels=labels)
+    joint_surface(ax, weights, K_TEXT[name], rng)
+    ax.set_title(name.capitalize(), y=1.12)
+    caption(ax, {"prior": "angle μ, radius κ\n(κ = 0 on the inner ring)",
+                 "likelihood": "how well each (μ, κ)\nexplains the ten headings",
+                 "posterior": "prior × likelihood,\nrescaled"}[name], color=TEXT[name])
+
+
+def mu_panel(fig, spec, name, weights, peak):
+    """μ alone; returns its axes and 90% HDI."""
+    density = mu_marginal(weights)
+    lo, hi = hdi_grid(density)
+    ax = ring_axes(fig, spec, rim=2.12, labels=CUE_LABELS, label_size=8)
+    ring_curve(ax, density, K_TEXT[name], scale=0.9 / peak)
+    if name != "prior":
+        hdi_arc(ax, lo, hi, 1.99, TEXT[name], lw=1.2)
+        caption(ax, f"90% HDI {deg(lo)} to {deg(hi)}", color=TEXT[name])
+    else:
+        caption(ax, "weakly centered on the cue", color=TEXT[name])
+    return ax, (lo, hi)
+
+
+def kappa_panel(fig, spec, name, weights):
+    """κ alone; returns its axes and 90% HDI."""
+    density = kappa_marginal(weights)
+    lo, hi = linear_hdi(KAPPA, density)
+    ax = fig.add_subplot(spec)
+    inside = (KAPPA >= lo) & (KAPPA <= hi)
+    ax.fill_between(KAPPA, 0, density, where=inside, color=K_TEXT[name],
+                    alpha=FILL_ALPHA + 0.05, lw=0)
+    ax.plot(KAPPA, density, color=K_TEXT[name], lw=1.6)
+    ax.set(xlim=(0, K_MAX), ylim=(0, density.max() * 1.15), yticks=[], xlabel="κ")
+    ax.set_xticks([0, 2, 4, 6, 8])
+    ax.set_title(f"90% HDI {lo:.1f} to {hi:.1f}", loc="center", size=9,
+                 weight="normal", color=TEXT[name], pad=4)
+    return ax, (lo, hi)
+
+
+def update_legend(fig, ncol=None):
+    ring_legend(fig, [
+        Line2D([], [], marker="o", ls="none", color=GREY, alpha=0.7, markersize=3,
+               label="Draws (prior, likelihood, posterior)"),
+        Line2D([], [], color=INK, lw=1.2, label="90% highest density region"),
+        Patch(facecolor=GREY, alpha=0.45, label="90% HDI"),
+        Line2D([], [], marker="o", ls="none", color=DATA, markersize=5, label="Headings"),
+    ], ncol=ncol, y=0.0)
+
+
+UPDATE_TITLE = "Prior, likelihood and posterior over mean direction and concentration"
+
+
 def model_update(g, rng):
     """Rows: joint (μ, κ), μ alone, κ alone. Columns: data, prior, likelihood, posterior."""
-    names = ("prior", "likelihood", "posterior")
     fig = plt.figure(figsize=(9.2, 7.6))
     gs = GridSpec(3, 4, figure=fig, left=0.06, right=0.99, top=0.93, bottom=0.1,
                   wspace=0.32, hspace=0.55, height_ratios=[1.15, 1, 0.62],
                   width_ratios=[0.95, 1, 1, 1])
-    titles = {"prior": "Prior", "likelihood": "Likelihood", "posterior": "Posterior"}
     summary = {}
-
-    # Data column.
-    data_ax = ring_axes(fig, gs[0, 0], rim=2.0, labels=CUE_LABELS, label_size=8)
-    rim_points(data_ax, HEADINGS, s=34)
-    z = np.exp(1j * np.deg2rad(HEADINGS)).mean()
-    data_ax.set_title("Data", y=1.12)
-    caption(data_ax, f"ten headings\nmean {deg(np.angle(z, deg=True))}, MRL {abs(z):.2f}",
-            color=DATA)
-
-    mu_peak = max(mu_marginal(g[n]).max() for n in names)
-    for col, name in enumerate(names, start=1):
-        w, color, tc = g[name], K_TEXT[name], TEXT[name]
-        # Joint.
-        ax = joint_axes(fig, gs[0, col], labels=(col == 1))
-        joint_surface(ax, w, color, rng)
-        ax.set_title(titles[name], y=1.12)
-        caption(ax, {"prior": "angle μ, radius κ\n(κ = 0 on the inner ring)",
-                     "likelihood": "how well each (μ, κ)\nexplains the ten headings",
-                     "posterior": "prior × likelihood,\nrescaled"}[name], color=tc)
-        # μ alone.
-        mu_d = mu_marginal(w)
-        lo, hi = hdi_grid(mu_d)
-        mu_ax = ring_axes(fig, gs[1, col], rim=2.12, labels=CUE_LABELS, label_size=8)
-        ring_curve(mu_ax, mu_d, color, scale=0.9 / mu_peak)
-        if name != "prior":
-            hdi_arc(mu_ax, lo, hi, 1.99, tc, lw=1.2)
-            caption(mu_ax, f"90% HDI {deg(lo)} to {deg(hi)}", color=tc)
-        else:
-            caption(mu_ax, "weakly centered on the cue", color=tc)
-        # κ alone.
-        k_d = kappa_marginal(w)
-        k_lo, k_hi = linear_hdi(KAPPA, k_d)
-        k_ax = fig.add_subplot(gs[2, col])
-        inside = (KAPPA >= k_lo) & (KAPPA <= k_hi)
-        k_ax.fill_between(KAPPA, 0, k_d, where=inside, color=color, alpha=FILL_ALPHA + 0.05,
-                          lw=0)
-        k_ax.plot(KAPPA, k_d, color=color, lw=1.6)
-        k_ax.set(xlim=(0, K_MAX), ylim=(0, k_d.max() * 1.15), yticks=[], xlabel="κ")
-        k_ax.set_xticks([0, 2, 4, 6, 8])
-        k_ax.set_title(f"90% HDI {k_lo:.1f} to {k_hi:.1f}", loc="center", size=9,
-                       weight="normal", color=tc, pad=4)
-        summary[name] = dict(mu=(lo, hi), kappa=(k_lo, k_hi))
+    data_panel(fig, gs[0, 0])
+    mu_peak = max(mu_marginal(g[n]).max() for n in NAMES)
+    for col, name in enumerate(NAMES, start=1):
+        joint_panel(fig, gs[0, col], name, g[name], rng, labels=(col == 1))
+        _, mu = mu_panel(fig, gs[1, col], name, g[name], mu_peak)
+        _, kappa = kappa_panel(fig, gs[2, col], name, g[name])
+        summary[name] = dict(mu=mu, kappa=kappa)
     # Row labels for the two marginal rows, in the empty data column.
     for row, text in ((1, "μ alone"), (2, "κ alone")):
         pos = gs[row, 1].get_position(fig)
@@ -190,14 +217,8 @@ def model_update(g, rng):
         pa, pb = gs[0, a].get_position(fig), gs[0, b].get_position(fig)
         fig.text((pa.x1 + pb.x0) / 2, pa.y0 + pa.height / 2, sym, ha="center", va="center",
                  size=17, color=MUTED)
-    ring_legend(fig, [
-        Line2D([], [], marker="o", ls="none", color=GREY, alpha=0.7, markersize=3,
-               label="Draws (prior, likelihood, posterior)"),
-        Line2D([], [], color=INK, lw=1.2, label="90% highest density region"),
-        Patch(facecolor=GREY, alpha=0.45, label="90% HDI"),
-        Line2D([], [], marker="o", ls="none", color=DATA, markersize=5, label="Headings"),
-    ], y=0.0)
-    save(fig, "bayes-update", "Prior, likelihood and posterior over mean direction and concentration",
+    update_legend(fig)
+    save(fig, "bayes-update", UPDATE_TITLE,
          "A grid of panels. Top row: the ten headings on a circle, then the prior, the "
          "likelihood and the posterior over the mean direction μ (angle) and concentration κ "
          "(radius, κ = 0 on the inner ring). The prior spreads over the whole circle at low to "
@@ -208,6 +229,31 @@ def model_update(g, rng):
          f"interval from {summary['posterior']['kappa'][0]:.1f} to "
          f"{summary['posterior']['kappa'][1]:.1f}.")
     return summary
+
+
+def model_update_phone(g, rng):
+    """The same panels for a narrow screen: the data, then one block per distribution."""
+    fig = plt.figure(figsize=(3.7, 13.0))
+    data = GridSpec(1, 1, figure=fig, left=0.26, right=0.74, top=0.965, bottom=0.835)
+    data_panel(fig, data[0])
+    mu_peak = max(mu_marginal(g[n]).max() for n in NAMES)
+    for i, name in enumerate(NAMES):
+        top = 0.755 - 0.238 * i
+        left = GridSpec(1, 1, figure=fig, left=0.07, right=0.52, top=top - 0.02, bottom=top - 0.145)
+        right = GridSpec(2, 1, figure=fig, left=0.62, right=0.97, top=top, bottom=top - 0.17,
+                         height_ratios=[1.7, 1], hspace=0.95)
+        joint_panel(fig, left[0], name, g[name], rng, labels=(i == 0))
+        ax, _ = mu_panel(fig, right[0], name, g[name], mu_peak)
+        ax.set_title("μ alone", y=1.12, size=10)
+        ax, _ = kappa_panel(fig, right[1], name, g[name])
+        ax.text(0.5, 1.36, "κ alone", transform=ax.transAxes, ha="center", va="bottom", size=10,
+                weight="bold")
+    update_legend(fig, ncol=1)
+    save(fig, "bayes-update", UPDATE_TITLE,
+         "The ten headings on a circle, then the prior, the likelihood and the posterior, one "
+         "below the other. Each shows the mean direction μ and concentration κ together, then "
+         "μ alone and κ alone. The posterior is narrower than the prior and sits near the "
+         "headings.", phone=True)
 
 
 def heading_curves(g, rng, n=40):
@@ -329,6 +375,7 @@ def main():
     rng = np.random.default_rng(2026)
     with figure_style():
         summary = model_update(g, rng)
+        model_update_phone(g, np.random.default_rng(2026))  # leaves rng as it was
         heading_curves(g, rng)
         pred = prediction(g, rng)
         check = predictive_check(g, rng)

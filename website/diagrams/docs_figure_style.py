@@ -281,12 +281,14 @@ def file_stem(name):
     return f"{name}-dark" if DARK else name
 
 
-def save(fig, name, title, description):
+def save(fig, name, title, description, *, phone=False):
     """Write ``name``.svg (accessible, outlined Arial) and ``name``.png.
 
     In the dark theme the files are ``name-dark``.svg and ``name-dark``.png.
+    ``phone`` writes the narrow version of a figure that is one wide panel, as
+    ``name-phone``.svg or ``name-dark-phone``.svg (see ``phone_layouts.py``).
     """
-    stem = file_stem(name)
+    stem = file_stem(name) + ("-phone" if phone else "")
     svg = StringIO()
     fig.savefig(svg, format="svg", metadata={"Title": title, "Date": None})
     content = svg.getvalue().replace(
@@ -320,7 +322,8 @@ def _record(name, title):
         "script": str(caller.relative_to(ROOT)),
         "files": [
             f"docs/assets/{stem}.{ext}"
-            for stem in (name, f"{name}-dark") for ext in ("svg", "png")
+            for stem in (name, f"{name}-dark", f"{name}-phone", f"{name}-dark-phone")
+            for ext in ("svg", "png")
             if (ASSETS / f"{stem}.{ext}").exists()
         ],
     }

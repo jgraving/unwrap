@@ -38,6 +38,14 @@ both, and Material shows the one that matches the reader's theme:
 When you add a figure, add both lines, and keep the descriptions the same
 unless the text names a colour that differs between themes.
 
+On a phone the wide figures stack their panels. `phone_layouts.py` lists which
+panel goes where for each figure, checks that no box cuts through the drawing or
+leaves part of it out, and writes `website/hooks/phone_diagrams.json`; the docs
+build then cuts the panels out of the committed SVG. Give a new figure with
+panels side by side an entry there. It needs CairoSVG (the `figure` extra). A
+figure with a panel as wide as the page draws a narrower version instead, with
+`save(..., phone=True)`, which writes `<name>-phone.svg`.
+
 Install Arial first (see `AGENTS.md`), then redraw every figure in both
 themes from the repository root:
 
@@ -55,6 +63,13 @@ UNWRAP_DOCS_THEME=dark python website/diagrams/draw_bayes_basics.py
 
 The scripts are deterministic: re-running them without code changes leaves
 the assets unchanged.
+
+`crop_findings.py` cuts the picture in each study page's "What we found" box
+out of the study's committed figure and writes it to `docs/assets/findings/`,
+with a `-dark` twin recoloured for the dark theme.
+The figure, the box around the panel and the text are in
+`website/hooks/findings.yml`. Run it again after one of those figures is
+redrawn, and check that the box still frames the panel.
 
 `draw_social_cards.py` draws the link preview images in `docs/assets/social/`
 and their index `cards.json`, which `website/hooks/social_cards.py` turns into

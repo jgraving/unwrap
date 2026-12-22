@@ -6,7 +6,8 @@ section overview pages and the MCMC explorer.
   same drawing as the README and the paper). The site replaces that embed
   with an HTML version of the same content and links.
 - The examples page gets a grid of cards, one per example, above its text.
-  Each card shows a figure taken from the Python notebook's saved outputs.
+  A study's card shows its main finding and a picture of it (findings.yml);
+  the other cards show a figure from the Python notebook's saved outputs.
 - The section overview pages (docs/sections/) get a tile per page.
 - The MCMC explorer page (an iframe) gets the site's stylesheet.
 - Links to the site's own stylesheets and scripts carry a content hash, and
@@ -27,9 +28,11 @@ import json
 import logging
 import math
 import re
+from html import escape
 from pathlib import Path
 
 import material
+import yaml
 from mkdocs.utils import get_relative_url
 
 log = logging.getLogger("mkdocs.hooks.site_visuals")
@@ -239,10 +242,29 @@ def _question(key: str, title: str, text: str, art: str) -> str:
 
 
 def _example(base: str, keys: str, name: str, kind: str, stem: str) -> str:
+    finding = _findings().get(stem)
+    thumb = result = ""
+    if finding:
+        thumb = f'<span class="uw-map__thumb">{finding_picture(base, stem)}</span>'
+        result = f'<span class="uw-map__finding">{escape(finding["short"].strip())}</span>'
     return (
-        f'<li class="uw-map__example" data-q="{keys}"><span><strong>{name}</strong>'
-        f'<span class="uw-map__kind">{kind}</span></span>{_lang(base, stem)}</li>'
+        f'<li class="uw-map__example" data-q="{keys}">{thumb}<span class="uw-map__about"><strong>{name}</strong>'
+        f'<span class="uw-map__kind">{kind}</span>{result}</span>{_lang(base, stem)}</li>'
     )
+
+
+def finding_picture(base: str, stem: str, alt: str = "") -> str:
+    """A study's picture for the light and the dark scheme (``crop_findings.py``
+    writes both). The other one is not displayed, so it is not read out either."""
+    return "".join(
+        f'<img class="uw-only-{scheme}" src="{base}assets/findings/{stem}{suffix}.png" alt="{alt}" loading="lazy">'
+        for scheme, suffix in (("light", ""), ("dark", "-dark"))
+    )
+
+
+def _findings() -> dict:
+    """Each study's finding and its picture (``findings.yml``)."""
+    return yaml.safe_load(Path(__file__).with_name("findings.yml").read_text(encoding="utf-8"))
 
 
 def model_map(base: str) -> str:
@@ -295,24 +317,19 @@ def model_map(base: str) -> str:
 #  figure). The figure is (cell index, counting markdown cells, image index
 # within that cell) in the Python notebook's saved outputs, with a description
 # for alt text. If the notebook no longer has an image there, the card falls
-# back to the drawing and the docs build warns.
+# back to the drawing and the docs build warns. The studies in findings.yml
+# have no figure here: their card shows the picture and the finding from there.
 EXAMPLES = [
     ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True,
      (17, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
-    ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True,
-     (17, 0, "Concentration within and between beetles and floodlight attraction, with the light off and on.")),
-    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True,
-     (34, 0, "Directional alignment against order for each density, and against density for each order.")),
-    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True,
-     (42, 0, "Model comparison, then mean directions and the neighbor-alignment effect on concentration before and after the approach, for the group and for each zebra.")),
-    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True,
-     (48, 0, "Predicted bearing densities for the four treatments and their difference from control.")),
-    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True,
-     (27, 0, "Observed and predicted heading distributions for the two-direction and one-direction conditions.")),
+    ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True, None),
+    ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True, None),
+    ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True, None),
+    ("uniform", "Bat homing", "Does sensory deprivation change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True, None),
+    ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True, None),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True,
-     (11, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
+    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True, None),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
@@ -360,7 +377,10 @@ def _notebook_figures(config) -> dict[str, tuple[str, bytes]]:
     if _FIGURES:
         return _FIGURES
     root = Path(config["docs_dir"]).parent / "notebooks"
-    for *_, stem, _anchor, _has_r, (cell, index, _alt) in EXAMPLES:
+    for *_, stem, _anchor, _has_r, figure in EXAMPLES:
+        if figure is None:
+            continue
+        cell, index, _alt = figure
         paths = [root / f"{stem}.ipynb", root / stem / f"{stem}.ipynb"]
         path = next((p for p in paths if p.is_file()), None)
         if path is None:
@@ -378,21 +398,27 @@ def _notebook_figures(config) -> dict[str, tuple[str, bytes]]:
 
 def example_cards(config) -> str:
     figures = _notebook_figures(config)
+    findings = _findings()
     cards = []
-    for art, title, question, model, model_icon, stem, anchor, has_r, (_cell, _index, alt) in EXAMPLES:
+    for art, title, question, model, model_icon, stem, anchor, has_r, figure in EXAMPLES:
         more = f'<a class="uw-card__more" href="#{anchor}">About this example</a>' if anchor else ""
-        if stem in figures:
-            ext = figures[stem][0]
+        picture, result = "", ""
+        if stem in findings:
+            picture = finding_picture("../", stem, escape(findings[stem]["alt"].strip()))
+            result = f'<p class="uw-card__finding">{escape(findings[stem]["short"].strip())}</p>'
+        elif stem in figures:
+            picture = f'<img class="uw-invert" src="../assets/example-cards/{stem}.{figures[stem][0]}" alt="{figure[2]}" loading="lazy">'
+        if picture:
             visual = (
                 f'<a class="uw-card__art uw-card__art--figure" href="../notebooks/{stem}/" tabindex="-1">'
-                f'<img src="../assets/example-cards/{stem}.{ext}" alt="{alt}" loading="lazy"></a>'
+                f"{picture}</a>"
             )
         else:
             visual = f'<a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'
         cards.append(
             f'<article class="uw-card" data-tags="{TAGS[stem]}">{visual}'
             f'<div class="uw-card__body"><h3 class="uw-card__title">{title}</h3>'
-            f'<p class="uw-card__text">{question}</p>'
+            f'<p class="uw-card__text">{question}</p>{result}'
             f'<p class="uw-card__tag">{icon(model_icon)}{model}</p>'
             f'<ul class="uw-card__tags">{"".join(f"<li>{TAG_NAMES[t]}</li>" for t in TAGS[stem].split())}</ul>'
             f'<div class="uw-card__foot">{_lang("../", stem, has_r)}{more}</div></div></article>'

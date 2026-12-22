@@ -163,14 +163,20 @@ def draw_aim_scatter(fig, gs, letters=None):
     return probs
 
 
-def aim_scatter():
+def aim_scatter(phone=False):
     # Docs layout: the rings in a row, the line chart under them, so the
     # text stays readable at the page's content width.
-    fig = plt.figure(figsize=(7.0, 5.6))
-    gs = GridSpec(2, 1, figure=fig, left=0.02, right=0.98, top=0.9, bottom=0.1,
-                  hspace=0.55, height_ratios=[1, 1.15])
-    rings = row_specs(gs[0], [1, 1, 1, 1], 0.3)
-    chart = row_specs(gs[1], [0.5, 2.2, 0.5], 0.1)[1]
+    if phone:
+        fig = plt.figure(figsize=(3.6, 7.2))
+        gs = GridSpec(2, 1, figure=fig, left=0.06, right=0.94, top=0.905, bottom=0.42, hspace=0.75)
+        rings = [spec for row in gs for spec in row_specs(row, [1, 1], 0.3)]
+        chart = GridSpec(1, 1, figure=fig, left=0.17, right=0.95, top=0.32, bottom=0.07)[0]
+    else:
+        fig = plt.figure(figsize=(7.0, 5.6))
+        gs = GridSpec(2, 1, figure=fig, left=0.02, right=0.98, top=0.9, bottom=0.1,
+                      hspace=0.55, height_ratios=[1, 1.15])
+        rings = row_specs(gs[0], [1, 1, 1, 1], 0.3)
+        chart = row_specs(gs[1], [0.5, 2.2, 0.5], 0.1)[1]
     probs = draw_aim_scatter(fig, [*rings, chart])
     LETTERS.clear()
     save(fig, "goal-aim-scatter", "Aim and scatter together set the goal probability",
@@ -181,7 +187,7 @@ def aim_scatter():
          "A line chart shows the probability against the aim away from the goal for both "
          "concentrations: the consistent curve falls steeply from "
          f"{probs[0]:.2f}, the scattered curve falls gently from {probs[2]:.2f}, and both approach or cross the uniform level "
-         "of 0.17.")
+         "of 0.17.", phone=phone)
     return probs
 
 
@@ -245,13 +251,19 @@ def draw_sector_width(fig, gs, letters=None):
     return half[peak], float(diff[peak]), float(np.interp(90, half, diff))
 
 
-def sector_width():
-    fig = plt.figure(figsize=(7.0, 5.6))
-    gs = GridSpec(2, 1, figure=fig, left=0.02, right=0.97, top=0.92, bottom=0.1,
-                  hspace=0.5)
-    top = row_specs(gs[0], [1, 1.3], 0.35)
-    bottom = row_specs(gs[1], [0.45, 2.2, 0.35], 0.1)[1]
-    peak, depth, at90 = draw_sector_width(fig, [*top, bottom])
+def sector_width(phone=False):
+    if phone:
+        fig = plt.figure(figsize=(3.6, 8.0))
+        ring = GridSpec(1, 1, figure=fig, left=0.2, right=0.8, top=0.93, bottom=0.68)
+        charts = GridSpec(2, 1, figure=fig, left=0.19, right=0.94, top=0.63, bottom=0.06,
+                          hspace=0.35)
+        specs = [ring[0], charts[0], charts[1]]
+    else:
+        fig = plt.figure(figsize=(7.0, 5.6))
+        gs = GridSpec(2, 1, figure=fig, left=0.02, right=0.97, top=0.92, bottom=0.1,
+                      hspace=0.5)
+        specs = [*row_specs(gs[0], [1, 1.3], 0.35), row_specs(gs[1], [0.45, 2.2, 0.35], 0.1)[1]]
+    peak, depth, at90 = draw_sector_width(fig, specs)
     LETTERS.clear()
     save(fig, "goal-sector-width", "The sector width decides what the comparison asks",
          "A ring plot shows a control density (κ = 6) and a broader treatment density (κ = 2), "
@@ -259,7 +271,7 @@ def sector_width():
          "probability within the sector against its half-width for both, with the uniform "
          "line. A second chart shows the treatment minus control difference: zero at 0°, most "
          f"negative near ±{peak:.0f}° ({depth:.2f}), {at90:.2f} at ±90°, and zero again at "
-         "±180°.")
+         "±180°.", phone=phone)
     return peak, depth, at90
 
 
@@ -454,6 +466,8 @@ def main():
             return
         print("aim/scatter probabilities", [round(p, 3) for p in aim_scatter()])
         print("sector width peak, depth, at 90", sector_width())
+        aim_scatter(phone=True)
+        sector_width(phone=True)
         print("point density ratios", point_density())
         print("agreement", individuals())
         if not DARK:

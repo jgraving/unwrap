@@ -79,7 +79,7 @@ trace_plot <- function(state, parameters) {
   long <- do.call(rbind, lapply(parameters, function(p) {
     x <- state$quantities[[p]]
     stopifnot(!is.null(x))
-    if (grepl("^mu(\\[|_pop($|\\[))", p)) x <- wrap(x - circ_mean(x))
+    if (is_direction(p)) x <- wrap(x - circ_mean(x))
     data.frame(parameter = p, iteration = state$draws[[".iteration"]],
                chain = factor(state$draws[[".chain"]]), value = x)
   }))
