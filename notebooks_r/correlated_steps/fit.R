@@ -48,7 +48,8 @@ hac_mixture_gate_table <- function(fit, df) {
   env$animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
   env$num_individuals <- nlevels(df$animal)
   state <- env$extract_state(fit)
-  angular <- function(p) grepl("^mu(\\[|_pop($|\\[))", p)
+  env$check_sorted_names(state)
+  angular <- env$is_direction
   out <- do.call(rbind, lapply(names(state$quantities), function(p) {
     x <- env$chain_matrix(state$quantities[[p]], state$draws)
     z <- if (angular(p)) wrap(x - circ_mean(x)) else x

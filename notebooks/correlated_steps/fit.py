@@ -317,6 +317,10 @@ def load_or_fit(name, df):
                                       data=columns, pick=_pick(refit), label=name)
     else:
         idata = load_pinned(name, columns=columns)
+    if refit.study == "locust_decision":
+        from locust_decision.models import name_sorted
+
+        idata = name_sorted(idata)
     if refit.study == "locust_marching":
         from locust_marching import fit as la_fit
 
