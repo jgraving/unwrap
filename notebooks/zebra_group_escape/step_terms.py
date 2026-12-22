@@ -50,21 +50,16 @@ def _circ_hdi_centered(samples, prob=0.95):
 def _alignment_to_z(df, alignment):
     """The model's alignment predictor (``AlignmentZ``) at raw group alignments.
 
-    ``AlignmentZ`` standardizes ``LogGroupKappa``, the log of the group's
-    concentration ``A^-1(alignment)`` (``data``). The
+    ``AlignmentZ`` standardizes ``GroupAlignment`` (0 to 1). The
     standardization is read back from the two columns rather than
     recomputed, so a subset of the fitted table (one flight) keeps the
     fit's scale.
     """
-    from . import data as pre
-    from unwrap.circular import vonmises_kappa_from_R
-
-    lk = df["LogGroupKappa"].to_numpy(float)
+    a = df["GroupAlignment"].to_numpy(float)
     z = df["AlignmentZ"].to_numpy(float)
-    sd = float(np.std(lk) / np.std(z))
-    mean = float(lk.mean() - sd * z.mean())
-    a = np.clip(np.asarray(alignment, float), *pre.ALIGN_CLIP)
-    return (np.log(vonmises_kappa_from_R(a)) - mean) / sd
+    sd = float(np.std(a) / np.std(z))
+    mean = float(a.mean() - sd * z.mean())
+    return (np.asarray(alignment, float) - mean) / sd
 
 
 def _n_draws(idata):

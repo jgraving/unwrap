@@ -41,8 +41,10 @@ SEED = 42
 #: (:data:`data.NEIGHBOR_DISPLACEMENT_SHIFT_M`; the fits without ``_log``
 #: used log1p and an arithmetic-mean neighbor speed). ``_lin``: own speed as a
 #: straight line, without ``SpeedSq`` (the ``_log`` fits without ``_lin`` had
-#: it; see :mod:`models`).
-CACHE_PREFIX = ("zebra_masked5m" + data.neighbor_suffix() + "_log_lin"
+#: it; see :mod:`models`). ``_align01``: neighbor alignment enters as the 0 to
+#: 1 score (the fits without it used the log of the concentration it implies,
+#: clipped at an alignment of 0.99).
+CACHE_PREFIX = ("zebra_masked5m" + data.neighbor_suffix() + "_log_lin_align01"
                 + data.shift_suffix())
 
 #: unwrap-fits commit (:data:`PIN_REPO`) holding the
