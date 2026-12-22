@@ -9,8 +9,9 @@ panels. Blue is always control and green is always treatment.
   each circle faces the individual's mean direction.
 - **b. Model.** The Bambi model as code, posterior draws of the mean
   direction μ (angle) and concentration κ (radius) over the prior (grey),
-  and the von Mises densities (curves outside the second circle) of the
-  draws shown as dots inside it.
+  and the von Mises densities (curves) of some of the draws.
+  The dots inside that circle are the mean vectors of the same densities:
+  the angle is μ and the radius is the mean resultant length.
 - **c. Checks.** Three chains that sit a full turn apart: the standard R̂
   fails on a line, and `unwrap.circular.circular_rhat` passes on the
   circle. The predictive check compares observed mean vectors (arrows)

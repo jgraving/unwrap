@@ -43,8 +43,9 @@ CAPTION = (
     "each). (a) Tracks give headings per individual (dots, one circle each); each "
     "locust faces its mean direction. "
     "(b) A multilevel von Mises model, written in code, gives a joint posterior for "
-    "the mean direction μ (angle) and concentration κ (radius), and each draw (dot "
-    "inside the circle) gives one predictive density (curve outside it), vM(μ, κ). (c) On a line, chains that sit a full "
+    "the mean direction μ (angle) and concentration κ (radius), and each draw gives "
+    "one predictive density, vM(μ, κ) (curve; the dot inside the circle is its mean "
+    "vector, with the mean resultant length as radius). (c) On a line, chains that sit a full "
     "turn apart fail the standard R̂, while on the circle they agree. Predictive "
     "checks compare the observed mean vectors (arrows) with 90% regions of the "
     "vectors predicted for new individuals (shading), and the outer curves are "
@@ -318,10 +319,10 @@ def draw_code_window(page, x, y, w, h, size=6.7, bar=14):
         baseline += 9.5
 
 
-def draw_predictive_draws(ax, mu, radius, color, kappa_max=10):
-    """Each draw as a dot inside the circle and as its von Mises density outside."""
-    ax.scatter(*polar(mu, radius), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
-    for d in density(mu, radius * kappa_max):
+def draw_predictive_draws(ax, mu, kappa, color):
+    """Each draw's mean vector (dot, inside) and von Mises density (curve, outside)."""
+    ax.scatter(*polar(mu, ive(1, kappa) / ive(0, kappa)), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
+    for d in density(mu, kappa):
         ax.plot(*polar(THETA, 1 + 0.75 * d), color=color, lw=0.45, alpha=0.45, zorder=3)
 
 
@@ -342,10 +343,8 @@ def draw_model(page):
         joint.text(*polar(np.deg2rad(135), value / kappa_max), str(value), fontsize=TICK,
                    color=MUTED, ha="center", va="center",
                    bbox=dict(fc="white", ec="none", pad=0.4))
-    circle(curves, 5 / kappa_max, color=GUIDE, lw=0.4)
     for quarter in range(4):
         spoke(joint, quarter * np.pi / 2, 0, 1, color=GUIDE, lw=0.5)
-        spoke(curves, quarter * np.pi / 2, 0, 1, color=GUIDE, lw=0.4)
     circle(curves, 1, color=REFERENCE, lw=0.6)
 
     rng = np.random.default_rng(0)
@@ -354,7 +353,7 @@ def draw_model(page):
     prior_kappa = softplus(rng.normal(*model.ETA_PRIOR, 200))
     joint.scatter(*polar(prior_mu, prior_kappa / kappa_max), s=1.5, color=REFERENCE,
                   lw=0, alpha=0.6)
-    draw_predictive_draws(curves, prior_mu[:24], prior_kappa[:24] / kappa_max, REFERENCE)
+    draw_predictive_draws(curves, prior_mu[:24], prior_kappa[:24], REFERENCE)
     for c, color in enumerate(CONDITION_COLORS):
         kappa = softplus(eta[:, c])
         joint.scatter(*polar(mu[pick, c], kappa[pick] / kappa_max), s=1.8, color=color,
@@ -365,7 +364,7 @@ def draw_model(page):
             joint.scatter(*polar(mean_direction(phi[:, j]),
                                  np.median(softplus(eta_individual[:, j])) / kappa_max),
                           s=6, color=color, ec=INK, lw=0.5, zorder=7)
-        draw_predictive_draws(curves, mu[pick[:30], c], kappa[pick[:30]] / kappa_max, color)
+        draw_predictive_draws(curves, mu[pick[:30], c], kappa[pick[:30]], color)
     page.small_arrow(523, y, 535, y)
     for x, size, label, edge, width in ((460, 3, "Prior", "none", 0.6),
                                         (492, 5.5, "Population", INK, 0.8),
