@@ -11,8 +11,8 @@ composite. Treatment-minus-control differences are computed within paired poster
 draws. Curves are posterior means and bands are pointwise 90% highest-density intervals.
 
 The difference is largest at 35° (eye cover), 33° (+ magnet) and 37° (+ anosmia).
-Its 90% interval lies below zero for every half-width up to 66° (eye cover) and
-72° (+ magnet), and at every half-width up to 90° for + anosmia.
+Its 90% interval lies below zero for every half-width up to 49° (eye cover) and
+46° (+ magnet), and at every half-width up to 90° for + anosmia.
 The composite reports ±30° and ±90° (open and filled markers here).
 
 ## Rendering
