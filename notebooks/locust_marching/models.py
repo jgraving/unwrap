@@ -134,7 +134,7 @@ def animal_predictors(df, terms=TERMS):
     return x[list(terms)] - np.average(x[list(terms)], axis=0, weights=n)
 
 
-def own_direction_model(df, rhs="t_density * t_order"):
+def own_direction_model(df, rhs="t_density * t_order", integrate=False):
     """The step-level model with a direction of its own for each animal::
 
         direction_i ~ vonMises(mu, kappa_mu(x_i))
@@ -143,7 +143,20 @@ def own_direction_model(df, rhs="t_density * t_order"):
     ``kappa_i`` is how straight animal ``i`` walks and ``kappa_mu`` how
     closely the animals' directions agree. Both depend on ``rhs``, one of the
     right-hand sides in :data:`MODELS`. A Bambi formula cannot put predictors on the
-    concentration of a group-level effect, so this one is written in PyMC."""
+    concentration of a group-level effect, so this one is written in PyMC.
+
+    ``integrate=False`` samples every animal's direction. The study reports
+    this version. ``integrate=True`` is a faster way to fit the same model:
+    the directions integrate out exactly. With ``C`` and ``S`` the sums of the
+    cosines and sines of an animal's ``n`` headings, the likelihood of all its
+    headings is
+
+        I0(|kappa (C, S) + kappa_mu (cos mu, sin mu)|)
+        / ((2 pi I0(kappa))^n I0(kappa_mu)),
+
+    so there is one term per animal instead of one per heading. The other
+    parameters keep their names, and ``posthoc.own_directions`` draws the
+    directions afterwards."""
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -156,6 +169,9 @@ def own_direction_model(df, rhs="t_density * t_order"):
             return 0.0
         slope = pm.Normal(f"{name}_slope", 0.0, SLOPE_PRIORS["t_order"][1], dims="term")
         return pt.dot(X.to_numpy(), slope)
+
+    def log_i0(x):
+        return pt.log(pt.ive(0, x)) + x
 
     with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
         # how straight each animal walks
@@ -170,8 +186,16 @@ def own_direction_model(df, rhs="t_density * t_order"):
         kappa_mu = pt.softplus(kmu_intercept + effect("kmu"))
 
         mu = pm.VonMises("mu", 0.0, 3.0)
-        direction = pm.VonMises("direction", mu, kappa_mu, dims="locust")
-        pm.VonMises("y", direction[animal], kappa[animal], observed=df["y"].to_numpy())
+        if integrate:
+            n = np.bincount(animal)
+            C, S = (np.bincount(animal, f(df["y"])) for f in (np.cos, np.sin))
+            length = pt.sqrt((kappa * C + kappa_mu * pt.cos(mu)) ** 2
+                             + (kappa * S + kappa_mu * pt.sin(mu)) ** 2 + 1e-12)
+            pm.Potential("headings", log_i0(length) - log_i0(kappa_mu)
+                         - n * (log_i0(kappa) + np.log(2 * np.pi)))
+        else:
+            direction = pm.VonMises("direction", mu, kappa_mu, dims="locust")
+            pm.VonMises("y", direction[animal], kappa[animal], observed=df["y"].to_numpy())
     return model
 
 

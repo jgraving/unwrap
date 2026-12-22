@@ -128,3 +128,56 @@ def test_gate_reports_each_quantity_that_misses_it(steps):
     g = posthoc.own_direction_gate(idata)
     assert set(g["failed"]) == {"direction[2]"}
     assert not g["passed"] and g["n_params"] == 7
+
+
+def _pdf_grid(steps, a, kappa, kmu, mu, size=2000):
+    """log p(headings of animal a, direction phi) on a grid of phi."""
+    from scipy.special import i0e
+
+    phi = np.linspace(-np.pi, np.pi, size, endpoint=False)
+    logpdf = lambda y, m, k: k * (np.cos(y - m) - 1) - np.log(2 * np.pi * i0e(k))  # noqa: E731
+    y = steps.loc[steps["animal_id"] == f"a{a}", "y"].to_numpy()[:, None]
+    return phi, logpdf(y, phi, kappa).sum(0) + logpdf(phi, mu, kmu)
+
+
+@pytest.mark.parametrize("rhs", [rhs for _, rhs in models.MODELS])
+def test_integrated_version_is_the_sampled_model(steps, rhs):
+    """Same parameters, and a likelihood equal to the sampled model's with
+    each direction integrated numerically."""
+    sampled = models.own_direction_model(steps, rhs)
+    model = models.own_direction_model(steps, rhs, integrate=True)
+    assert ({v.name for v in sampled.free_RVs} - {v.name for v in model.free_RVs}
+            == {"direction"})
+    rng = np.random.default_rng(5)
+    point = {k: np.asarray(rng.normal(0.3, 0.3, np.shape(v)))
+             for k, v in model.initial_point().items()}
+    X = models.animal_predictors(steps, models._terms(rhs)).to_numpy()
+    eta = {k: point[f"{k}_intercept"] + X @ point.get(f"{k}_slope", np.zeros(X.shape[1]))
+           for k in ("kappa", "kmu")}
+    kappa = np.logaddexp(0, eta["kappa"] + np.exp(point["sigma_log__"]) * point["z"])
+    kmu = np.logaddexp(0, eta["kmu"])
+    mu = point[next(k for k in point if k.startswith("mu"))]
+    want = 0.0
+    for a in range(4):
+        phi, logp = _pdf_grid(steps, a, kappa[a], kmu[a], mu)
+        want += np.log(np.exp(logp).sum() * (phi[1] - phi[0]))
+    assert float(model.compile_logp(vars=model.potentials)(point)) == pytest.approx(want, abs=1e-6)
+
+
+def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
+    X = models.animal_predictors(steps).to_numpy()
+    S, z = 20000, np.array([-1.0, 0.0, 0.5, 1.0])
+    post = {"mu": np.full((1, S), 0.3), "sigma": np.full((1, S), 0.7),
+            "kappa_intercept": np.full((1, S), 1.5), "kmu_intercept": np.full((1, S), 1.0),
+            "kappa_slope": np.full((1, S, 3), 0.4), "kmu_slope": np.full((1, S, 3), 0.4),
+            "z": np.broadcast_to(z, (1, S, 4)).copy()}
+    idata = az.from_dict({"posterior": post}, coords={"term": models.TERMS},
+                         dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
+    draws = posthoc.own_directions(idata, steps)
+    for a in range(4):
+        eta = 0.4 * X[a].sum()
+        phi, logp = _pdf_grid(steps, a, np.logaddexp(0, 1.5 + eta + 0.7 * z[a]),
+                              np.logaddexp(0, 1.0 + eta), 0.3)
+        p = np.exp(logp - logp.max())
+        want = (p * np.exp(1j * phi)).sum() / p.sum()
+        assert abs(np.exp(1j * draws[:, a]).mean() - want) < 0.03

@@ -305,6 +305,47 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     return out
 
 
+def own_directions(idata, df, seed=123):
+    """Posterior draws of each animal's direction, (draw, animal), for a fit
+    of ``models.own_direction_model(..., integrate=True)``.
+
+    Given the other parameters, an animal's direction is von Mises, with mean
+    direction and concentration the angle and length of
+    ``kappa_i (C_i, S_i) + kappa_mu,i (cos mu, sin mu)``. One exact draw per
+    posterior draw completes the posterior."""
+    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
+    resultant = g["C"].sum().to_numpy() + 1j * g["S"].sum().to_numpy()
+    post = idata.posterior
+    sigma = post["sigma"].values.reshape(-1, 1)
+    offset = sigma * post["z"].values.reshape(len(sigma), -1)
+    kappa = np.logaddexp(0.0, _own_direction_eta(idata, df, "kappa") + offset)
+    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
+    v = kappa * resultant + kmu * np.exp(1j * post["mu"].values.reshape(-1, 1))
+    return np.random.default_rng(seed).vonmises(np.angle(v), np.abs(v))
+
+
+def compare_versions(sampled, integrated, df, hdi_prob=0.9):
+    """The sampled and the integrated fit of one own-direction model side by
+    side: mean and HDI of every population parameter. ``difference`` is in
+    posterior SDs of the sampled fit. ``attrs["directions"]`` is the largest
+    difference between the two in the posterior mean vector of an animal's
+    direction (0: identical, 2: opposite and certain)."""
+    rows = {}
+    for label, idata in (("sampled", sampled), ("integrated", integrated)):
+        s = circular_summary(idata, var_names=[v for v in idata.posterior.data_vars
+                                               if v not in ("z", "direction")],
+                             circ_var_names=["mu"], hdi_prob=hdi_prob)
+        rows[label] = s.iloc[:, :4].set_axis(["mean", "sd", "low", "high"], axis=1)
+    out = pd.concat(rows, axis=1)
+    out["difference"] = ((out[("integrated", "mean")] - out[("sampled", "mean")])
+                         / out[("sampled", "sd")])
+    a = sampled.posterior["direction"].values
+    a = np.exp(1j * a.reshape(-1, a.shape[-1])).mean(0)
+    b = np.exp(1j * own_directions(integrated, df)).mean(0)
+    out.attrs["directions"] = float(np.abs(a - b).max())
+    return out
+
+
 def own_direction_loio(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
@@ -324,7 +365,8 @@ def own_direction_gate(idata):
     ``direction`` needs circular diagnostics: some animals walk against the
     march, at the seam of the angle. Returns the same worst values, and in
     ``failed`` every quantity outside ``GATES`` with its R-hat and ESS."""
-    s = circular_summary(idata, circ_var_names=["mu", "direction"])
+    s = circular_summary(idata, circ_var_names=[v for v in ("mu", "direction")
+                                                if v in idata.posterior])
     bad = s[(s["r_hat"] > GATES["max_rhat"])
             | (s[["ess_bulk", "ess_tail"]].min(axis=1) < GATES["min_ess"])]
     out = {"n_params": len(s),

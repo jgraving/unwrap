@@ -131,9 +131,10 @@ OWN_DIRECTION = "locust_density_own_direction"
 ACCEPTED_FAILURES = {"Density × Order": {"direction[261]", "z[261]"}}
 
 
-def own_direction_name(rhs):
+def own_direction_name(rhs, integrate=False):
     """Fit-cache name of the own-direction model with right-hand side ``rhs``."""
-    return candidate_name(rhs).replace(FINAL, OWN_DIRECTION)
+    name = candidate_name(rhs).replace(FINAL, OWN_DIRECTION)
+    return f"{name}_integrated" if integrate else name
 
 
 def step_meta(name, seed=SEED):
@@ -159,7 +160,8 @@ def candidate_name(rhs):
 PIN_DATA_SHA256 = {
     FINAL: HIER_DATA_SHA256,
     MEAN_DIRECTION: HIER_DATA_SHA256,
-    **{own_direction_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
+    **{own_direction_name(rhs, integrate): HIER_DATA_SHA256
+       for _, rhs in models.MODELS for integrate in (False, True)},
     **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
 }
 
@@ -281,9 +283,12 @@ def load_or_fit_mean_direction(model, df, seed=SEED):
                        label="density x order on one direction per locust")
 
 
-def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED):
-    """The fit of ``models.own_direction_model(df, rhs)``."""
-    name = own_direction_name(rhs)
+def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
+                              integrate=False):
+    """The fit of ``models.own_direction_model(df, rhs, integrate)``. The
+    study reports the sampled version; the integrated one is the faster
+    alternative, checked against it in the notebook."""
+    name = own_direction_name(rhs, integrate)
     return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed),
                        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
@@ -374,7 +379,8 @@ def load_steps(data_root=None, step_length=None):
 
 
 #: What ``--only`` selects.
-KINDS = ("mean-direction", "candidates", "final", "own-direction")
+KINDS = ("mean-direction", "candidates", "final", "own-direction",
+         "own-direction-integrated")
 
 
 def main(argv=None) -> int:
@@ -404,6 +410,10 @@ def main(argv=None) -> int:
     if "own-direction" in args.only:
         plan += [(own_direction_name(rhs), models.own_direction_model(df, rhs),
                   step_meta(own_direction_name(rhs))) for _, rhs in models.MODELS]
+    if "own-direction-integrated" in args.only:
+        rhs = "t_density * t_order"
+        name = own_direction_name(rhs, integrate=True)
+        plan.append((name, models.own_direction_model(df, rhs, integrate=True), step_meta(name)))
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
@@ -419,6 +429,8 @@ def main(argv=None) -> int:
         load_or_fit_final(built[FINAL])
     if "own-direction" in args.only:
         fit_own_direction(df)
+    if "own-direction-integrated" in args.only:
+        load_or_fit_own_direction(plan[-1][1], df, integrate=True)
     return 0
 
 
