@@ -298,16 +298,16 @@ SCARE_FRAME_NOTE = (
 #: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
 #: neighbor distance on the log scale, with own speed as a straight line
 #: (``zebra_masked5m_k3_log_lin_M0..M4``), sampled at unwrap 5993b6a on 161 (seed 42, 4 x 2,000 draws, target_accept
-#: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`) on the
-#: branch zebra-log-fits (:data:`GROUP_FIT_REVISION`; all five, so
+#: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`)
+#: (:data:`GROUP_FIT_REVISION`; all five, so
 #: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
 #: ``zebra_masked5m_k3_M0..M4`` (log1p, arithmetic-mean neighbor speed) are
 #: in unwrap-data 10b10ab.
 GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin"
 GROUP_FIT_REPO = "jgraving/unwrap-fits"
-GROUP_FIT_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
-GROUP_FIT_M3_REVISION = "f71a592f7137e9a8a0bae3d4b94c745d0230a403"
-GROUP_FIT_M3_BRANCH = "zebra-log-fits"
+GROUP_FIT_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
+GROUP_FIT_M3_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
+GROUP_FIT_M3_BRANCH = "main"
 GROUP_FIT_HASHES = {
     "zebra_masked5m_k3_log_lin_M0.meta.json":
         "b80ea799e8b835bbf95a870a027cf654b79cd1964bd4b92f3a83fcbc5bd4b141",
@@ -332,11 +332,11 @@ GROUP_FIT_HASHES = {
 }
 #: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
 #: analysis) with the same log-scale, linear-speed predictors, pinned in
-#: unwrap-fits on the branch zebra-log-fits (all five in one commit):
+#: unwrap-fits (all five in one commit):
 GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin"
-GROUP_FIT_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
-GROUP_FIT_M3_BRANCH_ALL = "zebra-log-fits"
-GROUP_FIT_M3_REVISION_ALL = "e213b853c11325b9bad5ec210550c613d48734eb"
+GROUP_FIT_REVISION_ALL = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
+GROUP_FIT_M3_BRANCH_ALL = "main"
+GROUP_FIT_M3_REVISION_ALL = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 GROUP_FIT_HASHES_ALL = {
     "zebra_masked5m_log_lin_M0.meta.json":
         "a382cbc22821b07655f9d3699fb61eb4fe335b5f0cceede0cbc15920f68a25fd",

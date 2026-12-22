@@ -137,16 +137,16 @@ by hand.
 - The study datasets are not in this repository. They come from
   `jgraving/unwrap-data` through `unwrap.datasets` (Python) or
   `ensure_data` and `UNWRAP_DATA_ROOT` (R).
-- Saved model fits (`fit_cache/`) live in `jgraving/unwrap-fits-slim`
-  (only the fits the notebooks pin, jgraving/unwrap#549) and
-  `jgraving/unwrap-fits` (every fit since the split from unwrap-data,
-  jgraving/unwrap#467), not in unwrap-data. Push a new pinned snapshot to
-  unwrap-fits-slim, under the same `fit_cache/` paths, and move
-  `SLIM_FITS_REVISION` to that commit. `unwrap.pinned.fetch` tries
-  unwrap-fits-slim at `SLIM_FITS_REVISION` first, then the repository and
-  revision the pin names (unwrap-fits at `FITS_REVISION` first for a pin
-  naming unwrap-data), and the SHA-256 decides. Do not rewrite the history
-  of unwrap-data or unwrap-fits: the pins depend on them.
+- Saved model fits (`fit_cache/`) live in `jgraving/unwrap-fits` (the fits
+  the notebooks pin), not in unwrap-data. Earlier, superseded and
+  sensitivity fits are in the read-only `jgraving/unwrap-fits-archive`,
+  which was named unwrap-fits until 2026-12-22, so unwrap-fits commits
+  recorded before then are in its history. Push a new pinned snapshot to
+  unwrap-fits, under the same `fit_cache/` paths, and move `FITS_REVISION`
+  to that commit. `unwrap.pinned.fetch` tries unwrap-fits at
+  `FITS_REVISION`, then the archive, then the repository and revision the
+  pin names, and the SHA-256 decides. Do not rewrite the history of
+  unwrap-data, unwrap-fits or unwrap-fits-archive: the pins depend on them.
 
 ## Model priors and sampling specifications
 

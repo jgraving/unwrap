@@ -166,7 +166,7 @@ The fits are the `zebra_masked5m_k3_log_lin_M0..M4` caches of the notebook
 come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
 speed, neighbor speed (a shifted geometric mean) and neighbor distance on
 the log scale, all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
-`GROUP_FIT_REVISION` (eab0d6c, branch `zebra-log-fits`). The earlier
+`GROUP_FIT_REVISION`. The earlier
 log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
 10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the former all-neighbor version instead, from the `zebra_masked5m_M0..M4`

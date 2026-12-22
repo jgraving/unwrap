@@ -63,7 +63,7 @@ FIGURES = ("vonmises_navigation", "black_bear_activity")
 #: jgraving/unwrap-fits after the fits moved there (jgraving/unwrap#467),
 #: and the occasion table it was fit to, from unwrap-data.
 BEAR_FITS_REPO = "jgraving/unwrap-fits"
-BEAR_FITS_REVISION = "f3bf1ade958c07bf865e6670ed346fc27e81b8a3"
+BEAR_FITS_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
 BEAR_FIT_SHA256 = {
     "fit_cache/periodic_black_bear_fit.nc":
         "2ef11d6e49d419657e69b45834d967c662eac09581ab0b59beee666b2c594aca",

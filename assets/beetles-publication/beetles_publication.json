@@ -2,7 +2,7 @@
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc",
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458",
+  "fits_revision": "09e686cf130356d34f2d95b5b2e31eaa21b964c4",
   "inputs_sha256": {
     "beetle_security_light/SecurityLightBergsig.txt": "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
     "fit_cache/beetles_light_fit.nc": "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
