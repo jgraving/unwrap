@@ -321,6 +321,12 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
     """The fit of ``models.individual_direction_model(df, by_order)``. Sampling
     takes about one hour, or two with ``by_order``, on 4 cores."""
     name = INDIVIDUAL_DIRECTION_BY_ORDER if by_order else INDIVIDUAL_DIRECTION
+    reference = models.individual_direction_model(df, by_order)
+    if model.backend is None:
+        model.build()
+    if str(model) != str(reference):  # the notebook writes this model out
+        raise ValueError(f"The model differs from the one that {name} was sampled from:\n"
+                         f"{model}\n-- expected --\n{reference}")
     return load_or_fit(
         name, lambda: uncentre_intercepts(
             model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),

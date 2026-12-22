@@ -1,10 +1,8 @@
 """Figure helpers for the locust density/order notebook.
 
 The notebook keeps the statistical work (loading and rediscretizing the raw
-trajectories, the per-animal screening table, the PSIS-LOO fixed-effect
-sweep, the final random-intercept hierarchical von Mises GLM and its
-per-observation log-likelihood, and the posterior predictive alignment and
-bootstrap statistics); each ``plot_*`` function takes the fit result and
+trajectories, the models and their leave-one-individual-out scores, and the
+posterior predictive alignment and bootstrap statistics); each ``plot_*`` function takes the fit result and
 the modelling table, calls into ``posthoc`` for the
 quantities it draws, and is a single call from the notebook, followed by
 ``plt.show()``.
@@ -17,12 +15,10 @@ repo-relative ``save_path`` (the notebook always passes it); the written
 files are gitignored.
 
 Palette: density series are Red, order series are Purple (as in the
-data-schematic figures and the 2D order/density key); mu coefficients are
-tab10 brown (diamonds) and kappa coefficients tab10 green (triangles).
+data-schematic figures and the 2D order/density key).
 """
 from pathlib import Path
 
-import textwrap
 import warnings
 
 import numpy as np
@@ -529,66 +525,15 @@ def plot_order_density_pairwise_trajectories(*, save=True,
 
 
 # ---------------------------------------------------------------------------
-# Screening fit: two-panel predictive alignment = A(kappa)*cos(mu).
-# Panel i: vs Order (colored by density), Panel ii: vs Density (colored by
-# order). Uncentered predictors, 68% HDI, grid of 50.
-# ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
-# Model selection: delta ELPD for the matched model sweep, split into
-# "order included" vs "order excluded" models.
-# ---------------------------------------------------------------------------
-def plot_model_selection(res_df, *, save=True,
-                         save_path="figures/locust/order_density_model_selection.pdf"):
-    """Delta-ELPD forest of the five-candidate sweep (order included vs
-    excluded); the standard-error flag is derived from the table."""
-    use_se = "se_delta_elpd" in res_df.columns and (
-        not res_df["se_delta_elpd"].isna().all()
-    )
-
-    def _wrap_label(s, width=40):
-        return textwrap.fill(str(s), width=width)
-
-    y = np.arange(len(res_df))
-    y_labels = [_wrap_label(n, 40) for n in res_df["pretty_name"]]
-
-    g_incl = res_df[res_df["has_order"]].copy()
-    g_excl = res_df[~res_df["has_order"]].copy()
-    g_incl["y"] = g_incl.index.to_numpy()
-    g_excl["y"] = g_excl.index.to_numpy()
-
-    fig = plt.figure(figsize=(1.8, 0.33 * len(res_df)), dpi=_plots.DEFAULT_DISPLAY_DPI)
-    if use_se:
-        fig.gca().errorbar(g_incl["delta_elpd"], g_incl["y"], xerr=g_incl["se_delta_elpd"],
-                           fmt="o", capsize=3, elinewidth=1, markersize=5,
-                           label="Order included")
-        fig.gca().errorbar(g_excl["delta_elpd"], g_excl["y"], xerr=g_excl["se_delta_elpd"],
-                           fmt="s", capsize=3, elinewidth=1, markersize=5,
-                           label="Order excluded")
-    else:
-        fig.gca().plot(g_incl["delta_elpd"], g_incl["y"], "o", label="Order included")
-        fig.gca().plot(g_excl["delta_elpd"], g_excl["y"], "s", label="Order excluded")
-
-    fig.gca().axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
-    fig.gca().set_yticks(y, y_labels)
-    fig.gca().invert_yaxis()
-    fig.gca().set_xlabel("ELPD difference")
-    fig.legend(loc="upper left", frameon=True)
-
-    _save(fig, save, save_path)
-    plt.show()
-
-
-# ---------------------------------------------------------------------------
-# Final fit: two-panel predictive alignment (hierarchical, centered
-# predictors). Panel i: vs Order colored by Density; Panel ii: vs Density
+# Full model: two-panel predictive alignment of a new locust. Panel i: vs Order colored by Density; Panel ii: vs Density
 # colored by Order. 90% HDI, grid of 50.
 # ---------------------------------------------------------------------------
 def plot_alignment(idata, df, *, save=True,
                    save_path="figures/locust/order_density_alignment.pdf"):
-    """Posterior predictive alignment of the final hierarchical fit
-    (centered predictors, 90 % HDI, grid of 50)."""
+    """Posterior predictive alignment of a new locust under the full model
+    (90 % HDI, grid of 50)."""
     stats = posthoc.alignment_stats(idata, df, hdi_prob=0.9,
-                                    centered=True, grid_size=50)
+                                    grid_size=50)
     order_grid = stats["order_grid"]
     density_grid = stats["density_grid"]
     dens_levels = stats["dens_levels"]
@@ -661,105 +606,14 @@ def plot_alignment(idata, df, *, save=True,
 
 
 # ---------------------------------------------------------------------------
-# Final fit: two-panel posterior predictive density at y=0 (computed in log
-# space, exponentiated for plotting). Opaque white background (the docs site
-# renders these inline on dark page themes, where transparent axes lose their
-# background). 90% HDI, grid of 50.
-# ---------------------------------------------------------------------------
-def plot_elpd0(idata, df, *, save=True,
-               save_path="figures/locust/order_density_elpd0.pdf"):
-    """Posterior predictive density at the march direction (0 deg), over
-    order (panel i) and over density (panel ii), log-space 90 % HDI."""
-    stats = posthoc.elpd0_stats(idata, df, hdi_prob=0.9, grid_size=50)
-    order_grid = stats["order_grid"]
-    density_grid = stats["density_grid"]
-    dens_levels = stats["dens_levels"]
-    order_levels = stats["order_levels"]
-    pred_i = stats["pred_i"]
-    pred_ii = stats["pred_ii"]
-
-    mpl.rcParams.update({
-        "font.family": "Arial",
-        "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
-        "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
-        "axes.linewidth": 0.8, "lines.linewidth": 1.0,
-        "xtick.major.width": 0.8, "ytick.major.width": 0.8,
-        "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-    })
-    fig_w = 1.8 * 2 + 0.6
-    fig_h = 1.55
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(fig_w, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI)
-
-    fig.patch.set_facecolor("white")
-    for ax in (ax1, ax2):
-        ax.set_facecolor("white")
-        ax.patch.set_facecolor("white")
-        ax.patch.set_alpha(1)
-
-    cmap_density = plt.cm.Reds
-    cmap_order = plt.cm.Purples
-    fill_alpha = 0.35
-    cmap_min, cmap_max = 0.45, 0.95
-    p_uniform = 1.0 / (2.0 * np.pi)
-
-    colors_d = np.linspace(cmap_max, cmap_min, len(dens_levels))
-    h_i, l_i = [], []
-    for i, d in enumerate(dens_levels):
-        col = cmap_density(colors_d[i])
-        y = pred_i[d]["mean"]; lo = pred_i[d]["low"]; hi = pred_i[d]["high"]
-        ax1.fill_between(order_grid, lo, hi, color=col, alpha=fill_alpha,
-                         edgecolor="none", zorder=1)
-        line, = ax1.plot(order_grid, y, color=col, lw=1.0, zorder=2)
-        h_i.append(line); l_i.append(f"{d:g}")
-    ax1.set_xlabel("Order")
-    ax1.set_ylabel("Predictive density")
-    ax1.set_xlim(order_grid.min(), order_grid.max())
-    ax1.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax1.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-    ax1.axhline(p_uniform, ls="--", color="k", lw=0.9, zorder=0)
-    _style_axis(ax1)
-    ax1.legend(h_i, l_i, title="Density", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
-               borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
-
-    colors_o = np.linspace(cmap_max, cmap_min, len(order_levels))
-    h_ii, l_ii = [], []
-    for i, o in enumerate(order_levels):
-        col = cmap_order(colors_o[i])
-        y = pred_ii[o]["mean"]; lo = pred_ii[o]["low"]; hi = pred_ii[o]["high"]
-        ax2.fill_between(density_grid, lo, hi, color=col, alpha=fill_alpha,
-                         edgecolor="none", zorder=1)
-        line, = ax2.plot(density_grid, y, color=col, lw=1.0, zorder=2)
-        h_ii.append(line)
-        l_ii.append(f"{o:.1f}" if (o % 1) else f"{int(o)}")
-    ax2.set_xscale("log", base=2)
-    ax2.set_xlabel("Density")
-    ax2.set_xlim(density_grid.min(), density_grid.max())
-    ax2.set_xticks([1, 2, 4, 8, 16, 32, 64])
-    ax2.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
-    ax2.axhline(p_uniform, ls="--", color="k", lw=0.9, zorder=0)
-    _style_axis(ax2)
-    ax2.legend(h_ii, l_ii, title="Order", loc="center left",
-               bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
-               borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
-
-    ax1.set_ylim(0.0, 1.0)
-    ax2.set_ylim(0.0, 1.0)
-
-    fig.tight_layout()
-    _save(fig, save, save_path)
-    plt.show()
-
-
-# ---------------------------------------------------------------------------
 # Two rows of polar small-multiples, multiple von Mises predictive PDFs per
 # panel. Row 1: columns = order, curves = density (Reds);
 # Row 2: columns = density, curves = order (Purples).
 # ---------------------------------------------------------------------------
 def plot_polar_pdfs(idata, df, *, save=True,
                     save_path="figures/locust/order_density_polar_pdfs_grid.pdf"):
-    """Per-cell posterior predictive von Mises PDFs on a 900-point circle
-    (median + 90 % HDI band) and the 90 % mu interval as an arc reference,
+    """Per-cell posterior predictive density of a heading of a new locust
+    under the full model on a 900-point circle (median + 90 % HDI band),
     per order (row 1) and per density (row 2)."""
     from matplotlib.patches import Circle
     from matplotlib.lines import Line2D
@@ -882,10 +736,6 @@ def plot_polar_pdfs(idata, df, *, save=True,
     plt.show()
 
 
-# ---------------------------------------------------------------------------
-# Coefficient posteriors (fixed effects only), mu (diamonds) vs
-# kappa (triangles) stacked per term, with 95% HDI error bars.
-# ---------------------------------------------------------------------------
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
     "agreement": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
@@ -913,184 +763,6 @@ def plot_order_effects(effects, observed=None, *, save=True,
               fontsize=7)
     fig.tight_layout()
     _save(fig, save, save_path)
-
-
-def plot_coefficients(idata, *, save=True,
-                      save_path="figures/locust/order_density_coefficients.pdf"):
-    """Fixed-effect posteriors for mu and kappa (pre-link scale) with 95 %
-    HDI error bars, stacked per term."""
-    mpl.rcParams.update({
-        "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
-        "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
-        "font.family": "Arial", "svg.fonttype": "none",
-        "axes.linewidth": 0.6, "lines.linewidth": 0.8,
-        "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-        "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-    })
-    stats = posthoc.coefficient_stats(idata, hdi_prob=0.95)
-    terms_order = stats["terms_order"]
-    mu_mean = stats["mu_mean"]
-    mu_xerr = stats["mu_xerr"]
-    k_mean = stats["k_mean"]
-    k_xerr = stats["k_xerr"]
-
-    tab10 = mpl.colormaps["tab10"]
-    mu_color = tab10(5)   # brown
-    k_color = tab10(2)    # green
-
-    y_base = np.arange(len(terms_order), dtype=float)
-    dy = 0.16
-    y_mu = y_base - dy
-    y_k = y_base + dy
-
-    fig = plt.figure(figsize=(3.2, 0.32 * len(terms_order) + 0.5),
-                     dpi=_plots.DEFAULT_DISPLAY_DPI)
-    ax = fig.gca()
-    ax.errorbar(mu_mean, y_mu, xerr=mu_xerr,
-                fmt="o", color=mu_color, ecolor=mu_color,
-                capsize=2, elinewidth=0.8, capthick=0.8,
-                markersize=4, markeredgewidth=0, label="Mean direction (μ)")
-    ax.errorbar(k_mean, y_k, xerr=k_xerr,
-                fmt="s", color=k_color, ecolor=k_color,
-                capsize=2, elinewidth=0.8, capthick=0.8,
-                markersize=4, markeredgewidth=0, label="Concentration (κ)")
-    ax.axvline(0.0, linestyle="--", linewidth=0.6, color="0.45", zorder=0)
-    ax.set_yticks(y_base, terms_order)
-    _style_axis(ax)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    ax.invert_yaxis()
-    ax.set_xlabel("Coefficient (link scale)")
-    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False,
-              handletextpad=0.3)
-    fig.tight_layout()
-
-    _save(fig, save, save_path)
-    plt.show()
-
-
-# ---------------------------------------------------------------------------
-# Single figure with 2 subplots:
-#   LEFT  = Model comparison (ΔELPD)
-#   RIGHT = Model coefficients (μ vs κ)
-# ---------------------------------------------------------------------------
-def plot_selection_and_coefficients(res_df, idata, *, save=True,
-                                    save_path="figures/locust/order_density_model_selection_and_coefficients.pdf"):
-    """Combined figure: the matched-model sweep ΔELPD forest (left) next to
-    the fixed-effect coefficient posteriors (right)."""
-    FONT_SIZE = 7
-    AX_LW = 0.8
-    TICK_LW = 0.8
-    TICK_LEN = 2.5
-    LINE_LW = 1.0
-    ERR_LW = 1.0
-    CAPSIZE = 2.5
-    CAPTHICK = 1.0
-    MS = 4.5
-    MEW = 0.8
-
-    mpl.rcParams.update({
-        "font.size": FONT_SIZE, "axes.labelsize": FONT_SIZE,
-        "axes.titlesize": FONT_SIZE, "legend.fontsize": FONT_SIZE,
-        "xtick.labelsize": FONT_SIZE, "ytick.labelsize": FONT_SIZE,
-        "axes.linewidth": AX_LW, "lines.linewidth": LINE_LW,
-        "xtick.major.width": TICK_LW, "ytick.major.width": TICK_LW,
-        "xtick.major.size": TICK_LEN, "ytick.major.size": TICK_LEN,
-        "savefig.dpi": 300, "figure.dpi": _plots.DEFAULT_DISPLAY_DPI,
-        "pdf.fonttype": 42, "ps.fonttype": 42,
-    })
-
-    def _style_spines(ax):
-        for s in ax.spines.values():
-            s.set_linewidth(AX_LW)
-
-    def _finish_axis(ax, xlabel, yticks=None, yticklabels=None, legend_loc=None, vline0=True):
-        if vline0:
-            ax.axvline(0.0, linestyle="--", linewidth=ERR_LW, color="k", zorder=0)
-        if yticks is not None:
-            ax.set_yticks(yticks)
-        if yticklabels is not None:
-            ax.set_yticklabels(yticklabels)
-        ax.invert_yaxis()
-        ax.set_xlabel(xlabel)
-        _style_spines(ax)
-        if legend_loc is not None:
-            leg = ax.legend(loc=legend_loc, frameon=True,
-                            handlelength=1.2, borderpad=0.3,
-                            labelspacing=0.3, handletextpad=0.4)
-            leg.get_frame().set_linewidth(AX_LW)
-
-    # Model comparison data (already best-first from the sweep)
-    res_df = res_df.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-    y_m = np.arange(len(res_df))
-    y_labels = [textwrap.fill(str(s), width=40) for s in res_df["pretty_name"]]
-
-    g_incl = res_df[res_df["has_order"]].copy()
-    g_excl = res_df[~res_df["has_order"]].copy()
-    g_incl["y"] = g_incl.index.to_numpy()
-    g_excl["y"] = g_excl.index.to_numpy()
-
-    use_se = "se_delta_elpd" in res_df.columns and (not res_df["se_delta_elpd"].isna().all())
-
-    # Coefficient data
-    stats = posthoc.coefficient_stats(idata, hdi_prob=0.95)
-    terms_order = stats["terms_order"]
-    mu_mean = stats["mu_mean"]
-    mu_xerr = stats["mu_xerr"]
-    k_mean = stats["k_mean"]
-    k_xerr = stats["k_xerr"]
-    y_base = np.arange(len(terms_order), dtype=float)
-    dy = 0.16
-    y_mu = y_base - dy
-    y_k = y_base + dy
-
-    tab10 = mpl.colormaps["tab10"]
-    ELPD_INCL_COLOR = tab10(0)
-    ELPD_EXCL_COLOR = tab10(1)
-    MU_COLOR = tab10(5)   # brown
-    K_COLOR = tab10(2)    # green
-
-    ROW_H = 0.36
-    n_rows = max(len(y_m), len(terms_order))
-    fig_h = ROW_H * n_rows
-
-    fig, (ax_elpd, ax_coef) = plt.subplots(
-        1, 2, figsize=(1.8 * 2 + 0.6, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI)
-
-    if use_se:
-        ax_elpd.errorbar(
-            g_incl["delta_elpd"], g_incl["y"], xerr=g_incl["se_delta_elpd"],
-            fmt="o", color=ELPD_INCL_COLOR, ecolor=ELPD_INCL_COLOR,
-            ms=MS, mew=MEW, capsize=CAPSIZE, elinewidth=ERR_LW, capthick=CAPTHICK,
-            label="Order included")
-        ax_elpd.errorbar(
-            g_excl["delta_elpd"], g_excl["y"], xerr=g_excl["se_delta_elpd"],
-            fmt="s", color=ELPD_EXCL_COLOR, ecolor=ELPD_EXCL_COLOR,
-            ms=MS, mew=MEW, capsize=CAPSIZE, elinewidth=ERR_LW, capthick=CAPTHICK,
-            label="Order excluded")
-    else:
-        ax_elpd.plot(g_incl["delta_elpd"], g_incl["y"], "o",
-                     color=ELPD_INCL_COLOR, ms=MS, mew=MEW, label="Order included")
-        ax_elpd.plot(g_excl["delta_elpd"], g_excl["y"], "s",
-                     color=ELPD_EXCL_COLOR, ms=MS, mew=MEW, label="Order excluded")
-
-    _finish_axis(ax_elpd, xlabel="ELPD difference", yticks=y_m, yticklabels=y_labels,
-                 legend_loc="upper left", vline0=True)
-
-    ax_coef.errorbar(mu_mean, y_mu, xerr=mu_xerr,
-                     fmt="D", color=MU_COLOR, ecolor=MU_COLOR,
-                     ms=MS, mew=MEW, capsize=CAPSIZE, elinewidth=ERR_LW, capthick=CAPTHICK,
-                     label="μ")
-    ax_coef.errorbar(k_mean, y_k, xerr=k_xerr,
-                     fmt="^", color=K_COLOR, ecolor=K_COLOR,
-                     ms=MS, mew=MEW, capsize=CAPSIZE, elinewidth=ERR_LW, capthick=CAPTHICK,
-                     label="κ")
-    _finish_axis(ax_coef, xlabel="Coefficient value", yticks=y_base, yticklabels=terms_order,
-                 legend_loc="upper right", vline0=True)
-
-    fig.tight_layout()
-    _save(fig, save, save_path)
-    plt.show()
 
 
 # ---------------------------------------------------------------------------
@@ -1121,7 +793,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
     })
 
     stats = posthoc.alignment_stats(idata, df, hdi_prob=PPC_INTERVAL_PROB,
-                                    centered=True, grid_size=80)
+                                    grid_size=80)
     order_grid = stats["order_grid"]
     density_grid = stats["density_grid"]
     dens_levels = stats["dens_levels"]

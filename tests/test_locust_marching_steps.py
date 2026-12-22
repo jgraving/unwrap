@@ -290,3 +290,85 @@ def test_step_comparison_pairs_the_animals():
     b = pd.Series([-1.0, -1.5, -2.0], index=["z", "y", "x"])  # another order of animals
     table = posthoc.step_comparison({"first": a, "second": b})
     assert table["gain"][1] == pytest.approx(1.5) and table["better"][1] == 2
+
+
+def test_new_animal_predictions_match_simulated_animals():
+    """The closed form and the quadrature against animals drawn from the model."""
+    rng = np.random.default_rng(8)
+    mu, eta, kmu, sigma = (np.array([[v]]) for v in (0.3, 1.2, 1.7, 1.1))
+    theta = np.linspace(-np.pi, np.pi, 400, endpoint=False)
+    pdf = posthoc.new_animal_pdf(theta[None, :], mu, eta, kmu, sigma)[0]
+    step = theta[1] - theta[0]
+    assert pdf.sum() * step == pytest.approx(1.0)
+    align = posthoc.new_animal_alignment(mu, eta, kmu, sigma)[0, 0]
+    assert (pdf * np.cos(theta)).sum() * step == pytest.approx(align, abs=1e-6)
+    n = 400_000
+    kappa = np.logaddexp(0, 1.2 + 1.1 * rng.normal(size=n))
+    y = rng.vonmises(rng.vonmises(0.3, 1.7, n), kappa)
+    assert np.cos(y).mean() == pytest.approx(align, abs=0.005)
+    density = np.histogram(y, bins=20, range=(-np.pi, np.pi), density=True)[0]
+    np.testing.assert_allclose(density, pdf.reshape(20, 20).mean(1), atol=0.01)
+
+
+@pytest.fixture(scope="module")
+def full_fit(steps):
+    """The stimulus columns of the figures and a fit with every animal's draws."""
+    df = steps.assign(order=(steps["t_order"] + 1) / 2, density=8.0 ** (steps["t_density"] + 1))
+    rng = np.random.default_rng(9)
+    shape = (2, 20)
+    post = {"mu": rng.normal(0, 0.1, shape), "sigma": rng.uniform(0.8, 1.2, shape),
+            "kappa_intercept": rng.normal(2, 0.1, shape), "kmu_intercept": rng.normal(1, 0.1, shape),
+            "kappa_slope": rng.normal(0.5, 0.1, (*shape, 3)),
+            "kmu_slope": rng.normal(0.5, 0.1, (*shape, 3)),
+            "z": rng.normal(size=(*shape, 4)),
+            "direction": np.array([0.2, -1.0, 2.5, 0.0]) + rng.normal(0, 0.05, (*shape, 4))}
+    return df, az.from_dict(
+        {"posterior": post}, coords={"term": models.TERMS, "locust": [f"a{j}" for j in range(4)]},
+        dims={"kappa_slope": ["term"], "kmu_slope": ["term"], "z": ["locust"],
+              "direction": ["locust"]})
+
+
+def test_population_level_uses_the_scaled_predictors(full_fit):
+    df, idata = full_fit
+    first = df.groupby("animal_id", observed=True).first()
+    X = posthoc._make_X(first["order"].to_numpy(), first["density"].to_numpy())
+    np.testing.assert_allclose(posthoc._population(idata, df, X)[1],
+                               posthoc._own_direction_eta(idata, df, "kappa"))
+
+
+def test_checks_simulate_each_animals_own_direction(full_fit):
+    df, idata = full_fit
+    table = posthoc.individual_ppc(df, idata, b_boot=20, s_ppc=40).set_index("animal_id")
+    assert table.loc["a2", "model_mean"] < 0 < table.loc["a3", "model_mean"]
+    cells = posthoc.model_cell_ppc(df, idata, B=20, n_jobs=1)
+    assert len(cells) == 4 and cells["model_mean"].between(-1, 1).all()
+
+
+def test_figures_of_the_full_model_draw(full_fit, monkeypatch):
+    import matplotlib
+    matplotlib.use("Agg")
+    from locust_marching import plots
+
+    df, idata = full_fit
+    for draw in (plots.plot_alignment, plots.plot_polar_pdfs, plots.plot_alignment_ppc_bootstrap):
+        draw(idata, df, save=False)
+
+
+def test_notebook_writes_out_the_model_of_step_2(steps):
+    """The Bambi model spelled out in the notebook is the one that was fitted."""
+    import json
+
+    import bambi as bmb
+    from unwrap.link.bambi import LINKS
+    from unwrap.link.numpy import inverse_softplus
+
+    nb = json.loads((NOTEBOOKS / "locust_marching/locust_marching.ipynb").read_text("utf-8"))
+    source = "".join(next(c for c in nb["cells"] if c["id"] == "step2-fit")["source"])
+    scope = {"bmb": bmb, "LINKS": LINKS, "inverse_softplus": inverse_softplus, "df": steps}
+    exec(source.split("print(individual_model)")[0], scope)  # noqa: S102
+    model = scope["individual_model"]
+    model.build()
+    reference = models.individual_direction_model(steps)
+    assert str(model) == str(reference)
+    a, b = model.backend.model, reference.backend.model
+    assert a.point_logps() == b.point_logps()

@@ -11,16 +11,13 @@ so the notebook cells stay one call):
 - :func:`loio_comparison`: PSIS leave-one-individual-out of every
   candidate (:func:`unwrap.inference.loo_group_marginal`), ranked by ΔELPD
   vs the best, with the Pareto k summary (:func:`high_k_individuals`);
-- :func:`alignment_stats`: posterior predictive directional alignment
-  ``A(kappa) * cos(mu)`` on the order/density grids (final figure:
-  90 % HDI; the PPC-bootstrap figure: 90 % HDI, grid of 80);
-- :func:`elpd0_stats`: the posterior predictive density at the march
-  direction 0 deg, summarised in log space;
-- :func:`polar_pdf_stats`: per-cell posterior predictive von Mises PDFs
-  (median + 90 % HDI band + circular 90 % HDI of mu) for the polar
+- :func:`own_direction_comparison`: the same for the full model's
+  candidates, and :func:`step_comparison` for the models that build up to it;
+- :func:`alignment_stats`: posterior predictive alignment of a new animal
+  under the full model on the order/density grids (90 % HDI);
+- :func:`polar_pdf_stats`: per-cell posterior predictive density of a
+  heading of a new animal (median + 90 % HDI band) for the polar
   small-multiples;
-- :func:`coefficient_stats`: the fixed-effect posteriors with 95 % HDIs
-  (circular for the mu intercept, linear for the rest);
 - :func:`data_cell_bootstrap` / :func:`model_cell_ppc`: the hierarchical
   bootstrap of the alignment statistic (resample animals, then steps
   within animals) for each observed order-density cell, on the data vs
@@ -39,11 +36,8 @@ import xarray as xr
 from unwrap.circular import (
     circular_summary,
     A_of_kappa as _A_of_kappa,
-    circular_mean as _circular_mean,
-    vonmises_logpdf,
-    vonmises_pdf,
 )
-from unwrap.link import circular_modulo, softplus as _softplus_np
+from unwrap.link import softplus as _softplus_np
 from unwrap.inference import compare_group_loo, loo_group_marginal
 
 # ----------------------------------------------------------------------
@@ -65,66 +59,63 @@ def log2_scale(x, min_size=DENS_MIN, max_size=DENS_MAX):
 # ----------------------------------------------------------------------
 # Posterior linear predictors (shared by the figure entries).
 # ----------------------------------------------------------------------
-def _training_means(df):
-    """bambi-style training means for the centered predictors (each animal
-    experienced exactly one condition, so the means run over the rows)."""
-    return {
-        "t_order": float(np.mean(normalize(df["order"].astype(float)))),
-        "t_density": float(np.mean(normalize(log2_scale(df["density"].astype(float))))),
-    }
+def _population(idata, df, X):
+    """Draws of the full model for a new animal at the rows of ``X`` (raw
+    scaled predictors): ``mu`` (draw, 1), the linear predictor of the
+    concentration without an offset and the agreement ``kappa_mu``, both
+    (draw, row), and ``sigma`` (draw, 1)."""
+    from locust_marching.models import TERMS
 
-
-def _posterior_linpred(idata, prefix, X_df):
-    """Stacked linear predictor (S, n) for the mu (prefix="") or kappa
-    (prefix="kappa_") submodel, from the posterior draws."""
     post = idata.posterior
-    if prefix:
-        coefs = [v for v in post.data_vars if v.startswith(prefix)]
-        key_intercept = f"{prefix}Intercept"
-    else:
-        coefs = [v for v in post.data_vars if (not v.startswith("kappa_"))]
-        key_intercept = "Intercept"
+    product = df["t_density"] * df["t_order"]
+    centre = np.array([df["t_density"].mean(), df["t_order"].mean(), product.mean()])
+    x = np.column_stack([X["t_density"], X["t_order"], X["t_density"] * X["t_order"]]) - centre
 
-    if key_intercept not in post.data_vars:
-        raise ValueError(f"Intercept for prefix '{prefix}' not found in posterior.")
+    def eta(name):
+        slope = post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS))
+        return post[f"{name}_intercept"].values.reshape(-1, 1) + slope @ x.T
 
-    def flat(name):
-        return post[name].stack(sample=("chain", "draw")).values
-
-    n = len(X_df)
-    eta = flat(key_intercept)[:, None] * np.ones((1, n), dtype=float)
-
-    for coef in coefs:
-        if coef == key_intercept:
-            continue
-        col = coef.replace(prefix, "")
-        if col in X_df.columns:
-            eta += flat(coef)[:, None] * X_df[col].to_numpy()[None, :]
-
-    return eta
+    return (post["mu"].values.reshape(-1, 1), eta("kappa"), np.logaddexp(0.0, eta("kmu")),
+            post["sigma"].values.reshape(-1, 1))
 
 
-def _make_X(order_vals, density_vals, idata, train_means=None):
-    """Step-level design for the prediction grids, on the raw scaled
-    predictors (and their product for the interaction).
+def _offset_nodes(n=21):
+    """Gauss-Hermite nodes and weights of a standard normal."""
+    x, w = np.polynomial.hermite_e.hermegauss(n)
+    return x, w / w.sum()
 
-    Bambi stores intercepts on the uncentred scale even when a model is
-    fitted with ``center_predictors=True`` (it subtracts
-    ``mean(X) @ coefs`` after sampling), so predictions from the stored
-    posterior use uncentred predictors. Subtracting the training means
-    here as well would shift every prediction by ``-mean(X) @ coefs``.
-    ``train_means`` is accepted for backwards compatibility and ignored."""
+
+def new_animal_alignment(mu, eta, kmu, sigma):
+    """Expected ``cos`` of the headings of a new animal, (draw, row): the
+    alignment of the headings with the animal's mean direction, averaged over
+    the concentration offset, times that of the mean direction with the
+    march."""
+    x, w = _offset_nodes()
+    within = sum(wi * _A_of_kappa(_softplus_np(eta + sigma * xi)) for xi, wi in zip(x, w))
+    return within * _A_of_kappa(kmu) * np.cos(mu)
+
+
+def new_animal_pdf(theta, mu, eta, kmu, sigma):
+    """Density of a heading of a new animal at ``theta``, (draw, theta). The
+    mean direction integrates out exactly (two convolved von Mises
+    distributions) and the concentration offset by quadrature. ``mu``,
+    ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
+    from unwrap.bessel import log_i0
+
+    x, w = _offset_nodes()
+    out = 0.0
+    for xi, wi in zip(x, w):
+        k = _softplus_np(eta + sigma * xi)
+        length = np.sqrt(k ** 2 + kmu ** 2 + 2 * k * kmu * np.cos(theta - mu))
+        out = out + wi * np.exp(log_i0(length) - log_i0(k) - log_i0(kmu))
+    return out / (2 * np.pi)
+
+
+def _make_X(order_vals, density_vals):
+    """The scaled predictors of the prediction grids."""
     X = pd.DataFrame({"order": order_vals, "density": density_vals})
     X["t_order"] = normalize(X["order"].astype(float))
     X["t_density"] = normalize(log2_scale(X["density"].astype(float)))
-
-    post = idata.posterior
-    has_interaction = (
-        "t_density:t_order" in post.data_vars
-        or "kappa_t_density:t_order" in post.data_vars
-    )
-    if has_interaction:
-        X["t_density:t_order"] = X["t_density"] * X["t_order"]
     return X
 
 
@@ -134,12 +125,6 @@ def _levels(df):
     dens_levels = np.sort(df["density"].unique())[::-1]
     order_levels = np.sort(df["order"].unique())[::-1]
     return dens_levels, order_levels
-
-
-def _keep_cols(X):
-    return ["t_order", "t_density"] + (
-        ["t_density:t_order"] if "t_density:t_order" in X.columns else []
-    )
 
 
 # ----------------------------------------------------------------------
@@ -550,29 +535,21 @@ def high_k_individuals(results):
 # ----------------------------------------------------------------------
 # Entry point 4: posterior predictive directional alignment
 # ----------------------------------------------------------------------
-def alignment_stats(idata, df, hdi_prob=0.9, centered=True, grid_size=50):
-    """Posterior predictive alignment ``A(kappa) * cos(mu)`` on the
-    order/density grids: one curve per density level (panel i, over order)
-    and one per order level (panel ii, over density), with posterior
-    mean and HDI. Predictions use the uncentred predictors either way
-    (see :func:`_make_X`); ``centered`` is kept for existing callers and
-    no longer changes the result. Returns the predictions plus grid
-    bookkeeping."""
+def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=123):
+    """Posterior predictive alignment of a new animal
+    (:func:`new_animal_alignment`) on the order/density grids: one curve per
+    density level (over order) and one per order level (over density), with
+    posterior mean and HDI over ``max_draws`` draws."""
     dens_levels, order_levels = _levels(df)
-    train_means = _training_means(df) if centered else None
 
     order_grid = np.linspace(order_levels.min(), order_levels.max(), grid_size)
     density_grid = np.geomspace(max(dens_levels.min(), 1e-6), dens_levels.max(), grid_size)
+    rng = np.random.default_rng(seed)
+    total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
+    rows = rng.choice(total, size=min(max_draws, total), replace=False)
 
     def _at(X):
-        eta_mu = _posterior_linpred(idata, prefix="", X_df=X)
-        eta_kappa = _posterior_linpred(idata, prefix="kappa_", X_df=X)
-
-        mu = circular_modulo(eta_mu)
-        kappa = _softplus_np(eta_kappa)
-
-        align = _A_of_kappa(kappa) * np.cos(mu)
-
+        align = new_animal_alignment(*(v[rows] for v in _population(idata, df, X)))
         # az.hdi treats the LAST axis of a raw 2D array as the samples
         # axis, so hand it (n_points, S).
         hdi = az.hdi(align.T, prob=hdi_prob, skipna=True)
@@ -580,71 +557,13 @@ def alignment_stats(idata, df, hdi_prob=0.9, centered=True, grid_size=50):
 
     pred_i = {}
     for d in dens_levels:
-        X = _make_X(order_grid, np.full_like(order_grid, d, dtype=float),
-                    idata, train_means)
-        pred_i[d] = _at(X[_keep_cols(X)])
+        X = _make_X(order_grid, np.full_like(order_grid, d, dtype=float))
+        pred_i[d] = _at(X)
 
     pred_ii = {}
     for o in order_levels:
-        X = _make_X(np.full_like(density_grid, o, dtype=float), density_grid,
-                    idata, train_means)
-        pred_ii[o] = _at(X[_keep_cols(X)])
-
-    return {
-        "pred_i": pred_i,
-        "pred_ii": pred_ii,
-        "order_grid": order_grid,
-        "density_grid": density_grid,
-        "dens_levels": dens_levels,
-        "order_levels": order_levels,
-    }
-
-
-# ----------------------------------------------------------------------
-# Entry point 5: posterior predictive density at the march direction
-# ----------------------------------------------------------------------
-def elpd0_stats(idata, df, hdi_prob=0.9, grid_size=50):
-    """Posterior predictive density of a step heading exactly at the march
-    direction (0 deg): for each grid point the von Mises logpdf at 0 under
-    each posterior draw, summarised in log space (mean/HDI) and
-    exponentiated for plotting."""
-    dens_levels, order_levels = _levels(df)
-    train_means = _training_means(df)
-
-    order_grid = np.linspace(order_levels.min(), order_levels.max(), grid_size)
-    density_grid = np.geomspace(max(dens_levels.min(), 1e-6), dens_levels.max(), grid_size)
-
-    def _at(X):
-        eta_mu = _posterior_linpred(idata, prefix="", X_df=X)
-        eta_kappa = _posterior_linpred(idata, prefix="kappa_", X_df=X)
-
-        mu = circular_modulo(eta_mu)
-        kappa = _softplus_np(eta_kappa)
-
-        # log predictive density at y=0 for each posterior draw
-        logp0 = vonmises_logpdf(0.0, mu, kappa)  # (S, n_points)
-
-        mean_log = np.mean(logp0, axis=0)
-        # az.hdi treats the LAST axis of a raw 2D array as the samples axis.
-        hdi_log = az.hdi(logp0.T, prob=hdi_prob, skipna=True)
-
-        return {
-            "mean": np.exp(mean_log),
-            "low": np.exp(hdi_log[:, 0]),
-            "high": np.exp(hdi_log[:, 1]),
-        }
-
-    pred_i = {}
-    for d in dens_levels:
-        X = _make_X(order_grid, np.full_like(order_grid, d, dtype=float),
-                    idata, train_means)
-        pred_i[d] = _at(X[_keep_cols(X)])
-
-    pred_ii = {}
-    for o in order_levels:
-        X = _make_X(np.full_like(density_grid, o, dtype=float), density_grid,
-                    idata, train_means)
-        pred_ii[o] = _at(X[_keep_cols(X)])
+        X = _make_X(np.full_like(density_grid, o, dtype=float), density_grid)
+        pred_ii[o] = _at(X)
 
     return {
         "pred_i": pred_i,
@@ -661,46 +580,27 @@ def elpd0_stats(idata, df, hdi_prob=0.9, grid_size=50):
 # ----------------------------------------------------------------------
 def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
                     theta=None):
-    """Per order-density cell: the posterior predictive von Mises PDF on a
-    900-point circle (median + HDI band), the circular mean of the mu
-    draws and its 90 % HDI drawn as an arc on the inner ring.
-    Posterior draws are subsampled (seeded) to ``max_draws`` cells
-    sequentially, exactly as the original cell did."""
+    """Per order-density cell: the posterior predictive density of a heading
+    of a new animal (:func:`new_animal_pdf`) on a 900-point circle, as the
+    median and HDI band over ``max_draws`` posterior draws."""
     dens_levels, order_levels = _levels(df)
-    train_means = _training_means(df)
     if theta is None:
         theta = np.linspace(-np.pi, np.pi, 900, endpoint=False)
 
-    rng = np.random.default_rng(seed)
-
+    total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
+    rows = np.random.default_rng(seed).choice(total, size=min(max_draws, total), replace=False)
     summ = {}
     peak_max = 0.0
     for o in order_levels:
         for d in dens_levels:
-            X = _make_X(np.array([o], dtype=float), np.array([d], dtype=float),
-                        idata, train_means)
-            X = X[_keep_cols(X)]
-
-            eta_mu = _posterior_linpred(idata, prefix="", X_df=X)
-            eta_kappa = _posterior_linpred(idata, prefix="kappa_", X_df=X)
-
-            mu = circular_modulo(eta_mu[:, 0])
-            kappa = _softplus_np(eta_kappa[:, 0])
-
-            mu, kappa = _subsample_draws(mu, kappa, max_draws, rng)
-
-            pdfs = vonmises_pdf(theta[None, :], mu[:, None], kappa[:, None])
-
-            med = np.median(pdfs, axis=0)
+            X = _make_X(np.array([o], dtype=float), np.array([d], dtype=float))
+            pdfs = new_animal_pdf(theta[None, :],
+                                  *(v[rows] for v in _population(idata, df, X)))
             # az.hdi treats the LAST axis of a raw 2D array as the samples axis.
             hdi = az.hdi(pdfs.T, prob=hdi_prob, skipna=True)
-            lo, hi = hdi[:, 0], hdi[:, 1]
-
-            mu0, mu_lo, mu_hi = _mu_interval_hdi(mu, prob=hdi_prob)
             summ[(float(o), float(d))] = dict(
-                med=med, lo=lo, hi=hi, mu0=mu0, mu_lo=mu_lo, mu_hi=mu_hi
-            )
-            peak_max = max(peak_max, hi.max())
+                med=np.median(pdfs, axis=0), lo=hdi[:, 0], hi=hdi[:, 1])
+            peak_max = max(peak_max, hdi[:, 1].max())
 
     return {
         "summ": summ,
@@ -711,116 +611,10 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
     }
 
 
-def _subsample_draws(mu, kappa, max_draws, rng):
-    S = mu.shape[0]
-    if S <= max_draws:
-        return mu, kappa
-    idx = rng.choice(S, size=max_draws, replace=False)
-    return mu[idx], kappa[idx]
-
-
-def _mu_interval_hdi(mu_draws, prob=0.9):
-    """Circular HDI of mu: unwrap around the circular mean, then take the
-    shortest interval holding ``prob`` of the draws in the unwrapped
-    coordinates."""
-    mu0 = np.angle(np.mean(np.exp(1j * mu_draws)))
-    d = np.angle(np.exp(1j * (mu_draws - mu0)))  # deltas in (-pi, pi]
-    lo_d, hi_d = (float(v) for v in np.asarray(az.hdi(d, prob=prob)).ravel()[:2])
-    lo = circular_modulo(mu0 + lo_d)
-    hi = circular_modulo(mu0 + hi_d)
-    return mu0, lo, hi
-
-
-# ----------------------------------------------------------------------
-# Entry point 7: coefficient posteriors (fixed effects, mu vs kappa)
-# ----------------------------------------------------------------------
-#: (pretty name, mu variable, kappa variable)
-TERMS = [
-    ("Intercept", "Intercept", "kappa_Intercept"),
-    ("Density", "t_density", "kappa_t_density"),
-    ("Order", "t_order", "kappa_t_order"),
-    ("Density × Order", "t_density:t_order", "kappa_t_density:t_order"),
-]
-
-
-def circular_hdi(theta, hdi_prob=0.95):
-    theta = np.asarray(theta, float)
-    mu_c = _circular_mean(theta)
-    centered = circular_modulo(theta - mu_c)
-    h = az.hdi(centered, prob=hdi_prob, skipna=True)
-    low = float(circular_modulo(float(h[0]) + mu_c))
-    high = float(circular_modulo(float(h[1]) + mu_c))
-    return low, high, mu_c
-
-
 def _linear_hdi_mean(x, hdi_prob=0.95):
     x = np.asarray(x, float)
     h = az.hdi(x, prob=hdi_prob, skipna=True)
     return float(x.mean()), float(h[0]), float(h[1])
-
-
-def _circ_dist(a, b):
-    return float(circular_modulo(b - a))
-
-
-def coefficient_stats(idata, hdi_prob=0.95):
-    """Fixed-effect posteriors (mu and kappa, pre-link scale) with HDIs:
-    circular for the mu intercept, linear mean+HDI otherwise; returns the
-    per-term point estimates and (asymmetric) error-bar widths in the
-    order of ``TERMS``."""
-    post = idata.posterior
-
-    rows = []
-    for pretty, mu_name, k_name in TERMS:
-        if mu_name not in post.data_vars:
-            raise KeyError(f"Missing '{mu_name}' in idata.posterior.")
-        if k_name not in post.data_vars:
-            raise KeyError(f"Missing '{k_name}' in idata.posterior.")
-        mu_draws = post[mu_name].stack(sample=("chain", "draw")).values.astype(float)
-        k_draws = post[k_name].stack(sample=("chain", "draw")).values.astype(float)
-
-        if mu_name == "Intercept":
-            mu_lo, mu_hi, mu_m = circular_hdi(mu_draws, hdi_prob=hdi_prob)
-            rows.append(("mu", pretty, float(mu_m), float(mu_lo), float(mu_hi)))
-        else:
-            mu_m, mu_lo, mu_hi = _linear_hdi_mean(mu_draws, hdi_prob)
-            rows.append(("mu", pretty, float(mu_m), float(mu_lo), float(mu_hi)))
-
-        k_m, k_lo, k_hi = _linear_hdi_mean(k_draws, hdi_prob)
-        rows.append(("kappa", pretty, float(k_m), float(k_lo), float(k_hi)))
-
-    terms_order = [t[0] for t in TERMS]
-
-    mu_stats = {term: (mean, lo, hi) for (sub, term, mean, lo, hi) in rows if sub == "mu"}
-    k_stats = {term: (mean, lo, hi) for (sub, term, mean, lo, hi) in rows if sub == "kappa"}
-
-    mu_mean = np.array([mu_stats[t][0] for t in terms_order], float)
-    mu_lo = np.array([mu_stats[t][1] for t in terms_order], float)
-    mu_hi = np.array([mu_stats[t][2] for t in terms_order], float)
-
-    k_mean = np.array([k_stats[t][0] for t in terms_order], float)
-    k_lo = np.array([k_stats[t][1] for t in terms_order], float)
-    k_hi = np.array([k_stats[t][2] for t in terms_order], float)
-
-    mu_xerr = np.zeros((2, len(terms_order)), float)
-    for i, term in enumerate(terms_order):
-        if term == "Intercept":
-            mu_xerr[:, i] = [
-                abs(_circ_dist(mu_lo[i], mu_mean[i])),
-                abs(_circ_dist(mu_mean[i], mu_hi[i])),
-            ]
-        else:
-            mu_xerr[:, i] = [mu_mean[i] - mu_lo[i], mu_hi[i] - mu_mean[i]]
-
-    k_xerr = np.vstack([k_mean - k_lo, k_hi - k_mean])
-
-    return {
-        "terms_order": terms_order,
-        "mu_mean": mu_mean,
-        "mu_xerr": mu_xerr,
-        "k_mean": k_mean,
-        "k_xerr": k_xerr,
-    }
 
 
 # ----------------------------------------------------------------------
@@ -896,6 +690,21 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     return pd.DataFrame(out)
 
 
+def _fitted_animals(idata, df):
+    """The animals of the fit: a table with ``animal_id``, ``density``,
+    ``order`` and ``n_steps``, and the draws of each one's mean direction and
+    concentration, both (draw, animal) in the table's order."""
+    post = idata.posterior
+    table = (df.groupby("animal_id", observed=True)
+             .agg(density=("density", "first"), order=("order", "first"), n_steps=("y", "size"))
+             .reset_index())
+    table["animal_id"] = table["animal_id"].astype(str)
+    assert list(post["locust"].values.astype(str)) == list(table["animal_id"])
+    direction = post["direction"].values.reshape(-1, len(table))
+    offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
+    return table, direction, _softplus_np(_own_direction_eta(idata, df, "kappa") + offset)
+
+
 # ----------------------------------------------------------------------
 # Entry point 9: model-side hierarchical bootstrap (cell-level PPC)
 # ----------------------------------------------------------------------
@@ -903,90 +712,14 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
                    bootstrap_steps=True):
     """Posterior predictive version of :func:`data_cell_bootstrap`: for
     each bootstrap draw, simulate the same number of steps per animal from
-    the individual-level likelihood (fixed effects + that animal's random
-    effect) and apply the identical hierarchical bootstrap to the
-    simulated data. Returns the per-cell model mean and HDI."""
+    that animal's own mean direction and concentration under the full model
+    and apply the identical hierarchical bootstrap to the simulated data. Returns the per-cell model mean and HDI."""
     rng_master = np.random.default_rng(seed)
-    post = idata.posterior
-
-    animal_dim = None
-    for d in post.dims:
-        if "animal_id" in d:
-            animal_dim = d
-            break
-    if animal_dim is None:
-        raise KeyError(f"Could not find an animal dimension containing 'animal_id'. "
-                       f"Found dims: {list(post.dims)}")
-
-    def stack_samples_1d(name, default_zero=False):
-        if name not in post.data_vars:
-            if default_zero:
-                S = int(post.sizes["chain"] * post.sizes["draw"])
-                return np.zeros(S, dtype=float)
-            raise KeyError(f"Missing posterior variable: {name}")
-        return post[name].stack(sample=("chain", "draw")).values.astype(float)
-
-    def stack_samples_re(name):
-        if name not in post.data_vars:
-            raise KeyError(f"Missing posterior random effect: {name}")
-        da = post[name].stack(sample=("chain", "draw")).transpose("sample", animal_dim)
-        return da.values.astype(float)
-
-    b0 = stack_samples_1d("Intercept")
-    b_td = stack_samples_1d("t_density", default_zero=True)
-    b_to = stack_samples_1d("t_order", default_zero=True)
-    b_int = stack_samples_1d("t_density:t_order", default_zero=True)
-
-    k0 = stack_samples_1d("kappa_Intercept")
-    k_td = stack_samples_1d("kappa_t_density", default_zero=True)
-    k_to = stack_samples_1d("kappa_t_order", default_zero=True)
-    k_int = stack_samples_1d("kappa_t_density:t_order", default_zero=True)
-
-    if "1|animal_id" in post.data_vars:
-        mu_re = stack_samples_re("1|animal_id")
-    else:
-        # pooled-mu spec: direction has no per-animal effect
-        S_tot = int(post.sizes["chain"] * post.sizes["draw"])
-        mu_re = np.zeros((S_tot, int(post.sizes[animal_dim])), dtype=float)
-    kappa_re = stack_samples_re("kappa_1|animal_id")
-
-    S_total = b0.shape[0]
-    post_animal_ids = post.coords[animal_dim].values.astype(str)
-    post_index = {aid: i for i, aid in enumerate(post_animal_ids)}
-
-    df_local = df.copy()
-    df_local["animal_id"] = df_local["animal_id"].astype(str)
-
-    animal_tbl = (
-        df_local.groupby("animal_id", observed=True)
-        .agg(density=("density", "first"),
-             order=("order", "first"),
-             n_steps=("y", "size"))
-        .reset_index()
-    )
-
-    # Uncentred predictors: the stored intercepts are already uncentred
-    # (see _make_X).
-    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float))
-    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float)))
-    animal_tbl["t_int"] = animal_tbl["t_order"] * animal_tbl["t_density"]
-
-    animal_tbl["post_idx"] = animal_tbl["animal_id"].map(post_index)
-    if animal_tbl["post_idx"].isna().any():
-        bad = animal_tbl.loc[animal_tbl["post_idx"].isna(), "animal_id"].tolist()[:10]
-        raise ValueError(
-            "Some df animal_id levels not found in posterior coords. "
-            f"Examples: {bad}\nPosterior coord example: {post_animal_ids[:10].tolist()}"
-        )
-    animal_tbl["post_idx"] = animal_tbl["post_idx"].astype(int)
-
+    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    S_total = len(direction)
     dens_arr = animal_tbl["density"].to_numpy(float)
     order_arr = animal_tbl["order"].to_numpy(float)
     nsteps_arr = animal_tbl["n_steps"].to_numpy(int)
-    torder_arr = animal_tbl["t_order"].to_numpy(float)
-    tdens_arr = animal_tbl["t_density"].to_numpy(float)
-    tint_arr = animal_tbl["t_int"].to_numpy(float)
-    postidx_arr = animal_tbl["post_idx"].to_numpy(int)
 
     cell_to_rows = {}
     for i in range(len(animal_tbl)):
@@ -1012,26 +745,8 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
 
             z_sum = 0.0 + 0.0j
             for rr in samp_rows:
-                j = int(postidx_arr[rr])
                 n_steps = int(nsteps_arr[rr])
-
-                eta_mu = (
-                    b0[s]
-                    + b_td[s] * tdens_arr[rr]
-                    + b_to[s] * torder_arr[rr]
-                    + b_int[s] * tint_arr[rr]
-                    + mu_re[s, j]
-                )
-                eta_kappa = (
-                    k0[s]
-                    + k_td[s] * tdens_arr[rr]
-                    + k_to[s] * torder_arr[rr]
-                    + k_int[s] * tint_arr[rr]
-                    + kappa_re[s, j]
-                )
-
-                mu = circular_modulo(eta_mu)
-                kappa = _softplus_np(eta_kappa)
+                mu, kappa = direction[s, rr], kappa_all[s, rr]
 
                 y_rep = rng.vonmises(mu, kappa, size=n_steps)
                 u = np.exp(1j * y_rep)
@@ -1077,77 +792,10 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
     level posterior predictive (model: simulate the same number of steps
     from that animal's own mu/kappa). Returns a one-row-per-animal table;
     the 6x6 panel grid is drawn by the plots module."""
-    post = idata.posterior
-
-    animal_dim = None
-    for d in post.dims:
-        if "animal_id" in d:
-            animal_dim = d
-            break
-    if animal_dim is None:
-        raise KeyError(f"Could not find an animal dimension containing 'animal_id'. "
-                       f"Found dims: {list(post.dims)}")
-
-    def stack_samples_1d(name):
-        return post[name].stack(sample=("chain", "draw")).values
-
-    def stack_samples_re(name):
-        da = post[name].stack(sample=("chain", "draw")).transpose("sample", animal_dim)
-        return da.values
-
-    # fixed effects (mu)
-    b0 = stack_samples_1d("Intercept").astype(float)
-    b_td = stack_samples_1d("t_density").astype(float)
-    b_to = stack_samples_1d("t_order").astype(float)
-    b_int = stack_samples_1d("t_density:t_order").astype(float)
-
-    # fixed effects (kappa pre-softplus)
-    k0 = stack_samples_1d("kappa_Intercept").astype(float)
-    k_td = stack_samples_1d("kappa_t_density").astype(float)
-    k_to = stack_samples_1d("kappa_t_order").astype(float)
-    k_int = stack_samples_1d("kappa_t_density:t_order").astype(float)
-
-    # random effects (pooled-mu spec: direction has no per-animal effect)
-    if "1|animal_id" in post.data_vars:
-        mu_re = stack_samples_re("1|animal_id")
-    else:
-        mu_re = np.zeros((b0.shape[0], int(post.sizes[animal_dim])), dtype=float)
-    kappa_re = stack_samples_re("kappa_1|animal_id")
-
-    S_total = b0.shape[0]
-    n_animals_post = mu_re.shape[1]
-    print(f"[OK] posterior draws S={S_total}, animals={n_animals_post}")
-    print(f"[OK] mu_re shape={mu_re.shape} kappa_re shape={kappa_re.shape}")
-
-    df_local = df.copy()
-    df_local["animal_id"] = df_local["animal_id"].astype(str)
-
-    y_by_animal = {aid: g["y"].to_numpy() for aid, g in df_local.groupby("animal_id", observed=True)}
-
-    animal_tbl = (
-        df_local.groupby("animal_id", observed=True)
-        .agg(density=("density", "first"), order=("order", "first"), n_steps=("y", "size"))
-        .reset_index()
-    )
-
-    # Uncentred predictors: the stored intercepts are already uncentred
-    # (see _make_X).
-    animal_tbl["t_order"] = normalize(animal_tbl["order"].astype(float))
-    animal_tbl["t_density"] = normalize(log2_scale(animal_tbl["density"].astype(float)))
-    animal_tbl["t_int"] = animal_tbl["t_order"] * animal_tbl["t_density"]
-
-    # map animal_id -> posterior index using the coords on the animal dim
-    post_animal_ids = post.coords[animal_dim].values.astype(str)
-    post_index = {aid: i for i, aid in enumerate(post_animal_ids)}
-
-    animal_tbl["post_idx"] = animal_tbl["animal_id"].map(post_index)
-    if animal_tbl["post_idx"].isna().any():
-        bad = animal_tbl.loc[animal_tbl["post_idx"].isna(), "animal_id"].tolist()[:10]
-        raise ValueError(
-            "Some df animal_id levels not found in posterior coords. "
-            f"Examples: {bad}\nPosterior coord example: {post_animal_ids[:10].tolist()}"
-        )
-    animal_tbl["post_idx"] = animal_tbl["post_idx"].astype(int)
+    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    S_total = len(direction)
+    y_by_animal = {str(aid): g["y"].to_numpy()
+                   for aid, g in df.groupby("animal_id", observed=True)}
 
     def alignment_stat(y):
         y = np.asarray(y, dtype=float)
@@ -1166,9 +814,8 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
     rng_master = np.random.default_rng(ppc_seed)
     out_rows = []
 
-    for row in animal_tbl.itertuples(index=False):
+    for j, row in enumerate(animal_tbl.itertuples(index=False)):
         aid = row.animal_id
-        j = int(row.post_idx)
         n_steps = int(row.n_steps)
         y_obs = y_by_animal[aid]
 
@@ -1181,24 +828,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         # ---- MODEL PPC ----
         draw_idx = rng_master.choice(S_total, size=min(s_ppc, S_total), replace=False)
 
-        eta_mu = (
-            b0[draw_idx]
-            + b_td[draw_idx] * float(row.t_density)
-            + b_to[draw_idx] * float(row.t_order)
-            + b_int[draw_idx] * float(row.t_int)
-            + mu_re[draw_idx, j]
-        )
-
-        eta_kappa = (
-            k0[draw_idx]
-            + k_td[draw_idx] * float(row.t_density)
-            + k_to[draw_idx] * float(row.t_order)
-            + k_int[draw_idx] * float(row.t_int)
-            + kappa_re[draw_idx, j]
-        )
-
-        mu = circular_modulo(eta_mu)
-        kappa = _softplus_np(eta_kappa)
+        mu, kappa = direction[draw_idx, j], kappa_all[draw_idx, j]
 
         rng = np.random.default_rng(ppc_seed + 10_000 + j)
         reps = np.empty(len(draw_idx), dtype=float)
