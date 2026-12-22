@@ -21,6 +21,14 @@ import pandas as pd
 #: log density of the uniform circle, the mixture's undirected component
 LOG_UNIF = -np.log(2 * np.pi)
 
+#: Median and log-scale SD of the LogNormal prior on the between-bat
+#: concentration of directions in the mixture. Until jgraving/unwrap#563 the
+#: SD was 0.1 (95% between 25 and 36), which held the concentration at 16
+#: when the data support about 6. The beetle models use the same 0.5.
+MU_TAG_KAPPA_PRIOR = (30.0, 0.5)
+#: The same prior as the vMU snapshots' metadata records it.
+MU_TAG_KAPPA_META = {"mu_tag_kappa_prior": "LogNormal(log {:g}, {:g})".format(*MU_TAG_KAPPA_PRIOR)}
+
 
 def vm_model(df_track):
     """The von Mises GLMM (``bats_vm_h2``), built."""
@@ -99,7 +107,8 @@ def vmu_model(df_track):
         treat = pm.Data("treat", treat_idx)
 
         mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
-        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(30.0), sigma=0.1)
+        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(MU_TAG_KAPPA_PRIOR[0]),
+                                    sigma=MU_TAG_KAPPA_PRIOR[1])
         mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa, shape=n_tag)
         mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0, shape=n_treat - 1)
         eta_mu = mu0 + pt.concatenate([pt.zeros((1,)), mu_treat])[treat] + mu_tag[tag]

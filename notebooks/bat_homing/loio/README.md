@@ -10,10 +10,11 @@ codings:
 
 These scripts made the pooled and null fits in jgraving/unwrap-fits
 (`fit_cache/bats_vmu_h2_{pooled,null}.nc` and their `.gate.json`) and the
-per-bat tables in jgraving/unwrap-data `loio/bat_treatment/`, which the bat
+per-bat tables in its `loio/bat_treatment/`, which the bat
 figure reads (`figure_core.py` pins `loio_{full,pooled,null}.csv`). They were
 first committed on the `bat-loio-treatment` branch (commit 320dbf3) and are
-copied here unchanged.
+copied here; the prior on the between-bat concentration of directions now comes
+from `bat_homing/models.py`.
 
 - `common.py`: the notebook's step table (67 bats, 13,573 steps) and the vMU
   model for each coding.

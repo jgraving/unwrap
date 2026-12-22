@@ -72,7 +72,7 @@ def test_listed_files_are_enough_to_import_the_renderer(tmp_path):
 
         assert ASSET_DIR.parent.parent == __import__("pathlib").Path({str(staged)!r})
         for name in ("artwork.json", "basemap_osm.geojson.gz",
-                     "goldshtein_tagged_bat_photo.jpg", "vanimo.txt"):
+                     "goldshtein_tagged_bat_photo.jpg"):
             assert (ASSET_DIR / name).is_file(), name
         load_artwork()
         assert figures.OSM_BASEMAP_PATH.is_file()

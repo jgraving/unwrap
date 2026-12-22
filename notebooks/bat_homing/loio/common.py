@@ -25,6 +25,7 @@ from unwrap.datasets import (bat_homing_lake_outline_path, load_bat_homing_info,
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(unwrap.__file__)), "notebooks"))
 from bat_homing import data, posthoc  # noqa: E402
+from bat_homing.models import MU_TAG_KAPPA_META, MU_TAG_KAPPA_PRIOR  # noqa: E402,F401
 
 LOG_UNIF = -np.log(2 * np.pi)
 CODINGS = ("full", "pooled", "null")
@@ -89,7 +90,8 @@ def build_vmu(y, tag_idx, treat_idx, n_treat):
         treat = pm.Data("treat", treat_idx)
 
         mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
-        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(30.0), sigma=0.1)
+        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(MU_TAG_KAPPA_PRIOR[0]),
+                                    sigma=MU_TAG_KAPPA_PRIOR[1])
         mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa, shape=n_tag)
         if n_treat > 1:
             mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0, shape=n_treat - 1)

@@ -98,13 +98,13 @@ bat_homing:
   section: goal-directedness-and-precision-across-treatments
   panel:
     figure: assets/goldshtein-bats-layout-review/bat_composite.pdf
-    box: [0.238, 0.313, 0.896, 0.434]
-    erase: [[0.060, 0.300, 0.305, 0.324], [0.060, 0.340, 0.262, 0.364]]
-    strips: [[0.238, 0.286], [0.323, 0.395], [0.475, 0.566], [0.639, 0.726], [0.798, 0.888]]
+    box: [0.238, 0.313, 0.896, 0.464]
+    erase: [[0.060, 0.300, 0.305, 0.324], [0.030, 0.350, 0.262, 0.388]]
+    strips: [[0.238, 0.286], [0.317, 0.401], [0.475, 0.566], [0.635, 0.726], [0.798, 0.890]]
   caption: >-
-    Top: predicted directed headings, with home straight up. Bottom: change from
-    control in the probability of heading within 30° (open) or 90° (filled) of
-    home.
+    Top: predicted directed headings, with home straight up; the dashed outline
+    repeats control. Bottom: change from control in the probability of heading
+    within 30° (open) or 90° (filled) of home.
   alt: >-
     All four groups' headings point toward home. The probability of heading
     within 30 degrees of home is lower than control in the three groups with

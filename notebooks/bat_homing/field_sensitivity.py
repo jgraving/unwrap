@@ -222,7 +222,7 @@ def draw(result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path,
-                        default=core.ROOT / ".cache/goldshtein-bats-figure" / core.DATA_REVISION)
+                        default=core.ROOT / ".cache/goldshtein-bats-figure" / core.pinned.FITS_REVISION)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--font-dir", type=Path)
