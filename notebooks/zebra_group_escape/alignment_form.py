@@ -42,11 +42,60 @@ def earlier_table(df):
     return df.assign(AlignmentZ=(v - v.mean()) / v.std(ddof=1))
 
 
+def summarise_fit(idata, table, out, tag, backend=None):
+    """One fit of :data:`MODEL` on ``table``: ``(summary, elpd_i)``.
+
+    The sampling gate, leave-one-zebra-out ELPD, posterior predictive checks
+    and approach decomposition, with the study's own code. The tables are
+    written to ``out`` with the suffix ``tag``. ``backend`` is the
+    decomposition's (:func:`posthoc.approach_decomposition`).
+    """
+    from zebra_group_escape import posthoc
+
+    loio = posthoc.loio_comparison({MODEL: (None, idata)}, table)
+    elpd = loio.attrs["elpd_i"][MODEL]
+    k = loio.attrs["pareto_k"][MODEL]
+    pop, ind = posthoc.ppc_stats(idata, table)
+    thirds = posthoc.ppc_individual_alignment(idata, table)
+    dec = posthoc.approach_decomposition(idata, table, backend=backend)
+    pop.to_csv(out / f"ppc_population_{tag}.csv", index=False)
+    ind.to_csv(out / f"ppc_individual_{tag}.csv", index=False)
+    thirds.to_csv(out / f"ppc_thirds_{tag}.csv", index=False)
+    dec["contrib"].to_csv(out / f"decomposition_{tag}.csv", index=False)
+    inside = lambda t: ((t["observed"] >= t["ppc_low"]) & (t["observed"] <= t["ppc_high"]))
+    post = idata.posterior
+    return {
+        "gate": posthoc.fit_gate(idata),
+        "elpd_loio": float(elpd.sum()),
+        "max_pareto_k": float(k.max()), "zebras_k_over_0.7": list(k.index[k > 0.7]),
+        "ppc_bins_outside": pop.loc[~inside(pop), ["Condition", "alignment", "observed",
+                                                   "ppc_low", "ppc_high"]].to_dict("records"),
+        "ppc_median_gap": (pop["ppc_mean"] - pop["observed"]).abs()
+            .groupby(pop["Condition"]).median().to_dict(),
+        "ppc_zebra_periods_inside": [int(inside(ind).sum()), len(ind)],
+        "ppc_zebra_thirds_inside": float(thirds["inside"].mean()),
+        "density_pre_post": dec["R"],
+        "decomposition": dec["contrib"].to_dict("records"),
+        "kappa_coefficients": {
+            v: [float(post[v].mean()), *np.quantile(post[v], [0.05, 0.95]).tolist()]
+            for v in post.data_vars if v.startswith("kappa_") and post[v].ndim == 2}}, elpd
+
+
+def elpd_difference(a, b, df):
+    """Paired leave-one-zebra-out difference ``a - b``, in total and by flight."""
+    d = a - b
+    flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
+    flight.index = flight.index.astype(str)
+    return {"elpd": float(d.sum()), "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
+            "zebras_better": int((d > 0).sum()), "zebras": len(d),
+            "by_flight": d.groupby(flight.reindex(d.index)).sum().to_dict()}
+
+
 def main(argv=None):
     import arviz as az
 
     from unwrap import fit_cache, pinned
-    from zebra_group_escape import data, fit, models, posthoc
+    from zebra_group_escape import data, fit
 
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--out", required=True)
@@ -68,42 +117,9 @@ def main(argv=None):
     report = {"steps": len(df), "alignment_mean": float(al.mean()), "alignment_sd": float(al.std()),
               "share_above_0.99": float((al > EARLIER_CLIP[1]).mean()), "forms": {}}
     elpd = {}
-    for label, idata, table in ((SCORE, score, df), (LOG, earlier, df_log)):
-        loio = posthoc.loio_comparison({MODEL: (None, idata)}, table)
-        elpd[label] = loio.attrs["elpd_i"][MODEL]
-        k = loio.attrs["pareto_k"][MODEL]
-        pop, ind = posthoc.ppc_stats(idata, table)
-        thirds = posthoc.ppc_individual_alignment(idata, table)
-        dec = posthoc.approach_decomposition(idata, table)
-        tag = "score" if label == SCORE else "log"
-        pop.to_csv(out / f"ppc_population_{tag}.csv", index=False)
-        ind.to_csv(out / f"ppc_individual_{tag}.csv", index=False)
-        thirds.to_csv(out / f"ppc_thirds_{tag}.csv", index=False)
-        dec["contrib"].to_csv(out / f"decomposition_{tag}.csv", index=False)
-        inside = lambda t: ((t["observed"] >= t["ppc_low"]) & (t["observed"] <= t["ppc_high"]))
-        post = idata.posterior
-        report["forms"][label] = {
-            "gate": posthoc.fit_gate(idata),
-            "elpd_loio": float(elpd[label].sum()),
-            "max_pareto_k": float(k.max()), "zebras_k_over_0.7": list(k.index[k > 0.7]),
-            "ppc_bins_outside": pop.loc[~inside(pop), ["Condition", "alignment", "observed",
-                                                       "ppc_low", "ppc_high"]].to_dict("records"),
-            "ppc_median_gap": (pop["ppc_mean"] - pop["observed"]).abs()
-                .groupby(pop["Condition"]).median().to_dict(),
-            "ppc_zebra_periods_inside": [int(inside(ind).sum()), len(ind)],
-            "ppc_zebra_thirds_inside": float(thirds["inside"].mean()),
-            "density_pre_post": dec["R"],
-            "decomposition": dec["contrib"].to_dict("records"),
-            "kappa_coefficients": {
-                v: [float(post[v].mean()), *np.quantile(post[v], [0.05, 0.95]).tolist()]
-                for v in post.data_vars if v.startswith("kappa_") and post[v].ndim == 2}}
-    d = elpd[SCORE] - elpd[LOG]
-    flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
-    flight.index = flight.index.astype(str)
-    report["score_minus_log"] = {
-        "elpd": float(d.sum()), "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
-        "zebras_better": int((d > 0).sum()), "zebras": len(d),
-        "by_flight": d.groupby(flight.reindex(d.index)).sum().to_dict()}
+    for label, idata, table, tag in ((SCORE, score, df, "score"), (LOG, earlier, df_log, "log")):
+        report["forms"][label], elpd[label] = summarise_fit(idata, table, out, tag)
+    report["score_minus_log"] = elpd_difference(elpd[SCORE], elpd[LOG], df)
     pd.DataFrame(elpd).to_csv(out / "loio_elpd_i.csv", index_label="Track")
     (out / "alignment_form.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))
