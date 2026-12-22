@@ -141,8 +141,9 @@ The bat homing study is in `bat_homing/`: `data.py` (the
 rediscretized tracks and the target bearings), `posthoc.py`, `plots.py`,
 and the paper figure's code: `figure_core.py` and `layout_data.py` (pinned
 inputs, fits and the numbers drawn), `figures.py` (the composite) and
-`goalward_sweep.py` (its supplement). Its R version is in
-`../notebooks_r/bat_homing/`.
+`goalward_sweep.py` (its supplement). `loio/` holds the scripts that fit the
+pooled and no-treatment codings and compute the leave-one-bat-out (LOIO)
+comparison the figure draws. Its R version is in `../notebooks_r/bat_homing/`.
 
 The locust decision notebook runs its own trajectory rediscretization
 (`load_locust_decision` then `rediscretize_parallel`). The density notebook does
