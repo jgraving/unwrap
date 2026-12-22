@@ -5,17 +5,13 @@ models from here, so they cannot drift apart:
 
 * :func:`mean_direction_model`: one mean direction per animal, so the
   concentration is how closely the animals agree with each other;
-* :func:`hierarchical_model`: the step-level hierarchical model with a
-  concentration random intercept per animal, for each of the five
-  candidate right-hand sides in :data:`MODELS` (the final fit is the
-  ``t_density * t_order`` one). Animals under one stimulus share a mean
-  direction, so the concentration mixes how concentrated an animal's
-  headings are with how closely the animals agree;
-* :func:`individual_direction_model`: the same with a mean direction for
-  each animal, still a Bambi formula, and one agreement between the animals'
-  mean directions for all stimuli or one for each order level;
+* :func:`individual_direction_model`: every step, with a mean direction and
+  a concentration for each animal, as a Bambi formula. The agreement between
+  the animals' mean directions is one value for all stimuli or one for each
+  order level;
 * :func:`own_direction_model`: the full model in PyMC, in which the
-  agreement depends on density and order like the concentration does.
+  agreement depends on density and order like the concentration does, for
+  each of the five right-hand sides in :data:`MODELS`.
 """
 from __future__ import annotations
 
@@ -72,36 +68,6 @@ def _terms(rhs):
         else:
             out.append(t)
     return out
-
-
-def hierarchical_model(df, rhs="t_density * t_order"):
-    """The step-level hierarchical model: population direction and
-    concentration on ``rhs``, plus a concentration random intercept per
-    individual (``1 | animal_id``). Priors as described in the notebook."""
-    mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
-    k_priors = {
-        "Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=0.5),
-        "1|animal_id": bmb.Prior(
-            "Normal", mu=0.0,
-            sigma=bmb.Prior("HalfNormal", sigma=SIGMA_PRIOR)),
-    }
-    for term in _terms(rhs):
-        s_mu, s_k = SLOPE_PRIORS[term]
-        mu_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_mu)
-        k_priors[term] = bmb.Prior("Normal", mu=0.0, sigma=s_k)
-    rhs = rhs or "1"
-    model = bmb.Model(
-        formula=bmb.Formula(f"y ~ {rhs}", f"kappa ~ {rhs} + (1 | animal_id)"),
-        data=df,
-        family="vonmises",
-        priors={**mu_priors, "kappa": k_priors},
-        link={"mu": "identity", "kappa": BAMBI_LINKS["softplus"]},
-        center_predictors=True,
-        categorical="animal_id",
-        dropna=True,
-    )
-    model.build()
-    return model
 
 
 def mean_direction_model(means):
@@ -205,7 +171,7 @@ TERMS = ["t_density", "t_order", "t_density:t_order"]
 
 def animal_predictors(df, terms=TERMS):
     """One row per animal with its predictors ``terms``, centred on their means over
-    the steps, as Bambi centres them in :func:`hierarchical_model`."""
+    the steps, as Bambi centres them."""
     x = df.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
     x["t_density:t_order"] = x["t_density"] * x["t_order"]
     n = df.groupby("animal_id", observed=True).size()
@@ -278,22 +244,3 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
     return model
 
 
-def candidate_table():
-    """What varies between the candidates: one row per model.
-
-    Every candidate uses the same right-hand side in the direction and the
-    concentration submodel, and adds a concentration random intercept per
-    individual (``1 | animal_id``); the table lists the population terms and
-    their slope priors (direction, concentration; ``SLOPE_PRIORS``).
-    """
-    rows = []
-    for name, rhs in MODELS:
-        terms = _terms(rhs)
-        rows.append({
-            "model": name,
-            "population terms (mu and kappa)": rhs or "intercept only",
-            "slope priors (mu; kappa)": "; ".join(
-                f"{t}: N(0, {SLOPE_PRIORS[t][0]:.3g}); N(0, {SLOPE_PRIORS[t][1]:.3g})"
-                for t in terms) or "-",
-        })
-    return pd.DataFrame(rows)

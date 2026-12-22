@@ -19,70 +19,6 @@ MODELS = ("Density × Order", "Density + Order", "Order", "Density", "Intercept-
 CENTRES = {"t_density": .15, "t_order": .2, "t_density:t_order": .08}
 
 
-@pytest.fixture
-def posterior():
-    rng = np.random.default_rng(13)
-    return xr.Dataset({prefix + term: (("chain", "draw"), rng.normal(scale=.3, size=(2, 30)))
-                       for prefix in ("", "kappa_") for term in figure.TERMS})
-
-
-def test_reference_matches_bambi_pymc_graph(posterior):
-    """Independent graph check, with unequal means and nonzero interaction mean.
-
-    No fitting: transport the stored-scale draws back to Bambi's centred
-    PyMC coordinates, then evaluate each component's actual link.
-    """
-    import bambi as bmb
-    import pandas as pd
-    import pymc as pm
-    from unwrap.link.bambi import LINKS
-
-    order = np.array([0., .2, .4, .4, .8, 1., 1.])
-    density = np.array([1., 4., 4., 8., 32., 64., 64.])
-    df = pd.DataFrame({"y": np.arange(7) / 10, "t_order": 2*order-1,
-                       "t_density": np.log2(density)/3-1})
-    model = bmb.Model(bmb.Formula("y ~ t_density*t_order", "kappa ~ t_density*t_order"),
-                      df, family="vonmises", center_predictors=True,
-                      link={"mu": "identity", "kappa": LINKS["softplus"]})
-    model.build()
-    stored = xr.DataTree.from_dict({"posterior": posterior})
-    internal = model._re_center_intercept(stored)
-    graph = pm.compute_deterministics(internal.posterior.to_dataset(), model=model.backend.model,
-                                      var_names=["mu", "kappa"], progressbar=False)
-    mu, kappa = figure.reference_parameters(posterior, order, density)
-    np.testing.assert_allclose(mu, graph.mu.values.reshape(mu.shape), atol=1e-12)
-    np.testing.assert_allclose(kappa, graph.kappa.values.reshape(kappa.shape), atol=1e-12)
-
-
-def test_stable_density_and_intervals(posterior):
-    orders = [0., .3, 1.]; densities = [1., 8., 64.]
-    mu, kappa = figure.reference_parameters(posterior, orders, densities)
-    expected = vonmises.logpdf(0, kappa, loc=mu)
-    result = figure.reference_summary(posterior, orders, densities)
-    np.testing.assert_allclose(result["mean"], np.exp(expected.mean(axis=0)), atol=1e-13)
-    import arviz as az
-    for i in range(3):
-        lo, hi = az.hdi(expected[:, i], prob=.90)
-        np.testing.assert_allclose([result["low"][i], result["high"][i]], np.exp([lo, hi]), atol=1e-13)
-    wrapped = posterior.copy(deep=True); wrapped["Intercept"] += 2*np.pi
-    for key in result:
-        np.testing.assert_allclose(result[key], figure.reference_summary(wrapped, orders, densities)[key], atol=1e-13)
-
-
-def test_uniform_and_dimension_order(posterior):
-    uniform = posterior.copy(deep=True)
-    for term in figure.TERMS:
-        uniform["kappa_"+term][:] = -1000 if term == "Intercept" else 0
-    result = figure.reference_summary(uniform, [0, 1], [1, 64])
-    for values in result.values():
-        np.testing.assert_allclose(values, 1/(2*np.pi))
-    expected = figure.reference_parameters(posterior, [0, 1], [1, 64])
-    actual = figure.reference_parameters(posterior.transpose("draw", "chain"), [0, 1], [1, 64])
-    for x, y in zip(expected, actual): np.testing.assert_array_equal(x, y)
-    with pytest.raises(ValueError, match="outside"):
-        figure.reference_parameters(posterior, 0, 128)
-
-
 def test_input_integrity_never_replaces_existing_file(tmp_path, monkeypatch):
     path = tmp_path / "example.nc"; path.write_bytes(b"modified")
     monkeypatch.setattr(figure, "INPUT_HASHES", {"example.nc": "expected"})
@@ -98,12 +34,6 @@ def test_assets_selection_and_vector_export(own_direction, comparison, tmp_path)
     manifest = json.loads((figure.ASSETS / "images.json").read_text())
     assert len(manifest["images"]) == 7
     for name, item in manifest["images"].items(): assert figure.sha256(figure.ASSETS / name) == item["sha256"]
-    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
-    assert len(selection["models"]) == 5
-    assert selection["models"][0]["delta"] == 0
-    # The Pareto k summary is reported for every specification.
-    assert all((row["n_k_over_0_7"] > 0) == (row["pareto_k_max"] > .7)
-               for row in selection["models"])
     stats = figure.level_statistics(own_direction, CENTRES)
     svg = figure.draw_figure(stats, comparison, family="DejaVu Sans")
     assert svg == figure.draw_figure(stats, comparison, family="DejaVu Sans")
@@ -122,64 +52,6 @@ def test_assets_selection_and_vector_export(own_direction, comparison, tmp_path)
     stem = figure.write_outputs(tmp_path, stats, comparison, {}, family="DejaVu Sans")
     assert stem.with_suffix(".pdf").read_bytes().startswith(b"%PDF-")
     assert stem.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
-
-
-def test_individual_sd_rows_follow_panel_f():
-    """The notebook's variation panel draws one checked-in SD summary per model, in panel f's order."""
-    selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
-    asset = json.loads((figure.ASSETS / "individual_sd.json").read_text())
-    rows = figure.individual_sd_rows(selection)
-    assert [row["name"] for row in rows] == [model["name"] for model in selection["models"]]
-    assert all(row["has_order"] == model["has_order"]
-               for row, model in zip(rows, selection["models"]))
-    assert asset["variable"] == "kappa_1|animal_id_sigma" and asset["hdi_probability"] == .90
-    assert all(row["divergences"] == 0 and row["chains"]*row["draws_per_chain"] == 4000
-               for row in rows)
-    # Every model with order leaves less variation between individuals than
-    # every model without it (the intervals do not overlap).
-    assert (max(row["high"] for row in rows if row["has_order"])
-            < min(row["low"] for row in rows if not row["has_order"]))
-    reference = next(row for row in rows if row["name"] == asset["reference"])
-    assert reference["variance_explained"] == 0
-    shuffled = dict(asset, models=asset["models"][::-1])
-    assert figure.individual_sd_rows(selection, shuffled) == rows
-    with pytest.raises(ValueError, match="different models"):
-        figure.individual_sd_rows(selection, dict(asset, models=asset["models"][:4]))
-    broken = dict(asset, models=[dict(row, low=row["high"] + 1) for row in asset["models"]])
-    with pytest.raises(ValueError, match="Invalid between-individual SD"):
-        figure.individual_sd_rows(selection, broken)
-
-
-def test_extract_individual_sd_from_cached_fits(tmp_path):
-    """The extractor summarises sigma per fit and refuses a changed cache."""
-    pytest.importorskip("h5netcdf")  # fit caches are grouped netCDF4 (figure extra)
-    import hashlib
-    from locust_marching import figure_individual_sd as extract
-
-    cache = tmp_path / "fit_cache"; cache.mkdir()
-    rng = np.random.default_rng(5)
-    scales = dict(zip(extract.FITS, (1.9, 2.0, 1.95, 2.5, 2.45)))
-    for name, stem in extract.FITS.items():
-        sigma = scales[name] + rng.normal(scale=.05, size=(2, 50))
-        path = cache / f"{stem}.nc"
-        xr.Dataset({extract.VARIABLE: (("chain", "draw"), sigma)}).to_netcdf(
-            path, group="posterior", engine="h5netcdf")
-        xr.Dataset({"diverging": (("chain", "draw"), np.zeros((2, 50), bool))}).to_netcdf(
-            path, group="sample_stats", engine="h5netcdf", mode="a")
-        (cache / f"{stem}.meta.json").write_text(json.dumps(
-            {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "extra": {"seed": 123}}))
-    rows = {row["name"]: row for row in extract.summarize(tmp_path)}
-    assert list(rows) == list(extract.FITS)
-    for name, row in rows.items():
-        assert row["low"] < row["mean"] < row["high"]
-        assert abs(row["mean"] - scales[name]) < .03
-        assert row["has_order"] == ("Order" in name)
-    assert rows["Intercept-only"]["variance_explained"] == 0
-    assert abs(rows["Density × Order"]["variance_explained"] - (1 - (1.9/2.5)**2)) < .03
-    stem = extract.FITS["Order"]
-    (cache / f"{stem}.meta.json").write_text(json.dumps({"sha256": "0"*64, "extra": {}}))
-    with pytest.raises(ValueError, match="metadata checksum"):
-        extract.summarize(tmp_path)
 
 
 def test_artwork_is_moved_and_scaled_as_whole_pieces():

@@ -30,18 +30,10 @@ resize policy, the manuscript payload hashes, and each stored image hash.
 `reference.pdf` remains the checksum-pinned original for typography and crop
 comparison; `notebooks/locust_marching/figure_refresh.py` re-extracts the artwork
 from it and deterministically re-applies the high-resolution payloads.
-`psis_loio_selection.json` is parsed from the Python notebook's saved
-five-model PSIS leave-one-individual-out table by
-`notebooks/locust_marching/figure_loio_selection.py`; it is not inferred from plotted
-coordinates.
 `own_direction.json` holds the numbers behind panels f and g: the
 leave-one-individual-out scores of the five full-model fits, in which every
 individual has its own mean direction, with each fit's sampling checks. It is
 written by `notebooks/locust_marching/figure_own_direction.py`.
-`individual_sd.json` holds the notebook's between-individual standard deviations
-(posterior mean and 90% HDI of `kappa_1|animal_id_sigma` in each of the five
-cached candidate fits), written by `notebooks/locust_marching/figure_individual_sd.py`
-with the data revision and each fit's checksum.
 
 `model_comparison.json` holds the held-out scores and the concentration of the
 individuals' mean directions in the two simpler models of the supplementary
