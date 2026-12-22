@@ -25,7 +25,8 @@ stepwise PSIS–LOO expected log predictive density. Points show vMU minus vM
 overall and within each treatment. Whiskers show one standard error.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
-with darker shading within ±30°. The contrast points show treatment minus
+with darker shading within ±30°. The dashed outline repeats the control
+curve on each treatment. The contrast points show treatment minus
 control in the probability mass of the indicated sector (open for ±30° and
 filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
@@ -102,6 +103,7 @@ watermarked "API key required" tiles), and finally to the plain map
 face with a printed notice.  The data, fits and geometry behind every
 panel remain the pinned inputs recorded in `bat_layout_review.json`.
 
-The directedness scale uses Fabio Crameri’s Vanimo in reverse order, with
-yellow-green for undirected evidence and purple-pink for directed evidence.
-[Scientific Colour Maps](https://www.fabiocrameri.ch/colourpalettes/)
+The directedness scale runs from dark green (undirected evidence) through
+grey (equal evidence) to dark purple (directed evidence), so the steps with
+the clearest evidence are the most visible. It is defined once, as
+`DIRECTEDNESS_CMAP` in `notebooks/bat_homing/figures.py`.
