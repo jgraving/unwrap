@@ -145,18 +145,18 @@ extract_state <- function(fit, bimodal = TRUE) {
   w <- plogis(eta)
   wp <- plogis(eta_pop)
   quantities <- list(logit_sigma = get("sd_animal__eta_Intercept"),
-                     weights_pop = wp)
+                     weights_pop_sorted = wp)
   for (k in 1:2) {
-    quantities[[paste0("mu_pop[", k, "]")]] <- as.numeric(pop_means[[k]])
-    quantities[[paste0("mu_kappa[", k, "]")]] <- as.numeric(pool_k[[k]])
-    quantities[[paste0("kappa_pop[", k, "]")]] <- as.numeric(pop_kappas[[k]])
-    quantities[[paste0("kappa_sigma[", k, "]")]] <- as.numeric(sigma_k[[k]])
+    quantities[[paste0("mu_pop_sorted[", k, "]")]] <- as.numeric(pop_means[[k]])
+    quantities[[paste0("mu_kappa_sorted[", k, "]")]] <- as.numeric(pool_k[[k]])
+    quantities[[paste0("kappa_pop_sorted[", k, "]")]] <- as.numeric(pop_kappas[[k]])
+    quantities[[paste0("kappa_sigma_sorted[", k, "]")]] <- as.numeric(sigma_k[[k]])
     for (i in seq_len(num_individuals)) {
-      quantities[[paste0("mu[", i, ",", k, "]")]] <- means[[k]][i, ]
-      quantities[[paste0("kappa[", i, ",", k, "]")]] <- kappas[[k]][i, ]
+      quantities[[paste0("mu_sorted[", i, ",", k, "]")]] <- means[[k]][i, ]
+      quantities[[paste0("kappa_sorted[", i, ",", k, "]")]] <- kappas[[k]][i, ]
     }
   }
-  for (i in seq_len(num_individuals)) quantities[[paste0("weights[", i, "]")]] <- w[i, ]
+  for (i in seq_len(num_individuals)) quantities[[paste0("weights_sorted[", i, "]")]] <- w[i, ]
   list(draws = draw_index, muone = means[[1]], mutwo = means[[2]],
        kone = kappas[[1]], ktwo = kappas[[2]], weight = w, eta = eta,
        pop_muone = pop_means[[1]], pop_mutwo = pop_means[[2]],
@@ -172,7 +172,25 @@ chain_matrix <- function(x, draws) {
   do.call(cbind, lapply(ids, function(ii) x[ii[order(draws[[".iteration"]][ii])]]))
 }
 
+# Mean directions (population and animal), which live on the circle.
+is_direction <- function(p) grepl("^mu(_pop)?(_sorted)?($|\\[)", p)
+
+# The mixture's two components are exchangeable, so chains can settle with them
+# in either order. Only the quantities sorted by first_component (`*_sorted`)
+# and `logit_sigma`, which does not depend on the order, are checked for
+# convergence; any other name stops here.
+check_sorted_names <- function(state) {
+  if (is.null(state$mutwo)) return(invisible(TRUE))  # one component
+  p <- names(state$quantities)
+  bad <- p[!grepl("_sorted($|\\[)", p) & p != "logit_sigma"]
+  if (length(bad) > 0L) {
+    stop("mixture quantities without the _sorted suffix: ", paste(bad, collapse = ", "))
+  }
+  invisible(TRUE)
+}
+
 diagnose_fit <- function(fit, state) {
+  check_sorted_names(state)
   # NUTS divergences from the sampler parameters (count_divergences).
   divergences <- count_divergences(fit)
   if (is.na(divergences)) {
@@ -183,7 +201,7 @@ diagnose_fit <- function(fit, state) {
   table <- do.call(rbind, lapply(names(state$quantities), function(p) {
     x <- chain_matrix(state$quantities[[p]], state$draws)
     stopifnot(all(is.finite(x)))
-    angular <- grepl("^mu(\\[|_pop($|\\[))", p)
+    angular <- is_direction(p)
     z <- if (angular) wrap(x - circ_mean(x)) else x
     data.frame(parameter = p,
       mean = if (angular) circ_mean(x) else mean(x),
@@ -200,7 +218,7 @@ diagnose_fit <- function(fit, state) {
   worst_rhat <- which.max(table$rhat)
   worst_ess <- which.min(table$ess_bulk)
   cat(sprintf("[gate] %d quantities (%d angular): rhat_max=%.4f @%s ess_bulk_min=%.0f @%s failed=%d\n",
-    nrow(table), sum(grepl("^mu(\\[|_pop($|\\[))", table$parameter)),
+    nrow(table), sum(is_direction(table$parameter)),
     table$rhat[worst_rhat], table$parameter[worst_rhat],
     table$ess_bulk[worst_ess], table$parameter[worst_ess], nrow(failed)))
   if (nrow(failed) > 0L) print(failed, row.names = FALSE)
