@@ -232,12 +232,12 @@ def summarise(post, t, terms):
     return out
 
 
-def current_model(t):
+def current_model(t, df):
     """The study's pinned density x order fit as arguments of
     :func:`marginal_log_lik` (it has no direction offsets)."""
     from locust_marching import fit
 
-    post = fit.load_pinned(fit.FINAL, meta=fit.final_meta()).posterior
+    post = fit.load_pinned(fit.FINAL, meta=fit.final_meta(), data=df[fit.FIT_COLUMNS]).posterior
     x = t[RHS["Density × Order"]]
 
     def lin(prefix):
@@ -270,7 +270,7 @@ def main(argv=None):
               "models": {}}
     scores = pd.DataFrame({c: t[c] for c in ("n", "t_density", "t_order")})
     if args.every == 1:
-        cur = current_model(t)
+        cur = current_model(t, df)
         e, k = loio(marginal_log_lik(t, **cur), 4)
         scores["elpd_current"], scores["k_current"] = e, k
         m, q = simulate(t, **cur)
