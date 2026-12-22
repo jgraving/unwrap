@@ -243,3 +243,9 @@ def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
             if row[2] > 24:
                 assert exported.xref_get_key(row[0], "Interpolate") == ("bool", "true")
                 assert row[5] == "ICCBased"
+
+
+def test_individual_scores_cover_every_individual():
+    order, difference, unreliable = figure.individual_scores()
+    assert len(order) == len(difference) == len(unreliable) == 444
+    assert np.isfinite(difference).all()
