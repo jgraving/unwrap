@@ -1037,7 +1037,7 @@ def save_figure(fig, output, stem):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path,
-                        default=source.ROOT / ".cache/goldshtein-bats-figure" / source.DATA_REVISION)
+                        default=source.ROOT / ".cache/goldshtein-bats-figure" / source.pinned.FITS_REVISION)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--font-dir", type=Path)
