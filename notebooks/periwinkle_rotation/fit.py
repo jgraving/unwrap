@@ -28,7 +28,6 @@ same name in ``UNWRAP_PY_FIT_CACHE_DIR``) and saves the snapshots::
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import warnings
 from pathlib import Path
@@ -114,17 +113,8 @@ def fit_columns(frame):
 def _pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     the download cache."""
-    data_root = os.environ.get("UNWRAP_DATA_ROOT")
-    candidates = []
-    if data_root:
-        candidates += [Path(data_root), Path(data_root) / "unwrap-data"]
-    candidates.append(Path.home() / ".cache" / "unwrap-data" / "unwrap-data")
-    for root in candidates:
-        try:
-            return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
-        except (FileNotFoundError, ValueError):
-            continue
-    return PIN_CACHE / PIN_REVISION
+    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE / PIN_REVISION,
+                            include_data_root=True)
 
 
 def load_pinned(name, *, meta, data, root=None):
