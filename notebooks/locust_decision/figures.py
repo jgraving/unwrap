@@ -397,6 +397,7 @@ def load_fits(model_bimodal, model_unimodal):
                         ("locust_direction_unimodal", model_unimodal)):
         snap = fit_cache.load_snapshot(name)
         idata = az.from_netcdf(snap) if not isinstance(snap, az.InferenceData) else snap
+        idata = models.name_sorted(idata)
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
@@ -1876,11 +1877,11 @@ def supp_load_fits(checkout, df, need):
     fits = {}
     for name in need:
         idata = az.from_netcdf(checkout / "fit_cache" / f"locust_direction_{name}.nc")
-        fits[name] = idata.load() if hasattr(idata, "load") else idata
+        fits[name] = models.name_sorted(idata.load() if hasattr(idata, "load") else idata)
     if "unimodal" in need:  # only the ELPD figure needs the log-likelihood
-        models = dict(zip(("bimodal", "unimodal"), build_models(df)))
+        graphs = dict(zip(("bimodal", "unimodal"), build_models(df)))
         for name in need:
-            with models[name]:
+            with graphs[name]:
                 fits[name] = pm.compute_log_likelihood(fits[name], progressbar=False)
     return fits
 

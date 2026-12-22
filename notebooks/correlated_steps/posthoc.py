@@ -97,9 +97,9 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
         return mean_resultant(kappa) * np.exp(1j * mu)
     if study == "locust_decision":
         ind = df["animal_id"].to_numpy().astype(int)
-        mu = _stacked(idata.posterior["mu"], idx)[:, ind]          # (S, n, 2)
-        kappa = _stacked(idata.posterior["kappa"], idx)[:, ind]
-        w = _stacked(idata.posterior["weights"], idx)[:, ind]
+        mu = _stacked(idata.posterior["mu_sorted"], idx)[:, ind]          # (S, n, 2)
+        kappa = _stacked(idata.posterior["kappa_sorted"], idx)[:, ind]
+        w = _stacked(idata.posterior["weights_sorted"], idx)[:, ind]
         return (w * mean_resultant(kappa) * np.exp(1j * mu)).sum(-1)
     if study == "bat_homing":
         mu = _stacked(idata.posterior["mu"], idx)
@@ -228,12 +228,12 @@ def effects(study, idata):
     elif study == "locust_decision":
         for c in (0, 1):
             out[(f"κ, mode {c + 1}", "kappa")] = inverse_softplus(
-                _var("kappa_pop", sel={"kappa_pop_dim_0": c})(post))
+                _var("kappa_pop_sorted", sel={"kappa_pop_sorted_dim_0": c})(post))
         for c in (0, 1):
             out[(f"κ SD, mode {c + 1}", "kappa")] = _var(
-                "kappa_sigma", sel={"kappa_sigma_dim_0": c})(post)
+                "kappa_sigma_sorted", sel={"kappa_sigma_sorted_dim_0": c})(post)
         for c in (0, 1):
-            draws = _var("mu_pop", sel={"mu_pop_dim_0": c})(post)
+            draws = _var("mu_pop_sorted", sel={"mu_pop_sorted_dim_0": c})(post)
             out[(f"μ, mode {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
     elif study == "bat_homing":
         for c, label in enumerate(BAT_LABELS):
@@ -332,17 +332,19 @@ def _is_angle(name):
 def sampling_summary(idata, max_size=1000):
     """Divergences, max R-hat and min bulk and tail ESS over the parameters
     of a fit, as the studies gate them: per-observation quantities and the
-    mixture's label-dependent ``*_unsorted`` components left out, angles on
-    the circle (:func:`unwrap.circular.circular_summary`)."""
+    locust mixture's label-dependent ``*_unsorted`` parameters left out
+    (:func:`locust_decision.models.gated_parameters`), angles on the circle (:func:`unwrap.circular.circular_summary`)."""
     from unwrap.circular import circular_summary
 
     post = idata.posterior
     names = [v for v in post.data_vars
              if int(np.prod(post[v].shape[2:], dtype=int)) <= max_size
-             and not v.endswith("_offset")
-             # label-dependent mixture components (locust_decision gates the
-             # sorted, identified versions instead)
-             and "_unsorted" not in v and v != "weights_logit_pop"]
+             and not v.endswith("_offset")]
+    if any(v.endswith("_sorted") for v in names):
+        from locust_decision.models import gated_parameters
+
+        gated = gated_parameters(post)
+        names = [v for v in names if v in gated]
     angles = [v for v in names if _is_angle(v)]
     s = circular_summary(idata, var_names=names, circ_var_names=angles)
     return {"divergences": int(idata.sample_stats.diverging.sum()),
