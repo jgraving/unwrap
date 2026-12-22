@@ -1,8 +1,8 @@
 {
   "divergences": 0,
   "flagged": 0,
-  "max_r_hat": 1.003326440869944,
-  "min_ess_bulk": 1333.7564166068305,
+  "max_r_hat": 1.0025655687610773,
+  "min_ess_bulk": 1569.876114368355,
   "model": "+ neighbor alignment",
   "window": "2s",
   "seconds": 219.5,
