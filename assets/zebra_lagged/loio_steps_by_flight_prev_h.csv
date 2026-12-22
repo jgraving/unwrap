@@ -1,0 +1,17 @@
+step,flight,delta_elpd,se,zebras_better,zebras
+Approach only -> Self,observation066,245.52137333689726,59.063558569198555,18,18
+Approach only -> Self,observation074,44.14559911314133,11.958333596002573,11,12
+Approach only -> Self,observation083,45.38415424746834,12.213047649588335,9,11
+Approach only -> Self,observation088,243.6467644876824,38.46248111428687,16,18
+Self -> + neighbor speed,observation066,146.90625591268702,32.149009193141055,17,18
+Self -> + neighbor speed,observation074,5.478482524374584,6.912451444452171,5,12
+Self -> + neighbor speed,observation083,54.36327153888961,30.06658362153138,7,11
+Self -> + neighbor speed,observation088,76.42780030959149,23.65461158170858,12,18
++ neighbor speed -> + others' motion,observation066,2.0341166994865585,4.028048237622202,9,18
++ neighbor speed -> + others' motion,observation074,0.8213053996260697,1.2100445218541802,6,12
++ neighbor speed -> + others' motion,observation083,4.7729173628906665,4.86366065297314,4,11
++ neighbor speed -> + others' motion,observation088,-0.7240860603891974,1.551371638033335,7,18
++ others' motion -> + neighbor alignment,observation066,202.91630782175068,54.97708146851368,18,18
++ others' motion -> + neighbor alignment,observation074,19.755337983764207,6.361216448460723,9,12
++ others' motion -> + neighbor alignment,observation083,29.58458676179459,10.207865446750114,9,11
++ others' motion -> + neighbor alignment,observation088,24.07448865648624,17.40931428126481,9,18
