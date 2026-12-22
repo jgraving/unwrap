@@ -1,7 +1,10 @@
 # The main finding of each study, shown in the "What we found" box at the top
-# of its example pages (website/hooks/notebook_opening.py).
+# of its example pages (website/hooks/notebook_opening.py), on its example card
+# and in the list on the home page (website/hooks/site_visuals.py).
 #
 #   finding  one sentence, the result the page is about
+#   short    the finding again in a few words, for the example cards and the
+#            list on the home page
 #   detail   one or two more sentences that qualify it
 #   section  id of the heading on both the Python and the R page where the
 #            result is worked out
@@ -22,6 +25,8 @@ beetle_light_pollution:
   finding: >-
     With a floodlight on, dung beetles that each held their own bearing converge
     on one shared direction, close to the light.
+  short: >-
+    The light draws beetles toward one shared direction.
   detail: >-
     Each beetle repeats its own bearing only slightly more consistently. What
     changes most is that the beetles agree with each other.
@@ -41,6 +46,8 @@ locust_marching:
   finding: >-
     Locusts march more consistently in the group's direction as the group itself
     becomes more ordered.
+  short: >-
+    Locusts follow a group more consistently when it is more ordered.
   detail: >-
     Models that include order predict a new locust better than models without it.
     Adding the group's density does not clearly improve them.
@@ -59,6 +66,8 @@ locust_marching:
 zebra_group_escape:
   finding: >-
     When a person approaches, zebras align more closely with their neighbors.
+  short: >-
+    After an approach, zebras align more closely with their neighbors.
   detail: >-
     Most of the change runs through the group itself: the zebras move faster,
     bunch up and line up.
@@ -77,6 +86,8 @@ zebra_group_escape:
 bat_homing:
   finding: >-
     Sensory deprivation makes homing bats less precise, not less goal-directed.
+  short: >-
+    Deprived bats are less precise, but still head for home.
   detail: >-
     Every group keeps a strong pull toward home. In the bats with covered eyes,
     directed headings spread more widely around it.
@@ -99,6 +110,8 @@ locust_decision:
   finding: >-
     Between two virtual swarms, locusts turn toward one of them instead of
     marching along with both.
+  short: >-
+    Locusts turn toward one of the swarms instead of marching along with both.
   detail: >-
     This is what vectorial encoding predicts. Heading straight on, the
     optic-flow prediction, is less likely than it would be at random.
