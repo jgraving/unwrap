@@ -17,7 +17,7 @@ NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
 if str(NOTEBOOKS) not in sys.path:
     sys.path.insert(0, str(NOTEBOOKS))
 
-from locust_decision import models, posthoc  # noqa: E402
+from locust_decision import models  # noqa: E402
 
 NB = NOTEBOOKS / "locust_decision"
 SORTED = {"mu_pop_sorted", "mu_kappa_sorted", "mu_sorted", "kappa_pop_sorted",
@@ -82,7 +82,7 @@ def test_gate_ignores_the_order_a_chain_picked(monkeypatch):
         return table
 
     monkeypatch.setattr(circular, "circular_summary", spy)
-    assert posthoc.mixture_gate(_posterior()).empty
+    assert models.mixture_gate(_posterior()).empty
     assert seen
     assert not [n for n in seen if "_unsorted" in n or n.startswith("weights_logit_pop")]
     assert {n.split("[")[0] for n in seen} == SORTED | {"logit_sigma"}
@@ -91,7 +91,7 @@ def test_gate_ignores_the_order_a_chain_picked(monkeypatch):
 def test_gate_fails_on_a_sorted_parameter_that_does_not_mix():
     idata = _posterior()
     idata.posterior["mu_sorted"].values[3, :, 1] = idata.posterior["mu_sorted"].values[3, :, 1, ::-1]
-    failed = posthoc.mixture_gate(idata)
+    failed = models.mixture_gate(idata)
     assert len(failed) and all(n.startswith("mu_sorted[1") for n in failed.index.astype(str))
 
 
@@ -101,7 +101,7 @@ def test_a_parameter_without_its_suffix_stops_the_gate(old, new):
     data = {k: v.values for k, v in _posterior().posterior.data_vars.items()}
     data[new] = data.pop(old)
     with pytest.raises(ValueError, match="suffix"):
-        posthoc.mixture_gate(az.from_dict({"posterior": data}))
+        models.mixture_gate(az.from_dict({"posterior": data}))
 
 
 def test_saved_fits_get_the_sorted_names():
@@ -129,6 +129,12 @@ def test_notebook_model_uses_the_same_names(model):
                   if "as hierarchical_directional_model_bimodal:" in s)
     for v in model.free_RVs + model.deterministics:
         assert f'"{v.name}"' in source
+
+
+def test_notebook_gate_is_the_tested_one():
+    source = (NB / "posthoc.py").read_text()
+    assert "from .models import mixture_gate" in source
+    assert "def mixture_gate" not in source
 
 
 def test_r_twin_checks_only_sorted_quantities():

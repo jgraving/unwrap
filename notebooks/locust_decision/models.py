@@ -23,7 +23,7 @@ import pytensor.tensor as pt
 from unwrap.link.pymc import circular_modulo
 
 __all__ = ["build_bimodal", "build_unimodal", "build_models",
-           "gated_parameters", "name_sorted"]
+           "gated_parameters", "mixture_gate", "name_sorted"]
 
 #: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
@@ -113,6 +113,34 @@ def gated_parameters(posterior):
     if missing:
         raise ValueError(f"bimodal model variables missing from the posterior: {missing}")
     return [n for n in names if not n.endswith("_unsorted")]
+
+
+def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
+    """The convergence gate of the mixture fit, on its identified quantities.
+
+    Circular R-hat and ESS (``circ_diag="circular"``, the R twin's centred
+    circular diagnostics on circular-mean-centred wrapped deviations) for the
+    directions. Only the ``*_sorted`` quantities and the label-free
+    ``logit_sigma`` are gated (:func:`gated_parameters`): the two
+    components are exchangeable, so independent chains can settle with them
+    in either order, and the R-hat of an ``*_unsorted`` parameter measures
+    which order each chain picked, not mixing.
+
+    Prints the evidence (number of gated quantities, worst R-hat and bulk
+    ESS) and returns the quantities that fail.
+    """
+    from unwrap.circular import circular_summary
+
+    names = gated_parameters(trace_bimodal.posterior)
+    gated = circular_summary(trace_bimodal, var_names=names,
+                             circ_var_names=["mu_pop_sorted", "mu_sorted"],
+                             circ_diag="circular")
+    failed = gated.loc[(gated["r_hat"] > max_r_hat) | (gated["ess_bulk"] < min_ess_bulk)]
+    print(f"[gate] {len(gated)} identified quantities: "
+          f"r_hat_max={gated['r_hat'].max():.4f} @{gated['r_hat'].idxmax()} "
+          f"ess_bulk_min={gated['ess_bulk'].min():.0f} @{gated['ess_bulk'].idxmin()} "
+          f"failed={len(failed)}")
+    return failed
 
 
 def name_sorted(idata):
