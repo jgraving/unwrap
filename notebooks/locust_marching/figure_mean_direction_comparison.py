@@ -7,9 +7,8 @@ Both models are scored by PSIS leave-one-individual-out: the log predictive
 density of all headings of each held-out individual, so their scores compare
 directly. The figure shows
 
-* a, the ELPD of all five specifications of both models, as the difference
-  from the full Density × Order model;
-* b, the same difference for each individual, full minus shared-direction,
+* a, the ELPD of all five specifications of both models;
+* b, the difference for each individual, full minus shared-direction,
   under Density × Order; and
 * c, the shared-direction model's predictive density, drawn as in the paper
   figure.
@@ -49,8 +48,9 @@ CAPTION = (
     "each stimulus and differ only in concentration. In the full model, used in "
     "the main figure, each individual also has its own mean direction. "
     "(a) PSIS leave-one-individual-out ELPD of the five specifications of each "
-    "model, as the difference from the full Density × Order model, with bars of "
-    "±1 standard error of the paired difference across the 444 individuals. "
+    "model, summed over the 444 individuals, with bars of ±1 standard error. "
+    "Individuals differ a lot in how predictable they are under every model, "
+    "which widens these bars; (b) compares the models within each individual. "
     "For the shared-direction model, 1 to 5 individuals per specification have "
     "a Pareto k above 0.7, so their scores are less reliable; the full model "
     "has none. "
@@ -69,17 +69,16 @@ CAPTION = (
     "individuals' mean directions agree, which the full model separates.")
 
 
-def model_differences(shared, full):
-    """Each specification's summed ELPD difference from the
-    :data:`BEST` full model and its paired standard error, by model."""
-    reference = np.asarray(full[BEST], float)
+def model_scores(shared, full):
+    """Each specification's ELPD, summed over the held-out individuals, and
+    its standard error, by model."""
     rows = {}
     for label, scores in (("full", full), ("shared", shared)):
         for name in SPECIFICATIONS:
-            d = np.asarray(scores[name], float) - reference
-            if not np.isfinite(d).all():
+            v = np.asarray(scores[name], float)
+            if not np.isfinite(v).all():
                 raise ValueError(f"Invalid individual scores: {label} {name}")
-            rows[label, name] = (float(d.sum()), float(d.std(ddof=1) * len(d) ** .5))
+            rows[label, name] = (float(v.sum()), float(v.std(ddof=1) * len(v) ** .5))
     return rows
 
 
@@ -111,25 +110,24 @@ def draw(shared, full, stats):
     _title(fig, "a", 8, 14, 168, "Model comparison")
     ax = F.axes_at(fig, 88, 44, 160, 128)
     F.style_axis(ax)
-    rows = model_differences(shared, full)
-    for (label, name), (delta, se) in rows.items():
+    rows = model_scores(shared, full)
+    for (label, name), (elpd, se) in rows.items():
         y = len(SPECIFICATIONS) - 1 - SPECIFICATIONS.index(name)
-        ax.errorbar(delta, y, xerr=se, ms=5.7, capsize=3, elinewidth=1.1, capthick=1,
+        ax.errorbar(elpd, y, xerr=se, ms=5.7, capsize=3, elinewidth=1.1, capthick=1,
                     fmt="o" if label == "full" else "s",
                     color=FULL_COLOR if label == "full" else SHARED_COLOR,
                     label={"full": "Full model", "shared": "Shared-direction model"}[label]
                     if name == BEST else None)
-    ax.axvline(0, lw=.8, color=F.MUTED, ls=(0, (4, 3)))
     ax.set_yticks(range(5), [""] * 5)
     for i, name in enumerate(SPECIFICATIONS[::-1]):
         F.draw_model_name(ax, i, name)
     ax.set_ylim(-.5, 4.5)
-    lo = min(delta - se for delta, se in rows.values())
-    hi = max(delta + se for delta, se in rows.values())
+    lo = min(elpd - se for elpd, se in rows.values())
+    hi = max(elpd + se for elpd, se in rows.values())
     ax.set_xlim(lo - .05 * (hi - lo), hi + .05 * (hi - lo))
-    ax.set_xticks([t for t in range(-10000, 1, 2000) if t > lo])
+    ax.set_xticks([t for t in range(-60000, 1, 2000) if lo <= t <= hi])
     ax.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}".replace("-", "\N{MINUS SIGN}"))
-    ax.set_xlabel("ELPD difference", labelpad=4)
+    ax.set_xlabel("ELPD", labelpad=4)
     ax.legend(loc="upper center", bbox_to_anchor=(.4, -.26), ncols=2, frameon=False,
               fontsize=9, handlelength=1.4, handletextpad=.4, columnspacing=1.2, borderpad=0)
 
@@ -201,8 +199,8 @@ def main(argv=None):
     F.supp_resolve_fonts()
     with mpl.rc_context({**F.page_style(), "pdf.fonttype": 42}):
         save(draw(shared, full, stats), args.output_dir)
-    for (label, name), (delta, se) in model_differences(shared, full).items():
-        print(f"{label:5s} {name:16s} {delta:9.1f} ± {se:.1f}")
+    for (label, name), (elpd, se) in model_scores(shared, full).items():
+        print(f"{label:5s} {name:16s} {elpd:9.1f} ± {se:.1f}")
 
 
 if __name__ == "__main__":
