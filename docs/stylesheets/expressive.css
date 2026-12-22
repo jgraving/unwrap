@@ -1142,9 +1142,10 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .unwrap-lang-py { --uw-lang-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.14 7.5A2.86 2.86 0 0 1 22 10.36v3.78A2.86 2.86 0 0 1 19.14 17H12c0 .39.32.96.71.96H17v1.68a2.86 2.86 0 0 1-2.86 2.86H9.86A2.86 2.86 0 0 1 7 19.64v-3.75a2.85 2.85 0 0 1 2.86-2.85h5.25a2.85 2.85 0 0 0 2.85-2.86V7.5zm-4.28 11.79c-.4 0-.72.3-.72.89s.32.71.72.71a.71.71 0 0 0 .71-.71c0-.59-.32-.89-.71-.89m-10-1.79A2.86 2.86 0 0 1 2 14.64v-3.78A2.86 2.86 0 0 1 4.86 8H12c0-.39-.32-.96-.71-.96H7V5.36A2.86 2.86 0 0 1 9.86 2.5h4.28A2.86 2.86 0 0 1 17 5.36v3.75a2.85 2.85 0 0 1-2.86 2.85H8.89a2.85 2.85 0 0 0-2.85 2.86v2.68zM9.14 5.71c.4 0 .72-.3.72-.89s-.32-.71-.72-.71c-.39 0-.71.12-.71.71s.32.89.71.89'/%3E%3C/svg%3E"); }
 .unwrap-lang-r { --uw-lang-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.29c-5.5 0-10 3-10 6.71 0 3.28 3.56 6 8.24 6.58v2.13h3.41v-2.12c.85-.09 1.64-.25 2.39-.48l1.38 2.6h3.86l-2.32-3.91C20.83 14.58 22 12.87 22 11c0-3.71-4.5-6.71-10-6.71m1.53 2.62c4.2 0 7.3 1.4 7.3 4.59 0 1.71-.92 2.91-2.42 3.65-.09-.05-.17-.1-.22-.15-.36-.16-.96-.34-.96-.34s2.98-.22 2.98-3.19-3.12-3.02-3.12-3.02h-6.85v7.16c-2.55-.74-4.31-2.31-4.31-4.11 0-2.54 3.4-4.59 7.6-4.59m.15 3.98h2.07s.95-.05.95.94c0 .97-.95.97-.95.97h-2.07zm-.03 4.41h.92c.18 0 .27.05.43.2.13.1.27.29.39.46-.55.07-1.13.1-1.74.1z'/%3E%3C/svg%3E"); }
 
-/* Example cards show a figure from the notebook's saved outputs. The figures
-   are drawn on white: the light scheme multiplies them onto the card, and
-   the dark scheme inverts lightness (keeping hues) and screens them on. */
+/* Example cards show a study's finding, which has its own dark picture, or a
+   figure from the notebook's saved outputs. All are drawn on white, which the
+   light scheme multiplies onto the card. In the dark scheme the notebook
+   figures (uw-invert) invert lightness, keep their hues and are screened on. */
 .md-typeset .uw-cards { grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); }
 .md-typeset a.uw-card__art--figure {
   padding: .7rem;
@@ -1163,7 +1164,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
   mix-blend-mode: multiply;
   transition: transform .6s var(--uw-spring-fast);
 }
-[data-md-color-scheme="slate"] .md-typeset .uw-card__art--figure img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+[data-md-color-scheme="slate"] .md-typeset .uw-card__art--figure img { mix-blend-mode: normal; }
+[data-md-color-scheme="slate"] .md-typeset .uw-card__art--figure img.uw-invert { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
 .uw-card:hover .uw-card__art--figure img { transform: scale(1.04); }
 :root[data-uw-motion="reduce"] .md-typeset .uw-card__art--figure img { transition: none; }
 :root[data-uw-motion="reduce"] .uw-card:hover .uw-card__art--figure img { transform: none; }
@@ -1492,8 +1494,8 @@ html.uw-figview-open, html.uw-figview-open body { overflow: hidden !important; }
    with its picture, and the setup cells folded into one block. */
 .md-typeset .uw-finding { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 1.4rem; align-items: center; margin: 1rem 0 1rem; padding: 1.1rem 1.3rem 1.1rem 1.1rem; border-radius: var(--uw-shape-l); background: var(--uw-surface-c-low); border: 1px solid var(--uw-outline-variant); font-family: var(--uw-font); }
 .md-typeset .uw-finding__figure { margin: 0; width: auto; max-width: none; text-align: left; }
-/* The figures are drawn for a white page, in both themes. */
-.md-typeset .uw-finding__figure img { display: block; box-sizing: border-box; width: 100%; max-height: 17rem; object-fit: contain; margin: 0; padding: .6rem; border-radius: var(--uw-shape-m); background: #ffffff; }
+.md-typeset .uw-finding__figure img { vertical-align: top; box-sizing: border-box; width: 100%; max-height: 17rem; object-fit: contain; margin: 0; padding: .6rem; border-radius: var(--uw-shape-m); background: #ffffff; }
+[data-md-color-scheme="slate"] .md-typeset .uw-finding__figure img { background: var(--uw-surface); }
 .md-typeset .uw-finding__figure figcaption { max-width: none; margin: .5rem .3rem 0; font-size: .64rem; line-height: 1.45; font-style: normal; color: var(--uw-on-surface-variant); }
 .md-typeset .uw-finding__text p { margin: 0 0 .6rem; }
 .md-typeset .uw-finding__text p:last-child { margin-bottom: 0; }
@@ -1519,7 +1521,9 @@ html.uw-figview-open, html.uw-figview-open body { overflow: hidden !important; }
 .md-typeset .uw-card__finding { margin: 0; flex: 1; font-size: .76rem; line-height: 1.4; font-weight: 600; color: var(--uw-on-surface); text-wrap: pretty; }
 .md-typeset .uw-map .uw-map__examples li:has(.uw-map__thumb) { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: start; gap: .35rem .9rem; padding-block: .6rem; }
 .uw-map__examples li:has(.uw-map__thumb) > :last-child { grid-column: 2; }
-.md-typeset .uw-map__thumb { grid-row: span 2; width: 5.6rem; height: 4.7rem; box-sizing: border-box; padding: .25rem; margin: 0; object-fit: contain; border-radius: var(--uw-shape-s); background: #ffffff; border: 1px solid var(--uw-outline-variant); }
+.md-typeset .uw-map__thumb { display: block; grid-row: span 2; width: 5.6rem; height: 4.7rem; box-sizing: border-box; padding: .25rem; border-radius: var(--uw-shape-s); background: #ffffff; border: 1px solid var(--uw-outline-variant); }
+[data-md-color-scheme="slate"] .md-typeset .uw-map__thumb { background: var(--uw-surface); }
+.md-typeset .uw-map__thumb img { width: 100%; height: 100%; margin: 0; object-fit: contain; vertical-align: top; }
 .md-typeset .uw-map__finding { display: block; margin-top: .15rem; line-height: 1.4; color: var(--uw-on-surface); }
 /* The widest lane has room for the language buttons beside the text. */
 @media screen and (min-width: 45em) {

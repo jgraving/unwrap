@@ -157,7 +157,7 @@ hac_vmu_priors <- (
   set_prior("target += unwrap_von_mises_lpdf(b_mu0[1] | 0, 1)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_mutreat | 0, 2)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_mutag | 0, kmu_tag)", check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.1)", check = FALSE) +
+  set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.5)", check = FALSE) +
   prior("normal(log(exp(5) - 1), 1)", class = "b", coef = "Intercept", dpar = "kappa") +
   prior("normal(0, 1)", class = "b", coef = "treat2", dpar = "kappa") +
   prior("normal(0, 1)", class = "b", coef = "treat3", dpar = "kappa") +

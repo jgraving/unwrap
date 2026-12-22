@@ -102,7 +102,8 @@ def predictive_density(idata_mix_full, df_track, posthoc):
 
 def predictive_density_figure(density_data, levels, colors):
     """Panel c: one polar density per treatment (posterior mean, pointwise
-    95% band, around the zero-density ring), and below them the paired
+    95% band, around the zero-density ring; the dashed outline repeats the
+    control mean), and below them the paired
     treatment-minus-control differences in density at 0 deg."""
     radius_max = 1 + 1.08 * max(profile["hi"].max()
                                 for profile in density_data["density_profiles"].values())
@@ -114,7 +115,9 @@ def predictive_density_figure(density_data, levels, colors):
         review.draw_polar_density(polar, density_data["density_bearings"],
                                   density_data["density_profiles"][level],
                                   colors[level], radius_max,
-                                  density_data["goal_window_half_width_degrees"])
+                                  density_data["goal_window_half_width_degrees"],
+                                  control=(density_data["density_profiles"][levels[0]]["mean"],
+                                           colors[levels[0]]) if i else None)
         polar.set_title(review.LABELS[i], color=colors[level], fontsize=8.7, pad=10)
     contrast = fig.add_subplot(gs[1, :])
     contrast.axhline(0, color="#888888", lw=.65, ls=(0, (2, 2)), zorder=0)

@@ -187,8 +187,15 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     if dirty:
         raise ReproductionError(f"{checkout} has local changes:\n{dirty}")
     if sparse:
+        hashes = pinned_fit_hashes()
+        if not offline:
+            # a refit keeps its file name: drop downloads of the earlier fit
+            for relative, expected in hashes.items():
+                path = checkout / relative
+                if path.is_file() and sha256(path) != expected:
+                    path.unlink()
         try:
-            pinned.fetch(checkout, pinned_fit_hashes(), pin["revision"],
+            pinned.fetch(checkout, hashes, pin["revision"],
                          download=not offline)
         except (FileNotFoundError, ValueError) as exc:
             raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
@@ -350,8 +357,6 @@ def targets(cache: Path, offline: bool, only: set | None,
             prepare: bool = True) -> list[Target]:
     """The figure targets; ``prepare=False`` skips fetching their pinned inputs."""
     download = [] if offline else ["--download"]
-    bats_rev = module_constants(NB / "bat_homing" / "figure_core.py",
-                                "DATA_REVISION")["DATA_REVISION"]
     want = (lambda name: only is None or name in only)
     out = [
         Target("graphical-abstract", "graphical_abstract.py",
@@ -386,7 +391,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                 "bat_goalward_sweep.png": "goldshtein_bat_goalward_sweep.png"},
                numbers=("bat_goalward_sweep.json",),
                extra_args=["--data-root",
-                           str(REPO / ".cache/goldshtein-bats-figure" / bats_rev), *download]),
+                           str(REPO / ".cache/goldshtein-bats-figure" / pinned.FITS_REVISION), *download]),
         Target("bat-homing-individual-ppc", "bat_homing/individual_ppc.py",
                {"bat_individual_ppc.pdf": "goldshtein_bat_individual_ppc.pdf",
                 "bat_individual_ppc.png": "goldshtein_bat_individual_ppc.png"},

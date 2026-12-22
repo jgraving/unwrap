@@ -1,10 +1,7 @@
-# Graphical abstract reference artwork
+# Workflow figure artwork
 
-`reference.pdf` is the vector graphical abstract from
-the paper (`figures/Graphical Abstract.pdf` in the manuscript repository).
-`artwork.json` contains its measured paths and text spans in page points.
-The renderer uses the PDF to recover the original drawing groups'
-opacity and clipping. It generates panel B's plots and panel C's R̂ column from a seeded
-circular model, and rearranges the reference drawings in panels C and D.
-
-See the [reproduction instructions](../../GRAPHICAL_ABSTRACT.md).
+`locust.json` is the locust silhouette in panel a, from the earlier version
+of the paper's figure: path vertices and Matplotlib path codes, facing up,
+centred, and scaled to a length of 1. Everything else in the figure is
+drawn from the simulated example. See the
+[reproduction instructions](../../GRAPHICAL_ABSTRACT.md).

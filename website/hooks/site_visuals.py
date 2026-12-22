@@ -245,11 +245,20 @@ def _example(base: str, keys: str, name: str, kind: str, stem: str) -> str:
     finding = _findings().get(stem)
     thumb = result = ""
     if finding:
-        thumb = f'<img class="uw-map__thumb" src="{base}assets/findings/{stem}.png" alt="" loading="lazy">'
+        thumb = f'<span class="uw-map__thumb">{finding_picture(base, stem)}</span>'
         result = f'<span class="uw-map__finding">{escape(finding["short"].strip())}</span>'
     return (
         f'<li class="uw-map__example" data-q="{keys}">{thumb}<span class="uw-map__about"><strong>{name}</strong>'
         f'<span class="uw-map__kind">{kind}</span>{result}</span>{_lang(base, stem)}</li>'
+    )
+
+
+def finding_picture(base: str, stem: str, alt: str = "") -> str:
+    """A study's picture for the light and the dark scheme (``crop_findings.py``
+    writes both). The other one is not displayed, so it is not read out either."""
+    return "".join(
+        f'<img class="uw-only-{scheme}" src="{base}assets/findings/{stem}{suffix}.png" alt="{alt}" loading="lazy">'
+        for scheme, suffix in (("light", ""), ("dark", "-dark"))
     )
 
 
@@ -320,8 +329,7 @@ EXAMPLES = [
     ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True, None),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True,
-     (11, 0, "Black bear detections per 1,000 camera-hours across 24 hours in spring and fall, with fitted curves and intervals.")),
+    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True, None),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
 ]
@@ -394,16 +402,16 @@ def example_cards(config) -> str:
     cards = []
     for art, title, question, model, model_icon, stem, anchor, has_r, figure in EXAMPLES:
         more = f'<a class="uw-card__more" href="#{anchor}">About this example</a>' if anchor else ""
-        source, result = None, ""
+        picture, result = "", ""
         if stem in findings:
-            source, alt = f"findings/{stem}.png", escape(findings[stem]["alt"].strip())
+            picture = finding_picture("../", stem, escape(findings[stem]["alt"].strip()))
             result = f'<p class="uw-card__finding">{escape(findings[stem]["short"].strip())}</p>'
         elif stem in figures:
-            source, alt = f"example-cards/{stem}.{figures[stem][0]}", figure[2]
-        if source:
+            picture = f'<img class="uw-invert" src="../assets/example-cards/{stem}.{figures[stem][0]}" alt="{figure[2]}" loading="lazy">'
+        if picture:
             visual = (
                 f'<a class="uw-card__art uw-card__art--figure" href="../notebooks/{stem}/" tabindex="-1">'
-                f'<img src="../assets/{source}" alt="{alt}" loading="lazy"></a>'
+                f"{picture}</a>"
             )
         else:
             visual = f'<a class="uw-card__art" href="../notebooks/{stem}/" tabindex="-1" aria-hidden="true">{ART[art]}</a>'

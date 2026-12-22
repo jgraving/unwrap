@@ -171,6 +171,6 @@ The zebra group-escape paper figure is rebuilt from the pinned data and
 the five pinned group fits, without sampling:
 [reproduction instructions](zebra_group_escape/FIGURE.md).
 
-The the paper's graphical abstract has a deterministic vector
-renderer with a reproducible circular-model example in panel B.
+The paper's workflow figure (graphical abstract) is drawn from one
+simulated experiment that the script samples itself.
 See the [reproduction instructions](GRAPHICAL_ABSTRACT.md).

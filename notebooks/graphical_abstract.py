@@ -1,851 +1,613 @@
-"""Rebuild the paper's graphical abstract with an executable model example.
+"""Draw the paper's workflow figure (graphical abstract).
 
-The illustrations, surrounding panels, and code window use vector artwork
-and typography from the paper. Panel B's plots are regenerated from a
-seeded circular model and the package's parameter transforms.
+Every plot shows the same simulated experiment and its multilevel von
+Mises fit, sampled by ``graphical_abstract_model``. Positions are in page
+points from the top left corner.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 from datetime import datetime, timezone
-from functools import lru_cache
 import hashlib
 import importlib.metadata
-import io
 import json
-import sys
 from pathlib import Path
+import re
+import sys
 
 import matplotlib as mpl
 import numpy as np
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.colors import to_rgb  # noqa: E402
-from matplotlib.font_manager import (FontProperties, findSystemFonts, findfont,
+from matplotlib.font_manager import (FontProperties, findfont, findSystemFonts,
                                      fontManager)  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, PathPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.path import Path as MplPath  # noqa: E402
-from matplotlib.patches import PathPatch  # noqa: E402
-from matplotlib.textpath import TextToPath  # noqa: E402
-from matplotlib.transforms import Affine2D, Bbox, TransformedBbox  # noqa: E402
+from matplotlib.transforms import Affine2D  # noqa: E402
+from scipy.special import ive  # noqa: E402
+from scipy.stats import gaussian_kde  # noqa: E402
 
 import graphical_abstract_model as model  # noqa: E402
+from unwrap.circular import sector_probability  # noqa: E402
+from unwrap.link.numpy import softplus  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET_DIR = Path(__file__).resolve().parent / "assets" / \
-    "graphical_abstract"
-REFERENCE_PDF = ASSET_DIR / "reference.pdf"
-ARTWORK_PATH = ASSET_DIR / "artwork.json"
-
-PAGE_W = 599.0          # points
-PAGE_H = 342.0          # points
+LOCUST_PATH = Path(__file__).resolve().parent / "assets/graphical_abstract/locust.json"
 FIGURE_NAME = "graphical_abstract"
+PAGE_W, PAGE_H = 599.0, 392.0
 CAPTION = (
-    "Overview of a modern Bayesian workflow for circular GLMs. In panel B, "
-    "the faint polar curves are von Mises densities at individual prior and "
-    "posterior draws of μ and κ. The blue curve is the posterior mean and the "
-    "gray circle marks the uniform reference. Zero density starts on the inner "
-    f"ring. The 16 illustrative observations use {model.OBSERVED_SPREAD:.0%} "
-    "of the angles’ original offsets from their circular mean. Each lane shows "
-    "400 consecutive unconstrained draws from three MCMC chains. The direction "
-    "predictor uses the identity link, so each chain stays on the turn where it "
-    "started; its draws are wrapped to −180° ≤ μ < 180° (one ring per chain), "
-    "and softplus maps concentration draws to κ > 0. In panel C, unrolled on a "
-    "line the direction chains sit a turn apart and a standard R̂ fails, while "
-    "on the circle they overlap and the circular R̂ passes; κ uses the standard "
-    "R̂. In panel D, individual estimates are illustrative and partially pooled "
-    "toward the population; H₀ is the uniform (null) reference and H₁ and H₂ "
-    "are two hypothesized directions."
+    "Overview of a modern Bayesian workflow for circular GLMs, shown with one "
+    "simulated experiment (six control and six treatment individuals, 18 headings "
+    "each). (a) Tracks give headings per individual (dots, one circle each); each "
+    "locust faces its mean direction. "
+    "(b) A multilevel von Mises model, written in code, gives a joint posterior for "
+    "the mean direction μ (angle) and concentration κ (radius), and each draw gives "
+    "one predictive density, vM(μ, κ) (curve; the dot inside the circle is its mean "
+    "vector, with the mean resultant length as radius). (c) On a line, chains that sit a full "
+    "turn apart fail the standard R̂, while on the circle they agree. Predictive "
+    "checks compare the observed mean vectors (arrows) with 90% regions of the "
+    "vectors predicted for new individuals (shading), and the outer curves are "
+    "predictive densities of the headings. Models are compared by the leave-one-individual-out "
+    "difference in expected log predictive density (ELPD; bars, one standard "
+    "error). (d) Each hypothesis (H₁, H₂) is a ±45° range of directions. The "
+    "predictive probability of heading into it, for the population and for each "
+    "individual (medians and 90% HDIs), is compared with uniform headings (H₀, dashed)."
 )
-# The old Cartesian plots in B and an overlapping copy of D's inner ring.
-_REPLACED_PATHS = set(range(11, 38)) | set(range(119, 240)) | {255}
-_WORKFLOW_ARROWHEADS = {1, 3, 6, 8, 10}
-_SUMMARY_POLAR_RINGS = {260, 261}
-_SUMMARY_POLAR_SPOKES = {256: (0, -1), 257: (1, 0), 258: (0, 1), 259: (-1, 0)}
-# The measured center and radii of the two gray rings in panel D, in points.
-_SUMMARY_POLAR_CENTER = (167.492, 262.062)
-_SUMMARY_POLAR_RADII = (16.998, 33.996)
-# Model-comparison and hypothesis axes, and their superseded source spans.
-_SUMMARY_AXIS_LABELS = {107: "Predictive density difference",
-                        273: "Predictive density"}
-_SUMMARY_AXIS_LABEL_SPANS = {53, 54, 230}
-_SUMMARY_AXIS_Y = (218.0, 317.0)  # common span enclosing both sets of intervals
-_ESTIMATE_CAPS = {109, 111, 112, 114, 276, 277, 279, 280}
-_ESTIMATE_CAP_WIDTH = 5.25
-_ESTIMATE_DOTS = {115, 116, 117, 118, 281, 282, 283}
-_ESTIMATE_DOT_SCALE = 0.68
-_PANEL_STROKE_WIDTHS = {
-    **dict.fromkeys(set(range(109, 115)) | set(range(275, 281)), 1.05),  # intervals
-    **dict.fromkeys(_ESTIMATE_DOTS, 0.40),
-    **dict.fromkeys((44, 45, 48, 49), 1.10),  # population arrows
-    **dict.fromkeys(set(range(52, 77)) | set(range(79, 107)), 0.64),  # individual arrows
-}
-_EDITOR_SOURCE = (268.81, 24.07)
-_EDITOR_POSITION = (254.0, 101.0)   # below the predictive plot
-_EDITOR_ZOOM = 1.19
-_EDITOR_WIDTH = 107.37
-_EDITOR_BAR_HEIGHT = 8.05
-_EDITOR_CHAR = (349.63 - 335.08) / 8   # source monospace advance, points
 
-# ---- Layout of the reference artwork around the regenerated plots ----------
-# Frames of the two artwork keys, and the hypothesis axis and reference line
-# (redrawn as separate population and individual plots).
-_HIDDEN_PATHS = {40, 267, 273, 274}
-# The uniform reference is grey and solid everywhere: it is not data.
-_UNIFORM_PATHS = {254, 266, 272}
-# Panel C: posterior predictive checks scaled toward the right edge, their key
-# below them, and the model comparison moved left to make room for R-hat.
-_PPC_PATHS = set(range(42, 107))
-_PPC_ANCHOR = (596.0, 205.0)
-_PPC_SCALE = 0.75
-_PPC_SHIFT = (32.0, 4.0)               # page points, y down
-_PPC_KEY_PATHS = {38, 39, 41}
-_PPC_KEY_SHIFT = (49.0, -20.0)
-_MODEL_PATHS = set(range(107, 119))
-_MODEL_SHIFT = (-26.0, -1.9)
-_PANEL_C_HEADER_Y = 217.5              # baseline shared by the column headers
-# Panel D: the predictor plot becomes a population plot above an individual
-# plot; the key moves under the polar plot; the hypothesis intervals move left.
-_PREDICTOR_PATHS = set(range(248, 255))
-_PREDICTOR_AXES_PATHS = {250, 251, 254}
-_PREDICTOR_TOP, _PREDICTOR_BOTTOM = 238.3, 285.8
-_PREDICTOR_SCALE = 0.8
-_PREDICTOR_TOPS = (226.0, 278.0)       # population, individual
-_SUMMARY_KEY_PATHS = set(range(268, 273))
-_SUMMARY_KEY_SHIFT = 43.1
-_HYPOTHESIS_SHIFTS = {**dict.fromkeys((275, 276, 277, 281), -6.0),
-                      **dict.fromkeys((278, 279, 280, 282, 283), -25.4)}
-_HYPOTHESIS_AXES = (233.8, 268.0)      # population and individual y-axes
-_HYPOTHESIS_SPAN = (226.0, 311.0)
-_HYPOTHESIS_REFERENCE_Y = 269.6
+INK, MUTED, GUIDE, REFERENCE = "#262626", "#6b6b6b", "#cfd2d4", "#9e9e9e"
+CONDITION_COLORS = ("#0072b2", "#029e73")
+CHAIN_COLORS = ("#1f1f1f", "#7d7d7d", "#c0c0c0")
+PASS_COLOR, FAIL_COLOR = "#2e7d32", "#c0392b"
+HYPOTHESES = (  # centre, label, colour, fill
+    (0.0, "$H_1$", "#7b3fa0", "#ddcbe8"),
+    (np.pi / 2, "$H_2$", "#d17a00", "#f9d7a4"),
+)
+HALF_WIDTH = np.pi / 4
+MODEL_LABELS = {"both": r"$\mu$ and $\kappa$ differ",
+                "direction": r"only $\mu$ differs", "none": "no difference"}
+LETTER, TITLE, HYPOTHESIS, LABEL, TICK = 17, 11, 10, 8.5, 8
+DASH = (0, (3, 2))
+THETA = np.linspace(-np.pi, np.pi, 361)
+MEMBERS = [np.flatnonzero(model.CONDITION == c) for c in (0, 1)]
 
-# PDF font name -> family stack.  Liberation Sans is metric-compatible
-# with Arial (the CI default).  The reference sets the editor window in
-# Menlo; it is drawn in Arial here, like every other figure (AGENTS.md,
-# "Figure fonts: Arial only"), and the fit line keeps its column grid.
-FONT_STACKS = {
-    "ArialMT": ["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"],
-    "Arial-BoldMT": ["Arial", "Liberation Sans", "Helvetica",
-                     "DejaVu Sans"],
-    "Helvetica": ["Helvetica", "Arial", "Liberation Sans",
-                  "DejaVu Sans"],
-    "Menlo-Regular": ["Arial", "Liberation Sans", "Helvetica",
-                      "DejaVu Sans"],
-    "Menlo-Italic": ["Arial", "Liberation Sans", "Helvetica",
-                     "DejaVu Sans"],
-}
+CODE_FONT = "DejaVu Sans Mono"  # ships with matplotlib
+CODE = '''import bambi as bmb
 
-# Spans that are whitespace placeholders in the reference (the eta
-# labels are vector glyphs, not text) and are skipped.
-_SKIP_FONTS = {"STIXTwoMath-Regular"}
+formula = bmb.Formula(
+  "heading ~ condition + (1|id)",
+  "kappa ~ condition + (1|id)")
+
+model = bmb.Model(
+  formula, data,
+  family="vonmises", link=links)
+
+fit = model.fit()'''
+TOKENS = re.compile(r'(?P<string>"[^"]*")|(?P<keyword>\b(?:import|as)\b)'
+                    r'|(?P<call>\b\w+(?=\())|(?P<argument>\b(?:family|link)(?==))')
+TOKEN_STYLE = {  # GitHub Light
+    "string": ("#0a5fb4", "normal"), "keyword": ("#cf222e", "italic"),
+    "call": ("#8250df", "normal"), "argument": ("#953800", "italic"),
+    None: ("#1f2328", "normal")}
 
 
-def sha256(path: Path) -> str:
+# ---------------------------------------------------------------- statistics
+def density(mu, kappa):
+    """Von Mises density on THETA for each (mu, kappa)."""
+    mu, kappa = np.asarray(mu)[..., None], np.asarray(kappa)[..., None]
+    return np.exp(kappa * (np.cos(THETA - mu) - 1)) / (2 * np.pi * ive(0, kappa))
+
+
+def hdi(values, mass=0.9):
+    values = np.sort(values)
+    n = int(mass * len(values))
+    start = np.argmin(values[n:] - values[:len(values) - n])
+    return values[start], values[start + n]
+
+
+def mean_direction(angles):
+    return float(np.angle(np.exp(1j * angles).mean()))
+
+
+def individual_density(rng, j, n=400):
+    """Posterior mean density of one individual's headings."""
+    result = model.fit()
+    phi, eta = result.flat("phi"), result.flat("eta_individual")
+    pick = rng.choice(len(phi), n, replace=False)
+    return density(phi[pick, j], softplus(eta[pick, j])).mean(0)
+
+
+def new_individual_densities(rng, c, n):
+    """Heading densities of ``n`` new individuals of condition ``c``."""
+    result = model.fit()
+    pick = rng.choice(len(result.flat("mu")), n, replace=False)
+    direction = result.flat("mu")[pick, c] + (
+        result.flat("direction_sd")[pick] * rng.normal(size=n))
+    eta = result.flat("eta")[pick, c] + result.flat("eta_sd")[pick] * rng.normal(size=n)
+    return density(direction, softplus(eta))
+
+
+def predicted_region(vectors, mass=0.9, size=121):
+    """Grid, density and level of the region holding ``mass`` of the vectors."""
+    grid = np.linspace(-1, 1, size)
+    x, y = np.meshgrid(grid, grid)
+    z = gaussian_kde([vectors.imag, vectors.real], bw_method=0.32)(
+        [x.ravel(), y.ravel()]).reshape(x.shape)
+    z[x ** 2 + y ** 2 > 1] = 0
+    ordered = np.sort(z.ravel())[::-1]
+    level = ordered[np.searchsorted(np.cumsum(ordered) / ordered.sum(), mass)]
+    return grid, z, level
+
+
+# ------------------------------------------------------------ drawing helpers
+def polar(angle, radius):
+    """Zero at the top, clockwise."""
+    return radius * np.sin(angle), radius * np.cos(angle)
+
+
+def circle(ax, radius, **style):
+    ax.plot(*polar(THETA, radius), **style)
+
+
+def spoke(ax, angle, r0, r1, **style):
+    ax.plot(*np.transpose([polar(angle, r0), polar(angle, r1)]), **style)
+
+
+def vector(ax, z, color, lw, head):
+    ax.annotate("", polar(np.angle(z), abs(z)), (0, 0), zorder=6, arrowprops=dict(
+        arrowstyle="-|>", color=color, lw=lw, mutation_scale=head, shrinkA=0, shrinkB=0))
+
+
+class Page:
+    """A figure addressed in points from the top left corner."""
+
+    def __init__(self):
+        self.fig = plt.figure(figsize=(PAGE_W / 72, PAGE_H / 72), facecolor="white")
+
+    @staticmethod
+    def at(x, y):
+        return x / PAGE_W, 1 - y / PAGE_H
+
+    def axes(self, x, y, w, h, spines=()):
+        ax = self.fig.add_axes([x / PAGE_W, 1 - (y + h) / PAGE_H, w / PAGE_W, h / PAGE_H])
+        if not spines:
+            ax.set_axis_off()
+        for name, spine in ax.spines.items():
+            spine.set_visible(name in spines)
+            spine.set_color(INK)
+        ax.tick_params(length=2.5, width=0.6, labelsize=TICK, pad=2, colors=INK)
+        return ax
+
+    def ring(self, x, y, radius, limit):
+        """Square axes centred on (x, y) where one unit is ``radius`` points."""
+        ax = self.axes(x - radius * limit, y - radius * limit,
+                       2 * radius * limit, 2 * radius * limit)
+        ax.set(xlim=(-limit, limit), ylim=(-limit, limit))
+        return ax
+
+    def text(self, x, y, string, size=LABEL, **style):
+        style = {"color": INK, "va": "baseline", **style}
+        return self.fig.text(*self.at(x, y), string, fontsize=size, **style)
+
+    def heading(self, x, y, string):
+        return self.text(x, y, string, ha="center", weight="bold")
+
+    def row_label(self, x, y, string):
+        return self.text(x, y, string, rotation=90, ha="center", va="center")
+
+    def title(self, letter, x, y, centre, *lines):
+        self.text(x, y + 13, letter, LETTER, weight="bold")
+        for i, line in enumerate(lines):
+            self.text(centre, y + 11 + 13 * i, line, TITLE, ha="center")
+
+    def marker(self, x, y, size, edge="none", width=0.6):
+        self.fig.add_artist(plt.Line2D(*np.transpose([self.at(x, y)]), marker="o", ms=size,
+                                       color=REFERENCE, mec=edge, mew=width, lw=0))
+
+    def arrow(self, x0, y0, x1, y1, shaft=3.6, head=11.5, length=9.5, rounding=1.1):
+        """Arrow with a round-ended shaft and a head with rounded corners."""
+        start, end = np.array([x0, y0], float), np.array([x1, y1], float)
+        along = (end - start) / np.hypot(*(end - start))
+        across = np.array([-along[1], along[0]]) * (head / 2 - rounding)
+        base = end - along * (length - rounding)
+        self.fig.add_artist(plt.Line2D(
+            *np.transpose([self.at(*(start + along * shaft / 2)), self.at(*(base + along * 2))]),
+            color=INK, lw=shaft, solid_capstyle="round"))
+        corners = [end - along * rounding * 1.6, base + across, base - across]
+        self.fig.add_artist(Polygon([self.at(*c) for c in corners], closed=True,
+                                    transform=self.fig.transFigure, fc=INK, ec=INK,
+                                    lw=2 * rounding, joinstyle="round"))
+
+    def small_arrow(self, x0, y0, x1, y1):
+        self.arrow(x0, y0, x1, y1, shaft=1.5, head=6.8, length=5.8, rounding=0.6)
+
+    def rhat(self, x, y, value):
+        """R-hat with a drawn hat: a typed caret is too tall and wide over the R."""
+        color = PASS_COLOR if value < model.RHAT_PASS else FAIL_COLOR
+        size = LABEL
+        self.text(x, y, "R", color=color, style="italic", gid=f"rhat-{value:.2f}")
+        middle, bottom = x + 0.455 * size, y - 0.80 * size
+        hat = [(middle - 0.19 * size, bottom), (middle, bottom - 0.17 * size),
+               (middle + 0.19 * size, bottom)]
+        self.fig.add_artist(plt.Line2D(*np.transpose([self.at(*p) for p in hat]), color=color,
+                                       lw=0.075 * size, solid_joinstyle="miter",
+                                       solid_capstyle="butt"))
+        self.text(x + 0.98 * size, y, f"= {value:.2f}", color=color)
+
+
+def interval(ax, values, y, color, lw, dot, **dot_style):
+    """Median and 90% HDI."""
+    ax.plot(hdi(values), [y, y], color=color, lw=lw, solid_capstyle="butt",
+            alpha=1 if lw > 1 else 0.8)
+    ax.plot(np.median(values), y, "o", ms=dot, color=color, **dot_style)
+
+
+# --------------------------------------------------------------------- panels
+def draw_data(page):
+    page.title("a.", 4, 4, 133, "Experimental design, data collection,", "and preprocessing")
+    y = model.simulate()
+    rng = np.random.default_rng(3)
+    ax = page.axes(4, 34, 98, 126)
+    ax.set_aspect("equal")
+    for j, headings in enumerate(y):
+        color = CONDITION_COLORS[model.CONDITION[j]]
+        track = np.vstack([[0, 0], np.cumsum(np.transpose(polar(headings, 1)), axis=0)])
+        # The raw track: the same path with measurement noise between the steps.
+        steps = np.arange(len(track))
+        fine = np.linspace(0, len(headings), len(headings) * 14 + 1)
+        noise = rng.normal(0, 0.17, (len(fine), 2))
+        noise[::14] = 0
+        raw = np.column_stack([np.interp(fine, steps, track[:, k]) for k in (0, 1)]) + noise
+        ax.plot(*raw.T, color=color, lw=0.4, alpha=0.35, zorder=1)
+        ax.plot(*track.T, color=color, lw=0.7, zorder=2)
+        ax.scatter(*track[1:].T, s=2.2, color=color, lw=0, zorder=3)
+    ax.scatter([0], [0], s=14, color=INK, lw=0, zorder=5)
+
+    shape = json.loads(LOCUST_PATH.read_text())
+    locust = MplPath(shape["vertices"], shape["codes"])
+    bins = 40
+    for c, (x0, label) in enumerate(((112, "Control"), (188, "Treatment"))):
+        for n, j in enumerate(MEMBERS[c]):
+            ax = page.ring(x0 + 14 + n % 2 * 35, 57 + n // 2 * 36, 11.5, 1.75)
+            circle(ax, 1, color=REFERENCE, lw=0.6)
+            for b, count in zip(*np.unique(np.round(y[j] * bins / (2 * np.pi)) % bins,
+                                           return_counts=True)):
+                ax.scatter(*polar(np.full(count, b * 2 * np.pi / bins),
+                                  1 + 0.12 * (np.arange(count) + 0.6)),
+                           s=2.7, color=CONDITION_COLORS[c], lw=0, clip_on=False)
+            turn = Affine2D().scale(1.45).rotate(-mean_direction(y[j]))
+            ax.add_patch(PathPatch(locust.transformed(turn), fc=CONDITION_COLORS[c], lw=0))
+        page.text(x0 + 31.5, 157, label, color=CONDITION_COLORS[c], ha="center")
+
+
+def draw_code_window(page, x, y, w, h, size=6.7, bar=14):
+    pad = 8
+    ax = page.axes(x - pad, y - pad, w + 2 * pad, h + 2 * pad)
+    ax.set(xlim=(-pad, w + pad), ylim=(h + pad, -pad))
+    shape = dict(boxstyle="round,pad=0,rounding_size=6")
+    body = ax.add_patch(FancyBboxPatch((0, 0), w, h, fc="#ffffff", ec="none", **shape))
+    ax.add_patch(Rectangle((0, 0), w, bar, fc="#f0f2f5", ec="none")).set_clip_path(body)
+    ax.plot([0, w], [bar, bar], color="#dde1e6", lw=0.6)
+    ax.add_patch(FancyBboxPatch((0, 0), w, h, fc="none", ec="#c5cad1", lw=0.7, **shape))
+    for i, (face, edge) in enumerate((("#ff5f57", "#e0443e"), ("#febc2e", "#dea123"),
+                                      ("#28c840", "#1aab29"))):
+        ax.scatter(9.5 + i * 8, bar / 2, s=17, color=face, ec=edge, lw=0.4)
+    ax.text(w / 2, bar / 2 + 0.3, "model.py", fontsize=TICK, color="#57606a",
+            ha="center", va="center")
+    advance = size * 1233 / 2048  # character width of the code font
+    baseline = bar + 10
+    for line in CODE.split("\n"):
+        if not line:
+            baseline += 3.6
+            continue
+        kinds = [None] * len(line)
+        for token in TOKENS.finditer(line):
+            kinds[token.start():token.end()] = [token.lastgroup] * len(token.group())
+        start = 0
+        while start < len(line):
+            stop = start
+            while stop < len(line) and kinds[stop] == kinds[start]:
+                stop += 1
+            run = line[start:stop]
+            if run.strip():
+                color, style = TOKEN_STYLE[kinds[start]]
+                lead = len(run) - len(run.lstrip())
+                ax.text(7 + (start + lead) * advance, baseline, run.strip(" "), color=color,
+                        style=style, family=CODE_FONT, fontsize=size, va="baseline")
+            start = stop
+        baseline += 9.5
+
+
+def draw_predictive_draws(ax, mu, kappa, color):
+    """Each draw's mean vector (dot, inside) and von Mises density (curve, outside)."""
+    ax.scatter(*polar(mu, ive(1, kappa) / ive(0, kappa)), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
+    for d in density(mu, kappa):
+        ax.plot(*polar(THETA, 1 + 0.75 * d), color=color, lw=0.45, alpha=0.45, zorder=3)
+
+
+def draw_model(page):
+    page.title("b.", 282, 4, 447, "Model specification and parameter inference")
+    draw_code_window(page, 297, 43.7, 144, 108)
+    result = model.fit()
+    mu, eta = result.flat("mu"), result.flat("eta")
+    phi, eta_individual = result.flat("phi"), result.flat("eta_individual")
+    y, kappa_max = 103, 10
+    page.text(489, 48, "Posterior", ha="center")
+    page.text(489, 60, r"$\mu$, $\kappa$", ha="center")
+    page.text(564, 48, "Predictive density", ha="center")
+    page.text(564, 60, r"vM($\mu$, $\kappa$)", ha="center")
+    joint, curves = page.ring(489, y, 32, 1.1), page.ring(564, y, 17, 1.9)
+    for value in (5, 10):
+        circle(joint, value / kappa_max, color=GUIDE, lw=0.5)
+        joint.text(*polar(np.deg2rad(135), value / kappa_max), str(value), fontsize=TICK,
+                   color=MUTED, ha="center", va="center",
+                   bbox=dict(fc="white", ec="none", pad=0.4))
+    for quarter in range(4):
+        spoke(joint, quarter * np.pi / 2, 0, 1, color=GUIDE, lw=0.5)
+    circle(curves, 1, color=REFERENCE, lw=0.6)
+
+    rng = np.random.default_rng(0)
+    pick = rng.choice(len(mu), 400, replace=False)
+    prior_mu = rng.uniform(-np.pi, np.pi, 200)
+    prior_kappa = softplus(rng.normal(*model.ETA_PRIOR, 200))
+    joint.scatter(*polar(prior_mu, prior_kappa / kappa_max), s=1.5, color=REFERENCE,
+                  lw=0, alpha=0.6)
+    draw_predictive_draws(curves, prior_mu[:24], prior_kappa[:24], REFERENCE)
+    for c, color in enumerate(CONDITION_COLORS):
+        kappa = softplus(eta[:, c])
+        joint.scatter(*polar(mu[pick, c], kappa[pick] / kappa_max), s=1.8, color=color,
+                      lw=0, alpha=0.35)
+        joint.scatter(*polar(mean_direction(mu[:, c]), np.median(kappa) / kappa_max), s=26,
+                      color=color, ec=INK, lw=0.8, zorder=6)
+        for j in MEMBERS[c]:
+            joint.scatter(*polar(mean_direction(phi[:, j]),
+                                 np.median(softplus(eta_individual[:, j])) / kappa_max),
+                          s=6, color=color, ec=INK, lw=0.5, zorder=7)
+        draw_predictive_draws(curves, mu[pick[:30], c], kappa[pick[:30]], color)
+    page.small_arrow(523, y, 535, y)
+    for x, size, label, edge, width in ((460, 3, "Prior", "none", 0.6),
+                                        (492, 5.5, "Population", INK, 0.8),
+                                        (549, 2.8, "Individual", INK, 0.6)):
+        page.marker(x, 150, size, edge, width)
+        page.text(x + (6 if size > 5 else 5), 153, label, color=MUTED)
+
+
+def draw_convergence(page, top):
+    chains = model.fit().mu[..., 0]
+    page.heading(330, top, "Convergence")
+    ax = page.axes(321, top + 11, 42, 50, spines=("left", "bottom"))
+    for chain, color in zip(chains, CHAIN_COLORS):
+        trace = np.rad2deg(chain[:500:2])
+        ax.plot(trace, color=color, lw=0.45)
+        marks = np.arange(8, len(trace), 26)
+        ax.scatter(marks, trace[marks], s=6, color=color, alpha=0.6, lw=0, zorder=3)
+    ax.set_xticks([])
+    ax.set_yticks([-360, 0, 360], ["−360°", "0°", "360°"])
+    ax.set_ylim(-440, 440)
+    diagnostics = model.diagnostics()
+    page.text(302, top + 75, "linear", color=MUTED)
+    page.rhat(326, top + 75, diagnostics["direction_rhat_linear"])
+    ax = page.ring(332, top + 107, 22, 1.12)
+    for chain, color, radius in zip(chains, CHAIN_COLORS, (0.52, 0.76, 1.0)):
+        circle(ax, radius, color=GUIDE, lw=0.8, zorder=1)
+        ax.scatter(*polar(chain[::50], radius), s=7, color=color, alpha=0.45, lw=0, zorder=3)
+        ax.scatter(*polar(mean_direction(chain), radius), s=15, color=color, ec="white",
+                   lw=0.7, zorder=4)
+    page.text(297, top + 143, "circular", color=MUTED)
+    page.rhat(328, top + 143, diagnostics["direction_rhat_circular"])
+
+
+def draw_predictive_check(page, top):
+    y = model.simulate()
+    rng = np.random.default_rng(4)
+    page.heading(449, top, "Predictive check")
+    for row, (centre, label) in enumerate(((277, "Population"), (335, "Individual"))):
+        page.row_label(385, centre, label)
+        for c, color in enumerate(CONDITION_COLORS):
+            ax = page.ring(422 + c * 53, centre, 18.5, 1.7)
+            circle(ax, 1, color=REFERENCE, lw=0.6)
+            grid, z, level = predicted_region(model.replicated_mean_vectors()[row][c])
+            ax.contourf(grid, grid, z, levels=[level, 2 * z.max()], colors=[color],
+                        alpha=0.28, zorder=1)
+            if row == 0:
+                densities = new_individual_densities(rng, c, 1500)
+                for d in densities[:30]:
+                    ax.plot(*polar(THETA, 1 + 0.5 * d), color=color, lw=0.35, alpha=0.22)
+                ax.plot(*polar(THETA, 1 + 0.5 * densities.mean(0)), color=color, lw=1.2)
+                vector(ax, np.exp(1j * y[MEMBERS[c]]).mean(), color, 1.6, 9)
+            else:
+                for j in MEMBERS[c]:
+                    ax.plot(*polar(THETA, 1 + 0.5 * individual_density(rng, j)), color=color,
+                            lw=0.8, alpha=0.8)
+                    vector(ax, np.exp(1j * y[j]).mean(), color, 0.8, 4.6)
+    page.small_arrow(406, 370.5, 419, 370.5)
+    page.text(424, 373.5, "Data summary", color=MUTED)
+    page.fig.add_artist(Rectangle(page.at(406, 387), 13 / PAGE_W, 7 / PAGE_H,
+                                  transform=page.fig.transFigure, fc=REFERENCE, alpha=0.45,
+                                  lw=0))
+    page.text(424, 387, "Posterior predictive", color=MUTED)
+
+
+def draw_comparison(page, top):
+    page.heading(556, top, "Model comparison")
+    ax = page.axes(520, top + 14, 74, 112, spines=("bottom",))
+    for position, (name, row) in zip((2, 1, 0), model.model_comparison().items()):
+        ax.errorbar(row["elpd_difference"], position, xerr=row["se"] or None, fmt="o", ms=4,
+                    color=INK, elinewidth=1, capsize=2.2)
+        ax.text(-24, position + 0.25, MODEL_LABELS[name], fontsize=TICK)
+    ax.axvline(0, color=REFERENCE, lw=0.7, ls=DASH, zorder=0)
+    ax.set(xlim=(-24, 2.8), ylim=(-0.45, 2.6), yticks=[])
+    ax.set_xticks([-20, -10, 0], ["−20", "−10", "0"])
+    page.text(556, 387, "ELPD difference", ha="center")
+
+
+def draw_inference(page):
+    page.title("d.", 4, 206, 140, "Model summaries, scientific inference,", "and interpretation")
+    result = model.fit()
+    mu, eta = result.flat("mu"), result.flat("eta")
+    phi, eta_individual = result.flat("phi"), result.flat("eta_individual")
+    rng = np.random.default_rng(5)
+    outer, scale = 2.32, 1.25
+    page.heading(64, 247, "Predictive density")
+    for row, (centre, label) in enumerate(((290, "Population"), (348, "Individual"))):
+        page.row_label(9, centre - 4, label)
+        ax = page.ring(58, centre, 12.5, 2.65)
+        circle(ax, 1, color=REFERENCE, lw=0.6)
+        circle(ax, 1 + scale / (2 * np.pi), color=MUTED, lw=0.7, ls=DASH, zorder=4)
+        for middle, _, _, fill in HYPOTHESES:
+            arc = np.linspace(middle - HALF_WIDTH, middle + HALF_WIDTH, 60)
+            ax.fill(*np.hstack([polar(arc, outer), polar(arc[::-1], 1)]), color=fill, lw=0,
+                    zorder=0)
+            spoke(ax, middle + HALF_WIDTH, 1, outer, color="white", lw=1.2, zorder=0.5)
+        for c, color in enumerate(CONDITION_COLORS):
+            if row == 0:
+                pick = rng.choice(len(mu), 1500, replace=False)
+                mean = density(mu[pick, c], softplus(eta[pick, c])).mean(0)
+                ax.plot(*polar(THETA, 1 + scale * mean), color=color, lw=1.3)
+            else:
+                for j in MEMBERS[c]:
+                    ax.plot(*polar(THETA, 1 + scale * individual_density(rng, j)), color=color,
+                            lw=0.7, alpha=0.8)
+    for (_, label, color, _), (x, y) in zip(HYPOTHESES, ((80, 265), (90, 293))):
+        page.text(x, y, label, HYPOTHESIS, color=color)
+
+    page.heading(196, 247, "Predictive probability")
+    blocks, height, limits = ((16, 42), (61.5, 114.5)), 114.5, (-0.05, 1.03)
+    for k, (middle, label, color, fill) in enumerate(HYPOTHESES):
+        ax = page.axes(118 + k * 84, 256, 68, height, spines=("bottom",))
+        ax.set(xlim=limits, ylim=(height, 0), yticks=[])
+        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
+        ax.text(0.49, 10.5, label, fontsize=HYPOTHESIS, ha="center", color=color)
+        for block in blocks:
+            ax.fill_between(limits, *block, color=fill, alpha=0.38, lw=0, zorder=0)
+            ax.plot([HALF_WIDTH / np.pi] * 2, block, color=REFERENCE, lw=0.8, ls=DASH, zorder=0.6)
+        for c, condition_color in enumerate(CONDITION_COLORS):
+            interval(ax, sector_probability(mu[:, c], softplus(eta[:, c]), HALF_WIDTH,
+                                            center=middle),
+                     (23, 35)[c], condition_color, 2.4, 5, mec="white", mew=0.6)
+            for n, j in enumerate(MEMBERS[c]):
+                interval(ax, sector_probability(phi[:, j], softplus(eta_individual[:, j]),
+                                                HALF_WIDTH, center=middle),
+                         66.5 + c * 23.5 + n * 3.9, condition_color, 0.7, 2.3, mew=0)
+        if k == 1:
+            ax.text(0.29, 78, "$H_0$: uniform", fontsize=TICK, color=MUTED)
+
+
+def draw_figure(family="Arial"):
+    style = {
+        "font.family": family, "font.size": LABEL, "axes.linewidth": 0.6,
+        "mathtext.fontset": "custom", "mathtext.rm": family,
+        "mathtext.it": f"{family}:italic", "mathtext.bf": f"{family}:bold",
+        "pdf.fonttype": 42, "svg.fonttype": "none", "svg.hashsalt": FIGURE_NAME,
+    }
+    with mpl.rc_context(style):
+        page = Page()
+        draw_data(page)
+        draw_model(page)
+        page.title("c.", 292, 206, 447, "Model diagnostics, evaluation, and selection")
+        draw_convergence(page, 238)
+        draw_predictive_check(page, 238)
+        draw_comparison(page, 238)
+        draw_inference(page)
+        page.arrow(259, 96, 285, 96)            # a to b
+        page.arrow(439, 175, 439, 201)          # b to c
+        page.arrow(456.5, 201, 456.5, 175)      # c back to b
+        page.arrow(285, 216, 259, 216)          # c to d
+        page.arrow(133, 201, 133, 175)          # d back to a
+    return page.fig, style
+
+
+# -------------------------------------------------------------------- exports
+def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def load_asset() -> dict:
-    asset = json.loads(ARTWORK_PATH.read_text())
-    if asset.get("schema") != 1:
-        raise ValueError(f"unexpected artwork schema in {ARTWORK_PATH}")
-    if tuple(asset["source"]["page_pt"]) != (PAGE_W, PAGE_H):
-        raise ValueError("asset page size does not match the reference")
-    drawings = asset["drawings"]
-    if len(drawings) != 526:
-        raise ValueError(f"expected 526 pinned drawings, found "
-                         f"{len(drawings)}")
-    return asset
+def font_report(family):
+    return {name: Path(findfont(FontProperties(**spec), fallback_to_default=False)).name
+            for name, spec in {
+                "text": dict(family=family), "bold": dict(family=family, weight="bold"),
+                "italic": dict(family=family, style="italic"),
+                "code": dict(family=CODE_FONT)}.items()}
 
 
-# -------------------------------------------------------------------
-# vector renderer (PDF path items -> matplotlib paths)
-# -------------------------------------------------------------------
-def path_from_items(items) -> MplPath:
-    """Convert a PyMuPDF item list into a matplotlib path.
-
-    Items come in page points with y down from the top-left corner; the
-    flip to matplotlib y-up happens here (``PAGE_H - y``), so a single
-    renderer serves every drawing regardless of orientation.  Subpaths
-    that close on themselves are terminated with CLOSEPOLY so strokes
-    join cleanly.
-    """
-    def flip(x, y):
-        return (x, PAGE_H - y)
-
-    verts: list[tuple[float, float]] = []
-    codes: list[int] = []
-    cur = None          # end of the current subpath (flipped coords)
-    starts: list = []   # open subpath starts
-
-    def begin(x: float, y: float):
-        nonlocal cur
-        p = flip(x, y)
-        if cur is None or abs(cur[0] - p[0]) > 1e-9 \
-                or abs(cur[1] - p[1]) > 1e-9:
-            verts.append(p)
-            codes.append(MplPath.MOVETO)
-            starts.append([p])
-            cur = p
-
-    for it in items:
-        kind = it[0]
-        if kind == "l":
-            x1, y1, x2, y2 = (float(v) for v in it[1:5])
-            begin(x1, y1)
-            verts.append(flip(x2, y2))
-            codes.append(MplPath.LINETO)
-            cur = verts[-1]
-        elif kind == "c":
-            (x1, y1), (x2, y2), (x3, y3), (x4, y4) = (
-                (float(it[k]), float(it[k + 1])) for k in (1, 3, 5, 7))
-            begin(x1, y1)
-            verts.append(flip(x2, y2))
-            codes.append(MplPath.CURVE4)
-            verts.append(flip(x3, y3))
-            codes.append(MplPath.CURVE4)
-            verts.append(flip(x4, y4))
-            codes.append(MplPath.CURVE4)
-            cur = verts[-1]
-        elif kind == "re":
-            x0, y0, x1, y1 = (float(v) for v in it[1:5])
-            if cur is not None:
-                codes.append(MplPath.CLOSEPOLY)
-                verts.append(cur)
-                starts.pop()
-            cur = None
-            a = flip(x0, y0)
-            b = flip(x1, y0)
-            c = flip(x1, y1)
-            d = flip(x0, y1)
-            verts.append(a)
-            codes.append(MplPath.MOVETO)
-            starts.append([a])
-            for p in (b, c, d):
-                verts.append(p)
-                codes.append(MplPath.LINETO)
-            codes.append(MplPath.CLOSEPOLY)
-            verts.append(a)
-            starts.pop()
-
-    # close any open subpath that returns to its start point
-    for start in starts:
-        if cur is not None and abs(cur[0] - start[0][0]) <= 1e-9 \
-                and abs(cur[1] - start[0][1]) <= 1e-9:
-            codes.append(MplPath.CLOSEPOLY)
-            verts.append(cur)
-    return MplPath(verts, codes)
+def _html_page(svg: bytes) -> str:
+    return (
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        "<title>graphical abstract</title>\n<style>\n"
+        "body{margin:0;background:#fff;display:flex;flex-direction:column;"
+        "align-items:center;justify-content:center;min-height:100vh}\n"
+        "figure{margin:2rem auto}\nimg{max-width:95vw;height:auto}\n"
+        "figcaption{max-width:900px;margin-top:1rem;color:#262626;"
+        "font:14px/1.5 Arial,sans-serif}\n</style>\n</head>\n<body>\n<figure>\n"
+        f'<img src="data:image/svg+xml;base64,{base64.b64encode(svg).decode()}" '
+        'alt="Overview of a modern Bayesian workflow for circular GLMs.">\n'
+        f"<figcaption>{CAPTION}</figcaption>\n</figure>\n</body>\n</html>\n")
 
 
-def _color(c, opacity=None):
-    if c is None:
-        return "none"
-    rgb = tuple(float(v) for v in c[:3])
-    if opacity is None or opacity in (1.0, 1):
-        return rgb
-    return rgb + (float(opacity),)
-
-
-def _reference_drawings():
-    """Resolve the PDF graphics state in drawing order, including group alpha."""
+def render(output_dir: Path, *, family="Arial") -> dict:
+    """Write the SVG, PDF, PNG, HTML and JSON exports; returns the JSON record."""
     import pymupdf
 
-    with pymupdf.open(REFERENCE_PDF) as doc:
-        sequence = doc[0].get_drawings(extended=True)
-
-    parents = []
-    for item in sequence:
-        parents = [parent for parent in parents if parent["level"] < item["level"]]
-        if item["type"] in {"group", "clip"}:
-            parents.append(item)
-            continue
-        opacity = 1.0
-        clip_box = None
-        clip_path = None
-        for parent in parents:
-            if parent["type"] == "group":
-                # The reference's translucent groups contain one path each.
-                opacity *= parent["opacity"]
-            else:
-                clip_box = parent["scissor"]
-                if any(segment[0] != "re" for segment in parent["items"]):
-                    items = [[segment[0], *(v for point in segment[1:] for v in point)]
-                             for segment in parent["items"]]
-                    clip_path = path_from_items(items)
-        yield item["type"], opacity, clip_box, clip_path
-
-
-def draw_drawing(ax, dr, zorder, *, opacity, clip_box, clip_path,
-                 joinstyle="miter", transform=None, center_scale=1.0):
-    """Render one pinned/reference drawing (fill and/or stroke)."""
-    data_transform = ax.transData if transform is None else transform + ax.transData
-    path = path_from_items(dr["items"])
-    if center_scale != 1.0:
-        bounds = path.get_extents()
-        x, y = bounds.p0 + bounds.size / 2
-        path = (Affine2D().translate(-x, -y).scale(center_scale).translate(x, y)
-                .transform_path(path))
-    t = dr["type"]
-    face = _color(dr["fill"], opacity * dr["fill_opacity"]) if "f" in t \
-        else "none"
-    if "s" in t:
-        edge = _color(dr["color"], opacity * dr["stroke_opacity"])
-        lw = dr.get("width") or 0.0
-        ls = "solid"
-        dash = dr.get("dashes")
-        if dash and lw:
-            ls = (0, (dash["on"] / lw, dash["off"] / lw))
-        patch = PathPatch(path, facecolor=face, edgecolor=edge,
-                          linewidth=lw, linestyle=ls,
-                          capstyle="butt", joinstyle=joinstyle,
-                          transform=data_transform, zorder=zorder)
-    else:
-        patch = PathPatch(path, facecolor=face, edgecolor="none",
-                          transform=data_transform, zorder=zorder)
-    ax.add_patch(patch)
-    if clip_box is not None:
-        x0, y0, x1, y1 = clip_box
-        box = Bbox.from_extents(x0, PAGE_H - y1, x1, PAGE_H - y0)
-        patch.set_clip_box(TransformedBbox(box, data_transform))
-    if clip_path is not None:
-        patch.set_clip_path(clip_path, data_transform)
-    return patch
-
-
-def _summary_polar_guide(index, drawing):
-    """Use the shared polar guide style between the two measured rings."""
-    if index in _SUMMARY_POLAR_RINGS:
-        return {**drawing, "color": to_rgb(model.POLAR_GUIDE_COLOR),
-                "width": model.POLAR_RING_WIDTH}
-    dx, dy = _SUMMARY_POLAR_SPOKES[index]
-    x, y = _SUMMARY_POLAR_CENTER
-    inner, outer = _SUMMARY_POLAR_RADII
-    items = [("l", x + dx * inner, y + dy * inner,
-              x + dx * outer, y + dy * outer)]
-    return {**drawing, "color": to_rgb(model.POLAR_GUIDE_COLOR),
-            "width": model.POLAR_SPOKE_WIDTH, "items": items}
-
-
-def _shift(dx, dy):
-    """Translate by page points (dx right, dy down)."""
-    return Affine2D().translate(dx, -dy)
-
-
-def _ppc_transform():
-    (ax, ay), (dx, dy), k = _PPC_ANCHOR, _PPC_SHIFT, _PPC_SCALE
-    return Affine2D().scale(k).translate(ax * (1 - k) + dx, (PAGE_H - ay) * (1 - k) - dy)
-
-
-def _ppc_x(x):
-    return _PPC_ANCHOR[0] + (x - _PPC_ANCHOR[0]) * _PPC_SCALE + _PPC_SHIFT[0]
-
-
-def _predictor_transform(top):
-    k = _PREDICTOR_SCALE
-    return Affine2D().scale(1, k).translate(0, (1 - k) * PAGE_H - top + k * _PREDICTOR_TOP)
-
-
-def _predictor_y(y, top):
-    return top + (y - _PREDICTOR_TOP) * _PREDICTOR_SCALE
-
-
-def _placements(i, dr):
-    """Where artwork drawing ``i`` goes: a list of (drawing, transform)."""
-    if i in _HIDDEN_PATHS:
-        return []
-    if i in _UNIFORM_PATHS:
-        dr = {**dr, "dashes": None, "color": to_rgb(model.REFERENCE_COLOR),
-              "width": max(dr.get("width") or 0.0, 0.8)}
-    if i in _PPC_PATHS:
-        return [(dr, _ppc_transform())]
-    if i in _PPC_KEY_PATHS:
-        return [(dr, _shift(*_PPC_KEY_SHIFT))]
-    if i in _MODEL_PATHS:
-        return [(dr, _shift(*_MODEL_SHIFT))]
-    if i in _PREDICTOR_PATHS:
-        population, individual = _PREDICTOR_TOPS
-        placed = [(dr, _predictor_transform(population))]
-        if i in _PREDICTOR_AXES_PATHS:
-            placed.append((dr, _predictor_transform(individual)))
-        return placed
-    if i in _SUMMARY_KEY_PATHS:
-        return [(dr, _shift(_SUMMARY_KEY_SHIFT, 0))]
-    if i in _HYPOTHESIS_SHIFTS:
-        return [(dr, _shift(_HYPOTHESIS_SHIFTS[i], 0))]
-    return [(dr, None)]
-
-
-def _edit_spans(spans):
-    """Move, hide or rewrite reference text to match the drawing layout."""
-    spans = [dict(span) for span in spans]
-    for j in (42, 43, 44, 45, 46, 47,      # C headers and row labels, redrawn
-              57,                          # D predictor y label, redrawn shared
-              231, 232, 233,               # D hypothesis labels, now tags
-              106, 107, 108, 109, 110):    # code: "identity, " import
-        spans[j]["text"] = ""
-    for j in (48, 49):
-        spans[j]["x"] += _PPC_KEY_SHIFT[0]
-        spans[j]["y"] += _PPC_KEY_SHIFT[1]
-    for j in (50, 51, 52):
-        spans[j]["x"] += _MODEL_SHIFT[0]
-        spans[j]["y"] += _MODEL_SHIFT[1]
-    spans[226]["y"] = _predictor_y(_PREDICTOR_BOTTOM, _PREDICTOR_TOPS[1]) + 2.2
-    for j in (227, 228, 229):
-        spans[j]["x"] += _SUMMARY_KEY_SHIFT
-    # Code window: import only softplus; "identity" is Bambi's built-in link.
-    spans[111]["x"], spans[112]["x"] = spans[106]["x"], spans[107]["x"]
-    spans[196]["text"] = '"identity"'
-    spans[196]["color"] = spans[190]["color"]
-    for j in range(197, 205):
-        spans[j]["x"] += 2 * _EDITOR_CHAR
-    return spans
-
-
-def _flatten(items):
-    """Polyline of a reference drawing in page points (y down)."""
-    xy = np.concatenate([curve(np.linspace(0, 1, 12))
-                         for curve, _ in path_from_items(items).iter_bezier()])
-    return xy[:, 0], PAGE_H - xy[:, 1]
-
-
-def _lighten(color, amount):
-    rgb = np.array(to_rgb(color))
-    return tuple(rgb + (1 - rgb) * amount)
-
-
-def _partially_pooled(estimate, seed, n=6, tau=13.0):
-    """Illustrative individual estimates shrunk toward a population value."""
-    rng = np.random.default_rng(seed)
-    theta = estimate + rng.normal(0, tau, n)
-    se = rng.uniform(5, 11, n)
-    observed = theta + rng.normal(0, se)
-    precision = 1 / se ** 2 + 1 / tau ** 2
-    mean = (observed / se ** 2 + estimate / tau ** 2) / precision
-    half = 1.645 / np.sqrt(precision)
-    order = np.argsort(mean)
-    return mean[order], half[order]
-
-
-def _draw_layout_labels(overlay, drawings, family):
-    """Headers, tags and illustrative individuals that go with the moved artwork."""
-    text = dict(fontfamily=family, fontsize=model.LABEL_SIZE, color=model.INK,
-                ha="center")
-    # Panel C: check-column headers and rotated row labels.
-    y = _PANEL_C_HEADER_Y
-    overlay.text(_ppc_x((458.4 + 498.9) / 2), y, "Control", **{**text, "color": "#0173b2"})
-    overlay.text(_ppc_x((505.7 + 546.2) / 2), y, "Treatment", **{**text, "color": "#029e73"})
-    left = _ppc_x(478.65 - 21.0) - 5
-    for label, centre in (("Population", 239.0), ("Individual", 277.0)):
-        overlay.text(left, centre, label, rotation=90, va="center", **text)
-    x0, y0 = drawings["107"]["items"][0][1], _SUMMARY_AXIS_Y
-    overlay.text(x0 + _MODEL_SHIFT[0] - 10.5, sum(y0) / 2 + _MODEL_SHIFT[1],
-                 _SUMMARY_AXIS_LABELS[107], rotation=90, va="center", **text)
-
-    # Panel D, predictor: a population plot above an individual plot.
-    population, individual = _PREDICTOR_TOPS
-    centre = (50.7 + 114.0) / 2
-    overlay.text(centre, population - 3.5, "Population", **text)
-    overlay.text(centre, individual - 3.5, "Individual", **text)
-    bottom = _predictor_y(_PREDICTOR_BOTTOM, individual)
-    overlay.text(41.5, (population + bottom) / 2, "Predictive density", rotation=90,
-                 va="center", **text)
-    baseline = 281.1
-    for index, color, scales in (("252", "#0173b2", (0.42, 0.66, 0.88, 1.06)),
-                                 ("253", "#029e73", (0.5, 1.4, 2.4, 3.4))):
-        x, y = _flatten(drawings[index]["items"])
-        for k, scale in enumerate(scales):
-            curve = np.clip(baseline - (baseline - y) * scale,
-                            _PREDICTOR_TOP + 1, _PREDICTOR_BOTTOM)
-            overlay.plot(x, _predictor_y(curve, individual),
-                         color=_lighten(color, 0.12 * k), lw=0.75,
-                         solid_capstyle="round")
-
-    # Panel D, hypotheses: population and individual plots on one scale.
-    axis_width = drawings["273"].get("width") or 0.7
-    for x in _HYPOTHESIS_AXES:
-        overlay.plot([x, x], _HYPOTHESIS_SPAN, color="black", lw=axis_width)
-    y_ref = _HYPOTHESIS_REFERENCE_Y
-    for xa, xb in ((_HYPOTHESIS_AXES[0], 263.0), (_HYPOTHESIS_AXES[1], 304.0)):
-        overlay.plot([xa, xb], [y_ref, y_ref], color=model.REFERENCE_COLOR, lw=0.8)
-    top = _HYPOTHESIS_SPAN[0] - 3.5
-    overlay.text((_HYPOTHESIS_AXES[0] + 263.0) / 2, top, "Population", **text)
-    overlay.text((_HYPOTHESIS_AXES[1] + 304.0) / 2, top, "Individual", **text)
-
-    def tag(x, y, subscript, color, va, drop):
-        """Italic H with a subscript; ``drop`` lowers the subscript."""
-        overlay.text(x, y, "H", fontfamily=family, fontsize=model.LABEL_SIZE,
-                     color=color, fontstyle="italic", ha="left", va=va)
-        overlay.text(x + 5.0, y + drop, subscript, fontfamily=family, fontsize=5.0,
-                     color=color, ha="left", va=va)
-
-    tag(236.5, y_ref - 4.1, "0", model.GRAY, "baseline", 1.5)
-    for x, estimate, subscript, color, seed, start in (
-            (243.0, 293.6, "1", "#56b4e9", 8, 273.5),
-            (253.0, 245.6, "2", "#de8f05", 20, 289.0)):
-        tag(x + 4.0, estimate, subscript, color, "center", 1.8)
-        means, halves = _partially_pooled(estimate, seed)
-        for k, (mean, half) in enumerate(zip(means, halves)):
-            xi = start + 2.4 * k
-            overlay.plot([xi, xi], [mean - half, mean + half], color=color, lw=0.8)
-            overlay.scatter([xi], [mean], s=6, color=color, edgecolors="white",
-                            linewidths=0.3, zorder=3)
-
-
-# -------------------------------------------------------------------
-# typography
-# -------------------------------------------------------------------
-@lru_cache(maxsize=None)
-def _font_name(stack, bold, italic):
-    for name in stack:
-        fp = FontProperties(family=[name], weight="bold" if bold else "normal",
-                            style="italic" if italic else "normal")
-        try:
-            findfont(fp, fallback_to_default=False)
-        except ValueError:
-            continue
-        return name
-    return FontProperties().get_name()
-
-
-def _resolved_fp(stack, *, bold, italic, size):
-    family = _font_name(tuple(stack), bold, italic)
-    return FontProperties(family=[family], size=size,
-                          weight="bold" if bold else "normal",
-                          style="italic" if italic else "normal")
-
-
-def _label_size(span):
-    size = span["size"]
-    if size >= 17:
-        return 18.0
-    if size >= 10:
-        return 11.0
-    if size < 6.5:
-        return model.LEGEND_SIZE
-    return model.LABEL_SIZE
-
-
-def _editor_point(x, y):
-    left, top = _EDITOR_POSITION
-    return (left + (x - _EDITOR_SOURCE[0]) * _EDITOR_ZOOM,
-            top + (y - _EDITOR_SOURCE[1]) * _EDITOR_ZOOM)
-
-
-#: Left edge of the code text in the source editor window (after the line
-#: numbers), points.
-_CODE_LEFT = 280.5
-
-
-def _is_code(span):
-    return (_CODE_LEFT - 0.1 <= span["x"] <= 376 and 23 <= span["y"] <= 81
-            and span["font"].startswith("Menlo"))
-
-
-def _code_column(span):
-    return max(0, round((span["x"] - _CODE_LEFT) / _EDITOR_CHAR))
-
-
-def _code_lines(spans):
-    """Each editor line as one string, its tokens at their source columns."""
-    lines = {}
-    for s in spans:
-        text = s["text"].replace("\ufb01", "fi")
-        if not _is_code(s) or not text.strip(" \xa0"):
-            continue
-        row = lines.setdefault(round(s["y"], 1), [])
-        col = _code_column(s)
-        row.extend([" "] * (col + len(text) - len(row)))
-        row[col:col + len(text)] = text
-    return {y: "".join(row).replace("\xa0", " ") for y, row in lines.items()}
-
-
-def draw_text(ax, spans, *, family_override=None, zorder=1000):
-    """Typeset every span on its measured baseline.
-
-    Each span carries the embedded font's own ``ascender`` /
-    ``descender`` (em fractions, positive up / negative down), so the
-    baseline sits at ``y + ascender*size`` in page points (y down),
-    independent of the substitute face used for rendering.  Vertical
-    spans (direction (0, -1)) read bottom-to-top with glyph tops facing
-    left (the standard rotated axis caption); their baseline is the
-    vertical line ``x0 + ascender*size`` and their first glyph starts at
-    the bottom of the span.
-    """
-    drawn = 0
-    skipped = 0
-    code_lines = _code_lines(spans)
-    for s in spans:
-        text = s["text"]
-        if s["font"] in _SKIP_FONTS or not text.strip(" \xa0"):
-            skipped += 1
-            continue
-        bold = s["font"] == "Arial-BoldMT"
-        italic = s["font"] == "Menlo-Italic"
-        stack = list(FONT_STACKS.get(s["font"], FONT_STACKS["ArialMT"]))
-        if family_override:
-            stack = [family_override] + [
-                f for f in stack if f != family_override]
-        editor = 268 <= s["x"] <= 376 and 23 <= s["y"] <= 81
-        size = s["size"] * _EDITOR_ZOOM if editor else _label_size(s)
-        fp = _resolved_fp(stack, bold=bold, italic=italic, size=size)
-        asc = float(s.get("ascender", 0.8))
-        color = s["color"]
-        if color.startswith("#00") and len(color) == 9:
-            color = "#" + color[3:]  # drop the leading zero byte
-        if text == "model.py — Python":
-            left, top = _EDITOR_POSITION
-            fp.set_size(4.2)
-            ax.text(left + _EDITOR_WIDTH * _EDITOR_ZOOM / 2,
-                    PAGE_H - (top + _EDITOR_BAR_HEIGHT * _EDITOR_ZOOM / 2),
-                    "model.py", fontproperties=fp, ha="center", va="center",
-                    color=color, zorder=zorder)
-        elif s["dir"][1] < -0.5:  # vertical, bottom-to-top, tops facing left
-            # rotation_mode="anchor" keeps ha/va in the unrotated frame,
-            # so the anchor sits on the baseline at the string start.
-            # The reference baseline is x0 + ascender*size (y down).
-            ax.text(s["x"] + asc * s["size"], PAGE_H - s["y1"], text,
-                    fontproperties=fp, color=color, ha="left",
-                    va="baseline", rotation=90, rotation_mode="anchor",
-                    zorder=zorder)
-        else:
-            tilt = 57.29578 * (s["dir"][1] / s["dir"][0]) \
-                if s["dir"][0] else 0.0
-            base_y = s["y"] + asc * s["size"]
-            x, y = _editor_point(s["x"], base_y) if editor else (s["x"], base_y)
-            if _is_code(s):
-                # Code: the source sets it in a monospace face, so a token's
-                # column is its offset over the character advance. Rebuild
-                # each line on those columns and place every token after the
-                # Arial width of the text before it.
-                text = text.replace("\ufb01", "fi")
-                line, column = code_lines[round(s["y"], 1)], _code_column(s)
-                prefix = TextToPath().get_text_width_height_descent(
-                    line[:column], FontProperties(family=fp.get_family(),
-                                                  size=s["size"]),
-                    ismath=False)[0] if column else 0.0
-                x, y = _editor_point(_CODE_LEFT + prefix, base_y)
-            ax.text(x, PAGE_H - y, text, fontproperties=fp,
-                    color=color, ha="left", va="baseline", rotation=tilt,
-                    zorder=zorder)
-        drawn += 1
-    return drawn, skipped
-
-
-# -------------------------------------------------------------------
-# figure assembly
-# -------------------------------------------------------------------
-def draw_figure(asset, *, family=None):
-    """Render the full page; returns (fig, ax, stats)."""
-    fig = plt.figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=96)
-    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
-    ax.set_xlim(0, PAGE_W)
-    ax.set_ylim(0, PAGE_H)
-    ax.axis("off")
-    ax.set_facecolor("white")
-    fig.patch.set_facecolor("white")
-    # deterministic SVG emission: fixed glyph/clip ids, no wall-clock date
-    mpl.rcParams["svg.fonttype"] = "none"  # keep text editable
-    mpl.rcParams["svg.hashsalt"] = "unwrap-graphical-abstract-v1"
-
-    drawings = asset["drawings"]
-    editor_shapes = set(asset["regions"]["code_window"])
-    editor_transform = (Affine2D()
-                        .translate(-_EDITOR_SOURCE[0], _EDITOR_SOURCE[1] - PAGE_H)
-                        .scale(_EDITOR_ZOOM)
-                        .translate(_EDITOR_POSITION[0], PAGE_H - _EDITOR_POSITION[1]))
-    translucent = 0
-    retained = (drawings[str(i)] for i in range(len(drawings)))
-    for i, ((draw_type, opacity, box, path), dr) in enumerate(
-        zip(_reference_drawings(), retained, strict=True)
-    ):
-        if draw_type != dr["type"]:
-            raise ValueError(f"Artwork and reference drawing {i} differ")
-        if i not in _REPLACED_PATHS:
-            if i in _SUMMARY_POLAR_RINGS or i in _SUMMARY_POLAR_SPOKES:
-                dr = _summary_polar_guide(i, dr)
-            if i in _SUMMARY_AXIS_LABELS:
-                _, x, _, _, _ = dr["items"][0]
-                y0, y1 = _SUMMARY_AXIS_Y
-                dr = {**dr, "items": [("l", x, y0, x, y1)]}
-            if i in _ESTIMATE_CAPS:
-                _, x0, y, x1, _ = dr["items"][0]
-                center = (x0 + x1) / 2
-                half_width = _ESTIMATE_CAP_WIDTH / 2
-                dr = {**dr, "items": [("l", center - half_width, y,
-                                       center + half_width, y)]}
-            if i in editor_shapes and dr["width"] is not None:
-                dr = {**dr, "width": dr["width"] * _EDITOR_ZOOM}
-            if i in _PANEL_STROKE_WIDTHS and dr["width"] is not None:
-                dr = {**dr, "width": _PANEL_STROKE_WIDTHS[i]}
-            for placed, transform in _placements(i, dr):
-                draw_drawing(ax, placed, zorder=10 + i, opacity=opacity,
-                             clip_box=box, clip_path=path,
-                             joinstyle="round" if i in _WORKFLOW_ARROWHEADS else "miter",
-                             transform=editor_transform if i in editor_shapes else transform,
-                             center_scale=_ESTIMATE_DOT_SCALE if i in _ESTIMATE_DOTS else 1.0)
-            translucent += opacity < 1.0
-
-    spans = [span for i, span in enumerate(_edit_spans(asset["text_spans"]))
-             if i not in _SUMMARY_AXIS_LABEL_SPANS
-             and not (span["x"] >= 250 and 23 <= span["y"] < 158
-                      and not (268 <= span["x"] <= 376 and span["y"] <= 81))]
-    drawn, skipped = draw_text(ax, spans, family_override=family)
-    proportional = (family, *FONT_STACKS["ArialMT"]) if family else tuple(
-        FONT_STACKS["ArialMT"])
-    resolved_family = _font_name(proportional, False, False)
-    y0, y1 = _SUMMARY_AXIS_Y
-    for index, label in _SUMMARY_AXIS_LABELS.items():
-        if index in _MODEL_PATHS:
-            continue            # moved with the model comparison; see overlay
-        _, x, _, _, _ = drawings[str(index)]["items"][0]
-        ax.text(x - 10.5, PAGE_H - (y0 + y1) / 2, label, rotation=90,
-                ha="center", va="center", fontfamily=resolved_family,
-                fontsize=model.LABEL_SIZE, color=model.INK, zorder=1000)
-    overlay = model.draw_model_example(fig, (PAGE_W, PAGE_H), resolved_family)
-    _draw_layout_labels(overlay, drawings, resolved_family)
-    stats = {
-        "reference_paths": len(drawings) - len(_REPLACED_PATHS),
-        "reference_paths_with_group_alpha": translucent,
-        "reference_text_drawn": drawn,
-        "reference_text_skipped": skipped,
-    }
-    return fig, ax, stats
-
-
-def _html_page(svg: str) -> str:
-    return (
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
-        "<meta charset=\"utf-8\">\n"
-        f"<title>graphical abstract</title>\n"
-        "<style>\n"
-        "body{margin:0;background:#fff;display:flex;flex-direction:"
-        "column;align-items:center;justify-content:center;min-height:"
-        "100vh}\n"
-        "figure{margin:2rem auto}\n"
-        "img{max-width:95vw;height:auto}\n"
-        "figcaption{max-width:900px;margin-top:1rem;color:#231f20;"
-        "font:14px/1.5 Helvetica,Arial,sans-serif}\n"
-        "</style>\n</head>\n<body>\n<figure>\n"
-        "<img src=\"data:image/svg+xml;base64,"
-        + __import__("base64").b64encode(svg.encode()).decode("ascii")
-        + "\" alt=\"Overview of a modern Bayesian workflow for circular "
-          "GLMs.\">\n"
-        f"<figcaption>{CAPTION}</figcaption>\n"
-        "</figure>\n</body>\n</html>\n")
-
-
-def resolve_font_report(family):
-    report = {}
-    for name, stack in FONT_STACKS.items():
-        if family:
-            stack = ([family]
-                     + [f for f in stack if f != family])
-        try:
-            path = findfont(_resolved_fp(stack, bold=name == "Arial-BoldMT",
-                                         italic=name == "Menlo-Italic", size=10),
-                            fallback_to_default=False)
-        except ValueError:
-            path = findfont(FontProperties(family=stack))
-        report[name] = str(Path(path).name)
-    return report
-
-
-def render(output_dir: Path, *, family=None) -> dict:
-    """Render all exports into ``output_dir``; returns provenance."""
+    fonts = font_report(family)  # fails if the font is missing
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    asset = load_asset()
-    fig, _ax, stats = draw_figure(asset, family=family)
-
-    svg_path = output_dir / f"{FIGURE_NAME}.svg"
-    buf = io.BytesIO()
-    fig.savefig(buf, format="svg", metadata={"Date": None})
-    svg_path.write_bytes(buf.getvalue())
-    svg = svg_path.read_bytes()
-
-    pdf_path = output_dir / f"{FIGURE_NAME}.pdf"
-    fig.savefig(pdf_path, metadata={
-        "CreationDate": datetime(2000, 1, 1, tzinfo=timezone.utc),
-    })
+    paths = {ext: output_dir / f"{FIGURE_NAME}.{ext}" for ext in ("svg", "pdf", "png", "html")}
+    fig, style = draw_figure(family)
+    with mpl.rc_context(style):
+        fig.savefig(paths["svg"], metadata={"Date": None})
+        fig.savefig(paths["pdf"], metadata={
+            "CreationDate": datetime(2000, 1, 1, tzinfo=timezone.utc)})
     plt.close(fig)
+    with pymupdf.open(stream=paths["pdf"].read_bytes(), filetype="pdf") as doc:
+        doc[0].get_pixmap(matrix=pymupdf.Matrix(3, 3)).save(str(paths["png"]))
+    paths["html"].write_text(_html_page(paths["svg"].read_bytes()), encoding="utf-8")
 
-    png_path = output_dir / f"{FIGURE_NAME}.png"
-    import pymupdf
-    with pymupdf.open(stream=pdf_path.read_bytes(), filetype="pdf") as doc:
-        pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(3, 3))
-        pix.save(str(png_path))
-
-    html_path = output_dir / f"{FIGURE_NAME}.html"
-    html_path.write_text(_html_page(svg.decode("utf-8")))
-
-    provenance = {
+    rounded = {k: round(v, 4) for k, v in model.diagnostics().items()}
+    record = {
         "figure": FIGURE_NAME,
         "caption": CAPTION,
         "page_pt": [PAGE_W, PAGE_H],
-        "inputs": {
-            "artwork_sha256": sha256(ARTWORK_PATH),
-            "reference_pdf_sha256": sha256(REFERENCE_PDF),
+        "fonts": fonts,
+        "simulated_example": {
+            "data_seed": model.DATA_SEED,
+            "fit_seed": model.FIT_SEED,
+            "individuals_per_condition": model.PER_CONDITION,
+            "headings_per_individual": model.HEADINGS,
+            "method": "Metropolis within Gibbs on the unconstrained scale",
+            "chains": len(model.START_TURNS),
+            "start_turns": model.START_TURNS,
+            "warmup": model.WARMUP,
+            "draws_per_chain": model.DRAWS,
+            "thinning": model.THIN,
+            "diagnostics": rounded,
+            "model_comparison": {
+                name: {**row, "elpd_difference": round(row["elpd_difference"], 2),
+                       "se": round(row["se"], 2)}
+                for name, row in model.model_comparison().items()},
         },
-        "fonts": resolve_font_report(family),
-        "counts": stats,
-        "illustrative_fit": {
-            "reference_observed_degrees": model.REFERENCE_OBSERVED_DEG,
-            "observed_offset_factor": model.OBSERVED_SPREAD,
-            "observed_degrees": np.rad2deg(model.example()[1]).tolist(),
-            "method": "random-walk Metropolis on the unconstrained scale",
-            "prior_mean": model.PRIOR_MEAN,
-            "prior_sd": model.PRIOR_SD,
-            "seed": model.SEED,
-            "warmup": model.BURN_IN,
-            "posterior_draws_per_chain": model.N_DRAWS,
-            "displayed_draws_per_chain": model.TRACE_DRAWS,
-            "marked_draws_per_chain": model.MARKED_DRAWS_PER_CHAIN,
-            "display_dots_per_observation": model.DISPLAY_DOTS_PER_ANGLE,
-            "displayed_prior_predictive_draws": model.PRIOR_LINES,
-            "displayed_posterior_predictive_draws": model.POSTERIOR_LINES,
-            "chains": len(model.WRAP_BRANCHES),
-            "initial_direction_turns": model.WRAP_BRANCHES,
-            "rhat": dict(zip(("direction_unrolled", "direction_circular", "concentration"),
-                             (round(v, 4) for v in model.convergence_rhats(model.example()[2])))),
-            "direction_proposal_sd": model.MU_STEP,
-            "concentration_updates_per_step": model.KAPPA_UPDATES,
-            "concentration_proposal_sd": model.KAPPA_STEP,
-        },
-        "env": {
-            "python": sys.version.split()[0],
-            "matplotlib": importlib.metadata.version("matplotlib"),
-            "numpy": importlib.metadata.version("numpy"),
-        },
-        "exports": {
-            "svg_sha256": hashlib.sha256(svg).hexdigest(),
-            "pdf_sha256": sha256(pdf_path),
-            "png_sha256": sha256(png_path),
-            "html_sha256": sha256(html_path),
-        },
+        "env": {"python": sys.version.split()[0],
+                **{name: importlib.metadata.version(name) for name in ("matplotlib", "numpy")}},
+        "exports": {f"{ext}_sha256": sha256(path) for ext, path in paths.items()},
     }
     (output_dir / f"{FIGURE_NAME}.json").write_text(
-        json.dumps(provenance, indent=2) + "\n")
-    return provenance
+        json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return record
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path,
-                        default=ROOT / "assets"
-                        / "graphical-abstract")
-    parser.add_argument("--font-family", default=None,
-                        help="override the first family in proportional text "
-                             "(CI uses 'Liberation Sans')")
-    parser.add_argument("--font-dir", type=Path,
-                        help="register local proportional fonts for this render")
+                        default=ROOT / "assets" / "graphical-abstract")
+    parser.add_argument("--font-family", default="Arial",
+                        help="text font (CI uses 'Liberation Sans')")
+    parser.add_argument("--font-dir", type=Path, help="register the fonts in this folder")
     args = parser.parse_args(argv)
     if args.font_dir is not None:
         for path in findSystemFonts(fontpaths=[str(args.font_dir)]):
             fontManager.addfont(path)
-        _font_name.cache_clear()
-    prov = render(args.output_dir, family=args.font_family)
-    for name, h in prov["exports"].items():
-        print(f"{name}  {h[:16]}…")
+    for name, digest in render(args.output_dir, family=args.font_family)["exports"].items():
+        print(f"{name}  {digest[:16]}…")
     return 0
 
 

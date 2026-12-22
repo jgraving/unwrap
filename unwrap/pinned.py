@@ -36,16 +36,17 @@ DATA_REPO = "jgraving/unwrap-data"
 #: Repository holding the model fits the notebooks pin (jgraving/unwrap#549;
 #: named unwrap-fits-slim until 2026-12-22).
 FITS_REPO = "jgraving/unwrap-fits"
-#: Commit of :data:`FITS_REPO` tried first for every ``fit_cache/`` file.
-FITS_REVISION = "4985ac2550699f78043814232555b890acdeb960"
+#: Commit of :data:`FITS_REPO` tried first for every file under :data:`FITS_PREFIX`.
+FITS_REVISION = "da0e31266c7e13a6b41c0008d07a44dbe45c0c60"
 #: Read-only repository with every fit made up to 2026-12-22, including
 #: superseded and sensitivity fits. It was named unwrap-fits until then, so
 #: unwrap-fits commits recorded before that date are in its history.
 ARCHIVE_FITS_REPO = "jgraving/unwrap-fits-archive"
 #: Commit of :data:`ARCHIVE_FITS_REPO` tried second.
 ARCHIVE_FITS_REVISION = "0022b6bbdedd3397f4c4ad8dcb5c0caf30cc2458"
-#: Paths under this prefix are fit snapshots.
-FITS_PREFIX = "fit_cache/"
+#: Paths under these prefixes are fit snapshots and the leave-one-individual-out
+#: tables made from them.
+FITS_PREFIX = ("fit_cache/", "loio/")
 
 
 def raw_url(revision: str, relative: str, repo: str = DATA_REPO) -> str:
