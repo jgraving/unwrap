@@ -280,14 +280,7 @@ STATIC_ARTWORK = {
 
 #: Figures in the paper drawn from results this repository does not hold
 #: (yet), with the reason; listed in the manifest and the run summary.
-NOT_REPRODUCED = {
-    # redrawn as Arial vectors in the manuscript from the archived simulation
-    # report and Matlab/circular_datasets; the drawing code is not committed
-    # (pending from James, #259)
-    "kappa_reference_points.pdf": (
-        "simulation appendix (manuscript): vector redraw of the archived "
-        "simulation figure; the code that drew it is not committed"),
-}
+NOT_REPRODUCED: dict[str, str] = {}
 
 
 def paper_figure_files(paper_repo: Path) -> set[str]:
@@ -321,7 +314,7 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-marching-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures",
-                "interpretation-cartoons")
+                "interpretation-cartoons", "kappa-reference")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
 LOCUST_DENSITY_SUPPLEMENTS = (
@@ -448,6 +441,10 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("interpretation-cartoons", "../website/diagrams/draw_goal_probability.py",
                {n: n for n in ("interpretation_cartoons.pdf", "interpretation_cartoons.png")},
                numbers=("interpretation_cartoons.json",)),
+        # exact formulas and a seeded simulation, no data or fits
+        Target("kappa-reference", "kappa_reference_figure.py",
+               {n: n for n in ("kappa_reference_points.pdf", "kappa_reference_points.png")},
+               numbers=("kappa_reference_points.json",)),
     ]
     assert tuple(t.name for t in out) == TARGET_NAMES
     out = [t for t in out if want(t.name)]

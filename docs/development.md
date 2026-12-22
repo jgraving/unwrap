@@ -249,10 +249,6 @@ Not every figure in the paper comes from this command:
   `unwrap-model-map.tex`, drawn by `python website/diagrams/draw_starting_model_map.py
   --paper unwrap-model-map.svg --paper-tex unwrap-model-map.tex` and converted
   to PDF with Arial installed (for example with CairoSVG).
-- Not reproduced yet: the simulation-appendix figure
-  `kappa_reference_points`, redrawn as vectors without committed drawing
-  code. All four correlated-steps figures are reproduced
-  (`heading-autocorrelation`, `heading-autocorrelation-step-length`).
 
 With `--paper-repo`, the run fails if the manuscript includes a figure that
 is none of these, so a new figure cannot drop out of the reproduction.
