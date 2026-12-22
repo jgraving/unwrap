@@ -690,7 +690,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     return pd.DataFrame(out)
 
 
-def _fitted_animals(idata, df):
+def fitted_animals(idata, df):
     """The animals of the fit: a table with ``animal_id``, ``density``,
     ``order`` and ``n_steps``, and the draws of each one's mean direction and
     concentration, both (draw, animal) in the table's order."""
@@ -715,7 +715,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
     that animal's own mean direction and concentration under the full model
     and apply the identical hierarchical bootstrap to the simulated data. Returns the per-cell model mean and HDI."""
     rng_master = np.random.default_rng(seed)
-    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    animal_tbl, direction, kappa_all = fitted_animals(idata, df)
     S_total = len(direction)
     dens_arr = animal_tbl["density"].to_numpy(float)
     order_arr = animal_tbl["order"].to_numpy(float)
@@ -792,7 +792,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
     level posterior predictive (model: simulate the same number of steps
     from that animal's own mu/kappa). Returns a one-row-per-animal table;
     the 6x6 panel grid is drawn by the plots module."""
-    animal_tbl, direction, kappa_all = _fitted_animals(idata, df)
+    animal_tbl, direction, kappa_all = fitted_animals(idata, df)
     S_total = len(direction)
     y_by_animal = {str(aid): g["y"].to_numpy()
                    for aid, g in df.groupby("animal_id", observed=True)}

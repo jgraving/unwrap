@@ -83,13 +83,24 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
     ``(model, idata)`` of ``study`` on table ``df`` (in the frame of the
     study's response: compass for the zebras, goal-relative for the bats)."""
     idx = _draw_index(idata, n_draws)
-    if study in ("locust_marching", "zebra_group_escape", "beetle_light_pollution"):
+    if study == "locust_marching":
+        from locust_marching import posthoc as la_posthoc
+
+        # each locust's own mean direction and concentration
+        table, direction, kappa = la_posthoc.fitted_animals(idata, df)
+        row = pd.Index(table["animal_id"]).get_indexer(df["animal_id"].astype(str))
+        return (mean_resultant(kappa[idx]) * np.exp(1j * direction[idx]))[:, row]
+    if study in ("zebra_group_escape", "beetle_light_pollution"):
         import xarray as xr
 
         post = _posterior(idata)
         per_chain = int(np.ceil(n_draws / post.sizes["chain"]))
         keep = np.unique(np.linspace(0, post.sizes["draw"] - 1, per_chain).round().astype(int))
         sub = xr.DataTree.from_dict({"posterior": post.isel(draw=keep)})
+        if study == "beetle_light_pollution":
+            from beetle_light_pollution.models import with_condition_indicators
+
+            df = with_condition_indicators(df)
         pred = model.predict(sub, data=df, kind="response_params", inplace=False)
         mu = np.asarray(pred.posterior["mu"].transpose("chain", "draw", ...))
         kappa = np.asarray(pred.posterior["kappa"].transpose("chain", "draw", ...))
@@ -218,13 +229,15 @@ def effects(study, idata):
     post = idata.posterior
     out = {}
     if study == "locust_marching":
-        for label, mu_name, k_name in (("order", "t_order", "kappa_t_order"),
-                                       ("density", "t_density", "kappa_t_density"),
-                                       ("density × order", "t_density:t_order",
-                                        "kappa_t_density:t_order")):
-            out[(f"κ: {label}", "kappa")] = _var(k_name)(post)
-            out[(f"μ: {label}", "mu")] = _deg(_var(mu_name))(post)
-        out[("σ: individual κ", "sd")] = _var("kappa_1|animal_id_sigma")(post)
+        # kappa: the concentration of a locust's headings around its own mean
+        # direction; kappa_mu: the agreement between locusts' mean directions
+        for symbol, name in (("κ", "kappa_slope"), ("κ_μ", "kmu_slope")):
+            for label, term in (("order", "t_order"), ("density", "t_density"),
+                                ("density × order", "t_density:t_order")):
+                out[(f"{symbol}: {label}", "kappa")] = np.asarray(
+                    post[name].sel(term=term)).reshape(-1)
+        out[("μ: population", "mu")] = _deg(_var("mu"))(post)
+        out[("σ: individual κ", "sd")] = _var("sigma")(post)
     elif study == "locust_decision":
         for c in (0, 1):
             out[(f"κ, mode {c + 1}", "kappa")] = inverse_softplus(
@@ -300,11 +313,12 @@ def sd_ratios(table, full="All steps"):
 # ----------------------------------------------------------------------
 def loio_ranking(fits, df):
     """Leave-one-locust-out of the five density--order candidates
-    (``locust_marching.posthoc.loio_comparison``)."""
+    (``locust_marching.posthoc.own_direction_comparison``)."""
     from locust_marching import posthoc as la_posthoc
 
-    table, _ = la_posthoc.loio_comparison(fits, df)
-    return table
+    table, _ = la_posthoc.own_direction_comparison(fits, df)
+    return table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
+                                 "se_delta": "se_delta_elpd"})
 
 
 def se_by_animal(elpd_a, elpd_b, animal):
@@ -325,7 +339,7 @@ def _is_angle(name):
     the scales of their group effects, ``*_sigma``)."""
     if name.endswith("_sigma"):
         return False
-    return (name.startswith("mu") and not name.startswith("mu_kappa")
+    return name == "direction" or (name.startswith("mu") and not name.startswith("mu_kappa")
             and name not in ("mu_tag_kappa",)) or name == "Intercept" or name.startswith("1|")
 
 

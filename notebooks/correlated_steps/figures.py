@@ -77,7 +77,7 @@ ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_log_lin_M2"),
 LAG_10M = {2.0: 5, 5.0: 2}
 SWEEP_STUDIES = ("locust_marching", "locust_decision", ZEBRA, "bat_homing")
 TRAJECTORY = ("locust_marching", "locust_decision", "bat_homing", "zebra_group_escape")
-EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
+EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
           "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_M2_every2"}
@@ -101,7 +101,7 @@ def compute(data_root=None, *, loio=True, log=print):
         _, thin_fits["Every 2nd step"] = fit.load_or_fit(EVERY2[key], data.thin(df, 2))
         if key == "locust_marching":
             _, thin_fits["Other half"] = fit.load_or_fit(
-                "hac_locust_density_hier_every2_other", data.thin(df, 2, 1))
+                models.locust_refit("t_density * t_order", "every2_other"), data.thin(df, 2, 1))
         out["effects"].append(posthoc.effect_table(key, thin_fits))
         for label, idata in thin_fits.items():
             if label != "All steps":
@@ -116,11 +116,11 @@ def compute(data_root=None, *, loio=True, log=print):
         df = tables["locust_marching"]
         df3 = data.thin(df, 3)
         every3 = fit.thinned_candidates(df3)
-        for label, (_, idata) in every3.items():
+        for label, idata in every3.items():
             out["diagnostics"][f"locust_marching candidate {label}: every 3rd step"] = \
                 posthoc.sampling_summary(idata)
         t3 = posthoc.effect_table("locust_marching",
-                                  {"Every 3rd step": every3["Density × Order"][1]})
+                                  {"Every 3rd step": every3["Density × Order"]})
         out["effects"] = pd.concat([out["effects"], t3], ignore_index=True)
         out["loio"] = {"All steps": posthoc.loio_ranking(fit.load_density_order_candidates(df), df),
                        "Every 3rd step": posthoc.loio_ranking(every3, df3)}
