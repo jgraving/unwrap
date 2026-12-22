@@ -179,35 +179,50 @@ def test_extract_individual_sd_from_cached_fits(tmp_path):
         extract.summarize(tmp_path)
 
 
-def test_polish_preserves_photo_geometry_and_calibrated_scale():
-    """Presentation edits must not change any image or its ancestor transforms.
+def test_artwork_is_moved_and_scaled_as_whole_pieces():
+    """Placing panels a-e must not distort an image or detach the scale bar.
 
-    The scale bar's full path attributes remain identical, preserving its
-    length, location, and thickness alongside the unchanged photo geometry.
+    Every image keeps its own attributes and every transform it had inside
+    the original drawing; the only addition is one uniform scale and shift
+    per piece, shared by the real swarm photograph and its scale bar.
     """
-    from copy import deepcopy
-
+    tag = "{" + figure.SVG + "}"
     original = ET.parse(figure.ASSETS / "original_panels.svg").getroot()
-    polished = deepcopy(original)
-    def image_geometry(root):
+    placed = ET.parse(figure.ASSETS / "original_panels.svg").getroot()
+    figure.arrange_original_panels(placed)
+
+    def chain(root, node):
         parents = {child: parent for parent in root.iter() for child in parent}
-        result = []
-        for node in root.iter(f"{{{figure.SVG}}}image"):
-            chain = []
-            ancestor = node
-            while ancestor in parents:
-                ancestor = parents[ancestor]
-                chain.append(dict(ancestor.attrib))
-            result.append((dict(node.attrib), chain))
-        return result
-    def scale_bar(root):
-        return [dict(node.attrib) for node in root.iter(f"{{{figure.SVG}}}path")
-                if node.get("d") == "M0 0H24.46902"]
-    before_geometry, before_bar = image_geometry(original), scale_bar(original)
-    assert len(before_geometry) == 9 and len(before_bar) == 1
-    figure.polish_original_panels(polished)
-    assert image_geometry(polished) == before_geometry
-    assert scale_bar(polished) == before_bar
+        nodes = []
+        while node in parents:
+            nodes.append(node)
+            node = parents[node]
+        return nodes
+
+    def transforms(nodes):
+        return [node.get("transform") for node in nodes if node.get("transform")]
+
+    def piece(root, node):
+        return next(n for n in chain(root, node) if n.get("id", "").startswith("artwork-"))
+
+    before = {node.get("id"): node for node in original.iter(tag + "image")}
+    after = {node.get("id"): node for node in placed.iter(tag + "image")}
+    assert len(before) == 9 and before.keys() == after.keys()
+    for name, node in after.items():
+        assert node.attrib == before[name].attrib
+        inner = transforms(chain(placed, node))
+        if any(n.tag == tag + "mask" for n in chain(placed, node)):
+            continue
+        assert inner[:-1] == transforms(chain(original, before[name]))
+        a, b, c, d, _, _ = (float(v) for v in inner[-1][7:-1].split(","))
+        assert a == d and b == c == 0
+
+    bars = [node for node in placed.iter(tag + "path") if node.get("d") == "M0 0H24.46902"]
+    assert len(bars) == 1
+    photo = max((node for node in after.values() if "artwork-d-real" in [n.get("id") for n in chain(placed, node)]),
+                key=lambda node: float(node.get("width")))
+    assert piece(placed, bars[0]) is piece(placed, photo)
+    assert len(figure.artwork_placements()) == 17
 
 
 def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
@@ -228,3 +243,9 @@ def test_pdf_export_preserves_native_photo_streams(posterior, tmp_path):
             if row[2] > 24:
                 assert exported.xref_get_key(row[0], "Interpolate") == ("bool", "true")
                 assert row[5] == "ICCBased"
+
+
+def test_individual_scores_cover_every_individual():
+    order, difference, unreliable = figure.individual_scores()
+    assert len(order) == len(difference) == len(unreliable) == 444
+    assert np.isfinite(difference).all()

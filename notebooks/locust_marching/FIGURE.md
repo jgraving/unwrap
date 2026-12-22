@@ -1,30 +1,31 @@
 # Reproduce the locust density–order figure
 
-The generator starts from the original manuscript's 750 × 525-point layout
-and applies a restrained presentation pass. Image crops, proportions,
-panel d's calibrated 10 cm scale bar, and panel e's complete vector schematic
-retain their original geometry. Panels f–h use the same numerical inputs
-and positions, with the original title wording and full predictor names.
+The page is 750 × 560 points. Panels a–e use the original manuscript
+artwork (photographs, renderings and the vector stimulus schematics), cut
+into pieces that are each moved and scaled as a whole
+(`artwork_placements` in `figures.py`), so panel d's calibrated 10 cm scale
+bar keeps its length relative to its photograph. The photographs share one
+row, the density and order levels run from low to high, and the lettering is
+set again around them. Panels f–h are redrawn from the numerical inputs; the
+blue (order included) and orange (order left out) of f and g have a key.
 
-The current styling uses 16-point panel letters, bold 11-point f–h titles,
-9-point statistical labels, thin left/bottom axes, and vertical legends
-without frames. Prediction lines are 1.5 points with 0.16-alpha bands.
-Borders around d/e are lighter. Order legend entries use 1.0 through 0.0.
-The density unit in e is retained directly from the original PDF. The unit in
-h uses the same compact typography: ordinary Arial parentheses, a two-thirds
-size exponent, and a baseline rise of 2.626465/11 em. No extensible mathematical
-parentheses or extra-high superscripts are used.
+The current styling uses 16-point panel letters, bold 11-point titles,
+9-point statistical labels, thin left/bottom axes, and legends without
+frames. Prediction lines are 1.5 points with 0.16-alpha bands. Borders in
+d and e are light grey. The density units in e and h use the same compact
+typography: ordinary Arial parentheses, a two-thirds size exponent, and a
+baseline rise of 2.626465/11 em. No extensible mathematical parentheses or
+extra-high superscripts are used.
 
 Arial and the original red/purple, brown/green, and blue/orange palettes are
 retained. Statistical curves, bands, axes, schematics, and typography remain
 vector. PDF export restores the checked-in high-resolution JPEG image
 objects from the author's Keynote export, with interpolation settings,
-without changing image placement or pixel dimensions. PNG previews are
-rendered from that PDF at 3000 × 2100.
+without changing pixel dimensions. PNG previews are
+rendered from that PDF at 3000 × 2240.
 The source scale-label backing/mask retains its original raster content. No generated imagery or screenshots of
 statistical panels are used. The faithful reproduction baseline is retained
-at commit `fb1ad2d60e58facca79c16d597d0d9fbc2b1a9f8`; the current rendering
-applies the approved polish to that baseline.
+at commit `fb1ad2d60e58facca79c16d597d0d9fbc2b1a9f8`.
 
 ## Generate
 
@@ -179,6 +180,16 @@ matching the notebook's intended geometric summary. The label explicitly
 uses density per radian. This quantity is neither a probability nor an
 ELPD score; the dashed uniform reference is `1/(2*pi)`. Curves show uncertainty
 in the reference prediction, rather than the spread of individual headings.
+
+**i — Individual-level prediction.** Panel f sums one held-out score per
+individual. Panel i shows those terms for two of its models: the ELPD of each
+individual under Order minus that under Intercept-only, against the order it
+experienced. Points use the colours of f and g, by which model predicts the
+individual better; diamonds are means ±1 SE per order level, and open points
+have Pareto k > 0.7 in either model. The input is
+`assets/locust_density_order/psis_loio_individuals.json`, written by
+`notebooks/locust_marching/figure_loio_individuals.py`, which checks that the
+scores add up to panel f's totals.
 
 ## Correcting prediction coordinates
 
