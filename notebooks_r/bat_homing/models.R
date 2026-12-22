@@ -82,7 +82,7 @@ bat_mix_priors <- function() {
     set_prior("target += unwrap_von_mises_lpdf(b_mu0[1] | 0, 1)", check = FALSE) +
     set_prior("target += unwrap_von_mises_vect_lpdf(b_mutreat | 0, 2)", check = FALSE) +
     set_prior("target += unwrap_von_mises_vect_lpdf(b_mutag | 0, kmu_tag)", check = FALSE) +
-    set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.1)", check = FALSE) +
+    set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.5)", check = FALSE) +
     prior("normal(log(exp(5) - 1), 1)", class = "b", coef = "Intercept", dpar = "kappa") +
     prior("normal(0, 1)", class = "b", coef = "treat2", dpar = "kappa") +
     prior("normal(0, 1)", class = "b", coef = "treat3", dpar = "kappa") +
@@ -185,7 +185,7 @@ bat_vm_inits <- function(df_track, base_standata, chains, seed) {
 }
 
 # vMU: b_mu0, b_mutreat, b_mutag, and kmu_tag (30, the middle of its
-# LogNormal(log(30), 0.1) hyperprior); Gaussian random effects and all
+# LogNormal(log(30), 0.5) hyperprior); Gaussian random effects and all
 # kappa/pgoal parameters keep CmdStan defaults.
 bat_mix_inits <- function(df_track, mix_standata, chains, seed) {
   mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circ_mean)

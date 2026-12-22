@@ -231,6 +231,7 @@ VMU_SNAPSHOT_META = {
     "target_accept": 0.9,
     "log_likelihood": True,
     "stripped": ["log_likelihood", "mu", "kappa", "p_goal"],
+    "mu_tag_kappa_prior": "LogNormal(log 30, 0.5)",
 }
 
 #: The smoothed-distance (sensitivity) vMU snapshot passed its gates at the

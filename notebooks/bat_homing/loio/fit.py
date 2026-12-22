@@ -42,7 +42,7 @@ if args.coding == "full" and args.drop_tag is None:
     snap = fit_cache.load_snapshot(
         "bats_vmu_h2", directory=args.cache_dir,
         expect={"model": "vmu_mixture_full", "seed": 123, "tune": 2000, "draws": 4000,
-                "target_accept": 0.9},
+                "target_accept": 0.9, **common.MU_TAG_KAPPA_META},
         data_sha256=fit_cache.data_fingerprint(fd), data=fd)
     post = snap["posterior"].to_dataset()
     stats = snap["sample_stats"].to_dataset()

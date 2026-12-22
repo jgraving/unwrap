@@ -5,6 +5,12 @@ Both fits go through :func:`unwrap.fit_cache.load_or_fit`: with
 ``UNWRAP_PY_FIT_CACHE_DIR`` (the ``fit_cache/`` of ``jgraving/unwrap-fits``)
 or saved after fitting; with the variable unset the fit runs in place.
 
+Run as a script to sample and save the vMU fit of each lake field (harmonic, the
+main analysis, and smoothed distance, the sensitivity analysis) and check them::
+
+    UNWRAP_PY_FIT_CACHE=1 UNWRAP_PY_FIT_CACHE_DIR=<dir> \
+        python notebooks/bat_homing/fit.py --data-root <unwrap-data checkout>
+
 The snapshots are slim: the per-observation log-likelihood (and, for the
 mixture, the per-observation ``mu``, ``kappa`` and ``p_goal``) is dropped
 when a snapshot is saved and recomputed from the stored draws when one is
@@ -16,11 +22,18 @@ from.
 """
 from __future__ import annotations
 
+import argparse
+import sys
+from pathlib import Path
+
 import pymc as pm
 
 from unwrap import fit_cache
 
-from bat_homing import models, posthoc
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bat_homing import models, posthoc  # noqa: E402
 
 SEED = 123
 
@@ -78,8 +91,9 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED):
     return idata
 
 
-def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED):
-    """The vMU fit (``bats_vmu_h2``) of ``model``, with its per-observation
+def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
+                 sampler=VMU_SAMPLER):
+    """The vMU fit (``name``) of ``model``, with its per-observation
     deterministics and log-likelihood.
 
     ``fit_fn()`` samples ``model`` (with the log-likelihood) and returns
@@ -87,15 +101,15 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED):
     """
     models.check_same_model(model, models.vmu_model(df_track))
     idata = fit_cache.load_or_fit(
-        "bats_vmu_h2",
+        name,
         fit_fn,
-        meta={"model": "vmu_mixture_full", "seed": int(seed), **VMU_SAMPLER,
-              "log_likelihood": True,
+        meta={"model": "vmu_mixture_full", "seed": int(seed), **sampler,
+              **models.MU_TAG_KAPPA_META, "log_likelihood": True,
               "stripped": ["log_likelihood"] + list(VMU_STRIPPED_POSTERIOR)},
         data=fit_data(df_track),
         pick=lambda r: fit_cache.slim_snapshot(
             r, drop_groups=("log_likelihood",), drop_posterior=VMU_STRIPPED_POSTERIOR),
-        label="vMU mixture fit (bats_vmu_h2)",
+        label=f"vMU mixture fit ({name})",
     )
     if "kappa" not in idata.posterior:
         # a slim snapshot: rebuild the per-observation deterministics from
@@ -106,3 +120,59 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED):
         idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
     print("Divergences:", int(idata.sample_stats.diverging.sum()))
     return idata
+
+
+#: Limits of :func:`gates`.
+MAX_RHAT, MIN_ESS = 1.01, 400
+
+
+def gates(idata):
+    """Maximum R-hat, minimum bulk and tail ESS and divergences over the
+    vMU fit's sampled parameters (angles summarised on the circle)."""
+    from unwrap.circular import circular_summary
+
+    from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
+
+    summ = circular_summary(idata, var_names=list(VMU_CHECK_VARS),
+                            circ_var_names=list(VMU_ANGULAR_VARS))
+    out = {"max_rhat": float(summ["r_hat"].max()),
+           "min_ess_bulk": float(summ["ess_bulk"].min()),
+           "min_ess_tail": float(summ["ess_tail"].min()),
+           "divergences": int(idata.sample_stats.diverging.sum())}
+    out["passed"] = (out["max_rhat"] <= MAX_RHAT and out["divergences"] == 0
+                     and min(out["min_ess_bulk"], out["min_ess_tail"]) >= MIN_ESS)
+    return out
+
+
+def main(argv=None):
+    from bat_homing import figure_core
+
+    parser = argparse.ArgumentParser(description="Fit the bat vMU mixture on each lake field.")
+    parser.add_argument("--data-root", type=Path, required=True,
+                        help="unwrap-data checkout holding the bat tracks")
+    parser.add_argument("--field", nargs="+", choices=tuple(figure_core.FIELD_FITS),
+                        default=list(figure_core.FIELD_FITS))
+    args = parser.parse_args(argv)
+    failed = []
+    for field in args.field:
+        name = figure_core.FIELD_FITS[field]["vmu"]
+        sampler = (VMU_SAMPLER if field == "harmonic"
+                   else {**VMU_SAMPLER, "draws": figure_core.SMOOTHED_VMU_DRAWS})
+        _, df_track, _ = figure_core.model_table(args.data_root, field)
+        model = models.vmu_model(df_track)
+
+        def sample():
+            with model:
+                return pm.sample(**sampler, random_seed=SEED, progressbar=False,
+                                 idata_kwargs={"log_likelihood": True})
+
+        g = gates(load_vmu_fit(model, df_track, sample, name=name, sampler=sampler))
+        print(name, g, flush=True)
+        if not g["passed"]:
+            failed.append(name)
+    if failed:
+        raise SystemExit(f"failed the sampling checks: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()

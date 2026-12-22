@@ -179,7 +179,11 @@ def meta(name):
 
 
 def _prior_meta(refit):
-    """The density--order concentration priors, which its fits record."""
+    """The priors that the density--order and bat fits record."""
+    if refit.study == "bat_homing":
+        from bat_homing import models as bat_models
+
+        return dict(bat_models.MU_TAG_KAPPA_META)
     if refit.study != "locust_marching":
         return {}
     from locust_marching import models as la_models
