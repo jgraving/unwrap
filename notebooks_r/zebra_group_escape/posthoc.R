@@ -172,7 +172,7 @@ zebra_check_stancode <- function(name, data) {
   invisible(code)
 }
 
-# Fit-cache name of a model ("zebra_masked5m_k3_log_lin_M2_v1" ...). Bump the
+# Fit-cache name of a model ("zebra_masked5m_k3_log_lin_align01_M2_v1" ...). Bump the
 # version suffix whenever a formula, prior or sampling setting changes (the
 # cache keys on name, seed, iter, warmup and a hash of the input data).
 # "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
@@ -182,7 +182,7 @@ zebra_check_stancode <- function(name, data) {
 zebra_cache_name <- function(name) {
   paste0("zebra_masked5m_",
          if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-         "log_lin_", ZEBRA_MODELS[[name]]$code, "_v1")
+         "log_lin_align01_", ZEBRA_MODELS[[name]]$code, "_v1")
 }
 
 # Initial values for every chain (zebra_init), seeded per chain.
@@ -385,7 +385,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 
 # zebra_loio_comparison through the development fit cache: with
 # UNWRAP_R_FIT_CACHE=1 the comparison table (with its per-zebra ELPDs and
-# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_lin_loio_v1 for
+# Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_lin_align01_loio_v1 for
 # the 3-nearest-neighbor table) and reused while the
 # key matches: a hash of the input data, of every fit's posterior draws
 # and of the integration settings. The integrals take hours for the larger
@@ -394,7 +394,7 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
 zebra_loio_comparison_cached <- function(fits, data,
                                          name = paste0("zebra_masked5m_",
                                            if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-                                           "log_lin_loio_v1"), ...) {
+                                           "log_lin_align01_loio_v1"), ...) {
   path <- unwrap_fit_cache_path(name)
   if (is.null(path)) return(zebra_loio_comparison(fits, data, ...))
   args <- list(...)
@@ -439,16 +439,15 @@ zebra_loio_steps <- function(table, models = names(ZEBRA_MODELS), exclude = char
 }
 
 # The model's AlignmentZ at raw group alignments: AlignmentZ standardizes
-# LogGroupKappa = log A^-1(alignment) (data.R); the
+# GroupAlignment (0 to 1, data.R); the
 # standardization is read back from the two columns, so a subset of the
 # fitted table keeps the fit's scale.
 zebra_alignment_to_z <- function(data, alignment) {
-  lk <- data$LogGroupKappa
+  a <- data$GroupAlignment
   z <- data$AlignmentZ
-  s <- sd(lk) / sd(z)
-  m <- mean(lk) - s * mean(z)
-  a <- pmin(pmax(alignment, ZEBRA_ALIGN_CLIP[1]), ZEBRA_ALIGN_CLIP[2])
-  (log(vapply(a, inverse_A1, numeric(1))) - m) / s
+  s <- sd(a) / sd(z)
+  m <- mean(a) - s * mean(z)
+  (alignment - m) / s
 }
 
 # Concentration contribution of the predictors not in exclude at each row
@@ -655,7 +654,7 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
 # speeds and neighbor distances) and one posterior-mean curve per zebra (adding its
 # concentration intercept and slopes, averaged over its own steps) over
 # the alignment range it experienced. data must keep the full table's
-# LogGroupKappa and AlignmentZ columns.
+# GroupAlignment and AlignmentZ columns.
 zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
   d <- posterior::as_draws_df(fit)
   tracks <- unique(as.character(data$Track))

@@ -26,7 +26,6 @@ ZEBRA_MIN_SEGMENT_FRAMES <- 30L
 ZEBRA_SMOOTH_FRAMES <- 15L
 ZEBRA_TOLERANCE_M <- 0.01
 ZEBRA_MIN_NEIGHBORS <- 3L
-ZEBRA_ALIGN_CLIP <- c(1e-3, 0.99)
 ZEBRA_DISTANCE_CLIP_M <- 0.1
 # Shift (m) added to each neighbor's net displacement before the log in the
 # neighbor speed, exp(mean(log((d + shift) / dt))), a shifted geometric mean
@@ -442,12 +441,9 @@ build_zebra_step_table <- function(data_dir,
   df <- do.call(rbind, parts)
   rownames(df) <- NULL
   df$Observation <- factor(df$Observation, levels = observations)
-  # Alignment enters the concentration model as the log of the group's own
-  # concentration, log A^-1(alignment), clipped to [0.001, 0.99];
-  # AlignmentZ standardizes it.
-  a <- pmin(pmax(df$GroupAlignment, ZEBRA_ALIGN_CLIP[1]), ZEBRA_ALIGN_CLIP[2])
-  df$LogGroupKappa <- log(vapply(a, inverse_A1, numeric(1)))
-  df$AlignmentZ <- zscore(df$LogGroupKappa)
+  # Alignment enters the concentration model as the 0 to 1 score itself, a
+  # straight line; AlignmentZ only centers and scales it.
+  df$AlignmentZ <- zscore(df$GroupAlignment)
   # Step speed (m/s), at least one frame per step (never zero); SpeedZ
   # standardizes log(speed). DistanceZ standardizes log(group distance).
   df$Speed <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)
@@ -523,8 +519,7 @@ zebra_centered_steps <- function(pos_x, pos_y, segments, sample_s = 1,
 # a step's duration (default: the longest step of step_table, the 5 m step
 # table, and at least 60 s). In bin_s second bins, per zebra, speed and
 # distance are averaged on the log scale (geometric means, m/s and m) and
-# alignment as the log neighbor concentration log A^-1(R), returned as a
-# resultant length; the pooled alignment is the median of the zebras.
+# alignment as it is (0 to 1); the pooled alignment is the median of the zebras.
 # Heading alignment is the mean cosine of the relative heading over a
 # centred follow_window_s window, per zebra and pooled (NA with fewer than
 # follow_min_steps steps). Time is in seconds from the approach. Returns
@@ -551,16 +546,8 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   steps$Following <- cos(wrap(steps$Heading - steps$GroupHeading))
   steps$time_s <- (steps$FrameCentre - scare[[observation]]) / ZEBRA_FPS
   steps$bin <- floor(steps$time_s / bin_s)
-  # The model's alignment scale, inverted to a tighter tolerance than
-  # inverse_A1 (which the step table uses) so the twins agree to 1e-9.
-  inv_A1 <- function(r) vapply(r, function(x) {
-    if (!is.finite(x)) return(NA_real_)
-    uniroot(function(k) A1_safe(k) - x, c(0, max(2, 1 / (1 - x))), tol = 1e-14)$root
-  }, numeric(1))
   steps$LogSpeed <- log(steps$Speed)
   steps$LogDistance <- log(steps$GroupDistance)
-  steps$LogGroupKappa <- log(inv_A1(pmin(pmax(steps$GroupAlignment, ZEBRA_ALIGN_CLIP[1]),
-                                         ZEBRA_ALIGN_CLIP[2])))
   all_bins <- seq(min(steps$bin), max(steps$bin))
   half <- max(as.integer(round(follow_window_s / bin_s / 2)), 0L)
   # Centred rolling sum over 2 * half + 1 bins, partial at the ends.
@@ -581,15 +568,13 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
     sc <- roll_sum(sc); n <- roll_sum(n)
     ifelse(n >= follow_min_steps, sc / n, NA_real_)
   }
-  A1_na <- function(k) { out <- rep(NA_real_, length(k)); i <- which(is.finite(k))
-    out[i] <- A1_safe(k[i]); out }
   gmean <- function(v) { v <- v[!is.na(v)]; if (length(v)) mean(v) else NA_real_ }
   rows <- lapply(unique(steps$Track), function(tr) {
     sub <- steps[steps$Track == tr, ]
     data.frame(time_s = (all_bins + 0.5) * bin_s, Track = tr,
                speed = exp(per_bin(sub$LogSpeed, sub$bin, gmean)),
                distance = exp(per_bin(sub$LogDistance, sub$bin, gmean)),
-               alignment = A1_na(exp(per_bin(sub$LogGroupKappa, sub$bin, gmean))),
+               alignment = per_bin(sub$GroupAlignment, sub$bin, gmean),
                following = rolling_cos(sub))
   })
   speeds <- do.call(rbind, rows)
