@@ -497,7 +497,7 @@ if __name__ == "__main__":
 EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_M2_every2"}
+          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_align01_M2_every2"}
 
 
 def load_every_second(tables):
