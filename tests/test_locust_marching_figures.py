@@ -125,7 +125,7 @@ def test_assets_selection_and_vector_export(own_direction, comparison, tmp_path)
 
 
 def test_individual_sd_rows_follow_panel_f():
-    """Panel g draws one checked-in SD summary per model, in panel f's order."""
+    """The notebook's variation panel draws one checked-in SD summary per model, in panel f's order."""
     selection = json.loads((figure.ASSETS / "psis_loio_selection.json").read_text())
     asset = json.loads((figure.ASSETS / "individual_sd.json").read_text())
     rows = figure.individual_sd_rows(selection)

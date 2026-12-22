@@ -191,15 +191,16 @@ CAPTION = (
     "projection screen raised. (d) Real (left) and virtual (right) swarms; the "
     "arrow indicates the virtual march direction. (e) Seeded illustrations of "
     "density (top) and motion order (bottom); these are stimulus schematics, "
-    "not recorded trajectories. Panels f-j come from a model in which each of "
+    "not recorded trajectories. Panels f-i come from a model in which each of "
     "the 444 individuals has its own mean direction. Red marks density and "
     "purple order throughout. "
     "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
     "each model from the best one, with bars of ±1 standard error. "
-    "(g) Standard deviation between individuals of the concentration "
-    "intercepts (pre-softplus scale) under each model in (f): posterior means "
-    "and 90% highest-density intervals. In (f) and (g), purple circles are "
-    "models with order and gray squares models without it. "
+    "Purple circles are models with order and gray squares models without it. "
+    "(g) Difference in held-out ELPD for each individual, ranked: the Order "
+    "model against the Intercept-only model (top), and the Density × Order "
+    "model against the Order model (bottom). Individuals in color are predicted "
+    "better by the first model, those in gray by the second. "
     "(h) Between individuals: posterior predictive density, at the march "
     "direction, of the individuals' mean directions, against order (top, one "
     "curve per density) and density (bottom, one curve per order). "
@@ -209,10 +210,6 @@ CAPTION = (
     "dashed lines mark the uniform density 1/(2π). Rings show the whole "
     "predictive density at three points of the darkest curve, with the march "
     "direction to the right. "
-    "(j) Difference in held-out ELPD for each individual, ranked: the Order "
-    "model against the Intercept-only model (top), and the Density × Order "
-    "model against the Order model (bottom). Individuals in color are predicted "
-    "better by the first model, those in gray by the second. "
     "One locust (number 261) has a tail effective sample size below 400 for "
     "its concentration offset (299) and its direction (364) in the Density × "
     "Order fit; everything else passes. "
@@ -474,18 +471,19 @@ def draw_artwork_labels(fig, *, family="Arial"):
         page_text(fig, x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
 
 
-def draw_selection_titles(fig):
-    """The letters and titles of panels f and g, and their shared key."""
+def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=483.0):
+    """The letters and titles of panels f and g, and the key of f's symbols
+    centred at ``key_x``."""
     panel_letter(fig, 352, 159, "f")
     panel_letter(fig, 558, 159, "g")
-    for text, x in (("Model selection", 482.0), ("Individual variation", 658.0)):
+    for text, x in (("Model selection", 482.0), (second, 658.0)):
         page_text(fig, x, 162, text, ha="center", va="top", fontsize=11, weight="bold")
     key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
     fig.legend(handles=key, frameon=False, ncols=2, loc="center", fontsize=9,
-               bbox_to_anchor=(582 / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
-               handlelength=1.8, handletextpad=.5, columnspacing=2, borderaxespad=0)
+               bbox_to_anchor=(key_x / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
+               handlelength=1.8, handletextpad=.5, columnspacing=1.6, borderaxespad=0)
 
 
 def draw_summary_title(fig):
@@ -505,13 +503,10 @@ def draw_model_name(ax, y, name):
         box_alignment=(1, .5), frameon=False, pad=0, annotation_clip=False))
 
 
-def draw_selection_panels(fig, selection, spread):
-    """Panels f and g on the page: (f) each candidate model's
-    leave-one-individual-out ELPD difference from the best model with its
-    standard error, and (g) the between-individual SD of the concentration
-    intercepts under each model (posterior mean and 90% HDI). Purple circles
-    are models with order, grey squares models without it. ``spread`` is
-    :func:`individual_sd_rows`."""
+def draw_selection_panel(fig, selection):
+    """Panel f on the page: each candidate model's leave-one-individual-out
+    ELPD difference from the best model with its standard error. Purple
+    circles are models with order, grey squares models without it."""
     ax = axes_at(fig, 422.0, 182.0, 122.0, 112.0)
     style_axis(ax)
     rows = selection["models"]
@@ -533,11 +528,15 @@ def draw_selection_panels(fig, selection, spread):
     ax.set_xlim(lo - pad, hi + pad)
     ax.set_xticks(round_ticks(lo - pad, hi + pad))
     ax.set_xlabel("ELPD difference", labelpad=6)
-    # Panel g: the between-individual standard deviation of the
-    # concentration intercepts under each model, on panel f's rows with
-    # f's symbols and colours (so g needs no row labels). Each individual
-    # saw one treatment: a model without order has to treat the effect of
-    # order as variation between individuals.
+
+
+def draw_variation_panel(fig, spread):
+    """The between-individual SD of the concentration intercepts under each
+    model (posterior mean and 90% HDI), beside panel f with its rows, symbols
+    and colours. ``spread`` is :func:`individual_sd_rows`. It is shown in the
+    notebook and is not part of the paper figure. Each individual saw one
+    treatment: a model without order has to treat the effect of order as
+    variation between individuals."""
     ax = axes_at(fig, 566.0, 182.0, 170.0, 112.0)
     style_axis(ax)
     ax.spines["left"].set_visible(False)
@@ -629,8 +628,8 @@ def draw_summary_panels(fig, stats, *, family="Arial"):
 
 #: Panels h and i: the two concentrations of the own-direction model, as
 #: (letter, title, parameter prefix, left edge of the axes).
-LEVELS = (("h", "Between individuals", "kmu", 66.0), ("i", "Within individuals", "kappa", 276.0))
-LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 165.0, 86.0, 190.0
+LEVELS = (("h", "Between individuals", "kmu", 66.0), ("i", "Within individuals", "kappa", 385.0))
+LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_ROW = 270.0, 86.0, 190.0
 LEVEL_TOP = 422.0
 
 
@@ -702,7 +701,7 @@ def draw_level_panels(fig, stats, *, family="Arial"):
     rows = (("over_order", "order_grid", DENSITY_LEVELS, plt.cm.Reds, "Order", "Density"),
             ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
     for letter, title, prefix, x in LEVELS:
-        panel_letter(fig, x - (47 if letter == "h" else 24), 347, letter)
+        panel_letter(fig, x - (47 if letter == "h" else 26), 347, letter)
         page_text(fig, x + LEVEL_WIDTH / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
         for row, (key, grid, levels, cmap, xlabel, legend) in enumerate(rows):
@@ -745,7 +744,7 @@ def draw_level_panels(fig, stats, *, family="Arial"):
                           handletextpad=.5, labelspacing=.25, borderpad=0, borderaxespad=0)
 
 
-#: Panel j: (better model, simpler model, what it adds, colour) per row.
+#: Panel g: (better model, simpler model, what it adds, colour) per row.
 RANKED = (("Order", "Intercept-only", "order", ORDER_COLOR),
           ("Density × Order", "Order", "density", DENSITY_COLOR))
 
@@ -760,18 +759,16 @@ def ranked_differences(scores, first, second):
 
 
 def draw_ranked_scores(fig, scores):
-    """Panel j on the page: every held-out individual, ranked by how much
+    """Panel g on the page: every held-out individual, ranked by how much
     better the first model of each :data:`RANKED` pair predicts it. Coloured
     individuals are predicted better by the first model, grey ones by the
-    second. Both plots share one scale."""
-    panel_letter(fig, 520, 347, "j")
-    page_text(fig, 654, 350, "Individual-level prediction", ha="center", va="top",
-              fontsize=11, weight="bold")
+    second. Both plots share their axes."""
     values = [ranked_differences(scores, first, second) for first, second, _, _ in RANKED]
     low, high = min(v[-1] for v in values), max(v[0] for v in values)
-    for row, ((first, second, added, color), v) in enumerate(zip(RANKED, values)):
+    height, gap = 60.0, 10.0
+    for row, ((_, _, added, color), v) in enumerate(zip(RANKED, values)):
         n, better = len(v), int((v > 0).sum())
-        ax = axes_at(fig, 572, LEVEL_TOP - 44 + row * LEVEL_ROW, 164, 130)
+        ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
         style_axis(ax)
         for part, start, c in ((v[:better], 0, color), (v[better:], better, WITHOUT_COLOR)):
             if len(part):
@@ -781,16 +778,19 @@ def draw_ranked_scores(fig, scores):
         ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
         ax.set_yticks([t for t in range(-10, 11, 2) if 1.08 * low <= t <= 1.18 * high])
         ax.set_xticks(range(0, n + 1, 100))
-        ax.set_xlabel("Individuals (ranked)", labelpad=4)
-        ax.set_ylabel(f"ELPD difference\n({first} vs. {second})", labelpad=4)
-        ax.text(.97, .9, f"{better} better with {added}", transform=ax.transAxes,
+        ax.text(.98, .86, f"{better} better with {added}", transform=ax.transAxes,
                 ha="right", va="center", color=color)
-        ax.text(.04, .12, f"{n - better} better without {added}", transform=ax.transAxes,
+        ax.text(.04, .16, f"{n - better} better without", transform=ax.transAxes,
                 va="center", color=WITHOUT_COLOR)
+        if row == 0:
+            ax.tick_params(labelbottom=False)
+    ax.set_xlabel("Individuals (ranked)", labelpad=3)
+    page_text(fig, 571, 182.0 + height + gap / 2, "ELPD difference", rotation=90,
+              ha="center", va="center")
 
 
 def load_comparison(path=None):
-    """The table behind panels f, g and j (``figure_own_direction.py``):
+    """The table behind panels f and g (``figure_own_direction.py``):
     ``models``, best first, with the ELPD difference from the best model and
     its standard error, and the between-individual SD of the concentration;
     ``scores``, each individual's held-out ELPD by model; and ``centres``, the
@@ -800,19 +800,17 @@ def load_comparison(path=None):
 
 def draw_figure(stats, comparison, *, family="Arial", original=True):
     """Draw the paper figure: the original artwork of panels a-e, placed by
-    :func:`artwork_placements`, with its lettering and panels f-j redrawn.
+    :func:`artwork_placements`, with its lettering and panels f-i redrawn.
     ``stats`` is :func:`level_statistics` and ``comparison``
     :func:`load_comparison`. ``original=False`` leaves out the artwork.
     """
-    spread = individual_sd_rows(comparison, {"models": [
-        {"name": m["name"], "has_order": m["has_order"], **m["sigma"]} for m in comparison["models"]]})
     with mpl.rc_context(page_style(family)):
         fig = new_page()
         draw_artwork_labels(fig, family=family)
         draw_selection_titles(fig)
-        draw_selection_panels(fig, comparison, spread)
-        draw_level_panels(fig, stats, family=family)
+        draw_selection_panel(fig, comparison)
         draw_ranked_scores(fig, comparison["scores"])
+        draw_level_panels(fig, stats, family=family)
         buffer = io.StringIO()
         # the former script name, kept so the outputs stay byte-identical
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
@@ -991,8 +989,9 @@ def panels_f_g(table=None, fits=None, *, family="Arial"):
     individual_sd = None if fits is None else individual_sd_from_fits(fits)
     with mpl.rc_context(page_style(family)):
         fig = new_page()
-        draw_selection_titles(fig)
-        draw_selection_panels(fig, selection, individual_sd_rows(selection, individual_sd))
+        draw_selection_titles(fig, second="Individual variation", key_x=582.0)
+        draw_selection_panel(fig, selection)
+        draw_variation_panel(fig, individual_sd_rows(selection, individual_sd))
         return show_region(fig, "f-g")
 
 
@@ -1023,7 +1022,7 @@ def comparison_from_fits(table, results, df):
 
 def paper_figure(idata, comparison=None, *, family="Arial"):
     """The complete paper figure: panels h and i from the own-direction
-    density x order fit ``idata``, and f, g and j from ``comparison``
+    density x order fit ``idata``, and f and g from ``comparison``
     (:func:`comparison_from_fits`; default: the checked-in table)."""
     from IPython.display import SVG as DisplaySVG
 

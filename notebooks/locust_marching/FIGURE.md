@@ -6,7 +6,7 @@ into pieces that are each moved and scaled as a whole
 (`artwork_placements` in `figures.py`), so panel d's calibrated 10 cm scale
 bar keeps its length relative to its photograph. The photographs share one
 row, the density and order levels run from low to high, and the lettering is
-set again around them. Panels f–j are redrawn from the numerical inputs. Density is
+set again around them. Panels f–i are redrawn from the numerical inputs. Density is
 red and order purple in every panel; models without order are gray.
 
 The current styling uses 16-point panel letters, bold 11-point titles,
@@ -152,10 +152,10 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-All five panels come from the own-direction model
+Panels f–i come from the own-direction model
 (`models.own_direction_model`), in which each individual has its own mean
 direction: `direction_i ~ vonMises(mu, kappa_mu)` and `y_it ~
-vonMises(direction_i, kappa_i)`. Panels f, g and j read
+vonMises(direction_i, kappa_i)`. Panels f and g read
 `assets/locust_density_order/own_direction.json`; h and i are computed from
 the posterior of the density × order fit.
 
@@ -163,11 +163,10 @@ the posterior of the density × order fit.
 PSIS leave-one-individual-out over 444 individuals, with bars of ±1 standard
 error of the paired difference.
 
-**g — Individual variation.** Posterior mean and 90% highest-density interval
-of `sigma`, the standard deviation between individuals of the concentration
-intercepts, before softplus. It describes only how consistently each
-individual keeps its own direction, because the spread of the directions is
-`kappa_mu`. Rows, symbols and colours follow f.
+**g — Individual-level prediction.** The terms of f's sums for two pairs of
+models: each individual's ELPD under Order minus that under Intercept-only
+(top) and under Density × Order minus that under Order (bottom), ranked. Both
+plots share one scale.
 
 **h — Between individuals.** Posterior predictive density, at the marching
 direction, of the individuals' mean directions (`mu`, `kappa_mu`), against
@@ -177,11 +176,6 @@ order (top) and density (bottom): posterior mean and 90% HDI.
 own direction is `mu`, with its concentration offset at zero (`mu`, `kappa`).
 The dashed line in h and i is the uniform density, `1/(2*pi)`, and each ring
 is the whole predictive density at one point of the darkest curve.
-
-**j — Individual-level prediction.** The terms of f's sums for two pairs of
-models: each individual's ELPD under Order minus that under Intercept-only
-(top) and under Density × Order minus that under Order (bottom), ranked. Both
-plots share one scale.
 
 ## Correcting prediction coordinates
 
