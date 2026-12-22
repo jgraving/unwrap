@@ -50,29 +50,29 @@ SEED = 123
 PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 PIN_SHA256 = {
     "fit_cache/locust_density_hier.meta.json":
-        "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
+        "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
     "fit_cache/locust_density_hier.nc":
-        "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
+        "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
     "fit_cache/locust_density_hier_intercept.meta.json":
-        "9aa59cf77d3aa9f22784f65962c3254efca947ea61eb80fa0c8a586f726e6c32",
+        "353873011ad36b8de30ecfc3ab704ebae1983a07add99b25fadbdb204bed4bbe",
     "fit_cache/locust_density_hier_intercept.nc":
-        "e4bed92b70b7a8cfd72151f80821935ad45ab17f4eb3942238bfcfeb58fe4f36",
+        "5e7c00f451c176c54beeaf2fd7cc9771449517192db2c9cc0d14b9d4443697b5",
     "fit_cache/locust_density_hier_t_density.meta.json":
-        "f473160ae66a61d9c2697e6937a2f8cfa2ab9a20ead756f4a280a9d3a15ab763",
+        "172738b24088ac9e830da849e7259d97350b9e749e297848441862f440ddcb9a",
     "fit_cache/locust_density_hier_t_density.nc":
-        "0fbd3a7a782fa76fca8038b5740e807e5f5b512e9f484b6d954775206277466a",
+        "1c35152868679e7ecdd2f3b519d546fcba0bd53f9e64deb8ce5836f705e65601",
     "fit_cache/locust_density_hier_t_densitypt_order.meta.json":
-        "93d3d4366d08190b555a876f66688e6cb0ae74f88f950aa0585aafbe3c1be28d",
+        "802cc9efea27265d04cb70d01bdb52aa4af92186c534421c0e80808218fb53be",
     "fit_cache/locust_density_hier_t_densitypt_order.nc":
-        "23bf764e55ba1e0a68179e6580f0b8d569fe9c7dcc1bf2cef043e6c533e5d29a",
+        "1573aea548b56e0d4c44cd68a7ed0b5e90c892927716741cb4301b2a32d6155f",
     "fit_cache/locust_density_hier_t_densityxt_order.meta.json":
-        "7d851a1262ff760fb1013f06fd92fa850b0f57a5531c1dd51bccd824d5737902",
+        "4659c42fa90c8b5de518d720f85e49e0e664c5a7c974633dc917c405dc7455b1",
     "fit_cache/locust_density_hier_t_densityxt_order.nc":
-        "2bec58c6c8f5ba91272b51947199e671dfbf487ea9bd73eb1caaf795f98e5657",
+        "cae1ed1eadd7dbf80909fce0c0de5559da948245b7004a04812dc46457d1560e",
     "fit_cache/locust_density_hier_t_order.meta.json":
-        "bcfcf583fc5a85f9177342aaea59ffa3eaac48b20b3304033aa08429901cb2bb",
+        "2333763b466fbbac16abcf40cc72f35fcef5496237a035e72ace840f8cae2534",
     "fit_cache/locust_density_hier_t_order.nc":
-        "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
+        "7afdb35d23b1357b20d93acfd19ff86f5f2c56bb8e17abdc36171b5bee20cb77",
 }
 #: The tables the pinned fits were sampled on are built from the
 #: ``density_order/`` parts at :data:`PIN_REVISION` with this study's
@@ -152,7 +152,7 @@ def fit_hierarchical(model, seed=123, cores=4):
     keep += [v.name for v in pm_model.deterministics
              if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
     compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
-    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False,
+    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False, save_warmup=False,
                           **SAMPLER)
     return idata
 
