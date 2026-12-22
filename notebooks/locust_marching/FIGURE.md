@@ -112,10 +112,10 @@ needed only for these optional preparation steps):
 
 ```bash
 python -m pip install 'pymupdf>=1.26.6,<2'
-python tools/upgrade_locust_figure_images.py --export-pdf /path/to/locust_density_order_figure.pdf
+python notebooks/locust_marching/figure_images.py --export-pdf /path/to/locust_density_order_figure.pdf
 ```
 
-`tools/refresh_locust_figure_artwork.py` re-applies the same upgrade
+`notebooks/locust_marching/figure_refresh.py` re-applies the same upgrade
 automatically after every artwork re-extraction, so the high-resolution
 payloads survive a refresh deterministically.
 
@@ -142,7 +142,7 @@ To repeat the extraction from a local copy of the **pinned** source PDF
 
 ```bash
 python -m pip install 'pymupdf>=1.24,<2'
-python tools/prepare_locust_figure_assets.py --pdf /path/to/locust_density_order_figure.pdf
+python notebooks/locust_marching/figure_assets.py --pdf /path/to/locust_density_order_figure.pdf
 ```
 
 The command validates the source checksum and extracts image streams
@@ -155,7 +155,7 @@ inferred from extraction; keep the credit with the figure.
 **f — Model comparison.** Five specifications of the step-level hierarchical
 model are compared by **PSIS leave-one-individual-out** over 444 individuals.
 The input is `assets/locust_density_order/psis_loio_selection.json`, which
-`tools/extract_locust_loio_selection.py` parses from the notebook's saved
+`notebooks/locust_marching/figure_loio_selection.py` parses from the notebook's saved
 output. It records, for each specification, the ELPD, the difference from
 the best model with its paired SE, the maximum Pareto k and the number of
 individuals with k > 0.7. Bars are ±1 SE. See "Model selection (panel f)"
@@ -236,8 +236,9 @@ higher-resolution native source, stored at up to 400 effective dpi, while
 panel crops, placements, the calibrated scale bar and the 10 cm label remain
 exactly as in the original.
 
-The cloud workflow `Locust figure fidelity` compares source and exported artwork
-and runs the scientific/export tests. All changes in this pass concern typography
+The workflow `Locust figure fidelity` (on pull requests and pushes to
+`main` that touch this figure) runs `figure_refresh.py` twice, checks that
+the SVG comes out the same both times, and runs the scientific/export tests. All changes in this pass concern typography
 and image export; saved numerical summaries and sampling specifications are unchanged.
 
 ## Model selection (panel f)
@@ -255,12 +256,12 @@ estimates with caution, and refit without such an individual if its score
 matters to a conclusion.
 
 ```bash
-python tools/extract_locust_loio_selection.py
+python notebooks/locust_marching/figure_loio_selection.py
 ```
 
 ## Individual variation (panel g)
 
-`tools/extract_locust_individual_sd.py` reads the five cached candidate fits
+`notebooks/locust_marching/figure_individual_sd.py` reads the five cached candidate fits
 of the notebook (`fit_cache/locust_density_hier_*.nc` in
 `jgraving/unwrap-data`, the fits that panel f scores), checks each file
 against the SHA-256 in its metadata, rejects a fit with divergences, and
@@ -273,7 +274,7 @@ separate, so that ratio has no joint interval). Nothing is sampled, and the
 figure script itself reads only the small JSON asset.
 
 ```bash
-python tools/extract_locust_individual_sd.py --data-root /path/to/unwrap-data
+python notebooks/locust_marching/figure_individual_sd.py --data-root /path/to/unwrap-data
 ```
 
 The standard deviation is on the scale of the concentration predictor, before

@@ -5,30 +5,22 @@ are retained. Full figure regeneration remains locust_marching/figures.py.
 """
 import argparse
 import base64
-from copy import deepcopy
 import hashlib
-import io
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
 import fitz
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib import font_manager
 import cairosvg
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "notebooks"))
-sys.path.insert(0, str(ROOT / "tools"))
 from locust_marching import figures as figure
-import prepare_locust_figure_assets as prepare
-import upgrade_locust_figure_images as upgrade_tool
+from locust_marching import figure_assets as prepare
+from locust_marching import figure_images as upgrade_tool
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -36,9 +28,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     reference = figure.ASSETS / "reference.pdf"
     assert figure.sha256(reference) == prepare.PDF_SHA
-    # Re-extract with the original compact density unit preserved.
+    # Re-extract panels a-e (and their compact density unit) from the
+    # manuscript PDF, then swap in the high-resolution photos.
     with fitz.open(reference) as original:
-        font_bytes = original.extract_font(10)[3]
         source_svg, changed = prepare.extract_original_panels(original)
     assert changed == 0
     source_svg = upgrade_tool.upgrade_svg_payloads(source_svg)
@@ -51,45 +43,21 @@ def main(argv=None):
     stem = ROOT / "assets/locust-density-publication/locust_density_publication"
     before_svg = stem.with_suffix(".svg").read_text()
     root = ET.fromstring(before_svg)
-    parents = {child: parent for parent in root.iter() for child in parent}
-    # These named groups are the previous h label and generated e unit only.
-    for identifier in ("text_33", "text_65"):
-        node = next((item for item in root.iter() if item.get("id") == identifier), None)
-        if node is not None and any("Cmex10" in value
-                                    for child in node.iter()
-                                    for value in child.attrib.values()):
-            parents[node].remove(node)
-    previous_label = next((item for item in root.iter()
-                           if item.get("id") == "predictive-density-label"), None)
-    if previous_label is not None:
-        parents[previous_label].remove(previous_label)
     original_node = next(item for item in root if item.tag == "{"+figure.SVG+"}svg")
     index = list(root).index(original_node)
     source = ET.fromstring(source_svg)
     figure.polish_original_panels(source)
     source.set("x", "0"); source.set("y", "0")
     root.remove(original_node); root.insert(index, source)
-    with tempfile.TemporaryDirectory() as directory:
-        font_path = Path(directory) / "original-arial.ttf"
-        font_path.write_bytes(font_bytes)
-        prop = font_manager.FontProperties(fname=str(font_path))
-        fig = plt.figure(figsize=(750/72, 525/72))
-        fig.patch.set_visible(False)
-        figure.add_compact_unit_label(fig, 380.576, 525-(401.301+89.75/2),
-                                      "Predictive density", "rad", -1,
-                                      fontsize=9, rotation=90, prop=prop)
-        buf = io.StringIO()
-        fig.savefig(buf, format="svg", metadata={"Date": None})
-        plt.close(fig)
-        label_root = ET.fromstring(buf.getvalue())
-    label = next(node for node in label_root.iter()
-                 if node.get("id") == "predictive-density-label")
-    root.append(deepcopy(label))
     ET.register_namespace("", figure.SVG)
     svg = "\n".join(line.rstrip() for line in ET.tostring(root, encoding="unicode").splitlines()) + "\n"
     stem.with_suffix(".svg").write_text(svg)
+    # Keep the committed PDF's creation date, so unchanged artwork gives an
+    # unchanged PDF apart from the random file identifier.
+    with fitz.open(stem.with_suffix(".pdf")) as previous:
+        created = previous.metadata["creationDate"]
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
-    figure.restore_pdf_source_images(stem.with_suffix(".pdf"))
+    figure.restore_pdf_source_images(stem.with_suffix(".pdf"), creation_date=created)
     with fitz.open(stem.with_suffix(".pdf")) as output:
         output[0].get_pixmap(matrix=fitz.Matrix(4, 4)).save(stem.with_suffix(".png"))
         if args.preview:
@@ -108,15 +76,11 @@ def main(argv=None):
     stem.with_suffix(".html").write_text(html)
     metadata = json.loads(stem.with_suffix(".json").read_text())
     metadata["code_revision"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    for relative in list(metadata["source_sha256"]):
-        metadata["source_sha256"][relative] = figure.sha256(ROOT / relative)
-    for path in (reference, Path(__file__)):
-        relative = path.relative_to(ROOT).as_posix()
-        metadata["source_sha256"][relative] = figure.sha256(path)
+    metadata["source_sha256"] = {
+        path.relative_to(ROOT).as_posix(): figure.sha256(path)
+        for path in (*figure.source_files(), Path(__file__))}
     metadata["artwork_refresh"] = {
         "source": "Original manuscript PDF",
-        "source_font": "Embedded ArialMT (xref 10), used for the h label",
-        "font_sha256": hashlib.sha256(font_bytes).hexdigest(),
         "superscript_scale": figure.SUPERSCRIPT_SCALE,
         "superscript_rise_em": figure.SUPERSCRIPT_RISE,
         "density_unit": "Retained original vector artwork",

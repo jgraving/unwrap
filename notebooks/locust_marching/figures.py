@@ -270,7 +270,15 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
     return patch
 
 
-def restore_pdf_source_images(path):
+def source_files():
+    """The code and asset files whose hashes go into the figure provenance."""
+    sources = [Path(__file__), Path(__file__).with_name("figure_assets.py"),
+               ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
+               ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
+    return [path for path in sources if path.is_file()]
+
+
+def restore_pdf_source_images(path, creation_date=None):
     """Keep the checked-in high-resolution JPEG streams in the exported PDF.
 
     CairoSVG preserves the pixel dimensions but decodes/re-encodes the source
@@ -278,6 +286,10 @@ def restore_pdf_source_images(path):
     rasters from the author's Keynote export (see images.json); copy those
     image objects back without changing any placement, crop, scale bar or
     drawing command.
+
+    ``creation_date`` (a PDF date string such as ``"D:20261210165701Z"``)
+    replaces the export time that cairo writes, so a refresh of unchanged
+    artwork gives a byte-identical PDF.
     """
     import fitz
     manifest = json.loads((ASSETS / "images.json").read_text())
@@ -305,6 +317,9 @@ def restore_pdf_source_images(path):
     document.delete_page(temporary_page)
     if [item["bbox"] for item in geometry] != [item["bbox"] for item in document[0].get_image_info()]:
         raise ValueError("Photo placement changed during PDF export")
+    if creation_date is not None:
+        info = document.xref_get_key(-1, "Info")[1].split()[0]
+        document.xref_set_key(int(info), "CreationDate", f"({creation_date})")
     data = document.tobytes(garbage=4, deflate=True)
     document.close()
     Path(path).write_bytes(data)
@@ -631,7 +646,7 @@ def selection_from_table(table):
 def individual_sd_from_fits(fits, probability=.90):
     """Panel g's rows from the candidate fits (``fit.fit_candidates``): the
     posterior mean and 90% HDI of the SD of the individual concentration
-    intercepts (as ``tools/extract_locust_individual_sd.py`` computes it
+    intercepts (as ``notebooks/locust_marching/figure_individual_sd.py`` computes it
     from the pinned snapshots)."""
     rows = []
     for name, (_, idata) in fits.items():
@@ -770,12 +785,9 @@ def main_composite(argv=None):
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
     selection = json.loads((ASSETS / "psis_loio_selection.json").read_text())
     individual_sd = json.loads((ASSETS / "individual_sd.json").read_text())
-    sources = [Path(__file__), ROOT / "tools/prepare_locust_figure_assets.py",
-               ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
-               ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
     metadata = {"data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "inputs_sha256": INPUT_HASHES, "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in sources if p.is_file()},
+        "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in source_files()},
         "python": platform.python_version(), "font_family": args.font_family, "fonts": fonts,
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
         "posterior_chains": post.sizes["chain"], "posterior_draws_per_chain": post.sizes["draw"],

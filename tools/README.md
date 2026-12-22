@@ -7,11 +7,9 @@
   `.ipynb` sources.
 * `prepare_zebra_map_data.py`: rebuilds the zebra map data files for
   unwrap-data.
-* `extract_locust_*.py`, `prepare_locust_figure_assets.py`,
-  `refresh_locust_figure_artwork.py`, `upgrade_locust_figure_images.py`: the
-  locust marching figure's assets (see `notebooks/locust_marching/FIGURE.md`).
-
-The scripts that draw the docs figures are in `website/diagrams/`.
+The scripts that draw the docs figures are in `website/diagrams/`, and the
+locust marching figure's asset scripts are `notebooks/locust_marching/figure_*.py`
+(see `notebooks/locust_marching/FIGURE.md`).
 
 # Editing notebooks one cell at a time
 

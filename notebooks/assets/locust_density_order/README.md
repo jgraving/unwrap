@@ -7,7 +7,7 @@ matches the image checked in at
 carries the higher-resolution pixels of the author's Keynote export of the
 same figure (`locust_density_order_figure.pdf`, SHA-256 recorded in
 `images.json`). These are source pixels, not rendered PDF page crops or
-AI-generated replacements. `tools/upgrade_locust_figure_images.py` performs
+AI-generated replacements. `notebooks/locust_marching/figure_images.py` performs
 the swap: each raster is resized to at most 400 effective pixels per display
 point (never above native), encoded at JPEG quality 88, and re-anchored in
 the SVG with a per-image scale transform so every display box, clip path and
@@ -28,15 +28,15 @@ omitted; both are cropped to the published framing before resizing.
 `images.json` records the low- and high-resolution source PDF SHA-256s, the
 resize policy, the manuscript payload hashes, and each stored image hash.
 `reference.pdf` remains the checksum-pinned original for typography and crop
-comparison; `tools/refresh_locust_figure_artwork.py` re-extracts the artwork
+comparison; `notebooks/locust_marching/figure_refresh.py` re-extracts the artwork
 from it and deterministically re-applies the high-resolution payloads.
 `psis_loio_selection.json` is parsed from the Python notebook's saved
 five-model PSIS leave-one-individual-out table by
-`tools/extract_locust_loio_selection.py`; it is not inferred from plotted
+`notebooks/locust_marching/figure_loio_selection.py`; it is not inferred from plotted
 coordinates.
 `individual_sd.json` holds panel g's between-individual standard deviations
 (posterior mean and 90% HDI of `kappa_1|animal_id_sigma` in each of the five
-cached candidate fits), written by `tools/extract_locust_individual_sd.py`
+cached candidate fits), written by `notebooks/locust_marching/figure_individual_sd.py`
 with the data revision and each fit's checksum.
 
 Photo credit: Centre for the Advanced Study of Collective Behaviour. The

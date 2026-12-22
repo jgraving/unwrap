@@ -16,4 +16,10 @@ is on ``sys.path``)::
 * ``plots``:   the notebook's figures;
 * ``figures``: the paper figures (CLI; ``composite`` needs no
                Bambi).
+
+The ``figure_*`` scripts prepare the inputs that ``figures`` reads (see
+``FIGURE.md``): ``figure_assets`` and ``figure_images`` extract the panel
+artwork and photos from the manuscript PDF, ``figure_refresh`` re-exports
+the figure artwork without the model fits, and ``figure_loio_selection``
+and ``figure_individual_sd`` write the panel f and g summaries.
 """
