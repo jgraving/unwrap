@@ -73,13 +73,13 @@ FITS_HASHES = {
         "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
-    "loio/beetle_light/loio_light.csv":
+    "fit_cache/beetles_loio_light.csv":
         "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
-    "loio/beetle_light/loio_pooled.csv":
+    "fit_cache/beetles_loio_pooled.csv":
         "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
-    "loio/beetle_light/loio_additive.csv":
+    "fit_cache/beetles_loio_additive.csv":
         "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
-    "loio/beetle_light/loio_baseline.csv":
+    "fit_cache/beetles_loio_baseline.csv":
         "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
 }
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
@@ -589,13 +589,13 @@ def loio_summary(root):
     from the best model, with the standard error across beetles."""
     import pandas as pd
 
-    frames = {m: pd.read_csv(Path(root) / f"loio/beetle_light/loio_{m}.csv", dtype={"beetle": str})
+    frames = {m: pd.read_csv(Path(root) / f"fit_cache/beetles_loio_{m}.csv", dtype={"beetle": str})
               for m, _ in LOIO_MODELS
-              if (Path(root) / f"loio/beetle_light/loio_{m}.csv").exists()}
+              if (Path(root) / f"fit_cache/beetles_loio_{m}.csv").exists()}
     beetles = frames["light"]["beetle"].to_numpy()
     for m, f in frames.items():
         if not (f["beetle"].to_numpy() == beetles).all():
-            raise ValueError(f"loio_{m}.csv lists the beetles in a different order")
+            raise ValueError(f"beetles_loio_{m}.csv lists the beetles in a different order")
     elpd = {m: f["elpd"].to_numpy(float) for m, f in frames.items()}
     best = max(elpd, key=lambda m: elpd[m].sum())
     n = beetles.size

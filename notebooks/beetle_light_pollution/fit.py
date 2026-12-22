@@ -59,7 +59,7 @@ PIN_SHA256 = {
 #: (``beetles_light_fit``) and the pooled light-off fit
 #: (``beetles_pooled_light_off_fit``), both sampled at seed 42 with
 #: :data:`TREATMENT_SAMPLER`, and the SHA-256 of each file.
-FITS_PIN_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
+FITS_PIN_REVISION = "dcfcec20bc1a08e8eeb6bb07029c415538fa21e0"
 FITS_PIN_SHA256 = {
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
@@ -235,8 +235,9 @@ def load_or_fit_baseline(model, seed=SEED):
 
 
 def write_loio(out, *, data_root=None, backend=None) -> int:
-    """``loio_light.csv``, ``loio_pooled.csv``, ``loio_additive.csv`` and
-    ``loio_baseline.csv`` in ``out``: each beetle's LOIO ELPD and Pareto k
+    """``beetles_loio_light.csv``, ``beetles_loio_pooled.csv``,
+    ``beetles_loio_additive.csv`` and ``beetles_loio_baseline.csv`` in
+    ``out``: each beetle's LOIO ELPD and Pareto k
     (``method`` psis)."""
     from beetle_light_pollution import posthoc
 
@@ -254,7 +255,7 @@ def write_loio(out, *, data_root=None, backend=None) -> int:
         import pandas as pd
 
         pd.DataFrame({"beetle": res.groups, "elpd": res.elpd_i, "pareto_k": res.pareto_k,
-                      "method": "psis"}).to_csv(out / f"loio_{key}.csv", index=False)
+                      "method": "psis"}).to_csv(out / f"beetles_loio_{key}.csv", index=False)
     print(f"wrote {out}")
     return 0
 
