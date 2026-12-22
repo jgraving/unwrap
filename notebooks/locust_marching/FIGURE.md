@@ -44,22 +44,19 @@ Font files are not redistributed. SVG/PDF lettering is outlined to preserve
 the selected face on other computers. CairoSVG requires the Cairo system
 library.
 
-The first run fetches only `locust_density_hier.nc` and its metadata (about
-29 MB) from `jgraving/unwrap-data` revision
-`32388a4fa045701b67115cdfa6e4fb2dfca3da42`. SHA-256 checksums are verified
-before reading. Subsequent runs work offline. Existing files are never
-overwritten by a download. No fitting, notebook execution, or full tracking
-download is required. The cache has four chains × 1,000 retained draws and
-zero divergent transitions; the command rejects divergent caches.
-On the eight fixed effects plus the concentration-offset scale, the pinned
-cache has maximum rank-normalized R-hat 1.008955, minimum bulk ESS 729.66,
-and minimum tail ESS 1150.57 (ArviZ 1.3.1). These are checks of the existing
-fit, not a newly sampled fit.
+The first run fetches only the Density × Order fit of the full model,
+`locust_density_own_direction_t_densityxt_order.nc`, from
+`jgraving/unwrap-fits` revision `03146137506039b4e8281873acb1e58f949e8f67`.
+Its SHA-256 checksum is verified before reading. Subsequent runs work
+offline. Existing files are never overwritten by a download. No fitting,
+notebook execution, or full tracking download is required. The fit has four
+chains × 3,000 retained draws and no divergent transitions; the command
+rejects divergent fits.
 
-To use an existing data checkout:
+To use an existing checkout of that repository:
 
 ```bash
-python notebooks/locust_marching/figures.py --data-root /path/to/unwrap-data --font-dir /path/to/arial-fonts
+python notebooks/locust_marching/figures.py --data-root /path/to/unwrap-fits --font-dir /path/to/arial-fonts
 ```
 
 The default output is the ignored `figures/locust-density/` directory.

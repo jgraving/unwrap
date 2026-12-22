@@ -251,9 +251,13 @@ def test_pdf_export_preserves_native_photo_streams(own_direction, comparison, tm
 def own_direction():
     """Posterior draws of the own-direction density x order model."""
     rng = np.random.default_rng(7)
-    names = [f"{p}_{t}" for p in ("kmu", "kappa") for t in ("intercept", *figure.TERMS[1:])]
-    return xr.Dataset({name: (("chain", "draw"), rng.normal(.5, .3, size=(2, 30)))
-                       for name in ("mu_intercept", *names)})
+    terms = list(figure.TERMS[1:])
+    return xr.Dataset(
+        {**{name: (("chain", "draw"), rng.normal(.5, .3, size=(2, 30)))
+            for name in ("mu", "kmu_intercept", "kappa_intercept")},
+         # stored in another order than the figure's, which must not matter
+         **{f"{p}_slope": (("chain", "draw", "term"), rng.normal(.5, .3, size=(2, 30, 3)))
+            for p in ("kmu", "kappa")}}, coords={"term": terms[::-1]})
 
 
 @pytest.fixture
@@ -275,9 +279,9 @@ def test_level_density_matches_scipy(own_direction):
     o, d = 2 * order - 1, np.log2(density) / 3 - 1
     for prefix in ("kmu", "kappa"):
         eta = own_direction[f"{prefix}_intercept"].values.ravel() + sum(
-            own_direction[f"{prefix}_{t}"].values.ravel() * (x - CENTRES[t])
+            own_direction[f"{prefix}_slope"].sel(term=t).values.ravel() * (x - CENTRES[t])
             for t, x in zip(figure.TERMS[1:], (d, o, d * o)))
-        pdf = vonmises.pdf(0, np.logaddexp(0, eta), loc=own_direction["mu_intercept"].values.ravel())
+        pdf = vonmises.pdf(0, np.logaddexp(0, eta), loc=own_direction["mu"].values.ravel())
         result = figure.level_density(own_direction, prefix, CENTRES, order, density)
         np.testing.assert_allclose(result["mean"], pdf.mean(), atol=1e-12)
         assert result["low"] <= result["mean"] <= result["high"]

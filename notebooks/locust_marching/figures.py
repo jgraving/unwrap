@@ -174,13 +174,13 @@ NB = ROOT / "notebooks"
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
 ASSETS = NB / "assets/locust_density_order"
-DATA_REVISION = "32388a4fa045701b67115cdfa6e4fb2dfca3da42"
-INPUT_HASHES = {
-    "fit_cache/locust_density_hier.nc": "2929e5a26be90fcd2ff25d9d4d78ec4a28b27ab8213d60a291609daf58efeab6",
-    "fit_cache/locust_density_hier.meta.json": "e262db02063dca72bad1132b03d79178e055dc0d0d4ca2954d69be91beacc94e",
-}
-#: The final own-direction fit (panels h and i).
+#: The Density × Order fit of the full model (panels h and i), and the
+#: unwrap-fits commit that holds it.
+FIT_REVISION = "03146137506039b4e8281873acb1e58f949e8f67"
 OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order.nc"
+INPUT_HASHES = {
+    OWN_DIRECTION_FIT: "81d45f0258c530fba19e6206e221eda4c862ac11ad633e70a4a4bfb596139268",
+}
 INK, MUTED = "#262626", "#686868"
 MU_COLOR, KAPPA_COLOR = "#8c564b", "#2ca02c"
 SVG = "http://www.w3.org/2000/svg"
@@ -211,9 +211,6 @@ CAPTION = (
     "dashed lines mark the uniform density 1/(2π). Rings show the whole "
     "predictive density at three points of the darkest curve, with the march "
     "direction to the right. "
-    "One locust (number 261) has a tail effective sample size below 400 for "
-    "its concentration offset (299) and its mean direction (364) in the Density × "
-    "Order fit; everything else passes. "
     "Photos and stimulus renderings are extracted from the manuscript figure; "
     "photo credit: Centre for the Advanced Study of Collective Behaviour "
     "(manuscript states used with permission)."
@@ -221,9 +218,9 @@ CAPTION = (
 
 
 def prepare_inputs(root, *, download=False):
-    """Check (and with ``download`` fetch) the pinned unwrap-data inputs.
-    """
-    return pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
+    """Check (and with ``download`` fetch) the pinned fit."""
+    return pinned.fetch(root, INPUT_HASHES, FIT_REVISION, repo=pinned.FITS_REPO,
+                        download=download)
 
 
 #: Density is red and order purple in every panel (the hues of the stimulus
@@ -646,17 +643,16 @@ def level_concentration(post, prefix, centres, order, density):
         raise ValueError("Prediction requested outside the fitted stimulus range")
     o, d = 2 * order.ravel() - 1, np.log2(density.ravel()) / 3 - 1
     design = np.stack([d, o, d * o]) - np.array([[centres[t]] for t in TERMS[1:]])
-    draws = {t: post[f"{prefix}_{t}"].transpose("chain", "draw").values.ravel()
-             for t in ("intercept", *TERMS[1:])}
-    slopes = np.stack([draws[t] for t in TERMS[1:]])
-    return softplus(draws["intercept"][:, None] + slopes.T @ design)
+    intercept = post[f"{prefix}_intercept"].transpose("chain", "draw").values.reshape(-1, 1)
+    slopes = post[f"{prefix}_slope"].sel(term=list(TERMS[1:])).transpose("chain", "draw", "term")
+    return softplus(intercept + slopes.values.reshape(-1, len(design)) @ design)
 
 
 def level_density(post, prefix, centres, order, density, theta=0.0):
     """Posterior predictive density at ``theta`` (mean over draws and 90%
     HDI) of the individuals' mean directions (``kmu``) or of the headings of
     an individual whose mean direction is the population's (``kappa``)."""
-    mu = post["mu_intercept"].transpose("chain", "draw").values.ravel()[:, None]
+    mu = post["mu"].transpose("chain", "draw").values.ravel()[:, None]
     pdf = np.exp(vonmises_logpdf(theta, mu, level_concentration(post, prefix, centres, order, density)))
     low, high = hdi(pdf, .90)
     return {"mean": pdf.mean(axis=0), "low": low, "high": high}
@@ -1129,7 +1125,7 @@ def main_composite(argv=None):
     if divergences:
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
     comparison = load_comparison()
-    metadata = {"data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
+    metadata = {"fits_repository": pinned.FITS_REPO, "fits_revision": FIT_REVISION,
         "inputs_sha256": INPUT_HASHES, "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in source_files()},
         "python": platform.python_version(), "font_family": args.font_family, "fonts": fonts,
