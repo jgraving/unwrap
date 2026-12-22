@@ -9,8 +9,13 @@ The notebook ``bat_homing.ipynb`` and the paper-figure scripts
 * ``data``:           the tracks as homing steps (rediscretization, the
                       harmonic-field target bearings);
 * ``posthoc``:        the mixture summaries, posterior predictive checks
-                      and leave-one-bat-out;
-* ``plots``:          the notebook's figures;
+                      and leave-one-bat-out, re-exported from its topic
+                      modules ``numerics``, ``modeling_table``, ``loo``,
+                      ``summaries``, ``ppc``, ``evidence`` and
+                      ``directedness``;
+* ``plots``:          the notebook's figures, re-exported from
+                      ``plot_common``, ``treatment_plots``, ``ppc_plots``
+                      and ``curve_plots``;
 * ``figure_core``:    the paper figure's pinned inputs, fits and artwork;
 * ``layout_data``:    the numbers the paper figure draws;
 * ``figures``:        the paper composite (CLI);
