@@ -303,6 +303,25 @@ def own_direction_log_lik(idata, df, step=0.125, chunk=100):
     return out
 
 
+def own_directions(idata, df, seed=123):
+    """Posterior draws of each animal's own direction, (draw, animal).
+
+    The own-direction models integrate the directions out. Given the other
+    parameters, an animal's direction is von Mises with mean direction and
+    concentration the angle and length of
+    ``kappa_i (C_i, S_i) + kappa_mu,i (cos mu, sin mu)``, so one exact draw
+    per posterior draw restores the full posterior."""
+    g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
+    resultant = g["C"].sum().to_numpy() + 1j * g["S"].sum().to_numpy()
+    post = idata.posterior
+    sigma = post["sigma"].values.reshape(-1, 1)
+    offset = sigma * post["u_raw"].values.reshape(len(sigma), -1)
+    kappa = np.logaddexp(0.0, _own_direction_eta(idata, df, "kappa") + offset)
+    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
+    z = kappa * resultant + kmu * np.exp(1j * post["mu_intercept"].values.reshape(-1, 1))
+    return np.random.default_rng(seed).vonmises(np.angle(z), np.abs(z))
+
+
 def own_direction_loio(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""

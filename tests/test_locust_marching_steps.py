@@ -134,3 +134,23 @@ def test_integrated_likelihood_matches_the_sampled_directions(steps):
                kappa[a]).sum(0) + logpdf(phi, mu, kmu[a])).sum() * (phi[1] - phi[0]))
         for a in range(4))
     assert got == pytest.approx(want, abs=1e-6)
+
+
+def test_own_directions_match_the_conditional_posterior(steps):
+    """Many draws at one parameter value against a direct evaluation."""
+    X = models.animal_predictors(steps).to_numpy()
+    value = {"mu_intercept": 0.3, "sigma": 0.7, "kappa_intercept": 1.5, "kmu_intercept": 1.0,
+             **{f"{k}_{t}": 0.4 for k in ("kappa", "kmu") for t in models.TERMS}}
+    u = np.array([-1.0, 0.0, 0.5, 1.0])
+    post = {k: np.full((1, 20000), v) for k, v in value.items()}
+    post["u_raw"] = np.broadcast_to(u, (1, 20000, 4)).copy()
+    draws = posthoc.own_directions(az.from_dict({"posterior": post}), steps)
+    phi = np.linspace(-np.pi, np.pi, 2000, endpoint=False)
+    for a in range(4):
+        y = steps.loc[steps["animal_id"] == f"a{a}", "y"].to_numpy()
+        eta = X[a].sum() * 0.4
+        k, kmu = np.logaddexp(0, 1.5 + eta + 0.7 * u[a]), np.logaddexp(0, 1.0 + eta)
+        logp = k * np.cos(y[:, None] - phi).sum(0) + kmu * np.cos(phi - 0.3)
+        p = np.exp(logp - logp.max())
+        want = (p * np.exp(1j * phi)).sum() / p.sum()
+        assert abs(np.exp(1j * draws[:, a]).mean() - want) < 0.03
