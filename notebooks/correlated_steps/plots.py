@@ -159,7 +159,7 @@ def plot_thinning(effects, loio=None, fits=("All steps", "Every 2nd step")):
         ax.set_yticks(range(len(order)), order)
         ax.set_ylim(len(order) - 0.5, -0.5)
         ax.tick_params(axis="y", length=0)
-        ax.set_xlabel("Δ ELPD vs best, leave one animal out (± SE)")
+        ax.set_xlabel("Δ ELPD vs best, leave-one-individual-out (± SE)")
         ax.set_title("Locust density–order model ranking")
         ax.legend(frameon=False, loc="upper left")
         ax.text(-0.2, 1.08, "e.", transform=ax.transAxes, fontweight="bold", fontsize=10,
