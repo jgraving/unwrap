@@ -11,6 +11,16 @@ codings:
 A fourth coding, `agreement`, is a test: `full` with a between-bat
 concentration of directions (`mu_tag_kappa`) for each treatment.
 `fit.py --tag-kappa-prior MEDIAN SD` changes the prior on it.
+It is not used in the study. Both `full` and `agreement` were fitted with
+the study's LogNormal(log 30, 0.5) prior (`main_prior`) and with a wider
+LogNormal(log 10, 1) prior (`wide_prior`). `agreement_report.py` writes
+`assets/bat_agreement_by_treatment/`: `summary.json` (gates, estimates,
+goalward contrasts and LOIO differences) and the four tables of per-bat
+scores. The fits are on the `bat-agreement-by-treatment` branch of
+jgraving/unwrap-fits. The agreement for each treatment did not improve the
+predictions: the LOIO difference from `full` is -5.7 (SE 4.0) with the main
+prior and -1.6 (SE 2.1) with the wider one. The Pareto k of bat 7739 is above
+0.7 in both `agreement` fits, and its score was not checked with an exact refit.
 
 These scripts made the pooled and null fits in jgraving/unwrap-fits
 (`fit_cache/bats_vmu_h2_{pooled,null}.nc` and their `.gate.json`) and the
@@ -39,4 +49,12 @@ python fit.py --coding pooled --out out
 python fit.py --coding null   --out out
 python loio.py --out out --check   # quadrature checks only
 python loio.py --out out
+
+# the test of an agreement for each treatment
+python fit.py --coding full      --out main --cache-dir /path/to/unwrap-fits/fit_cache
+python fit.py --coding agreement --out main
+python fit.py --coding full      --out wide --tag-kappa-prior 10 1.0
+python fit.py --coding agreement --out wide --tag-kappa-prior 10 1.0
+python loio.py --out main --codings full agreement   # and the same for wide
+python agreement_report.py --out ../../../assets/bat_agreement_by_treatment main wide
 ```

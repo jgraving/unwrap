@@ -1,0 +1,628 @@
+{
+ "main_prior": {
+  "full": {
+   "mu_tag_kappa_prior": {
+    "median": 30.0,
+    "log_sd": 0.5
+   },
+   "gate": {
+    "max_rhat": 1.0023468123131671,
+    "min_ess_bulk": 2256.390668734221,
+    "min_ess_tail": 1547.5485220660626,
+    "divergences": 0,
+    "worst_rhat_param": "sigma_kappa_tag",
+    "worst_ess_param": "mu0",
+    "ok": true
+   },
+   "mu_tag_kappa": {
+    "all treatments": {
+     "mean": 6.0619,
+     "hdi90": [
+      4.5464,
+      7.4867
+     ]
+    }
+   },
+   "goalward_minus_control": {
+    "within_30_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0825,
+       "hdi90": [
+        -0.1559,
+        -0.0031
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0907,
+       "hdi90": [
+        -0.1755,
+        -0.0046
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.1467,
+       "hdi90": [
+        -0.241,
+        -0.0519
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0537,
+       "hdi90": [
+        -0.1019,
+        -0.004
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0566,
+       "hdi90": [
+        -0.1102,
+        -0.0014
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0935,
+       "hdi90": [
+        -0.1513,
+        -0.0343
+       ]
+      }
+     }
+    },
+    "within_90_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0232,
+       "hdi90": [
+        -0.0491,
+        0.0015
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0184,
+       "hdi90": [
+        -0.0399,
+        0.0032
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0547,
+       "hdi90": [
+        -0.1043,
+        -0.0047
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0421,
+       "hdi90": [
+        -0.0819,
+        -0.0019
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0334,
+       "hdi90": [
+        -0.0698,
+        0.0054
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0775,
+       "hdi90": [
+        -0.1313,
+        -0.0236
+       ]
+      }
+     }
+    }
+   }
+  },
+  "agreement": {
+   "mu_tag_kappa_prior": {
+    "median": 30.0,
+    "log_sd": 0.5
+   },
+   "gate": {
+    "max_rhat": 1.0057462083631359,
+    "min_ess_bulk": 1765.3128377966843,
+    "min_ess_tail": 2707.2779140701823,
+    "divergences": 0,
+    "worst_rhat_param": "eta_kappa0",
+    "worst_ess_param": "mu0",
+    "ok": true
+   },
+   "mu_tag_kappa": {
+    "Control": {
+     "mean": 7.0386,
+     "hdi90": [
+      4.6812,
+      9.2537
+     ]
+    },
+    "Eye cover": {
+     "mean": 13.6302,
+     "hdi90": [
+      7.6269,
+      19.5179
+     ]
+    },
+    "+ Magnet": {
+     "mean": 6.5333,
+     "hdi90": [
+      4.0729,
+      9.027
+     ]
+    },
+    "+ Anosmia": {
+     "mean": 11.5719,
+     "hdi90": [
+      6.185,
+      16.9265
+     ]
+    }
+   },
+   "p_mu_tag_kappa_below_control": {
+    "Eye cover": 0.0328,
+    "+ Magnet": 0.6014,
+    "+ Anosmia": 0.1016
+   },
+   "goalward_minus_control": {
+    "within_30_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0799,
+       "hdi90": [
+        -0.152,
+        -0.0046
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0961,
+       "hdi90": [
+        -0.1823,
+        -0.0094
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.1432,
+       "hdi90": [
+        -0.2361,
+        -0.0467
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0228,
+       "hdi90": [
+        -0.0856,
+        0.045
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0685,
+       "hdi90": [
+        -0.1356,
+        0.001
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0754,
+       "hdi90": [
+        -0.1528,
+        -0.0027
+       ]
+      }
+     }
+    },
+    "within_90_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0225,
+       "hdi90": [
+        -0.0474,
+        0.0015
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0197,
+       "hdi90": [
+        -0.0419,
+        0.0038
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0534,
+       "hdi90": [
+        -0.1029,
+        -0.0026
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0317,
+       "hdi90": [
+        -0.0711,
+        0.0089
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0377,
+       "hdi90": [
+        -0.0812,
+        0.0026
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0684,
+       "hdi90": [
+        -0.1254,
+        -0.0128
+       ]
+      }
+     }
+    }
+   }
+  },
+  "loio": {
+   "full": {
+    "elpd": -18629.82,
+    "max_pareto_k": 0.493,
+    "bats_pareto_k_above_0.7": []
+   },
+   "agreement": {
+    "elpd": -18635.53,
+    "max_pareto_k": 0.826,
+    "bats_pareto_k_above_0.7": [
+     "7739"
+    ]
+   },
+   "agreement_minus_full": {
+    "difference": -5.71,
+    "se": 4.0,
+    "n_bats": 67,
+    "by_treatment": {
+     "Control": {
+      "difference": -1.0,
+      "se": 0.77,
+      "n_bats": 29
+     },
+     "Eye cover": {
+      "difference": -1.71,
+      "se": 3.63,
+      "n_bats": 14
+     },
+     "+ Magnet": {
+      "difference": -0.97,
+      "se": 0.5,
+      "n_bats": 15
+     },
+     "+ Anosmia": {
+      "difference": -2.03,
+      "se": 1.65,
+      "n_bats": 9
+     }
+    }
+   }
+  }
+ },
+ "wide_prior": {
+  "full": {
+   "mu_tag_kappa_prior": {
+    "median": 10.0,
+    "log_sd": 1.0
+   },
+   "gate": {
+    "max_rhat": 1.0019700965122165,
+    "min_ess_bulk": 2810.0134541449297,
+    "min_ess_tail": 1775.3121194396074,
+    "divergences": 0,
+    "worst_rhat_param": "eta_kappa_tag[50]",
+    "worst_ess_param": "mu0",
+    "ok": true
+   },
+   "mu_tag_kappa": {
+    "all treatments": {
+     "mean": 5.2252,
+     "hdi90": [
+      3.8302,
+      6.6074
+     ]
+    }
+   },
+   "goalward_minus_control": {
+    "within_30_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0835,
+       "hdi90": [
+        -0.1591,
+        -0.0024
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0944,
+       "hdi90": [
+        -0.1849,
+        -0.0064
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.148,
+       "hdi90": [
+        -0.2453,
+        -0.05
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0514,
+       "hdi90": [
+        -0.0996,
+        -0.0047
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0552,
+       "hdi90": [
+        -0.1076,
+        -0.002
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0893,
+       "hdi90": [
+        -0.1461,
+        -0.0296
+       ]
+      }
+     }
+    },
+    "within_90_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0234,
+       "hdi90": [
+        -0.0495,
+        0.0015
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0191,
+       "hdi90": [
+        -0.042,
+        0.002
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0551,
+       "hdi90": [
+        -0.1056,
+        -0.0035
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0425,
+       "hdi90": [
+        -0.0835,
+        -0.0028
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.035,
+       "hdi90": [
+        -0.0719,
+        0.0036
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0779,
+       "hdi90": [
+        -0.1315,
+        -0.0225
+       ]
+      }
+     }
+    }
+   }
+  },
+  "agreement": {
+   "mu_tag_kappa_prior": {
+    "median": 10.0,
+    "log_sd": 1.0
+   },
+   "gate": {
+    "max_rhat": 1.001675661393991,
+    "min_ess_bulk": 2653.1308067295968,
+    "min_ess_tail": 1889.1132272770917,
+    "divergences": 0,
+    "worst_rhat_param": "logit_p0",
+    "worst_ess_param": "mu0",
+    "ok": true
+   },
+   "mu_tag_kappa": {
+    "Control": {
+     "mean": 5.3092,
+     "hdi90": [
+      3.3057,
+      7.3482
+     ]
+    },
+    "Eye cover": {
+     "mean": 9.0989,
+     "hdi90": [
+      4.0492,
+      14.407
+     ]
+    },
+    "+ Magnet": {
+     "mean": 4.1229,
+     "hdi90": [
+      2.125,
+      6.2259
+     ]
+    },
+    "+ Anosmia": {
+     "mean": 6.612,
+     "hdi90": [
+      2.412,
+      10.6983
+     ]
+    }
+   },
+   "p_mu_tag_kappa_below_control": {
+    "Eye cover": 0.125,
+    "+ Magnet": 0.7509,
+    "+ Anosmia": 0.3639
+   },
+   "goalward_minus_control": {
+    "within_30_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0815,
+       "hdi90": [
+        -0.156,
+        0.0016
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.096,
+       "hdi90": [
+        -0.1901,
+        0.0012
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.147,
+       "hdi90": [
+        -0.2437,
+        -0.0487
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0193,
+       "hdi90": [
+        -0.0957,
+        0.0561
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0785,
+       "hdi90": [
+        -0.1575,
+        0.0016
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0811,
+       "hdi90": [
+        -0.1639,
+        0.0054
+       ]
+      }
+     }
+    },
+    "within_90_deg": {
+     "typical bat": {
+      "Eye cover": {
+       "mean": -0.0232,
+       "hdi90": [
+        -0.0482,
+        0.003
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0196,
+       "hdi90": [
+        -0.0423,
+        0.0035
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.055,
+       "hdi90": [
+        -0.104,
+        -0.0035
+       ]
+      }
+     },
+     "averaged over bats": {
+      "Eye cover": {
+       "mean": -0.0297,
+       "hdi90": [
+        -0.0766,
+        0.0174
+       ]
+      },
+      "+ Magnet": {
+       "mean": -0.0521,
+       "hdi90": [
+        -0.108,
+        0.0059
+       ]
+      },
+      "+ Anosmia": {
+       "mean": -0.0749,
+       "hdi90": [
+        -0.1382,
+        -0.0103
+       ]
+      }
+     }
+    }
+   }
+  },
+  "loio": {
+   "full": {
+    "elpd": -18629.17,
+    "max_pareto_k": 0.455,
+    "bats_pareto_k_above_0.7": []
+   },
+   "agreement": {
+    "elpd": -18630.74,
+    "max_pareto_k": 0.749,
+    "bats_pareto_k_above_0.7": [
+     "7739"
+    ]
+   },
+   "agreement_minus_full": {
+    "difference": -1.57,
+    "se": 2.06,
+    "n_bats": 67,
+    "by_treatment": {
+     "Control": {
+      "difference": -0.6,
+      "se": 0.18,
+      "n_bats": 29
+     },
+     "Eye cover": {
+      "difference": -0.42,
+      "se": 1.97,
+      "n_bats": 14
+     },
+     "+ Magnet": {
+      "difference": 0.01,
+      "se": 0.56,
+      "n_bats": 15
+     },
+     "+ Anosmia": {
+      "difference": -0.56,
+      "se": 0.48,
+      "n_bats": 9
+     }
+    }
+   }
+  }
+ }
+}
