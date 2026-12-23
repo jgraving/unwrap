@@ -283,6 +283,32 @@ uncertain too and are learned along with everything else. The
 [multilevel GLM guide](math/glmms.md) covers both circular offsets and
 offsets on the linear predictor scale.
 
+### A cue can act within individuals, between them, or both
+
+With repeated headings there are two concentrations, and a cue can change
+either one.
+
+- **Within individuals**, $\kappa$ is how closely an animal's headings
+  follow its own mean direction. Raising it makes each animal more
+  consistent.
+- **Between individuals**, $\kappa_\mu$ is how closely the animals' mean
+  directions agree with each other. Raising it brings the animals onto a
+  shared direction.
+
+![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)
+![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between-dark.svg#only-dark)
+
+The two effects have different explanations. A cue that each animal reads
+in its own way can make every animal more consistent without giving the
+group a shared direction. A cue that all animals read in the same way
+brings their mean directions together. Pooling everyone's headings hides
+the difference, because either effect makes the pooled headings more
+concentrated. A model with both concentrations tells them apart.
+
+The floodlight in the [beetle example](notebooks/beetle_light_pollution.ipynb)
+changes the agreement between beetles, and the multilevel GLM guide shows
+[how to put predictors on both concentrations](math/glmms.md#predictors-on-both-concentrations).
+
 ### Predicting for known and new animals
 
 - For a beetle **already measured**, use its fitted offsets.
