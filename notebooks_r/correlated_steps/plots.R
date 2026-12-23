@@ -104,6 +104,17 @@ HAC_KAPPA_XLABEL <- c(locust_marching = "κ and κ_μ (link scale)",
                       bat_homing = "Effect (link scale)",
                       zebra_group_escape = "Concentration (log link, per SD)")
 
+# Axis text in which "κ_μ" is set with a subscript. The parts are quoted
+# strings, so plotmath draws them in the figure's font (bare kappa and mu
+# would come from the Symbol font).
+hac_subscript <- function(labels) {
+  as.expression(lapply(as.character(labels), function(label) {
+    at <- regexpr("κ_μ", label, fixed = TRUE)
+    if (at < 0L) return(label)
+    bquote(.(substr(label, 1L, at - 1L)) * "κ"["μ"] * .(substring(label, at + 3L)))
+  }))
+}
+
 # Interval and mean of each effect (rows, top to bottom in table order) per
 # fit, dodged vertically.
 hac_forest <- function(rows, fits, colours, xlab, title = NULL) {
@@ -117,9 +128,9 @@ hac_forest <- function(rows, fits, colours, xlab, title = NULL) {
     geom_segment(aes(x = lo, xend = hi, yend = y), linewidth = 0.7, lineend = "butt") +
     geom_point(aes(x = mean), size = 1.3) +
     scale_colour_manual(values = setNames(colours, fits), drop = FALSE) +
-    scale_y_reverse(breaks = seq_along(effects), labels = effects,
+    scale_y_reverse(breaks = seq_along(effects), labels = hac_subscript(effects),
                     limits = c(length(effects) + 0.5, 0.5), expand = c(0, 0)) +
-    labs(x = xlab, y = NULL, title = title) +
+    labs(x = hac_subscript(xlab)[[1]], y = NULL, title = title) +
     hac_theme() +
     theme(axis.ticks.y = element_blank())
 }
