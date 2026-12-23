@@ -439,7 +439,7 @@ def draw_selection_panel(fig, selection):
     pad = .05 * (hi - lo)
     ax.set_xlim(lo - pad, hi + pad)
     ax.set_xticks(round_ticks(lo - pad, hi + pad))
-    ax.set_xlabel("ELPD difference", labelpad=6)
+    ax.set_xlabel("ELPD difference", labelpad=3)
 
 
 #: Panels h and i: the two concentrations of the own-direction model, as
