@@ -347,7 +347,11 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     _dodged(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
     dx.set_ylabel("Concentration\n(log link, per SD)")
     dx.set_title("Concentration effects by step length (posterior mean, 90% interval)")
-    dx.legend(frameon=False, loc="upper right", handletextpad=0.2)
+    # one row of keys in headroom above the data
+    low, high = dx.get_ylim()
+    dx.set_ylim(low, high + 0.15 * (high - low))
+    dx.legend(frameon=False, loc="upper right", ncols=len(fits), handletextpad=0.2,
+              columnspacing=1.2, borderaxespad=0.2)
     ex = fig.add_subplot(bottom[1])
     _dodged(ex, effects[effects["kind"] == "mu"], fits, ["Approach"])
     ex.set_ylabel("Mean direction (°)")
