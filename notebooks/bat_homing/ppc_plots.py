@@ -13,17 +13,16 @@ from matplotlib.patches import (
 )
 import seaborn as sns
 
+from unwrap.circular import vonmises_pdf
+from unwrap.link import inverse_logit
 
 from .posthoc import (
     circular_modulo,
-    sigmoid,
     softplus,
     _stack_samples_first,
-    hdi_along_samples,
     _format_treatment_name,
     summarize_band,
     format_polar,
-    format_treatment_title,
 )
 
 from .plot_common import AMP, DPI, EDGE_RADIUS, LINE_LW, N_COLS, OUTER_LW, _save
@@ -147,7 +146,7 @@ def plot_ppc_by_treatment(
 
         title = str(t)
         if treatment_label_map is not None:
-            title = format_treatment_title(t, treatment_label_map)
+            title = _format_treatment_name(treatment_label_map.get(t, t))
 
         ax.set_title(title, pad=6)
 
@@ -299,9 +298,6 @@ def _polar_format_mix(ax, *, rmax):
     ax.add_artist(Circle((0, 0), EDGE_RADIUS + AMP, transform=ax.transData._b,
                          color="0.85", fill=False, linewidth=OUTER_LW))
 
-def _vonmises_pdf_mix(theta, mu, kappa):
-    return np.exp(kappa * np.cos(theta - mu)) / (2 * np.pi * np.i0(kappa))
-
 def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=None):
     """2x2 polar panels of the full vMU mixture's predictive density on the
     goal-relative circle, population level, one panel per treatment band."""
@@ -402,7 +398,7 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
         S = MAX_DRAWS
 
     # uniform component
-    pdf_unif = _vonmises_pdf_mix(theta[None, :], 0.0, KAPPA_UNIFORM)  # (1, T)
+    pdf_unif = vonmises_pdf(theta[None, :], 0.0, KAPPA_UNIFORM)  # (1, T)
 
     summ = {}
     peak_max = 0.0
@@ -428,14 +424,13 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
         if (not is_ref) and has_beta_treat:
             j = nonref.index(t)
             lp_t = lp_t + bt[:, j]
-        p_goal = sigmoid(lp_t)
+        p_goal = inverse_logit(lp_t)
 
         # mixture pdf
-        pdf_goal = _vonmises_pdf_mix(theta[None, :], mu_t[:, None], k_t[:, None])  # (S, T)
+        pdf_goal = vonmises_pdf(theta[None, :], mu_t[:, None], k_t[:, None])  # (S, T)
         pdf_mix  = p_goal[:, None] * pdf_goal + (1.0 - p_goal[:, None]) * pdf_unif  # (S, T)
 
-        med = np.median(pdf_mix, axis=0)
-        lo, hi = hdi_along_samples(pdf_mix, prob=HDI_PROB)
+        med, lo, hi = summarize_band(pdf_mix, HDI_PROB)
 
         summ[t] = dict(med=med, lo=lo, hi=hi, label=lab)
         peak_max = max(peak_max, float(np.nanmax(hi)))

@@ -7,14 +7,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.link import circular_modulo, softplus
+from unwrap.bessel import log_i0
+from unwrap.circular import linear_hdi, vonmises_logpdf
+from unwrap.link import circular_modulo, inverse_logit, softplus
 
 from .numerics import (
     _stack_samples_first,
-    hdi_along_samples_2col,
-    log_i0_stable,
-    log_vonmises_pdf,
-    sigmoid,
 )
 
 # ---------------------------------------------------------------------------
@@ -208,14 +206,14 @@ def _posterior_prob_goal_per_step_curves(
     S = w_goal.shape[0]
 
     logit_w = np.log(w_goal) - np.log1p(-w_goal)
-    log_f_goal = log_vonmises_pdf(y_obs[None, :], mu, kappa)
-    log_f_unif = log_vonmises_pdf(y_obs[None, :], 0.0, kappa_uniform)
+    log_f_goal = vonmises_logpdf(y_obs[None, :], mu, kappa)
+    log_f_unif = vonmises_logpdf(y_obs[None, :], 0.0, kappa_uniform)
 
     logit_r = logit_w + (log_f_goal - log_f_unif)
-    resp_draws = sigmoid(logit_r)
+    resp_draws = inverse_logit(logit_r)
 
     resp_mean = resp_draws.mean(axis=0)
-    resp_hdi = hdi_along_samples_2col(resp_draws, prob=hdi_prob)
+    resp_hdi = np.column_stack(linear_hdi(resp_draws, hdi_prob, axis=0, skipna=True))
 
     return resp_draws, resp_mean, resp_hdi
 
@@ -285,7 +283,7 @@ def evidence_log_ratio(y, mu, kappa):
     y = np.asarray(y, float)
     mu = np.asarray(mu, float)
     kappa = np.asarray(kappa, float)
-    return kappa * np.cos(y - mu) - log_i0_stable(kappa)
+    return kappa * np.cos(y - mu) - log_i0(kappa)
 
 
 def _per_draw_mu_kappa(idata, n_obs, *, max_draws=1200, seed=123):
@@ -353,9 +351,9 @@ def directional_evidence(idata, y_obs, *, max_draws=1200, seed=123, ci_prob=0.90
         idata, y_obs.size, max_draws=max_draws, seed=seed
     )
     logB = evidence_log_ratio(y_obs[None, :], mu, kappa)
-    E = sigmoid(logB)
+    E = inverse_logit(logB)
     E_mean = E.mean(axis=0)
-    E_interval = hdi_along_samples_2col(E, prob=ci_prob)
+    E_interval = np.column_stack(linear_hdi(E, ci_prob, axis=0, skipna=True))
     pr_logb_gt0 = (logB > 0).mean(axis=0)
     return E, logB, E_mean, E_interval, pr_logb_gt0
 
@@ -471,7 +469,7 @@ def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,
                + sigma_p_tag[:, None] * logit_p_tag[:, tag_idx])
     if beta_treat_off is not None:
         logit_p = logit_p + beta_treat_off[:, treat_idx]
-    w0 = sigmoid(logit_p)
+    w0 = inverse_logit(logit_p)
     w1 = 1.0 / (1.0 + np.exp(logit_p))  # sigmoid(-logit_p), stable form
     p_goal = np.stack([w0, w1], axis=-1)  # (S, n_obs, 2): component last
 

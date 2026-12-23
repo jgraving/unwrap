@@ -4,8 +4,7 @@ Everything the thin notebook calls in one line. The code lives in topic
 modules, and this module re-exports every name, so ``posthoc.<name>``
 works as before:
 
-* :mod:`.numerics`: shared von Mises, HDI and labelling helpers, and the
-  descriptive per-tag circular summaries;
+* :mod:`.numerics`: draw stacking, sector probability and labelling helpers;
 * :mod:`.modeling_table`: the full-trajectory modeling table;
 * :mod:`.loo`: the PSIS-LOO comparison between the von Mises-Uniform (vMU)
   mixture and the von Mises baseline (totals, per-treatment and
@@ -39,9 +38,10 @@ from typing import Dict, List, Tuple
 from scipy.stats import norm
 
 from unwrap.circular import sector_probability
-from unwrap.link import circular_modulo, softplus
+from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import (
     A_of_kappa,
+    linear_hdi,
     von_mises_kde,
     vonmises_pdf as vonmises_pdf_scalar,
     wrap_0_2pi,
@@ -57,23 +57,13 @@ from unwrap.inference import (
 from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,
     GOALWARD_HALF_WIDTHS_DEG,
-    sigmoid,
     _stack_samples_first,
-    hdi_along_samples_2col,
-    circ_mean,
-    hdi_band,
     vonmises_interval_mass,
-    format_treatment_nicely,
+    treatment_draws,
     _title_first_alpha,
     _format_treatment_name,
     _treat_levels_and_labels,
-    log_i0_stable,
-    log_vonmises_pdf,
-    LOG2PI,
-    mean_resultant_length,
     sigmoid_normal_percentiles,
-    hdi_1d,
-    hdi_along_samples,
 )
 from .modeling_table import (  # noqa: E402
     build_modeling_table,
@@ -112,7 +102,6 @@ from .ppc import (  # noqa: E402
     simulate_one_draw,
     one_ppc_rep_for_treatment,
     posterior_predictive_summaries,
-    format_treatment_title,
     RNG_SEED,
     EDGE_RADIUS,
     AMP,

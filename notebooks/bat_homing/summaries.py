@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import arviz as az
 
-from unwrap.link import circular_modulo, softplus
+from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import (
     A_of_kappa,
+    linear_hdi,
     vonmises_pdf as vonmises_pdf_scalar,
 )
 
@@ -18,10 +18,8 @@ from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
     KAPPA_UNIFORM,
     _stack_samples_first,
-    _title_first_alpha,
     _treat_levels_and_labels,
-    hdi_1d,
-    sigmoid,
+    treatment_draws,
     vonmises_interval_mass,
 )
 
@@ -115,7 +113,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         if (not is_ref) and has_beta:
             j = nonref.index(t)
             lp = lp + beta[:, j]
-        p = sigmoid(lp)
+        p = inverse_logit(lp)
 
         # Directed concentration kappa
         ek = ek0.copy()
@@ -149,17 +147,17 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         align0 = p * (A_goal * np.cos(mu)) + (1.0 - p) * A_unif
 
         # Summaries
-        p_lo, p_hi = hdi_1d(p, prob=hdi_prob)
-        k_lo, k_hi = hdi_1d(kappa, prob=hdi_prob)
+        p_lo, p_hi = linear_hdi(p, prob=hdi_prob)
+        k_lo, k_hi = linear_hdi(kappa, prob=hdi_prob)
 
-        f_mix_lo, f_mix_hi = hdi_1d(f0_mix, prob=hdi_prob)
-        f_dir_lo, f_dir_hi = hdi_1d(f0_dir, prob=hdi_prob)
+        f_mix_lo, f_mix_hi = linear_hdi(f0_mix, prob=hdi_prob)
+        f_dir_lo, f_dir_hi = linear_hdi(f0_dir, prob=hdi_prob)
 
-        a_lo, a_hi = hdi_1d(align0, prob=hdi_prob)
+        a_lo, a_hi = linear_hdi(align0, prob=hdi_prob)
 
         goalward_cols = {}
         for name, g in goalward.items():
-            g_lo, g_hi = hdi_1d(g, prob=hdi_prob)
+            g_lo, g_hi = linear_hdi(g, prob=hdi_prob)
             goalward_cols[f"{name}_mean"] = float(np.mean(g))
             goalward_cols[f"{name}_lo"] = g_lo
             goalward_cols[f"{name}_hi"] = g_hi
@@ -216,84 +214,27 @@ def build_res_treat_from_vonmises_idata(
 ):
     post = idata_treatment.posterior
     theta0 = np.deg2rad(theta0_deg)
+    for name in ("Intercept", "kappa_Intercept"):
+        if name not in post.data_vars:
+            raise KeyError(f"Missing '{name}'. Available: {list(post.data_vars)[:40]} ...")
+    mu_has_treat = "treatment" in post.data_vars
+    k_has_treat  = "kappa_treatment" in post.data_vars
 
-    # ---------- helpers ----------
-    def _has(varname: str) -> bool:
-        return varname in post.data_vars
-
-    def vonmises_pdf(theta, mu, kappa):
-        # pdf(theta | mu, kappa) = exp(kappa cos(theta-mu)) / (2π I0(kappa))
-        return np.exp(kappa * np.cos(theta - mu)) / (2.0 * np.pi * np.i0(kappa))
-
-    def _stack_samples(da):
-        return da.stack(sample=("chain", "draw")).values.astype(float)
-
-    def _format_treatment_name(name: str):
-        s = str(name).strip().lower()
-        parts = [p.strip() for p in s.split(",") if p.strip()]
-        if "control" in parts and len(parts) > 1:
-            parts = [p for p in parts if p != "control"]
-        if not parts:
-            parts = ["control"]
-        parts = sorted(parts)
-        parts = [_title_first_alpha(p) for p in parts]
-        return ", ".join(parts)
-
-    def _cat_dim(varname: str):
-        da = post[varname]
-        dims = [d for d in da.dims if d not in ("chain", "draw")]
-        if len(dims) != 1:
-            raise ValueError(f"Expected 1 non-(chain/draw) dim for '{varname}', got {da.dims}")
-        return dims[0]
-
-    def _sel_level(varname: str, lvl, nonref_levels):
-        dim = _cat_dim(varname)
-        coords = list(post[varname].coords[dim].values)
-        if lvl in coords:
-            return {dim: lvl}
-        idx = nonref_levels.index(lvl)
-        return {dim: coords[idx]}
-
-    # ---------- require intercepts ----------
-    if not _has("Intercept"):
-        raise KeyError(f"Missing 'Intercept' (needed for μ). Available: {list(post.data_vars)[:40]} ...")
-    if not _has("kappa_Intercept"):
-        raise KeyError(f"Missing 'kappa_Intercept' (needed for κ). Available: {list(post.data_vars)[:40]} ...")
-
-    mu_has_treat = _has("treatment")
-    k_has_treat  = _has("kappa_treatment")
-
-    # ---------- treatment levels ----------
-    treat_levels = (
-        df_track["treatment"].cat.categories.tolist()
-        if hasattr(df_track["treatment"], "cat")
-        else sorted(df_track["treatment"].unique())
-    )
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    # ---------- pretty labels ----------
-    nice = {t: str(t) for t in treat_levels}
-    if "treatmentName" in df_track.columns:
-        name_map = df_track.groupby("treatment", observed=False)["treatmentName"].first().to_dict()
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(name_map.get(t, t))
-    else:
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(t)
+    treat_levels, names = _treat_levels_and_labels(df_track)
+    ref, nonref = treat_levels[0], treat_levels[1:]
 
     # ---------- rows to plot ----------
     rows_have_treat = (mu_has_treat or k_has_treat) and (len(nonref) > 0)
     if rows_have_treat:
-        labels = ["Control"] + [nice[t] for t in nonref]
+        labels = ["Control"] + names[1:]
         row_treatment = [ref] + nonref
     else:
         labels = ["Control"]
         row_treatment = [ref]
 
     # ---------- population-level intercept draws ----------
-    b0_mu = _stack_samples(post["Intercept"])        # (S,)
-    b0_k  = _stack_samples(post["kappa_Intercept"])  # (S,)
+    b0_mu = _stack_samples_first(post["Intercept"])        # (S,)
+    b0_k  = _stack_samples_first(post["kappa_Intercept"])  # (S,)
 
     # ---------- compute predictive density at theta0 ----------
     dens_draws_by_row = []
@@ -303,22 +244,18 @@ def build_res_treat_from_vonmises_idata(
 
         if t != ref:
             if mu_has_treat:
-                b_trt_mu = _stack_samples(post["treatment"].sel(**_sel_level("treatment", t, nonref)))
-                eta_mu = eta_mu + b_trt_mu
+                eta_mu = eta_mu + treatment_draws(post, "treatment", t, nonref)
             if k_has_treat:
-                b_trt_k = _stack_samples(post["kappa_treatment"].sel(**_sel_level("kappa_treatment", t, nonref)))
-                eta_k = eta_k + b_trt_k
+                eta_k = eta_k + treatment_draws(post, "kappa_treatment", t, nonref)
 
         mu    = circular_modulo(eta_mu)
         kappa = softplus(eta_k)
-        dens0 = vonmises_pdf(theta0, mu, kappa)  # (S,)
+        dens0 = vonmises_pdf_scalar(theta0, mu, kappa)  # (S,)
         dens_draws_by_row.append(dens0)
 
     # ---------- summaries ----------
     dens0_mean = np.array([d.mean() for d in dens_draws_by_row], float)
-    hdi = np.array([az.hdi(d, prob=hdi_prob) for d in dens_draws_by_row], float)  # (K, 2)
-    dens0_lo = hdi[:, 0]
-    dens0_hi = hdi[:, 1]
+    dens0_lo, dens0_hi = linear_hdi(np.array(dens_draws_by_row), hdi_prob, axis=1)
 
     res_treat = pd.DataFrame({
         "label": labels,
@@ -347,7 +284,7 @@ def summarize_taglevel_from_model_terms(
     Build tag-level params from pop + treatment + tag offsets:
       mu_it    = wrap(mu0 + mu_treat[t] + mu_tag[i])
       kappa_it = softplus(eta_kappa0 + kappa_treat[t] + eta_kappa_tag[i] * sigma_kappa_tag)
-      p_it     = sigmoid(logit_p0 + beta_treat[t] + logit_p_tag[i] * sigma_p_tag)
+      p_it     = inverse_logit(logit_p0 + beta_treat[t] + logit_p_tag[i] * sigma_p_tag)
 
     Then derived:
       dens0_it, align0_it
@@ -486,7 +423,7 @@ def summarize_taglevel_from_model_terms(
         logit_s = lp0 + (lp_tag[:, i_tag] * sigp)
         if beta_full is not None:
             logit_s = logit_s + beta_full[:, t_idx]
-        p_s = sigmoid(logit_s)
+        p_s = inverse_logit(logit_s)
 
         # derived
         f0_goal = vonmises_pdf_scalar(0.0, mu_s, kappa_s)
@@ -497,7 +434,7 @@ def summarize_taglevel_from_model_terms(
 
         # summarize helper
         def _summ(x):
-            lo, hi = hdi_1d(x, prob=hdi_prob)
+            lo, hi = linear_hdi(x, prob=hdi_prob)
             return float(np.mean(x)), lo, hi
 
         draws[tag_val] = {"treatment": t, "treatment_label": treat_labels[t_idx],
@@ -603,13 +540,13 @@ def treatment_new_bat_average(
             return 0.0 if contr[name] is None else contr[name][:, t_idx, None]
         mu_s = terms["mu0"][:, None] + _add("mu") + mu_new
         kappa_s = softplus(terms["ek0"][:, None] + _add("kappa") + zk * terms["sigk"][:, None])
-        p_s = sigmoid(terms["lp0"][:, None] + _add("p") + zp * terms["sigp"][:, None])
+        p_s = inverse_logit(terms["lp0"][:, None] + _add("p") + zp * terms["sigp"][:, None])
         dens0_s = p_s * vonmises_pdf_scalar(0.0, mu_s, kappa_s) + (1.0 - p_s) * f0_unif
         align0_s = p_s * A_of_kappa(kappa_s) * np.cos(mu_s) + (1.0 - p_s) * A_unif
         row = {"treatment": t, "treatment_label": labels[t_idx]}
         for q, x in (("p", p_s), ("kappa", kappa_s), ("dens0", dens0_s), ("align0", align0_s)):
             x = x.mean(axis=1)
-            lo, hi = hdi_1d(x, prob=hdi_prob)
+            lo, hi = linear_hdi(x, prob=hdi_prob)
             row.update({f"{q}_mean": float(np.mean(x)), f"{q}_lo": lo, f"{q}_hi": hi})
         rows.append(row)
     out = pd.DataFrame(rows)
@@ -670,7 +607,7 @@ def pop_summary_by_treatment_from_model_terms(
     A_unif  = float(A_of_kappa(kappa_uniform))
 
     def _summ(x):
-        lo, hi = hdi_1d(x, prob=hdi_prob)
+        lo, hi = linear_hdi(x, prob=hdi_prob)
         return float(np.mean(x)), lo, hi
 
     rows = []
@@ -689,7 +626,7 @@ def pop_summary_by_treatment_from_model_terms(
         lp_s = lp0.copy()
         if beta_full is not None:
             lp_s = lp_s + beta_full[:, t_idx]
-        p_s = sigmoid(lp_s)
+        p_s = inverse_logit(lp_s)
 
         f0_goal = vonmises_pdf_scalar(0.0, mu_s, kappa_s)
         dens0_s = p_s * f0_goal + (1.0 - p_s) * f0_unif

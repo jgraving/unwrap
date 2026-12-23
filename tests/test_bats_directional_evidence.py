@@ -23,6 +23,8 @@ _NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
 sys.path.insert(0, str(_NOTEBOOKS))
 from bat_homing import posthoc as ph  # noqa: E402
 
+from unwrap.link import inverse_logit  # noqa: E402
+
 
 def _synthetic_draws(n_obs=30, n_draws=50, seed=0):
     rng = np.random.default_rng(seed)
@@ -38,7 +40,7 @@ def test_evidence_log_ratio_identity():
     y, mu, kappa, w = _synthetic_draws()
     logB = ph.evidence_log_ratio(y[None, :], mu, kappa)
     logit_w = np.log(w) - np.log1p(-w)
-    r = ph.sigmoid(logit_w + logB)
+    r = inverse_logit(logit_w + logB)
     lhs = (r / (1 - r)) / (w / (1 - w))
     assert np.max(np.abs(np.log(lhs) - logB)) < 1e-10
 
@@ -46,11 +48,11 @@ def test_evidence_log_ratio_identity():
 def test_evidence_independent_of_weight():
     """E does not use the mixing weight; the raw probability r does."""
     y, mu, kappa, _ = _synthetic_draws()
-    e = ph.sigmoid(ph.evidence_log_ratio(y[None, :], mu, kappa))
+    e = inverse_logit(ph.evidence_log_ratio(y[None, :], mu, kappa))
     logB = ph.evidence_log_ratio(y[None, :], mu, kappa)
-    r_a = ph.sigmoid(np.log(0.2) - np.log1p(-0.2) + logB)
-    r_b = ph.sigmoid(np.log(0.8) - np.log1p(-0.8) + logB)
-    assert np.array_equal(e, ph.sigmoid(logB))
+    r_a = inverse_logit(np.log(0.2) - np.log1p(-0.2) + logB)
+    r_b = inverse_logit(np.log(0.8) - np.log1p(-0.8) + logB)
+    assert np.array_equal(e, inverse_logit(logB))
     assert np.max(np.abs(r_a - r_b)) > 1e-3
 
 

@@ -54,19 +54,13 @@ from unwrap.datasets import bat_homing_lake_outline_path
 from .posthoc import (
     KAPPA_UNIFORM,
     circular_modulo,
-    sigmoid,
     softplus,
     _stack_samples_first,
-    hdi_1d,
-    hdi_along_samples,
     _format_treatment_name,
     _title_first_alpha,
-    log_i0_stable,
-    log_vonmises_pdf,
     build_res_treat_from_vonmises_idata,
     summarize_band,
     format_polar,
-    format_treatment_title,
 )
 
 from .plot_common import (  # noqa: E402
@@ -107,7 +101,6 @@ from .ppc_plots import (  # noqa: E402
     plot_ppc_by_treatment,
     plot_individual_ppc_grid,
     _polar_format_mix,
-    _vonmises_pdf_mix,
     plot_mixture_polar_pdfs,
 )
 from .curve_plots import (  # noqa: E402
