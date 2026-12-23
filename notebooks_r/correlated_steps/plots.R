@@ -137,7 +137,7 @@ hac_forest <- function(rows, fits, colours, xlab, title = NULL) {
 
 # The thinning figure. `effects` is hac_effect_table() for the four
 # trajectory studies (rbind-ed); `loio` is a named list (fit label ->
-# the leave-one-locust-out table of own_direction_comparison()$table).
+# the leave-one-individual-out table of own_direction_comparison()$table).
 hac_plot_thinning <- function(effects, loio = NULL,
                               fits = c("All steps", "Every 2nd step")) {
   colours <- c(HAC_BLUE, HAC_AMBER)
