@@ -38,7 +38,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in dark grey (`G_STEP_NEIGHBOR_COLOR`; orange means pre-approach), ranked by mean log distance over the step as in
-  `knn_sweep.knn_features`. Under the callout frame's poses, the focal
+  `nearest_neighbors.knn_features`. Under the callout frame's poses, the focal
   zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
   from the step's first frame to its last are drawn faint.
   Four tiles show only these four animals, in
@@ -78,7 +78,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   Each step is measured with the step-table code: speed is 5 m over its
   duration, and the neighbor direction, alignment and distance come from
   its 3 nearest neighbors by mean log distance over the step
-  (`knn_sweep.knn_features`). Rows: speed, neighbor distance and neighbor
+  (`nearest_neighbors.knn_features`). Rows: speed, neighbor distance and neighbor
   alignment of each individual (thin; thick, the median) in 5 s bins,
   averaged on the model scale and converted back (geometric means of
   speed and distance; the plain mean of the alignment score), and heading alignment in blue: the mean cosine of
@@ -176,8 +176,8 @@ neighbors' headings, √(2(1 − R)), all five in `jgraving/unwrap-fits` (`GROUP
 log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
 10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
 the all-neighbor version instead, from the
-`zebra_masked5m_log_lin_spread_M0..M4` fits (`GROUP_FIT_HASHES_ALL`); `knn_sweep.py` compares the two by leave-one-zebra-out
-ELPD (`assets/zebra_knn/`). Each fit must pass the notebook
+`zebra_masked5m_log_lin_spread_M0..M4` fits (`GROUP_FIT_HASHES_ALL`); `checks/neighbors.py` compares the two by leave-one-zebra-out
+ELPD (`checks/results/neighbors/`). Each fit must pass the notebook
 gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400 with circular diagnostics
 on angular parameters) before the figure is drawn.
 

@@ -126,7 +126,7 @@ On the log scale they agree:
 - straight line (the new model): total 0.920, speed 0.640, direct −0.165 [−0.272, −0.045];
 - quadratic: total 0.921, speed 0.607, direct −0.129 [−0.274, 0.003].
 
-The coefficient on SpeedSq is near 0. So own speed is now a straight line, and the quadratic is kept as a sensitivity variant (`assets/zebra-group/quadratic_speed_decomposition.json`).
+The coefficient on SpeedSq is near 0. So own speed is now a straight line, and the quadratic is kept as a sensitivity variant (`notebooks/zebra_group_escape/checks/results/speed_shape.json`).
 
 ## Neighbor-displacement shift: 0.05 m vs 0.1 m
 
@@ -182,7 +182,7 @@ Each quantity's old value is in the tables above.
 
 The composite caption used to hard-code "correlation 0.91 over all steps". It is now computed from the step table (`figures.group_caption`) and reads 0.81.
 
-### k-neighbor sweep (`knn_sweep.py`, `assets/zebra_knn/`)
+### k-neighbor sweep (`notebooks/zebra_group_escape/checks/neighbors.py`, `notebooks/zebra_group_escape/checks/results/neighbors/`)
 
 These are PSIS leave-one-zebra-out ELPD gains of the final model over the all-neighbor version, as Δ ± SE (zebras better), for each set of nearest neighbors. Old fits use log1p predictors and quadratic speed; new fits use log-scale predictors and linear speed. `head3` takes only the neighbor direction from the 3 nearest neighbors; `conc3` takes only the concentration predictors from them.
 

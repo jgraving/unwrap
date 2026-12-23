@@ -58,9 +58,8 @@ bat_homing:
     question: Does the way the lake's direction is measured change the results?
     answer: >-
       Mostly not, when the lake's direction comes from a smoothed distance to the
-      shore. The exception is the drop in steps within 30° of the goal with an eye
-      cover, which is smaller and no longer clearly different from zero. These
-      saved numbers predate the wider prior on the agreement between bats.
+      shore. The exception is the eye cover alone: its drops in steps within 30° of
+      the goal and in concentration are no longer clearly different from zero.
     results:
       - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
@@ -81,3 +80,61 @@ bat_homing:
       treatment effects barely change.
     results:
       - bat_homing/checks/results/direction_prior.csv
+
+zebra_group_escape:
+  - script: zebra_group_escape/checks/neighbors.py
+    question: How many nearest neighbors should describe the group?
+    answer: >-
+      Three. They predict a new zebra far better than all tracked group mates (ELPD
+      +1,031, SE 106). Two do about as well, but with two, alignment is only the
+      agreement of two directions. Four or more do worse.
+    results:
+      - zebra_group_escape/checks/results/neighbors/loio_summary.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/alignment_measure.py
+    question: How should the model measure how well the neighbors are aligned?
+    answer: >-
+      As the angular spread of their headings, which predicts a new zebra better
+      than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of the approach
+      and its parts are nearly the same.
+    results:
+      - zebra_group_escape/checks/results/alignment_measure/alignment_measure.json
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/speed_shape.py
+    question: Is a straight line enough for the effect of the zebra's own speed?
+    answer: >-
+      Yes. Adding a squared term does not improve the prediction of a new zebra
+      (ELPD -0.2, SE 2.8).
+    results:
+      - zebra_group_escape/checks/results/speed_shape.json
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/link.py
+    question: Do the results depend on the link for the concentration?
+    answer: >-
+      In part, and the log link is much better: softplus predicts a new zebra worse
+      (ELPD -326, SE 30). The total effect of the approach and its parts through
+      speed, distance and alignment are positive with both links, but the direct
+      effect is negative with the log link and slightly positive with softplus.
+    results:
+      - zebra_group_escape/checks/results/link/link.json
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/lagged_predictors.py
+    question: Do the results hold when the predictors are measured before the heading?
+    answer: >-
+      Mostly. The approach still aligns the zebras with their neighbors, mainly
+      through their speed, but the effect is smaller, and the earlier measurements
+      predict the headings much worse. When the neighbors' direction is also taken
+      from before the step, the effect is smaller again and the direct effect is
+      negative.
+    results:
+      - zebra_group_escape/checks/results/lagged_predictors/lagged_vs_same_step.json
+      - zebra_group_escape/checks/results/lagged_predictors/decomposition.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/tracking_shift.py
+    question: Does the allowance for tracking noise in the neighbors' speed matter?
+    answer: >-
+      No. With 0.1 m instead of 0.05 m added to every neighbor's displacement, every
+      concentration coefficient stays inside the study's 90% HDI.
+    results:
+      - zebra_group_escape/checks/results/tracking_shift.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
