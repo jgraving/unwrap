@@ -8,12 +8,14 @@ from unwrap.circular import (
     bootstrap_track_condition,
     hierarchical_bootstrap_group,
     circ_dist,
+    circ_hdi,
     circ_hdi_centered,
     circ_mean,
     circ_xerr_from_interval,
     circ_mod,
     circular_mean,
     linear_hdi,
+    linear_hdi_mean,
     resultant_length_angles,
     sorted_groups,
     stack_posterior_1d,
@@ -141,6 +143,44 @@ def test_linear_hdi_covers_center():
 def test_linear_hdi_empty():
     lo, hi = linear_hdi(np.array([]), 0.95)
     assert np.isnan(lo) and np.isnan(hi)
+
+
+@pytest.mark.parametrize("n", [1, 2, 9, 10, 1001, 4000])
+@pytest.mark.parametrize("prob", [0.5, 0.89, 0.9, 0.95])
+def test_hdi_matches_arviz(n, prob):
+    import arviz as az
+
+    x = np.random.default_rng(n).normal(3.0, 0.4, n)
+    assert linear_hdi(x, prob) == tuple(az.hdi(x, prob=prob))
+    assert linear_hdi_mean(x, prob) == (x.mean(), *az.hdi(x, prob=prob))
+    np.testing.assert_allclose(circ_hdi(x, prob), az.hdi(x, prob=prob, circular=True),
+                               atol=1e-12)
+
+
+def test_linear_hdi_along_an_axis():
+    x = np.random.default_rng(3).gamma(2.0, size=(200, 3, 4))
+    lo, hi = linear_hdi(x, 0.9, axis=0)
+    assert lo.shape == hi.shape == (3, 4)
+    for i, j in np.ndindex(3, 4):
+        assert (lo[i, j], hi[i, j]) == linear_hdi(x[:, i, j], 0.9)
+    np.testing.assert_array_equal(linear_hdi(np.moveaxis(x, 0, 2), 0.9, axis=2), (lo, hi))
+
+
+def test_linear_hdi_nan():
+    x = np.random.default_rng(4).normal(size=(50, 3))
+    x[:7, 1] = np.nan
+    x[:, 2] = np.nan
+    lo, hi = linear_hdi(x, 0.9, axis=0)
+    assert np.isfinite([lo[0], hi[0]]).all() and np.isnan([lo[1:], hi[1:]]).all()
+    lo, hi = linear_hdi(x, 0.9, axis=0, skipna=True)
+    assert (lo[1], hi[1]) == linear_hdi(x[7:, 1], 0.9)
+    assert np.isnan(lo[2]) and np.isnan(hi[2])
+
+
+def test_circ_hdi_centered_empty_and_range():
+    assert np.isnan(circ_hdi_centered([], 0.9)).all()
+    m, lo, hi = circ_hdi_centered(np.random.default_rng(5).normal(np.pi, 0.2, 2000), 0.9)
+    assert all(-np.pi <= v < np.pi for v in (m, lo, hi)) and lo > hi
 
 
 def test_circ_hdi_centered_contiguous():

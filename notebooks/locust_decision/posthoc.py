@@ -25,7 +25,6 @@ from .mixture_density import (
     PERP_COMBINE,
     HDI_PROB,
     P_UNIFORM,
-    pointwise_hdi,
     _norm_w,
     _combine_perp,
     _mixture_logpdf,

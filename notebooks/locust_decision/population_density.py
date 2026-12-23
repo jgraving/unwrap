@@ -5,9 +5,9 @@ import pytensor.tensor as pt
 from joblib import Parallel, delayed
 from numba import jit
 
-from unwrap.circular import von_mises_kde as _von_mises_kde, wrap_pi as wrap_pm_pi
+from unwrap.circular import linear_hdi, von_mises_kde as _von_mises_kde, wrap_pi as wrap_pm_pi
 
-from .mixture_density import N_POINTS, HDI_PROB, pointwise_hdi
+from .mixture_density import N_POINTS, HDI_PROB
 
 # Magic constants from the original analysis (kept verbatim).
 N_BINS = 16           # histogram bins over the full circle
@@ -38,7 +38,7 @@ def population_density(trace_bimodal):
     logp_values = logp_fn(angle_values)
 
     logp_median = np.median(logp_values, axis=0)
-    logp_lower, logp_upper = pointwise_hdi(logp_values, HDI_PROB, axis=0)
+    logp_lower, logp_upper = linear_hdi(logp_values, HDI_PROB, axis=0)
 
     return {
         "angles": angle_values,
@@ -94,7 +94,7 @@ def _hierarchical_bootstrap(data, labels, compute_func, n_bootstraps,
 def _bootstrap_summary_stats(bootstrap_samples, axis=0, prob=HDI_PROB):
     """Median and pointwise HDI bounds across bootstrap iterations."""
     median = np.median(bootstrap_samples, axis=axis)
-    lower_bounds, upper_bounds = pointwise_hdi(bootstrap_samples, prob, axis=axis)
+    lower_bounds, upper_bounds = linear_hdi(bootstrap_samples, prob, axis=axis)
     errors = np.array([median - lower_bounds, upper_bounds - median])
     return {
         "median": median,

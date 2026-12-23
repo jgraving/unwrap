@@ -51,8 +51,8 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
         R = np.mean([_A_of_kappa(_kappa_of(eta + (t + v)[None, :]))
                      for t in _flight_kappa_terms(idata, df, flight)
                      for v in _speed_terms(idata, df, p)], axis=0)
-        hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
-        out[label] = {"mean": R.mean(axis=1), "low": hdi[:, 0], "high": hdi[:, 1]}
+        low, high = _linear_hdi(R, hdi_prob, axis=1)
+        out[label] = {"mean": R.mean(axis=1), "low": low, "high": high}
     return out
 
 
@@ -112,8 +112,7 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
         grid = np.geomspace(max(lo, min_value), hi, grid_size)
         sub = sample(d, n_steps)
         R = np.array([dens(sub, p, v, draws, False) for v in grid])
-        h = np.array([_linear_hdi(r, hdi_prob) for r in R])
-        out["pop"][k] = (grid, R.mean(axis=1), h[:, 0], h[:, 1])
+        out["pop"][k] = (grid, R.mean(axis=1), *_linear_hdi(R, hdi_prob, axis=1))
     dr = draws[:n_draws_ind]
     for t, g in df.groupby("Track", sort=True, observed=True):
         for k, p in (("pre", 0), ("post", 1)):
@@ -174,8 +173,7 @@ def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),
             + z_sp[:, None] * (bsp + p * bpsp)[None, :] + q_sp[:, None] * (bsq + p * bpsq)[None, :]
         R = np.mean([_A_of_kappa(_kappa_of(eta + t[None, :]))
                      for t in terms_p], axis=0)                              # (G, S)
-        hdi = np.array([_linear_hdi(r, hdi_prob) for r in R])
-        return R.mean(axis=1), hdi[:, 0], hdi[:, 1]
+        return R.mean(axis=1), *_linear_hdi(R, hdi_prob, axis=1)
 
     out = {}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
@@ -318,8 +316,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     terms = _flight_kappa_terms(idata, df)
 
     def band(R):
-        h = np.array([_linear_hdi(R[:, i], hdi_prob) for i in range(R.shape[1])])
-        return R.mean(axis=0), h[:, 0], h[:, 1]
+        return R.mean(axis=0), *_linear_hdi(R, hdi_prob, axis=0)
 
     curves = {}
     for k, p in (("pre", 0), ("post", 1)):
@@ -490,9 +487,9 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]    # (S, G)
         R = np.mean([_A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
                      for t in flight_terms for v in _speed_terms(idata, df, x)], axis=0)
-        hdi = np.array([_linear_hdi(R[:, g], hdi_prob) for g in range(grid_size)])
+        low, high = _linear_hdi(R, hdi_prob, axis=0)
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
-                               "low": hdi[:, 0], "high": hdi[:, 1]}
+                               "low": low, "high": high}
         curves, curve_tracks, curve_bands = [], [], []
         for j, t in enumerate(tracks):
             sel = (df["Track"] == t) & (df["Approach"] == x)
@@ -508,8 +505,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
                           for v in _speed_terms(idata, df[sel], None, n=10, track=t)], axis=0)
             curves.append((gj, Rj.mean(axis=0)))
             curve_tracks.append(t)
-            hj = np.array([_linear_hdi(Rj[:, g], hdi_prob) for g in range(grid_size)])
-            curve_bands.append((hj[:, 0], hj[:, 1]))
+            curve_bands.append(_linear_hdi(Rj, hdi_prob, axis=0))
         out[f"R_ind_{k}"] = curves
         out[f"R_ind_tracks_{k}"] = curve_tracks
         out[f"R_ind_hdi_{k}"] = curve_bands

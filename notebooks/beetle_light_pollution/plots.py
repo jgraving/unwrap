@@ -24,7 +24,6 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import arviz as az
 from scipy.stats import circstd, vonmises
 from matplotlib.lines import Line2D
 
@@ -35,7 +34,9 @@ from unwrap.circular import (
     circ_mod as _circ_mod,
     circ_xerr_from_interval as _circ_xerr,
     circular_mean as _circ_mean,
-    linear_hdi as _linear_hdi,
+    circ_hdi_centered,
+    linear_hdi,
+    linear_hdi_mean,
     resultant_length_angles,
 )
 
@@ -181,16 +182,10 @@ def _ensure_style():
 # ---------------------------------------------------------------------------
 
 
-def _mean_hdi(samples, hdi_prob=0.89):
-    s = np.asarray(samples).ravel()
-    lo, hi = az.hdi(s, prob=hdi_prob)  # arviz 1.x: hdi_prob -> prob
-    return float(s.mean()), float(lo), float(hi)
-
-
 def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
                        label=None):
     """Posterior mean and HDI as a horizontal error bar in row ``y``."""
-    m, lo, hi = _mean_hdi(samples, hdi_prob=hdi_prob)
+    m, lo, hi = linear_hdi_mean(samples, hdi_prob=hdi_prob)
     # A mean can lie outside a shortest HDI (or a roundoff-width interval).
     # Draw the interval independently instead of inventing negative xerr.
     midpoint = (lo + hi) / 2
@@ -346,7 +341,7 @@ POPULATION_OFFSET = -0.3
 
 def _population_point(ax, y, samples, color, hdi_prob):
     """A population estimate as an open point with its HDI."""
-    mean, lo, hi = _mean_hdi(samples, hdi_prob)
+    mean, lo, hi = linear_hdi_mean(samples, hdi_prob)
     ax.plot([lo, hi], [y, y], color=color, lw=1, zorder=3)
     ax.scatter([mean], [y], s=30, facecolor="white", edgecolor=color, linewidth=1.1, zorder=4)
 
@@ -414,7 +409,7 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     uniform_mass = 2 * FLOOD_HALFWIDTH / (2 * np.pi)
     axes[2].axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     axes[2].text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
-    floor = min(_mean_hdi(levels["difference_population"], hdi_prob)[1],
+    floor = min(linear_hdi_mean(levels["difference_population"], hdi_prob)[1],
                 levels["difference_individual"].mean(axis=0).min())
     if floor < -0.03:
         axes[3].set_xlim(floor - 0.025, 1.0)
@@ -450,7 +445,7 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4))
     centre = sum(ROWS) / 2
     top = max([levels["density_individual"].mean(axis=1).max()]
-              + [_mean_hdi(p, hdi_prob)[2] for p in levels["density_population"] if p is not None])
+              + [linear_hdi_mean(p, hdi_prob)[2] for p in levels["density_population"] if p is not None])
 
     ax = axes[0]
     ax.set_title("Density at\nthe floodlight")
@@ -465,7 +460,7 @@ def plot_floodlight_density(idata_treat, circular_modulo, softplus,
     ax.set_title("Floodlight\ntreatment effect")
     _level_panel(ax, levels, "density_difference", hdi_prob, difference=True)
     ind = levels["density_difference_individual"].mean(axis=0)
-    _, lo, hi = _mean_hdi(levels["density_difference_population"], hdi_prob)
+    _, lo, hi = linear_hdi_mean(levels["density_difference_population"], hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
     _rows(ax, ["On - Off"], rows=[centre])
     ax.set_xlabel("Difference in predictive\ndensity (per radian)")
@@ -489,18 +484,6 @@ PPC_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
 # ---------------------------------------------------------------------------
 def _to_360(rad):
     return (np.degrees(rad) + 360) % 360
-
-
-def _circ_hdi_centered(samples, prob=PPC_HDI_PROB):
-    a = np.asarray(samples, float)
-    if a.size == 0:
-        return np.nan, np.nan, np.nan
-    m = _circ_mean(a)
-    d = _circ_mod(a - m)
-    lo_d, hi_d = _linear_hdi(d, prob)
-    lo = float(_circ_mod(m + lo_d))
-    hi = float(_circ_mod(m + hi_d))
-    return m, lo, hi
 
 
 def _restore_ticks(ax):
@@ -558,17 +541,17 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     nT = len(indivs)
 
     # ---- group-level summaries (90% HDIs) ----
-    muG_off_m_b, muG_off_lo_b, muG_off_hi_b = _circ_hdi_centered(bootG["mu_off"][~np.isnan(bootG["mu_off"])])
-    muG_on_m_b, muG_on_lo_b, muG_on_hi_b = _circ_hdi_centered(bootG["mu_on"][~np.isnan(bootG["mu_on"])])
-    muG_off_m_p, muG_off_lo_p, muG_off_hi_p = _circ_hdi_centered(mu_pop_off_draw)
-    muG_on_m_p, muG_on_lo_p, muG_on_hi_p = _circ_hdi_centered(mu_pop_on_draw)
+    muG_off_m_b, muG_off_lo_b, muG_off_hi_b = circ_hdi_centered(bootG["mu_off"][~np.isnan(bootG["mu_off"])], PPC_HDI_PROB)
+    muG_on_m_b, muG_on_lo_b, muG_on_hi_b = circ_hdi_centered(bootG["mu_on"][~np.isnan(bootG["mu_on"])], PPC_HDI_PROB)
+    muG_off_m_p, muG_off_lo_p, muG_off_hi_p = circ_hdi_centered(mu_pop_off_draw, PPC_HDI_PROB)
+    muG_on_m_p, muG_on_lo_p, muG_on_hi_p = circ_hdi_centered(mu_pop_on_draw, PPC_HDI_PROB)
 
     R_off_b = bootG["R_off"][~np.isnan(bootG["R_off"])]
     R_on_b = bootG["R_on"][~np.isnan(bootG["R_on"])]
-    R_off_m_b, (R_off_lo_b, R_off_hi_b) = np.nanmean(R_off_b), _linear_hdi(R_off_b, PPC_HDI_PROB)
-    R_on_m_b, (R_on_lo_b, R_on_hi_b) = np.nanmean(R_on_b), _linear_hdi(R_on_b, PPC_HDI_PROB)
-    R_off_m_p, (R_off_lo_p, R_off_hi_p) = np.mean(R_group_off_draw), _linear_hdi(R_group_off_draw, PPC_HDI_PROB)
-    R_on_m_p, (R_on_lo_p, R_on_hi_p) = np.mean(R_group_on_draw), _linear_hdi(R_group_on_draw, PPC_HDI_PROB)
+    R_off_m_b, (R_off_lo_b, R_off_hi_b) = np.nanmean(R_off_b), linear_hdi(R_off_b, PPC_HDI_PROB)
+    R_on_m_b, (R_on_lo_b, R_on_hi_b) = np.nanmean(R_on_b), linear_hdi(R_on_b, PPC_HDI_PROB)
+    R_off_m_p, (R_off_lo_p, R_off_hi_p) = np.mean(R_group_off_draw), linear_hdi(R_group_off_draw, PPC_HDI_PROB)
+    R_on_m_p, (R_on_lo_p, R_on_hi_p) = np.mean(R_group_on_draw), linear_hdi(R_group_on_draw, PPC_HDI_PROB)
 
     # ---- per-individual rows ----
     indiv_mu_rows, indiv_R_rows = [], []
@@ -578,14 +561,14 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
                                            ("ON", boot_mu_on, boot_R_on,
                                             mu_on_draw, R_on_draw)]:
             if b_mu[t].size:
-                m, lo, hi = _circ_hdi_centered(b_mu[t])
+                m, lo, hi = circ_hdi_centered(b_mu[t], PPC_HDI_PROB)
                 indiv_mu_rows.append((cond, t, m, lo, hi, "bootstrap"))
                 indiv_R_rows.append((cond, t, float(np.mean(b_r[t])),
-                                     *_linear_hdi(b_r[t], PPC_HDI_PROB), "bootstrap"))
-            m, lo, hi = _circ_hdi_centered(p_mu[:, j])
+                                     *linear_hdi(b_r[t], PPC_HDI_PROB), "bootstrap"))
+            m, lo, hi = circ_hdi_centered(p_mu[:, j], PPC_HDI_PROB)
             indiv_mu_rows.append((cond, t, m, lo, hi, "posterior"))
             indiv_R_rows.append((cond, t, float(np.mean(p_r[:, j])),
-                                 *_linear_hdi(p_r[:, j], PPC_HDI_PROB), "posterior"))
+                                 *linear_hdi(p_r[:, j], PPC_HDI_PROB), "posterior"))
 
     mu_tbl = pd.DataFrame(indiv_mu_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])
     R_tbl = pd.DataFrame(indiv_R_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])

@@ -124,7 +124,7 @@ def test_negative_difference_interval_is_visible(posterior):
             SimpleNamespace(posterior=shifted), None,
             figure.circular_modulo, figure.softplus, save=False,
         )
-    assert fig.axes[-1].get_xlim()[0] <= min(figure._mean_hdi(arrays["difference"], .89))
+    assert fig.axes[-1].get_xlim()[0] <= min(figure.linear_hdi_mean(arrays["difference"], .89))
     plt.close(fig)
 
 

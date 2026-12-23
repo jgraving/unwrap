@@ -6,13 +6,14 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import (
+    linear_hdi,
     von_mises_kde as _von_mises_kde,
     vonmises_logpdf,
     wrap_pi as wrap_pm_pi,
 )
 
 from .population_density import N_BINS, KAPPA_KDE_POP
-from .mixture_density import N_POINTS, EPS, HDI_PROB, pointwise_hdi
+from .mixture_density import N_POINTS, EPS, HDI_PROB
 
 KAPPA_KDE = 15.0      # fixed KDE kernel concentration (individual KDE)
 N_BOOT_KDE = 1000     # bootstrap reps per individual
@@ -40,7 +41,7 @@ def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
         boot[b] = _von_mises_kde(data[idx], points, kappa).astype(np.float32)
 
     med = np.quantile(boot, 0.5, axis=0)
-    lo, hi = pointwise_hdi(boot, HDI_PROB, axis=0)
+    lo, hi = linear_hdi(boot, HDI_PROB, axis=0)
     return med.astype(float), lo.astype(float), hi.astype(float)
 
 
@@ -121,7 +122,7 @@ def individual_ppc_stats(trace_bimodal, df):
         log_pdf_samples = np.logaddexp(log_c1, log_c2).astype(np.float32)
         pdf_samples = np.exp(log_pdf_samples).astype(np.float32)
 
-        pdf_lower[idx], pdf_upper[idx] = pointwise_hdi(pdf_samples, HDI_PROB, axis=0)
+        pdf_lower[idx], pdf_upper[idx] = linear_hdi(pdf_samples, HDI_PROB, axis=0)
 
         # Mean posterior PDF using the mean parameters.
         mu_ind = mu_mean[idx]
@@ -173,7 +174,7 @@ def individual_ppc_stats(trace_bimodal, df):
 
 def _reps_summary(reps, axis):
     """Median and pointwise 90% HDI band across a replicate axis."""
-    lo, hi = pointwise_hdi(reps, HDI_PROB, axis=axis)
+    lo, hi = linear_hdi(reps, HDI_PROB, axis=axis)
     return lo, np.median(reps, axis=axis), hi
 
 

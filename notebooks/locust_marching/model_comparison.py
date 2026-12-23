@@ -5,10 +5,9 @@ import numpy as np
 import pandas as pd
 import arviz as az
 
-from unwrap.circular import circular_ess, circular_rhat, circular_summary
+from unwrap.circular import circular_ess, circular_rhat, circular_summary, linear_hdi_mean
 
 from .own_direction import _agreement_by_animal, _own_direction_eta, own_directions
-from .order_density_effects import _linear_hdi_mean
 
 #: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
@@ -162,7 +161,7 @@ def own_direction_comparison(fits, df, hdi_prob=0.9):
     rows = []
     for name, r in results.items():
         d = (r["elpd_i"] - results[best]["elpd_i"]).to_numpy()
-        sigma, low, high = _linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob)
+        sigma, low, high = linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob)
         rows.append({"model": name, "elpd": r["elpd_i"].sum(), "delta": d.sum(),
                      "se_delta": np.sqrt(len(d) * d.var(ddof=1)),
                      "pareto_k_max": r["pareto_k"].max(),

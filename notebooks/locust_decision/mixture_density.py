@@ -11,20 +11,6 @@ HDI_PROB = 0.90       # interval level for every summary in the figures
 P_UNIFORM = 1.0 / (2.0 * np.pi)
 
 
-def pointwise_hdi(samples, prob=HDI_PROB, axis=0):
-    """Shortest interval holding ``prob`` of ``samples`` along ``axis``,
-    computed independently at every other index (pointwise HDI bands).
-    Returns ``(lower, upper)`` with ``axis`` removed."""
-    x = np.sort(np.moveaxis(np.asarray(samples, float), axis, 0), axis=0)
-    n = x.shape[0]
-    k = int(np.ceil(prob * n))
-    widths = x[k - 1:] - x[:n - k + 1]
-    start = np.argmin(widths, axis=0)[None]
-    lower = np.take_along_axis(x, start, axis=0)[0]
-    upper = np.take_along_axis(x, start + k - 1, axis=0)[0]
-    return lower, upper
-
-
 def _norm_w(w):
     """Clip and renormalize mixture weights (guard numeric drift)."""
     w = np.asarray(w, float)

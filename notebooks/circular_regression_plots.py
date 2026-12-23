@@ -128,7 +128,7 @@ def plot_predictions(data, grid, mu_draws, kappa_draws, true_mu, true_kappa, *,
                                             color=_TRUTH, lw=1.5, ls="--")
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270])
 
-    k_lo, k_hi = np.array([linear_hdi(col, 0.9) for col in kappa_draws.T]).T
+    k_lo, k_hi = linear_hdi(kappa_draws, 0.9, axis=0)
     axes[1].fill_between(grid, k_lo, k_hi, color=_FIT, alpha=0.24, linewidth=0)
     axes[1].plot(grid, np.median(kappa_draws, axis=0), color=_FIT, linewidth=2)
     axes[1].plot(grid, true_kappa, "--", color=_TRUTH, linewidth=1.5)
@@ -210,7 +210,7 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
         handles.append(line)
         _plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu[group]), lower=-90,
                                  color=_GENERATING, lw=1.1, ls="--")
-        k_lo, k_hi = np.array([linear_hdi(col, 0.9) for col in kappa_draws[group].T]).T
+        k_lo, k_hi = linear_hdi(kappa_draws[group], 0.9, axis=0)
         axes[2].fill_between(grid, k_lo, k_hi, color=colours[group], alpha=0.3, linewidth=0)
         axes[2].plot(grid, np.median(kappa_draws[group], axis=0), color=lines[group],
                      linewidth=2)

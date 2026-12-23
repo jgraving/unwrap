@@ -36,6 +36,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from locust_marching import figures as F  # noqa: E402
+from unwrap.circular import linear_hdi, linear_hdi_mean  # noqa: E402
 
 STEM = "locust_model_comparison"
 TABLE = F.ASSETS / "model_comparison.json"
@@ -93,7 +94,7 @@ def build(root, df):
             "gate": {k: gate[k] for k in ("divergences", "max_rhat", "min_ess_bulk", "min_ess_tail")},
             "elpd": float(scores["elpd_i"].sum()), "pareto_k_max": float(scores["pareto_k"].max()),
             "n_k_over_0_7": int((scores["pareto_k"] > .7).sum()),
-            "kappa_mu": [[float(v) for v in posthoc._linear_hdi_mean(k, .9)] for k in agreement.T],
+            "kappa_mu": [[float(v) for v in linear_hdi_mean(k, .9)] for k in agreement.T],
             "animal_id": [int(i) for i in scores["animal_id"]],
             "scores": [round(float(v), 6) for v in scores["elpd_i"]]}
     return out
@@ -130,7 +131,7 @@ def agreement_curves(post, centres):
     curves = []
     for density in F.DENSITY_LEVELS:
         kappa = F.level_concentration(post, "kmu", centres, order, density)
-        low, high = F.hdi(kappa, .90)
+        low, high = linear_hdi(kappa, .90, axis=0)
         curves.append({"mean": kappa.mean(axis=0), "low": low, "high": high})
     return order, curves
 

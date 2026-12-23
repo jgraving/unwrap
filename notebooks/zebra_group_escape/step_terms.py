@@ -8,9 +8,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import (
-    circ_mod as _circ_mod,
-    circular_mean as _circ_mean_centered,
-    linear_hdi as _linear_hdi,
+    circ_hdi_centered as _circ_hdi_centered,  # noqa: F401  (used by the other modules)
 )
 
 from .models import KAPPA_TERMS, speed_sq_of
@@ -35,16 +33,6 @@ def _as_samples(da):
         return vals.reshape(c * d, L)
     else:
         raise ValueError(f"Unexpected shape {vals.shape}")
-
-
-def _circ_hdi_centered(samples, prob=0.95):
-    a = np.asarray(samples, float)
-    m = _circ_mean_centered(a)
-    d = _circ_mod(a - m)
-    lo_d, hi_d = _linear_hdi(d, prob)
-    lo = float(_circ_mod(m + lo_d))
-    hi = float(_circ_mod(m + hi_d))
-    return m, lo, hi
 
 
 def _alignment_to_z(df, alignment):

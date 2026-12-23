@@ -43,7 +43,7 @@ if str(NB) not in sys.path:
 
 from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
-    _mean_hdi, _vonmises_interval_mass, floodlight_estimands, level_summaries, typical_mass,
+    _vonmises_interval_mass, floodlight_estimands, level_summaries, typical_mass,
 )
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402
@@ -51,7 +51,8 @@ from beetle_light_pollution.posthoc import (  # noqa: E402
     new_beetle_density, pooled_light_off,
     population_directions,
 )
-from unwrap.circular import A_of_kappa, circular_mean, resultant_length_angles, von_mises_kde
+from unwrap.circular import (
+    A_of_kappa, circular_mean, linear_hdi_mean, resultant_length_angles, von_mises_kde)
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
 from unwrap.pinned import check_files, sha256
@@ -526,7 +527,7 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     lower, top = lim
     step = ticks[1] - ticks[0]
     if difference:
-        floor = min([min(_mean_hdi(samples, HDI_PROB))]
+        floor = min([min(linear_hdi_mean(samples, HDI_PROB))]
                     + [np.asarray(ind).mean(axis=0).min() for *_, ind in series if ind is not None])
         # A point barely below zero fits in the axis padding; only a real
         # negative value extends the axis (and adds a zero line).
@@ -566,12 +567,12 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
             ax.scatter(means, row + INDIVIDUAL_OFFSET + spread, s=11, color=color, alpha=0.85,
                        edgecolor="white", linewidth=0.35, zorder=3, clip_on=False)
         if sample is not None and not difference:
-            n_mean, n_lo, n_hi = _mean_hdi(sample[rows_index(row)], hdi_prob=HDI_PROB)
+            n_mean, n_lo, n_hi = linear_hdi_mean(sample[rows_index(row)], hdi_prob=HDI_PROB)
             y = row + INDIVIDUAL_OFFSET
             ax.plot([n_lo, n_hi], [y, y], color=color, lw=1.0, zorder=3.5, clip_on=False)
             ax.scatter([n_mean], [y], s=22, facecolor="white", edgecolor=color, linewidth=1.0,
                        zorder=4, clip_on=False)
-        mean, lo, hi = _mean_hdi(draws, hdi_prob=HDI_PROB)
+        mean, lo, hi = linear_hdi_mean(draws, hdi_prob=HDI_PROB)
         # Draw the interval directly: a mean need not lie inside a shortest HDI.
         ax.plot([lo, hi], [row, row], color=color, lw=1.5, zorder=3.5, clip_on=False)
         for end in (lo, hi):
@@ -933,7 +934,7 @@ def draw_density_figure(arrays):
     (posterior mean, 90% HDI) and small points are each beetle's posterior
     mean."""
     density, individual = arrays["density"], arrays["density_individual"]
-    top = max(individual.mean(axis=1).max(), *(_mean_hdi(d, HDI_PROB)[2] for d in density))
+    top = max(individual.mean(axis=1).max(), *(linear_hdi_mean(d, HDI_PROB)[2] for d in density))
     ticks = _nice_ticks(top)
     while ticks[-1] < top:
         ticks = (*ticks, ticks[-1] + ticks[1])
@@ -1143,14 +1144,14 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
         draws = arrays[key][None, :] if key == "difference" else arrays[key]
         labels = ("on_minus_off",) if key == "difference" else ("off", "on")
         summary[key] = {
-            label: dict(zip(("mean", "hdi_low", "hdi_high"), _mean_hdi(values, HDI_PROB)))
+            label: dict(zip(("mean", "hdi_low", "hdi_high"), linear_hdi_mean(values, HDI_PROB)))
             for label, values in zip(labels, draws)
         }
     for key in ("density", "density_difference"):
         draws = arrays[key][None, :] if key == "density_difference" else arrays[key]
         labels = ("on_minus_off",) if key == "density_difference" else ("off", "on")
         summary[key] = {
-            label: dict(zip(("mean", "hdi_low", "hdi_high"), _mean_hdi(values, HDI_PROB)))
+            label: dict(zip(("mean", "hdi_low", "hdi_high"), linear_hdi_mean(values, HDI_PROB)))
             for label, values in zip(labels, draws)
         }
     for key in ("mass_individual", "density_individual"):

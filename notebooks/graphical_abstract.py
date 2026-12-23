@@ -30,7 +30,7 @@ from scipy.special import ive  # noqa: E402
 from scipy.stats import gaussian_kde  # noqa: E402
 
 import graphical_abstract_model as model  # noqa: E402
-from unwrap.circular import sector_probability  # noqa: E402
+from unwrap.circular import linear_hdi, sector_probability  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,13 +97,6 @@ def density(mu, kappa):
     """Von Mises density on THETA for each (mu, kappa)."""
     mu, kappa = np.asarray(mu)[..., None], np.asarray(kappa)[..., None]
     return np.exp(kappa * (np.cos(THETA - mu) - 1)) / (2 * np.pi * ive(0, kappa))
-
-
-def hdi(values, mass=0.9):
-    values = np.sort(values)
-    n = int(mass * len(values))
-    start = np.argmin(values[n:] - values[:len(values) - n])
-    return values[start], values[start + n]
 
 
 def mean_direction(angles):
@@ -238,7 +231,7 @@ class Page:
 
 def interval(ax, values, y, color, lw, dot, **dot_style):
     """Median and 90% HDI."""
-    ax.plot(hdi(values), [y, y], color=color, lw=lw, solid_capstyle="butt",
+    ax.plot(linear_hdi(values, 0.9), [y, y], color=color, lw=lw, solid_capstyle="butt",
             alpha=1 if lw > 1 else 0.8)
     ax.plot(np.median(values), y, "o", ms=dot, color=color, **dot_style)
 

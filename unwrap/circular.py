@@ -20,6 +20,8 @@ exponentially-scaled ``i0e`` / ``i1e`` so that
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from scipy import stats as scs
 from scipy.special import i0e, i1e
@@ -225,51 +227,65 @@ def vonmises_kappa_from_R(R):
 # Credible intervals
 # ---------------------------------------------------------------------------
 
-def linear_hdi(samples, prob=0.95):
-    """Shortest Highest Density Interval for LINEAR samples.
+def linear_hdi(samples, prob=0.95, *, axis=None, skipna=False):
+    """Shortest interval holding ``prob`` of linear samples.
 
-    Returns ``(lo, hi)``; ``(nan, nan)`` for empty input.
+    The one HDI of the package and the examples. It gives the same interval
+    as ``az.hdi`` and as ``hdi()`` in the R helpers: from one sorted draw to
+    the draw ``floor(prob * n)`` places above it.
+
+    Returns floats ``(lo, hi)`` over all samples, or with ``axis`` two arrays
+    with that axis removed, one interval at every other index (a pointwise
+    band). NaN samples give a NaN interval, unless ``skipna=True`` drops
+    them. Empty input gives ``(nan, nan)``.
     """
-    s = np.sort(np.asarray(samples, float))
-    n = s.size
-    if n == 0:
-        return np.nan, np.nan
-    k = int(np.ceil(prob * n))
-    spans = s[k - 1:] - s[:n - k + 1]
-    j = int(np.argmin(spans))
-    return float(s[j]), float(s[j + k - 1])
+    s = np.asarray(samples, float)
+    s = s.reshape(-1, 1) if axis is None else np.moveaxis(s, axis, 0)
+    shape = s.shape[1:]
+    s = np.sort(s.reshape(len(s), math.prod(shape)), axis=0)  # NaN sorts last
+    lo, hi = np.full((2, s.shape[1]), np.nan)
+    count = np.count_nonzero(~np.isnan(s), axis=0)
+    if not skipna:
+        count[count < len(s)] = 0
+    for n in np.unique(count[count > 0]):
+        cols = np.flatnonzero(count == n)
+        x = s[:n, cols]
+        gap = min(int(np.floor(prob * n)), n - 1)
+        start = np.argmin(x[gap:] - x[:n - gap], axis=0)
+        each = np.arange(cols.size)
+        lo[cols], hi[cols] = x[start, each], x[start + gap, each]
+    if axis is None:
+        return float(lo[0]), float(hi[0])
+    return lo.reshape(shape), hi.reshape(shape)
 
 
 def linear_hdi_mean(x, hdi_prob=0.95):
-    """``(mean, hdi_lo, hdi_hi)`` for linear samples via ``arviz.hdi``."""
-    import arviz as az
-
+    """``(mean, hdi_lo, hdi_hi)`` for linear samples (:func:`linear_hdi`)."""
     x = np.asarray(x, float)
-    h = az.hdi(x, prob=hdi_prob, skipna=True)
-    return float(np.nanmean(x)), float(h[0]), float(h[1])
+    return float(x.mean()), *linear_hdi(x, hdi_prob)
 
 
 def circ_hdi(samples, prob=0.95):
-    """Circular HDI ``(lo, hi)`` in ``(-pi, pi]`` (arviz's circular hdi).
+    """Circular HDI ``(lo, hi)`` in ``[-pi, pi)``, without the mean.
 
-    arviz 1.x removed the top-level ``circular_hdi``; the same computation
-    is ``az.hdi(..., circular=True)``.
+    The interval of :func:`circ_hdi_centered`, the same as arviz's
+    ``az.hdi(..., circular=True)``.
     """
-    import arviz as az
-
-    h = az.hdi(np.asarray(samples, float), prob=prob, circular=True)
-    return float(h[0]), float(h[1])
+    return circ_hdi_centered(samples, prob)[1:]
 
 
 def circ_hdi_centered(samples, prob=0.95):
-    """Circular HDI as ``circ_mean + linear_HDI(wrapped deviations)``.
+    """``(mean, lo, hi)``: the circular mean and the circular HDI around it.
 
-    The zebra-analysis flavour: centre on the circular mean and take a
-    shortest HDI on the wrapped deviations, unwrapping the endpoints
-    relative to the centre so the interval is contiguous in angle.
+    The interval is the :func:`linear_hdi` of the deviations from the
+    circular mean, wrapped to ``[-pi, pi)``, so it is contiguous on the
+    circle. All three angles are in ``[-pi, pi)``, and ``lo > hi`` when the
+    interval crosses the seam. Empty input gives three NaNs.
     """
     a = np.asarray(samples, float)
-    m = circ_mean(a)
+    if a.size == 0:
+        return np.nan, np.nan, np.nan
+    m = circular_mean(a)
     d = circ_mod(a - m)
     lo_d, hi_d = linear_hdi(d, prob)
     lo = float(circ_mod(m + lo_d))
@@ -314,8 +330,8 @@ def circular_band(draws, prob=0.9):
         raise ValueError("draws must have shape (n_draws, n_points)")
     center = np.unwrap(np.angle(np.exp(1j * a).mean(axis=0)))
     dev = circ_mod(a - center)
-    lo_hi = np.array([linear_hdi(dev[:, j], prob) for j in range(a.shape[1])])
-    return center, center + lo_hi[:, 0], center + lo_hi[:, 1]
+    lo, hi = linear_hdi(dev, prob, axis=0)
+    return center, center + lo, center + hi
 
 
 def _circular_mcse(samples, batches=5):
