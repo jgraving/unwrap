@@ -1,4 +1,4 @@
-"""NumPy circular and positive transforms for regression.
+"""NumPy circular, positive and unit-interval transforms for regression.
 
 Angles are radians. In ``LINKS``, ``link`` maps a response parameter to
 predictor scale and ``linkinv`` maps a predictor to response-parameter scale.
@@ -10,6 +10,7 @@ NumPy and PyTensor implementations share names and aliases. See the package
 module docstring for backend selection and Bambi usage.
 """
 import numpy as np
+from scipy import special
 from unwrap.link.utils import LinksContainer, _build_links
 
 PI = np.pi
@@ -46,6 +47,27 @@ def softplus(eta):
     This is ``LINKS["softplus"].linkinv``, useful for concentration ``kappa``.
     Floating-point underflow can produce zero at sufficiently negative inputs."""
     return np.logaddexp(0, eta)
+
+
+def logit(p):
+    """Map a value between 0 and 1 to the predictor scale: ``log(p / (1 - p))``.
+
+    This is the forward ``link`` paired with ``inverse_logit``, useful for
+    putting a prior mixture weight on the predictor scale. ``p`` must lie
+    strictly between 0 and 1 for a finite result."""
+    return special.logit(p)
+
+
+def inverse_logit(eta):
+    """Map a real predictor to a value between 0 and 1: ``1 / (1 + exp(-eta))``.
+
+    This is ``LINKS["logit"].linkinv``, useful for a mixture weight. It is
+    also called the logistic or sigmoid function."""
+    return special.expit(eta)
+
+
+inv_logit = inverse_logit
+"""Alias of :func:`inverse_logit` (the name Stan uses)."""
 
 
 def modulo(eta):

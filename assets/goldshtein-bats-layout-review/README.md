@@ -20,9 +20,16 @@ Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
 of a directed von Mises component and an undirected uniform component.
-Predictive performance is compared with a single von Mises model (vM) using
-stepwise PSIS–LOO expected log predictive density. Points show vMU minus vM
-overall and within each treatment. Whiskers show one standard error.
+Likelihood: the vMU against a
+single von Mises model (vM), compared by PSIS leave-one-out (LOO)
+expected log predictive density (ELPD), which holds out one step at a time.
+Points show vMU minus vM overall and within each treatment. Whiskers
+show one standard error. Treatment: three vMU specifications that differ
+only in their treatment terms, compared by PSIS leave-one-individual-out
+(LOIO) ELPD, which holds out all steps of one bat at a time, best first
+(Control against the three eye-covered groups pooled; all treatments; no
+treatment terms). Points show the difference from the best specification,
+with one standard error of the paired difference across bats.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
 with darker shading within ±30°. The dashed outline repeats the control

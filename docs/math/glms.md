@@ -50,7 +50,8 @@ The mean direction uses the identity link: the linear predictor is used as
 the mean direction without any transformation. The von Mises density depends
 on $\mu_n$ only through $\cos(y_n-\mu_n)$, so the likelihood treats the
 unwrapped predictor as a direction on the circle. Softplus maps the concentration
-predictor to positive values. When you report $\mu$, wrap its draws and
+predictor to positive values. A log link does too, and is
+[worth comparing](../links.md#which-one-to-use). When you report $\mu$, wrap its draws and
 predictions to $[-\pi,\pi)$ with the circular modulo,
 $\operatorname{wrap}(\eta)=\bigl((\eta+\pi)\bmod 2\pi\bigr)-\pi$. The [link reference](../links.md)
 describes the numerical functions and boundary behavior.

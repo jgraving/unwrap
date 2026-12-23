@@ -35,7 +35,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import vonmises_kappa_from_R, wrap_pi
+from unwrap.circular import wrap_pi
 from unwrap.datasets import (
     load_zebra_group_escape,
     load_zebra_group_escape_raw,
@@ -60,10 +60,9 @@ MIN_NEIGHBORS = 3
 #: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
 #: (``knn_sweep.py``, ``assets/zebra_knn/``; seed 42, 4 x 2,000 draws,
 #: target_accept 0.95, the final model, log-scale predictors and linear
-#: speed): k = 3 gained +1,015 +/- 106 ELPD over all neighbors (56 of 59
-#: zebras better) and tied k = 2 (-2 +/- 43), and most of the gain is in the
-#: group heading (heading alone from the 3 nearest: +691 +/- 98). (With
-#: log1p predictors: +1,014 +/- 108, -20 +/- 45 and +696 +/- 99.) The
+#: speed): k = 3 gained +1,031 +/- 106 ELPD over all neighbors (56 of 59
+#: zebras better) and tied k = 2 (-15 +/- 44), and most of the gain is in the
+#: group heading (heading alone from the 3 nearest: +717 +/- 98). The
 #: environment variable ``UNWRAP_ZEBRA_NEIGHBOR_K`` overrides it; ``all``
 #: gives the all-neighbor predictors (the sensitivity analysis).
 _ENV_K = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower()
@@ -77,9 +76,6 @@ def neighbor_suffix(k="default"):
     return "" if k in (None, "all") else f"_k{int(k)}"
 
 
-#: Range group alignment is clipped to before it is turned into the group's
-#: concentration (``LogGroupKappa``); 0.99 is a group kappa of about 50.
-ALIGN_CLIP = (1e-3, 0.99)
 #: Last usable tracking frame of that flight (the recording runs a few
 #: frames longer); the same cut-off as the notebook's map section.
 FRAME_MAX = 90698
@@ -97,6 +93,24 @@ SMOOTH_FRAMES = 15
 #: Dense-interpolation spacing for the rediscretization, in meters. Positions
 #: are quantized at the mosaic's 0.027 m pixels, so 1 cm is ample.
 TOLERANCE_M = 0.01
+
+
+def alignment_predictor(alignment):
+    """Neighbor alignment on the scale it enters the models, before standardizing.
+
+    The angular spread (mean angular deviation, ``sqrt(2 (1 - R))`` in
+    radians) of the neighbors' headings, with its sign reversed so that
+    larger is more aligned. ``R`` is the 0 to 1 alignment
+    (``GroupAlignment``). It is finite over the whole range: 0 when the
+    neighbors are perfectly aligned, -1.41 when their headings cancel out.
+    """
+    return -np.sqrt(2.0 * (1.0 - np.minimum(np.asarray(alignment, float), 1.0)))
+
+
+def standardized_alignment(alignment):
+    """``AlignmentZ``: :func:`alignment_predictor` standardized over the table."""
+    v = alignment_predictor(alignment)
+    return (v - v.mean()) / v.std(ddof=1)
 
 
 def load_zebra_model_table():
@@ -362,7 +376,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     df["StepSeconds"] = (df["FrameEnd"] - df["FrameStart"]) / FPS
     # Standardized alignment (z-score over the table), so the kappa
     # intercept is the concentration at average alignment.
-    df["AlignmentZ"] = (df["GroupAlignment"] - df["GroupAlignment"].mean()) / df["GroupAlignment"].std()
+    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
     return df.reset_index(drop=True)
 
 
@@ -513,15 +527,9 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
     df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
-    # Alignment enters the concentration model as the log of the group's own
-    # concentration, log A^-1(alignment): a zebra's concentration then scales
-    # as a power of the group's, so its mean resultant length can track the
-    # group alignment almost one to one. Alignment is clipped to [0.001, 0.99]
-    # (group kappa up to about 50) so a few near-perfectly aligned frames do
-    # not get extreme leverage. AlignmentZ standardizes it.
-    a = np.clip(df["GroupAlignment"].to_numpy(float), ALIGN_CLIP[0], ALIGN_CLIP[1])
-    df["LogGroupKappa"] = np.log(vonmises_kappa_from_R(a))
-    df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
+    # Alignment enters the concentration model as the angular spread of the
+    # neighbors' headings (alignment_predictor), centered and scaled.
+    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
     # Step speed (m/s): the step length over the step's duration, at least
     # one frame (a few steps cross the step length within a single frame,
     # tracking jumps). SpeedZ standardizes log(speed), the scale it enters
@@ -623,9 +631,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     Speed, distance and alignment are averaged per zebra in ``bin_s``
     second bins on the model's scale and converted back to real units: the
     mean of log speed and of log distance, exponentiated (geometric means,
-    m/s and m), and the mean of the log neighbor concentration
-    ``log A^-1(R)`` (the model's ``LogGroupKappa``), returned as a resultant
-    length (0 to 1). The pooled line is the median of the zebras. Heading alignment is
+    m/s and m), and the plain mean of the alignment (0 to 1). The pooled line is the median of the zebras. Heading alignment is
     the mean cosine of the relative heading over a centred
     ``follow_window_s`` window, per zebra and pooled over zebras (NaN with
     fewer than ``follow_min_steps`` steps): 1 when steps follow the
@@ -668,24 +674,15 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
 
     # Bins average on the model's scale and are converted back to real units:
     # log speed and log distance (so a bin's value is a geometric mean), and
-    # the log of the neighbors' concentration A^-1(R) (the model's alignment
-    # predictor), returned as a resultant length.
-    from scipy.special import i0e, i1e
-
-    def bessel_ratio(kappa):
-        kappa = np.asarray(kappa, float)
-        return i1e(kappa) / i0e(kappa)
-
+    # the alignment itself.
     steps["LogSpeed"] = np.log(steps["Speed"])
     steps["LogDistance"] = np.log(steps["GroupDistance"])
-    steps["LogGroupKappa"] = np.log(vonmises_kappa_from_R(
-        np.clip(steps["GroupAlignment"].to_numpy(float), *ALIGN_CLIP)))
     rows = []
     for track, sub in steps.groupby("Track", sort=False):
         b = sub.groupby("bin")
         out = pd.DataFrame({"speed": np.exp(b["LogSpeed"].mean()),
                             "distance": np.exp(b["LogDistance"].mean()),
-                            "alignment": bessel_ratio(np.exp(b["LogGroupKappa"].mean()))})
+                            "alignment": b["GroupAlignment"].mean()})
         # Every bin of the flight, so that lines break where the zebra stands.
         out = out.reindex(all_bins)
         out["following"] = rolling_cos(sub).to_numpy()

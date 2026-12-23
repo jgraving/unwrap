@@ -470,7 +470,8 @@ pre-softplus scale.
 The function $g$ connecting a parameter to its linear predictor; its
 inverse $g^{-1}$ maps $\eta$ to the parameter. Here the mean direction
 uses the **identity** link, because the von Mises is already periodic in
-$\mu$, and the concentration uses **softplus** to keep $\kappa > 0$.
+$\mu$, and the concentration uses **softplus** or **log** to keep
+$\kappa > 0$. A mixture weight uses **logit** to stay between 0 and 1.
 
 [Links and wrapping](links.md)
 </div>
@@ -484,13 +485,13 @@ $\mu$, and the concentration uses **softplus** to keep $\kappa > 0$.
 <div class="uw-gloss__text" markdown>
 ### Softplus
 
-The inverse link for concentration, $\kappa = \log(1 + e^{\eta})$. Like the
+The default inverse link for concentration, $\kappa = \log(1 + e^{\eta})$. Like the
 exponential it keeps $\kappa$ positive, but it grows like $\eta$ itself
 for large $\eta$, which keeps gradients stable for the sampler. Its
 inverse, `inverse_softplus`, puts a prior value of $\kappa$ on the
 $\eta$ scale.
 
-[Concentration: softplus](links.md#concentration-softplus)
+[Concentration: softplus or log](links.md#concentration-softplus-or-log)
 </div>
 </div>
 

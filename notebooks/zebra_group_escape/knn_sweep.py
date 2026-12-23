@@ -32,7 +32,7 @@ Over the chosen neighbors:
   displacement over the step's duration, of those tracked at both ends
   (:func:`data.shifted_geometric_speed`, as in :func:`data.step_neighbor_speed`).
 
-The derived columns (``LogGroupKappa``, ``AlignmentZ``, ``DistanceZ``,
+The derived columns (``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
 as in :func:`data.build_zebra_step_table`.
 
@@ -159,9 +159,7 @@ def derive_columns(df, step_length=data.STEP_LENGTH_M):
     recomputed from ``FEATURES`` (and the unchanged speed)."""
     df = df.copy()
     df["RelHeading"] = data.wrap_pi(df["Heading"] - df["GroupHeading"])
-    a = np.clip(df["GroupAlignment"].to_numpy(float), *data.ALIGN_CLIP)
-    df["LogGroupKappa"] = np.log(data.vonmises_kappa_from_R(a))
-    df["AlignmentZ"] = (df["LogGroupKappa"] - df["LogGroupKappa"].mean()) / df["LogGroupKappa"].std()
+    df["AlignmentZ"] = data.standardized_alignment(df["GroupAlignment"])
     df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / data.FPS)
     log_speed = np.log(df["Speed"])
     df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
