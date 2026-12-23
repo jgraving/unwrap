@@ -561,7 +561,7 @@ GROUP_CAPTION = (
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
     '(b) The step headings before (orange) and after (purple) the approach, '
-    'each flight turned so that its population mean direction before the approach is at the top. '
+    'in compass directions (north at the top, clockwise, as in a). '
     "Outside the ring, the population distribution of the individuals' mean directions, a von Mises "
     'with concentration kappa_mu around the population mean direction (averaged over the posterior of '
     'kappa_mu, centered on the posterior mean direction; the height is the square root of the density); '

@@ -1,8 +1,7 @@
 """Figure of the before/after model (:mod:`before_after`).
 
-Compass directions differ between flights, so each flight's headings are
-turned until its mean direction before the approach is at the top: the
-direction after the approach then shows the shift. The flights stay separate.
+Directions are compass directions, north at the top and clockwise, as on the
+map. The flights stay separate.
 """
 from __future__ import annotations
 
@@ -25,15 +24,14 @@ def _population_curve(kappa, theta):
                            for t in np.array_split(z[:, 0], 8)])
 
 
-def draw_flight(ax, q, flight, *, height=0.32, ms=3.4):
-    """One flight before and after the approach, turned so that the population
-    mean direction before the approach is at the top. Outside the ring, the
+def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
+    """One flight before and after the approach, in compass directions (north at
+    the top, clockwise). Outside the ring, the
     population distribution of the zebras' mean directions, a von Mises with
     ``mu`` and ``kappa_mu`` (averaged over the posterior of ``kappa_mu`` and
     centered on the posterior mean of ``mu``), drawn as the square root of the
     density because the densities differ up to 36-fold). Inside, each zebra's mean direction (posterior mean)."""
     i = 2 * ba.FLIGHTS.index(flight)
-    zero = float(circ_mean(q["mu"][:, i]))
     t = np.linspace(-np.pi, np.pi, 361)
     ax.plot(t, np.ones_like(t), color="0.6", lw=AX_LW, zorder=1)
     ax.set_theta_zero_location("N")
@@ -43,15 +41,18 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4):
     ax.set_xticks([])
     ax.spines["polar"].set_visible(False)
     ax.grid(False)
+    for angle in np.arange(4) * np.pi / 2:
+        ax.plot([angle, angle], [0.93, 1.0], color="0.35", lw=AX_LW, zorder=1)
+    ax.text(0, 0.6, "N", ha="center", va="center", fontsize=fontsize, color="0.35", zorder=1)
     theta = np.linspace(-np.pi, np.pi, 1441)
     for j, p in enumerate(ba.PERIODS):
-        center = float(wrap_pi(circ_mean(q["mu"][:, i + j]) - zero))
+        center = float(circ_mean(q["mu"][:, i + j]))
         y = _population_curve(q["kappa_mu"][:, i + j], theta)
         r = 1 + height * np.sqrt(y)
         ax.fill_between(theta + center, 1, r, color=COLORS[p], alpha=0.3, lw=0, zorder=2)
         ax.plot(theta + center, r, color=COLORS[p], lw=0.9, zorder=3)
-        x = [float(wrap_pi(circ_mean(z) - zero)) for z in q["direction"][f"{flight}_{p}"][1].T]
-        ax.plot(x, np.full(len(x), 0.86 - 0.17 * j), ls="", marker=MARKS[p], ms=ms,
+        x = [float(circ_mean(z)) for z in q["direction"][f"{flight}_{p}"][1].T]
+        ax.plot(x, np.full(len(x), 0.87 - 0.13 * j), ls="", marker=MARKS[p], ms=ms,
                 mfc=COLORS[p], mec="white", mew=0.3, alpha=0.75, zorder=4)
 
 
@@ -79,8 +80,7 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
 
 
 def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_rect, style_bar):
-    """Panel b of the main figure: each flight's headings turned so that its
-    mean direction before the approach is at the top, and the predictive
+    """Panel b of the main figure: each flight's directions, and the predictive
     densities at the mean direction between and within zebras. The layout and the two
     functions come from ``figures.py``, which may run as a script: importing
     it here would load a second copy with another page size."""
@@ -90,7 +90,7 @@ def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_r
     for f, x in zip(ba.FLIGHTS, ring_x):
         ax = fig.add_axes(figure_rect((x - side / 2, top, x + side / 2, top + side)),
                           projection="polar", zorder=5)
-        draw_flight(ax, q, f)
+        draw_flight(ax, q, f, fontsize=sizes["tick"] * 0.65)
         i = 2 * ba.FLIGHTS.index(f)
         x = wrap_pi(q["mu"][:, i + 1] - q["mu"][:, i])
         c = float(wrap_pi(circ_mean(x)))
@@ -98,7 +98,7 @@ def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_r
         text = "{:+.0f}\u00b0\n[{:.0f}, {:.0f}]".format(
             *np.degrees([c, c + lo, c + hi])).replace("-", "\u2212")
         ax.set_title(f"Flight {f}", fontsize=small, pad=0)
-        ax.text(0.5, 0.03, text, transform=ax.transAxes, ha="center", va="top",
+        ax.text(0.5, -0.03, text, transform=ax.transAxes, ha="center", va="top",
                 fontsize=sizes["tick"] * 0.75, linespacing=1.05)
     for rect, name, title in zip(axes, ("kappa_mu", "kappa"),
                                  ("Between\nindividuals", "Within\nindividuals")):
