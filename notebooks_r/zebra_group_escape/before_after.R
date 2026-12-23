@@ -95,7 +95,7 @@ zebra_before_after_table <- function(fit) {
   q <- zebra_before_after_quantities(fit)
   cell_text <- function(x, digits, angular = FALSE, scale = 1) {
     v <- scale * interval_row(as.numeric(x), angular, 0.9)
-    f <- formatC(v, format = "f", digits = digits)
+    f <- formatC(round(v, digits) + 0, format = "f", digits = digits)  # + 0: no "-0"
     sprintf("%s [%s, %s]", f[1], f[2], f[3])
   }
   do.call(rbind, lapply(seq_along(ZEBRA_BA_FLIGHTS), function(i) {
