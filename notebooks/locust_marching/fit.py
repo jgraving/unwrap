@@ -133,7 +133,7 @@ INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 #: one in 12,000 draws, away from the edges of the posterior, and passes every
 #: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
 #: none and the density model five, with nearly the same estimates.
-#: To be confirmed by the study's author (jgraving/unwrap#578).
+#: The study's author accepted these three (jgraving/unwrap#578).
 ACCEPTED_DIVERGENCES = {"Density": 1, "Intercept-only": 1, INDIVIDUAL_DIRECTION: 1}
 
 
