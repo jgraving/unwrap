@@ -162,6 +162,17 @@ def test_level_density_matches_scipy(own_direction):
         figure.level_density(own_direction, "kmu", CENTRES, 0, 128)
 
 
+def test_figure_ignores_the_active_style(own_direction, comparison):
+    """The notebook's style must not change the paper figure's text sizes."""
+    import matplotlib as mpl
+
+    stats = figure.level_statistics(own_direction, CENTRES)
+    expected = figure.draw_figure(stats, comparison, family="DejaVu Sans")
+    with mpl.rc_context({"axes.labelsize": 5, "axes.titlesize": 5, "xtick.labelsize": 5,
+                         "ytick.labelsize": 5, "legend.fontsize": 5}):
+        assert figure.draw_figure(stats, comparison, family="DejaVu Sans") == expected
+
+
 def test_ring_meets_its_curve(own_direction):
     stats = figure.level_statistics(own_direction, CENTRES)
     for prefix in ("kmu", "kappa"):

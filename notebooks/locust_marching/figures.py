@@ -322,7 +322,12 @@ def axes_at(fig, x, y, w, h):
 
 def page_style(family="Arial"):
     """The page's rcParams (type, mathtext, SVG output)."""
+    # The sizes are set here too, so a style active in the notebook cannot
+    # change them.
     return {"font.family": family, "font.size": 9,
+            "axes.labelsize": "medium", "axes.titlesize": "large",
+            "xtick.labelsize": "medium", "ytick.labelsize": "medium",
+            "legend.fontsize": "medium",
             "text.color": INK, "axes.labelcolor": INK,
             "mathtext.fontset": "custom", "mathtext.rm": family,
             "mathtext.it": family + ":italic", "mathtext.bf": family + ":bold",
