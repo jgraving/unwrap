@@ -99,6 +99,87 @@ group effects on the predictor scale. They do not by themselves replace an
 offset prior with a von Mises distribution. Circular offset constructions can
 be specified explicitly in PyMC to match the intended model.
 
+## Predictors on both concentrations
+
+$\kappa_\mu$ can depend on predictors, just as $\kappa$ does. Let
+$\phi_i$ be the mean direction of animal $i$, and let $\mathbf{z}_i$
+hold predictors that take one value per animal, such as a treatment given
+to each animal once:
+
+$$
+\begin{aligned}
+\phi_i&\sim\mathcal{M}(\mu,\kappa_{\mu,i}),
+&\kappa_{\mu,i}&=g_{\kappa_\mu}^{-1}(\mathbf{z}_i^\top\boldsymbol{\gamma}),\\
+y_{in}\mid\phi_i&\sim\mathcal{M}(\phi_i,\kappa_i),
+&\kappa_i&=g_\kappa^{-1}(\mathbf{z}_i^\top\boldsymbol{\alpha}+a_i).
+\end{aligned}
+$$
+
+$\boldsymbol{\gamma}$ describes how a predictor changes the agreement
+between animals, and $\boldsymbol{\alpha}$ how it changes the consistency
+of each animal. The same predictor can have a large effect on one and a
+small effect on the other.
+
+![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations.svg#only-light)
+![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations-dark.svg#only-dark)
+
+Both panels show the density at the center of the distribution, so they
+share a scale and can be compared directly. The dashed line is the density
+of uniformly distributed directions, $1/(2\pi)$.
+
+Each concentration has its own link. Both must be positive, and the link
+for one does not have to be the link for the other. The
+[links page](../links.md) compares the choices.
+
+Headings pooled over animals mix the two levels. Their mean resultant
+length is the product
+
+$$
+R(\kappa_\mu)\,R(\kappa),\qquad R(\kappa)=\frac{I_1(\kappa)}{I_0(\kappa)},
+$$
+
+for animals that share $\mu$, $\kappa_\mu$ and $\kappa$. An increase
+in the pooled value alone therefore does not say which concentration
+changed.
+
+### Before and after an event
+
+When the same animals are recorded before and after an event, give each
+animal a mean direction in each period $p$:
+
+$$
+\phi_{ip}\sim\mathcal{M}(\mu_p,\kappa_{\mu,p}),\qquad
+y_{ipn}\mid\phi_{ip}\sim\mathcal{M}(\phi_{ip},\kappa_{ip}),\qquad
+\log\kappa_{ip}=\alpha_p+a_{ip}.
+$$
+
+Three changes can then be read separately:
+
+| Change | What it means |
+| --- | --- |
+| $\mu_\text{after}-\mu_\text{before}$ | The population turned |
+| $\kappa_{\mu,\text{after}}$ against $\kappa_{\mu,\text{before}}$ | The animals agree more, or less, on a direction |
+| $\kappa_{i,\text{after}}$ against $\kappa_{i,\text{before}}$ | Each animal holds its direction more, or less, closely |
+
+![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions turns from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings turns the same way and becomes narrower.](../assets/glmm-before-after.svg#only-light)
+![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions turns from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings turns the same way and becomes narrower.](../assets/glmm-before-after-dark.svg#only-dark)
+
+In this simulated example all three change: the population turns by 130°,
+the animals agree more closely, and each animal's headings are more
+concentrated.
+
+The model above does not assume that an animal's direction before the event
+says anything about its direction after it. The alternative, one offset per
+animal plus a second offset for the change, builds in a limit. If the two
+offsets are independent and von Mises, the agreement after the event is
+$R(\kappa_{\mu,0})\,R(\kappa_{\mu,1})$, which can never be larger than
+the agreement before it, $R(\kappa_{\mu,0})$. Use separate directions
+when an event might bring animals together.
+
+The [zebra example](../notebooks/zebra_group_escape.ipynb) fits this kind of
+model to the headings of zebras before and after a person approaches, with
+a separate population direction for each group filmed.
+
 ## Choose the level of prediction
 
 The same fitted model supports different biological summaries:

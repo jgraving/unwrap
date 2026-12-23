@@ -90,8 +90,9 @@ by hand.
   uses the `identity` link (the von Mises likelihood is periodic in `mu`, so
   no wrapping link is needed). Wrap reported mean-direction draws,
   predictions and contrasts to `[-pi, pi)` with `circular_modulo`.
-  Concentration uses the `softplus` inverse link, so concentration
-  coefficients are on the pre-softplus scale.
+  Concentration uses the `softplus` inverse link by default, so its
+  coefficients are on the pre-softplus scale. The zebra models use a log
+  link instead. Mixture weights use the logit link.
 - Summarise angular parameters and draws on the circle (`circ_mean`,
   `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
   never with a linear mean or a linear R-hat on raw angles.
