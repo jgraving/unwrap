@@ -364,7 +364,7 @@ if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
     GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
     GROUP_FIT_M3_REVISION, GROUP_FIT_HASHES = GROUP_FIT_M3_REVISION_ALL, GROUP_FIT_HASHES_ALL
     GROUP_FIT_M3_BRANCH = GROUP_FIT_M3_BRANCH_ALL
-#: Flight whose compass directions panels d-g show (the mapped flight).
+#: Flight whose compass directions panels e-h show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 #: a: the species photograph, an inset in the map's top-right corner
@@ -394,17 +394,17 @@ G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: in the upper part, leaving a strip along the bottom for the value.
 G_STEP_VIEW_SHIFT = {"speed": (0.0, -0.9), "distance": (0.0, -0.9),
                      "alignment": (0.0, -0.9), "heading": (0.3, -1.0)}
-G_DAG_RECT = (640.0, 16.5, 880.0, 170.5)    # c: causal diagram (top in line with b)
-G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # d: speed time series axes
-G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # d: neighbor distance axes
-G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # d: neighbor alignment axes
+G_DAG_RECT = (640.0, 16.5, 880.0, 170.5)    # d: causal diagram (top in line with c)
+G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # e: speed time series axes
+G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # e: neighbor distance axes
+G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # e: neighbor alignment axes
 #: d: neighbor distance, neighbor alignment and the neighbor direction of
 #: heading alignment come from each individual's 3 nearest neighbors, the
 #: neighbors the models' group predictors use (``data.NEIGHBOR_K``). Per
 #: frame here rather than per step, so the alignment of 3 sits near 1 much of
 #: the time (3 random headings already give about 0.5).
 G_TS_NEIGHBOR_K = 3
-G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # d: heading alignment axes
+G_TS_FOLLOW = (474.0, 364.0, 880.0, 404.0)  # e: heading alignment axes
 #: e: one polar per period (pre, post), each spanning that period's range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -413,7 +413,7 @@ G_POLARS_E = ((470.0, 545.0), (580.0, 545.0))
 G_POLARS_E_SPEED = ((470.0, 630.0), (580.0, 630.0))
 #: e: the leave-one-individual-out model comparison.
 G_LOO_RECT = (500.0, 500.0, 630.0, 650.0)   # same bottom as f, nearly its height
-#: Polars between the step-density strip and the curves of g-i, in two
+#: Polars between the step-density strip and the curves of h-j, in two
 #: staggered rows: row centres and largest half-width (pt).
 #: The period whose curve is higher (at the top of the range both periods
 #: cover, :func:`_upper_period`) takes the upper row. The rows sit inside
@@ -429,9 +429,9 @@ G_MINI_EDGE = 38.0
 G_MIN_SPEED = 0.03
 G_POLAR_D = G_POLARS_E[0]
 G_POLAR_EDGE_PT = 36.0
-G_POLAR_RING = 0.5            # e: zero-density ring radius (peak at +1)
+G_POLAR_RING = 0.5            # f: zero-density ring radius (peak at +1)
 G_ALIGN_RANGE_Q = (0.02, 0.98)
-G_FOREST = (748.0, 496.0, 880.0, 650.0)      # f: log-kappa effects
+G_FOREST = (748.0, 496.0, 880.0, 650.0)      # g: log-kappa effects
 #: g, h, i: predictive density against speed, neighbor distance and neighbor
 #: alignment (curve axes), a row across the whole page under a-f, with a
 #: step-density strip under each. (The bottom, 1100, is replaced when drawn:
@@ -696,8 +696,8 @@ GROUP_CAPTION = (
 
 def group_caption(g):
     """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
-    in from the group context ``g``: panel f's total, direct and indirect
-    effects (posterior mean and 90% HDI), panel g's median neighbor
+    in from the group context ``g``: panel g's total, direct and indirect
+    effects (posterior mean and 90% HDI), panel h's median neighbor
     alignment of each period and the Pearson correlation of own and
     neighbors' speed (``SpeedZ``, ``NeighborSpeedZ``) over all steps."""
     c = g["decomposition"]["contrib"].set_index("factor")
@@ -821,11 +821,11 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     # integrated out).
     loo = cache(posthoc.loio_comparison, fits, df)
     best = fits["+ neighbor alignment"][1]
-    # Compass directions only mean something within one flight: panels d-g
+    # Compass directions only mean something within one flight: panels e-h
     # show the mapped flight, with its fitted flight offsets.
     # f-i: all four flights pooled, speed averaged over the observed speeds.
     rel = cache(posthoc.relative_heading_densities, best, df)
-    # e: each period across its own range of group alignment (the range
+    # f: each period across its own range of group alignment (the range
     # drawn in g), speed (the zebra's and its neighbors' moved together) and
     # neighbor distance: both ends and the midpoint.
     over_range = posthoc.relative_densities_over_range
@@ -844,7 +844,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
                                                      neighbor_k=G_TS_NEIGHBOR_K)
     sel = df["Observation"] == GROUP_DIRECTION_OBS
     scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
-    # f: the approach's total effect on the density at the group direction,
+    # g: the approach's total effect on the density at the group direction,
     # split into direct and indirect effects and attributed to the mediators.
     decomposition = cache(posthoc.approach_decomposition, best, df)
     if cache_dir is not None:
@@ -860,6 +860,9 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
         if not checks["passed"]:
             raise ValueError(f"The before/after fit fails its checks: {checks}")
         extra["before_after"] = (steps, before_after.quantities(idata, steps))
+        extra["before_after_summary"] = {
+            "fit_sha256": hashlib.sha256(Path(before_after_fit).read_bytes()).hexdigest(),
+            "checks": checks, "flights": before_after.summarize(idata, steps)}
     return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -1314,7 +1317,7 @@ def _pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
 
 
 def _draw_step_panel(fig, overlay, sp, sizes):
-    """b: the pose data of one frame and the four predictors of the focal
+    """c: the pose data of one frame and the four predictors of the focal
     zebra's step through it, with each zebra drawn as an outline from its
     keypoints (no photograph: a's callouts already show the frame). Blue is
     the focal zebra and its
@@ -1594,7 +1597,7 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     w, h = (x1 - x0) / (cx1 - cx0), (y1 - y0) / (cy1 - cy0)
     jpeg(photo_group, ctx["photo"],
          x=str(x0 - cx0 * w), y=str(y0 - cy0 * h), width=str(w), height=str(h))
-    # b: the cartoon ground map under each tile's marks, clipped to the tile
+    # c: the cartoon ground map under each tile's marks, clipped to the tile
     sp = ctx.get("step_panel")
     for key, tile in (ctx.get("_step_tiles") or {}).items():
         tx0, ty0, tx1, ty1 = tile["rect"]
@@ -1641,7 +1644,7 @@ def _muted_mosaic(img):
 
 
 def _draw_group_panels(fig, g, sizes):
-    """Panels c-i (see :data:`GROUP_CAPTION`); g-i by :func:`_draw_density_sweeps`."""
+    """Panels d-j (see :data:`GROUP_CAPTION`); h-j by :func:`_draw_density_sweeps`."""
     from zebra_group_escape import plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
@@ -1650,7 +1653,7 @@ def _draw_group_panels(fig, g, sizes):
         ax = fig.add_axes(_figure_rect(rect), zorder=5)
         _style_bar(ax, tick_color="0.22", tick_lw=1.0)
         # The predictor is the alignment of each step's 3 nearest
-        # neighbors over the step, panel d's per frame.
+        # neighbors over the step, panel e's per frame.
         ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
 
@@ -1661,12 +1664,12 @@ def _draw_group_panels(fig, g, sizes):
             fig, g["before_after"], sizes, ring=G_BA_RING, ring_x=G_BA_RING_X, axes=G_BA_R,
             figure_rect=_figure_rect, style_bar=_style_bar)
 
-    # c: the causal diagram (speed is adjusted for as a common cause).
+    # d: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
     plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
                    response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
 
-    # d: speed and neighbor alignment over the mapped flight, with the
+    # e: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
     ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
     ax_d = fig.add_axes(_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
@@ -1716,7 +1719,7 @@ def _draw_group_panels(fig, g, sizes):
     for ax in (ax_s, ax_d, ax_a, ax_f):
         ax.yaxis.set_label_coords(-0.07, 0.5)
 
-    # f: contributions to the approach effect (the log-kappa
+    # g: contributions to the approach effect (the log-kappa
     # coefficients are in the supplement, zebra_kappa_effects).
     ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
     _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
@@ -1727,7 +1730,7 @@ def _draw_group_panels(fig, g, sizes):
     ax_x.set_xlabel("Predictive density (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
-    # e: leave-one-individual-out comparison of the three models (ELPD
+    # f: leave-one-individual-out comparison of the three models (ELPD
     # difference from the best, +/- 1 SE of the paired difference across
     # individuals).
     ax_e = fig.add_axes(_figure_rect(G_LOO_RECT), zorder=5)
@@ -1750,7 +1753,7 @@ def _draw_group_panels(fig, g, sizes):
 
 
 def _draw_density_sweeps(fig, g, sizes):
-    """Panels g-i, on the page (see :func:`plot_density_sweeps` for the
+    """Panels h-j, on the page (see :func:`plot_density_sweeps` for the
     standalone version and the keys of ``g``)."""
     from zebra_group_escape import plots
 
@@ -1793,7 +1796,7 @@ def _draw_density_sweeps(fig, g, sizes):
     uniform = 1.0 / (2.0 * np.pi)
     colors = {k: c for k, c, *_ in marks}
     light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
-    # In the order of panels d and f: speed, neighbor distance, alignment.
+    # In the order of panels e and g: speed, neighbor distance, alignment.
     panels = _gi_panels(g)
     theta = rel["theta"]
     th = np.append(theta, theta[0])
@@ -1922,7 +1925,7 @@ _JOINT_AXES = {
 
 
 def _joint_tick(t, name):
-    """Tick label as in g-i ("1.0" for full alignment)."""
+    """Tick label as in h-j ("1.0" for full alignment)."""
     return "1.0" if name == "alignment" and t == 1.0 else f"{t:g}"
 
 
@@ -1935,7 +1938,7 @@ def _period_cmap(color):
 
 
 def _step_kde(values, grid, name):
-    """Gaussian kernel density of the steps over ``grid``, as the g-i strips."""
+    """Gaussian kernel density of the steps over ``grid``, as the h-j strips."""
     from scipy.stats import gaussian_kde
 
     v = np.asarray(values, float)
@@ -2083,7 +2086,7 @@ def _check_joint_clear(fig, cbar_parts, maps):
           f"(incl. ticks and labels)")
 
 
-#: The g-i panels: x label, curves, polar summaries, step column, log axis.
+#: The h-j panels: x label, curves, polar summaries, step column, log axis.
 def _gi_panels(g):
     return (
         ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
@@ -2093,7 +2096,7 @@ def _gi_panels(g):
          "GroupAlignment", False))
 
 
-#: Page y of the g-i x labels' bottom below the curve axes' bottom (the
+#: Page y of the h-j x labels' bottom below the curve axes' bottom (the
 #: strip, its tick labels and the label under it).
 G_GI_LABEL_BELOW = G_GI_STRIP[1] + 40.0
 #: Map's top-left corner, the fixed point when the map is scaled.
@@ -2101,7 +2104,7 @@ G_MAP_ORIGIN = (MAP_RECT[0], MAP_RECT[1])
 
 
 def _group_layout(g):
-    """Where g-i and the page end, and the scale of the map.
+    """Where h-j and the page end, and the scale of the map.
 
     Returns ``{"gi_bottom", "top", "map_scale", "page_h"}``: the curve axes'
     bottom (:func:`_compact_curve_bottom`), the top of the highest band, the
@@ -2139,14 +2142,14 @@ def _photo_rect(map_ax, scale):
 
 
 def _curve_xlim(curves, logx):
-    """The x limits of a g-i panel (as set when it is drawn)."""
+    """The x limits of a h-j panel (as set when it is drawn)."""
     lo = min(c[0][0] for c in curves.values())
     hi = max(c[0][-1] for c in curves.values())
     return (lo / 1.1, hi * 1.1) if logx else (0.0, 1.0)
 
 
 def _mini_slots(rel, x0, x1):
-    """``[(cx, value, period, density)]``: the g-i polars, ordered by the predictor."""
+    """``[(cx, value, period, density)]``: the h-j polars, ordered by the predictor."""
     items = sorted((val, k, r) for k in ("pre", "post") for val, r in rel[k])
     n = len(items)
     return [(x0 + (i + 0.5) / n * (x1 - x0), val, k, r)
@@ -2154,7 +2157,7 @@ def _mini_slots(rel, x0, x1):
 
 
 def _compact_curve_bottom(panels, top):
-    """Page y of the g-i curve axes' bottom: as high as the polars allow.
+    """Page y of the h-j curve axes' bottom: as high as the polars allow.
 
     ``panels`` is ``[(rect, curves, rel, logx)]``. Value ``v`` sits
     ``v / top * G_CURVE_DATA_H`` above the axes' bottom ``y1`` (the curves
@@ -2189,7 +2192,7 @@ def _compact_curve_bottom(panels, top):
 def _upper_period(curves, logx):
     """The period whose curve is higher where the two periods' ranges end together.
 
-    The polars of that period go in the upper row of g-i, so the rows stack
+    The polars of that period go in the upper row of h-j, so the rows stack
     like the curves they are tied to. The curves are compared at the top of
     the range both periods cover (where they cross in g, the end the polars'
     leaders reach last).
@@ -2242,8 +2245,25 @@ def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=
     return fig
 
 
+def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf"):
+    """b: each flight's directions before and after the approach, and the
+    predictive density between and within zebras, from the fit ``idata`` of
+    :mod:`before_after` to the step table ``df``. Returns the figure."""
+    from zebra_group_escape import before_after, before_after_plots, plots
+
+    steps = before_after.cell_groups(df)
+    x0, y0, x1, y1 = G_BA_RING_X[0] - 70.0, 36.0, G_BA_R[1][2] + 8.0, 196.0
+    with _standalone_rc(), _page(x0, y0, x1, y1):
+        fig, _ = _page_figure(x0, y0, x1, y1)
+        before_after_plots.draw_composite_row(
+            fig, (steps, before_after.quantities(idata, steps)), FS, ring=G_BA_RING,
+            ring_x=G_BA_RING_X, axes=G_BA_R, figure_rect=_figure_rect, style_bar=_style_bar)
+    plots._save(fig, save_path is not None, save_path)
+    return fig
+
+
 def plot_step_panel(step_panel):
-    """b: one step's predictors from the pose data (the pose view and the
+    """c: one step's predictors from the pose data (the pose view and the
     speed, distance, alignment and heading tiles; :func:`_draw_step_panel`).
 
     ``step_panel`` is :func:`load_step_panel`'s output. Returns the figure.
@@ -2276,7 +2296,7 @@ def plot_step_panel(step_panel):
 
 def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
                         speed_rel, distance_rel, align_rel):
-    """g-i: the predictive density at the neighbor direction against speed,
+    """h-j: the predictive density at the neighbor direction against speed,
     neighbor distance and neighbor alignment, with the steps' kernel
     densities under each and the predicted relative headings as small
     polars (:func:`_draw_density_sweeps`, the composite's code).
@@ -2307,7 +2327,7 @@ def plot_joint_maps(df, joint):
     predictors (a: speed and neighbor distance, b: speed and neighbor
     alignment, c: neighbor distance and neighbor alignment), before and after
     the approach, with the steps' kernel densities beside each map and the
-    shared colour bars. A figure supplement to g-i of the main figure.
+    shared colour bars. A figure supplement to h-j of the main figure.
 
     ``joint`` maps each pair in :data:`G_JOINT_PAIRS` to
     ``posthoc.joint_density_grid``'s output; ``df`` is the step table.
@@ -2395,7 +2415,7 @@ def draw_figure(ctx, *, family="Arial"):
             framealpha=0.85, scale_bar=False, compass=False,
             period_labels=("Pre-approach", "Post-approach"))
 
-        # -- panels c-i: the group models -----------------------------------
+        # -- panels d-j: the group models -----------------------------------
         _draw_group_panels(fig, ctx["group"], sizes)
 
         # -- overlay: callouts, scale bar, north arrow, text ----------------
@@ -2442,7 +2462,7 @@ def draw_figure(ctx, *, family="Arial"):
             facecolor="black", edgecolor="black", linewidth=MAP_ARROW_SCALE,
             joinstyle="miter", zorder=8))
 
-        # (the periods are labelled in panel d)
+        # (the periods are labelled in panel e)
         for text, tx, ty in G_HEADINGS:
             overlay.text(tx, ty, text, ha="left", va="center",
                          fontsize=sizes["title"], weight="bold",
@@ -2596,6 +2616,8 @@ def write_outputs(output_dir, ctx, svg, metadata, *, family):
 # Entry point: the composite
 # ---------------------------------------------------------------------------
 def main_composite(argv=None):
+    from zebra_group_escape import before_after
+
     parser = argparse.ArgumentParser(
         description="Rebuild the zebra group-escape publication figure from the "
                     "pinned data and the five group fits (no sampling).")
@@ -2614,8 +2636,9 @@ def main_composite(argv=None):
                         help="where the summaries computed from the fits are "
                              "kept; they are recomputed when the fits, the "
                              "data or the code change")
-    parser.add_argument("--before-after-fit", type=Path, required=True,
-                        help="the zebra_before_after_by_flight_integrated.nc fit of panel b")
+    parser.add_argument("--before-after-fit", type=Path,
+                        help="the zebra_before_after_by_flight_integrated.nc fit of panel b "
+                             "(default: the pinned one, before_after.PIN_FILE)")
     parser.add_argument("--no-cache", action="store_true",
                         help="compute every summary again and store nothing")
     parser.add_argument("--font-dir", type=Path,
@@ -2632,7 +2655,7 @@ def main_composite(argv=None):
     # ESS < 400 or R-hat > 1.01.
     ctx = build_context(root, group_fit_dir=args.group_fit_dir,
                         cache_dir=None if args.no_cache else args.cache_dir,
-                        before_after_fit=args.before_after_fit)
+                        before_after_fit=args.before_after_fit or before_after.fetch_fit())
 
     svg = draw_figure(ctx, family=args.font_family)
     metadata = {
@@ -2664,6 +2687,7 @@ def main_composite(argv=None):
         "caption": group_caption(ctx["group"]),
     }
     g = ctx["group"]
+    metadata["before_after"] = g["before_after_summary"]
     metadata["group_models"] = {
         "fit_revision": GROUP_FIT_REVISION,
         "fit_revision_m3": {"branch": GROUP_FIT_M3_BRANCH,
@@ -3275,7 +3299,7 @@ def main(argv=None):
 
 
 def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
-    """Panel c on its own, at its size in the main figure.
+    """Panel d on its own, at its size in the main figure.
 
     The causal diagram behind the concentration models: the approach acts on
     heading concentration directly and through speed, neighbor distance and
@@ -3299,7 +3323,7 @@ def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
 
 
 def density_sweeps(idata, df, save_path="figures/zebra/zebra_density_sweeps.pdf"):
-    """Panels g-i on their own, from the "+ neighbor alignment" fit.
+    """Panels h-j on their own, from the "+ neighbor alignment" fit.
 
     Computes the summaries :func:`load_group_context` computes for the main
     figure (``posthoc``: relative heading densities, the density at the

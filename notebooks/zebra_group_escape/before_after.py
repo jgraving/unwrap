@@ -96,6 +96,15 @@ FITS = {
 }
 
 
+#: The reported fit (``by_flight``, integrated; seed 42, 4 x 2,000 draws, tune
+#: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.008, min ESS 506) in
+#: unwrap-fits, and its SHA-256.
+PIN_FILE = "fit_cache/zebra_before_after_by_flight_integrated.nc"
+PIN_REVISION = "23a7b7732ee5659d6f9b34ce90e9a35dd41f4059"
+PIN_SHA256 = "7ffc55bd7f5fb8e86c5c5cb004e55da12f544bcd1ae33a7ce9ae8b91fdfb706c"
+PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
+
+
 def cell_groups(df, every=1):
     """The columns the model reads, from every ``every``-th step of each zebra
     in each period. For each flight and period ``c``, ``in_c`` is 1 for its
@@ -319,6 +328,53 @@ def _angle(x):
 def _linear(x):
     lo, hi = linear_hdi(x, HDI_PROB)
     return {"mean": float(np.mean(x)), "median": float(np.median(x)), "lo": float(lo), "hi": float(hi)}
+
+
+def fetch_fit(root=None) -> Path:
+    """Path of the pinned fit (:data:`PIN_FILE`), checked against its SHA-256
+    and downloaded once. ``root`` is a directory with a ``fit_cache/``
+    (default: a local cache)."""
+    from unwrap import pinned
+
+    hashes = {PIN_FILE: PIN_SHA256}
+    root = Path(root) if root is not None else pinned.find_root(
+        hashes, PIN_REVISION, PIN_CACHE, repo=pinned.FITS_REPO)
+    pinned.fetch(root, hashes, PIN_REVISION, download=True, repo=pinned.FITS_REPO)
+    return root / PIN_FILE
+
+
+def load_fit(df, root=None):
+    """The pinned fit of the reported model (:data:`PIN_FILE`: every flight has
+    its own ``kappa`` and ``kappa_mu``, the zebras' directions integrated out);
+    never refits. The step table ``df`` is checked against the one the zebra
+    fits were sampled on. ``root``: see :func:`fetch_fit`."""
+    import arviz as az
+
+    from unwrap import pinned
+    from zebra_group_escape import fit
+
+    path = fetch_fit(root)
+    pinned.check_table(path.parents[1], df, fit.ZEBRA_STEP_TABLE_SHA256, rows_hashes=fit.PIN_ROWS_SHA256,
+                       revision=fit.ROWS_REVISION, download=True, label=Path(PIN_FILE).stem,
+                       repo=pinned.FITS_REPO)
+    print(f"Pinned fit: zebra before/after <- unwrap-fits {PIN_REVISION[:8]}")
+    return az.from_netcdf(path)
+
+
+def summary_table(idata, d):
+    """:func:`summarize` as a table with one row per flight: the shift in mean
+    direction (degrees, clockwise) and the density at the mean direction
+    (rad^-1) between and within zebras; posterior mean and 90% HDI."""
+    def text(x, digits):
+        return f"{x['mean']:.{digits}f} [{x['lo']:.{digits}f}, {x['hi']:.{digits}f}]"
+
+    rows = {}
+    for flight, s in summarize(idata, d).items():
+        rows[flight] = {"shift (deg)": text(s["shift"], 0)}
+        for name, label in (("kappa_mu", "between"), ("kappa", "within")):
+            for p in PERIODS:
+                rows[flight][f"{label}, {p}-approach"] = text(s[name]["density"][p], 2)
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("flight")
 
 
 def peak_density(kappa):
