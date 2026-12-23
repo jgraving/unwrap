@@ -4,16 +4,16 @@
   "inputs_sha256": {
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9"
   },
-  "code_revision": "1de5c22d09c6d5d8a8b731515f42fa521468a548",
+  "code_revision": "91bec3bc2c7f66eca44654b6f830a352bde6f7e4",
   "source_sha256": {
-    "notebooks/locust_marching/figures.py": "abc4dc7e62d2811a654bf98a7304f1d03507b2e0e0e78903876f5551e18ce978",
+    "notebooks/locust_marching/figures.py": "81bf494407367f5b2a9c31ed26db1834c68fe81b0f2d8df4bfd9ef756558bc6f",
     "notebooks/locust_marching/figure_assets.py": "94b5a7e4ce713bd6cae73c10b4c3a9772278553012b8aeee5bbd2a76edc53098",
-    "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1",
+    "unwrap/link/numpy.py": "f1168f6f67979625c5c44149ddc6779b06f8767e825ff305cf4697148d145033",
     "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
     "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
     "notebooks/assets/locust_density_order/README.md": "36d925c9123d7284f15e967cac9c1478be623dd9238fb1cf51329033dc2a0ff8",
     "notebooks/assets/locust_density_order/images.json": "a4004547f5267052371e71b9aff0aaf9e0208976004c5c95560b2e603aae9f8a",
-    "notebooks/assets/locust_density_order/model_comparison.json": "5f94224ba651a75a5cfc7214ffae3845d105a27203ae80878755ff626bbac338",
+    "notebooks/assets/locust_density_order/model_comparison.json": "181b416d62774ba0bc8307a1b36b709a9605875e2099278041453bebcb303246",
     "notebooks/assets/locust_density_order/original_panels.svg": "684b95dc0027d4ddd7d253e2988d1bf0f072bc9095fb5ef8f7658212febfc192",
     "notebooks/assets/locust_density_order/own_direction.json": "dce724fbc0ab4ddfd6a8330eb1d0e74ba71d279835bc7ca4a836ab1a59e394b9",
     "notebooks/assets/locust_density_order/real_locust.jpeg": "0146fc66a7b8cc3d7c2ae7d92ab8408752811c5c7e06e386f615af7695260020",
@@ -25,7 +25,7 @@
     "notebooks/assets/locust_density_order/virtual_swarm.jpeg": "2ccc19712be2e4e348f2031be0adb5ad3189e6765b2e752217d23c267f0553d9",
     "notebooks/assets/locust_density_order/vr_arena.jpeg": "37cdc7a9d643a3382b2be89a2a1660b821b6515bf9972664ee23229e40ec53c4"
   },
-  "python": "3.13.18",
+  "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
     "normal": {
@@ -63,7 +63,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real (left) and virtual (right) swarms; the arrow indicates the virtual march direction. (e) Seeded illustrations of density (top) and motion order (bottom); these are stimulus schematics, not recorded trajectories. Panels f-i come from a model in which each of the 444 individuals has its own mean direction. Red marks density and purple order throughout. (f) Model selection by PSIS leave-one-individual-out: ELPD difference of each model from the best one, with bars of \u00b11 standard error. Purple circles are models with order and gray squares models without it. (g) What each predictor adds to the held-out ELPD of each individual, ranked. Top: adding order to a model without predictors (Order minus Intercept-only). Bottom: adding density to a model that already has order (Density \u00d7 Order minus Order). Individuals in color are predicted better with the added predictor, those in gray better without it. (h) Between individuals: posterior predictive density, at the march direction, of the individuals' mean directions, against order (left, one curve per density) and density (right, one curve per order). (i) Within individuals: the same for the headings of an individual whose mean direction is the population's, with its concentration offset at zero. Curves are posterior means with 90% highest-density intervals; dashed lines mark the uniform density 1/(2\u03c0). Rings show the whole predictive density at three points of the darkest curve, with the march direction to the right. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real (left) and virtual (right) swarms; the arrow indicates the virtual march direction. (e) Seeded illustrations of density (top) and motion order (bottom); these are stimulus schematics, not recorded trajectories. Panels f-i come from a model in which each of the 444 individuals has its own mean direction. Red marks density and purple order throughout. (f) Model selection by PSIS leave-one-individual-out: ELPD difference of each model from the best one, with bars of \u00b11 standard error. Purple circles are models with order and gray squares models without it. (g) Difference in held-out ELPD from the intercept-only model for each individual, ranked, on shared axes: the model with density (top, red), with order (middle, purple), and with both and their interaction (Density \u00d7 Order; bottom, blue). Individuals in color are predicted better with the predictors, those in gray better without them. (h) Between individuals: posterior predictive density, at the march direction, of the individuals' mean directions, against order (left, one curve per density) and density (right, one curve per order). (i) Within individuals: the same for the headings of an individual whose mean direction is the population's, with its concentration offset at zero. Curves are posterior means with 90% highest-density intervals; dashed lines mark the uniform density 1/(2\u03c0). Rings show the whole predictive density at three points of the darkest curve, with the march direction to the right. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "models": [
       {
@@ -158,8 +158,9 @@
       }
     ],
     "better_predicted_individuals": {
+      "Density vs. Intercept-only": 246,
       "Order vs. Intercept-only": 336,
-      "Density \u00d7 Order vs. Order": 262
+      "Density \u00d7 Order vs. Intercept-only": 338
     },
     "density_at_zero_order_endpoints": {
       "Between individuals": [
@@ -349,9 +350,9 @@
     }
   },
   "outputs_sha256": {
-    ".svg": "f3205c8acc6b23f4afccb7a57778ff4e921117203be006d4624f440ef71c56a7",
-    ".pdf": "b6b045a8de48e13ea56ae19ef725b4e5b63e24048d725dee3a2791c2c334dd21",
-    ".png": "adc702391886b7a0e11987bb7f48f08a5a4c2ddbd185c826aea429974d5b9d55",
-    ".html": "dc2eb5d042039e82997283ea6a57548753fa871d4a46095f1b3a601afe567954"
+    ".svg": "e663ca52c866e6b3e8beb6d1911a06f54e675c905223f683c95893c6dc2fd031",
+    ".pdf": "58544a39983effd73a1fcd727d6cc8b2931e6186b649ee955911eeb393585cc1",
+    ".png": "737dda9888fcba7c02793b7a757595139e8ec4d5679613d77362f65db59a5b90",
+    ".html": "f2246485e9320bfbb67f7c775d46e40fd39825beede147c3cb0c839ea8d38db5"
   }
 }
