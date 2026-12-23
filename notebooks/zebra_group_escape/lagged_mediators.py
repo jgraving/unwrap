@@ -42,6 +42,7 @@ Stages::
     python notebooks/zebra_group_escape/lagged_mediators.py combine --out DIR --window 5s
     python notebooks/zebra_group_escape/lagged_mediators.py decompose --out DIR --window 5s
     python notebooks/zebra_group_escape/lagged_mediators.py compare --out DIR --scores DIR --window 5s
+    python notebooks/zebra_group_escape/lagged_mediators.py collect --out assets/zebra_lagged --scores DIR
 
 ``fit`` refits the five models of :data:`models.MODELS` on the lagged
 table with the study's priors, sampler settings and seed; ``loio`` is the
@@ -49,7 +50,9 @@ study's leave-one-zebra-out comparison (:func:`posthoc.loio_comparison`,
 :func:`posthoc.loio_steps`), also split by flight; ``decompose`` runs the
 study's :func:`posthoc.approach_decomposition` on the lagged full model;
 ``compare`` is each lagged model's ELPD minus that of the same model with
-same-step predictors, on the same steps.
+same-step predictors, on the same steps. These stages write one file per
+window or model, so that fits can run on different machines; ``collect``
+merges the files of all of them into the tables in ``assets/zebra_lagged/``.
 """
 from __future__ import annotations
 
@@ -317,12 +320,20 @@ def compare(scores, out, window):
     neighbor direction is lagged: subtracting a reference direction from a
     heading does not change its density. "Approach only" has no lagged
     predictor, so its same-step scores are those of ``window`` itself.
-    ``scores`` holds the ``loio_elpd_i_*`` and ``loio_pareto_k_*`` CSVs;
-    models without both scores are skipped."""
+    ``scores`` holds the ``loio_elpd_i_*`` and ``loio_pareto_k_*`` CSVs, or
+    the ``loio_by_zebra.csv`` that :func:`collect` makes from them; models
+    without both scores are skipped."""
     scores = Path(scores)
     base = window.removesuffix("_h")
+    merged = scores / "loio_by_zebra.csv"
+    merged = pd.read_csv(merged, converters={"elpd_i": float, "pareto_k": float}) \
+        if merged.exists() else None
 
     def read(key, w, name):
+        if merged is not None:
+            rows = merged[(merged[list(WINDOW_KEYS)] == list(window_key(w))).all(axis=1)
+                          & (merged["model"] == name)]
+            return rows.set_index("Track")[key].rename(name) if len(rows) else None
         path = scores / f"loio_{key}_{w}_{_code(name)}.csv"
         return pd.read_csv(path, index_col="Track", dtype={"Track": str})[name] \
             if path.exists() else None
@@ -355,6 +366,90 @@ def compare(scores, out, window):
     return table
 
 
+#: The columns that identify a window name in the merged tables.
+WINDOW_KEYS = ("window", "predictors", "neighbor_direction")
+
+
+def window_key(name):
+    """``name`` as :data:`WINDOW_KEYS`: ``"5s_h"`` is ``("5s", "lagged", "lagged")``."""
+    if name.endswith("_same_step"):
+        return name.removesuffix("_same_step"), "same_step", "same_step"
+    if name.endswith("_h"):
+        return name.removesuffix("_h"), "lagged", "lagged"
+    return name, "lagged", "same_step"
+
+
+def collect(scores, out):
+    """Merge the files in ``scores``, one per window or model, into a few tables.
+
+    ``gates.csv``, ``loio_by_zebra.csv``, ``loio_steps.csv`` (overall, as
+    flight "all", and by flight) and ``decomposition.csv`` start with the
+    :data:`WINDOW_KEYS` columns. ``lagged_vs_same_step.json`` is a list of
+    rows. ``decomposition_R.json`` is keyed by window name. The CSV values are
+    copied as text, so no digit changes. Files that do not exist are skipped,
+    so ``scores`` must hold the files of every window that the tables cover."""
+    scores, out = Path(scores), Path(out)
+    tables = {"gates": [], "loio_by_zebra": [], "loio_steps": [], "decomposition": []}
+    versus, resultants = [], {}
+
+    def read(name):
+        path = scores / name
+        return pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists() else None
+
+    def add(table, window, frame, **first):
+        columns = {**dict(zip(WINDOW_KEYS, window_key(window))), **first}
+        for i, (column, value) in enumerate(columns.items()):
+            frame.insert(i, column, value)
+        tables[table].append(frame)
+
+    for window in WINDOW_NAMES:
+        for name in models.MODELS:
+            gate = scores / f"gate_{window}_{_code(name)}.json"
+            if gate.exists():
+                values = json.loads(gate.read_text(), parse_float=str)
+                if (values.pop("window"), values.pop("model")) != (window, name):
+                    raise ValueError(f"{gate} is for another window or model")
+                add("gates", window, pd.DataFrame([values]), model=name)
+            elpd = read(f"loio_elpd_i_{window}_{_code(name)}.csv")
+            k = read(f"loio_pareto_k_{window}_{_code(name)}.csv")
+            if elpd is not None and k is not None:
+                both = elpd.rename(columns={name: "elpd_i"}).merge(
+                    k.rename(columns={name: "pareto_k"}), on="Track", validate="1:1")
+                if not len(both) == len(elpd) == len(k):
+                    raise ValueError(f"{window}, {name}: the two scores cover different zebras")
+                add("loio_by_zebra", window, both, model=name)
+        steps = read(f"loio_steps_{window}.csv")
+        if steps is not None:
+            add("loio_steps", window, steps, flight="all")
+        steps = read(f"loio_steps_by_flight_{window}.csv")
+        if steps is not None:
+            add("loio_steps", window, steps.drop(columns="flight"), flight=steps["flight"])
+        parts = read(f"decomposition_{window}.csv")
+        if parts is not None:
+            add("decomposition", window, parts)
+        path = scores / f"decomposition_{window}_R.json"
+        if path.exists():
+            resultants[window] = json.loads(path.read_text())
+        rows = read(f"lagged_vs_same_step_{window}.csv")
+        if rows is not None:
+            base, _, direction = window_key(window)
+            kinds = {"model": str, "zebras_better": int, "zebras": int,
+                     "pareto_k_above_0.7": str.split}
+            number = lambda v: float(v) if v else None  # no SE from a single zebra
+            versus += [{"window": base, "neighbor_direction": direction,
+                        **{c: kinds.get(c, number)(v) for c, v in row.items()}}
+                       for row in rows.to_dict(orient="records")]
+    if not any(tables.values()):
+        raise SystemExit(f"no files to collect in {scores}")
+    out.mkdir(parents=True, exist_ok=True)
+    for name, frames in tables.items():
+        if frames:
+            pd.concat(frames).to_csv(out / f"{name}.csv", index=False)
+    for name, value in (("lagged_vs_same_step", versus), ("decomposition_R", resultants)):
+        if value:
+            (out / f"{name}.json").write_text(json.dumps(value, indent=2) + "\n")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="stage", required=True)
@@ -374,6 +469,9 @@ def main(argv=None):
     c.add_argument("--out", required=True)
     c.add_argument("--scores", required=True, help="folder with the loio_*.csv scores")
     c.add_argument("--window", default="5s", choices=[w for w in WINDOW_NAMES if "_same_step" not in w])
+    m = sub.add_parser("collect")
+    m.add_argument("--out", required=True)
+    m.add_argument("--scores", required=True, help="folder with the files of the other stages")
     args = p.parse_args(argv)
     if args.stage == "tables":
         build_tables(args.out, tuple(args.windows), args.data_root)
@@ -385,6 +483,8 @@ def main(argv=None):
         combine(args.out, args.window)
     elif args.stage == "compare":
         compare(args.scores, args.out, args.window)
+    elif args.stage == "collect":
+        collect(args.scores, args.out)
     else:
         decompose(args.out, args.window)
 
