@@ -1072,7 +1072,16 @@ STEP_FILES = tuple(SUPP_INPUT_HASHES)
 CODE_FILES = (
     "notebooks/locust_marching/figures.py",
     "notebooks/locust_marching/plots.py",
+    "notebooks/locust_marching/plot_common.py",
+    "notebooks/locust_marching/trajectory_plots.py",
+    "notebooks/locust_marching/result_plots.py",
+    "notebooks/locust_marching/ppc_plots.py",
     "notebooks/locust_marching/posthoc.py",
+    "notebooks/locust_marching/step_table.py",
+    "notebooks/locust_marching/own_direction.py",
+    "notebooks/locust_marching/order_density_effects.py",
+    "notebooks/locust_marching/model_comparison.py",
+    "notebooks/locust_marching/ppc.py",
     "notebooks/locust_marching/data.py",
     "unwrap/fit_cache.py",
     "unwrap/preprocess.py",
@@ -1081,7 +1090,7 @@ CODE_FILES = (
 
 # ---------------------------------------------------------------------------
 # rcParams replay. Each dict is copied from the ``mpl.rcParams.update`` call
-# at the start of the named function in plots.py.
+# at the start of the named function.
 # ---------------------------------------------------------------------------
 RC_SYNTHETIC = {  # plot_order_density_trajectories / ..._pairwise_trajectories
     "font.size": 7, "axes.linewidth": 0.8,
@@ -1356,13 +1365,13 @@ def main_supplements(argv=None):
 
     fonts = supp_resolve_fonts(args.font_dir)
 
-    from locust_marching import plots, posthoc
+    from locust_marching import plots, posthoc, ppc_plots, result_plots, trajectory_plots
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
     def save(fig, save_flag, save_path, transparent=False):
-        """``plots._save`` with deterministic PDF metadata,
+        """``plot_common._save`` with deterministic PDF metadata,
         writing into ``--output-dir`` (same arguments as
         ``unwrap.plots.save_figure``: 300 dpi, tight bbox, 0.01 in pad)."""
         if not save_flag:
@@ -1373,7 +1382,10 @@ def main_supplements(argv=None):
                     metadata={"CreationDate": None, "Creator": PDF_CREATOR})
         print(f"Saved figure to: {p}")
 
-    plots._save = save
+    # ``plots`` only re-exports the figure functions, so the saver is replaced
+    # in the modules that define them.
+    for module in (trajectory_plots, result_plots, ppc_plots):
+        module._save = save
 
     inputs = {"merged_df": None, "df": None, "idata": None}
     timings, cache_record = {}, None

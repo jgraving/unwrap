@@ -12,4 +12,9 @@ The notebook ``locust_decision.ipynb``, the fit script
 * ``posthoc``: LOO, population and individual summaries, hypothesis tests;
 * ``plots``:   the notebook's figures;
 * ``figures``: the paper figures (CLI; imports the rest).
+
+``posthoc`` and ``plots`` only re-export the functions, which are in
+``mixture_density``, ``model_comparison``, ``population_density``,
+``hypothesis_tests`` and ``ppc``, and in ``plot_common``, ``result_plots``
+and ``ppc_plots``.
 """
