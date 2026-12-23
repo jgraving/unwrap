@@ -13,7 +13,8 @@ settings and seed:
   refit on a table rediscretized at another step length, ``Refit.step_length``).
 
 By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
-(:data:`PIN_REVISION`, :data:`PIN_SHA256`), checked against its SHA-256, its
+(:data:`PIN_REVISION`, :data:`PIN_SHA256`) or, for the zebras and the
+density--order model, ``jgraving/unwrap-fits``, checked against its SHA-256, its
 fit metadata and the hash of the thinned table it was sampled on; nothing is
 refitted. With ``UNWRAP_PY_FIT_CACHE=1`` the refits go through
 :func:`unwrap.fit_cache.load_or_fit` instead.
@@ -101,6 +102,40 @@ FITS_PIN_ROWS_SHA256 = {
         "07b07542b8e59eb317d3fec1c3ed9b3cf63d7e58949f0e126a432ca6a96f8769",
     "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
         "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
+}
+#: unwrap-fits commit holding the refits of the full density--order model, and
+#: the SHA-256 of each file. All seven have 0 divergences and pass the gates.
+#: The rows of their tables are in unwrap-data (:data:`PIN_ROWS_SHA256`).
+LOCUST_PIN_REVISION = "26f8b41be54a8565134622e781d7f7339fe8b8cf"
+LOCUST_PIN_SHA256 = {
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.meta.json":
+        "796b92148cca1463937e5f5b3cfe58b72b098f1ed83375a6101b9ced756a4db0",
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.nc":
+        "8d63347267ac6b2670cdcb43bf0691947e0a13e06decf1a18ed704bf14dbb7d0",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.meta.json":
+        "1adaa58503e957a9207f0908b32c5725d56815f09b9d4fee5062917e3f147a9d",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.nc":
+        "9828ba701e52f7f6dad5a25fa5a4a35ab57eef9524aff8f38960626ef66fd71e",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.meta.json":
+        "4c6c8af800864215b8d45b53f2371658ec338e7bec0e61258333aa56e11244db",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.nc":
+        "fe76c10826409b19cffd6acc91f3e25798b67ec31c94f4429b7e538323de59ec",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.meta.json":
+        "18df6dd0961b5f9b3d7c3c13fcbb68a3e796292f77cb5a81e9ee9aee5085b0f1",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.nc":
+        "b293a14eeee9a2036aa5932072134a2c5eaa0b58f497e816fd68980a89376652",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.meta.json":
+        "f31b58c0d783be1fcca53b8fbe15eb55ed5f937f86be249c4e5d03f423b094c4",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.nc":
+        "977232bd70920931280711bf1febb3a72a583a740e611e3b71e8f7d51ef562aa",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.meta.json":
+        "ab498c464c210a179e6c504ee9e99ec3315e11b977877f869e83aa423c81d2eb",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.nc":
+        "f94c432ba5b1b330a74a9f8b536ce09995f765a95fa26a41302e6519c1570df3",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.meta.json":
+        "bda2592d95b8f200172bbdd650e39b5daf7ae8c376e3c1a6a213d0071720f758",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.nc":
+        "a1500324812bbe80aad0282d6a6ba0bdecb7374a0c825172b0f4990341f15f0b",
 }
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
@@ -233,22 +268,27 @@ def _pinned_root():
         except (FileNotFoundError, ValueError):
             continue
     # keyed by the fits commit, because a refit keeps its file names
-    return PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
+    return (PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
+                             f"-{LOCUST_PIN_REVISION[:8]}")
 
 
 def _pin(name):
-    """``(hashes, revision, repo, rows hashes, rows revision)`` of the pinned
-    refit ``name``: :data:`FITS_PIN_SHA256` in unwrap-fits, or
-    :data:`PIN_SHA256` in unwrap-data."""
+    """``(hashes, revision, repo, rows hashes, rows revision, rows repo)`` of
+    the pinned refit ``name``: :data:`FITS_PIN_SHA256` or
+    :data:`LOCUST_PIN_SHA256` in unwrap-fits, or :data:`PIN_SHA256` in
+    unwrap-data."""
+    data_rows = (PIN_ROWS_SHA256, ROWS_REVISION, pinned.DATA_REPO)
     if f"fit_cache/{name}.nc" in FITS_PIN_SHA256:
         return (FITS_PIN_SHA256, FITS_PIN_REVISION, FITS_PIN_REPO, FITS_PIN_ROWS_SHA256,
-                FITS_PIN_REVISION)
-    return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, PIN_ROWS_SHA256, ROWS_REVISION
+                FITS_PIN_REVISION, FITS_PIN_REPO)
+    if f"fit_cache/{name}.nc" in LOCUST_PIN_SHA256:
+        return LOCUST_PIN_SHA256, LOCUST_PIN_REVISION, FITS_PIN_REPO, *data_rows
+    return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, *data_rows
 
 
 def _pinned_data_sha256(root, name):
     """The input-data fingerprint recorded by the pinned refit ``name``."""
-    hashes, revision, repo, _, _ = _pin(name)
+    hashes, revision, repo, *_ = _pin(name)
     relative = f"fit_cache/{name}.meta.json"
     pinned.fetch(root, {relative: hashes[relative]}, revision, download=DOWNLOAD, repo=repo)
     return json.loads((Path(root) / relative).read_text())["data_sha256"]
@@ -262,14 +302,14 @@ def load_pinned(name, *, columns, root=None):
     fingerprint the snapshot records: exactly, or, when last-bit drift of
     the trajectory step tables between machines (``arctan2``) changes that
     hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`). The
-    zebra refits come from unwrap-fits instead (:data:`FITS_PIN_SHA256`,
-    :data:`FITS_PIN_ROWS_SHA256`)."""
+    zebra and density--order refits come from unwrap-fits instead
+    (:data:`FITS_PIN_SHA256`, :data:`LOCUST_PIN_SHA256`)."""
     root = Path(root) if root is not None else _pinned_root()
-    hashes, revision, repo, rows_hashes, rows_revision = _pin(name)
+    hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
     try:
         pinned.check_table(root, columns, _pinned_data_sha256(root, name),
                            rows_hashes=rows_hashes, revision=rows_revision,
-                           download=DOWNLOAD, label=name, repo=repo)
+                           download=DOWNLOAD, label=name, repo=rows_repo)
     except fit_cache.CacheMismatch as exc:
         raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
                          f"was sampled on: {exc}") from None
