@@ -141,9 +141,9 @@ The bat homing study is in `bat_homing/`: `data.py` (the
 rediscretized tracks and the target bearings), `posthoc.py`, `plots.py`,
 and the paper figure's code: `figure_core.py` and `layout_data.py` (pinned
 inputs, fits and the numbers drawn), `figures.py` (the composite) and
-`goalward_sweep.py` (its supplement). `loio/` holds the scripts that fit the
-pooled and no-treatment codings and compute the leave-one-bat-out (LOIO)
-comparison the figure draws. Its R version is in `../notebooks_r/bat_homing/`.
+`goalward_sweep.py` (its supplement). `checks/treatment_loio/` holds the scripts
+that fit the pooled and no-treatment codings and compute the leave-one-bat-out
+(LOIO) comparison the figure draws. Its R version is in `../notebooks_r/bat_homing/`.
 
 The locust decision notebook runs its own trajectory rediscretization
 (`load_locust_decision` then `rediscretize_parallel`). The density notebook does
@@ -152,6 +152,11 @@ table. The zebra notebook rediscretizes the raw tracks the same way
 (`rediscretize_trajectory` with `method="first_crossing"` and
 `return_index=True`, so each step keeps the frames it spans) and summarizes
 the other group members over exactly those frames.
+
+Extra fits and sensitivity checks are in a study's `checks/` folder
+(`beetle_light_pollution/checks/`, `bat_homing/checks/`), one script per
+question, with small result tables in `checks/results/`. The end of each
+example's docs page lists them with what they found.
 
 ## Interpretation
 

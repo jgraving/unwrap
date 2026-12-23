@@ -1,0 +1,13 @@
+quantity,mean,hdi_low,hdi_high,prior_sd
+concentration of between-bat directions,15.7,13.7,17.5,0.1
+"direction shift, eye cover (deg)",7.9,-0.6,16.2,0.1
+"direction shift, + magnet (deg)",-11.7,-20.0,-3.3,0.1
+"direction shift, + anosmia (deg)",-5.0,-15.1,4.6,0.1
+concentration of between-bat directions,7.4,5.9,9.0,0.3
+"direction shift, eye cover (deg)",7.9,-3.8,20.1,0.3
+"direction shift, + magnet (deg)",-11.9,-23.6,0.1,0.3
+"direction shift, + anosmia (deg)",-5.2,-19.1,8.5,0.3
+concentration of between-bat directions,6.1,4.5,7.5,0.5
+"direction shift, eye cover (deg)",7.7,-4.6,21.3,0.5
+"direction shift, + magnet (deg)",-11.6,-24.6,1.5,0.5
+"direction shift, + anosmia (deg)",-5.2,-20.0,10.2,0.5

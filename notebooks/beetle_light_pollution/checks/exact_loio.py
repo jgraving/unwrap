@@ -1,4 +1,6 @@
-"""LOIO for the beetle light-pollution models, with an
+"""How well does each beetle model predict a beetle it has not seen?
+
+LOIO for the beetle light-pollution models, with an
 exact refit of every beetle whose PSIS Pareto k exceeds 0.7.
 
 1. PSIS LOIO of both pinned fits, exactly as the notebook does
@@ -17,7 +19,7 @@ not in CI.
 
 Run from the repository root::
 
-    python notebooks/beetle_light_pollution/exact_loio.py --out /path/to/output
+    python notebooks/beetle_light_pollution/checks/exact_loio.py --out /path/to/output
 """
 import argparse
 import json
@@ -29,7 +31,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
 from scipy.special import logsumexp  # noqa: E402
@@ -40,8 +42,8 @@ from unwrap.inference import compare_group_loo  # noqa: E402
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
 
 LIGHT, BASE = "light", "baseline"
-NAMES = {LIGHT: "Light (direction and concentration)", BASE: "Baseline (no light terms)"}
-CIRC = {LIGHT: ["Intercept", "Light", "1|Individual", "Light|Individual"],
+NAMES = {LIGHT: "Pooled light-on only", BASE: "No treatment"}  # as posthoc.loio_comparison
+CIRC = {LIGHT: ["on", "off:Individual", "on|Individual"],
         BASE: ["Intercept", "1|Individual"]}
 THRESHOLD = 0.7
 
@@ -61,7 +63,7 @@ def gate(idata, circ):
 
 def heldout_elpd(kind, idata, df_out):
     if kind == LIGHT:
-        ll, labels = posthoc.light_group_log_likelihood(idata, df_out)
+        ll, labels = posthoc.condition_group_log_likelihood(idata, df_out)
     else:
         r = posthoc.loio_baseline(idata, df_out)
         ll, labels = r.log_lik.values.reshape(-1, r.groups.size), r.groups
@@ -147,7 +149,8 @@ def main():
         "light_minus_baseline": {"elpd": float(diff.sum()),
                                  "se": float(np.sqrt(diff.size * np.var(diff, ddof=1)))},
         "refits": refits, "threshold": THRESHOLD, "seed": fit.SEED,
-        "pinned_fits": {"revision": fit.PIN_REVISION, "sha256": fit.PIN_SHA256},
+        "pinned_fits": {LIGHT: {"revision": fit.FITS_PIN_REVISION, "sha256": fit.FITS_PIN_SHA256},
+                        BASE: {"revision": fit.PIN_REVISION, "sha256": fit.PIN_SHA256}},
         "unwrap_commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
                                         capture_output=True, text=True).stdout.strip(),
         "seconds": round(time.time() - t0),
