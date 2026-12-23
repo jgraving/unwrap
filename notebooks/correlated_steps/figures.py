@@ -143,7 +143,7 @@ def numbers(out):
     ratios = posthoc.sd_ratios(out["effects"])
     res = {
         "lag1": lag1,
-        "zebra_residual_lags_1_to_4": [round(float(v), 3) for v in zebra["mean"].iloc[:4]],
+        "zebra_residual_lags_1_to_4": [round(float(v), 4) for v in zebra["mean"].iloc[:4]],
         "zebra_design_effect": [round(v, 3) for v in
                                 posthoc.design_effect(zebra["mean"].iloc[:4])],
         "zebra_last_lag_above_null": int(first.max()) if len(first) else None,
@@ -279,7 +279,7 @@ def zebra_step_length_numbers(out):
                    "mean_direction_deg": summary(rows[rows["kind"] == "mu"])}
                for f, rows in out["effects"].groupby("fit", sort=False)}
     resid = {f"{length:g} m": {
-        "lag1": _r(t.iloc[0]["mean"]), "lag1_interval": [_r(t.iloc[0]["lo"]),
+        "lag1": _r(t.iloc[0]["mean"], 4), "lag1_interval": [_r(t.iloc[0]["lo"]),
                                                          _r(t.iloc[0]["hi"])],
         "lag1_null_interval": [_r(t.iloc[0]["null_lo"]), _r(t.iloc[0]["null_hi"])],
         "at_10m": _r(t.iloc[1]["mean"]), "at_10m_lag": int(t.iloc[1]["lag"]),
