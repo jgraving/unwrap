@@ -515,7 +515,7 @@ G_STEP_TILE_X = tuple(map(_block_x, G_STEP_TILE_X))
 G_STEP_TILE_Y = tuple(map(_block_y, G_STEP_TILE_Y))
 # Headings keep their 25.5 pt offset from their row letters.
 G_HEADINGS = [(t, _block_x(_widen_x(x - 25.5)) + 25.5, _block_y(y)) for t, x, y in G_HEADINGS]
-G_HEADINGS.append(("Headings before and after the approach", _G_BLOCK_X + 25.5, 22.0))
+G_HEADINGS.append(("Headings pre- and post-approach", _G_BLOCK_X + 25.5, 22.0))
 G_LETTERS = [(c, x if c == "a" else
               _block_x(x if c == "b" else 662.0 if c == "c" else _widen_x(x)),
               y if c == "a" else _block_y(y), col)
