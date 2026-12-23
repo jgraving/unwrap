@@ -46,7 +46,7 @@ library.
 
 The first run fetches only the Density × Order fit of the full model,
 `locust_density_own_direction_t_densityxt_order.nc`, from
-`jgraving/unwrap-fits` revision `957bfdbeb6b6c48ed3b6ca0eb9b0f654a849055e`.
+`jgraving/unwrap-fits` revision `551c9cd0cfbc5d1337883bacca1e0c6f019890b5`.
 Its SHA-256 checksum is verified before reading. Subsequent runs work
 offline. Existing files are never overwritten by a download. No fitting,
 notebook execution, or full tracking download is required. The fit has four
@@ -214,14 +214,14 @@ and image export; saved numerical summaries and sampling specifications are unch
 `fit.fit_own_direction` fits the full model with five sets of predictors
 (nutpie, low-rank mass matrix, 4 chains × 3000 draws after 2000 tuning
 steps, seed 123) and stops unless every parameter has R-hat ≤ 1.01 and bulk
-and tail ESS ≥ 400. No divergences are allowed, except the one in the
-order-only fit (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_loio`
+and tail ESS ≥ 400. No divergences are allowed, except one each in the
+density-only and intercept-only fits (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_loio`
 then scores each held-out individual: its mean direction integrates out
 exactly, its concentration offset on a grid, and PSIS reweights the
 full-data posterior. No individual has Pareto k > 0.7.
 
 ```bash
-python notebooks/locust_marching/figure_own_direction.py --results <dir>
+python notebooks/locust_marching/figure_own_direction.py --fits-root <dir>
 ```
 
 `notebooks/locust_marching/figure_model_comparison.py` draws the supplementary

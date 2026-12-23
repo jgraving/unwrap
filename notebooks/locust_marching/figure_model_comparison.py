@@ -14,9 +14,9 @@ The figure shows a, the PSIS leave-one-individual-out ELPD of the models; b,
 ``kappa_mu`` in each of them; and c, the difference in held-out ELPD for each
 individual between one model and the next.
 
-``--results <dir>`` first rewrites the checked-in table behind the figure
-(``model_comparison.json``) from the scores and summaries of the two
-individual-direction fits. The full model's scores are in
+``--fits-root <dir>``, a checkout of unwrap-fits or an empty directory, first
+rewrites the checked-in table behind the figure (``model_comparison.json``)
+from the two individual-direction fits and their held-out scores. The full model's scores are in
 ``own_direction.json`` (``figure_own_direction.py``), and its ``kappa_mu`` is
 computed from the pinned fit that the main figure uses.
 
@@ -24,7 +24,6 @@ computed from the pinned fit that the main figure uses.
         --data-root <dir with the fit> --download --output-dir <dir>
 """
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -45,9 +44,6 @@ SPECIFICATION = "Density × Order"
 MODELS = (("one_level", "One for all", "#7f7f7f"),
           ("by_order", "One per order level", F.ORDER_COLOR),
           ("full", "Full model", "#2f64ad"))
-SOURCES = {"one_level": "bambi_shared_direct", "by_order": "bambi_nested_direct"}
-#: Largest accepted gap between a model's total and the sum of its scores.
-TOLERANCE = 0.01
 #: Right and bottom edges of the drawn part of the page, in points from its
 #: top left.
 RIGHT, BOTTOM = 526.0, 392.0
@@ -72,34 +68,34 @@ CAPTION = (
     "that the model of that color predicts better.")
 
 
-def build(results):
+def build(root, df):
     """The checked-in table: held-out scores and ``kappa_mu`` of the two
-    individual-direction models."""
-    import pandas as pd
+    individual-direction models. ``df`` is the step table."""
+    from locust_marching import figure_own_direction, fit, posthoc
 
     out = {"basis": "PSIS leave-one-individual-out: the log predictive density of all headings "
                     "of each held-out individual, with its mean direction and concentration "
                     "offset integrated out. kappa_mu is the posterior mean and 90% HDI.",
-           "recompute": "notebooks/locust_marching/figure_model_comparison.py --results",
-           "sources_sha256": {}, "models": {}}
-    for key, source in SOURCES.items():
-        paths = [Path(results) / f"scores_{source}.csv", Path(results) / f"summary_{source}.json"]
-        out["sources_sha256"].update(
-            {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
-        scores = pd.read_csv(paths[0]).sort_values("animal_id")
-        summary = json.loads(paths[1].read_text(encoding="utf-8"))
-        if abs(scores["elpd"].sum() - summary["elpd"]) > TOLERANCE:
-            raise ValueError(f"{key}: the scores do not add up to the model's ELPD")
-        kappa_mu = (summary["agreement_by_order"] if key == "by_order"
-                    else [summary["summary"]["1|animal_id_kappa"]])
-        gate = summary["gate"]
+           "recompute": "notebooks/locust_marching/figure_model_comparison.py --fits-root",
+           "fits_revision": fit.PIN_REVISION, "models": {}}
+    for key, name in (("one_level", fit.INDIVIDUAL_DIRECTION),
+                      ("by_order", fit.INDIVIDUAL_DIRECTION_BY_ORDER)):
+        meta = fit.step_meta(name)
+        idata = posthoc.standard_names(
+            fit.load_pinned(name, meta=meta, data=df[fit.FIT_COLUMNS], root=root), df)
+        gate = posthoc.own_direction_gate(idata)
+        agreement = idata.posterior["agreement"].values
+        agreement = agreement.reshape(agreement.shape[0] * agreement.shape[1], -1)
+        scores = figure_own_direction.scores(root, name)
         out["models"][key] = {
-            "formula": summary["formula"], "sampler": {**summary["sampler"], "seed": summary["seed"]},
+            "fit": name, "sampler": {k: meta[k] for k in (*fit.SAMPLER, "seed")},
+            "kappa_priors": meta["kappa_priors"], "agreement_priors": meta["agreement_priors"],
             "gate": {k: gate[k] for k in ("divergences", "max_rhat", "min_ess_bulk", "min_ess_tail")},
-            "elpd": float(scores["elpd"].sum()), "pareto_k_max": float(scores["k"].max()),
-            "n_k_over_0_7": int((scores["k"] > .7).sum()), "kappa_mu": kappa_mu,
+            "elpd": float(scores["elpd_i"].sum()), "pareto_k_max": float(scores["pareto_k"].max()),
+            "n_k_over_0_7": int((scores["pareto_k"] > .7).sum()),
+            "kappa_mu": [[float(v) for v in posthoc._linear_hdi_mean(k, .9)] for k in agreement.T],
             "animal_id": [int(i) for i in scores["animal_id"]],
-            "scores": [round(float(v), 6) for v in scores["elpd"]]}
+            "scores": [round(float(v), 6) for v in scores["elpd_i"]]}
     return out
 
 
@@ -234,15 +230,19 @@ def main(argv=None):
     import xarray as xr
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--results", type=Path, help="rewrite the table from these results first")
+    parser.add_argument("--fits-root", type=Path, help="rewrite the table from these fits first")
+    parser.add_argument("--steps-root", help="the unwrap-data checkout, for --fits-root")
     parser.add_argument("--data-root", type=Path,
                         default=F.ROOT / ".cache/locust-figure" / F.pinned.FITS_REVISION)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=F.ROOT / "assets/locust-model-comparison")
     parser.add_argument("--font-dir", type=Path)
     args = parser.parse_args(argv)
-    if args.results:
-        TABLE.write_text(json.dumps(build(args.results), indent=1, ensure_ascii=False) + "\n",
+    if args.fits_root:
+        from locust_marching import fit
+
+        table = build(args.fits_root, fit.load_steps(args.steps_root))
+        TABLE.write_text(json.dumps(table, indent=1, ensure_ascii=False) + "\n",
                          encoding="utf-8")
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     fonts = F.supp_resolve_fonts(args.font_dir)
