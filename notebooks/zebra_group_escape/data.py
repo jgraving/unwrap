@@ -58,7 +58,7 @@ MIN_NEIGHBORS = 3
 #: nearest neighbors (ranked by mean log distance over the step's frames;
 #: a step with fewer uses all it has), not from every tracked group mate.
 #: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
-#: (``knn_sweep.py``, ``assets/zebra_knn/``; seed 42, 4 x 2,000 draws,
+#: (``checks/neighbors.py``; seed 42, 4 x 2,000 draws,
 #: target_accept 0.95, the final model, log-scale predictors and linear
 #: speed): k = 3 gained +1,031 +/- 106 ELPD over all neighbors (56 of 59
 #: zebras better) and tied k = 2 (-15 +/- 44), and most of the gain is in the
@@ -478,7 +478,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     The four group predictors come from each step's ``neighbor_k`` nearest
     neighbors (default :data:`NEIGHBOR_K`, 3; by mean log distance over the
     step's frames, or all of them when a step has fewer;
-    ``knn_sweep.knn_features``); ``neighbor_k=None`` or ``"all"`` uses every
+    ``nearest_neighbors.knn_features``); ``neighbor_k=None`` or ``"all"`` uses every
     tracked group mate, as :func:`build_step_table_from_arrays` does. The
     steps are the same either way.
     """
@@ -520,7 +520,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         part = part.assign(GroupDistance=step_group_distance(tracks, positions, part),
                            NeighborSpeed=step_neighbor_speed(tracks, positions, part))
         if neighbor_k is not None:
-            from zebra_group_escape.knn_sweep import FEATURES, knn_features
+            from zebra_group_escape.nearest_neighbors import FEATURES, knn_features
             feats, _ = knn_features(tracks, positions, bearings, part, (int(neighbor_k),))
             part = part.assign(**{c: feats[int(neighbor_k)][c] for c in FEATURES})
             part["RelHeading"] = wrap_pi(part["Heading"] - part["GroupHeading"])
@@ -623,7 +623,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     over its duration (as in :func:`build_zebra_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
-    step's frames (``knn_sweep.knn_features``, the code behind the step
+    step's frames (``nearest_neighbors.knn_features``, the code behind the step
     table's predictors). The relative heading is the step's direction minus
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
@@ -643,10 +643,10 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     ``speed``, m/s, ``distance``, m, ``alignment``, ``following``) and a
     per-bin table (``time_s``, ``alignment``, ``following``, ``n_tracked``).
     """
-    from zebra_group_escape import knn_sweep
+    from zebra_group_escape import nearest_neighbors
 
     scare = load_scare_frames(data_root)[observation]
-    tracks, positions, bearings, segments, _ = knn_sweep._flight_arrays(observation,
+    tracks, positions, bearings, segments, _ = nearest_neighbors.flight_arrays(observation,
                                                                        data_root)
     if max_step_s is None:
         table = build_zebra_step_table(data_root=data_root, neighbor_k=neighbor_k)
@@ -654,7 +654,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     steps = centered_steps(positions, segments, sample_s=sample_s, max_step_s=max_step_s)
     steps["Track"] = np.asarray(tracks, dtype=object)[steps["Track"].to_numpy(int)]
     k = 10**6 if neighbor_k is None else int(neighbor_k)
-    feats, _ = knn_sweep.knn_features(tracks, positions, bearings, steps, (k,))
+    feats, _ = nearest_neighbors.knn_features(tracks, positions, bearings, steps, (k,))
     steps = steps.join(feats[k])
     steps["Speed"] = STEP_LENGTH_M / np.maximum(steps["StepSeconds"].to_numpy(float),
                                                 1.0 / FPS)

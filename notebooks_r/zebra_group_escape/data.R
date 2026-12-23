@@ -38,7 +38,7 @@ zebra_shifted_geometric_speed <- function(d, seconds,
 }
 # Group predictors from each step's 3 nearest neighbors (data.py,
 # NEIGHBOR_K; leave-one-zebra-out preferred 3 over all neighbors by about
-# 1,000 ELPD, zebra_group_escape/knn_sweep.py). NULL uses every tracked
+# 1,000 ELPD, zebra_group_escape/checks/neighbors.py). NULL uses every tracked
 # group mate (the former table).
 ZEBRA_NEIGHBOR_K <- 3L
 
@@ -287,7 +287,7 @@ zebra_grevys_tracks <- function(data_dir, observation) {
 }
 
 # The four group predictors of every step from its k nearest neighbors
-# (zebra_group_escape/knn_sweep.py, knn_features). Neighbors are the other
+# (zebra_group_escape/nearest_neighbors.py, knn_features). Neighbors are the other
 # zebras with a body orientation in the step's window and at least one frame
 # where both are tracked, ranked by mean log distance over the window
 # (clipped at ZEBRA_DISTANCE_CLIP_M; a stable order, as numpy's); the first
@@ -358,7 +358,7 @@ zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 
 
 # The centres, bearings and tracking pieces of one flight on its frame grid
 # (tracks x frames, column f + 1 for frame f), built exactly as the step
-# table builds them (twin of knn_sweep._flight_arrays): Grevy's centres
+# table builds them (twin of nearest_neighbors.flight_arrays): Grevy's centres
 # with glitches cut (zebra_mask_glitches) and a rolling median within each
 # piece, the bearings with the glitch frames masked, segments -1 where
 # untracked, and the approach flag of every frame.

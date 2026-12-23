@@ -1,0 +1,5 @@
+fit,divergences,max_rhat,min_ess_bulk,min_ess_tail,loio_elpd,max_pareto_k,gain_over_softplus,gain_se,beetles_better
+softplus,0,1.0022,1730,1623,-157.6,0.61,0,0,
+"softplus, wider priors",0,1.0026,2383,1246,-150.7,0.71,6.8,3.6,
+log,0,1.0027,1605,2137,-150.1,0.72,7.5,3.2,8
+"log, wider priors",0,1.0032,2262,2181,-147.3,0.67,,,

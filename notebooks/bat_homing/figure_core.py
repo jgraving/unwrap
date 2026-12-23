@@ -371,7 +371,7 @@ def _load_snapshot(root, name, expect, data=None):
 
 #: The lake target fields and the pinned vM / vMU snapshots fit to each
 #: field's step table: harmonic is the main analysis, smoothed distance
-#: the sensitivity analysis (``field_sensitivity``).
+#: the sensitivity analysis (``checks/lake_reference.py``).
 FIELD_FITS = {
     "harmonic": {"vm": "bats_vm_h2", "vmu": "bats_vmu_h2"},
     "smoothed_distance": {"vm": "bats_vm_sd_v1", "vmu": "bats_vmu_sd_v1"},

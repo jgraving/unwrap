@@ -438,21 +438,22 @@ def _gauss_hermite(n_nodes, dim):
     return nodes, logw
 
 
-def _array_module(backend):
-    """``(xp, log_i0, softplus, logsumexp)`` for ``"jax"`` (GPU when there is
-    one, float64) or ``"numpy"``."""
+def _array_module(backend, kappa_link="softplus"):
+    """``(xp, log_i0, inverse link, logsumexp)`` for ``"jax"`` (GPU when there is
+    one, float64) or ``"numpy"``. ``kappa_link`` is ``"softplus"`` or ``"log"``."""
     if backend == "jax":
         import jax
         jax.config.update("jax_enable_x64", True)
         import jax.numpy as jnp
         from jax.scipy.special import i0e, logsumexp as jlse
-        return jnp, (lambda x: jnp.log(i0e(x)) + x), jax.nn.softplus, jlse
-    return np, log_i0, softplus, logsumexp
+        inverse = {"softplus": jax.nn.softplus, "log": jnp.exp}[kappa_link]
+        return jnp, (lambda x: jnp.log(i0e(x)) + x), inverse, jlse
+    return np, log_i0, {"softplus": softplus, "log": np.exp}[kappa_link], logsumexp
 
 
 def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_effects,
                          *, n_nodes=48, chunk=2000, max_elements=50_000_000,
-                         backend=None):
+                         backend=None, kappa_link="softplus"):
     """Each group's log-likelihood with its direction and concentration
     offsets integrated out. Returns ``(ll, labels)``, ``ll`` (S, groups).
 
@@ -468,9 +469,10 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     ``mu`` and ``eta`` are (S, n) population predictors. ``backend`` is
     ``"jax"`` (default when installed; uses a GPU if present) or ``"numpy"``;
     draws are processed ``chunk`` at a time, fewer when a call would hold
-    more than ``max_elements`` draw-node-observation values.
+    more than ``max_elements`` draw-node-observation values. ``kappa_link``
+    is the link of ``eta``, ``"softplus"`` or ``"log"``.
     """
-    xp, li0, sp, lse = _array_module(backend or _default_backend())
+    xp, li0, inverse, lse = _array_module(backend or _default_backend(), kappa_link)
     y = np.asarray(y, float)
     groups = np.asarray(groups)
     labels = np.unique(groups)
@@ -491,7 +493,7 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
         for sig, x, z in zip(sigmas, xs, nodes):
             e = e + xp.asarray(sig[s])[:, None, None] * xp.asarray(z)[None, :, None] \
                 * xp.asarray(x[rows])[None, None, :]
-        k = sp(e)
+        k = inverse(e)
         d = xp.asarray((y[rows] - mu[s][:, rows])[:, None, :])
         total = 0.0
         for kb, m in zip(kbs, masks):
@@ -518,7 +520,8 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     return out, labels
 
 
-def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk=2000):
+def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk=2000,
+                                   kappa_link="softplus"):
     """Each beetle's log-likelihood under the treatment model with its
     directions and concentration offsets integrated out
     (:func:`group_log_likelihood`). A held-out beetle's light-off direction
@@ -545,7 +548,7 @@ def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk
         direction_blocks=[(k_off, x == 0), (_flat(idata, KAPPA_ON), x == 1)],
         concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
                                (_flat(idata, "kappa_Light|Individual_sigma"), x)],
-        n_nodes=n_nodes, backend=backend, chunk=chunk)
+        n_nodes=n_nodes, backend=backend, chunk=chunk, kappa_link=kappa_link)
 
 
 def _group_loo(idata, ll, labels, threshold=0.7):
@@ -563,12 +566,16 @@ def _group_loo(idata, ll, labels, threshold=0.7):
     return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
 
 
-def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None):
+def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="softplus"):
     """PSIS LOIO of a light model: the treatment model
     (:func:`condition_group_log_likelihood`) or the additive model
-    (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``)."""
+    (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``).
+    ``kappa_link="log"`` scores a treatment model fitted with a log link."""
     if free_light_off(idata.posterior) or pooled_light_off(idata.posterior):
-        ll, labels = condition_group_log_likelihood(idata, df, backend=backend)
+        ll, labels = condition_group_log_likelihood(idata, df, backend=backend,
+                                                    kappa_link=kappa_link)
+    elif kappa_link != "softplus":
+        raise ValueError("the additive model is scored with the softplus link only")
     else:
         ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
                                                 backend=backend)

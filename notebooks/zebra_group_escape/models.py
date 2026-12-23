@@ -32,7 +32,7 @@ import numpy as np
 #: 0.49 (130 of 3,271 steps) the observed mean resultant length is 0.41, the
 #: spread predicts 0.27 [0.18, 0.37] and R 0.14 [0.02, 0.22]. The approach
 #: decomposition is nearly the same (total +0.91 and +0.90)
-#: (``alignment_form.py``, ``assets/zebra_alignment_form/``; both fits seed
+#: (``checks/alignment_measure.py``, ``checks/results/alignment_measure/``; both fits seed
 #: 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95, 0 divergences).
 #: The symmetric model set: every predictor of the concentration enters
 #: with an approach interaction and a per-zebra slope, so no predictor gets
@@ -74,7 +74,7 @@ import numpy as np
 #: step table keeps ``SpeedSq``). For
 #: "+ neighbor alignment" it is -0.2 +/- 2.8 (34 of 59 zebras), with total
 #: +0.91 (straight line) and +0.92 (quadratic) and direct -0.16 [-0.28, -0.04]
-#: and -0.12 [-0.25, 0.02] (assets/zebra-group/quadratic_speed_decomposition.json).
+#: and -0.12 [-0.25, 0.02] (checks/results/speed_shape.json).
 #: The comparisons above used 4 x 2,000 draws, tune 2,000, target_accept 0.95
 #: and seed 42 (jgraving/unwrap#485).
 _BASE = []
@@ -147,9 +147,9 @@ MODELS = {
 #: [-0.28, -0.04] with log, +0.10 [0.00, 0.18] with softplus; the total (+0.91,
 #: +0.70) and the speed, distance and alignment effects are positive under
 #: both. One softplus fit, with priors matched as described in
-#: ``link_form.py`` (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95;
+#: ``checks/link.py`` (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95;
 #: 0 divergences, max R-hat 1.0028, min bulk ESS 1,149)
-#: (``assets/zebra_link_form/``).
+#: (``checks/results/link/``).
 KAPPA_LINK = "log"
 
 

@@ -6536,14 +6536,14 @@
   </g>
   <g id="legend_1">
    <g id="line2d_158">
-    <path d="M 428 211.407344  L 436.1 211.407344  L 444.2 211.407344  " style="fill: none; stroke: #54278f; stroke-width: 1.1; stroke-linecap: square" />
+    <path d="M 428 187.407344  L 436.1 187.407344  L 444.2 187.407344  " style="fill: none; stroke: #54278f; stroke-width: 1.1; stroke-linecap: square" />
     <g>
-     <use ns1:href="#m2101e8fc56" x="436.1" y="211.407344" style="fill: #54278f; stroke: #54278f" />
+     <use ns1:href="#m2101e8fc56" x="436.1" y="187.407344" style="fill: #54278f; stroke: #54278f" />
     </g>
    </g>
    <g id="text_112">
 
-    <g style="fill: #262626" transform="translate(448.7 214.557344) scale(0.09 -0.09)">
+    <g style="fill: #262626" transform="translate(448.7 190.557344) scale(0.09 -0.09)">
      <use ns1:href="#ArialMT-32" />
      <use ns1:href="#ArialMT-55" transform="translate(77.78125 0)" />
      <use ns1:href="#ArialMT-47" transform="translate(111.078125 0)" />
@@ -6561,14 +6561,14 @@
     </g>
    </g>
    <g id="line2d_159">
-    <path d="M 428 223.45873  L 436.1 223.45873  L 444.2 223.45873  " style="fill: none; stroke: #7f7f7f; stroke-width: 1.1; stroke-linecap: square" />
+    <path d="M 428 199.45873  L 436.1 199.45873  L 444.2 199.45873  " style="fill: none; stroke: #7f7f7f; stroke-width: 1.1; stroke-linecap: square" />
     <g>
-     <use ns1:href="#m206ac6255d" x="436.1" y="223.45873" style="fill: #7f7f7f; stroke: #7f7f7f; stroke-linejoin: miter" />
+     <use ns1:href="#m206ac6255d" x="436.1" y="199.45873" style="fill: #7f7f7f; stroke: #7f7f7f; stroke-linejoin: miter" />
     </g>
    </g>
    <g id="text_113">
 
-    <g style="fill: #262626" transform="translate(448.7 226.60873) scale(0.09 -0.09)">
+    <g style="fill: #262626" transform="translate(448.7 202.60873) scale(0.09 -0.09)">
      <defs>
       <path id="ArialMT-5b" d="M 47 0  L 1259 1725  L 138 3319  L 841 3319  L 1350 2541  Q 1494 2319 1581 2169  Q 1719 2375 1834 2534  L 2394 3319  L 3066 3319  L 1919 1756  L 3153 0  L 2463 0  L 1781 1031  L 1600 1309  L 728 0  L 47 0  z " transform="scale(0.015625)" />
      </defs>

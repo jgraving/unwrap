@@ -1,4 +1,9 @@
-"""Check: neighbor alignment as an angular spread or as the 0 to 1 score.
+"""How should the model measure how well the neighbors are aligned?
+
+Answer: as the angular spread of their headings. It predicts a new zebra better
+than the 0 to 1 alignment score (ELPD +57, SE 12, better for 48 of 59 zebras)
+and fits the poorly aligned steps after the approach better. The approach
+decomposition is nearly the same.
 
 The study's final model takes neighbor alignment as the angular spread of the
 neighbors' headings, ``sqrt(2 (1 - R))`` (:func:`data.alignment_predictor`),
@@ -8,7 +13,7 @@ sampling gate, leave-one-zebra-out ELPD, posterior predictive checks and the
 approach decomposition. Both fits have the same formulas, priors, seed and
 sampler settings.
 
-    python notebooks/zebra_group_escape/alignment_form.py --out OUT
+    python notebooks/zebra_group_escape/checks/alignment_measure.py --out OUT
 """
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
@@ -112,7 +117,7 @@ def main(argv=None):
         report["forms"][tag], elpd[tag] = summarise_fit(idata, table, out, tag)
     report["spread_minus_score"] = elpd_difference(elpd[SPREAD], elpd[SCORE], df)
     pd.DataFrame(elpd).to_csv(out / "loio_elpd_i.csv", index_label="Track")
-    (out / "alignment_form.json").write_text(json.dumps(report, indent=2, default=float))
+    (out / "alignment_measure.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))
 
 

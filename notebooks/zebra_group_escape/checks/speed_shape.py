@@ -1,9 +1,12 @@
-"""Check: own speed as a straight line or with a squared term.
+"""Is a straight line enough for the effect of the zebra's own speed?
+
+Answer: yes. Adding a squared term does not improve the prediction of a new
+zebra (final model: ELPD -0.2, SE 2.8).
 
 The study's models take the zebra's own speed as a straight line in ``SpeedZ``.
 This script compares them with the variants that add ``SpeedSq`` and its
 approach interaction (:data:`models.MODEL_VARIANTS`) and writes
-``assets/zebra-group/quadratic_speed_decomposition.json``: the approach
+``results/speed_shape.json``: the approach
 decomposition and sampling gate of the final model in both forms, and the
 leave-one-zebra-out ELPD of the squared minus the straight-line form for the
 final model, "Self" and "+ others' motion". It samples nothing.
@@ -17,7 +20,7 @@ ones are read from the folders given with ``--fits`` and checked by SHA-256:
   unwrap-fits-archive. These two models have no alignment term, so they were
   not refitted when alignment became an angular spread.
 
-    python notebooks/zebra_group_escape/quadratic_speed.py --fits DIR [DIR ...] --out FILE
+    python notebooks/zebra_group_escape/checks/speed_shape.py --fits DIR [DIR ...] --out FILE
 """
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 FINAL = "+ neighbor alignment"
 QUADRATIC = " (quadratic speed)"
@@ -107,7 +110,7 @@ def decomposition_record(name, fit_name, idata, df, backend=None):
 def compare(folders, df, backend=None):
     """The whole comparison (see the module docstring) as a JSON-ready dict."""
     from zebra_group_escape import fit, posthoc
-    from zebra_group_escape.alignment_form import elpd_difference
+    from zebra_group_escape.checks.alignment_measure import elpd_difference
 
     quadratic = {name: load_quadratic(name, folders) for name in QUADRATIC_FITS}
     linear = {name: idata for name, (_, idata) in fit.fit_models(df, list(QUADRATIC_FITS)).items()}

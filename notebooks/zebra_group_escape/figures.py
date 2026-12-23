@@ -992,7 +992,7 @@ def load_step_panel(root):
     Rebuilds flight 088's smoothed centres and per-frame bearings as
     ``data.build_zebra_step_table`` does, takes the focal zebra's 5 m step
     that spans :data:`G_STEP_FRAME`, and ranks the other zebras by mean log
-    distance over the step (``knn_sweep.knn_features``). The values drawn
+    distance over the step (``nearest_neighbors.knn_features``). The values drawn
     are the step table's; the recomputed neighbor direction, alignment and
     distance must match them.
     """
@@ -1067,7 +1067,7 @@ def load_step_panel(root):
                 [[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)], float))
     # Neighbor speed: the shifted geometric mean of the net displacements of
     # the 3 nearest over the step's frames (data.shifted_geometric_speed,
-    # knn_sweep.knn_features).
+    # nearest_neighbors.knn_features).
     move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
             if np.isfinite(xy[j, [a, b]]).all()}
     nspeed = data.shifted_geometric_speed([np.hypot(*v) for v in move.values()],
