@@ -19,7 +19,8 @@ and example results sentences.
 **Model**
 
 - The likelihood (von Mises, or a named mixture) and the link functions:
-  identity for mean direction and softplus for concentration.
+  identity for mean direction, softplus or log for concentration, and logit
+  for a mixture weight.
 - The formula for mean direction and the formula for concentration,
   including the animal-specific or group-specific effects.
 - Every prior, as a table in the supplement if the list is long
@@ -119,7 +120,7 @@ Replace the bracketed parts. Delete sentences that do not apply.
 > concentration were each given a linear predictor containing [treatment /
 > covariates], with [animal]-specific intercepts [and treatment effects] to
 > account for repeated measurements. Mean direction used an identity link,
-> and concentration used a softplus link. Priors were [describe, or "listed
+> and concentration used a [softplus / log] link. Priors were [describe, or "listed
 > in Table S1"]. We ran [4] chains of [1,000] warmup and [1,000] retained
 > draws each (target acceptance rate [0.9]). All parameters had
 > R-hat ≤ [1.01] and bulk and tail effective sample sizes ≥ [400], using

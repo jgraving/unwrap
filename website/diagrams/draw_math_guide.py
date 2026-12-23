@@ -87,6 +87,7 @@ def link_positive():
 
     ax = fig.add_subplot(gs[0])
     ax.plot(eta, rectifier(eta), color=GREY, lw=1.4, ls=(0, (4, 2)), label="rectifier")
+    ax.plot(eta, np.exp(eta), color=AMBER, lw=1.6, label="exponential")
     ax.plot(eta, softplus(eta), color=BLUE, lw=1.9, label="softplus", zorder=4)
     for a in (0.0, 3.0):  # equal steps in eta, unequal steps in kappa
         k0, k1 = softplus(a), softplus(a + 1)
@@ -113,8 +114,9 @@ def link_positive():
     ax.set_xticks([-4, -2, 0, 2, 4, 6, 8], ["−4", "−2", "0", "2", "4", "6", "8"])
     ax.set_title("Softplus, then concentration to R", loc="left", size=10)
     save(fig, "link-positive", "Positive inverse links for the concentration",
-         "Left: softplus and the rectifier plotted against the "
-         "linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for "
+         "Left: softplus, the exponential and the rectifier plotted against the "
+         "linear predictor from −5 to 5. The exponential follows softplus for very "
+         "negative predictors and climbs steeply above zero. Softplus is smooth and positive, close to zero for "
          "negative predictors and close to the identity for large ones; one unit from 0 to "
          "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: "
          "the population mean "

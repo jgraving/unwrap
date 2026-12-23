@@ -108,7 +108,13 @@ flattens. A direction just past $\pi$ cannot be reached by a small step,
 because the link has to travel back across the whole circle. Results then
 depend on where zero is placed on the circle.
 
-## Concentration: softplus
+## Concentration: softplus or log
+
+The softplus and log links both keep $\kappa$ positive. Softplus is a
+sensible default, but it's worth comparing with a log link, which predicted
+better for several of our datasets.
+
+### Softplus
 
 Softplus maps the concentration predictor to positive values:
 
@@ -133,11 +139,13 @@ cannot make the posterior steeper on the predictor scale than it is on the
 $\kappa$ scale. Softplus can also be computed without numerical overflow for large
 predictors.
 
-![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg#only-light)
-![Left: softplus and the rectifier plotted against the linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive-dark.svg#only-dark)
+![Left: softplus, the exponential and the rectifier plotted against the linear predictor from −5 to 5. The exponential follows softplus for very negative predictors and climbs steeply above zero. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive.svg#only-light)
+![Left: softplus, the exponential and the rectifier plotted against the linear predictor from −5 to 5. The exponential follows softplus for very negative predictors and climbs steeply above zero. Softplus is smooth and positive, close to zero for negative predictors and close to the identity for large ones. One unit from 0 to 1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: the population mean resultant length implied by the softplus concentration rises along an S-shaped curve, passing 0.45, 0.70, 0.86 and 0.94 at concentrations 1, 2, 4 and 8.](assets/link-positive-dark.svg#only-dark)
 
-The exponential (log) link $\kappa=e^{\eta_\kappa}$ also keeps $\kappa$
-positive, but
+### Log
+
+The log link has an exponential inverse, $\kappa=e^{\eta_\kappa}$, with
+derivatives
 
 $$
 \frac{\partial \kappa}{\partial \eta_\kappa}
@@ -145,11 +153,33 @@ $$
 = e^{\eta_\kappa} = \kappa.
 $$
 
-The gradient is multiplied by $\kappa$ itself. Where the data support tightly
-concentrated headings, the likelihood already changes sharply with
-$\kappa$, and the exponential link amplifies that curvature further. This
-forces the sampler to take small steps, which raises the risk of divergences
-and makes each draw take longer to compute.
+The gradient is multiplied by $\kappa$ itself, so it grows with the
+concentration. Softplus is therefore generally more stable to sample. A log
+link can still sample well, so check its
+[diagnostics](mcmc.md) as you would for any model.
+
+### Which one to use
+
+The two links make different assumptions about how predictors change
+concentration. With softplus, a predictor adds a roughly constant amount to
+$\kappa$ once $\kappa$ is above about 2. With the log link, a predictor
+multiplies $\kappa$, so the same coefficient allows much larger changes when
+$\kappa$ is already high.
+
+Start with softplus, and check the log link when concentration changes
+strongly across a predictor. Choose priors that imply a similar range of
+$\kappa$ under both links, then compare how well the two fits predict held-out
+individuals. The zebra example
+([Python](notebooks/zebra_group_escape.ipynb) ·
+[R](notebooks_r/zebra_group_escape.ipynb)) uses the log link because it
+predicted held-out zebras much better than softplus.
+
+In Bambi, pass `"kappa": "log"` in place of `"kappa": LINKS["softplus"]`. In
+PyMC, use `pm.math.exp`. In brms, the `unwrap_von_mises` family has the
+softplus link built in, and the R zebra example defines the same family with a
+log link.
+
+### Rectifier
 
 The rectifier $\kappa=\max(\eta_\kappa,\epsilon)$, with $\epsilon$ a small
 positive floor, is the identity above the floor. It is not differentiable at
@@ -171,10 +201,11 @@ changes in $\kappa$. In the figure, one unit from 0 to 1 raises $\kappa$ by
 0.62, and one unit from 3 to 4 raises it by 0.97. The change in mean
 resultant length is smaller still once concentration is high. A concentration
 coefficient is therefore read on the predictor scale, not as a constant
-additive change in $\kappa$. Report concentration effects as predicted
+additive change in $\kappa$. With the log link, one unit on the predictor scale
+multiplies $\kappa$ by $e\approx2.72$ wherever it starts. With either link, report concentration effects as predicted
 $\kappa$ or mean resultant length at chosen predictor values.
 
-### Inverse softplus for priors
+### Placing a prior on the predictor scale
 
 For positive $\kappa$, softplus has the inverse
 
@@ -187,7 +218,52 @@ $$
 which maps a concentration back to the predictor scale. Use it to place a
 prior: a concentration intercept centred at $\log(e^{2}-1)\approx1.85$ puts
 the prior median of $\kappa$ at 2 at the intercept's reference predictor
-values, because softplus is increasing and preserves medians.
+values, because softplus is increasing and preserves medians. With the log
+link, centre the intercept at $\log 2\approx0.69$ for the same median.
+
+## Mixture weights: logit
+
+A [mixture](math/mixtures.md) has a third kind of parameter, the weight
+$\omega$ of a component, which must lie between 0 and 1. The logit link maps a
+weight to the predictor scale, and its inverse maps the predictor back:
+
+$$
+\operatorname{logit}(\omega) = \log\frac{\omega}{1-\omega},
+\qquad
+g_\omega^{-1}(\eta) = \operatorname{logit}^{-1}(\eta) = \frac{1}{1+e^{-\eta}}.
+$$
+
+The inverse logit is also called the logistic or sigmoid function. In the bat
+example ([Python](notebooks/bat_homing.ipynb) ·
+[R](notebooks_r/bat_homing.ipynb)), $\omega$ is the probability that a step
+is directed and not random. In the two-direction locust example
+([Python](notebooks/locust_decision.ipynb) ·
+[R](notebooks_r/locust_decision.ipynb)), it is the probability that a
+heading comes from one direction and not the other. The logit link is
+not for $\kappa$, which can be larger than 1.
+
+The derivative is
+
+$$
+\frac{\partial \omega}{\partial \eta_\omega} = \omega(1-\omega) \le \tfrac14.
+$$
+
+It is largest at $\omega=0.5$, where $\eta_\omega=0$, and falls towards zero as
+the weight approaches 0 or 1. When almost all headings come from one component,
+the data say little about how large $\lvert\eta_\omega\rvert$ is, and the prior
+matters more. [Mixture weights for individual animals](priors.md#mixture-weights-for-individual-animals)
+shows how to choose it.
+
+A coefficient adds to the log odds of the component, so it multiplies the odds
+$\omega/(1-\omega)$ by its exponential. The same coefficient changes $\omega$ less
+near 0 or 1 than near 0.5, so report predicted weights at chosen predictor
+values. To place a prior, centre the intercept at the logit of the weight you
+expect. For example, $\operatorname{logit}(0.8)\approx1.39$ gives a prior median
+weight of 0.8.
+
+`unwrap.link` has both functions, as `logit` and `inverse_logit` (alias
+`inv_logit`). In R, use `qlogis` for the logit and `plogis` for its inverse, and
+in Stan, `logit` and `inv_logit`.
 
 ## Summary
 
@@ -198,8 +274,9 @@ values, because softplus is increasing and preserves medians.
 | atan2 | $\operatorname{atan2}(\sin\eta,\cos\eta)$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same direction as the circular modulo, with extra trigonometric steps. Same likelihood as the identity |
 | $2\arctan$ | $2\arctan(\eta)$ | $2/(1+\eta^2)$ | $(0,2]$ | Vanishing gradient for large $\lvert\eta\rvert$. Not periodic |
 | Softplus | $\log(1+e^{\eta})$ | $1/(1+e^{-\eta})$ | $(0,1)$ | Smooth and bounded. The default for $\kappa$ |
-| Exponential | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Gradient grows with $\kappa$, so high concentrations become steep |
+| Exponential (log link) | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Gradient grows with $\kappa$. Allows larger changes in $\kappa$, so worth comparing with softplus |
 | Rectifier | $\max(\eta,\epsilon)$ | 1 above $\epsilon$, 0 below | $\{0,1\}$ almost everywhere | Not differentiable at $\epsilon$, with zero gradient below it |
+| Inverse logit | $1/(1+e^{-\eta})$ | $\omega(1-\omega)$ | $(0,\tfrac14]$ | Smooth and bounded, with a small gradient near 0 and 1. The default for a mixture weight $\omega$ |
 
 ## Boundaries
 
@@ -211,8 +288,12 @@ and the plain modulo $\eta \bmod 2\pi$ reports directions in $[0,2\pi)$.
 
 Softplus is one-to-one and its inverse is defined for every $\kappa>0$. The
 inverse diverges to $-\infty$ as $\kappa\to0$, and in finite precision very
-negative predictors give a $\kappa$ that underflows to zero. The rectifier
-has no inverse below its floor.
+negative predictors give a $\kappa$ that underflows to zero. The exponential is
+also one-to-one, with inverse $\log\kappa$, and overflows for predictors above
+about 709. The rectifier has no inverse below its floor.
+
+The logit is defined for $0<\omega<1$ and diverges to $\pm\infty$ at the ends. In
+finite precision, predictors above about 37 give a weight of exactly 1.
 
 The [Python API guide](api.md#links-unwraplink) lists the functions,
 registry names and aliases that implement these links, and the

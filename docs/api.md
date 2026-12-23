@@ -77,8 +77,10 @@ Each link is available in three backends with the same names:
 
 The mean direction uses the identity link: the linear predictor is used as
 the mean direction without any transformation. `softplus` keeps the
-concentration positive. The von Mises likelihood depends on it only through `cos(theta - mu)`, so it can
-stay unwrapped on the real line. Wrap draws and predictions of `mu` to
+concentration positive, and so does Bambi's own `"log"` link
+([which one to use](links.md#which-one-to-use)). The von Mises likelihood
+depends on `mu` only through `cos(theta - mu)`, so it can stay unwrapped on the
+real line. Wrap draws and predictions of `mu` to
 `[-pi, pi)` with `circular_modulo` when you report them:
 
 ```python
@@ -111,6 +113,18 @@ from unwrap.link import inverse_softplus
 kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 ```
 
+For a mixture weight, `inverse_logit` (alias `inv_logit`) maps the linear
+predictor to a value between 0 and 1, and `logit` maps a weight to the
+predictor scale for a prior:
+
+```python
+from unwrap.link import logit
+from unwrap.link.pymc import inverse_logit
+
+eta_w = pm.Normal("eta_w", mu=logit(0.8), sigma=1.0)  # prior median weight 0.8
+w = pm.Deterministic("w", inverse_logit(eta_w))
+```
+
 `NUMPY_LINKS`, `PYMC_LINKS` and `BAMBI_LINKS` are also available from
 `unwrap.link`. Importing that package currently loads all three backends.
 
@@ -122,6 +136,7 @@ kappa_intercept_prior = bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)
 | --- | --- | --- | --- |
 | `identity` | `eta` unchanged | Mean direction | None |
 | `softplus` | `log(1 + exp(eta))` | Concentration | `logexpm1`, `log1pexp` |
+| `logit` | `1 / (1 + exp(-eta))` | Mixture weight | None |
 
 **Wrap functions for reporting:**
 
@@ -143,7 +158,8 @@ name. `shifted_modulo` and `rotated_modulo` are exact aliases of
 
 In a Bambi `Link`, `link` maps a response parameter to the predictor scale
 and `linkinv` maps the linear predictor to the response-parameter scale.
-For softplus, `linkinv` is `softplus` and `link` is `inverse_softplus`.
+For softplus, `linkinv` is `softplus` and `link` is `inverse_softplus`. For
+logit, `linkinv` is `inverse_logit` and `link` is `logit`.
 The circular wrappers and the rectifier have no global inverse, so their
 registry entries use the same function in both slots by convention.
 
@@ -155,6 +171,8 @@ registry entries use the same function in both slots by convention.
 - `softplus` and `inverse_softplus` use stable formulas, but very negative
   inputs to `softplus` can still underflow to zero, and `inverse_softplus`
   needs a positive input for a finite result.
+- `logit` needs an input strictly between 0 and 1 for a finite result, and
+  `inverse_logit` rounds to exactly 1 for inputs above about 37.
 
 [Links and wrapping](links.md) gives the mathematics of each link and why
 smooth, bounded gradients matter for sampling.
