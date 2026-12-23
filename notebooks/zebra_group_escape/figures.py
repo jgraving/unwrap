@@ -570,8 +570,7 @@ GROUP_CAPTION = (
     'Right, the predictive density at the mean direction in each flight (rad^-1, log scale; posterior '
     "mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the "
     'population mean (between, from kappa_mu), and of the headings of a typical individual around its own mean '
-    '(within, from the population kappa). Groups also change direction without an approach, so the '
-    'shift describes the two periods and is not an estimate of the effect of the approach. '
+    '(within, from the population kappa). '
     'In the other panels headings are measured from the neighbors at the same moment. '
     "(c) How one step's predictors come from the pose data: every tracked "
     "individual at the moment of the upper callout of a, drawn as an outline "
