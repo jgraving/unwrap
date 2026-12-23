@@ -34,7 +34,10 @@ data {
   vector[N] S;
 }
 parameters {
-  array[J] unit_vector[2] m;            // (cos mu, sin mu), uniform on the circle
+  // Each mean direction is the direction of a vector in the plane, so it has
+  // no seam. Only the direction enters the model. The length is kept near 1,
+  // because with unit_vector it varies freely and the sampler diverged.
+  array[J] vector[2] m_raw;
   vector<lower=0>[J] kappa_mu;
   vector[J] log_kappa;
   real<lower=0> sd_zebra;
@@ -43,6 +46,12 @@ parameters {
   vector[I] z_v;
 }
 transformed parameters {
+  vector[J] m_length;
+  array[J] vector[2] m;                 // (cos mu, sin mu)
+  for (j in 1:J) {
+    m_length[j] = sqrt(dot_self(m_raw[j]));
+    m[j] = m_raw[j] / m_length[j];
+  }
   vector[I] u = sd_zebra * z_u;
   vector[I] v = sd_zebra_approach * z_v;
   // how closely each zebra's headings keep to its own mean direction
@@ -57,6 +66,7 @@ transformed parameters {
   }
 }
 model {
+  target += normal_lpdf(m_length | 1, 0.1);  // same for every direction: mu stays uniform
   target += lognormal_lpdf(kappa_mu | log(2), 2);
   target += normal_lpdf(log_kappa | log(2), 1);
   target += normal_lpdf(sd_zebra | 0, 2) + log(2);           // half-normal
