@@ -11,6 +11,7 @@ LinksContainer.linkinv.__doc__ = "Inverse link: linear predictor to response par
 _TRANSFORMS = {
     "identity": ("identity", "identity"),
     "softplus": ("inverse_softplus", "softplus"),
+    "logit": ("logit", "inverse_logit"),
     "modulo": ("modulo", "modulo"),
     "circular_modulo": ("circular_modulo", "circular_modulo"),
     "rectifier": ("rectifier", "rectifier"),
@@ -23,6 +24,7 @@ _NAMES = {
     "softplus": "softplus",
     "logexpm1": "softplus",
     "log1pexp": "softplus",
+    "logit": "logit",
     "modulo": "modulo",
     "mod": "modulo",
     "shifted_modulo": "circular_modulo",

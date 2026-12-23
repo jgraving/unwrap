@@ -87,6 +87,7 @@ def link_positive():
 
     ax = fig.add_subplot(gs[0])
     ax.plot(eta, rectifier(eta), color=GREY, lw=1.4, ls=(0, (4, 2)), label="rectifier")
+    ax.plot(eta, np.exp(eta), color=AMBER, lw=1.6, label="exponential")
     ax.plot(eta, softplus(eta), color=BLUE, lw=1.9, label="softplus", zorder=4)
     for a in (0.0, 3.0):  # equal steps in eta, unequal steps in kappa
         k0, k1 = softplus(a), softplus(a + 1)
@@ -113,8 +114,9 @@ def link_positive():
     ax.set_xticks([-4, -2, 0, 2, 4, 6, 8], ["−4", "−2", "0", "2", "4", "6", "8"])
     ax.set_title("Softplus, then concentration to R", loc="left", size=10)
     save(fig, "link-positive", "Positive inverse links for the concentration",
-         "Left: softplus and the rectifier plotted against the "
-         "linear predictor from −5 to 5. Softplus is smooth and positive, close to zero for "
+         "Left: softplus, the exponential and the rectifier plotted against the "
+         "linear predictor from −5 to 5. The exponential follows softplus for very "
+         "negative predictors and climbs steeply above zero. Softplus is smooth and positive, close to zero for "
          "negative predictors and close to the identity for large ones; one unit from 0 to "
          "1 raises the concentration by 0.62, and one unit from 3 to 4 by 0.97. Right: "
          "the population mean "
@@ -213,6 +215,79 @@ def glmm_alignment():
          "spread widely (alignment 0.5). Right: each animal's headings are broad "
          "(concentration 2), but all six animals share almost the same mean direction "
          "(alignment 15). Simulated headings sit on the outer rim.")
+
+
+def glmm_two_concentrations():
+    """A predictor that acts strongly on kappa_mu and weakly on kappa."""
+    x = np.linspace(-2, 2, 201)
+    panels = [("Between individuals", r"mean directions ($\kappa_\mu$)",
+               lambda v: softplus(0.8 + 1.7 * np.asarray(v))),
+              ("Within individuals", r"headings ($\kappa$)",
+               lambda v: np.exp(0.9 + 0.12 * np.asarray(v)))]
+    left, width, gap = 0.1, 0.4, 0.09
+    fig = plt.figure(figsize=(7.4, 4.3))
+    for i, (title, what, kappa) in enumerate(panels):
+        x0 = left + i * (width + gap)
+        ax = fig.add_axes([x0, 0.13, width, 0.44], facecolor="none")
+        ax.plot(x, vonmises.pdf(0, kappa(x)), color=BLUE)
+        ax.axhline(1 / (2 * np.pi), color=MUTED, lw=0.8, ls=(0, (4, 3)))
+        ax.set(xlim=(-2.05, 2.05), ylim=(0, 1), xlabel="Predictor (standardized)")
+        ax.set_xticks(range(-2, 3), [str(t).replace("-", "−") for t in range(-2, 3)])
+        if i == 0:
+            ax.set_ylabel(r"Density at the mean direction (rad$^{-1}$)", y=0.55)
+            ax.text(-2, 1 / (2 * np.pi) - 0.03, "Uniform", color=MUTED, size=8.5, va="top")
+        fig.text(x0 + width / 2, 0.955, title, ha="center", va="center", size=11, weight="bold")
+        fig.text(x0 + width / 2, 0.9, what, ha="center", va="center", size=9.5)
+        for value in (-2, 0, 2):
+            center = x0 + width * (0.5 + value / 4.1 * 0.78)
+            ring = ring_axes(fig, [center - 0.08, 0.59, 0.16, 0.16 * 7.4 / 4.3], rim=1.75,
+                             labels=None, cross=False)
+            ring.patch.set_visible(False)  # the line below reaches the ring
+            ring.lines[0].remove()  # no outer rim: there are no observations on it
+            ring_curve(ring, vm(0, kappa(value)), BLUE, scale=1.0, lw=1.3)
+            at = x0 + width * (value + 2.05) / 4.1
+            peak = vonmises.pdf(0, kappa(value))
+            fig.add_artist(Line2D([center, at], [0.655, 0.13 + 0.44 * peak], color=RULE,
+                                  lw=0.8, zorder=-1))
+            ax.plot(value, peak, "o", color=BLUE, ms=4, clip_on=False)
+    save(fig, "glmm-two-concentrations", "One predictor, two concentrations",
+         "Two panels plot the density at the mean direction against a standardized "
+         "predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. "
+         "Between individuals, the density of the individuals' mean directions rises steeply "
+         "from near the uniform value. Within individuals, the density of an individual's "
+         "own headings rises only slightly.")
+
+
+def glmm_before_after():
+    """The same individuals before and after an event."""
+    n = 8
+    before = dict(mu=-60.0, k_mu=1.5, k=1.8, color=GREY, r=0.88)
+    after = dict(mu=70.0, k_mu=9.0, k=5.0, color=AMBER, r=0.76)
+    scale, rim = 0.75, 2.05
+    fig = plt.figure(figsize=(6.6, 3.7))
+    gs = GridSpec(1, 2, figure=fig, left=0.03, right=0.97, top=0.82, bottom=0.17, wspace=0.25)
+    ax = ring_axes(fig, gs[0], rim=rim, labels=SIGNED)
+    for state in (before, after):
+        ring_curve(ax, vm(state["mu"], state["k_mu"]), state["color"], scale=scale)
+        spread = np.rad2deg(vonmises.ppf((np.arange(n) + 0.5) / n, state["k_mu"]))
+        rim_points(ax, state["mu"] + spread, state["color"], r=state["r"], s=13)
+    ax.set_title("Between individuals", y=1.1)
+    ax = ring_axes(fig, gs[1], rim=rim, labels=SIGNED)
+    for state in (before, after):
+        ring_curve(ax, vm(state["mu"], state["k"]), state["color"], scale=scale)
+    ax.set_title("Within a typical individual", y=1.1)
+    ring_legend(fig, [
+        Patch(facecolor=GREY, alpha=0.5, edgecolor=GREY, label="Before"),
+        Patch(facecolor=AMBER, alpha=0.5, edgecolor=AMBER, label="After"),
+        Line2D([], [], marker="o", ls="none", color=MUTED, markersize=5,
+               label="Individual mean directions"),
+    ], y=0.0)
+    save(fig, "glmm-before-after", "Before and after an event",
+         "Two ring plots compare the same eight individuals before (gray) and after (amber) an "
+         "event. Between individuals: the density of mean directions turns from −60° to 70° "
+         "and becomes narrower, and the dots for the individuals' mean directions move closer "
+         "together. Within a typical individual: the density of its headings turns the same "
+         "way and becomes narrower.")
 
 
 def glmm_prediction_levels():
@@ -341,6 +416,8 @@ def main():
         link_positive()
         glm_linear_predictors()
         glmm_alignment()
+        glmm_two_concentrations()
+        glmm_before_after()
         glmm_prediction_levels()
         mixture_vmu()
         mixture_two_component()

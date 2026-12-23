@@ -86,6 +86,11 @@ LAYOUTS = {
         columns(217, 343, top=252)[2:],
     ],
     "regression-cue-effects": [*stacked(182, 377, bottom=215), columns(313, top=215)],
+    "regression-within-between": [
+        columns(144, 294, 444, bottom=195)[:2],
+        columns(144, 294, 444, bottom=195)[2:],
+        *stacked(270, top=195),
+    ],
     "regression-treatment-interaction": [
         [(0, 0, 211, 240)],
         [shared_axis((0, 28, 43.5, 174), (211, 0, 386, 240))],
@@ -114,6 +119,8 @@ LAYOUTS = {
     "glm-linear-predictors": [
         [(0, 0, 262, 190)], [(262, 0, END, 190)], [(0, 190, 262, END)], [(262, 190, END, END)],
     ],
+    "glmm-two-concentrations": stacked(272),
+    "glmm-before-after": [*stacked(237, bottom=225), [(0, 225, END, END)]],
     "glmm-alignment": [*stacked(257, bottom=272), *stacked(190, 341, top=272)],
 }
 

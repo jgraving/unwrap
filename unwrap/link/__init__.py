@@ -1,4 +1,4 @@
-"""Links for circular means and positive concentration parameters.
+"""Links for circular means, positive concentrations and mixture weights.
 
 The functions imported from ``unwrap.link`` use NumPy. For symbolic model
 expressions use ``unwrap.link.pymc``; for Bambi use ``unwrap.link.bambi.LINKS``.
@@ -19,6 +19,8 @@ Names and aliases
   ``inverse_softplus`` (function alias ``inv_softplus``), the mathematical
   inverse, for putting a positive value such as a prior ``kappa`` on the
   predictor scale.
+* ``logit``: for a mixture weight between 0 and 1. Its ``linkinv`` is
+  ``inverse_logit`` (function alias ``inv_logit``).
 * ``modulo``: alias ``mod``; range [0, 2*pi).
 * ``circular_modulo``: aliases ``circ_mod``, ``shifted_modulo``, ``shift_mod``,
   ``rotated_modulo``, ``rot_mod``; range [-pi, pi).
@@ -26,8 +28,8 @@ Names and aliases
 * ``atan2``: unary angle wrapper with range [-pi, pi].
 
 Aliases here are registry keys; not every key is a standalone NumPy function.
-For the positive transforms, ``link`` takes a positive response parameter and
-``linkinv`` takes an unconstrained predictor. Circular wrappers and rectifier
+For softplus and logit, ``link`` takes a response parameter in its valid range
+and ``linkinv`` takes an unconstrained predictor. Circular wrappers and rectifier
 use the same function in both slots and have no mathematical inverse.
 
 Examples
@@ -50,6 +52,9 @@ from .numpy import (
     inverse_softplus,
     softplus,
     inv_softplus,
+    logit,
+    inverse_logit,
+    inv_logit,
     modulo,
     shifted_modulo,
     rotated_modulo,
@@ -69,6 +74,9 @@ __all__ = [
     "inverse_softplus",
     "softplus",
     "inv_softplus",
+    "logit",
+    "inverse_logit",
+    "inv_logit",
     "modulo",
     "shifted_modulo",
     "rotated_modulo",

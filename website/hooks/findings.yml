@@ -80,8 +80,8 @@ zebra_group_escape:
   section: what-drives-the-approach-response
   panel:
     figure: assets/zebra-group-publication/zebra_publication.pdf
-    box: [0.336, 0.592, 0.576, 0.800]
-    erase: [[0.320, 0.575, 0.350, 0.599]]
+    box: [0.024, 0.726, 0.362, 0.9965]
+    erase: [[0.010, 0.713, 0.040, 0.742]]
     pale_inks: ["#cc78bc"]
   caption: >-
     How likely a zebra is to move the way its neighbors face, against speed.

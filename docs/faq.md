@@ -233,7 +233,8 @@ mapping.
 <summary>Which link functions should I use?</summary>
 
 The identity link for mean direction and the softplus link for
-concentration. These are the defaults throughout unwrap.
+concentration. These are the defaults throughout unwrap. In a mixture, use
+the logit link for the weight.
 
 - **Mean direction: identity.** The von Mises likelihood depends on the
   mean direction only through $\cos(y-\mu)$, which repeats every full
@@ -242,9 +243,11 @@ concentration. These are the defaults throughout unwrap.
   Links that squash the predictor into one turn, such as $2\arctan$, have
   gradients that vanish far from zero.
 - **Concentration: softplus**, $\kappa=\log(1+e^{\eta})$. It keeps
-  $\kappa$ positive with a gradient between 0 and 1. The exponential link
-  also keeps $\kappa$ positive, but its gradient grows with $\kappa$, so
-  high concentrations become steep for the sampler.
+  $\kappa$ positive with a gradient between 0 and 1, so it is generally
+  more stable to sample. It's worth comparing with a log link, which allows
+  larger changes in $\kappa$ and predicted better for several of our
+  datasets.
+- **Mixture weight: logit.** It keeps the weight between 0 and 1.
 
 Wrap reported angles with `circular_modulo` afterwards; that is for
 reporting, not a link. [Links and wrapping](links.md) compares the

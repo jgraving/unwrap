@@ -79,30 +79,29 @@ PIN_ROWS_SHA256 = {
 }
 #: unwrap-fits commit (:data:`FITS_PIN_REPO`) holding the
 #: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
-#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_M2``), sampled at
-#: unwrap 5993b6a on 161 with the study's sampler settings and seed 42: every
-#: second 5 m step (2,980 steps; 0 divergences, max R-hat 1.0034, min bulk ESS
-#: 1,025) and all steps of the 2 m table (15,548 steps; 0 divergences, max
-#: R-hat 1.0066, min bulk ESS 923). They replace ``hac_zebra_masked5m_k3_M2_every2``
+#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_spread_M2``), sampled
+#: at unwrap 4d7c22a on 161 with the study's sampler settings and seed 42:
+#: every second 5 m step (2,980 steps) and all steps of the 2 m table (15,548
+#: steps); both have 0 divergences, max R-hat <= 1.0066 and min bulk ESS >= 1,163. They replace ``hac_zebra_masked5m_k3_M2_every2``
 #: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "09e686cf130356d34f2d95b5b2e31eaa21b964c4"
+FITS_PIN_REVISION = "4985ac2550699f78043814232555b890acdeb960"
 FITS_PIN_SHA256 = {
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json":
-        "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc":
-        "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json":
-        "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc":
-        "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.meta.json":
+        "5b592286927d0686d60dd63fe20d701fa1f19c5c041fe49bf9873dd514a22b2f",
+    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.nc":
+        "42d4f0683dfbdaa88c62e189a7bb23f44039bbff5a790d2d96e8d6cb2b4010af",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.meta.json":
+        "e270d4aeab52e9dcebcd8362cc46cfe0d80a4573f61806bc17e8f822d25d0f3b",
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.nc":
+        "bce9b76241a615411db3d22762c8982e19f2eab79c2f9b7d6c908f75273733ee",
 }
 #: The stored rows of their two tables, at the same commit.
 FITS_PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/0e95ae8d5ad4f198755e8344b72ab652e672f2966703d4bdd5db052e4d28bd60.json.gz":
-        "295a990c52113772d08cca9bf4ae2d8a4b41c74243d797c4a5734db7681366e9",
-    "fit_cache/data_rows/4856f84438a535802ea3bf5554e73e6f011650dd46f5ca756ca7048cc4f757a0.json.gz":
-        "340e41c3624ee2f8f756026adc0d3b17cc2fa40af94f9fdce1a08bf172e3dea5",
+    "fit_cache/data_rows/d04c213588658c503c83fb393621531ef9ad20fdf8b81312a2690431d09cddad.json.gz":
+        "07b07542b8e59eb317d3fec1c3ed9b3cf63d7e58949f0e126a432ca6a96f8769",
+    "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
+        "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
 }
 #: unwrap-fits commit holding the refits of the full density--order model, and
 #: the SHA-256 of each file. All seven have 0 divergences and pass the gates.
@@ -508,7 +507,7 @@ if __name__ == "__main__":
 EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_M2_every2"}
+          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
 
 
 def load_every_second(tables):

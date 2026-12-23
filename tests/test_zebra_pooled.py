@@ -13,6 +13,12 @@ import xarray as xr
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
+# unwrap.preprocess, which data.py imports, needs these; not in the minimum install.
+pytest.importorskip("joblib")
+pytest.importorskip("numba")
+
+from zebra_group_escape import data  # noqa: E402
+
 zp = pytest.importorskip("zebra_group_escape.posthoc")
 
 OBS = ["observation066", "observation074", "observation088"]
@@ -83,15 +89,15 @@ def test_observation_terms_absent_for_single_flight_tables():
 
 def test_alignment_to_z_survives_subsetting():
     """The alignment predictor is read back from the columns, so a subset keeps the scale."""
-    # unwrap.preprocess needs the "notebook" extra (joblib, numba).
-    pytest.importorskip("joblib")
-    pytest.importorskip("numba")
-    from unwrap.circular import vonmises_kappa_from_R
-
     rng = np.random.default_rng(1)
-    a = rng.uniform(0.2, 0.98, 500)
-    lk = np.log(vonmises_kappa_from_R(a))
-    df = pd.DataFrame({"GroupAlignment": a, "LogGroupKappa": lk,
-                       "AlignmentZ": (lk - lk.mean()) / lk.std(ddof=1)})
+    a = rng.uniform(0.2, 1.0, 500)
+    df = pd.DataFrame({"GroupAlignment": a,
+                       "AlignmentZ": data.standardized_alignment(a)})
     np.testing.assert_allclose(zp._alignment_to_z(df.iloc[:40], a[:5]),
                                df["AlignmentZ"].to_numpy()[:5], atol=1e-10)
+
+
+def test_alignment_predictor_is_the_reversed_angular_spread():
+    np.testing.assert_allclose(data.alignment_predictor([0.0, 0.5, 1.0]),
+                               [-np.sqrt(2.0), -1.0, 0.0], atol=1e-12)
+    assert np.isfinite(data.alignment_predictor(1.0 + 1e-15))

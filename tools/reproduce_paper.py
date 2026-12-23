@@ -262,6 +262,20 @@ def zebra_group_fits(cache: Path, offline: bool) -> Path:
     return fit_dir
 
 
+def zebra_before_after_fit(cache: Path, offline: bool) -> Path:
+    """The fit of the zebra figure's panel b, pinned in
+    ``zebra_group_escape/before_after.py``."""
+    const = module_constants(NB / "zebra_group_escape" / "before_after.py", "PIN_FILE",
+                             "PIN_REVISION", "PIN_SHA256")
+    root = cache / "zebra-before-after"
+    try:
+        pinned.fetch(root, {const["PIN_FILE"]: const["PIN_SHA256"]}, const["PIN_REVISION"],
+                     download=not offline, repo=pinned.FITS_REPO)
+    except (OSError, ValueError) as exc:
+        raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
+    return root / const["PIN_FILE"]
+
+
 def simulation_runs(cache: Path) -> Path:
     """The committed per-dataset results of the simulation recovery check."""
     runs = cache / "simulation-recovery" / sha256(SIMULATION_RUNS)[:16]
@@ -425,7 +439,8 @@ def targets(cache: Path, offline: bool, only: set | None,
                numbers=("beetle_light_pollution_supplements.json",),
                subcommand="supplements"),
         Target("zebra-group-escape-supplements", "zebra_group_escape/figures.py",
-               {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png")},
+               {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png",
+                               "zebra_joint_density.png")},
                numbers=("zebra_group_escape_supplements.json",),
                subcommand="supplements"),
         Target("locust-marching-supplements", "locust_marching/figures.py",
@@ -464,7 +479,8 @@ def targets(cache: Path, offline: bool, only: set | None,
             # figure (its INPUT_HASHES all match there and are checked)
             checkout = locust_decision_checkout(cache, offline) / "unwrap-data"
             t.extra_args = t.extra_args + ["--data-root", str(checkout),
-                             "--group-fit-dir", str(zebra_group_fits(cache, offline))]
+                             "--group-fit-dir", str(zebra_group_fits(cache, offline)),
+                             "--before-after-fit", str(zebra_before_after_fit(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
         elif t.name == "model-figures":

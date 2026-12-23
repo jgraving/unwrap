@@ -1,5 +1,0 @@
-step,delta_elpd,se,zebras_better,zebras
-Approach only -> Self,310.1330104896166,57.175005420915696,47,59
-Self -> + neighbor speed,336.4154295294478,63.61502354339306,46,59
-+ neighbor speed -> + others' motion,33.974767570164644,14.601707688127346,30,59
-+ others' motion -> + neighbor alignment,166.3105806074289,42.30413639229629,38,59

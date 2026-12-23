@@ -1,209 +1,177 @@
 {
-  "description": "Approach decomposition of the zebra heading concentration, linear (the main model) vs quadratic own speed (the sensitivity variant: SpeedSq and Approach:SpeedSq added). Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' (population predictive density of headings at the neighbor direction, heading 0, per radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, within='interventional'. Intervals are 90% HDIs. direct.mediators_at_pre = approach effect with all three mediators at the pre-approach step's values; direct.mediators_at_post = the same with them at the post-approach step's values; direct is their average.",
-  "unwrap_commit": "a1e34726bef26646b1bd34e2ef8f0d4dca2f76c8",
+  "description": "Approach decomposition of the zebra heading concentration, linear (the main model) vs quadratic own speed (the sensitivity variant: SpeedSq and Approach:SpeedSq added). Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' (population predictive density of headings at the neighbor direction, heading 0, per radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, within='interventional'. Intervals are 90% HDIs. Neighbor alignment enters as the angular spread of the neighbors' headings. direct.mediators_at_pre = approach effect with all three mediators at the pre-approach step's values; direct.mediators_at_post = the same with them at the post-approach step's values; direct is their average.",
+  "unwrap_commit": "4d7c22a25c0ca7ccb1170c04e2566db282509844",
   "fits": {
     "+ neighbor alignment": {
       "model": "+ neighbor alignment",
-      "fit": "zebra_masked5m_k3_log_lin_M2",
+      "fit": "zebra_masked5m_k3_log_lin_spread_M2",
       "levels": {
         "pre": {
-          "mean": 0.7857419885814508,
+          "mean": 0.778616577181116,
           "hdi90": [
-            0.685427662572022,
-            0.876758400238143
+            0.6782836477633862,
+            0.8562025976356802
           ]
         },
         "post": {
-          "mean": 1.705692204384797,
+          "mean": 1.6869221465822335,
           "hdi90": [
-            1.4823499768233557,
-            1.977883854035258
+            1.4443973474551823,
+            1.955337727223644
           ]
         },
         "approach_on_mediators_pre": {
-          "mean": 0.6365869814816658,
+          "mean": 0.624640170082554,
           "hdi90": [
-            0.5409183244861733,
-            0.7228218169381104
-          ]
-        },
-        "approach_off_mediators_post": {
-          "mean": 1.8867807565671872,
-          "hdi90": [
-            1.5987108482598285,
-            2.131405599677685
+            0.5422906227728297,
+            0.7113155334889486
           ]
         }
       },
-      "total": {
-        "mean": 0.9199502158033461,
+      "direct": {
+        "mean": -0.16368644460948636,
         "hdi90": [
-          0.7269000788040485,
-          1.153356238559133
+          -0.2757023351149361,
+          -0.03890387568698178
+        ],
+        "share_of_total": -0.18021076840628808,
+        "mediators_at_pre": {
+          "mean": -0.15397640709856197
+        },
+        "mediators_at_post": {
+          "mean": -0.17339648212041076
+        }
+      },
+      "speed": {
+        "mean": 0.6387884931484135,
+        "hdi90": [
+          0.5062492437320497,
+          0.7643971258436978
+        ],
+        "share_of_total": 0.7032748831096485
+      },
+      "neighbor_distance": {
+        "mean": 0.19656564533129361,
+        "hdi90": [
+          0.11528020017420659,
+          0.2614224082076846
+        ],
+        "share_of_total": 0.21640916003729596
+      },
+      "neighbor_alignment": {
+        "mean": 0.23663787553089663,
+        "hdi90": [
+          0.18469052573293815,
+          0.2845890444509839
+        ],
+        "share_of_total": 0.2605267252593437
+      },
+      "total": {
+        "mean": 0.9083055694011173,
+        "hdi90": [
+          0.6708406372296409,
+          1.1124835293815933
         ],
         "share_of_total": 1.0
       },
-      "direct": {
-        "mean": -0.16512177964108785,
-        "hdi90": [
-          -0.2717409941826174,
-          -0.04543865054660101
-        ],
-        "share_of_total": -0.1794899080456167,
-        "mediators_at_pre": {
-          "mean": -0.14915500709978513,
-          "hdi90": [
-            -0.20746979919417874,
-            -0.09037526941703966
-          ]
-        },
-        "mediators_at_post": {
-          "mean": -0.1810885521823905,
-          "hdi90": [
-            -0.3419986844119911,
-            0.022329989393152117
-          ]
-        }
-      },
       "indirect": {
-        "mean": 1.085071995444434,
+        "mean": 1.0719920140106038,
         "hdi90": [
-          0.8991166100683938,
-          1.2837604663136513
+          0.8733075750751207,
+          1.2690019655375848
         ],
-        "share_of_total": 1.1794899080456167
+        "share_of_total": 1.1802107684062884
       },
-      "speed": {
-        "mean": 0.6403883161970185,
-        "hdi90": [
-          0.5036366681202907,
-          0.7532532794786456
-        ],
-        "share_of_total": 0.6961119256195833
-      },
-      "neighbor_distance": {
-        "mean": 0.19998906581175668,
-        "hdi90": [
-          0.1257121331198619,
-          0.2675741971945412
-        ],
-        "share_of_total": 0.21739118310561656
-      },
-      "neighbor_alignment": {
-        "mean": 0.24469461343565876,
-        "hdi90": [
-          0.18524463764697713,
-          0.29060412571560523
-        ],
-        "share_of_total": 0.2659867993204168
-      },
-      "source": "pinned fit (jgraving/unwrap-fits-archive f71a592)",
       "gates": {
         "divergences": 0,
-        "max_r_hat": 1.0038,
-        "min_ess_bulk": 1326
+        "max_r_hat": 1.0066,
+        "min_ess_bulk": 1379
       }
     },
     "+ neighbor alignment (quadratic speed)": {
       "model": "+ neighbor alignment (quadratic speed)",
-      "fit": "zebra_masked5m_k3_log_lin_Q2",
+      "fit": "zebra_masked5m_k3_log_lin_spread_Q2",
       "levels": {
         "pre": {
-          "mean": 0.7823956913650499,
+          "mean": 0.77888328176826,
           "hdi90": [
-            0.6958733623327484,
-            0.883194139092812
+            0.6968536240477025,
+            0.8723237256522017
           ]
         },
         "post": {
-          "mean": 1.7034214386227677,
+          "mean": 1.6982235784734245,
           "hdi90": [
-            1.4655692395065203,
-            1.963524002323087
+            1.4070767128738155,
+            1.9275714370054868
           ]
         },
         "approach_on_mediators_pre": {
-          "mean": 0.6288787785800865,
+          "mean": 0.6229477621188062,
           "hdi90": [
-            0.5412221857239419,
-            0.7190771627577336
-          ]
-        },
-        "approach_off_mediators_post": {
-          "mean": 1.8076385753418607,
-          "hdi90": [
-            1.5456615759892904,
-            2.1086304401405154
+            0.5440971255622852,
+            0.7143759238149184
           ]
         }
       },
-      "total": {
-        "mean": 0.9210257472577177,
+      "direct": {
+        "mean": -0.11979878867894078,
         "hdi90": [
-          0.6815848135451907,
-          1.1344682552962944
+          -0.25356382366280905,
+          0.016161644468772995
+        ],
+        "share_of_total": -0.13030951553879364,
+        "mediators_at_pre": {
+          "mean": -0.15593551964945385
+        },
+        "mediators_at_post": {
+          "mean": -0.08366205770842772
+        }
+      },
+      "speed": {
+        "mean": 0.6045586863164453,
+        "hdi90": [
+          0.4746125515886468,
+          0.7220665847454429
+        ],
+        "share_of_total": 0.6576005517033583
+      },
+      "neighbor_distance": {
+        "mean": 0.19874989151689718,
+        "hdi90": [
+          0.13124600061758032,
+          0.26746174948987844
+        ],
+        "share_of_total": 0.21618751209883813
+      },
+      "neighbor_alignment": {
+        "mean": 0.23583050755076276,
+        "hdi90": [
+          0.1825958998240389,
+          0.2805960972193485
+        ],
+        "share_of_total": 0.2565214517365972
+      },
+      "total": {
+        "mean": 0.9193402967051645,
+        "hdi90": [
+          0.7106111725762823,
+          1.1641597810798179
         ],
         "share_of_total": 1.0
       },
-      "direct": {
-        "mean": -0.12886702475202816,
-        "hdi90": [
-          -0.27402261149847207,
-          0.002993192525576227
-        ],
-        "share_of_total": -0.13991685372066923,
-        "mediators_at_pre": {
-          "mean": -0.15351691278496338,
-          "hdi90": [
-            -0.21290992137729048,
-            -0.08735931157834664
-          ]
-        },
-        "mediators_at_post": {
-          "mean": -0.10421713671909291,
-          "hdi90": [
-            -0.3019677117758153,
-            0.1571280528858907
-          ]
-        }
-      },
       "indirect": {
-        "mean": 1.0498927720097457,
+        "mean": 1.0391390853841052,
         "hdi90": [
-          0.8261856444036831,
-          1.2428478645971412
+          0.8540604820598477,
+          1.2432365974136452
         ],
-        "share_of_total": 1.1399168537206692
+        "share_of_total": 1.1303095155387934
       },
-      "speed": {
-        "mean": 0.6073203364012157,
-        "hdi90": [
-          0.46963984228393296,
-          0.7420352635488926
-        ],
-        "share_of_total": 0.6593956121307842
-      },
-      "neighbor_distance": {
-        "mean": 0.20225229675162656,
-        "hdi90": [
-          0.13090733130649565,
-          0.2694434255920908
-        ],
-        "share_of_total": 0.21959461758134016
-      },
-      "neighbor_alignment": {
-        "mean": 0.24032013885690343,
-        "hdi90": [
-          0.17843984023607234,
-          0.28244564864805155
-        ],
-        "share_of_total": 0.2609266240085447
-      },
-      "source": "refit on 161 2026-12-19 with fit.fit_models (seed 42, 4 chains x 2,000 draws, tune 2,000, target_accept 0.95; PyMC NUTS), k = 3 nearest neighbors, log-scale speed and distance, shifted geometric-mean neighbor speed; in jgraving/unwrap-fits-archive f71a592, not pinned",
       "gates": {
         "divergences": 0,
-        "max_r_hat": 1.0032,
-        "min_ess_bulk": 1477
+        "max_r_hat": 1.0046,
+        "min_ess_bulk": 1339
       }
     }
   },
@@ -222,9 +190,9 @@
       "zebras": 59
     },
     "+ neighbor alignment": {
-      "delta_elpd": -1.8,
-      "se": 2.47,
-      "zebras_better": 32,
+      "delta_elpd": -0.23,
+      "se": 2.83,
+      "zebras_better": 34,
       "zebras": 59
     }
   }
