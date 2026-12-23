@@ -57,9 +57,11 @@ bat_homing:
   - script: bat_homing/checks/lake_reference.py
     question: Does the way the lake's direction is measured change the results?
     answer: >-
-      Mostly not, when the lake's direction comes from a smoothed distance to the
-      shore. The exception is the eye cover alone: its drops in steps within 30° of
-      the goal and in concentration are no longer clearly different from zero.
+      Not much. The study compares its direction with two others: the smoothed
+      distance to the shore, and the average direction to the whole lake. The
+      effects on goalward steps and concentration keep their sign. They are small
+      and uncertain, so some intervals that end close to zero include it with one
+      reference and not with another.
     results:
       - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
