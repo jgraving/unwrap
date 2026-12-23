@@ -1,0 +1,552 @@
+[
+  {
+    "window": "2s",
+    "neighbor_direction": "same_step",
+    "model": "Self",
+    "elpd_lagged": -4122.502029738769,
+    "elpd_same_step": -3735.479913853866,
+    "delta_elpd": -387.0221158849025,
+    "se": 65.85285280425641,
+    "zebras_better": 11,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -379.44025604824867,
+    "se_without": 65.8544322577409
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -3786.0866002093203,
+    "elpd_same_step": -3322.2463965478087,
+    "delta_elpd": -463.84020366151196,
+    "se": 69.47351521081542,
+    "zebras_better": 7,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -459.94647246046964,
+    "se_without": 69.36647102176306
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "same_step",
+    "model": "+ others' motion",
+    "elpd_lagged": -3752.1118326391556,
+    "elpd_same_step": -3151.8001166475583,
+    "delta_elpd": -600.3117159915978,
+    "se": 76.17761476391327,
+    "zebras_better": 4,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -589.2441439813476,
+    "se_without": 76.18352504104078
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -3590.5985572098493,
+    "elpd_same_step": -2810.985436931295,
+    "delta_elpd": -779.6131202785534,
+    "se": 95.0368463032585,
+    "zebras_better": 5,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -779.6131202785534,
+    "se_without": 95.0368463032585
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "same_step",
+    "model": "Self",
+    "elpd_lagged": -4147.607124365971,
+    "elpd_same_step": -3706.874298407591,
+    "delta_elpd": -440.7328259583803,
+    "se": 72.30253084735394,
+    "zebras_better": 10,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -431.41364479472634,
+    "se_without": 72.29246295881596
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -3853.5754920277245,
+    "elpd_same_step": -3292.4918543815897,
+    "delta_elpd": -561.0836376461347,
+    "se": 73.60921159273056,
+    "zebras_better": 6,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -561.0836376461347,
+    "se_without": 73.60921159273056
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "same_step",
+    "model": "+ others' motion",
+    "elpd_lagged": -3820.722962263035,
+    "elpd_same_step": -3130.5521494047925,
+    "delta_elpd": -690.1708128582417,
+    "se": 80.2696060981265,
+    "zebras_better": 5,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -690.1708128582417,
+    "se_without": 80.2696060981265
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -3717.3821696395858,
+    "elpd_same_step": -2790.8797193713917,
+    "delta_elpd": -926.5024502681948,
+    "se": 99.04105667927804,
+    "zebras_better": 3,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -905.5501415239507,
+    "se_without": 98.92666037896308
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "same_step",
+    "model": "Self",
+    "elpd_lagged": -4061.3867905319953,
+    "elpd_same_step": -3680.5556514696814,
+    "delta_elpd": -380.831139062313,
+    "se": 71.30469334270137,
+    "zebras_better": 14,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -371.41082025167316,
+    "se_without": 71.25648664671921
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -3802.4471700096688,
+    "elpd_same_step": -3277.966678230747,
+    "delta_elpd": -524.4804917789215,
+    "se": 71.508765831769,
+    "zebras_better": 8,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -524.4804917789215,
+    "se_without": 71.508765831769
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "same_step",
+    "model": "+ others' motion",
+    "elpd_lagged": -3755.6113948719285,
+    "elpd_same_step": -3128.484823616197,
+    "delta_elpd": -627.1265712557318,
+    "se": 74.75312830886612,
+    "zebras_better": 5,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -613.9414870140644,
+    "se_without": 74.72563536349489
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -3689.1775404265713,
+    "elpd_same_step": -2786.042312649074,
+    "delta_elpd": -903.1352277774968,
+    "se": 100.06894607228865,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -903.1352277774968,
+    "se_without": 100.06894607228865
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "same_step",
+    "model": "Self",
+    "elpd_lagged": -4133.421879412324,
+    "elpd_same_step": -3722.9365556031917,
+    "delta_elpd": -410.4853238091331,
+    "se": 71.63738061017956,
+    "zebras_better": 10,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -404.75406359130284,
+    "se_without": 71.63717036737269
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -3838.2528171811623,
+    "elpd_same_step": -3319.3960901891483,
+    "delta_elpd": -518.8567269920128,
+    "se": 65.82711435090964,
+    "zebras_better": 6,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -511.4160425738651,
+    "se_without": 65.82249801190902
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "same_step",
+    "model": "+ others' motion",
+    "elpd_lagged": -3800.0459941827044,
+    "elpd_same_step": -3145.6573645981966,
+    "delta_elpd": -654.3886295845082,
+    "se": 76.09142221311842,
+    "zebras_better": 3,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -638.3686900864409,
+    "se_without": 75.9373603478776
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "same_step",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -3679.9758174259346,
+    "elpd_same_step": -2802.903567623029,
+    "delta_elpd": -877.0722498029052,
+    "se": 94.08285206404794,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -877.0722498029052,
+    "se_without": 94.08285206404794
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "lagged",
+    "model": "Approach only",
+    "elpd_lagged": -5327.931545096936,
+    "elpd_same_step": -4432.635040228384,
+    "delta_elpd": -895.2965048685511,
+    "se": 101.41525406220983,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -892.5303620460757,
+    "se_without": 100.64165104993674
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "lagged",
+    "model": "Self",
+    "elpd_lagged": -5088.1478223235645,
+    "elpd_same_step": -3735.479913853866,
+    "delta_elpd": -1352.667908469699,
+    "se": 141.48192433015527,
+    "zebras_better": 4,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1344.5842095671987,
+    "se_without": 140.69486808913192
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -4743.361357518542,
+    "elpd_same_step": -3322.2463965478087,
+    "delta_elpd": -1421.1149609707325,
+    "se": 138.98567343454138,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -1421.1149609707325,
+    "se_without": 138.98567343454138
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "lagged",
+    "model": "+ others' motion",
+    "elpd_lagged": -4729.5052704460495,
+    "elpd_same_step": -3151.8001166475583,
+    "delta_elpd": -1577.7051537984908,
+    "se": 148.13866044930904,
+    "zebras_better": 1,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -1577.7051537984908,
+    "se_without": 148.13866044930904
+  },
+  {
+    "window": "2s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -4426.98221197151,
+    "elpd_same_step": -2810.985436931295,
+    "delta_elpd": -1615.9967750402145,
+    "se": 155.4485667664729,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -1615.9967750402145,
+    "se_without": 155.4485667664729
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "lagged",
+    "model": "Approach only",
+    "elpd_lagged": -5755.526316673991,
+    "elpd_same_step": -4397.535450329399,
+    "delta_elpd": -1357.9908663445922,
+    "se": 130.42997409960677,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1351.0995453778914,
+    "se_without": 129.36181588247808
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "lagged",
+    "model": "Self",
+    "elpd_lagged": -5602.2512215045135,
+    "elpd_same_step": -3706.874298407591,
+    "delta_elpd": -1895.376923096923,
+    "se": 182.9390623253588,
+    "zebras_better": 1,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1881.5609110809837,
+    "se_without": 181.95737916718184
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -5336.040398804901,
+    "elpd_same_step": -3292.4918543815897,
+    "delta_elpd": -2043.5485444233113,
+    "se": 180.07140988454077,
+    "zebras_better": 1,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -2043.5485444233113,
+    "se_without": 180.07140988454077
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "lagged",
+    "model": "+ others' motion",
+    "elpd_lagged": -5329.065047425746,
+    "elpd_same_step": -3130.5521494047925,
+    "delta_elpd": -2198.512898020953,
+    "se": 190.89700631953912,
+    "zebras_better": 0,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -2174.649760585133,
+    "se_without": 190.39080711525966
+  },
+  {
+    "window": "5s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -5070.022727598896,
+    "elpd_same_step": -2790.8797193713917,
+    "delta_elpd": -2279.1430082275056,
+    "se": 202.09075767563664,
+    "zebras_better": 1,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -2279.1430082275056,
+    "se_without": 202.09075767563664
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "lagged",
+    "model": "Approach only",
+    "elpd_lagged": -6101.182352124863,
+    "elpd_same_step": -4313.646479988532,
+    "delta_elpd": -1787.5358721363311,
+    "se": 162.47666809457067,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1773.9604720991367,
+    "se_without": 161.5512717249331
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "lagged",
+    "model": "Self",
+    "elpd_lagged": -5943.001239223356,
+    "elpd_same_step": -3680.5556514696814,
+    "delta_elpd": -2262.445587753674,
+    "se": 210.46992831848596,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -2243.7203627738054,
+    "se_without": 209.48784926036464
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -5682.021230063321,
+    "elpd_same_step": -3277.966678230747,
+    "delta_elpd": -2404.0545518325735,
+    "se": 212.73378807698762,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation066-1"
+    ],
+    "delta_elpd_without": -2344.0638116301097,
+    "se_without": 211.9281286963867
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "lagged",
+    "model": "+ others' motion",
+    "elpd_lagged": -5677.232938153515,
+    "elpd_same_step": -3128.484823616197,
+    "delta_elpd": -2548.7481145373185,
+    "se": 225.50709112034613,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [
+      "observation066-1"
+    ],
+    "delta_elpd_without": -2469.9360902908784,
+    "se_without": 222.73280036697764
+  },
+  {
+    "window": "10s",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -5439.779638858086,
+    "elpd_same_step": -2786.042312649074,
+    "delta_elpd": -2653.737326209011,
+    "se": 234.43868959092848,
+    "zebras_better": 2,
+    "zebras": 58,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -2653.737326209011,
+    "se_without": 234.43868959092848
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "lagged",
+    "model": "Approach only",
+    "elpd_lagged": -5738.95835722946,
+    "elpd_same_step": -4417.685028627626,
+    "delta_elpd": -1321.273328601834,
+    "se": 116.56291708527709,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1306.9546216387052,
+    "se_without": 116.29035889753327
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "lagged",
+    "model": "Self",
+    "elpd_lagged": -5160.260466044272,
+    "elpd_same_step": -3722.9365556031917,
+    "delta_elpd": -1437.323910441079,
+    "se": 145.60436259617404,
+    "zebras_better": 3,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1423.0709168876936,
+    "se_without": 145.26241387628787
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor speed",
+    "elpd_lagged": -4877.084655758727,
+    "elpd_same_step": -3319.3960901891483,
+    "delta_elpd": -1557.6885655695792,
+    "se": 146.6555886911941,
+    "zebras_better": 2,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation083-8"
+    ],
+    "delta_elpd_without": -1543.9772628028393,
+    "se_without": 146.10806080887306
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "lagged",
+    "model": "+ others' motion",
+    "elpd_lagged": -4870.180402357114,
+    "elpd_same_step": -3145.6573645981966,
+    "delta_elpd": -1724.5230377589176,
+    "se": 155.62853220790726,
+    "zebras_better": 1,
+    "zebras": 59,
+    "pareto_k_above_0.7": [],
+    "delta_elpd_without": -1724.5230377589176,
+    "se_without": 155.62853220790726
+  },
+  {
+    "window": "prev",
+    "neighbor_direction": "lagged",
+    "model": "+ neighbor alignment",
+    "elpd_lagged": -4583.090816879396,
+    "elpd_same_step": -2802.903567623029,
+    "delta_elpd": -1780.1872492563655,
+    "se": 162.170723761884,
+    "zebras_better": 0,
+    "zebras": 59,
+    "pareto_k_above_0.7": [
+      "observation066-2"
+    ],
+    "delta_elpd_without": -1741.0584228117284,
+    "se_without": 161.93868142049516
+  }
+]
