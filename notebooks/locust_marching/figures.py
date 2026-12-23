@@ -125,11 +125,11 @@ CAPTION = (
     "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
     "each model from the best one, with bars of ±1 standard error. "
     "Purple circles are models with order and gray squares models without it. "
-    "(g) What each predictor adds to the held-out ELPD of each individual, "
-    "ranked. Top: adding order to a model without predictors (Order minus "
-    "Intercept-only). Bottom: adding density to a model that already has order "
-    "(Density × Order minus Order). Individuals in color are predicted better "
-    "with the added predictor, those in gray better without it. "
+    "(g) Difference in held-out ELPD from the intercept-only model for each "
+    "individual, ranked, on shared axes: the model with density (top, red), "
+    "with order (middle, purple), and with both and their interaction (Density "
+    "× Order; bottom, blue). Individuals in color are predicted better with "
+    "the predictors, those in gray better without them. "
     "(h) Between individuals: posterior predictive density, at the march "
     "direction, of the individuals' mean directions, against order (left, one "
     "curve per density) and density (right, one curve per order). "
@@ -155,6 +155,7 @@ def prepare_inputs(root, *, download=False):
 #: levels in e). Models that include order are purple, the others grey.
 DENSITY_COLOR, ORDER_COLOR = "#a50f15", "#54278f"
 WITHOUT_COLOR = "#7f7f7f"
+FULL_COLOR = "#2f64ad"
 ORDER_INCLUDED_COLOR, ORDER_EXCLUDED_COLOR = ORDER_COLOR, WITHOUT_COLOR
 
 
@@ -568,9 +569,11 @@ def draw_level_panels(fig, stats, *, family="Arial"):
                            "Predictive density", "rad", -1, fontsize=9, family=family, rotation=90)
 
 
-#: Panel g: (better model, simpler model, what it adds, colour) per row.
-RANKED = (("Order", "Intercept-only", "order", ORDER_COLOR),
-          ("Density × Order", "Order", "density", DENSITY_COLOR))
+#: Panel g: (model, reference model, what it adds, colour) per row. All rows
+#: share the reference, so their gains can be compared directly.
+RANKED = (("Density", "Intercept-only", "density", DENSITY_COLOR),
+          ("Order", "Intercept-only", "order", ORDER_COLOR),
+          ("Density × Order", "Intercept-only", "both", FULL_COLOR))
 
 
 def ranked_differences(scores, first, second):
@@ -586,10 +589,11 @@ def draw_ranked_scores(fig, scores):
     """Panel g on the page: every held-out individual, ranked by how much
     better the first model of each :data:`RANKED` pair predicts it. Coloured
     individuals are predicted better by the first model, grey ones by the
-    second. Both plots share their axes."""
+    second. The plots share their axes."""
     values = [ranked_differences(scores, first, second) for first, second, _, _ in RANKED]
     low, high = min(v[-1] for v in values), max(v[0] for v in values)
-    height, gap = 60.0, 10.0
+    height, gap = 38.0, 8.0
+    total = len(RANKED) * (height + gap) - gap
     for row, ((_, _, added, color), v) in enumerate(zip(RANKED, values)):
         n, better = len(v), int((v > 0).sum())
         ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
@@ -600,16 +604,16 @@ def draw_ranked_scores(fig, scores):
                           fill=True, color=c, lw=0)
         ax.axhline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
-        ax.set_yticks([t for t in range(-10, 11, 2) if 1.08 * low <= t <= 1.18 * high])
+        ax.set_yticks([t for t in range(-9, 10, 3) if 1.08 * low <= t <= 1.18 * high])
         ax.set_xticks(range(0, n + 1, 100))
-        ax.text(.98, .86, f"{better} better with {added}", transform=ax.transAxes,
+        ax.text(.98, .88, f"{better} better with {added}", transform=ax.transAxes,
                 ha="right", va="center", color=color)
-        ax.text(.04, .16, f"{n - better} better without", transform=ax.transAxes,
+        ax.text(.04, .14, f"{n - better} better without", transform=ax.transAxes,
                 va="center", color=WITHOUT_COLOR)
-        if row == 0:
+        if row < len(RANKED) - 1:
             ax.tick_params(labelbottom=False)
     ax.set_xlabel("Individuals (ranked)", labelpad=3)
-    page_text(fig, 571, 182.0 + height + gap / 2, "ELPD difference", rotation=90,
+    page_text(fig, 571, 182.0 + total / 2, "ELPD difference", rotation=90,
               ha="center", va="center")
 
 
