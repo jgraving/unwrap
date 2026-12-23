@@ -25,29 +25,31 @@ rhs_terms <- function(rhs) {
 
 # Hard gates on every population, group-level and sd parameter: R-hat,
 # bulk ESS and tail ESS (posterior package definitions) and the number of
-# divergent transitions. The circular direction intercept is summarised
-# after centring on its circular mean and wrapping.
+# divergent transitions. Each angle in `angular` is summarised after centring
+# on its circular mean and wrapping.
 LOIO_GATES <- list(max_rhat = 1.01, min_ess = 400, max_divergences = 0)
+
+gate_table <- function(draws, angular, divergences) {
+  for (v in angular) {
+    x <- draws[, , v]
+    draws[, , v] <- mod_circular(x - circ_mean(as.numeric(x)))
+  }
+  s <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
+  data.frame(n_params = nrow(s),
+    max_rhat = max(s$rhat), max_rhat_param = s$variable[which.max(s$rhat)],
+    min_ess_bulk = min(s$ess_bulk), min_ess_bulk_param = s$variable[which.min(s$ess_bulk)],
+    min_ess_tail = min(s$ess_tail), min_ess_tail_param = s$variable[which.min(s$ess_tail)],
+    divergences = divergences,
+    passed = max(s$rhat) <= LOIO_GATES$max_rhat &&
+      min(s$ess_bulk, s$ess_tail) >= LOIO_GATES$min_ess &&
+      divergences <= LOIO_GATES$max_divergences)
+}
 
 sampling_gates <- function(fit) {
   d <- posterior::as_draws_array(fit)
   vars <- posterior::variables(d)
-  vars <- vars[grepl("^(b_|sd_|r_)", vars)]
-  d <- posterior::subset_draws(d, variable = vars)
-  x <- d[, , "b_Intercept"]
-  d[, , "b_Intercept"] <- mod_circular(x - circ_mean(as.numeric(x)))
-  s <- posterior::summarise_draws(d, "rhat", "ess_bulk", "ess_tail")
-  np <- brms::nuts_params(fit)
-  div <- sum(np$Value[np$Parameter == "divergent__"])
-  out <- data.frame(n_params = nrow(s),
-    max_rhat = max(s$rhat), max_rhat_param = s$variable[which.max(s$rhat)],
-    min_ess_bulk = min(s$ess_bulk), min_ess_bulk_param = s$variable[which.min(s$ess_bulk)],
-    min_ess_tail = min(s$ess_tail), min_ess_tail_param = s$variable[which.min(s$ess_tail)],
-    divergences = div)
-  out$passed <- out$max_rhat <= LOIO_GATES$max_rhat &&
-    min(out$min_ess_bulk, out$min_ess_tail) >= LOIO_GATES$min_ess &&
-    out$divergences <= LOIO_GATES$max_divergences
-  out
+  d <- posterior::subset_draws(d, variable = vars[grepl("^(b_|sd_|r_)", vars)])
+  gate_table(d, "b_Intercept", count_divergences(fit))
 }
 
 # One von Mises draw per element of mu and kappa (matrices of the same shape),

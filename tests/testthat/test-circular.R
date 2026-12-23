@@ -116,3 +116,29 @@ test_that("target_density matches the von Mises density and uniform limits", {
   expect_equal(target_density(0.3, 8, uniform_weight = 1), 1 / (2 * pi))
   expect_true(is.finite(target_density(0, 5000)))
 })
+
+test_that("log_i0 agrees with besselI and stays finite where besselI gives 0", {
+  x <- c(0, 0.5, 49, 51, 400, 9e4)
+  expect_equal(log_i0(x), log(besselI(x, 0, expon.scaled = TRUE)) + x, tolerance = 1e-12)
+  expect_equal(log_i0(1e6), 1e6 - 0.5 * log(2 * pi * 1e6), tolerance = 1e-12)
+  expect_equal(dim(log_i0(matrix(c(1, 60, 2, 70), 2))), c(2L, 2L))
+})
+
+test_that("diagnose_fit summarises angles on the circle and gates when asked", {
+  set.seed(1)
+  draws <- array(rnorm(4000, 0, 0.1), c(1000, 4, 2),
+                 dimnames = list(NULL, NULL, c("b_angle", "b_slope")))
+  draws[, , "b_angle"] <- mod_circular(draws[, , "b_angle"] + pi)
+  draws <- posterior::as_draws_array(draws)
+  capture.output(d <- diagnose_fit(draws, "b_angle", gate = TRUE))
+  expect_equal(d$parameter, c("b_angle", "b_slope"))
+  expect_equal(d$sd, c(0.1, 0.1), tolerance = 0.05)
+  expect_gt(abs(d$mean[1]), 3)
+  capture.output(one <- diagnose_fit(draws, parameters = "b_slope"))
+  expect_equal(one$parameter, "b_slope")
+  # chains that disagree fail the gate, and only the gate
+  stuck <- draws
+  stuck[, 1, "b_slope"] <- stuck[, 1, "b_slope"] + 1
+  capture.output(expect_error(diagnose_fit(stuck, "b_angle", gate = TRUE)))
+  capture.output(expect_gt(max(diagnose_fit(stuck, "b_angle")$rhat), 1.01))
+})

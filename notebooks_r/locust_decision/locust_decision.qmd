@@ -306,7 +306,7 @@ fit_bimodal <- unwrap_brms_fit("locust_mix_bimodal", SEED, ITER, WARMUP, functio
 #| cell-id: "locust-r-020"
 animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
 state_bimodal <- extract_state(fit_bimodal)
-summary_bimodal <- diagnose_fit(fit_bimodal, state_bimodal)
+summary_bimodal <- diagnose_state(fit_bimodal, state_bimodal)
 
 ```
 
@@ -356,7 +356,7 @@ fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP, funct
       cores = CHAINS, seed = SEED,
       control = list(adapt_delta = 0.9, max_treedepth = 12)))
 state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
-summary_unimodal <- diagnose_fit(fit_unimodal, state_unimodal)
+summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
 ```
 
 ```{r}

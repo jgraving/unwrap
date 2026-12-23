@@ -8,19 +8,6 @@
 # figure builders from plots.R; data.R holds the step table and models.R
 # the fit plumbing.
 
-# Small numerical helpers and the hard diagnostic gate of both fits.
-softplus_stable <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
-log1p_exp <- softplus_stable
-interval <- function(x, angular = FALSE, prob = 0.95) {
-  m <- if (angular) circ_mean(x) else mean(x)
-  z <- if (angular) m + wrap(x - m) else x
-  c(mean = m, hdi(z, prob))
-}
-vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-draw_vm <- function(mu, kappa) {
-  wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
-                                     control.circular = vm_ctrl)))
-}
 draw_matrix <- function(fit, parameters) {
   as.data.frame(posterior::as_draws_df(posterior::subset_draws(
     posterior::as_draws_array(fit), variable = parameters)))
@@ -31,29 +18,8 @@ draw_matrix <- function(fit, parameters) {
 # quick budget relaxes ESS on per-animal offsets); stops if a gate fails.
 bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
   quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
-  # NUTS divergences, from the sampler parameters (count_divergences).
-  divergences <- count_divergences(fit)
-  cat("Divergences:", divergences, "\n")
-  stopifnot(!is.na(divergences), divergences == 0)
-  a <- posterior::as_draws_array(fit)
-  if (is.null(parameters)) {
-    parameters <- posterior::variables(a)
-    parameters <- parameters[grepl("^(b_|sd_|r_|kmu_)", parameters)]
-  }
-  stopifnot(length(parameters) > 0L)
-  summary_frame <- do.call(rbind, lapply(parameters, function(p) {
-    x <- posterior::extract_variable_matrix(a, p)
-    # Keep the iteration x chain shape: as.matrix() on the 3-D draws_array
-    # slice would flatten the chains and hide between-chain disagreement.
-    stopifnot(all(is.finite(x)))
-    is_angle <- p %in% angular
-    z <- if (is_angle) wrap(x - circ_mean(x)) else x
-    data.frame(parameter = p,
-      mean = if (is_angle) circ_mean(x) else mean(x),
-      sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z), row.names = NULL)
-  }))
+  summary_frame <- diagnose_fit(fit, angular, parameters)
+  stopifnot(isTRUE(attr(summary_frame, "divergences") == 0))
   # Population-level rows in full; the per-tag offsets (r_*, and the
   # mixture's per-tag direction effects b_mutag_tag*) as their worst case
   # per term (the offsets themselves are drawn in the figures).
@@ -200,7 +166,7 @@ parameter_summary <- function(par, grid) {
     values <- parameter_values(par, j)
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(grid[j, , drop = FALSE], quantity = q,
-        as.list(interval(values[[q]], angular = q == "mu")))
+        as.list(interval_row(values[[q]], angular = q == "mu")))
     }))
   }))
 }
@@ -266,7 +232,7 @@ new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
       align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(treatment = grid$treatment[j], quantity = q,
-        as.list(interval(rowMeans(values[[q]]), prob = prob)))
+        as.list(interval_row(rowMeans(values[[q]]), prob = prob)))
     }))
   }))
 }
@@ -479,8 +445,8 @@ bat_base_coefficients <- function(fit_vm, treatments, labels) {
   do.call(rbind, lapply(seq_along(treatments), function(i) {
     mn <- paste0("b_beta0_", c("Intercept", paste0("treat", 2:4))[i])
     kn <- paste0("b_kappa_", c("Intercept", paste0("treat", 2:4))[i])
-    mid <- as.list(interval(base_draws[[mn]], angular = TRUE))
-    kid <- as.list(interval(base_draws[[kn]]))
+    mid <- as.list(interval_row(base_draws[[mn]], angular = TRUE))
+    kid <- as.list(interval_row(base_draws[[kn]]))
     rbind(data.frame(label = labels[i], treatment = treatments[i],
         comp = "mu", x = mid$mean, low = mid$low, high = mid$high, y = i - 0.16),
       data.frame(label = labels[i], treatment = treatments[i],
@@ -506,7 +472,7 @@ bat_polar_pdf <- function(pop_mix, population_grid) {
 # mean and HDI in radians, scaled for display).
 bat_mu_degrees <- function(pop_mix, population_grid) {
   do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
-    md <- as.list(interval(pop_mix$mu[j, ], angular = TRUE))
+    md <- as.list(interval_row(pop_mix$mu[j, ], angular = TRUE))
     data.frame(treatment = population_grid$treatment[j], quantity = "mu_deg",
       mean = md$mean * 180 / pi, low = md$low * 180 / pi, high = md$high * 180 / pi)
   }))

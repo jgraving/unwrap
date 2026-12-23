@@ -10,15 +10,6 @@
 # tables, and calls the figure builders from
 # plots.R (this folder).
 
-log_add <- function(a, b) {
-  m <- pmax(a, b)
-  m + log(exp(a - m) + exp(b - m))
-}
-
-A1_safe <- function(kappa) {
-  besselI(kappa, 1, expon.scaled = TRUE) / besselI(kappa, 0, expon.scaled = TRUE)
-}
-
 # Every prediction/density matrix in this notebook is [grid x draws].
 vm_grid <- function(theta, mu, kappa) {
   stopifnot(length(mu) == length(kappa))
@@ -54,7 +45,7 @@ mixture_at <- function(theta, state, clip = FALSE) {
     log_w1 <- -softplus(-state$eta)
     log_w2 <- -softplus(state$eta)
   }
-  log_add(log_w1 + vm_logpdf(theta, state$muone, state$kone),
+  log_add_exp(log_w1 + vm_logpdf(theta, state$muone, state$kone),
           log_w2 + vm_logpdf(theta, state$mutwo, state$ktwo))
 }
 
@@ -189,7 +180,7 @@ check_sorted_names <- function(state) {
   invisible(TRUE)
 }
 
-diagnose_fit <- function(fit, state) {
+diagnose_state <- function(fit, state) {
   check_sorted_names(state)
   # NUTS divergences from the sampler parameters (count_divergences).
   divergences <- count_divergences(fit)
@@ -199,15 +190,8 @@ diagnose_fit <- function(fit, state) {
     cat("Divergences:", divergences, "\n")
   }
   table <- do.call(rbind, lapply(names(state$quantities), function(p) {
-    x <- chain_matrix(state$quantities[[p]], state$draws)
-    stopifnot(all(is.finite(x)))
-    angular <- is_direction(p)
-    z <- if (angular) wrap(x - circ_mean(x)) else x
-    data.frame(parameter = p,
-      mean = if (angular) circ_mean(x) else mean(x),
-      sd = if (angular) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z), row.names = NULL)
+    parameter_diagnostics(p, chain_matrix(state$quantities[[p]], state$draws),
+                          is_direction(p))
   }))
   # Angular R-hat is the centred circular R-hat (circular_rhat). Every ESS
   # and R-hat calculation receives an [iteration x chain] matrix.
@@ -237,7 +221,7 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
     if (bimodal) {
       eta <- state$eta[a, , drop = FALSE]
       l2 <- vm_logpdf(y, state$mutwo[a, , drop = FALSE], state$ktwo[a, , drop = FALSE])
-      ll[, ii] <- t(log_add(-softplus(-eta) + l1, -softplus(eta) + l2))
+      ll[, ii] <- t(log_add_exp(-softplus(-eta) + l1, -softplus(eta) + l2))
     } else {
       ll[, ii] <- t(l1)
     }
@@ -365,10 +349,10 @@ hypothesis_arrays <- function(state, clip = FALSE) {
   forward <- mixture_at(0, state, clip)
   left <- mixture_at(-pi / 2, state, clip)
   right <- mixture_at(pi / 2, state, clip)
-  list(forward = forward, perpendicular = log_add(left, right) - log(2))
+  list(forward = forward, perpendicular = log_add_exp(left, right) - log(2))
 }
 
-interval_row <- function(x, mode = c("density", "elpd", "alignment")) {
+hypothesis_interval <- function(x, mode = c("density", "elpd", "alignment")) {
   mode <- match.arg(mode)
   if (mode == "elpd") {
     center <- mean(x)
@@ -393,7 +377,7 @@ make_hyp_table <- function(arrays, mode, pooled = FALSE) {
     labels <- c(labels, "Pooled")
   }
   do.call(rbind, lapply(seq_len(nrow(f)), function(i) {
-    z <- rbind(interval_row(f[i, ], mode), interval_row(p[i, ], mode))
+    z <- rbind(hypothesis_interval(f[i, ], mode), hypothesis_interval(p[i, ], mode))
     data.frame(individual = labels[i], hypothesis = c("Optic flow", "Vec. encoding"),
       center = z[, 1], low = z[, 2], high = z[, 3],
       probability = mean(p[i, ] > f[i, ]), row.names = NULL)

@@ -31,9 +31,6 @@ HAC_SEED <- 2026L
 HAC_LAGS <- list(locust_marching = 1:10, locust_decision = 1:10, bat_homing = 1:30,
                  zebra_group_escape = 1:10, beetle_light_pollution = 1:5)
 
-hac_A1 <- function(kappa) besselI(kappa, 1, expon.scaled = TRUE) /
-  besselI(kappa, 0, expon.scaled = TRUE)
-
 hac_draw_ids <- function(fit, n = HAC_N_DRAWS) {
   total <- posterior::ndraws(if (is.null(fit$draws)) fit else fit$draws)
   unique(round(seq(1, total, length.out = min(n, total))))
@@ -50,15 +47,15 @@ hac_expected_vectors <- function(study, fit, df, n_draws = HAC_N_DRAWS) {
   if (study == "locust_marching") {
     # each locust's own mean direction and concentration
     p <- own_direction_fitted(fit, df, ids)
-    return(hac_A1(p$kappa) * exp(1i * p$mu))
+    return(A1_safe(p$kappa) * exp(1i * p$mu))
   }
   g <- function(dpar) hac_dpar(fit, df, dpar, ids)
   if (study == "locust_decision") {
     w <- plogis(g("eta"))
-    return(w * hac_A1(g("kappa")) * exp(1i * g("mu")) +
-             (1 - w) * hac_A1(g("kappatwo")) * exp(1i * g("mutwo")))
+    return(w * A1_safe(g("kappa")) * exp(1i * g("mu")) +
+             (1 - w) * A1_safe(g("kappatwo")) * exp(1i * g("mutwo")))
   }
-  e <- hac_A1(g("kappa")) * exp(1i * g("mu"))
+  e <- A1_safe(g("kappa")) * exp(1i * g("mu"))
   if (study == "bat_homing") e <- g("pgoal") * e
   e
 }

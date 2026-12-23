@@ -969,43 +969,57 @@ count_divergences <- function(fit) {
 #' Prints the number of NUTS divergences and returns mean, SD, R-hat and
 #' bulk ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
 #' named in `circular_parameters` are summarised on the circle, with
-#' [circular_rhat()].
+#' [circular_rhat()]. With `gate = TRUE` it stops when there is a
+#' divergence, an R-hat of 1.01 or more, or a bulk ESS of 400 or less.
 #'
 #' @param fit A brms fit.
 #' @param circular_parameters Names of angular parameters, such as
 #'   `"b_Intercept"`.
+#' @param parameters Names of the parameters to check, instead of all of
+#'   the ones above.
+#' @param gate Stop when the fit has not converged.
 #' @return A data frame with one row per parameter, with the divergence
 #'   count from [count_divergences()] in its `"divergences"` attribute.
 #' @export
-diagnose_fit <- function(fit, circular_parameters = character()) {
+diagnose_fit <- function(fit, circular_parameters = character(), parameters = NULL,
+                         gate = FALSE) {
   divergences <- count_divergences(fit)
   if (is.na(divergences)) {
       cat("Divergences: no sampler parameters in this fit object.\n")
   } else {
       cat("Divergences:", divergences, "\n")
   }
-  available <- posterior::variables(posterior::as_draws_array(fit))
-  parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
-  draws_array <- posterior::subset_draws(posterior::as_draws_array(fit),
-                                         variable = parameters)
-  out <- do.call(rbind, lapply(parameters, function(p) {
-    # Preserve iteration x chain shape: flattening loses between-chain
-    # information and would make the R-hat/ESS checks misleading.
-    x <- posterior::extract_variable_matrix(draws_array, p)
-    angular <- p %in% circular_parameters
-    z <- if (angular) mod_circular(x - circ_mean(x)) else x
-    stopifnot(all(is.finite(x)))
-    data.frame(parameter = p,
-      mean = if (angular) circ_mean(x) else mean(x),
-      sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
-      rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z),
-      row.names = NULL, check.names = FALSE)
-  }))
+  draws_array <- posterior::as_draws_array(fit)
+  if (is.null(parameters)) {
+    available <- posterior::variables(draws_array)
+    parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
+  }
+  stopifnot(length(parameters) > 0L)
+  # Preserve iteration x chain shape: flattening loses between-chain
+  # information and would make the R-hat/ESS checks misleading.
+  out <- do.call(rbind, lapply(parameters, function(p) parameter_diagnostics(
+    p, posterior::extract_variable_matrix(draws_array, p), p %in% circular_parameters)))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
+  if (gate) {
+    stopifnot(is.na(divergences) || divergences == 0,
+      all(is.finite(out$rhat)), all(out$rhat < 1.01),
+      all(is.finite(out$ess_bulk)), all(out$ess_bulk > 400))
+  }
   attr(out, "divergences") <- divergences
   out
+}
+
+# Mean, SD, R-hat and bulk ESS of one parameter's iteration x chain matrix,
+# on the circle when `angular`.
+parameter_diagnostics <- function(name, x, angular = FALSE) {
+  stopifnot(is.matrix(x), all(is.finite(x)))
+  data.frame(parameter = name,
+    mean = if (angular) circ_mean(x) else mean(x),
+    sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
+    rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
+    ess_bulk = posterior::ess_bulk(if (angular) mod_circular(x - circ_mean(x)) else x),
+    row.names = NULL, check.names = FALSE)
 }
 
 # --- Leave-one-group-out with integrated group effects ------------------------
@@ -1015,8 +1029,17 @@ diagnose_fit <- function(fit, circular_parameters = character()) {
 # concentration offset a are integrated over their population distributions,
 # and PSIS reweights the full-data posterior towards the fit without it.
 
-# log(I0(x)), finite for large x.
-log_i0 <- function(x) log(besselI(x, 0, expon.scaled = TRUE)) + abs(x)
+# log(I0(x)) for x >= 0. besselI() returns 0 above 1e5, so x above 50 uses
+# the asymptotic series (error below 1e-13).
+log_i0 <- function(x) {
+  large <- !is.na(x) & x > 50
+  out <- x
+  out[!large] <- log(besselI(x[!large], 0, expon.scaled = TRUE)) + x[!large]
+  y <- 1 / (8 * x[large])
+  out[large] <- x[large] - 0.5 * log(2 * pi * x[large]) +
+    log1p(y * (1 + y * (9 / 2 + y * (75 / 2 + y * (3675 / 8 + y * (59535 / 8 + y * 2401245 / 16))))))
+  out
+}
 
 # Gauss-Hermite nodes and log weights for E[f(z)], z ~ Normal(0, 1)
 # (Golub-Welsch on the probabilists' Hermite recurrence).
