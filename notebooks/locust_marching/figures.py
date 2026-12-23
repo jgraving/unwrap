@@ -401,7 +401,7 @@ def draw_selection_titles(fig, *, second="Individual-level prediction"):
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
     fig.legend(handles=key, frameon=False, loc="upper left", fontsize=9,
-               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 202 / PAGE_HEIGHT),
+               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 208 / PAGE_HEIGHT),
                handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
 
 
@@ -419,7 +419,7 @@ def draw_selection_panel(fig, selection):
     """Panel f on the page: each candidate model's leave-one-individual-out
     ELPD difference from the best model with its standard error. Purple
     circles are models with order, grey squares models without it."""
-    ax = axes_at(fig, 422.0, 182.0, 122.0, 112.0)
+    ax = axes_at(fig, 422.0, 182.0, 122.0, 130.0)  # as tall as panel g
     style_axis(ax)
     rows = selection["models"]
     for y, row in enumerate(rows[::-1]):
