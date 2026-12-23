@@ -39,8 +39,8 @@ PAGE_W = 583.0          # points
 PAGE_H = 626.0          # points
 
 #: jgraving/unwrap-data revision carrying the bats data and the cached
-#: fits on the harmonic (main) and smoothed-distance (sensitivity) lake
-#: fields, and the leave-one-individual-out (LOIO) treatment comparison (loio/bat_treatment/).
+#: fits on the harmonic (main), smoothed-distance and average-direction
+#: (sensitivity) lake fields, and the leave-one-individual-out (LOIO) treatment comparison (loio/bat_treatment/).
 DATA_REVISION = "9a216041d403e04ec4861bde0093e31792e9e6e1"
 
 #: SHA-256 pins for every data/fit input (see the asset README).
@@ -55,6 +55,12 @@ INPUT_HASHES = {
     'fit_cache/bats_vm_sd_v1.nc': '24c8fe3a3bd00ab2cdce3251cdda680f3e8fdfe6d354da80e1937a46e773c4c4',
     'fit_cache/bats_vmu_sd_v1.meta.json': '2b049accd7daf7df81dd4e79fb8692c7a39e8cddf3263d9a9ec8f93bc3d53993',
     'fit_cache/bats_vmu_sd_v1.nc': '98bf9c62a9c8807e5e47466a7ae04fd8b779e0ec59288346dc1f77474f7ffbbc',
+    'fit_cache/bats_vm_ad_v1.meta.json': 'f32dd40ad480268ade0bf90b7f0d2b59be9e01e2c18aaf2df9e9840950daafeb',
+    'fit_cache/bats_vm_ad_v1.nc': 'd5074442bd90f30f17f778b748b8de9b16298a5c4a36a738fba69ab090cc5d8d',
+    'fit_cache/bats_vm_ad_v1.rows.json.gz': 'cac102007b5b3cf578ea7b58efa20fbd6ee5aaeece50485bc4b0f53776c0183b',
+    'fit_cache/bats_vmu_ad_v1.meta.json': '385e18130a4ae8c091a409e5b9a7f82184a8f4173fd6d14a719dac71694c36d2',
+    'fit_cache/bats_vmu_ad_v1.nc': '075b2c3927c02d8688e1e2b812285644685a4801a3becca85aceb4c64676c509',
+    'fit_cache/bats_vmu_ad_v1.rows.json.gz': 'cac102007b5b3cf578ea7b58efa20fbd6ee5aaeece50485bc4b0f53776c0183b',
     'loio/bat_treatment/loio_full.csv': '854de25e0d075dc8ad1f0d393ef39450003dc53a807ea08cc8ab687ac00dfc4f',
     'loio/bat_treatment/loio_null.csv': 'b1e892d0300afb6f1a25aaadd150e8605d361709b419da5ffad4e51d13a192c5',
     'loio/bat_treatment/loio_pooled.csv': '268424f9797365072f4d097e65724ed3093286cbabbc0b4860d3e13cab42c1f3',

@@ -10,8 +10,14 @@ whole lake (``FIELD_FITS["average_direction"]``), and compares, for each field,
 the step count, the vMU-minus-vM ELPD difference (overall and within treatment), the
 treatment-minus-control goalward-probability contrasts at ±30° and ±90°, the
 directed-component contrasts in concentration (Δκ) and directed-step weight
-(Δω), and the treatment-minus-control goalward difference at every sector
-half-width from 0° to 90°.
+(Δω), the shift in mean direction, and the treatment-minus-control goalward
+difference at every sector half-width from 0° to 90°. It also reports how much
+each field's direction turns between consecutive steps.
+
+Answer: the treatment effects have similar sizes and the same signs with every
+field, except the shift in mean direction with anosmia, which is close to zero.
+They are small and uncertain, so some 90% intervals that end close to zero
+include it with one field and not with another.
 
     python notebooks/bat_homing/checks/lake_reference.py --data-root PATH \\
         --font-dir /path/to/arial-fonts
@@ -35,11 +41,15 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
 from unwrap import datasets  # noqa: E402
+from unwrap.circular import circ_mean, linear_hdi  # noqa: E402
+from unwrap.link.numpy import circular_modulo  # noqa: E402
 
 from bat_homing import figure_core as core  # noqa: E402
+from bat_homing.data import wrap_deg  # noqa: E402
 from bat_homing.goalward_sweep import HALF_WIDTHS, population_parameters, sweep  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
-    PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB)
+    PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
+    _goal_window_probability)
 
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
 STEM = "bat_field_sensitivity"
@@ -73,13 +83,68 @@ def _runs(mask):
     return runs
 
 
+def directions(tracks):
+    """How the lake's direction behaves along the tracks, for each field.
+
+    ``tracks`` maps each field to its full step table
+    (:func:`figure_core.model_table`). Gives the change in direction between
+    consecutive steps of a lake-bound bat (gaps in tracking excluded) and the
+    difference from the harmonic direction at the same step, in degrees.
+    """
+    lake = {field: t[t["dest"] == "Agamon"] for field, t in tracks.items()}
+    main = lake["harmonic"]["bearing_to_dest_deg"].to_numpy()
+    out = {}
+    for field, t in lake.items():
+        bearing = t["bearing_to_dest_deg"].to_numpy()
+        same = ((t["tag"].to_numpy()[1:] == t["tag"].to_numpy()[:-1])
+                & (t["segment_id"].to_numpy()[1:] == t["segment_id"].to_numpy()[:-1]))
+        turn = np.abs(wrap_deg(np.diff(bearing)))[same]
+        turn = turn[np.isfinite(turn)]
+        offset = np.abs(wrap_deg(bearing - main))
+        offset = offset[np.isfinite(offset)]
+        out[field] = {
+            "turn_between_steps_degrees": {
+                "max": float(turn.max()), "p99": float(np.percentile(turn, 99)),
+                "median": float(np.median(turn)), "n": int(turn.size)},
+            "difference_from_harmonic_degrees": {
+                "median": float(np.median(offset)), "p95": float(np.percentile(offset, 95))},
+        }
+    return out
+
+
+def contrast_signs(path):
+    """The treatment-minus-control shift in mean direction (degrees, 90% HDI
+    around the circular mean), and the posterior probability that each
+    contrast has the sign of its mean."""
+    mu, kappa = population_parameters(path)
+    out = {"direction_shift_degrees": {}, "posterior_probability_of_sign": {}}
+    probability = out["posterior_probability_of_sign"]
+
+    def sign(name, label, draws):
+        side = np.mean(draws < 0) if draws.mean() < 0 else np.mean(draws > 0)
+        probability.setdefault(name, {})[label] = float(side)
+
+    for t, label in enumerate(LABELS[1:], start=1):
+        shift = circular_modulo(mu[:, t] - mu[:, 0])
+        center = circular_modulo(circ_mean(shift))
+        around = circular_modulo(shift - center)
+        mean, (lo, hi) = np.degrees(center), np.degrees(linear_hdi(around, PANEL_C_HDI_PROB))
+        out["direction_shift_degrees"][label] = [float(mean), float(mean + lo), float(mean + hi)]
+        sign("direction", label, center + around)
+        sign("kappa", label, kappa[:, t] - kappa[:, 0])
+        for d in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
+            mass = _goal_window_probability(mu, kappa, d)
+            sign(f"goalward_{d}", label, mass[:, t] - mass[:, 0])
+    return out
+
+
 def field_summary(root, lake_field):
-    """Every compared quantity for one lake field."""
+    """Every compared quantity for one lake field, and its step table."""
     preprocess, posthoc, plots, lake_path = _modules(root)
     with (patch.object(core, "_import_notebook_modules",
                        return_value=(preprocess, posthoc, plots)),
           patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
-        _, df_track, _ = core.model_table(root, lake_field)
+        track, df_track, _ = core.model_table(root, lake_field)
         idata_vm, idata_vmu = core.restored_fits(root, df_track, lake_field)
     delta = posthoc.elpd_diff_total_and_by_treatment(
         idata_vmu=idata_vmu, idata_vm=idata_vm, df_fit=df_track,
@@ -104,13 +169,14 @@ def field_summary(root, lake_field):
         for name, v in directed.items()}
 
     counts = df_track.groupby("treatment", observed=True).size()
-    return {
+    summary = {
         "fits": {k: f"fit_cache/{v}.nc" for k, v in core.FIELD_FITS[lake_field].items()},
         "n_steps": int(len(df_track)),
         "n_steps_by_treatment": {LABELS[int(t) - 1]: int(n) for t, n in counts.items()},
         "elpd_difference_vmu_minus_vm": elpd,
         "goalward_contrasts_by_half_width_degrees": sectors,
         "directed_component": component,
+        **contrast_signs(root / fit),
         "sweep": {
             "half_width_degrees": curves["half_width_degrees"],
             "contrasts": curves["contrasts"],
@@ -119,6 +185,7 @@ def field_summary(root, lake_field):
             "interval_excludes_zero": excludes_zero,
         },
     }
+    return summary, track
 
 
 FIELD_LEGEND = {"harmonic": "Harmonic field (main analysis)",
@@ -240,7 +307,10 @@ def main(argv=None):
         result = {field: saved[field] for field in FIELDS}
     else:
         root = core.prepare_inputs(args.data_root, download=args.download)
-        result = {field: field_summary(root, field) for field in FIELDS}
+        summaries = {field: field_summary(root, field) for field in FIELDS}
+        result = {field: summary for field, (summary, _) in summaries.items()}
+        for field, d in directions({f: t for f, (_, t) in summaries.items()}).items():
+            result[field]["lake_direction"] = d
     style = {"font.family": args.font_family, "font.size": 7, "pdf.fonttype": 42,
              "text.color": INK, "axes.labelcolor": INK, "axes.edgecolor": INK,
              "axes.linewidth": .6, "xtick.major.width": .6, "ytick.major.width": .6,
