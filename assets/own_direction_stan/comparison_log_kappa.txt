@@ -1,0 +1,1 @@
+Density_x_Order  elpd R -28884.04 py -28884.09 max|locust diff| 0.056 max k 0.32/0.32 dir max nan deg; 10/10 params, max mean diff 0.047 SD (kmu_slope[3]), HDI edge max 0.19 SD; missing set() set()

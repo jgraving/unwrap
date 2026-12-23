@@ -129,7 +129,7 @@ own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores"
   mu <- as.vector(m[, "mu"])
   eta <- linear("kappa")
   kappa_mu <- inverse_link(linear("kmu"), fit$priors$kmu_log)
-  grid <- if (fit$priors$kappa_log) seq(-20, 20, by = step) else seq(-15, 60, by = step)
+  grid <- if (fit$priors$kappa_log) seq(-12, 12, by = step) else seq(-15, 60, by = step)
   kappa <- inverse_link(grid, fit$priors$kappa_log)
   log_i0_kappa <- log_i0_wide(kappa) + log(2 * pi)
   one <- function(i) {
@@ -147,8 +147,12 @@ own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores"
   out
 }
 
-# PSIS leave-one-individual-out: elpd and Pareto k of each locust.
-own_direction_loio <- function(fit, cores = getOption("mc.cores", 1L)) {
+# PSIS leave-one-individual-out: elpd and Pareto k of each locust, from
+# `n_draws` evenly spaced draws per chain.
+own_direction_loio <- function(fit, n_draws = 1000L, cores = getOption("mc.cores", 1L)) {
+  per_chain <- posterior::niterations(fit$draws)
+  keep <- unique(round(seq(1, per_chain, length.out = min(n_draws, per_chain))))
+  fit$draws <- posterior::subset_draws(fit$draws, iteration = keep)
   ll <- own_direction_log_lik(fit, cores = cores)
   chain <- rep(seq_len(posterior::nchains(fit$draws)), each = posterior::niterations(fit$draws))
   r_eff <- loo::relative_eff(exp(ll - rep(apply(ll, 2, max), each = nrow(ll))), chain_id = chain)
@@ -173,7 +177,8 @@ fit_own_direction_candidates <- function(df, stan_file, settings = OWN_DIRECTION
     data <- own_direction_data(df, candidate_rhs[[name]])
     cache <- own_direction_cache_name(name)
     iter <- settings$warmup + settings$sampling
-    fit <- unwrap_load_fit_cache(cache, settings$seed, iter, settings$warmup)
+    # Quiet: the fit holds its data, which is compared with the current data here.
+    fit <- suppressMessages(unwrap_load_fit_cache(cache, settings$seed, iter, settings$warmup))
     if (!is.null(fit) && !(isTRUE(all.equal(fit$data, data)) &&
                            isTRUE(all.equal(fit$priors, own_direction_priors())))) {
       message("The saved fit ", cache, " has other data, links or priors; refitting.")

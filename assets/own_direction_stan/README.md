@@ -14,5 +14,6 @@ They expect a work folder that holds this repository as `unwrap/`, the Python fi
 | `run.R` | fits the predictor sets named on the command line |
 | `scores_r.R`, `scores_python.py` | estimates, sampling checks (R) and leave-one-individual-out (LOIO) scores |
 | `compare.py` | compares the two; its output is `comparison.txt` |
+| `scores_log_kappa_r.R`, `scores_log_kappa_python.py`, `compare_log_kappa.py` | the same for the study's model, a log link on kappa and softplus on kappa_mu, against the PyMC fit on the unwrap-fits branch `locust-log-kappa` (density × order only, so far). They use a folder `cmp_log/`, and the output is `comparison_log_kappa.txt` |
 
-The compared fits have softplus links and 2,000 draws per chain. They were run with the program at commit 2ebbea34, before the links and priors became data and the default became 4,000 draws. The Density and Intercept_only fits narrowly failed the sampling checks. The Stan fits are on the unwrap-fits branch `r-locust-stan`.
+The fits compared in `comparison.txt` have softplus links and 2,000 draws per chain. They were run with the program at commit 2ebbea34, before the links and priors became data and the default became 4,000 draws. The Density and Intercept_only fits narrowly failed the sampling checks. The Stan fits are on the unwrap-fits branch `r-locust-stan`.

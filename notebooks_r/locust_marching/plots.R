@@ -528,7 +528,7 @@ individual_ppc_plot <- function(individual_ppc) {
       geom_point(data = pmodel, inherit.aes = FALSE, aes(x = x, y = y),
         shape = 16, colour = model_red, size = 1.3) +
       scale_x_continuous(
-        limits = c(0.25, n_an + if (last_panel) 2.4 else 0.75),
+        limits = c(0.25, n_an + if (last_panel) 4.2 else 0.75),
         breaks = seq_len(n_an), labels = aids, expand = c(0, 0)) +
       scale_y_continuous(limits = c(-1.05, 1.05), expand = c(0, 0),
         breaks = seq(-1, 1, by = 0.5)) +
@@ -551,17 +551,17 @@ individual_ppc_plot <- function(individual_ppc) {
     if (last_panel) {
       lg_x <- n_an + 0.30
       p <- p +
-        annotate("rect", xmin = lg_x, xmax = lg_x + 1.85,
+        annotate("rect", xmin = lg_x, xmax = lg_x + 3.6,
           ymin = -1.00, ymax = -0.56,
           fill = "white", colour = "black", linewidth = 0.3) +
         annotate("point", x = lg_x + 0.30, y = -0.66, shape = 16,
           colour = model_red, size = 1.5) +
         annotate("text", x = lg_x + 0.50, y = -0.66, hjust = 0,
-          vjust = 0, size = 3, colour = "black", label = "Model") +
+          vjust = 0.5, size = 2.4, colour = "black", label = "Model") +
         annotate("point", x = lg_x + 0.30, y = -0.90, shape = 21,
           colour = "black", fill = "white", size = 1.5) +
         annotate("text", x = lg_x + 0.50, y = -0.90, hjust = 0,
-          vjust = 0, size = 3, colour = "black", label = "Data")
+          vjust = 0.5, size = 2.4, colour = "black", label = "Data")
     }
     p
   }
