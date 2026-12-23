@@ -595,7 +595,7 @@ def draw_ranked_scores(fig, scores):
     low, high = min(v[-1] for v in values), max(v[0] for v in values)
     height, gap = 38.0, 8.0
     total = len(RANKED) * (height + gap) - gap
-    for row, ((_, color), v) in enumerate(zip(RANKED, values)):
+    for row, ((model, color), v) in enumerate(zip(RANKED, values)):
         n, higher = len(v), int((v > 0).sum())
         ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
         style_axis(ax)
@@ -607,10 +607,10 @@ def draw_ranked_scores(fig, scores):
         ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
         ax.set_yticks([t for t in range(-9, 10, 3) if 1.08 * low <= t <= 1.18 * high])
         ax.set_xticks(range(0, n + 1, 100))
-        for count, x, y, c in ((higher, higher / 2, .78, color),
-                               (n - higher, (higher + n) / 2 - 28, .22, WITHOUT_COLOR)):
-            ax.text(x, y, f"{count}", transform=ax.get_xaxis_transform(),
-                    ha="center", va="center", color=c)
+        ax.text(.98, .86, f"{model}: {higher}", transform=ax.transAxes,
+                ha="right", va="center", color=color)
+        ax.text((higher + n) / 2 - 28, .22, f"{n - higher}", transform=ax.get_xaxis_transform(),
+                ha="center", va="center", color=WITHOUT_COLOR)
         if row < len(RANKED) - 1:
             ax.tick_params(labelbottom=False)
     ax.set_xlabel("Individuals (ranked)", labelpad=3)
