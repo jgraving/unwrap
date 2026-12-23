@@ -126,10 +126,11 @@ CAPTION = (
     "each model from the best one, with bars of ±1 standard error. "
     "Purple circles are models with order and gray squares models without it. "
     "(g) Difference in held-out ELPD from the intercept-only model for each "
-    "individual, ranked, on shared axes: the model with density (top, red), "
-    "with order (middle, purple), and with both and their interaction (Density "
-    "× Order; bottom, blue). Individuals in color are predicted better with "
-    "the predictors, those in gray better without them. "
+    "individual: the model with density (top, red), with order (middle, "
+    "purple), and with density, order and their interaction (bottom, blue). "
+    "Individuals are ranked by the difference. The numbers count the individuals whose "
+    "held-out ELPD is higher under the model with the predictors (color) or "
+    "under the intercept-only model (gray). "
     "(h) Between individuals: posterior predictive density, at the march "
     "direction, of the individuals' mean directions, against order (left, one "
     "curve per density) and density (right, one curve per order). "
@@ -198,7 +199,7 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
                  .scale(1/(fig.get_figwidth()*72), 1/(fig.get_figheight()*72))
                  + fig.transFigure)
     patch = PathPatch(path, transform=transform, facecolor=INK, edgecolor="none",
-                      gid=f"{label.lower().replace(' ', '-')}-label")
+                      gid=f"{label.lower().replace(' ', '-') or 'unit'}-label")
     fig.patches.append(patch)
     return patch
 
@@ -285,7 +286,7 @@ PAGE_WIDTH, PAGE_HEIGHT = 750, 560
 #: The page of the original manuscript artwork (panels a-e).
 SOURCE_WIDTH, SOURCE_HEIGHT = 750, 525
 PHOTO_TOP, PHOTO_HEIGHT = 8.0, 111.0
-STIMULUS_LEFT, STIMULUS_STEP, STIMULUS_SIZE = 77.0, 45.0, 39.25
+STIMULUS_LEFT, STIMULUS_STEP, STIMULUS_SIZE = 58.0, 45.0, 39.25
 DENSITY_TOP, ORDER_TOP = 191.0, 257.0
 
 
@@ -378,19 +379,20 @@ def draw_artwork_labels(fig, *, family="Arial"):
     panel_letter(fig, 19, 159, "e")
     page_text(fig, STIMULUS_LEFT + 2.5 * STIMULUS_STEP + STIMULUS_SIZE / 2, 162, "Virtual swarm stimuli",
               ha="center", va="top", fontsize=11, weight="bold")
-    add_compact_unit_label(fig, 45, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 3),
-                           "Density", "m", -2, family=family)
-    page_text(fig, 45, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
-    march_arrow(fig, 32, 59, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
+    page_text(fig, 35, DENSITY_TOP + STIMULUS_SIZE / 2 - 6, "Density", ha="center", va="center")
+    add_compact_unit_label(fig, 35, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 9),
+                           "", "m", -2, family=family)
+    page_text(fig, 35, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
+    march_arrow(fig, 21.5, 48.5, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
     for level, (density, order) in enumerate(zip(DENSITY_LEVELS, ORDER_LEVELS, strict=True)):
         x = STIMULUS_LEFT + level * STIMULUS_STEP + STIMULUS_SIZE / 2
         page_text(fig, x, DENSITY_TOP + STIMULUS_SIZE + 4, f"{density:g}", ha="center", va="top")
         page_text(fig, x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
 
 
-def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=483.0):
+def draw_selection_titles(fig, *, second="Individual-level prediction"):
     """The letters and titles of panels f and g, and the key of f's symbols
-    centred at ``key_x``."""
+    in the empty upper left of its axes."""
     panel_letter(fig, 352, 159, "f")
     panel_letter(fig, 558, 159, "g")
     for text, x in (("Model selection", 482.0), (second, 658.0)):
@@ -398,9 +400,9 @@ def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=48
     key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
-    fig.legend(handles=key, frameon=False, ncols=2, loc="center", fontsize=9,
-               bbox_to_anchor=(key_x / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
-               handlelength=1.8, handletextpad=.5, columnspacing=1.6, borderaxespad=0)
+    fig.legend(handles=key, frameon=False, loc="upper left", fontsize=9,
+               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 184 / PAGE_HEIGHT),
+               handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
 
 
 def draw_model_name(ax, y, name):
@@ -417,7 +419,7 @@ def draw_selection_panel(fig, selection):
     """Panel f on the page: each candidate model's leave-one-individual-out
     ELPD difference from the best model with its standard error. Purple
     circles are models with order, grey squares models without it."""
-    ax = axes_at(fig, 422.0, 182.0, 122.0, 112.0)
+    ax = axes_at(fig, 422.0, 182.0, 122.0, 130.0)  # as tall as panel g
     style_axis(ax)
     rows = selection["models"]
     for y, row in enumerate(rows[::-1]):
@@ -437,7 +439,7 @@ def draw_selection_panel(fig, selection):
     pad = .05 * (hi - lo)
     ax.set_xlim(lo - pad, hi + pad)
     ax.set_xticks(round_ticks(lo - pad, hi + pad))
-    ax.set_xlabel("ELPD difference", labelpad=6)
+    ax.set_xlabel("ELPD difference", labelpad=3)
 
 
 #: Panels h and i: the two concentrations of the own-direction model, as
@@ -569,11 +571,10 @@ def draw_level_panels(fig, stats, *, family="Arial"):
                            "Predictive density", "rad", -1, fontsize=9, family=family, rotation=90)
 
 
-#: Panel g: (model, reference model, what it adds, colour) per row. All rows
-#: share the reference, so their gains can be compared directly.
-RANKED = (("Density", "Intercept-only", "density", DENSITY_COLOR),
-          ("Order", "Intercept-only", "order", ORDER_COLOR),
-          ("Density × Order", "Intercept-only", "both", FULL_COLOR))
+#: Panel g: (model, colour) per row, each compared with :data:`REFERENCE`, so
+#: that their gains can be compared directly.
+RANKED = (("Density", DENSITY_COLOR), ("Order", ORDER_COLOR), ("Density × Order", FULL_COLOR))
+REFERENCE = "Intercept-only"
 
 
 def ranked_differences(scores, first, second):
@@ -586,19 +587,19 @@ def ranked_differences(scores, first, second):
 
 
 def draw_ranked_scores(fig, scores):
-    """Panel g on the page: every held-out individual, ranked by how much
-    better the first model of each :data:`RANKED` pair predicts it. Coloured
-    individuals are predicted better by the first model, grey ones by the
-    second. The plots share their axes."""
-    values = [ranked_differences(scores, first, second) for first, second, _, _ in RANKED]
+    """Panel g on the page: how much higher each held-out individual's ELPD is
+    under each :data:`RANKED` model than under :data:`REFERENCE`, ranked. The
+    numbers count the individuals above zero (coloured) and below it (grey).
+    The rows share their axes."""
+    values = [ranked_differences(scores, model, REFERENCE) for model, _ in RANKED]
     low, high = min(v[-1] for v in values), max(v[0] for v in values)
     height, gap = 38.0, 8.0
     total = len(RANKED) * (height + gap) - gap
-    for row, ((_, _, added, color), v) in enumerate(zip(RANKED, values)):
-        n, better = len(v), int((v > 0).sum())
+    for row, ((model, color), v) in enumerate(zip(RANKED, values)):
+        n, higher = len(v), int((v > 0).sum())
         ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
         style_axis(ax)
-        for part, start, c in ((v[:better], 0, color), (v[better:], better, WITHOUT_COLOR)):
+        for part, start, c in ((v[:higher], 0, color), (v[higher:], higher, WITHOUT_COLOR)):
             if len(part):
                 ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0,
                           fill=True, color=c, lw=0)
@@ -606,10 +607,10 @@ def draw_ranked_scores(fig, scores):
         ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
         ax.set_yticks([t for t in range(-9, 10, 3) if 1.08 * low <= t <= 1.18 * high])
         ax.set_xticks(range(0, n + 1, 100))
-        ax.text(.98, .88, f"{better} better with {added}", transform=ax.transAxes,
+        ax.text(.98, .86, f"{model}: {higher}", transform=ax.transAxes,
                 ha="right", va="center", color=color)
-        ax.text(.04, .14, f"{n - better} better without", transform=ax.transAxes,
-                va="center", color=WITHOUT_COLOR)
+        ax.text((higher + n) / 2 - 28, .22, f"{n - higher}", transform=ax.get_xaxis_transform(),
+                ha="center", va="center", color=WITHOUT_COLOR)
         if row < len(RANKED) - 1:
             ax.tick_params(labelbottom=False)
     ax.set_xlabel("Individuals (ranked)", labelpad=3)
@@ -855,9 +856,9 @@ main{{max-width:1180px;margin:40px auto;padding:0 24px}}figure{{margin:0}}.figur
     ends = [0, -1]
     metadata["summaries"] = {
         "models": comparison["models"],
-        "better_predicted_individuals": {
-            f"{first} vs. {second}": int((ranked_differences(comparison["scores"], first, second) > 0).sum())
-            for first, second, _, _ in RANKED},
+        "individuals_with_higher_elpd": {
+            f"{model} vs. {REFERENCE}": int((ranked_differences(comparison["scores"], model, REFERENCE) > 0).sum())
+            for model, _ in RANKED},
         "density_at_zero_order_endpoints": {title: [
             {"density": float(d), **{k: curve[k][ends].tolist() for k in ("mean", "low", "high")}}
             for d, curve in zip(DENSITY_LEVELS, stats[prefix]["over_order"])]

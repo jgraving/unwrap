@@ -64,8 +64,8 @@ CAPTION = (
     "intervals. "
     "(c) Difference in held-out ELPD for each individual, ranked: one value per "
     "order level minus one value for all stimuli (left), and the full model "
-    "minus one value per order level (right). Each color marks the individuals "
-    "that the model of that color predicts better.")
+    "minus one value per order level (right). The numbers count the "
+    "individuals whose held-out ELPD is higher under the model of that color.")
 
 
 def build(root, df):
@@ -192,18 +192,18 @@ def draw(scores, kappa_mu, curves):
     ranked = [np.sort(scores[a] - scores[b])[::-1] for a, b in pairs]
     lowest, highest = min(v[-1] for v in ranked), max(v[0] for v in ranked)
     for column, ((first, second), v) in enumerate(zip(pairs, ranked)):
-        better = int((v > 0).sum())
+        higher = int((v > 0).sum())
         ax = F.axes_at(fig, 48 + column * 246, 246, 220, 100)
         F.style_axis(ax)
-        for part, start, key in ((v[:better], 0, first), (v[better:], better, second)):
+        for part, start, key in ((v[:higher], 0, first), (v[higher:], higher, second)):
             ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0, fill=True,
                       color=color[key], lw=0)
         ax.axhline(0, lw=.8, color=F.MUTED, ls=(0, (4, 3)))
         ax.set_xlim(-3, len(v)); ax.set_ylim(1.08 * lowest, 1.25 * highest)
         ax.set_xticks(range(0, len(v) + 1, 100))
-        ax.text(.98, .93, f"{better} better with {NAMES[first]}", transform=ax.transAxes,
+        ax.text(.98, .93, f"{higher} favor {NAMES[first]}", transform=ax.transAxes,
                 ha="right", va="center", color=color[first])
-        ax.text(.04, .08, f"{len(v) - better} better with {NAMES[second]}", transform=ax.transAxes,
+        ax.text(.04, .08, f"{len(v) - higher} favor {NAMES[second]}", transform=ax.transAxes,
                 va="center", color=color[second])
         ax.set_xlabel("Individuals (ranked)", labelpad=4)
         if column:
