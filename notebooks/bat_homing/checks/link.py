@@ -12,7 +12,8 @@ log link predicts a new bat slightly better, by less than two standard errors
 (ELPD +8.1, SE 4.9, better for 40 of 67 bats).
 
 Read the saved fits and rewrite ``results/link_*.csv``. The ELPD scores
-integrate over every bat's offsets, so run them on a GPU machine::
+integrate over every bat's offsets, so run them on a GPU machine (about six
+hours on a GTX 1080)::
 
     python notebooks/bat_homing/checks/link.py --data-root PATH
 
