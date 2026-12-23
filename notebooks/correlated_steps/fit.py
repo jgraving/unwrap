@@ -3,8 +3,8 @@
 The thinned refits (:data:`models.REFITS`) use each study's own sampler
 settings and seed:
 
-* density--order final fit: ``locust_marching.fit.FINAL_SAMPLER``, seed 123;
-* density--order candidates: nutpie, ``locust_marching.fit.SAMPLER``, seed 123;
+* density--order full model, directions integrated out: nutpie, ``locust_marching.fit.SAMPLER``,
+  seed 123;
 * direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
   chain instead of 1,000 (see ``models.REFITS``), seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
@@ -13,7 +13,8 @@ settings and seed:
   refit on a table rediscretized at another step length, ``Refit.step_length``).
 
 By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
-(:data:`PIN_REVISION`, :data:`PIN_SHA256`), checked against its SHA-256, its
+(:data:`PIN_REVISION`, :data:`PIN_SHA256`) or, for the zebras and the
+density--order model, ``jgraving/unwrap-fits``, checked against its SHA-256, its
 fit metadata and the hash of the thinned table it was sampled on; nothing is
 refitted. With ``UNWRAP_PY_FIT_CACHE=1`` the refits go through
 :func:`unwrap.fit_cache.load_or_fit` instead.
@@ -45,34 +46,6 @@ from correlated_steps import data, models
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
 PIN_REVISION = "a8ff4dd962685653263706f16ed0f0c8373157fb"
 PIN_SHA256 = {
-    "fit_cache/hac_locust_density_hier_every2.meta.json":
-        "570bfb3ebdcac78bfb285b8c7bc3bdd5779e93056f1d0107268d7ea50efbb763",
-    "fit_cache/hac_locust_density_hier_every2.nc":
-        "2813513a3343d3d87bd8b6040f115bc1520126ff485fe555a21254ee55fab9d0",
-    "fit_cache/hac_locust_density_hier_every2_other.meta.json":
-        "22a41fc29d70025f8fab30bc276a414006c343e72a7296b6f692a7202748fd62",
-    "fit_cache/hac_locust_density_hier_every2_other.nc":
-        "9ae51cedc370b1c8a936f5f19757428ca095eac522223f37aa247449b3a20614",
-    "fit_cache/hac_locust_density_hier_intercept_every3.meta.json":
-        "cda449c2eb6c13fe706b8f8b13dde781ca1e2953751d1856df3cdee4ce89213a",
-    "fit_cache/hac_locust_density_hier_intercept_every3.nc":
-        "3921c44906b76d8a885d4b32c439192d538b6fd15ecac4f6ef2a5ebfaaa98f65",
-    "fit_cache/hac_locust_density_hier_t_density_every3.meta.json":
-        "bc60beda888a1afbc7c0622e0a4f6168f8e169037dfc69e6d464bd4072500e71",
-    "fit_cache/hac_locust_density_hier_t_density_every3.nc":
-        "0aaef50d4d48e141764a0b9f248fbf0db6564aa5dbaa5293cad91adac198a473",
-    "fit_cache/hac_locust_density_hier_t_order_every3.meta.json":
-        "e7e45f6990a62ac9eeee4c3b6d58bdb346ac3892d5a4f3b55e929bc4cad5ca4b",
-    "fit_cache/hac_locust_density_hier_t_order_every3.nc":
-        "37b37bb041ffeedb76108d9de74b5713ac3120297e246d32af84657dc36e95c2",
-    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.meta.json":
-        "1706e129aa710493238df864f136cb809cddcd81480f79c797d410c95680901b",
-    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.nc":
-        "4dcc32654335b1f7cfd0c75e97823724d2781a700cef34d5bd5e809b366cda17",
-    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.meta.json":
-        "52a9df33fc6133563ef1ade8393c594e673a2f5932f9873428dbca8001d6da38",
-    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc":
-        "91305d414f7ce2009669f95e3d2707d5ef70b4971a46216c92f62089dae5b23f",
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
         "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
@@ -89,8 +62,8 @@ PIN_SHA256 = {
 #: with these rows one row at a time (:func:`unwrap.pinned.check_table`).
 ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/7fe42c7e157ef32b529a6623335f5525ec5d3be1e0811706deda36d36e3f28d8.json.gz":
-        "e6e79d056364dea3af9bf44421cb866c0739cbce049967797aa65ff0b6a8a5e6",
+    "fit_cache/data_rows/d57e77d86351967820071650647720e7ea982c043635bde173c685c9070c6125.json.gz":
+        "04e31716f14dc2264e38211e9ebfd599f5f2a021ebf8af306557734b805e58ab",
     "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
         "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
     "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":
@@ -130,6 +103,40 @@ FITS_PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
         "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
 }
+#: unwrap-fits commit holding the refits of the full density--order model, and
+#: the SHA-256 of each file. All seven have 0 divergences and pass the gates.
+#: The rows of their tables are in unwrap-data (:data:`PIN_ROWS_SHA256`).
+LOCUST_PIN_REVISION = "26f8b41be54a8565134622e781d7f7339fe8b8cf"
+LOCUST_PIN_SHA256 = {
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.meta.json":
+        "796b92148cca1463937e5f5b3cfe58b72b098f1ed83375a6101b9ced756a4db0",
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.nc":
+        "8d63347267ac6b2670cdcb43bf0691947e0a13e06decf1a18ed704bf14dbb7d0",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.meta.json":
+        "1adaa58503e957a9207f0908b32c5725d56815f09b9d4fee5062917e3f147a9d",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.nc":
+        "9828ba701e52f7f6dad5a25fa5a4a35ab57eef9524aff8f38960626ef66fd71e",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.meta.json":
+        "4c6c8af800864215b8d45b53f2371658ec338e7bec0e61258333aa56e11244db",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.nc":
+        "fe76c10826409b19cffd6acc91f3e25798b67ec31c94f4429b7e538323de59ec",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.meta.json":
+        "18df6dd0961b5f9b3d7c3c13fcbb68a3e796292f77cb5a81e9ee9aee5085b0f1",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.nc":
+        "b293a14eeee9a2036aa5932072134a2c5eaa0b58f497e816fd68980a89376652",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.meta.json":
+        "f31b58c0d783be1fcca53b8fbe15eb55ed5f937f86be249c4e5d03f423b094c4",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.nc":
+        "977232bd70920931280711bf1febb3a72a583a740e611e3b71e8f7d51ef562aa",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.meta.json":
+        "ab498c464c210a179e6c504ee9e99ec3315e11b977877f869e83aa423c81d2eb",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.nc":
+        "f94c432ba5b1b330a74a9f8b536ce09995f765a95fa26a41302e6519c1570df3",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.meta.json":
+        "bda2592d95b8f200172bbdd650e39b5daf7ae8c376e3c1a6a213d0071720f758",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.nc":
+        "a1500324812bbe80aad0282d6a6ba0bdecb7374a0c825172b0f4990341f15f0b",
+}
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
 #: The per-observation deterministics of the bat vMU (``mu``, ``kappa``,
@@ -148,9 +155,6 @@ def sampler_of(refit):
     if refit.study == "locust_marching":
         from locust_marching import fit as la_fit
 
-        if refit.model == "final":
-            return {"sampler": "pymc", **{k: v for k, v in la_fit.FINAL_SAMPLER.items()
-                                          if k != "cores"}}
         return {"sampler": "nutpie", **la_fit.SAMPLER}
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit
@@ -164,15 +168,9 @@ def sampler_of(refit):
     return {"sampler": "pymc", **zebra_models.MODEL_SAMPLING}
 
 
-#: Study names as the pinned snapshots record them: the locust density-order
-#: refits were pinned before the study was renamed locust_marching.
-PINNED_STUDY_NAMES = {"locust_marching": "locust_alignment"}
-
-
 def meta(name):
     refit = models.REFITS[name]
-    study = PINNED_STUDY_NAMES.get(refit.study, refit.study)
-    return {"model": f"{study}: {refit.model or 'intercept-only'}",
+    return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
             **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
                else {}),
@@ -181,12 +179,17 @@ def meta(name):
 
 
 def _prior_meta(refit):
-    """The priors that the bat fit records."""
-    if refit.study != "bat_homing":
-        return {}
-    from bat_homing import models as bat_models
+    """The priors that the density--order and bat fits record."""
+    if refit.study == "bat_homing":
+        from bat_homing import models as bat_models
 
-    return dict(bat_models.MU_TAG_KAPPA_META)
+        return dict(bat_models.MU_TAG_KAPPA_META)
+    if refit.study != "locust_marching":
+        return {}
+    from locust_marching import models as la_models
+
+    return {"kappa_priors": la_models.KAPPA_PRIORS,
+            "agreement_priors": la_models.AGREEMENT_PRIORS, "directions": "integrated"}
 
 
 def _zebra_neighbor_k():
@@ -223,8 +226,6 @@ def _sample(refit, model):
     if refit.study == "locust_marching":
         from locust_marching import fit as la_fit
 
-        if refit.model == "final":
-            return model.fit(**la_fit.FINAL_SAMPLER, random_seed=seed, progressbar=False)
         return la_fit.fit_hierarchical(model, seed=seed)
     if refit.study == "locust_decision":
         from locust_decision import fit as ld_fit
@@ -267,22 +268,27 @@ def _pinned_root():
         except (FileNotFoundError, ValueError):
             continue
     # keyed by the fits commit, because a refit keeps its file names
-    return PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
+    return (PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
+                             f"-{LOCUST_PIN_REVISION[:8]}")
 
 
 def _pin(name):
-    """``(hashes, revision, repo, rows hashes, rows revision)`` of the pinned
-    refit ``name``: :data:`FITS_PIN_SHA256` in unwrap-fits, or
-    :data:`PIN_SHA256` in unwrap-data."""
+    """``(hashes, revision, repo, rows hashes, rows revision, rows repo)`` of
+    the pinned refit ``name``: :data:`FITS_PIN_SHA256` or
+    :data:`LOCUST_PIN_SHA256` in unwrap-fits, or :data:`PIN_SHA256` in
+    unwrap-data."""
+    data_rows = (PIN_ROWS_SHA256, ROWS_REVISION, pinned.DATA_REPO)
     if f"fit_cache/{name}.nc" in FITS_PIN_SHA256:
         return (FITS_PIN_SHA256, FITS_PIN_REVISION, FITS_PIN_REPO, FITS_PIN_ROWS_SHA256,
-                FITS_PIN_REVISION)
-    return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, PIN_ROWS_SHA256, ROWS_REVISION
+                FITS_PIN_REVISION, FITS_PIN_REPO)
+    if f"fit_cache/{name}.nc" in LOCUST_PIN_SHA256:
+        return LOCUST_PIN_SHA256, LOCUST_PIN_REVISION, FITS_PIN_REPO, *data_rows
+    return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, *data_rows
 
 
 def _pinned_data_sha256(root, name):
     """The input-data fingerprint recorded by the pinned refit ``name``."""
-    hashes, revision, repo, _, _ = _pin(name)
+    hashes, revision, repo, *_ = _pin(name)
     relative = f"fit_cache/{name}.meta.json"
     pinned.fetch(root, {relative: hashes[relative]}, revision, download=DOWNLOAD, repo=repo)
     return json.loads((Path(root) / relative).read_text())["data_sha256"]
@@ -296,14 +302,14 @@ def load_pinned(name, *, columns, root=None):
     fingerprint the snapshot records: exactly, or, when last-bit drift of
     the trajectory step tables between machines (``arctan2``) changes that
     hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`). The
-    zebra refits come from unwrap-fits instead (:data:`FITS_PIN_SHA256`,
-    :data:`FITS_PIN_ROWS_SHA256`)."""
+    zebra and density--order refits come from unwrap-fits instead
+    (:data:`FITS_PIN_SHA256`, :data:`LOCUST_PIN_SHA256`)."""
     root = Path(root) if root is not None else _pinned_root()
-    hashes, revision, repo, rows_hashes, rows_revision = _pin(name)
+    hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
     try:
         pinned.check_table(root, columns, _pinned_data_sha256(root, name),
                            rows_hashes=rows_hashes, revision=rows_revision,
-                           download=DOWNLOAD, label=name, repo=repo)
+                           download=DOWNLOAD, label=name, repo=rows_repo)
     except fit_cache.CacheMismatch as exc:
         raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
                          f"was sampled on: {exc}") from None
@@ -330,16 +336,11 @@ def load_or_fit(name, df):
         from locust_decision.models import name_sorted
 
         idata = name_sorted(idata)
-    if refit.study == "locust_marching":
-        from locust_marching import fit as la_fit
-
-        if refit.model != "final":
-            idata = la_fit.uncentre_intercepts(model, idata)
     if refit.study == "bat_homing" and "kappa" not in idata.posterior:
         from bat_homing import posthoc as bat_posthoc
 
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
-    if refit.study in ("locust_marching", "zebra_group_escape") and model.backend is None:
+    if refit.study == "zebra_group_escape" and model.backend is None:
         model.build()
     return model, idata
 
@@ -356,15 +357,15 @@ def bat_indices(df):
 # ----------------------------------------------------------------------
 def load_full(study, df):
     """The pinned full fit of ``study`` on its full table ``df``, as
-    ``(model, idata)``: the final density--order fit, the direction-choice
+    ``(model, idata)``: the full density--order model, the direction-choice
     bimodal mixture, the bat vMU, the zebra "+ neighbor alignment" model and
-    the beetle additive-offsets model."""
+    the beetle treatment model."""
     if study == "locust_marching":
         from locust_marching import fit as la_fit
         from locust_marching import models as la_models
 
-        model = la_models.hierarchical_model(df, "t_density * t_order")
-        return model, la_fit.load_or_fit_final(model)
+        model = la_models.own_direction_model(df)
+        return model, la_fit.load_or_fit_own_direction(model, df)
     if study == "locust_decision":
         from locust_decision import fit as ld_fit
         from locust_decision import models as ld_models
@@ -396,25 +397,21 @@ def load_full(study, df):
         from beetle_light_pollution import fit as beetle_fit
         from beetle_light_pollution import models as beetle_models
 
-        # The additive-offsets model, which this notebook's saved outputs
-        # were computed from; the beetle study's treatment model became the
-        # unpooled light-off model in jgraving/unwrap#523.
-        model = beetle_models.additive_offsets_model(df)
-        return model, beetle_fit.load_or_fit_additive(model)
+        model = beetle_models.treatment_model(df)
+        return model, beetle_fit.load_or_fit_treatment(model)
     raise KeyError(study)
 
 
 def load_density_order_candidates(df):
-    """The five pinned density--order candidates on all steps, as
-    ``{name: (model, idata)}`` with Bambi's uncentred intercepts."""
+    """The five pinned fits of the full density--order model on all steps, as
+    ``{name: idata}``."""
     from locust_marching import fit as la_fit
 
-    fits, _ = la_fit.fit_candidates(df)
-    return fits
+    return la_fit.fit_own_direction(df)[0]
 
 
 def thinned_candidates(df3):
-    """The five candidates refitted on every third step, as ``{name: (model, idata)}``."""
+    """The five candidates refitted on every third step, as ``{name: idata}``."""
     from locust_marching import models as la_models
 
     fits = {}
@@ -422,7 +419,7 @@ def thinned_candidates(df3):
                                   [n for n, r in models.REFITS.items()
                                    if r.study == "locust_marching" and r.every == 3]):
         assert models.REFITS[name].model == rhs, (name, rhs)
-        fits[label] = load_or_fit(name, df3)
+        fits[label] = load_or_fit(name, df3)[1]
     return fits
 
 
@@ -507,7 +504,7 @@ if __name__ == "__main__":
 
 
 #: The refits on every second step, by study (``models.REFITS`` names).
-EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
+EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
           "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
@@ -515,13 +512,13 @@ EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
 
 def load_every_second(tables):
     """The refits on every second step of each study's table, and the locust
-    density--order final fit on the other half of the steps.
+    density--order model on the other half of the steps.
 
     ``tables`` maps each study to its full step table. Returns
     ``(thinned, other_half)``: ``{study: idata}`` and the other half's idata.
     """
     thinned = {key: load_or_fit(name, data.thin(tables[key], 2))[1]
                for key, name in EVERY2.items()}
-    other_half = load_or_fit("hac_locust_density_hier_every2_other",
+    other_half = load_or_fit(models.locust_refit("t_density * t_order", "every2_other"),
                              data.thin(tables["locust_marching"], 2, 1))[1]
     return thinned, other_half

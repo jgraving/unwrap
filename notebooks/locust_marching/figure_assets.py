@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Extract the original JPEGs and panels a–e from the manuscript figure.
 
-Panel f's model comparison is extracted from the notebook by
-``notebooks/locust_marching/figure_loio_selection.py``.
+Panel f's model comparison is written by
+``notebooks/locust_marching/figure_own_direction.py``.
 
 No page screenshots or resampling: image streams retain their native pixels.
 PyMuPDF is required only for this optional source-preparation command.

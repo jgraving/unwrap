@@ -77,7 +77,7 @@ ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_log_lin_spread_M2"),
 LAG_10M = {2.0: 5, 5.0: 2}
 SWEEP_STUDIES = ("locust_marching", "locust_decision", ZEBRA, "bat_homing")
 TRAJECTORY = ("locust_marching", "locust_decision", "bat_homing", "zebra_group_escape")
-EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
+EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
           "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
@@ -101,7 +101,7 @@ def compute(data_root=None, *, loio=True, log=print):
         _, thin_fits["Every 2nd step"] = fit.load_or_fit(EVERY2[key], data.thin(df, 2))
         if key == "locust_marching":
             _, thin_fits["Other half"] = fit.load_or_fit(
-                "hac_locust_density_hier_every2_other", data.thin(df, 2, 1))
+                models.locust_refit("t_density * t_order", "every2_other"), data.thin(df, 2, 1))
         out["effects"].append(posthoc.effect_table(key, thin_fits))
         for label, idata in thin_fits.items():
             if label != "All steps":
@@ -116,11 +116,11 @@ def compute(data_root=None, *, loio=True, log=print):
         df = tables["locust_marching"]
         df3 = data.thin(df, 3)
         every3 = fit.thinned_candidates(df3)
-        for label, (_, idata) in every3.items():
+        for label, idata in every3.items():
             out["diagnostics"][f"locust_marching candidate {label}: every 3rd step"] = \
                 posthoc.sampling_summary(idata)
         t3 = posthoc.effect_table("locust_marching",
-                                  {"Every 3rd step": every3["Density × Order"][1]})
+                                  {"Every 3rd step": every3["Density × Order"]})
         out["effects"] = pd.concat([out["effects"], t3], ignore_index=True)
         out["loio"] = {"All steps": posthoc.loio_ranking(fit.load_density_order_candidates(df), df),
                        "Every 3rd step": posthoc.loio_ranking(every3, df3)}
@@ -132,18 +132,18 @@ def numbers(out):
     lag1 = {}
     for key, (resid, head) in out["acf"].items():
         r = resid.iloc[0]
-        lag1[key] = {"residual": round(float(r["mean"]), 3),
-                     "residual_interval": [round(float(r["lo"]), 3), round(float(r["hi"]), 3)],
-                     "null_mean": round(float(r["null_mean"]), 3),
-                     "null_interval": [round(float(r["null_lo"]), 3),
-                                       round(float(r["null_hi"]), 3)],
-                     "heading": round(float(head.iloc[0]["mean"]), 3)}
+        lag1[key] = {"residual": round(float(r["mean"]), 4),
+                     "residual_interval": [round(float(r["lo"]), 4), round(float(r["hi"]), 4)],
+                     "null_mean": round(float(r["null_mean"]), 4),
+                     "null_interval": [round(float(r["null_lo"]), 4),
+                                       round(float(r["null_hi"]), 4)],
+                     "heading": round(float(head.iloc[0]["mean"]), 4)}
     zebra = out["acf"]["zebra_group_escape"][0]
     first = zebra[zebra["mean"] > zebra["null_hi"]]["lag"]
     ratios = posthoc.sd_ratios(out["effects"])
     res = {
         "lag1": lag1,
-        "zebra_residual_lags_1_to_4": [round(float(v), 3) for v in zebra["mean"].iloc[:4]],
+        "zebra_residual_lags_1_to_4": [round(float(v), 4) for v in zebra["mean"].iloc[:4]],
         "zebra_design_effect": [round(v, 3) for v in
                                 posthoc.design_effect(zebra["mean"].iloc[:4])],
         "zebra_last_lag_above_null": int(first.max()) if len(first) else None,
@@ -279,7 +279,7 @@ def zebra_step_length_numbers(out):
                    "mean_direction_deg": summary(rows[rows["kind"] == "mu"])}
                for f, rows in out["effects"].groupby("fit", sort=False)}
     resid = {f"{length:g} m": {
-        "lag1": _r(t.iloc[0]["mean"]), "lag1_interval": [_r(t.iloc[0]["lo"]),
+        "lag1": _r(t.iloc[0]["mean"], 4), "lag1_interval": [_r(t.iloc[0]["lo"]),
                                                          _r(t.iloc[0]["hi"])],
         "lag1_null_interval": [_r(t.iloc[0]["null_lo"]), _r(t.iloc[0]["null_hi"])],
         "at_10m": _r(t.iloc[1]["mean"]), "at_10m_lag": int(t.iloc[1]["lag"]),
@@ -405,7 +405,9 @@ def main(argv=None) -> int:
     written = render(out, args.output_dir)
     record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,
               "fit_pin_revision_unwrap_fits": fit.FITS_PIN_REVISION,
-              "fit_pins": {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256}, "fonts": fonts, "numbers": numbers(out),
+              "fit_pin_revision_locusts": fit.LOCUST_PIN_REVISION,
+              "fit_pins": {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256, **fit.LOCUST_PIN_SHA256},
+              "fonts": fonts, "numbers": numbers(out),
               "outputs": {p.name: sha256(p) for p in written}}
     (args.output_dir / f"{STEM}.json").write_text(json.dumps(record, indent=2) + "\n")
     print(f"wrote {', '.join(p.name for p in written)} and {STEM}.json")

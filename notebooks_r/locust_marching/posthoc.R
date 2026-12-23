@@ -54,9 +54,9 @@ candidate_rhs <- c("Intercept-only" = "1", "Density" = "t_density",
 
 # Slope priors (direction, concentration) of each population-level term.
 slope_priors <- list(
-  "t_density" = c("normal(0, pi()/2)", "normal(0, 0.6)"),
-  "t_order" = c("normal(0, pi()/2)", "normal(0, 0.6)"),
-  "t_density:t_order" = c("normal(0, pi()/4)", "normal(0, 0.4)"))
+  "t_density" = c("normal(0, pi()/2)", "normal(0, 2)"),
+  "t_order" = c("normal(0, pi()/2)", "normal(0, 2)"),
+  "t_density:t_order" = c("normal(0, pi()/4)", "normal(0, 2)"))
 
 rhs_terms <- function(rhs) {
   if (rhs == "1") return(character())
@@ -74,7 +74,7 @@ hier_formula <- function(rhs = "t_density * t_order") {
 hier_priors <- function(rhs = "t_density * t_order") {
   p <- prior("unwrap_von_mises(0, 3)", class = "Intercept") +
     prior("normal(log(exp(2) - 1), 0.5)", class = "Intercept", dpar = "kappa") +
-    prior("normal(log(exp(1) - 1), 0.3)", class = "sd", dpar = "kappa")
+    prior("normal(0, 2)", class = "sd", dpar = "kappa")
   for (term in rhs_terms(rhs)) {
     p <- p + set_prior(slope_priors[[term]][1], class = "b", coef = term) +
       set_prior(slope_priors[[term]][2], class = "b", coef = term, dpar = "kappa")

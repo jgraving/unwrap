@@ -7,8 +7,7 @@ is on ``sys.path``)::
     from locust_marching import data, models, fit, posthoc, plots
 
 * ``data``:    rediscretization of the raw tracks into steps;
-* ``models``:  the screening model and the five step-level hierarchical
-               candidates (Bambi);
+* ``models``:  the simpler models (Bambi) and the full model (PyMC);
 * ``fit``:     seed, sampler settings, fit-cache keys, loading the pinned
                fits, and a CLI that refits;
 * ``posthoc``: modelling tables, sampling gates, PSIS leave-one-individual-
@@ -20,6 +19,7 @@ is on ``sys.path``)::
 The ``figure_*`` scripts prepare the inputs that ``figures`` reads (see
 ``FIGURE.md``): ``figure_assets`` and ``figure_images`` extract the panel
 artwork and photos from the manuscript PDF, ``figure_refresh`` re-exports
-the figure artwork without the model fits, and ``figure_loio_selection``
-and ``figure_individual_sd`` write the panel f and g summaries.
+the figure artwork without the model fits, ``figure_own_direction`` writes
+the held-out scores of panels f and g, and ``figure_model_comparison`` draws
+the supplementary comparison with the simpler models.
 """
