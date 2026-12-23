@@ -2,7 +2,7 @@ import sys, numpy as np, pandas as pd, arviz as az
 sys.path.insert(0,"unwrap/notebooks"); sys.path.insert(0,"unwrap")
 from locust_marching import posthoc
 df=pd.read_pickle("df.pkl"); D="unwrap-fits/fit_cache/locust_density_own_direction_"
-N={"DxO_sampled":"t_densityxt_order","Density_x_Order":"t_densityxt_order_integrated","Density_Order":"t_densitypt_order","Order":"t_order","Density":"t_density","Intercept_only":"intercept"}
+N={"DxO_sampled":"t_densityxt_order","Intercept_only_ta95":"intercept_ta95","Density_x_Order":"t_densityxt_order_integrated","Density_Order":"t_densitypt_order","Order":"t_order","Density":"t_density","Intercept_only":"intercept"}
 def hdi(x,p=.9):
     x=np.sort(x); k=int(np.floor(p*len(x))); w=x[k:]-x[:-k]; i=w.argmin(); return x[i],x[i+k]
 for nm in sys.argv[1:]:

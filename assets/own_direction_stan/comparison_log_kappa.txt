@@ -1,6 +1,6 @@
 Stan (R) against the Python refits on unwrap-fits, branch locust-log-kappa (full models 10eeced, thinned 26f8b41).
 The Python Density fit has 1 divergence and does not pass its sampling checks.
-No Python refit of the Intercept_only model with these links existed yet.
+The Python Intercept_only fit has 1 divergence too. A test of it with target_accept 0.95 passes (551c9cd).
 
 Full models. Density_x_Order is against the Python fit that integrates the directions out:
 Density_x_Order  elpd R -28884.04 py -28884.09 max|locust diff| 0.056 max k 0.32/0.32 dir max nan deg; 10/10 params, max mean diff 0.047 SD (kmu_slope[3]), HDI edge max 0.19 SD; missing set() set()
@@ -13,6 +13,10 @@ R Density -165.9 ± 17.8
 py Density_Order -9.5 ± 5.0
 py Order -17.5 ± 7.8
 py Density -165.8 ± 17.8
+
+Intercept_only against the two Python fits:
+Intercept_only (Python target_accept 0.9) elpd R -29058.44 py -29058.43 max|locust diff| 0.017 max k 0.18/0.17 dir max 2.03 deg; 4/4 params, max mean diff 0.047 SD (kappa_intercept), HDI edge max 0.10 SD; missing set() set()
+Intercept_only (Python target_accept 0.95) elpd R -29058.44 py -29058.31 max|locust diff| 0.004 max k 0.18/0.12 dir max 2.24 deg; 4/4 params, max mean diff 0.019 SD (mu), HDI edge max 0.15 SD; missing set() set()
 
 Density_x_Order against the Python fit that samples the directions:
 DxO_sampled      elpd R -28884.04 py -28883.91 max|locust diff| 0.038 max k 0.32/0.34 dir max 2.04 deg; 10/10 params, max mean diff 0.072 SD (sigma), HDI edge max 0.16 SD; missing set() set()
