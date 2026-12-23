@@ -405,7 +405,9 @@ def main(argv=None) -> int:
     written = render(out, args.output_dir)
     record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,
               "fit_pin_revision_unwrap_fits": fit.FITS_PIN_REVISION,
-              "fit_pins": {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256}, "fonts": fonts, "numbers": numbers(out),
+              "fit_pin_revision_locusts": fit.LOCUST_PIN_REVISION,
+              "fit_pins": {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256, **fit.LOCUST_PIN_SHA256},
+              "fonts": fonts, "numbers": numbers(out),
               "outputs": {p.name: sha256(p) for p in written}}
     (args.output_dir / f"{STEM}.json").write_text(json.dumps(record, indent=2) + "\n")
     print(f"wrote {', '.join(p.name for p in written)} and {STEM}.json")
