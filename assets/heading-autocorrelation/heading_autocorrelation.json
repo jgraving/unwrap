@@ -1,22 +1,9 @@
 {
-  "code_revision": "48f246fab9daaa9aa29d0cb76a7e6b1586030f27",
+  "code_revision": "c9025246793127fea657ae346f7e6335322a71d8",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "09e686cf130356d34f2d95b5b2e31eaa21b964c4",
+  "fit_pin_revision_locusts": "26f8b41be54a8565134622e781d7f7339fe8b8cf",
   "fit_pins": {
-    "fit_cache/hac_locust_density_hier_every2.meta.json": "c4cef996cab1858082c4182a4869366559f3fc6ca23f16026ad4717da8cfeaa2",
-    "fit_cache/hac_locust_density_hier_every2.nc": "9927d86401d94e397a15295b352dd85906b8e24c9f579ad9a87ec8dfde51f645",
-    "fit_cache/hac_locust_density_hier_every2_other.meta.json": "6bc72db94ab756e9d7261c1a43d25588fba732940e897e8b15f7e0a5d4349ad1",
-    "fit_cache/hac_locust_density_hier_every2_other.nc": "af19e8161c4bcf320906f149ae39f2233e5573cb086a26e6069fc8425ef189be",
-    "fit_cache/hac_locust_density_hier_intercept_every3.meta.json": "950e8e66844c0d21132be375dc128b15b920f8a8d272faeb50980aa3ed6bc78b",
-    "fit_cache/hac_locust_density_hier_intercept_every3.nc": "ff4b3729d73d3afef4bb9615122eb16c24bf604dfbc653d108324f4ed73849cb",
-    "fit_cache/hac_locust_density_hier_t_density_every3.meta.json": "af6e251e90261088563ecaf04e5c22595c476daad85c2d083239d54941a15e5b",
-    "fit_cache/hac_locust_density_hier_t_density_every3.nc": "c68bc932a364522740b50394e9c5ee6c285c036e72f00035bcbfbb4dde8dfd4b",
-    "fit_cache/hac_locust_density_hier_t_order_every3.meta.json": "c56c2be86b25276ee20a3f1c28d89524b85bc990512cbea89e235aa367a5ca3e",
-    "fit_cache/hac_locust_density_hier_t_order_every3.nc": "e06aef484f3696c9c20a2321cc366e55ff527d5ebb590cfb837deb4aedb3f6ee",
-    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.meta.json": "a808c9c4209793388ede3fccda2bb364f5a2356e0340398bf345cf8292b6913f",
-    "fit_cache/hac_locust_density_hier_t_densitypt_order_every3.nc": "9cbd24063148231229b714e1d0cabf9e289903391f880684dbe33cc6989cadcf",
-    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.meta.json": "fc27cd4777c9e9c31eddf72f22dd88f1e60b1520c9fb469bf1b6c16eabf668d3",
-    "fit_cache/hac_locust_density_hier_t_densityxt_order_every3.nc": "5e98a55946d5226cc621b4aa96070a1bec1c42a6113ce4733c418c7200d1a061",
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json": "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
     "fit_cache/hac_locust_direction_bimodal_every2.nc": "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_h2_every2.meta.json": "3ca930705900a2cf14ceecdfd6794a2b39ef90b9bc0a68d556983c0a52652087",
@@ -24,7 +11,21 @@
     "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.meta.json": "0180dc11059c958a240055260af087326aa79921dc98d484e36b122c355abbb9",
     "fit_cache/hac_zebra_masked5m_k3_log_lin_M2_every2.nc": "5224c8675af2838159fc81b9b219647a00173ab2d8c6200fb5a1936d6e2b1266",
     "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.meta.json": "b37505235990aa111f2b412cf822d96fb97ee09f9062b3c02b3a8ca3fc45187b",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc": "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69"
+    "fit_cache/hac_zebra_masked2m_k3_log_lin_M2.nc": "f77e55d3d2b2b40f8888c37681cf65d1b0ae722c6d7169dab3ceca4b61becb69",
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.meta.json": "796b92148cca1463937e5f5b3cfe58b72b098f1ed83375a6101b9ced756a4db0",
+    "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.nc": "8d63347267ac6b2670cdcb43bf0691947e0a13e06decf1a18ed704bf14dbb7d0",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.meta.json": "1adaa58503e957a9207f0908b32c5725d56815f09b9d4fee5062917e3f147a9d",
+    "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.nc": "9828ba701e52f7f6dad5a25fa5a4a35ab57eef9524aff8f38960626ef66fd71e",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.meta.json": "4c6c8af800864215b8d45b53f2371658ec338e7bec0e61258333aa56e11244db",
+    "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.nc": "fe76c10826409b19cffd6acc91f3e25798b67ec31c94f4429b7e538323de59ec",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.meta.json": "18df6dd0961b5f9b3d7c3c13fcbb68a3e796292f77cb5a81e9ee9aee5085b0f1",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.nc": "b293a14eeee9a2036aa5932072134a2c5eaa0b58f497e816fd68980a89376652",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.meta.json": "f31b58c0d783be1fcca53b8fbe15eb55ed5f937f86be249c4e5d03f423b094c4",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.nc": "977232bd70920931280711bf1febb3a72a583a740e611e3b71e8f7d51ef562aa",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.meta.json": "ab498c464c210a179e6c504ee9e99ec3315e11b977877f869e83aa423c81d2eb",
+    "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.nc": "f94c432ba5b1b330a74a9f8b536ce09995f765a95fa26a41302e6519c1570df3",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.meta.json": "bda2592d95b8f200172bbdd650e39b5daf7ae8c376e3c1a6a213d0071720f758",
+    "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.nc": "a1500324812bbe80aad0282d6a6ba0bdecb7374a0c825172b0f4990341f15f0b"
   },
   "fonts": {
     "font_family": "Arial",
@@ -34,15 +35,15 @@
   "numbers": {
     "lag1": {
       "locust_marching": {
-        "residual": 0.679,
+        "residual": 0.588,
         "residual_interval": [
-          0.679,
-          0.68
+          0.587,
+          0.589
         ],
-        "null_mean": 0.221,
+        "null_mean": 0.0,
         "null_interval": [
-          0.214,
-          0.228
+          -0.009,
+          0.009
         ],
         "heading": 0.58
       },
@@ -86,15 +87,15 @@
         "heading": 0.782
       },
       "beetle_light_pollution": {
-        "residual": 0.189,
+        "residual": 0.185,
         "residual_interval": [
-          0.153,
-          0.242
+          0.147,
+          0.231
         ],
-        "null_mean": 0.033,
+        "null_mean": 0.022,
         "null_interval": [
-          -0.062,
-          0.135
+          -0.083,
+          0.125
         ],
         "heading": 0.092
       }
@@ -116,210 +117,240 @@
         "fit": "All steps",
         "effect": "\u03ba: order",
         "kind": "kappa",
-        "mean": 2.5674,
-        "lo": 2.2842,
-        "hi": 2.8535,
-        "sd": 0.1769
-      },
-      {
-        "study": "locust_marching",
-        "fit": "All steps",
-        "effect": "\u03bc: order",
-        "kind": "mu",
-        "mean": -0.6621,
-        "lo": -2.1405,
-        "hi": 0.8053,
-        "sd": 0.9012
+        "mean": 0.5428,
+        "lo": 0.4744,
+        "hi": 0.6124,
+        "sd": 0.042
       },
       {
         "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03ba: density",
         "kind": "kappa",
-        "mean": 0.517,
-        "lo": 0.2279,
-        "hi": 0.7965,
-        "sd": 0.1726
-      },
-      {
-        "study": "locust_marching",
-        "fit": "All steps",
-        "effect": "\u03bc: density",
-        "kind": "mu",
-        "mean": -9.7379,
-        "lo": -11.2844,
-        "hi": -8.1962,
-        "sd": 0.9292
+        "mean": 0.1251,
+        "lo": 0.0556,
+        "hi": 0.1967,
+        "sd": 0.0428
       },
       {
         "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
-        "mean": 0.8839,
-        "lo": 0.4574,
-        "hi": 1.3154,
-        "sd": 0.2604
+        "mean": 0.2376,
+        "lo": 0.1311,
+        "hi": 0.3433,
+        "sd": 0.065
       },
       {
         "study": "locust_marching",
         "fit": "All steps",
-        "effect": "\u03bc: density \u00d7 order",
+        "effect": "\u03ba_\u03bc: order",
+        "kind": "kappa",
+        "mean": 2.9816,
+        "lo": 2.4408,
+        "hi": 3.575,
+        "sd": 0.3437
+      },
+      {
+        "study": "locust_marching",
+        "fit": "All steps",
+        "effect": "\u03ba_\u03bc: density",
+        "kind": "kappa",
+        "mean": 1.0083,
+        "lo": 0.5457,
+        "hi": 1.4854,
+        "sd": 0.2861
+      },
+      {
+        "study": "locust_marching",
+        "fit": "All steps",
+        "effect": "\u03ba_\u03bc: density \u00d7 order",
+        "kind": "kappa",
+        "mean": 1.3902,
+        "lo": 0.5973,
+        "hi": 2.1795,
+        "sd": 0.487
+      },
+      {
+        "study": "locust_marching",
+        "fit": "All steps",
+        "effect": "\u03bc: population",
         "kind": "mu",
-        "mean": 13.2216,
-        "lo": 11.0316,
-        "hi": 15.4683,
-        "sd": 1.3655
+        "mean": 2.7987,
+        "lo": -0.6118,
+        "hi": 6.2054,
+        "sd": 2.0903
       },
       {
         "study": "locust_marching",
         "fit": "All steps",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
-        "mean": 2.0831,
-        "lo": 1.9214,
-        "hi": 2.2528,
-        "sd": 0.1017
+        "mean": 0.5132,
+        "lo": 0.4766,
+        "hi": 0.5527,
+        "sd": 0.023
       },
       {
         "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: order",
         "kind": "kappa",
-        "mean": 2.4163,
-        "lo": 2.1329,
-        "hi": 2.7081,
-        "sd": 0.1757
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Every 2nd step",
-        "effect": "\u03bc: order",
-        "kind": "mu",
-        "mean": -0.9169,
-        "lo": -3.0836,
-        "hi": 1.2001,
-        "sd": 1.3063
+        "mean": 0.5532,
+        "lo": 0.4816,
+        "hi": 0.6282,
+        "sd": 0.0449
       },
       {
         "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: density",
         "kind": "kappa",
-        "mean": 0.4723,
-        "lo": 0.2008,
-        "hi": 0.7358,
-        "sd": 0.1618
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Every 2nd step",
-        "effect": "\u03bc: density",
-        "kind": "mu",
-        "mean": -10.3427,
-        "lo": -12.5209,
-        "hi": -8.2573,
-        "sd": 1.3022
+        "mean": 0.0862,
+        "lo": 0.0124,
+        "hi": 0.1588,
+        "sd": 0.0452
       },
       {
         "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
-        "mean": 0.8901,
-        "lo": 0.4696,
-        "hi": 1.3108,
-        "sd": 0.2595
+        "mean": 0.2803,
+        "lo": 0.1661,
+        "hi": 0.3962,
+        "sd": 0.0691
       },
       {
         "study": "locust_marching",
         "fit": "Every 2nd step",
-        "effect": "\u03bc: density \u00d7 order",
+        "effect": "\u03ba_\u03bc: order",
+        "kind": "kappa",
+        "mean": 3.0182,
+        "lo": 2.4594,
+        "hi": 3.6396,
+        "sd": 0.3645
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 2nd step",
+        "effect": "\u03ba_\u03bc: density",
+        "kind": "kappa",
+        "mean": 1.1954,
+        "lo": 0.716,
+        "hi": 1.6972,
+        "sd": 0.3006
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 2nd step",
+        "effect": "\u03ba_\u03bc: density \u00d7 order",
+        "kind": "kappa",
+        "mean": 1.2793,
+        "lo": 0.4421,
+        "hi": 2.1226,
+        "sd": 0.516
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 2nd step",
+        "effect": "\u03bc: population",
         "kind": "mu",
-        "mean": 12.7976,
-        "lo": 9.6533,
-        "hi": 16.0034,
-        "sd": 1.9308
+        "mean": 2.7738,
+        "lo": -0.7222,
+        "hi": 6.2451,
+        "sd": 2.1059
       },
       {
         "study": "locust_marching",
         "fit": "Every 2nd step",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
-        "mean": 1.8552,
-        "lo": 1.6937,
-        "hi": 2.0329,
-        "sd": 0.1029
+        "mean": 0.4877,
+        "lo": 0.4471,
+        "hi": 0.5316,
+        "sd": 0.0261
       },
       {
         "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: order",
         "kind": "kappa",
-        "mean": 2.4915,
-        "lo": 2.1957,
-        "hi": 2.7978,
-        "sd": 0.1825
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Other half",
-        "effect": "\u03bc: order",
-        "kind": "mu",
-        "mean": -1.1458,
-        "lo": -3.2548,
-        "hi": 1.0152,
-        "sd": 1.3014
+        "mean": 0.5707,
+        "lo": 0.4956,
+        "hi": 0.6464,
+        "sd": 0.0462
       },
       {
         "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: density",
         "kind": "kappa",
-        "mean": 0.4109,
-        "lo": 0.1313,
-        "hi": 0.6942,
-        "sd": 0.1711
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Other half",
-        "effect": "\u03bc: density",
-        "kind": "mu",
-        "mean": -8.5716,
-        "lo": -10.7731,
-        "hi": -6.3424,
-        "sd": 1.3516
+        "mean": 0.143,
+        "lo": 0.0613,
+        "hi": 0.2239,
+        "sd": 0.0489
       },
       {
         "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
-        "mean": 0.9242,
-        "lo": 0.4946,
-        "hi": 1.3552,
-        "sd": 0.2637
+        "mean": 0.23,
+        "lo": 0.1138,
+        "hi": 0.3444,
+        "sd": 0.07
       },
       {
         "study": "locust_marching",
         "fit": "Other half",
-        "effect": "\u03bc: density \u00d7 order",
+        "effect": "\u03ba_\u03bc: order",
+        "kind": "kappa",
+        "mean": 3.0104,
+        "lo": 2.4456,
+        "hi": 3.6595,
+        "sd": 0.3701
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Other half",
+        "effect": "\u03ba_\u03bc: density",
+        "kind": "kappa",
+        "mean": 0.8526,
+        "lo": 0.3574,
+        "hi": 1.3487,
+        "sd": 0.3013
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Other half",
+        "effect": "\u03ba_\u03bc: density \u00d7 order",
+        "kind": "kappa",
+        "mean": 1.3611,
+        "lo": 0.518,
+        "hi": 2.1902,
+        "sd": 0.5158
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Other half",
+        "effect": "\u03bc: population",
         "kind": "mu",
-        "mean": 13.3462,
-        "lo": 10.094,
-        "hi": 16.6574,
-        "sd": 1.9831
+        "mean": 2.4315,
+        "lo": -0.9961,
+        "hi": 5.8181,
+        "sd": 2.0819
       },
       {
         "study": "locust_marching",
         "fit": "Other half",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
-        "mean": 1.9448,
-        "lo": 1.7725,
-        "hi": 2.1295,
-        "sd": 0.1086
+        "mean": 0.518,
+        "lo": 0.4744,
+        "hi": 0.5642,
+        "sd": 0.0272
       },
       {
         "study": "locust_decision",
@@ -866,70 +897,80 @@
         "fit": "Every 3rd step",
         "effect": "\u03ba: order",
         "kind": "kappa",
-        "mean": 2.2848,
-        "lo": 2.0088,
-        "hi": 2.568,
-        "sd": 0.1699
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Every 3rd step",
-        "effect": "\u03bc: order",
-        "kind": "mu",
-        "mean": -3.1301,
-        "lo": -5.8612,
-        "hi": -0.4677,
-        "sd": 1.6389
+        "mean": 0.5659,
+        "lo": 0.4853,
+        "hi": 0.6463,
+        "sd": 0.0492
       },
       {
         "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03ba: density",
         "kind": "kappa",
-        "mean": 0.4126,
-        "lo": 0.143,
-        "hi": 0.6841,
-        "sd": 0.1646
-      },
-      {
-        "study": "locust_marching",
-        "fit": "Every 3rd step",
-        "effect": "\u03bc: density",
-        "kind": "mu",
-        "mean": -10.0305,
-        "lo": -12.6796,
-        "hi": -7.2603,
-        "sd": 1.6326
+        "mean": 0.0983,
+        "lo": 0.0181,
+        "hi": 0.1783,
+        "sd": 0.0498
       },
       {
         "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
-        "mean": 0.8162,
-        "lo": 0.4163,
-        "hi": 1.2321,
-        "sd": 0.2487
+        "mean": 0.2813,
+        "lo": 0.1618,
+        "hi": 0.4055,
+        "sd": 0.0744
       },
       {
         "study": "locust_marching",
         "fit": "Every 3rd step",
-        "effect": "\u03bc: density \u00d7 order",
+        "effect": "\u03ba_\u03bc: order",
+        "kind": "kappa",
+        "mean": 3.1592,
+        "lo": 2.5433,
+        "hi": 3.7965,
+        "sd": 0.388
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 3rd step",
+        "effect": "\u03ba_\u03bc: density",
+        "kind": "kappa",
+        "mean": 1.131,
+        "lo": 0.5437,
+        "hi": 1.7395,
+        "sd": 0.365
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 3rd step",
+        "effect": "\u03ba_\u03bc: density \u00d7 order",
+        "kind": "kappa",
+        "mean": 1.3205,
+        "lo": 0.3981,
+        "hi": 2.2759,
+        "sd": 0.5672
+      },
+      {
+        "study": "locust_marching",
+        "fit": "Every 3rd step",
+        "effect": "\u03bc: population",
         "kind": "mu",
-        "mean": 13.1804,
-        "lo": 8.9936,
-        "hi": 17.416,
-        "sd": 2.5221
+        "mean": 2.4,
+        "lo": -0.8157,
+        "hi": 5.7352,
+        "sd": 2.0112
       },
       {
         "study": "locust_marching",
         "fit": "Every 3rd step",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
-        "mean": 1.6844,
-        "lo": 1.5253,
-        "hi": 1.8632,
-        "sd": 0.1029
+        "mean": 0.49,
+        "lo": 0.4407,
+        "hi": 0.5411,
+        "sd": 0.0304
       }
     ],
     "sd_ratios": [
@@ -1073,57 +1114,65 @@
         "study": "locust_marching",
         "effect": "\u03ba: density",
         "kind": "kappa",
-        "Every 2nd step": 0.938,
-        "Every 3rd step": 0.954,
-        "Other half": 0.991
+        "Every 2nd step": 1.055,
+        "Every 3rd step": 1.163,
+        "Other half": 1.142
       },
       {
         "study": "locust_marching",
         "effect": "\u03ba: density \u00d7 order",
         "kind": "kappa",
-        "Every 2nd step": 0.997,
-        "Every 3rd step": 0.955,
-        "Other half": 1.013
+        "Every 2nd step": 1.063,
+        "Every 3rd step": 1.144,
+        "Other half": 1.076
       },
       {
         "study": "locust_marching",
         "effect": "\u03ba: order",
         "kind": "kappa",
-        "Every 2nd step": 0.994,
-        "Every 3rd step": 0.961,
-        "Other half": 1.032
+        "Every 2nd step": 1.067,
+        "Every 3rd step": 1.17,
+        "Other half": 1.099
       },
       {
         "study": "locust_marching",
-        "effect": "\u03bc: density",
-        "kind": "mu",
-        "Every 2nd step": 1.401,
-        "Every 3rd step": 1.757,
-        "Other half": 1.455
+        "effect": "\u03ba_\u03bc: density",
+        "kind": "kappa",
+        "Every 2nd step": 1.05,
+        "Every 3rd step": 1.276,
+        "Other half": 1.053
       },
       {
         "study": "locust_marching",
-        "effect": "\u03bc: density \u00d7 order",
-        "kind": "mu",
-        "Every 2nd step": 1.414,
-        "Every 3rd step": 1.847,
-        "Other half": 1.452
+        "effect": "\u03ba_\u03bc: density \u00d7 order",
+        "kind": "kappa",
+        "Every 2nd step": 1.059,
+        "Every 3rd step": 1.165,
+        "Other half": 1.059
       },
       {
         "study": "locust_marching",
-        "effect": "\u03bc: order",
+        "effect": "\u03ba_\u03bc: order",
+        "kind": "kappa",
+        "Every 2nd step": 1.06,
+        "Every 3rd step": 1.129,
+        "Other half": 1.077
+      },
+      {
+        "study": "locust_marching",
+        "effect": "\u03bc: population",
         "kind": "mu",
-        "Every 2nd step": 1.45,
-        "Every 3rd step": 1.819,
-        "Other half": 1.444
+        "Every 2nd step": 1.007,
+        "Every 3rd step": 0.962,
+        "Other half": 0.996
       },
       {
         "study": "locust_marching",
         "effect": "\u03c3: individual \u03ba",
         "kind": "sd",
-        "Every 2nd step": 1.012,
-        "Every 3rd step": 1.012,
-        "Other half": 1.068
+        "Every 2nd step": 1.133,
+        "Every 3rd step": 1.319,
+        "Other half": 1.184
       },
       {
         "study": "zebra_group_escape",
@@ -1301,15 +1350,15 @@
     "diagnostics": {
       "locust_marching: Every 2nd step": {
         "divergences": 0,
-        "max_rhat": 1.0055,
-        "min_ess_bulk": 1352,
-        "min_ess_tail": 1027
+        "max_rhat": 1.0062,
+        "min_ess_bulk": 1541,
+        "min_ess_tail": 1912
       },
       "locust_marching: Other half": {
         "divergences": 0,
-        "max_rhat": 1.007,
-        "min_ess_bulk": 1335,
-        "min_ess_tail": 1000
+        "max_rhat": 1.0056,
+        "min_ess_bulk": 1445,
+        "min_ess_tail": 1539
       },
       "locust_decision: Every 2nd step": {
         "divergences": 0,
@@ -1331,106 +1380,106 @@
       },
       "locust_marching candidate Intercept-only: every 3rd step": {
         "divergences": 0,
-        "max_rhat": 1.0061,
-        "min_ess_bulk": 1423,
-        "min_ess_tail": 704
+        "max_rhat": 1.0062,
+        "min_ess_bulk": 1236,
+        "min_ess_tail": 1641
       },
       "locust_marching candidate Density: every 3rd step": {
         "divergences": 0,
-        "max_rhat": 1.0066,
-        "min_ess_bulk": 1431,
-        "min_ess_tail": 987
+        "max_rhat": 1.0064,
+        "min_ess_bulk": 1266,
+        "min_ess_tail": 1672
       },
       "locust_marching candidate Order: every 3rd step": {
         "divergences": 0,
-        "max_rhat": 1.0056,
-        "min_ess_bulk": 1233,
-        "min_ess_tail": 1249
+        "max_rhat": 1.0062,
+        "min_ess_bulk": 1752,
+        "min_ess_tail": 1834
       },
       "locust_marching candidate Density + Order: every 3rd step": {
         "divergences": 0,
-        "max_rhat": 1.0067,
-        "min_ess_bulk": 1370,
-        "min_ess_tail": 998
+        "max_rhat": 1.0057,
+        "min_ess_bulk": 1666,
+        "min_ess_tail": 1826
       },
       "locust_marching candidate Density \u00d7 Order: every 3rd step": {
         "divergences": 0,
-        "max_rhat": 1.0068,
-        "min_ess_bulk": 1362,
-        "min_ess_tail": 927
+        "max_rhat": 1.007,
+        "min_ess_bulk": 1445,
+        "min_ess_tail": 2108
       }
     },
     "loio": {
       "All steps": [
         {
           "pretty_name": "Density \u00d7 Order",
-          "elpd": -33075.53,
+          "elpd": -28883.91,
           "delta_elpd": 0.0,
           "se_delta_elpd": 0.0
         },
         {
-          "pretty_name": "Order",
-          "elpd": -33113.54,
-          "delta_elpd": -38.01,
-          "se_delta_elpd": 63.57
-        },
-        {
           "pretty_name": "Density + Order",
-          "elpd": -33115.11,
-          "delta_elpd": -39.58,
-          "se_delta_elpd": 57.02
+          "elpd": -28893.58,
+          "delta_elpd": -9.67,
+          "se_delta_elpd": 5.1
         },
         {
-          "pretty_name": "Intercept-only",
-          "elpd": -33194.12,
-          "delta_elpd": -118.58,
-          "se_delta_elpd": 60.78
+          "pretty_name": "Order",
+          "elpd": -28901.61,
+          "delta_elpd": -17.7,
+          "se_delta_elpd": 7.83
         },
         {
           "pretty_name": "Density",
-          "elpd": -33195.49,
-          "delta_elpd": -119.96,
-          "se_delta_elpd": 55.34
+          "elpd": -29049.93,
+          "delta_elpd": -166.02,
+          "se_delta_elpd": 17.8
+        },
+        {
+          "pretty_name": "Intercept-only",
+          "elpd": -29058.43,
+          "delta_elpd": -174.51,
+          "se_delta_elpd": 18.25
         }
       ],
       "Every 3rd step": [
         {
           "pretty_name": "Density \u00d7 Order",
-          "elpd": -11538.04,
+          "elpd": -10470.56,
           "delta_elpd": 0.0,
           "se_delta_elpd": 0.0
         },
         {
           "pretty_name": "Density + Order",
-          "elpd": -11550.47,
-          "delta_elpd": -12.43,
-          "se_delta_elpd": 18.88
+          "elpd": -10479.5,
+          "delta_elpd": -8.95,
+          "se_delta_elpd": 4.79
         },
         {
           "pretty_name": "Order",
-          "elpd": -11554.88,
-          "delta_elpd": -16.84,
-          "se_delta_elpd": 21.89
+          "elpd": -10485.08,
+          "delta_elpd": -14.52,
+          "se_delta_elpd": 6.93
         },
         {
           "pretty_name": "Density",
-          "elpd": -11647.41,
-          "delta_elpd": -109.38,
-          "se_delta_elpd": 21.42
+          "elpd": -10618.96,
+          "delta_elpd": -148.4,
+          "se_delta_elpd": 16.88
         },
         {
           "pretty_name": "Intercept-only",
-          "elpd": -11652.4,
-          "delta_elpd": -114.37,
-          "se_delta_elpd": 24.14
+          "elpd": -10627.12,
+          "delta_elpd": -156.56,
+          "se_delta_elpd": 17.44
         }
       ]
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "cbf0c225fea97cee7c5e9e757a6cfcd3c67f158088acc84a7ecccdcee40d0f30",
-    "supp_autocorrelation.png": "e67bde27e044dcd8719673176206b8eb53db9698df17ba292abf514fe29780fd",
-    "supp_thinning_robustness.pdf": "56490d431549588d89cbd3e955b08c7b5c8cd09789f612477b7434a4ca5ec2fe",
-    "supp_thinning_robustness.png": "1707d013a4b3c092db10194dbdb3a63ade9d469417b6f0cebabf954054561be1"
+    "supp_autocorrelation.pdf": "1f360ccdbc6413785d67bcb1f59d919b6bf9183a910c51d17b37cc0eee1d0be0",
+    "supp_autocorrelation.png": "bbd9bea4aacaaa5b3699a43620909f2b3c442592bd0b79d929b1d366b005a283",
+    "supp_thinning_robustness.pdf": "47601c23f9175ccc97e708fd8cd371bf7ed16328311efa034534f2661aa320b7",
+    "supp_thinning_robustness.png": "e7ae5c5dc7a049193d0728e6fcda7223af177c2f0a0ada38ceaeff90ed5f0d2f"
   }
 }
