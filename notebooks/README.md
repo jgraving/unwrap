@@ -104,9 +104,10 @@ cache (`--dry-run` builds the models and prints the sampler settings only).
 The locust marching study has the same layout in
 `locust_marching/`: `data.py` (the rediscretization), `models.py` (the
 five hierarchical candidates), `fit.py` (the pinned
-fits, or refits with `python locust_marching/fit.py`), `posthoc.py`,
-`plots.py`, and `figures.py` (the publication composite and the
-supplementary figures, with `FIGURE.md`).
+fits, or refits with `python locust_marching/fit.py`), `posthoc.py` and
+`plots.py` (which re-export the functions of one file per topic), and
+`figures.py` (the publication composite and the supplementary figures, with
+`FIGURE.md`).
 
 The periwinkle rotation example has the same layout in
 `periwinkle_rotation/`: `data.py` (the pinned data in both angular frames),
