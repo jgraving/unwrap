@@ -1,0 +1,29 @@
+quantity,fit,mean,hdi_low,hdi_high
+"agreement between beetles, on minus off",softplus,0.7314,0.668,0.7978
+"agreement between beetles, on minus off","softplus, wider priors",0.7329,0.6699,0.8022
+"agreement between beetles, on minus off",log,0.7338,0.6687,0.7967
+"agreement between beetles, on minus off","log, wider priors",0.736,0.6737,0.8036
+"concentration, light off",softplus,5.0122,3.9883,6.0244
+"concentration, light off","softplus, wider priors",5.1157,3.5936,6.6984
+"concentration, light off",log,4.9277,3.8215,6.0373
+"concentration, light off","log, wider priors",4.7914,3.3363,6.2719
+"concentration, light on",softplus,6.5795,5.0526,7.9821
+"concentration, light on","softplus, wider priors",9.5383,6.2222,12.7524
+"concentration, light on",log,7.4867,4.776,9.9845
+"concentration, light on","log, wider priors",9.328,4.7504,14.1025
+"concentration, on minus off",softplus,1.5673,0.2684,2.8424
+"concentration, on minus off","softplus, wider priors",4.4226,1.2385,7.5358
+"concentration, on minus off",log,2.559,0.1176,4.7401
+"concentration, on minus off","log, wider priors",4.5366,0.2723,9.1453
+"direction, light on (deg)",softplus,-152.5057,-161.937,-142.9329
+"direction, light on (deg)","softplus, wider priors",-151.5715,-160.4893,-141.9895
+"direction, light on (deg)",log,-152.0825,-161.1965,-143.1274
+"direction, light on (deg)","log, wider priors",-151.6406,-160.3474,-142.3528
+light effect on concentration (link scale),softplus,1.5733,0.2875,2.8693
+light effect on concentration (link scale),"softplus, wider priors",4.4312,1.2409,7.5448
+light effect on concentration (link scale),log,0.4043,0.0941,0.7367
+light effect on concentration (link scale),"log, wider priors",0.6319,0.1465,1.1488
+"resultant length within a beetle, on minus off",softplus,0.0301,-0.0032,0.0654
+"resultant length within a beetle, on minus off","softplus, wider priors",0.0478,-0.0034,0.103
+"resultant length within a beetle, on minus off",log,0.0404,0.0066,0.073
+"resultant length within a beetle, on minus off","log, wider priors",0.0493,0.0077,0.0929

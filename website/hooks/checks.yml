@@ -1,0 +1,83 @@
+# The extra scripts behind each example, listed at the end of its docs page by
+# checks.py. Paths are under notebooks/. A path ending in "/" is a folder of
+# scripts. tests/test_checks_list.py fails when a script in a checks/ folder is
+# not listed here, or a listed one does not exist.
+#
+# question: what the script asks. answer: what it found, in a sentence or two.
+# results (optional): files with the numbers. fits (optional): link to the
+# saved fits. The scripts are Python only, on the R pages too.
+
+beetle_light_pollution:
+  - script: beetle_light_pollution/fit.py
+    question: Which way of describing the beetles' directions predicts a new beetle best?
+    answer: >-
+      Fits the study's model and the three it is compared with: directions pooled
+      in both conditions, a pooled direction plus a light effect, and no light
+      effect. The study's model, which pools directions only with the light on,
+      scores best.
+  - script: beetle_light_pollution/checks/exact_loio.py
+    question: Do the scores for unusual beetles hold when the model is refitted without them?
+    answer: >-
+      Refits the model without each beetle whose approximate score is unreliable
+      (Pareto k above 0.7) and scores that beetle again.
+  - script: beetle_light_pollution/checks/link.py
+    question: Do the results depend on the link for the concentration?
+    answer: >-
+      No reported effect changes sign, or stops or starts excluding zero, with a
+      log link instead of softplus. The log link predicts a new beetle slightly
+      better, but so does softplus with wider priors.
+    results:
+      - beetle_light_pollution/checks/results/link_fits.csv
+      - beetle_light_pollution/checks/results/link_effects.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
+  - script: beetle_light_pollution/checks/direction_prior.py
+    question: Can the prior on the agreement between beetles be weaker?
+    answer: >-
+      Not when the directions are pooled in both conditions: neither model
+      converges. The study keeps the tighter prior and pools directions only with
+      the light on.
+    results:
+      - beetle_light_pollution/checks/results/direction_prior.csv
+
+bat_homing:
+  - script: bat_homing/goalward_sweep.py
+    question: Does the treatment effect depend on how close to the goal a step must point?
+    answer: >-
+      Draws the difference between each treatment and the control for every sector
+      around the goal, from 0° to 90° on each side.
+  - script: bat_homing/individual_ppc.py
+    question: Does the model reproduce the headings of each bat?
+    answer: Draws each bat's observed headings with the model's predictions for that bat.
+  - script: bat_homing/checks/treatment_loio/
+    question: Do the treatments improve the prediction of a new bat?
+    answer: >-
+      Fits the mixture with all four treatments, with the eye-covered treatments
+      pooled, and with none, and scores each by leaving out one bat at a time. The
+      paper figure shows the scores.
+  - script: bat_homing/checks/lake_reference.py
+    question: Does the way the lake's direction is measured change the results?
+    answer: >-
+      Mostly not, when the lake's direction comes from a smoothed distance to the
+      shore. The exception is the drop in steps within 30° of the goal with an eye
+      cover, which is smaller and no longer clearly different from zero. These
+      saved numbers predate the wider prior on the agreement between bats.
+    results:
+      - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
+  - script: bat_homing/checks/link.py
+    question: Do the results depend on the link for the concentration?
+    answer: >-
+      With matched priors, no reported effect changes sign, or stops or starts
+      excluding zero, with a log link instead of softplus. The log link predicts a
+      new bat better by less than two standard errors.
+    results:
+      - bat_homing/checks/results/link_fits.csv
+      - bat_homing/checks/results/link_effects.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
+  - script: bat_homing/checks/direction_prior.py
+    question: How wide should the prior on the agreement between bats be?
+    answer: >-
+      The narrow prior used at first held the agreement well above what the data
+      support, so the study now uses the widest of the three tested. The
+      treatment effects barely change.
+    results:
+      - bat_homing/checks/results/direction_prior.csv

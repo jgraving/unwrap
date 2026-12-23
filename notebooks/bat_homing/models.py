@@ -88,8 +88,15 @@ def uniform_circle():
         return pm.DensityDist.dist(logp=lambda v: pt.full_like(v, LOG_UNIF))
 
 
-def vmu_model(df_track):
-    """The von Mises–uniform mixture (``bats_vmu_h2``), unsampled."""
+def vmu_model(df_track, *, direction_prior=MU_TAG_KAPPA_PRIOR, concentration_sd=1.0,
+              concentration_link="softplus"):
+    """The von Mises–uniform mixture (``bats_vmu_h2``), unsampled.
+
+    The keywords are for the checks in ``checks/``: the median and log-scale
+    SD of the prior on the between-bat concentration of directions
+    (``direction_prior.py``), and the prior SD shared by the concentration's
+    intercept, treatment effects and between-bat SD, with its link,
+    ``"softplus"`` or ``"log"`` (``link.py``)."""
     import pymc as pm
     import pytensor.tensor as pt
     from scipy.special import logit
@@ -97,6 +104,8 @@ def vmu_model(df_track):
     from unwrap.link.numpy import inverse_softplus
     from unwrap.link.pymc import circular_modulo
 
+    link, inverse_link = {"softplus": (inverse_softplus, pt.softplus),
+                          "log": (np.log, pt.exp)}[concentration_link]
     y = df_track["HeadingRadians"].to_numpy()
     tag_idx, treat_idx, treat_levels = indices(df_track)
     n_tag, n_treat = int(tag_idx.max()) + 1, len(treat_levels)
@@ -107,20 +116,21 @@ def vmu_model(df_track):
         treat = pm.Data("treat", treat_idx)
 
         mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
-        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(MU_TAG_KAPPA_PRIOR[0]),
-                                    sigma=MU_TAG_KAPPA_PRIOR[1])
+        mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(direction_prior[0]),
+                                    sigma=direction_prior[1])
         mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa, shape=n_tag)
         mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0, shape=n_treat - 1)
         eta_mu = mu0 + pt.concatenate([pt.zeros((1,)), mu_treat])[treat] + mu_tag[tag]
         pm.Deterministic("mu", circular_modulo(eta_mu))
 
-        eta_kappa0 = pm.Normal("eta_kappa0", mu=inverse_softplus(5.0), sigma=1.0)
-        sigma_kappa_tag = pm.HalfNormal("sigma_kappa_tag", sigma=1.0)
+        eta_kappa0 = pm.Normal("eta_kappa0", mu=link(5.0), sigma=concentration_sd)
+        sigma_kappa_tag = pm.HalfNormal("sigma_kappa_tag", sigma=concentration_sd)
         eta_kappa_tag = pm.Normal("eta_kappa_tag", mu=0.0, sigma=1.0, shape=n_tag)
-        kappa_treat = pm.Normal("kappa_treat", mu=0.0, sigma=1.0, shape=n_treat - 1)
+        kappa_treat = pm.Normal("kappa_treat", mu=0.0, sigma=concentration_sd,
+                                shape=n_treat - 1)
         eta_kappa = (eta_kappa0 + eta_kappa_tag[tag] * sigma_kappa_tag
                      + pt.concatenate([pt.zeros((1,)), kappa_treat])[treat])
-        kappa = pm.Deterministic("kappa", pt.softplus(eta_kappa))
+        kappa = pm.Deterministic("kappa", inverse_link(eta_kappa))
 
         logit_p0 = pm.Normal("logit_p0", mu=logit(0.8), sigma=1.0)
         sigma_p_tag = pm.HalfNormal("sigma_p_tag", sigma=1.0)
