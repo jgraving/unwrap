@@ -1,0 +1,141 @@
+{
+ "blocks": {
+  "066": [
+   {
+    "start_min": -40.0,
+    "zebras": 9,
+    "steps": 226,
+    "direction": 17.473881964456787,
+    "agreement": 0.9998095794976195
+   },
+   {
+    "start_min": -30.0,
+    "zebras": 12,
+    "steps": 419,
+    "direction": 34.15684982559917,
+    "agreement": 0.9900681080393179
+   },
+   {
+    "start_min": -20.0,
+    "zebras": 8,
+    "steps": 71,
+    "direction": 163.3262710887725,
+    "agreement": 0.9262297587103047
+   },
+   {
+    "start_min": -10.0,
+    "zebras": 9,
+    "steps": 265,
+    "direction": 131.37638326793805,
+    "agreement": 0.9911402708670076
+   },
+   {
+    "start_min": 0.0,
+    "zebras": 15,
+    "steps": 921,
+    "direction": 229.87619988574713,
+    "agreement": 0.9654139198174763
+   }
+  ],
+  "074": [
+   {
+    "start_min": -40.0,
+    "zebras": 4,
+    "steps": 23,
+    "direction": 246.18169865998135,
+    "agreement": 0.8519206584917518
+   },
+   {
+    "start_min": 0.0,
+    "zebras": 12,
+    "steps": 983,
+    "direction": 263.24993654865114,
+    "agreement": 0.9999482444309776
+   }
+  ],
+  "083": [
+   {
+    "start_min": -50.0,
+    "zebras": 9,
+    "steps": 93,
+    "direction": 276.52391696280864,
+    "agreement": 0.7725853930060431
+   },
+   {
+    "start_min": -40.0,
+    "zebras": 9,
+    "steps": 158,
+    "direction": 337.2445694454436,
+    "agreement": 0.9081112606780467
+   },
+   {
+    "start_min": -30.0,
+    "zebras": 8,
+    "steps": 205,
+    "direction": 133.67844417769402,
+    "agreement": 0.5519333838651671
+   },
+   {
+    "start_min": -20.0,
+    "zebras": 5,
+    "steps": 121,
+    "direction": 180.42441617166278,
+    "agreement": 0.8465064881271872
+   },
+   {
+    "start_min": 0.0,
+    "zebras": 4,
+    "steps": 74,
+    "direction": 219.2376578787362,
+    "agreement": 0.9965690388781264
+   }
+  ],
+  "088": [
+   {
+    "start_min": -40.0,
+    "zebras": 18,
+    "steps": 235,
+    "direction": 75.35959313262428,
+    "agreement": 0.8981610779539371
+   },
+   {
+    "start_min": -30.0,
+    "zebras": 18,
+    "steps": 238,
+    "direction": 124.42385894671969,
+    "agreement": 0.9599975448870866
+   },
+   {
+    "start_min": -20.0,
+    "zebras": 18,
+    "steps": 341,
+    "direction": 158.29554893272604,
+    "agreement": 0.9227827884581602
+   },
+   {
+    "start_min": -10.0,
+    "zebras": 16,
+    "steps": 154,
+    "direction": 205.72248177950377,
+    "agreement": 0.229445785533273
+   },
+   {
+    "start_min": 0.0,
+    "zebras": 18,
+    "steps": 1289,
+    "direction": 198.8747353948269,
+    "agreement": 0.998897106604283
+   }
+  ]
+ },
+ "same_moment": {
+  "pre": {
+   "R": 0.7606028100606805,
+   "windows": 162
+  },
+  "post": {
+   "R": 0.9355252430327513,
+   "windows": 58
+  }
+ }
+}
