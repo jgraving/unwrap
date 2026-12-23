@@ -56,7 +56,6 @@ locust_marching:
     Models that include order predict a new locust better than models without it.
     Adding the group's density helps much less.
   section: what-the-full-model-predicts-for-a-new-locust
-  section_r: reading-the-final-predictions
   panel:
     figure: assets/locust-density-publication/locust_density_publication.pdf
     box: [0.030, 0.664, 0.270, 0.990]
