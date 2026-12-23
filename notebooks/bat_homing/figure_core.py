@@ -235,8 +235,7 @@ VMU_SNAPSHOT_META = {
 }
 
 #: The smoothed-distance (sensitivity) vMU snapshot passed its gates at the
-#: notebook's original 2,000 draws per chain; only the harmonic vMU was
-#: rerun at 4,000.
+#: notebook's original 2,000 draws per chain; the other vMU fits have 4,000.
 SMOOTHED_VMU_DRAWS = 2000
 
 # ---------------------------------------------------------------------------
@@ -371,10 +370,12 @@ def _load_snapshot(root, name, expect, data=None):
 
 #: The lake target fields and the pinned vM / vMU snapshots fit to each
 #: field's step table: harmonic is the main analysis, smoothed distance
-#: the sensitivity analysis (``checks/lake_reference.py``).
+#: and the average direction to the whole lake the sensitivity analysis
+#: (``checks/lake_reference.py``).
 FIELD_FITS = {
     "harmonic": {"vm": "bats_vm_h2", "vmu": "bats_vmu_h2"},
     "smoothed_distance": {"vm": "bats_vm_sd_v1", "vmu": "bats_vmu_sd_v1"},
+    "average_direction": {"vm": "bats_vm_ad_v1", "vmu": "bats_vmu_ad_v1"},
 }
 
 
@@ -451,8 +452,8 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     # vMU mixture (cell 36): restore the stripped per-observation
     # deterministics from the latent draws, then recompute the
     # per-observation log-likelihood with the rebuilt model graph.
-    vmu_meta = (VMU_SNAPSHOT_META if lake_field == "harmonic"
-                else {**VMU_SNAPSHOT_META, "draws": SMOOTHED_VMU_DRAWS})
+    vmu_meta = ({**VMU_SNAPSHOT_META, "draws": SMOOTHED_VMU_DRAWS}
+                if lake_field == "smoothed_distance" else VMU_SNAPSHOT_META)
     idata_vmu = _load_snapshot(root, names["vmu"], vmu_meta, data)
     idata_vmu = posthoc.restore_per_obs_deterministics(idata_vmu, tag_idx, treat_idx)
     if getattr(idata_vmu, "log_likelihood", None) is None:

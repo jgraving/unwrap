@@ -5,8 +5,9 @@ Sensitivity of the bat results to the lake's target field.
 The main analysis measures each lake step against the harmonic field
 (``FIELD_FITS["harmonic"]``). This supplement refits the same vM and vMU
 models with the lake bearing taken down the smoothed distance to the shore
-(``FIELD_FITS["smoothed_distance"]``) and compares, for each field, the step
-count, the vMU-minus-vM ELPD difference (overall and within treatment), the
+(``FIELD_FITS["smoothed_distance"]``) and with the average direction to the
+whole lake (``FIELD_FITS["average_direction"]``), and compares, for each field,
+the step count, the vMU-minus-vM ELPD difference (overall and within treatment), the
 treatment-minus-control goalward-probability contrasts at ±30° and ±90°, the
 directed-component contrasts in concentration (Δκ) and directed-step weight
 (Δω), and the treatment-minus-control goalward difference at every sector
@@ -43,9 +44,9 @@ from bat_homing.layout_data import (  # noqa: E402
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
 STEM = "bat_field_sensitivity"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
-FIELDS = ("harmonic", "smoothed_distance")
-FIELD_LABELS = {"harmonic": "Harmonic field (main)", "smoothed_distance": "Smoothed distance"}
-FIELD_COLORS = {"harmonic": "#2f64ad", "smoothed_distance": "#9e9e9e"}
+FIELDS = ("harmonic", "smoothed_distance", "average_direction")
+FIELD_COLORS = {"harmonic": "#2f64ad", "smoothed_distance": "#9e9e9e",
+                "average_direction": "#c8702a"}
 INK = "#222222"
 
 
@@ -121,8 +122,9 @@ def field_summary(root, lake_field):
 
 
 FIELD_LEGEND = {"harmonic": "Harmonic field (main analysis)",
-                "smoothed_distance": "Smoothed distance to shore"}
-OFFSETS = {"harmonic": -.14, "smoothed_distance": .14}
+                "smoothed_distance": "Smoothed distance to shore",
+                "average_direction": "Average direction to the lake"}
+OFFSETS = {"harmonic": -.22, "smoothed_distance": 0, "average_direction": .22}
 
 
 def _point(ax, y, values, color):
@@ -214,8 +216,8 @@ def draw(result):
     handles = [Line2D([], [], color=FIELD_COLORS[f], marker="o", ms=3.2, lw=1.2)
                for f in FIELDS]
     names = [f"{FIELD_LEGEND[f]}, {result[f]['n_steps']:,} steps" for f in FIELDS]
-    fig.legend(handles, names, loc="upper center", bbox_to_anchor=(.55, 1.0), ncol=2,
-               frameon=False, fontsize=7, handlelength=1.6, columnspacing=2.0)
+    fig.legend(handles, names, loc="upper center", bbox_to_anchor=(.53, 1.0), ncol=3,
+               frameon=False, fontsize=7, handlelength=1.2, columnspacing=1.2)
     for x, y, letter in ((.01, .885, "a"), (.36, .885, "b"), (.01, .43, "c")):
         fig.text(x, y, letter, fontweight="bold", fontsize=9, va="top")
     return fig
