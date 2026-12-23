@@ -71,16 +71,13 @@ rendered figure can be reviewed straight from the pull request.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.metadata
 import json
 import math
 import os
 import pathlib
 import platform
-import shutil
 import re
-import subprocess
 import sys
 
 import matplotlib as mpl
@@ -90,7 +87,6 @@ import matplotlib as mpl
 if "ipykernel" not in sys.modules:
     mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch, Polygon
 from matplotlib.path import Path
@@ -109,8 +105,10 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache  # noqa: E402
+from unwrap import fit_cache, pinned  # noqa: E402
+from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
+from unwrap.plots import resolve_fonts  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc, ppc, result_plots  # noqa: E402
@@ -350,13 +348,11 @@ MARK_SCALE = 2.09   # marker/cap/elinewidth factor in the reference figure's dot
 #: inside (0.0462/0.3152 against 0.0576/0.3034).
 #: b's ELPD axis is fitted to the plotted LOO values, not pinned: the
 #: whiskers set the range (PANEL_B_PAD past each end) and the labels sit on
-#: round values, at most PANEL_B_MAX_TICKS of them, spread across the axis
-#: (``_round_ticks``) - a 17 pt label is 46 pt wide, so more than three
+#: round values, at most three of them, spread across the axis
+#: (``round_ticks``) - a 17 pt label is 46 pt wide, so more than three
 #: crowd the 260 pt axes.  A refit that moves the ELPDs therefore cannot
 #: strand the marks off the labelled range.
 PANEL_B_PAD = 10.0
-PANEL_B_MAX_TICKS = 3
-PANEL_B_TICK_STEPS = (10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0)
 PANEL_D_XTICKS = [0.1, 0.2, 0.3]
 PANEL_D_PAD = 0.0115
 #: the gap from panel e's dashed uniform line to its rotated "Uniform" label,
@@ -946,20 +942,6 @@ def _place(ax, rect):
     ax.set_position([x / PAGE_W, (PAGE_H - y - h) / PAGE_H, w / PAGE_W, h / PAGE_H])
 
 
-def _round_ticks(lo, hi, steps=PANEL_B_TICK_STEPS, max_ticks=PANEL_B_MAX_TICKS):
-    """Round tick positions inside ``[lo, hi]``: the smallest step in
-    ``steps`` whose multiples there number two to ``max_ticks``, or - when an
-    odd count overshoots - every other one of them, which keeps both end
-    labels and spreads them evenly (e.g. -4100/-3900/-3700)."""
-    for step in steps:
-        ticks = np.arange(np.ceil(lo / step), np.floor(hi / step) + 1) * step
-        if 2 <= len(ticks) <= max_ticks:
-            return ticks.tolist()
-        if len(ticks) % 2 and (len(ticks) + 1) // 2 <= max_ticks:
-            return ticks[::2].tolist()
-    return [lo, hi]
-
-
 class _house_panel:
     """Run a house plotting function so it draws onto ``fig`` at ``rect``.
 
@@ -1107,7 +1089,7 @@ def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
     lo = min(r[1] - r[2] for r in rows)
     hi = max(r[1] + r[2] for r in rows)
     panel_b.ax.set_xlim(lo - PANEL_B_PAD, hi + PANEL_B_PAD)
-    panel_b.ax.set_xticks(_round_ticks(lo - PANEL_B_PAD, hi + PANEL_B_PAD))
+    panel_b.ax.set_xticks(round_ticks(lo - PANEL_B_PAD, hi + PANEL_B_PAD))
     return panel_b.ax, rows
 
 
@@ -1359,21 +1341,6 @@ def paper_figure(df, trace_bimodal, trace_unimodal):
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots
 # ---------------------------------------------------------------------------
-def _sha256(path):
-    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
-
-
-def _git_revision(*where):
-    for root in where:
-        try:
-            return subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=str(root), text=True,
-                stderr=subprocess.DEVNULL).strip() or None
-        except (OSError, subprocess.CalledProcessError):
-            continue
-    return None
-
-
 def _fit_spec(name):
     """The sampling settings recorded alongside the cached snapshot."""
     meta = fit_cache.cache_dir() / f"{name}.meta.json"
@@ -1413,12 +1380,11 @@ def provenance(plotted):
                   "flow: a setup, b model selection, c predictive check, d-f "
                   "hypothesis testing)",
         "page_points": [PAGE_W, PAGE_H],
-        "code_revision": _git_revision(REPO),
+        "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
-        "data_revision": _git_revision(data_root / "unwrap-data"),
+        "data_revision": pinned.code_revision(data_root / "unwrap-data"),
         "font_family": FONT_FAMILY,
-        "fonts": {weight: pathlib.Path(_resolve_font(weight)).name
-                  for weight in ("normal", "bold")},
+        "fonts": {face: font["file"] for face, font in resolve_fonts(family=FONT_FAMILY).items()},
         "python": platform.python_version(),
         "packages": {name: importlib.metadata.version(name) for name in packages},
         "panel_a_source": {
@@ -1605,7 +1571,7 @@ def write_outputs(fig, plotted, output_dir, snapshot_dir=None):
             fig.savefig(stem.with_suffix(".svg"), format="svg",
                         metadata={"Date": None,
                                   "Creator": "unwrap locust_circ_stats_figure.py"})
-        outputs[target] = {suffix: _sha256(stem.with_suffix(suffix))
+        outputs[target] = {suffix: sha256(stem.with_suffix(suffix))
                            for suffix in (".pdf", ".png", ".svg")}
     if snapshot_dir is not None:
         target = pathlib.Path(snapshot_dir)
@@ -1614,23 +1580,6 @@ def write_outputs(fig, plotted, output_dir, snapshot_dir=None):
         (target / f"{STEM}.json").write_text(json.dumps(info, indent=2) + "\n")
         (target / f"{STEM}.html").write_text(write_html(STEM), encoding="utf-8")
     return outputs
-
-
-def _resolve_font(weight):
-    """Path of the ``FONT_FAMILY`` face for ``weight``; error if it is missing.
-
-    Matplotlib otherwise falls back silently to another sans-serif, which is
-    how earlier snapshots ended up in Liberation Sans / DejaVu instead of
-    Arial (see AGENTS.md).
-    """
-    try:
-        return font_manager.findfont(
-            font_manager.FontProperties(family=FONT_FAMILY, weight=weight),
-            fallback_to_default=False)
-    except ValueError as exc:
-        raise SystemExit(
-            f"{FONT_FAMILY} ({weight}) is not installed; install it (see "
-            f"AGENTS.md) instead of rendering with a fallback font") from exc
 
 
 def main_composite(argv=None):
@@ -1646,8 +1595,7 @@ def main_composite(argv=None):
                         help="text family (default: Arial)")
     args = parser.parse_args(argv)
     FONT_FAMILY = args.font_family
-    for weight in ("normal", "bold"):
-        _resolve_font(weight)
+    resolve_fonts(family=FONT_FAMILY)
 
     fig, plotted = build_figure()
     # '' has to stay falsy to mean "skip", which type=pathlib.Path undoes
@@ -1805,38 +1753,11 @@ def data_checkout() -> pathlib.Path:
 def verify_inputs(checkout: pathlib.Path) -> None:
     """Hash every pinned input; also refuse unpinned files in directional/
     (``load_locust_decision`` reads every parquet file there)."""
-    problems = []
-    for rel, expected in INPUT_SHA256.items():
-        path = checkout / rel
-        if not path.is_file():
-            problems.append(f"missing {path}")
-        elif sha256(path) != expected:
-            problems.append(f"checksum mismatch {path}")
-    pinned = {rel for rel in INPUT_SHA256 if rel.startswith("directional/")}
+    pinned.check_files(checkout, INPUT_SHA256, "unwrap-data")
     present = {f"directional/{p.name}" for p in (checkout / "directional").glob("*.parquet")}
-    problems += [f"unpinned input {checkout / rel}" for rel in sorted(present - pinned)]
-    if problems:
-        raise InputError("pinned inputs failed:\n  " + "\n  ".join(problems))
-
-
-def setup_fonts(font_dir):
-    if font_dir:
-        files = sorted(pathlib.Path(font_dir).glob("*.[tT][tT][fF]"))
-        if not files:
-            raise SystemExit(f"no .ttf files in --font-dir {font_dir}")
-        for f in files:
-            font_manager.fontManager.addfont(str(f))
-    resolved = {}
-    for weight, style in (("normal", "normal"), ("bold", "normal"), ("normal", "italic")):
-        try:
-            path = font_manager.findfont(
-                font_manager.FontProperties(family=FONT_FAMILY, weight=weight, style=style),
-                fallback_to_default=False)
-        except ValueError as exc:
-            raise SystemExit(f"{FONT_FAMILY} {weight}/{style} is not installed "
-                             "(see AGENTS.md); not rendering with a fallback") from exc
-        resolved[f"{weight}/{style}"] = pathlib.Path(path).name
-    return resolved
+    unpinned = sorted(present - set(INPUT_SHA256))
+    if unpinned:
+        raise InputError(f"unpinned inputs in {checkout}: {unpinned}")
 
 
 def apply_style(plots):
@@ -1886,32 +1807,6 @@ def supp_load_fits(checkout, df, need):
     return fits
 
 
-def check_pdf_fonts(path):
-    """Font names in ``path`` from pdffonts; fail on any non-Arial face."""
-    exe = shutil.which("pdffonts")
-    if exe is None:
-        return None
-    out = subprocess.run([exe, str(path)], check=True, capture_output=True,
-                         text=True).stdout.splitlines()[2:]
-    names = sorted({line.split()[0].split("+")[-1] for line in out if line.strip()})
-    bad = [n for n in names if not n.startswith("Arial")]
-    if bad:
-        raise RuntimeError(f"{path}: non-Arial fonts {bad}")
-    return names
-
-
-def git_revision():
-    try:
-        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
-                                      text=True, stderr=subprocess.DEVNULL).strip()
-        dirty = subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no", "--", "notebooks", "unwrap"],
-            cwd=REPO, text=True, stderr=subprocess.DEVNULL).strip()
-        return rev, bool(dirty)
-    except (OSError, subprocess.CalledProcessError):
-        return None, None
-
-
 def render(name, fits, df, plots, out_dir):
     cell, func, _ = FIGURES[name]
     plt.close("all")
@@ -1951,7 +1846,7 @@ def main_supplements(argv=None):
         if unknown:
             parser.error(f"unknown figure(s) {unknown}; choose from {list(FIGURES)}")
 
-    fonts = setup_fonts(args.font_dir)
+    fonts = resolve_fonts(args.font_dir, FONT_FAMILY, italic=True)
     checkout = data_checkout()
     verify_inputs(checkout)
 
@@ -1974,14 +1869,13 @@ def main_supplements(argv=None):
                          "pdf_fonts": check_pdf_fonts(path)}
         print(f"saved {path}", flush=True)
 
-    revision, dirty = git_revision()
     packages = ("numpy", "scipy", "pandas", "matplotlib", "arviz", "pymc",
                 "pytensor", "xarray", "joblib")
     info = {
         "script": "notebooks/locust_decision/figures.py supplements",
         "notebook": "notebooks/locust_decision/locust_decision.ipynb",
-        "code_revision": revision,
-        "code_dirty": dirty,
+        "code_revision": pinned.code_revision(REPO),
+        "code_dirty": pinned.code_changed(REPO, "notebooks", "unwrap", untracked=False),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": DATA_REVISION,
         "inputs_sha256": INPUT_SHA256,

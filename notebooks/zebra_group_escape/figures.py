@@ -62,6 +62,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
 import numpy as np
 from unwrap import pinned
+from unwrap.figure_export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts
 
@@ -2666,8 +2667,7 @@ def main_composite(argv=None):
         "inputs_sha256": INPUT_HASHES,
         "step_table_revision": SUPP_DATA_REVISION,
         "step_table_inputs_sha256": step_inputs,
-        "code_revision": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "code_revision": pinned.code_revision(ROOT),
         "python": platform.python_version(),
         "font_family": args.font_family,
         "fonts": fonts,
@@ -3044,56 +3044,6 @@ def zebra_files_read(root):
     return sorted(files)
 
 
-def register_fonts(font_dir):
-    """Register the pinned Arial files (:data:`FONT_INPUTS`) and require that
-    Arial resolves to them (:func:`unwrap.plots.register_pinned_fonts`)."""
-    return register_pinned_fonts(font_dir, FONT_INPUTS)
-
-
-def save_pdf(fig, path):
-    """``unwrap.plots.save_figure``'s PDF call without the creation date
-    (matplotlib's default Creator and Producer are kept), so the bytes
-    depend only on the content and the matplotlib version."""
-    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.01, transparent=False,
-                metadata={"CreationDate": None})
-
-
-class redirect_save:
-    """Temporarily route a plots module's ``_save`` to ``path``.
-
-    ``module`` must be the one that defines the figure function: ``plots``
-    only re-exports it, so patching ``plots`` would change nothing."""
-
-    def __init__(self, module, path):
-        self.module, self.path, self.calls = module, Path(path), 0
-
-    def __enter__(self):
-        self.original = self.module._save
-
-        def _save(fig, save, save_path):
-            if save:
-                save_pdf(fig, self.path)
-                self.calls += 1
-        self.module._save = _save
-        return self
-
-    def __exit__(self, *exc):
-        self.module._save = self.original
-        if exc[0] is None and self.calls != 1:
-            raise RuntimeError(f"expected one save, got {self.calls}")
-
-
-def pdffonts(path):
-    """Font names ``pdffonts`` lists; raise if any is not an Arial face."""
-    out = subprocess.run(["pdffonts", str(path)], check=True, capture_output=True,
-                         text=True).stdout.splitlines()[2:]
-    names = sorted({line.split()[0].split("+", 1)[-1] for line in out if line.strip()})
-    other = [n for n in names if not n.startswith("Arial")]
-    if other:
-        raise SystemExit(f"{path.name}: non-Arial fonts {other}")
-    return names
-
-
 def compact_ppc_png(path):
     """Tighten the wide gaps between sections of the paper's zebra check.
 
@@ -3157,7 +3107,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
                                      ppc_dir_pop, ppc_dir_ind, ppc_dir_group,
                                      save_path="figures/zebra/zebra_group_ppc.pdf")
             plt.close(fig)
-            results["zebra_ppc.png"] = {"pdf_fonts": pdffonts(pdf)}
+            results["zebra_ppc.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
             png = Path(out_dir) / "zebra_ppc.png"
             rasterize(pdf, png)
             compact_ppc_png(png)
@@ -3173,14 +3123,14 @@ def render_zebra(data_root, fit_dir, out_dir, only):
                     effects, individuals, speed_curves, distance_curves,
                     save_path="figures/zebra/zebra_density_curves.pdf")
             plt.close(fig)
-            results["zebra_density_curves.png"] = {"pdf_fonts": pdffonts(pdf)}
+            results["zebra_density_curves.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
             rasterize(pdf, Path(out_dir) / "zebra_density_curves.png")
         if "zebra_joint_density.png" in only:
             pdf = Path(tmp) / "zebra_joint_density.pdf"
             with redirect_save(plots, pdf):
                 fig, _ = joint_maps(best, df)
             plt.close(fig)
-            results["zebra_joint_density.png"] = {"pdf_fonts": pdffonts(pdf)}
+            results["zebra_joint_density.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
             rasterize(pdf, Path(out_dir) / "zebra_joint_density.png")
     return {"figures": results, "model": ZEBRA_BEST, "fit": f"zebra_masked5m_{code}",
             "n_steps": int(len(df)),
@@ -3207,20 +3157,7 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/decomposition.py",
                 "notebooks/zebra_group_escape/data.py",
                 "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
-                "unwrap/pinned.py")
-
-
-def supp_code_revision():
-    """HEAD and whether this figure's own sources differ from it (other
-    files are ignored, so unrelated work in the checkout does not change the
-    record)."""
-    try:
-        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
-                                        cwd=ROOT, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "sources_differ_from_commit": None}
-    return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
+                "unwrap/pinned.py", "unwrap/figure_export.py")
 
 
 def main_supplements(argv=None):
@@ -3239,7 +3176,7 @@ def main_supplements(argv=None):
     fit_dir = args.zebra_fit_dir or args.data_root / "fit_cache"
 
     # Every pinned input is checked before any work.
-    fonts = register_fonts(args.font_dir)
+    fonts = register_pinned_fonts(args.font_dir, FONT_INPUTS)
     inputs = {"fonts": fonts["files_sha256"]}
     zebra = [f for f in only if f.startswith("zebra")]
     if zebra:
@@ -3256,7 +3193,9 @@ def main_supplements(argv=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     record = {"script": "notebooks/zebra_group_escape/figures.py supplements",
               "data_repository": "jgraving/unwrap-data",
-              "data_revision": SUPP_DATA_REVISION, "code_revision": supp_code_revision(),
+              "data_revision": SUPP_DATA_REVISION, "code_revision": {
+                  "commit": pinned.code_revision(ROOT),
+                  "sources_differ_from_commit": pinned.code_changed(ROOT, *SUPP_SOURCES)},
               "figures": only, "inputs_sha256": inputs, "fonts": fonts,
               "rasterization": {"tool": "pdftoppm", "dpi": PNG_DPI},
               "seeds": {}, "details": {}}

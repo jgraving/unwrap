@@ -9,7 +9,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -21,6 +20,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 from locust_marching import figures as figure
 from locust_marching import figure_assets as prepare
 from locust_marching import figure_images as upgrade_tool
+from unwrap import pinned
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -74,7 +74,7 @@ def main(argv=None):
     html = re.sub(r"<svg\b[\s\S]*</svg>", lambda m: svg.rstrip(), html, count=1)
     stem.with_suffix(".html").write_text(html)
     metadata = json.loads(stem.with_suffix(".json").read_text())
-    metadata["code_revision"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    metadata["code_revision"] = pinned.code_revision(ROOT)
     metadata["source_sha256"] = {
         path.relative_to(ROOT).as_posix(): figure.sha256(path)
         for path in (*figure.source_files(), Path(__file__))}

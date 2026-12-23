@@ -172,3 +172,28 @@ def test_find_root_prefers_a_complete_checkout(tmp_path, monkeypatch):
     # include_data_root also looks in $UNWRAP_DATA_ROOT itself, first.
     (data_root / "a.txt").write_bytes(b"pinned")
     assert pinned.find_root(hashes, "rev", fallback, include_data_root=True) == data_root
+
+
+def test_code_state_of_a_checkout(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t",
+                        "-c", "user.email=t@example.org", *args], check=True, capture_output=True)
+
+    assert pinned.code_revision(tmp_path) is None
+    assert pinned.code_changed(tmp_path) is None
+    git("init")
+    for name in ("a.py", "b.py"):
+        (tmp_path / name).write_text("1\n")
+    git("add", ".")
+    git("commit", "-m", "x")
+    assert len(pinned.code_revision(tmp_path)) == 40
+    assert pinned.code_changed(tmp_path) is False
+    (tmp_path / "b.py").write_text("2\n")
+    assert pinned.code_changed(tmp_path, "a.py") is False
+    assert pinned.code_changed(tmp_path, "a.py", "b.py") is True
+    git("checkout", "b.py")
+    (tmp_path / "new.py").write_text("3\n")
+    assert pinned.code_changed(tmp_path) is True
+    assert pinned.code_changed(tmp_path, untracked=False) is False

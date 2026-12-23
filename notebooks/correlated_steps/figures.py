@@ -42,7 +42,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -53,7 +52,9 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
+from unwrap import pinned
 from unwrap.pinned import sha256
+from unwrap.plots import resolve_fonts
 
 from correlated_steps import data, fit, models, plots, posthoc
 
@@ -300,25 +301,6 @@ def render_zebra_step_length(out, output_dir):
         out["sweep"], lag1, out["effects"], fits=list(out["fits"]))}, output_dir)
 
 
-def _revision():
-    try:
-        return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], check=True,
-                              capture_output=True, text=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-
-
-def register_fonts(font_dir):
-    from matplotlib import font_manager
-
-    if font_dir is not None:
-        for path in sorted(Path(font_dir).glob("*.[tT][tT][fF]")):
-            font_manager.fontManager.addfont(str(path))
-    path = font_manager.findfont(font_manager.FontProperties(family="Arial"),
-                                 fallback_to_default=False)
-    return {"font_family": "Arial", "file": Path(path).name, "sha256": sha256(Path(path))}
-
-
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -337,11 +319,11 @@ def _setup(argv):
     if args.data_root is not None:
         # the studies' pinned fits are looked up in $UNWRAP_DATA_ROOT/unwrap-data
         os.environ["UNWRAP_DATA_ROOT"] = str(args.data_root.resolve().parent)
-    return args, register_fonts(args.font_dir)
+    return args, resolve_fonts(args.font_dir)
 
 
 def _write_record(args, fonts, written, stem, numbers, pins):
-    record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,
+    record = {"code_revision": pinned.code_revision(REPO), "fit_pin_revision": fit.PIN_REVISION,
               "fit_pin_revision_unwrap_fits": fit.FITS_PIN_REVISION,
               "fit_pins": pins, "fonts": fonts, "numbers": numbers,
               "outputs": {p.name: sha256(p) for p in written}}
@@ -403,7 +385,7 @@ def main(argv=None) -> int:
     args, fonts = _setup(argv)
     out = compute(args.data_root)
     written = render(out, args.output_dir)
-    record = {"code_revision": _revision(), "fit_pin_revision": fit.PIN_REVISION,
+    record = {"code_revision": pinned.code_revision(REPO), "fit_pin_revision": fit.PIN_REVISION,
               "fit_pin_revision_unwrap_fits": fit.FITS_PIN_REVISION,
               "fit_pin_revision_locusts": fit.LOCUST_PIN_REVISION,
               "fit_pins": {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256, **fit.LOCUST_PIN_SHA256},

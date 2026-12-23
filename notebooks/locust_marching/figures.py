@@ -26,7 +26,6 @@ import os
 from pathlib import Path
 import platform
 import re
-import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -58,6 +57,7 @@ import numpy as np
 import xarray as xr
 
 from unwrap import pinned
+from unwrap.figure_export import round_ticks
 from unwrap.pinned import sha256
 from unwrap.circular import linear_hdi, vonmises_logpdf
 from unwrap.link.numpy import softplus
@@ -257,19 +257,6 @@ def style_axis(ax):
         spine.set_color(INK)
     ax.tick_params(length=3, width=.65, pad=3, colors=INK, labelsize=9)
     ax.grid(False)
-
-
-def round_ticks(lo, hi, steps=(10, 20, 25, 50, 100, 200, 250, 500), max_ticks=3):
-    """Round tick positions inside ``[lo, hi]``: the smallest step whose
-    multiples there number two to ``max_ticks``, or every other one of an
-    odd count that overshoots (keeps both end labels, evenly spread)."""
-    for step in steps:
-        ticks = np.arange(np.ceil(lo / step), np.floor(hi / step) + 1) * step
-        if 2 <= len(ticks) <= max_ticks:
-            return ticks.tolist()
-        if len(ticks) % 2 and (len(ticks) + 1) // 2 <= max_ticks:
-            return ticks[::2].tolist()
-    return [lo, hi]
 
 
 #: The page of the paper figure, in points.
@@ -878,7 +865,7 @@ def main_composite(argv=None):
         raise ValueError(f"Cached fit has {divergences} divergences; review before plotting")
     comparison = load_comparison()
     metadata = {"fits_repository": pinned.FITS_REPO, "fits_revision": FIT_REVISION,
-        "inputs_sha256": INPUT_HASHES, "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "inputs_sha256": INPUT_HASHES, "code_revision": pinned.code_revision(ROOT),
         "source_sha256": {p.relative_to(ROOT).as_posix(): sha256(p) for p in source_files()},
         "python": platform.python_version(), "font_family": args.font_family, "fonts": fonts,
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
@@ -1077,6 +1064,7 @@ CODE_FILES = (
     "unwrap/fit_cache.py",
     "unwrap/preprocess.py",
     "unwrap/plots.py",
+    "unwrap/figure_export.py",
 )
 
 # ---------------------------------------------------------------------------
@@ -1166,68 +1154,17 @@ SEEDS = {
 PDF_CREATOR = "unwrap notebooks/locust_density_supplement_figures.py"
 
 
-def supp_sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
 def verify_inputs(data_root, needed):
     """Check every needed input against :data:`SUPP_INPUT_HASHES`; also refuse
     unpinned parquet parts, which ``load_locust_marching`` would read."""
     data_root = Path(data_root)
-    problems = []
-    for rel in needed:
-        path = data_root / rel
-        if not path.is_file():
-            problems.append(f"missing: {path}")
-            continue
-        got = supp_sha256(path)
-        if got != SUPP_INPUT_HASHES[rel]:
-            problems.append(f"sha256 mismatch: {path}: {got} != {SUPP_INPUT_HASHES[rel]}")
+    pinned.check_files(data_root, {rel: SUPP_INPUT_HASHES[rel] for rel in needed},
+                       f"unwrap-data {SUPP_DATA_REVISION}")
     if any(r in STEP_FILES for r in needed):
         present = {f"density_order/{p.name}" for p in (data_root / "density_order").glob("*.parquet")}
         extra = sorted(present - set(STEP_FILES))
         if extra:
-            problems.append(f"unpinned parquet parts present: {extra}")
-    if problems:
-        raise SystemExit("input check failed (unwrap-data " + SUPP_DATA_REVISION + "):\n  "
-                         + "\n  ".join(problems))
-
-
-def supp_resolve_fonts(directory=None, family="Arial"):
-    if directory is not None:
-        for path in font_manager.findSystemFonts(fontpaths=[str(directory)]):
-            font_manager.fontManager.addfont(path)
-    fonts = {}
-    for weight in ("normal", "bold"):
-        try:
-            path = font_manager.findfont(font_manager.FontProperties(family=family, weight=weight),
-                                         fallback_to_default=False)
-        except ValueError as exc:
-            raise SystemExit(f"{family} unavailable; supply the font files with --font-dir") from exc
-        if font_manager.FontProperties(fname=path).get_name() != family:
-            raise SystemExit(f"{family} resolved to {path}, which is not {family}")
-        fonts[weight] = {"file": Path(path).name, "sha256": supp_sha256(path)}
-    return fonts
-
-
-def code_revision():
-    def git(*args):
-        try:
-            return subprocess.run(["git", "-C", str(ROOT), *args], check=True,
-                                  capture_output=True, text=True).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            return None
-    dirty = git("status", "--porcelain", "--", *CODE_FILES)
-    return {
-        "repository": "jgraving/unwrap",
-        "commit": git("rev-parse", "HEAD"),
-        "code_files_modified_vs_commit": None if dirty is None else bool(dirty),
-        "code_files_sha256": {rel: supp_sha256(ROOT / rel) for rel in CODE_FILES},
-    }
+            raise SystemExit(f"unpinned parquet parts present: {extra}")
 
 
 def step_cache_key():
@@ -1236,7 +1173,7 @@ def step_cache_key():
         h.update(f"{rel}={SUPP_INPUT_HASHES[rel]}\n".encode())
     for rel in ("notebooks/locust_marching/figures.py",
                 "notebooks/locust_marching/data.py", "unwrap/preprocess.py"):
-        h.update(f"{rel}={supp_sha256(ROOT / rel)}\n".encode())
+        h.update(f"{rel}={sha256(ROOT / rel)}\n".encode())
     for pkg in ("numpy", "pandas", "pyarrow", "scipy"):
         h.update(f"{pkg}={importlib.metadata.version(pkg)}\n".encode())
     return h.hexdigest()[:16]
@@ -1354,7 +1291,7 @@ def main_supplements(argv=None):
                 s for s in order if FIGURES[s][1]))
         verify_inputs(args.data_root, needed_files)
 
-    fonts = supp_resolve_fonts(args.font_dir)
+    fonts = resolve_fonts(args.font_dir)
 
     from locust_marching import plots, posthoc, ppc_plots, result_plots, trajectory_plots
 
@@ -1404,7 +1341,7 @@ def main_supplements(argv=None):
         path = out / f"{stem}.pdf"
         if not path.is_file():
             raise SystemExit(f"{func_name} did not write {path}")
-        outputs[path.name] = supp_sha256(path)
+        outputs[path.name] = sha256(path)
         print(f"{stem}: {timings[stem]:.1f} s")
 
     provenance = {
@@ -1429,7 +1366,10 @@ def main_supplements(argv=None):
                            "seeds": SEEDS.get(stem, {})} for stem in order},
         "seeds": SEEDS,
         "outputs_sha256": outputs,
-        "code": code_revision(),
+        "code": {
+            "repository": "jgraving/unwrap", "commit": pinned.code_revision(ROOT),
+            "code_files_modified_vs_commit": pinned.code_changed(ROOT, *CODE_FILES),
+            "code_files_sha256": {rel: sha256(ROOT / rel) for rel in CODE_FILES}},
         "fonts": {"family": "Arial", "files": fonts},
         "environment": {
             "python": platform.python_version(),

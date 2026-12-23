@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import subprocess
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
@@ -33,7 +34,7 @@ import numpy as np
 __all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "ARCHIVE_FITS_REPO",
            "ARCHIVE_FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
            "check_files", "fetch", "find_root", "rows_relpath", "check_table",
-           "load_fit", "check_same_model"]
+           "load_fit", "check_same_model", "code_revision", "code_changed"]
 
 DATA_REPO = "jgraving/unwrap-data"
 #: Repository holding the model fits the notebooks pin (jgraving/unwrap#549;
@@ -85,6 +86,31 @@ def check_files(root, hashes: Mapping[str, str], label: str) -> dict[str, str]:
     if bad:
         raise SystemExit(f"{label}: pinned inputs failed ({len(bad)}):\n  " + "\n  ".join(bad))
     return {rel: hashes[rel] for rel in sorted(hashes)}
+
+
+def _git(repo, *args) -> str | None:
+    """Output of a git command in ``repo``; None without git or a checkout."""
+    try:
+        return subprocess.run(["git", "-C", str(repo), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def code_revision(repo) -> str | None:
+    """Commit checked out in ``repo``, for the provenance record of a figure;
+    None when there is no git checkout."""
+    return _git(repo, "rev-parse", "HEAD") or None
+
+
+def code_changed(repo, *paths, untracked: bool = True) -> bool | None:
+    """Whether ``paths`` (default: the whole checkout) differ from the commit
+    :func:`code_revision` names. Naming a figure's own sources keeps unrelated
+    work in the checkout out of its record. None when there is no git
+    checkout."""
+    status = _git(repo, "status", "--porcelain",
+                  *([] if untracked else ["--untracked-files=no"]), "--", *paths)
+    return None if status is None else bool(status)
 
 
 def find_root(hashes: Mapping[str, str], revision: str, fallback, *,

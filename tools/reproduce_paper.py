@@ -52,6 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from unwrap import pinned
+from unwrap.figure_export import check_pdf_fonts
 from unwrap.pinned import sha256
 
 REPO = Path(__file__).resolve().parents[1]
@@ -499,28 +500,6 @@ def targets(cache: Path, offline: bool, only: set | None,
     return out
 
 
-def pdf_fonts(path: Path) -> list[str]:
-    """Font names embedded in a PDF (``pdffonts``, else PyMuPDF)."""
-    if shutil.which("pdffonts"):
-        lines = subprocess.check_output(["pdffonts", str(path)], text=True).splitlines()[2:]
-        return sorted({line.split()[0] for line in lines if line.strip()})
-    import pymupdf
-    names = set()
-    with pymupdf.open(path) as doc:
-        for page in doc:
-            names.update(font[3] for font in page.get_fonts(full=True))
-    return sorted(names)
-
-
-def check_arial(path: Path) -> list[str]:
-    fonts = pdf_fonts(path)
-    # subset prefixes look like ABCDEF+ArialMT
-    bad = [f for f in fonts if "arial" not in f.split("+")[-1].lower()]
-    if bad:
-        raise ReproductionError(f"{path.name}: non-Arial fonts {bad} (AGENTS.md: Arial only)")
-    return fonts
-
-
 def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> dict:
     export = raw / t.name
     if export.exists():
@@ -605,11 +584,8 @@ def main(argv=None) -> int:
 
     manifest = {
         "code_repository": "jgraving/unwrap",
-        "code_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
-                                                 text=True).strip(),
-        "code_dirty": bool(subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO,
-            text=True).strip()),
+        "code_revision": pinned.code_revision(REPO),
+        "code_dirty": pinned.code_changed(REPO, untracked=False),
         "python": platform.python_version(),
         "platform": platform.platform(),
         "driver_pins": {"locust_decision": LOCUST_DECISION_PIN,
@@ -630,10 +606,10 @@ def main(argv=None) -> int:
         # check every PDF before copying anything, so a figure with a
         # non-Arial font fails on its own and never reaches the paper repo
         try:
-            entry["pdf_fonts"] = {dst: check_arial(raw / t.name / src)
+            entry["pdf_fonts"] = {dst: check_pdf_fonts(raw / t.name / src)
                                   for src, dst in t.figures.items()
                                   if src.endswith(".pdf")}
-        except ReproductionError as exc:
+        except ValueError as exc:
             print(f"[{t.name}] {exc}", file=sys.stderr, flush=True)
             failures.append(t.name)
             manifest["figures"][t.name] = {"error": str(exc), "seconds": entry["seconds"]}

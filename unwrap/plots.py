@@ -347,11 +347,12 @@ def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
     return line, band
 
 
-def resolve_fonts(directory=None, family="Arial"):
+def resolve_fonts(directory=None, family="Arial", *, italic=False):
     """Register the fonts in ``directory`` and require ``family``.
 
     Every figure is set in Arial (AGENTS.md). Returns
-    ``{"normal"|"bold": {"file", "sha256"}}`` for the provenance record, and
+    ``{"normal"|"bold": {"file", "sha256"}}`` for the provenance record, plus
+    ``"italic"`` when ``italic`` is true (a figure with italic mathtext), and
     raises instead of letting matplotlib substitute another family.
     """
     from matplotlib import font_manager
@@ -359,18 +360,23 @@ def resolve_fonts(directory=None, family="Arial"):
     from unwrap.pinned import sha256
 
     if directory:
-        for path in font_manager.findSystemFonts(fontpaths=[str(directory)]):
+        paths = font_manager.findSystemFonts(fontpaths=[str(directory)])
+        if not paths:
+            raise ValueError(f"no font files in {directory}")
+        for path in paths:
             font_manager.fontManager.addfont(path)
+    faces = {"normal": {}, "bold": {"weight": "bold"},
+             **({"italic": {"style": "italic"}} if italic else {})}
     fonts = {}
-    for weight in ("normal", "bold"):
+    for face, style in faces.items():
         try:
             path = font_manager.findfont(
-                font_manager.FontProperties(family=family, weight=weight),
+                font_manager.FontProperties(family=family, **style),
                 fallback_to_default=False)
         except ValueError as exc:
             raise ValueError(f"{family} unavailable; supply licensed fonts with "
                              "--font-dir") from exc
-        fonts[weight] = {"file": Path(path).name, "sha256": sha256(path)}
+        fonts[face] = {"file": Path(path).name, "sha256": sha256(path)}
     return fonts
 
 

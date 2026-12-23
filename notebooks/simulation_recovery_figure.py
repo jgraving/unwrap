@@ -18,9 +18,9 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import font_manager
 
 from simulation_recovery import GLMM_MODELS, MIX_MODELS
+from unwrap.plots import resolve_fonts
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "assets" / "simulation-recovery"
@@ -194,10 +194,7 @@ def main():
     ap.add_argument("--font-dir", type=Path, default=None)
     ap.add_argument("--output-dir", type=Path, default=OUT)
     a = ap.parse_args()
-    if a.font_dir:
-        for f in a.font_dir.glob("*.[tT][tT][fF]"):
-            font_manager.fontManager.addfont(str(f))
-    font_manager.findfont(font_manager.FontProperties(family="Arial"), fallback_to_default=False)
+    resolve_fonts(a.font_dir, italic=True)
     mpl.rcParams.update({"font.family": "Arial", "font.sans-serif": ["Arial"],
                          "pdf.fonttype": 42, "ps.fonttype": 42, "mathtext.fontset": "custom",
                          "mathtext.rm": "Arial", "mathtext.it": "Arial:italic",

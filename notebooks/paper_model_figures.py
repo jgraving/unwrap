@@ -37,10 +37,8 @@ A ``paper_model_figures.json`` provenance file is written next to the figures.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
-import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
@@ -51,7 +49,10 @@ matplotlib.use("Agg")
 import matplotlib as mpl  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
+
+from unwrap import pinned  # noqa: E402
+from unwrap.figure_export import save_pdf  # noqa: E402
+from unwrap.plots import resolve_fonts  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -92,43 +93,6 @@ ARIAL_MATHTEXT = {
     "mathtext.cal": "Arial",
     "mathtext.fallback": None,
 }
-
-
-class InputError(RuntimeError):
-    """A pinned input is missing or does not match its checksum."""
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def register_arial(font_dir: Path | None) -> list[str]:
-    if font_dir is not None:
-        files = sorted(p for p in Path(font_dir).iterdir() if p.suffix.lower() == ".ttf")
-        if not files:
-            raise InputError(f"no .ttf files in --font-dir {font_dir}")
-        for f in files:
-            font_manager.fontManager.addfont(str(f))
-    used = []
-    for style, weight in (("normal", "normal"), ("normal", "bold"), ("italic", "normal")):
-        used.append(font_manager.findfont(
-            font_manager.FontProperties(family="Arial", style=style, weight=weight),
-            fallback_to_default=False))
-    for path in used:
-        if "arial" not in Path(path).name.lower():
-            raise InputError(f"Arial did not resolve to an Arial file: {path}")
-    return used
-
-
-def save_pdf(fig, path: Path) -> None:
-    # Same call as unwrap.plots.save_figure (the notebooks' saver), plus
-    # metadata without dates so the file is reproducible.
-    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.01,
-                transparent=False, metadata=PDF_METADATA)
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +144,7 @@ def vonmises_navigation(out: Path) -> dict:
                                 R_policy=R_policy, amp=amp, label_column=1,
                                 top_target=False, save=False)
     path = out / "vonmises_navigation.pdf"
-    save_pdf(fig, path)
+    save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
     return {"source": "notebooks/normative_mechanistic.ipynb via normative_mechanistic_plots.plot_navigation",
             "seeds": {"trajectories": [rng_seed + i for i in range(len(kappas))]},
@@ -190,19 +154,6 @@ def vonmises_navigation(out: Path) -> dict:
 # ---------------------------------------------------------------------------
 # black_bear_activity.pdf  (periodic_not_circular.ipynb)
 # ---------------------------------------------------------------------------
-def check_files(root: Path, hashes: dict, label: str) -> dict:
-    found = {}
-    for rel, expected in hashes.items():
-        p = Path(root) / rel
-        if not p.is_file():
-            raise InputError(f"missing pinned input {p}")
-        got = sha256(p)
-        if got != expected:
-            raise InputError(f"checksum mismatch for {p}: {got} != {expected}")
-        found[f"{label}:{rel}"] = got
-    return found
-
-
 def black_bear_activity(out: Path, data_root: Path) -> dict:
     """The notebook's black bear model and figure cells, on the stored fit."""
     import bambi as bmb
@@ -212,13 +163,14 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     from unwrap import fit_cache
 
     if data_root is None:
-        raise InputError("--data-root (holding fit_cache/ and black_bears/) is required "
+        raise SystemExit("--data-root (holding fit_cache/ and black_bears/) is required "
                          "for black_bear_activity")
     data_root = Path(data_root).resolve()
-    inputs = {**check_files(data_root, BEAR_FIT_SHA256,
-                            f"{BEAR_FITS_REPO}@{BEAR_FITS_REVISION}"),
-              **check_files(data_root, BEAR_DATA_SHA256,
-                            f"jgraving/unwrap-data@{BEAR_DATA_REVISION}")}
+    inputs = {f"{source}:{rel}": digest
+              for source, hashes in ((f"{BEAR_FITS_REPO}@{BEAR_FITS_REVISION}", BEAR_FIT_SHA256),
+                                     (f"jgraving/unwrap-data@{BEAR_DATA_REVISION}",
+                                      BEAR_DATA_SHA256))
+              for rel, digest in pinned.check_files(data_root, hashes, source).items()}
 
     mpl.rcdefaults()
     plots.set_style()
@@ -252,22 +204,11 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     curves = plots.black_bear_activity(bear_model, trace)
     fig = plots.plot_black_bear_activity(curves, save=False)
     path = out / "black_bear_activity.pdf"
-    save_pdf(fig, path)
+    save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
     return {"source": "notebooks/periodic_not_circular.ipynb via "
                       "periodic_not_circular_plots.plot_black_bear_activity",
             "fit_meta": BEAR_META, "inputs": inputs}
-
-
-def git_revision() -> dict:
-    try:
-        rev = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"],
-                                      text=True).strip()
-        dirty = subprocess.check_output(["git", "-C", str(REPO), "status", "--porcelain",
-                                         "--untracked-files=no"], text=True).strip()
-        return {"revision": rev, "dirty": bool(dirty)}
-    except (OSError, subprocess.CalledProcessError):
-        return {"revision": None, "dirty": None}
 
 
 def main(argv=None):
@@ -280,7 +221,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", choices=FIGURES, default=list(FIGURES))
     a = ap.parse_args(argv)
 
-    fonts = register_arial(a.font_dir)
+    fonts = resolve_fonts(a.font_dir, italic=True)
     out = a.output_dir
     out.mkdir(parents=True, exist_ok=True)
 
@@ -294,15 +235,16 @@ def main(argv=None):
             info = black_bear_activity(out, a.data_root)
         pdf = out / f"{name}.pdf"
         info["output"] = pdf.name
-        info["sha256"] = sha256(pdf)
+        info["sha256"] = pinned.sha256(pdf)
         figures[name] = info
         print(f"wrote {pdf}")
 
     provenance = {
         "script": "notebooks/paper_model_figures.py",
-        "code": git_revision(),
+        "code": {"revision": pinned.code_revision(REPO),
+                 "dirty": pinned.code_changed(REPO, untracked=False)},
         "font_family": "Arial",
-        "font_files": {Path(f).name: sha256(Path(f)) for f in fonts},
+        "font_files": {f["file"]: f["sha256"] for f in fonts.values()},
         "versions": {p: version(p) for p in ("numpy", "matplotlib", "pymc", "pytensor",
                                              "arviz", "xarray", "bambi",
                                              "unwrap-circular")},
