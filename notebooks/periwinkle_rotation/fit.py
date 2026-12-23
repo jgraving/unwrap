@@ -118,22 +118,10 @@ def _pinned_root() -> Path:
 
 
 def load_pinned(name, *, meta, data, root=None):
-    """The pinned snapshot ``name``; never refits.
-
-    Its files are checked against :data:`PIN_SHA256`, its fit metadata
-    against ``meta`` and the model's input ``data`` against
-    :data:`PIN_DATA_SHA256`. A mismatch raises ``ValueError``."""
-    expected = PIN_DATA_SHA256[name]
-    found = fit_cache.data_fingerprint(data)
-    if found != expected:
-        raise ValueError(
-            f"{name}: the model's input data (sha256 {found[:12]}) differ from "
-            f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
-            f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
-    root = Path(root) if root is not None else _pinned_root()
-    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, download=True)
-    return fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
+    """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
+    against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
+    return pinned.load_fit(name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256,
+                           revision=PIN_REVISION, data=data, data_sha256=PIN_DATA_SHA256[name])
 
 
 def _sample(model, seed):
@@ -160,11 +148,8 @@ def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=Non
     reference = models.build(name, df, data.FRAMES[frame])
     if model is None:
         model = reference
-    elif str(model) != str(reference):
-        raise ValueError(
-            f"The model differs from models.build({name!r}, ...) in the {frame} frame, "
-            f"which the pinned fit {fit_name(frame, name)} was sampled from:\n"
-            f"{model}\n-- expected --\n{reference}")
+    else:
+        pinned.check_same_model(model, reference, fit_name(frame, name))
     if fit_fn is None:
         def fit_fn():
             return _sample(model, seed)
@@ -179,7 +164,7 @@ def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=Non
     return model, idata
 
 
-def load_all(df, seed=SEED, root=None, verbose=True, fitted=None):
+def load_all(df, seed=SEED, root=None, fitted=None):
     """``{frame: {model: (model, idata)}}`` for all six fits.
 
     ``fitted`` (``{(frame, model): (model, idata)}``) holds fits already
@@ -189,8 +174,6 @@ def load_all(df, seed=SEED, root=None, verbose=True, fitted=None):
     for frame in data.FRAMES:
         out[frame] = {name: fitted.get((frame, name)) or load_or_fit(frame, name, df, seed, root)
                       for name in models.MODELS}
-    if verbose and not fit_cache.enabled():
-        print(f"Loaded the six pinned fits from unwrap-data {PIN_REVISION[:8]}")
     return out
 
 

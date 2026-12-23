@@ -103,10 +103,7 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED):
     ``fit_fn()`` samples ``model`` and returns its InferenceData; it runs
     only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
     """
-    reference = models.vm_model(df_track)
-    if str(model) != str(reference):
-        raise ValueError("the notebook's von Mises model is not models.vm_model:\n"
-                         f"{model}\n---\n{reference}")
+    pinned.check_same_model(model, models.vm_model(df_track), "bats_vm_h2")
     idata = _load_or_fit(
         "bats_vm_h2",
         lambda: vm_log_likelihood(fit_fn(), model),
@@ -132,7 +129,7 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
     its InferenceData; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a
     cache miss.
     """
-    models.check_same_model(model, models.vmu_model(df_track))
+    pinned.check_same_model(model, models.vmu_model(df_track), name)
     idata = _load_or_fit(
         name,
         fit_fn,

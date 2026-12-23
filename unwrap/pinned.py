@@ -28,9 +28,12 @@ import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
+import numpy as np
+
 __all__ = ["DATA_REPO", "FITS_REPO", "FITS_REVISION", "ARCHIVE_FITS_REPO",
            "ARCHIVE_FITS_REVISION", "FITS_PREFIX", "raw_url", "sha256",
-           "check_files", "fetch", "find_root", "rows_relpath", "check_table"]
+           "check_files", "fetch", "find_root", "rows_relpath", "check_table",
+           "load_fit", "check_same_model"]
 
 DATA_REPO = "jgraving/unwrap-data"
 #: Repository holding the model fits the notebooks pin (jgraving/unwrap#549;
@@ -142,7 +145,10 @@ def fetch(root, hashes: Mapping[str, str], revision: str, *, download: bool = Fa
             data = _download(relative, expected, revisions.get(relative, revision),
                              repo, timeout)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+            # Move the finished file into place, so another process never reads half of it.
+            part = path.with_name(f"{path.name}.{os.getpid()}.part")
+            part.write_bytes(data)
+            os.replace(part, path)
         if sha256(path) != expected:
             raise ValueError(f"Checksum mismatch: {path}; expected the {repo} file at "
                              f"{revisions.get(relative, revision)}, and existing files "
@@ -209,3 +215,79 @@ def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
               repo=repo)
         rows_path = root / relative
     fit_cache.check_data(data, data_sha256, rows_path=rows_path, label=label)
+
+
+def load_fit(name: str, *, root, meta: Mapping, hashes: Mapping[str, str], revision: str,
+             repo: str = DATA_REPO, data=None, data_sha256: str | None = None,
+             rows_hashes: Mapping[str, str] | None = None, rows_revision: str = "",
+             rows_repo: str | None = None, download: bool = True, label: str | None = None):
+    """Load the pinned fit snapshot ``name``; never refits.
+
+    ``hashes`` lists the study's pinned files. Those of ``name`` are fetched
+    from ``revision`` of ``repo`` into ``root`` and checked. The settings the
+    snapshot was sampled with must equal ``meta``. With ``data_sha256``, the
+    model's input ``data`` is checked first (:func:`check_table`, with the
+    stored rows from ``rows_revision`` of ``rows_repo``). Raises
+    ``ValueError`` for other data, and
+    :class:`unwrap.fit_cache.CacheMismatch` for other settings.
+    """
+    from unwrap import fit_cache
+
+    files = {k: v for k, v in hashes.items() if Path(k).name.startswith(name + ".")}
+    if not files:
+        raise FileNotFoundError(f"{name} is not a pinned fit; fit it with UNWRAP_PY_FIT_CACHE=1")
+    if data_sha256 is not None:
+        if data is None:
+            raise ValueError(f"{name}: pass the model's input data to check it "
+                             "against the pinned fit")
+        try:
+            check_table(root, data, data_sha256, rows_hashes=rows_hashes or {},
+                        revision=rows_revision, download=download, label=name,
+                        repo=rows_repo or repo)
+        except fit_cache.CacheMismatch as exc:
+            raise ValueError(
+                f"{name}: the model's input data differ from the data the pinned fit was "
+                f"sampled on ({exc}). Restore the pinned data, or refit with "
+                "UNWRAP_PY_FIT_CACHE=1.") from None
+    fetch(root, files, revision, download=download, repo=repo)
+    idata = fit_cache.load_snapshot(name, expect=dict(meta), directory=Path(root) / "fit_cache")
+    print(f"Pinned fit: {label or name} <- {repo.split('/')[-1]} {revision[:8]}")
+    return idata
+
+
+def check_same_model(model, reference, name: str = "", *, n_points: int = 3, seed: int = 0):
+    """Raise ``ValueError`` unless ``model`` is the same model as ``reference``.
+
+    The notebooks write their models out. This checks one against the model
+    that the pinned fit ``name`` was sampled from. Bambi models must print
+    the same formula, family, links and priors. PyMC models must have the
+    same free, observed and deterministic variables with the same shapes,
+    and the same joint log density at the initial point and at ``n_points``
+    random points around it.
+    """
+    if not hasattr(model, "compile_logp"):
+        if str(model) != str(reference):
+            raise ValueError(f"The model differs from the one the pinned fit {name} was "
+                             f"sampled from:\n{model}\n-- expected --\n{reference}")
+        return
+
+    def names(m, kind):
+        return sorted(v.name for v in getattr(m, kind))
+
+    for kind in ("free_RVs", "observed_RVs", "deterministics"):
+        if names(model, kind) != names(reference, kind):
+            raise ValueError(f"{kind} differ: {names(model, kind)} vs {names(reference, kind)}")
+    start = model.initial_point(random_seed=seed)
+    ref_start = reference.initial_point(random_seed=seed)
+    for key in start:
+        if np.shape(start[key]) != np.shape(ref_start[key]):
+            raise ValueError(f"{key} has shape {np.shape(start[key])}, "
+                             f"expected {np.shape(ref_start[key])}")
+    logp, ref_logp = model.compile_logp(), reference.compile_logp()
+    rng = np.random.default_rng(seed)
+    points = [start] + [{k: v + rng.normal(scale=0.3, size=np.shape(v)) for k, v in start.items()}
+                        for _ in range(n_points)]
+    for point in points:
+        a, b = float(logp(point)), float(ref_logp(point))
+        if not np.isclose(a, b, rtol=1e-9, atol=1e-6):
+            raise ValueError(f"log density differs: {a} vs {b}")

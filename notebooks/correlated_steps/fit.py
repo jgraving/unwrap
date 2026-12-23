@@ -262,14 +262,9 @@ def _checkouts():
 
 
 def _pinned_root():
-    for root in _checkouts():
-        try:
-            return pinned.fetch(root, PIN_SHA256, PIN_REVISION)
-        except (FileNotFoundError, ValueError):
-            continue
     # keyed by the fits commit, because a refit keeps its file names
-    return (PIN_CACHE_ROOT / f"correlated-steps-{pinned.FITS_REVISION[:8]}"
-                             f"-{LOCUST_PIN_REVISION[:8]}")
+    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE_ROOT / (
+        f"correlated-steps-{pinned.FITS_REVISION[:8]}-{LOCUST_PIN_REVISION[:8]}"))
 
 
 def _pin(name):
@@ -295,29 +290,16 @@ def _pinned_data_sha256(root, name):
 
 
 def load_pinned(name, *, columns, root=None):
-    """The pinned snapshot ``name``; never refits.
-
-    The files are checked against :data:`PIN_SHA256`, the snapshot's
-    metadata against :func:`meta`, and the thinned table against the data
-    fingerprint the snapshot records: exactly, or, when last-bit drift of
-    the trajectory step tables between machines (``arctan2``) changes that
-    hash, row by row against the stored rows (:data:`PIN_ROWS_SHA256`). The
-    zebra and density--order refits come from unwrap-fits instead
-    (:data:`FITS_PIN_SHA256`, :data:`LOCUST_PIN_SHA256`)."""
-    root = Path(root) if root is not None else _pinned_root()
+    """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
+    against :func:`meta` and the fingerprint of the thinned table that the
+    snapshot records; never refits. The zebra and density--order refits come
+    from unwrap-fits (:func:`_pin`)."""
+    root = root or _pinned_root()
     hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
-    try:
-        pinned.check_table(root, columns, _pinned_data_sha256(root, name),
-                           rows_hashes=rows_hashes, revision=rows_revision,
-                           download=DOWNLOAD, label=name, repo=rows_repo)
-    except fit_cache.CacheMismatch as exc:
-        raise ValueError(f"{name}: the thinned table differs from the one the pinned fit "
-                         f"was sampled on: {exc}") from None
-    files = {k: v for k, v in hashes.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, revision, download=DOWNLOAD, repo=repo)
-    obj = fit_cache.load_snapshot(name, expect=meta(name), directory=root / "fit_cache")
-    print(f"Pinned fit: {name} <- {repo.split('/')[-1]} {revision[:8]}")
-    return obj
+    return pinned.load_fit(
+        name, root=root, meta=meta(name), hashes=hashes, revision=revision, repo=repo,
+        data=columns, data_sha256=_pinned_data_sha256(root, name), rows_hashes=rows_hashes,
+        rows_revision=rows_revision, rows_repo=rows_repo, download=DOWNLOAD)
 
 
 def load_or_fit(name, df):

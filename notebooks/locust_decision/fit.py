@@ -32,7 +32,6 @@ if __package__ in (None, ""):
 
 import pandas as pd
 import pymc as pm
-import xarray
 
 from unwrap import fit_cache, pinned
 from unwrap.datasets import ensure_clone, load_locust_decision
@@ -118,28 +117,11 @@ def _pinned_root() -> Path:
 
 
 def load_pinned(kind: str, root=None):
-    """The pinned snapshot of ``kind``; never refits.
-
-    Every file is checked against :data:`PIN_SHA256` and the snapshot's
-    metadata against :func:`meta`.
-    """
-    root = Path(root) if root is not None else _pinned_root()
-    name = FITS[kind]
-    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, download=True)
-    info = json.loads((root / "fit_cache" / f"{name}.meta.json").read_text())
-    bad = {k: (info.get("extra", {}).get(k), v) for k, v in meta(kind).items()
-           if info.get("extra", {}).get(k) != v}
-    if bad:
-        raise ValueError(f"pinned snapshot {name}: metadata mismatch {bad}")
-    obj = xarray.open_datatree(root / "fit_cache" / f"{name}.nc")
-    try:
-        obj = obj.load()
-    finally:
-        obj.close()
-    obj = models.name_sorted(obj)
-    print(f"Pinned fit: {label(kind)} <- unwrap-data {PIN_REVISION[:8]}")
-    return obj
+    """The pinned snapshot of ``kind`` (:func:`unwrap.pinned.load_fit`),
+    checked against :func:`meta`; never refits."""
+    return models.name_sorted(pinned.load_fit(
+        FITS[kind], root=root or _pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
+        revision=PIN_REVISION, label=label(kind)))
 
 
 def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
@@ -147,12 +129,12 @@ def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
     development fit cache (which may refit) with ``UNWRAP_PY_FIT_CACHE=1``.
 
     With ``df`` (the step table), ``model`` is first checked against the
-    model of :mod:`models` it stands for (:func:`models.check_same_model`),
+    model of :mod:`models` it stands for (:func:`unwrap.pinned.check_same_model`),
     so the pinned fit belongs to it. ``fit_fn`` samples it (default:
     :func:`sample`)."""
     if df is not None:
         build = {"bimodal": models.build_bimodal, "unimodal": models.build_unimodal}[kind]
-        models.check_same_model(model, build(df))
+        pinned.check_same_model(model, build(df))
     if not fit_cache.enabled():
         return load_pinned(kind)
     if fit_fn is None:

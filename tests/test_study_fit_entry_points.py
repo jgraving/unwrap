@@ -87,6 +87,7 @@ def _record_snapshot_fetches(module, monkeypatch):
 def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
     table = _table()[alignment_fit.FIT_COLUMNS]
     monkeypatch.setitem(alignment_fit.PIN_DATA_SHA256, "toy", fit_cache.data_fingerprint(table))
+    monkeypatch.setitem(alignment_fit.PIN_SHA256, "fit_cache/toy.nc", "0" * 64)
     _pin_rows(alignment_fit, table, tmp_path, monkeypatch)
     reached = _record_snapshot_fetches(alignment_fit, monkeypatch)
     monkeypatch.setattr(alignment_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
@@ -296,14 +297,14 @@ def test_zebra_pinned_fit_checks_the_step_table_rows(monkeypatch, tmp_path):
     _pin_rows(zebra_fit, table, tmp_path, monkeypatch)
     reached = _record_snapshot_fetches(zebra_fit, monkeypatch)
     monkeypatch.setattr(zebra_fit.fit_cache, "load_snapshot",
-                        lambda *a, **k: k["data_sha256"] is None and "idata")
+                        lambda *a, **k: "idata")
     name = zebra_fit.fit_name(next(iter(zebra_fit.models.MODELS)))
 
     changed = table.copy()
     changed.loc[1, "RelHeading"] += 1e-4
     relabelled = table.assign(Track=["b-2", "a-1", "a-1"])
     for other in (changed, relabelled):
-        with pytest.raises(ValueError, match="differ from the step table"):
+        with pytest.raises(ValueError, match="differ from the data the pinned fit"):
             zebra_fit.load_pinned(name, meta={}, data=other, root=tmp_path)
     assert not reached  # rejected before the snapshot is fetched
 
@@ -339,9 +340,40 @@ def test_correlated_steps_pinned_refit_checks_rows_against_its_meta(monkeypatch,
     monkeypatch.setattr(cs_fit, "meta", lambda n: {})
 
     swapped = table.assign(y=table["y"].to_numpy()[[3, 4, 5, 0, 1, 2]])
-    with pytest.raises(ValueError, match="differs from the one the pinned fit"):
+    with pytest.raises(ValueError, match="differ from the data the pinned fit"):
         cs_fit.load_pinned(name, columns=swapped, root=tmp_path)
     assert not snapshot
     drifted = table.assign(y=np.nextafter(table["y"].to_numpy(), -np.inf))
     assert cs_fit.load_pinned(name, columns=drifted, root=tmp_path) == "idata"
     assert cs_fit.load_pinned(name, columns=table, root=tmp_path) == "idata"
+
+
+# --- the shared checks ------------------------------------------------------
+
+def test_load_fit_names_an_unpinned_fit(tmp_path):
+    with pytest.raises(FileNotFoundError, match="toy is not a pinned fit"):
+        pinned.load_fit("toy", root=tmp_path, meta={}, revision="r",
+                        hashes={"fit_cache/toy_other.nc": "0" * 64})
+
+
+def test_same_model_compares_what_bambi_prints():
+    pinned.check_same_model("y ~ x", "y ~ x")
+    with pytest.raises(ValueError, match="pinned fit toy was sampled from"):
+        pinned.check_same_model("y ~ x", "y ~ 1", "toy")
+
+
+def test_same_model_compares_pymc_graphs():
+    import pymc as pm
+
+    def build(sigma=1.0, name="mu", n=3):
+        with pm.Model() as model:
+            mu = pm.Normal(name, 0.0, sigma, shape=n)
+            pm.Normal("y", mu.sum(), 1.0, observed=[0.1, 0.2])
+        return model
+
+    pinned.check_same_model(build(), build())
+    for other, message in ((build(sigma=2.0), "log density differs"),
+                           (build(name="nu"), "free_RVs differ"),
+                           (build(n=2), "mu has shape")):
+        with pytest.raises(ValueError, match=message):
+            pinned.check_same_model(other, build())
