@@ -610,7 +610,7 @@ save_figure(p_base_coef, "treatment_coefficients_mu_kappa", 3.0, 2.8)
 
 ```
 
-$\Delta\mathrm{ELPD}=\mathrm{ELPD}_{\mathrm{vMU}}-\mathrm{ELPD}_{\mathrm{vM}}$ is **186.96** (SE **21.83**), a clear gain for the mixture. The gain is positive for control, eye cover and eye cover + magnet, and close to zero for eye cover + magnet + anosmia.
+$\Delta\mathrm{ELPD}=\mathrm{ELPD}_{\mathrm{vMU}}-\mathrm{ELPD}_{\mathrm{vM}}$ is **187.75** (SE **21.57**), a clear gain for the mixture. The gain is positive for control, eye cover and eye cover + magnet, and close to zero for eye cover + magnet + anosmia.
 
 ```{r}
 #| cell-id: "goldshtein-bats-058"
