@@ -478,7 +478,7 @@ G_BA_HEIGHT = 190.0
 #: b: centres (x) and box side of the four flights' rings, and the axes of the
 #: concentrations between and within individuals.
 G_BA_RING_X = (372.0, 480.0, 588.0, 696.0)
-G_BA_RING = (46.0, 124.0)      # top and side
+G_BA_RING = (42.0, 130.0)      # top and side
 G_BA_R = ((816.0, 62.0, 916.0, 152.0), (942.0, 62.0, 1042.0, 152.0))
 _G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
 
@@ -566,7 +566,6 @@ GROUP_CAPTION = (
     'with concentration kappa_mu around the population mean direction (averaged over the posterior of '
     'kappa_mu, centered on the posterior mean direction; the height is the square root of the density); '
     "inside, each individual's mean direction (posterior mean). "
-    'Under each ring, the shift in mean direction (posterior mean [90% HDI]). '
     'Right, the predictive density at the mean direction in each flight (rad^-1, log scale; posterior '
     "mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the "
     'population mean (between, from kappa_mu), and of the headings of a typical individual around its own mean '

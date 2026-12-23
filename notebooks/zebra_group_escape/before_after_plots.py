@@ -40,6 +40,7 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
     ax.set_yticks([])
     ax.set_xticks([])
     ax.spines["polar"].set_visible(False)
+    ax.patch.set_visible(False)
     ax.grid(False)
     for angle in np.arange(4) * np.pi / 2:
         ax.plot([angle, angle], [0.93, 1.0], color="0.35", lw=AX_LW, zorder=1)
@@ -91,15 +92,7 @@ def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_r
         ax = fig.add_axes(figure_rect((x - side / 2, top, x + side / 2, top + side)),
                           projection="polar", zorder=5)
         draw_flight(ax, q, f, fontsize=sizes["tick"] * 0.65)
-        i = 2 * ba.FLIGHTS.index(f)
-        x = wrap_pi(q["mu"][:, i + 1] - q["mu"][:, i])
-        c = float(wrap_pi(circ_mean(x)))
-        lo, hi = linear_hdi(wrap_pi(x - c), ba.HDI_PROB)
-        text = "{:+.0f}\u00b0\n[{:.0f}, {:.0f}]".format(
-            *np.degrees([c, c + lo, c + hi])).replace("-", "\u2212")
-        ax.set_title(f"Flight {f}", fontsize=small, pad=0)
-        ax.text(0.5, -0.03, text, transform=ax.transAxes, ha="center", va="top",
-                fontsize=sizes["tick"] * 0.75, linespacing=1.05)
+        ax.set_title(f"Flight {f}", fontsize=small, y=0.88, pad=0)
     for rect, name, title in zip(axes, ("kappa_mu", "kappa"),
                                  ("Between\nindividuals", "Within\nindividuals")):
         ax = fig.add_axes(figure_rect(rect), zorder=5)
