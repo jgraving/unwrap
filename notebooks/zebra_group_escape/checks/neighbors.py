@@ -1,4 +1,9 @@
-"""Experiment: how many nearest neighbors should the group predictors use?
+"""How many nearest neighbors should the group predictors use?
+
+Answer: three. They predict a new zebra far better than all tracked group
+mates (ELPD +1,031, SE 106, better for 56 of 59 zebras). Two do about as well
+(ELPD +15 over three, SE 44), but with two, alignment is only the agreement of
+two directions. Four or more do worse.
 
 The final zebra model ("+ neighbor alignment", :data:`models.MODELS`) takes
 four predictors from a zebra's group mates over each step's frames: the group
@@ -10,27 +15,12 @@ each step's ``k`` nearest neighbors, refits the same model for every ``k``
 (same priors, sampler settings and seed) and compares the fits by
 leave-one-zebra-out ELPD (:func:`posthoc.loio_comparison`).
 
-Neighbors of a step are the other Grevy's zebras with a body orientation in
-the step's window (the ones counted in ``NNeighbors``) and at least one frame
-where both animals are tracked. They are ranked by their mean log distance
-to the focal animal over the step's frames, and the ``k`` nearest are kept.
-A step with fewer than ``k`` such neighbors uses all of them
-(``min(available, k)``), so every ``k`` is fitted to the same 5,862 steps as
-the paper's model and the ELPDs are directly comparable. With
-``k = "all"`` the all-neighbor table (:func:`data.build_zebra_step_table`
-with ``neighbor_k="all"``) is used unchanged.
-
-Over the chosen neighbors:
-
-* ``GroupHeading`` / ``GroupAlignment``: circular mean and resultant length
-  of each neighbor's mean orientation over the window (as in
-  :func:`data.build_step_table_from_arrays`);
-* ``GroupDistance``: per frame the mean log distance to the chosen neighbors
-  tracked in that frame, averaged over frames and exponentiated (as in
-  :func:`data.step_group_distance`);
-* ``NeighborSpeed``: shifted geometric mean of the chosen neighbors' net
-  displacement over the step's duration, of those tracked at both ends
-  (:func:`data.shifted_geometric_speed`, as in :func:`data.step_neighbor_speed`).
+The neighbors are chosen, and the predictors measured, by
+:func:`nearest_neighbors.knn_features`. A step with fewer than ``k`` neighbors
+uses all of them, so every ``k`` is fitted to the same 5,862 steps as the
+paper's model and the ELPDs are directly comparable. With ``k = "all"`` the
+all-neighbor table (:func:`data.build_zebra_step_table` with
+``neighbor_k="all"``) is used unchanged.
 
 The derived columns (``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
@@ -38,10 +28,10 @@ as in :func:`data.build_zebra_step_table`.
 
 Stages::
 
-    python notebooks/zebra_group_escape/knn_sweep.py tables --out DIR
-    python notebooks/zebra_group_escape/knn_sweep.py fit --out DIR --k 4 [--sampler numpyro]
-    python notebooks/zebra_group_escape/knn_sweep.py loio --out DIR
-    python notebooks/zebra_group_escape/knn_sweep.py figure --out DIR
+    python notebooks/zebra_group_escape/checks/neighbors.py tables --out DIR
+    python notebooks/zebra_group_escape/checks/neighbors.py fit --out DIR --k 4 [--sampler numpyro]
+    python notebooks/zebra_group_escape/checks/neighbors.py loio --out DIR
+    python notebooks/zebra_group_escape/checks/neighbors.py figure --out DIR
 """
 from __future__ import annotations
 
@@ -52,108 +42,23 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
 
 from zebra_group_escape import data, models
+from zebra_group_escape.nearest_neighbors import FEATURES, flight_arrays, knn_features
 
 #: Neighbor counts tried, plus the paper's "all".
 K_GRID = (2, 3, 4, 6, 8, 12)
 MODEL = "+ neighbor alignment"
 SEED = 42
-FEATURES = ("GroupHeading", "GroupAlignment", "GroupDistance", "NeighborSpeed")
 
 
 # ----------------------------------------------------------------------
 # Tables
 # ----------------------------------------------------------------------
-def _flight_arrays(obs, data_root=None):
-    """The positions, bearings, segments and approach of one flight, built
-    exactly as :func:`data.build_zebra_step_table` builds them."""
-    from unwrap.datasets import (load_zebra_group_escape_postures,
-                                 load_zebra_group_escape_raw)
-    scare = data.load_scare_frames(data_root)
-    tracks = data.grevys_tracks(obs, data_root)
-    idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-    pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
-    pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
-    pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
-    last = int(pos["frame"].max())
-    if obs == data.OBSERVATION:
-        last = min(last, int(data.FRAME_MAX))
-    pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
-    pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
-    n_frames = last + 1
-    positions = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
-    segments = np.nan_to_num(data._frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
-                             nan=-1).astype(int)
-    raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
-    bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
-    raw = raw[~pd.MultiIndex.from_arrays(
-        [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
-    raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-    bearings = data._frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
-    approach = np.arange(n_frames) >= scare[obs]
-    return tracks, positions, bearings, segments, approach
-
-
-def knn_features(tracks, positions, bearings, steps, ks):
-    """The four neighbor predictors of every step from its ``k`` nearest
-    neighbors, for each ``k`` in ``ks``. Returns ``{k: DataFrame}`` indexed
-    like ``steps``, plus a Series of each step's available neighbors."""
-    index = {t: i for i, t in enumerate(tracks)}
-    n_tracks = len(tracks)
-    valid_b = np.isfinite(bearings)
-    cum_c = data._cumulative(np.where(valid_b, np.cos(bearings), 0.0))
-    cum_s = data._cumulative(np.where(valid_b, np.sin(bearings), 0.0))
-    cum_n = data._cumulative(valid_b.astype(float))
-    tr = steps["Track"].astype(str).to_numpy()
-    f0 = steps["FrameStart"].to_numpy(int)
-    f1 = steps["FrameEnd"].to_numpy(int)
-    dt = np.maximum(f1 - f0, 1) / data.FPS
-    out = {k: np.full((len(steps), 4), np.nan) for k in ks}
-    n_avail = np.zeros(len(steps), int)
-    for r in range(len(steps)):
-        t = index[tr[r]]
-        others = np.array([j for j in range(n_tracks) if j != t])
-        a, b = f0[r], f1[r]
-        c = cum_c[others, b + 1] - cum_c[others, a]
-        s = cum_s[others, b + 1] - cum_s[others, a]
-        n = cum_n[others, b + 1] - cum_n[others, a]
-        norm = np.hypot(c, s)
-        focal = positions[t, a:b + 1]
-        d = np.sqrt(((positions[others, a:b + 1] - focal[None]) ** 2).sum(-1))  # (others, frames)
-        ok = np.isfinite(d)
-        logd = np.where(ok, np.log(np.maximum(d, data.DISTANCE_CLIP_M)), 0.0)
-        n_ok = ok.sum(1)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            mean_logd = logd.sum(1) / n_ok
-        pool = np.flatnonzero((n > 0) & (norm > 0) & (n_ok > 0))
-        n_avail[r] = pool.size
-        if not pool.size:
-            continue
-        order = pool[np.argsort(mean_logd[pool], kind="stable")]
-        ux_all = s / np.where(norm > 0, norm, 1.0)
-        uy_all = c / np.where(norm > 0, norm, 1.0)
-        disp = np.sqrt(((positions[others, b] - positions[others, a]) ** 2).sum(-1))
-        for k in ks:
-            sel = order[:k]
-            mx, my = ux_all[sel].mean(), uy_all[sel].mean()
-            okk = ok[sel]
-            good = okk.any(axis=0)
-            dist = (float(np.exp((logd[sel][:, good].sum(0) / okk[:, good].sum(0)).mean()))
-                    if good.any() else np.nan)
-            dd = disp[sel]
-            dd = dd[np.isfinite(dd)]
-            speed = data.shifted_geometric_speed(dd, dt[r]) if dd.size else np.nan
-            out[k][r] = (np.arctan2(mx, my), np.hypot(mx, my), dist, speed)
-    frames = {k: pd.DataFrame(v, columns=list(FEATURES), index=steps.index)
-              for k, v in out.items()}
-    return frames, pd.Series(n_avail, index=steps.index, name="NAvailable")
-
-
 def derive_columns(df, step_length=data.STEP_LENGTH_M):
     """The standardized columns of :func:`data.build_zebra_step_table`,
     recomputed from ``FEATURES`` (and the unchanged speed)."""
@@ -191,7 +96,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
     pieces = {k: [] for k in ks}
     avail = []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, segments, approach = _flight_arrays(obs, data_root)
+        tracks, positions, bearings, segments, approach = flight_arrays(obs, data_root)
         steps = paper[paper["Observation"].astype(str) == obs]
         feats, n_avail = knn_features(tracks, positions, bearings, steps, (*ks, 10**6))
         # Self-check: with every neighbor kept, heading and alignment are the
@@ -294,7 +199,7 @@ def duplicate_check(out, data_root=None, close_m=1.0):
     report = {"close_m": close_m, "pairs": [], "steps": {}}
     nn_dist, nn_lock = [], []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, _, _ = _flight_arrays(obs, data_root)
+        tracks, positions, bearings, _, _ = flight_arrays(obs, data_root)
         T = len(tracks)
         for i in range(T):
             for j in range(i + 1, T):

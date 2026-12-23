@@ -21,6 +21,6 @@ bars and bands are 90% highest-density intervals.
 
 ```bash
 uv pip install -e '.[figure,notebook]'
-python notebooks/bat_homing/field_sensitivity.py --data-root /path/to/unwrap-data \
+python notebooks/bat_homing/checks/lake_reference.py --data-root /path/to/unwrap-data \
     --font-dir /path/to/arial-fonts
 ```

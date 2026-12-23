@@ -38,10 +38,11 @@ from unwrap.link.numpy import inverse_softplus
 #: Per-beetle direction offsets: von Mises around zero with a concentration
 #: near 30 (strong shrinkage). The tight prior is needed: with
 #: LogNormal(log 5, 1) the pooled per-condition fits fail (1,933 and 1,866
-#: divergences, R-hat 1.55 and 1.50; jgraving/unwrap#523).
-def _direction_offsets():
+#: divergences, R-hat 1.55 and 1.50; jgraving/unwrap#523,
+#: ``checks/direction_prior.py``).
+def _direction_offsets(median=30, sigma=0.5):
     return bmb.Prior("VonMises", mu=0,
-                     kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5))
+                     kappa=bmb.Prior("LogNormal", mu=np.log(median), sigma=sigma))
 
 
 #: A circular-uniform direction (von Mises with negligible concentration).
@@ -88,10 +89,17 @@ def treatment_priors():
     }
 
 
-def treatment_model(df):
+def treatment_model(df, *, concentration_priors=None, concentration_link="softplus"):
     """Direction and concentration on ``Light`` (von Mises, identity and
     softplus links): a free direction per beetle with the light off, and
-    pooled per-beetle offsets around a population direction with it on."""
+    pooled per-beetle offsets around a population direction with it on.
+
+    ``concentration_priors`` and ``concentration_link`` (``"log"``) replace
+    the study's own for the check in ``checks/link.py``."""
+    priors = treatment_priors()
+    if concentration_priors is not None:
+        priors["kappa"] = concentration_priors
+    link = LINKS["softplus"] if concentration_link == "softplus" else concentration_link
     formula = bmb.Formula(
         "HeadingRadians ~ 0 + on + off:Individual + (0 + on|Individual)",
         "kappa ~ Light + (1 + Light|Individual)",
@@ -100,8 +108,8 @@ def treatment_model(df):
         formula,
         with_condition_indicators(df),
         family="vonmises",
-        priors=treatment_priors(),
-        link={"mu": "identity", "kappa": LINKS["softplus"]},
+        priors=priors,
+        link={"mu": "identity", "kappa": link},
         noncentered=False,
         center_predictors=False,
         dropna=True,

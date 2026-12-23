@@ -1,4 +1,10 @@
-"""Check: a softplus or a log link on the zebra models' concentration.
+"""Do the zebra results depend on the link for the concentration?
+
+Answer: in part, and the log link is much better. Softplus predicts a new zebra
+worse (ELPD -326, SE 30, better for only 4 of 59 zebras). The total effect of
+the approach and its parts through speed, distance and alignment are positive
+with both links, but the direct effect changes sign: -0.16 [-0.28, -0.04] with
+the log link and +0.10 [0.00, 0.18] with softplus.
 
 The study's models use a log link on ``kappa`` (:data:`models.KAPPA_LINK`);
 the other studies use softplus. This script fits the final model once with
@@ -17,7 +23,7 @@ wide, it is 0 to 36 (quartiles 0 and 14)
 against 0 to 1,850 (quartiles 0.2 and 24): the log link multiplies the terms,
 so its upper tail is far longer and no softplus prior matches it.
 
-    UNWRAP_PY_FIT_CACHE_DIR=DIR python notebooks/zebra_group_escape/link_form.py --out OUT
+    UNWRAP_PY_FIT_CACHE_DIR=DIR python notebooks/zebra_group_escape/checks/link.py --out OUT
 """
 from __future__ import annotations
 
@@ -28,7 +34,7 @@ import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
@@ -37,7 +43,7 @@ from zebra_group_escape import (
     data, decomposition, fit, joint_density, model_comparison, models, posthoc, ppc,
     response_curves,
 )
-from zebra_group_escape.alignment_form import MODEL, elpd_difference, summarise_fit
+from zebra_group_escape.checks.alignment_measure import MODEL, elpd_difference, summarise_fit
 
 LOG, SOFTPLUS = "log", "softplus"
 #: Scale of the softplus-link priors relative to the log-link ones.
@@ -110,7 +116,7 @@ def main(argv=None):
             softplus_fit, df, out, SOFTPLUS, backend="numpy")
     report["softplus_minus_log"] = elpd_difference(elpd[SOFTPLUS], elpd[LOG], df)
     pd.DataFrame(elpd).to_csv(out / "loio_elpd_i.csv", index_label="Track")
-    (out / "link_form.json").write_text(json.dumps(report, indent=2, default=float))
+    (out / "link.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))
 
 

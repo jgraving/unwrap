@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
-lagged = pytest.importorskip("zebra_group_escape.lagged_mediators")
+lagged = pytest.importorskip("zebra_group_escape.checks.lagged_predictors")
 
 FULL = "+ neighbor alignment"
 

@@ -1,4 +1,6 @@
-"""Sensitivity of the bat results to the lake's target field.
+"""Does the way the lake's direction is measured change the bat results?
+
+Sensitivity of the bat results to the lake's target field.
 
 The main analysis measures each lake step against the harmonic field
 (``FIELD_FITS["harmonic"]``). This supplement refits the same vM and vMU
@@ -10,7 +12,7 @@ directed-component contrasts in concentration (Δκ) and directed-step weight
 (Δω), and the treatment-minus-control goalward difference at every sector
 half-width from 0° to 90°.
 
-    python notebooks/bat_homing/field_sensitivity.py --data-root PATH \\
+    python notebooks/bat_homing/checks/lake_reference.py --data-root PATH \\
         --font-dir /path/to/arial-fonts
 """
 import argparse
@@ -27,7 +29,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 import numpy as np  # noqa: E402
 
-NB = Path(__file__).resolve().parents[1]
+NB = Path(__file__).resolve().parents[2]
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
@@ -38,7 +40,7 @@ from bat_homing.goalward_sweep import HALF_WIDTHS, population_parameters, sweep 
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB)
 
-OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-field-sensitivity"
+OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
 STEM = "bat_field_sensitivity"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 FIELDS = ("harmonic", "smoothed_distance")

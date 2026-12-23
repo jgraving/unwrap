@@ -111,7 +111,7 @@ PIN_SHA256_ALL = {
 #: Fingerprint (:func:`unwrap.fit_cache.data_fingerprint`) of the step table
 #: built with all neighbors (:func:`data.build_zebra_step_table` with
 #: ``neighbor_k="all"``, 5,862 steps) and the log-scale predictors, which the
-#: k-neighbor sweep (``knn_sweep.py``) checks its "all" table against. The bearings and headings
+#: k-neighbor sweep (``checks/neighbors.py``) checks its "all" table against. The bearings and headings
 #: come from ``arctan2``, whose last bits differ between CPUs and NumPy builds
 #: so a table with
 #: another fingerprint is compared row by row with the stored rows of the
