@@ -1661,7 +1661,9 @@ def _draw_group_panels(fig, g, sizes):
     if "before_after" in g:
         from zebra_group_escape import before_after_plots
 
-        before_after_plots.draw_composite_row(fig, g["before_after"], sizes)
+        before_after_plots.draw_composite_row(
+            fig, g["before_after"], sizes, ring=G_BA_RING, ring_x=G_BA_RING_X, axes=G_BA_R,
+            figure_rect=_figure_rect, style_bar=_style_bar)
 
     # c: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)

@@ -103,17 +103,17 @@ def draw_concentration(ax, q, by_flight, name, *, ms=6.0, lw=1.6):
     ax.set_yticks([0, 0.5, 1.0], ["0", "0.5", "1.0"])
 
 
-def draw_composite_row(fig, before_after, sizes):
+def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_rect, style_bar):
     """Panel b of the main figure: each flight's headings turned so that its
     mean direction before the approach is at the top, and the agreement
-    between zebras and the concentration within them."""
-    from . import figures as F
-
+    between zebras and the concentration within them. The layout and the two
+    functions come from ``figures.py``, which may run as a script: importing
+    it here would load a second copy with another page size."""
     d, q, by_flight = before_after
     small = sizes["tick"] * 0.85
-    top, side = F.G_BA_RING
-    for f, x in zip(ba.FLIGHTS, F.G_BA_RING_X):
-        ax = fig.add_axes(F._figure_rect((x - side / 2, top, x + side / 2, top + side)),
+    top, side = ring
+    for f, x in zip(ba.FLIGHTS, ring_x):
+        ax = fig.add_axes(figure_rect((x - side / 2, top, x + side / 2, top + side)),
                           projection="polar", zorder=5)
         draw_flight(ax, d, f, q, scale=0.9)
         i = 2 * ba.FLIGHTS.index(f)
@@ -125,10 +125,10 @@ def draw_composite_row(fig, before_after, sizes):
         ax.set_title(f"Flight {f}", fontsize=small, pad=0)
         ax.text(0.5, -0.03, text, transform=ax.transAxes, ha="center", va="top",
                 fontsize=sizes["tick"] * 0.75, linespacing=1.05)
-    for rect, name, title in zip(F.G_BA_R, ("kappa_mu", "kappa"),
+    for rect, name, title in zip(axes, ("kappa_mu", "kappa"),
                                  ("Between\nindividuals", "Within\nindividuals")):
-        ax = fig.add_axes(F._figure_rect(rect), zorder=5)
-        F._style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax = fig.add_axes(figure_rect(rect), zorder=5)
+        style_bar(ax, tick_color="0.22", tick_lw=1.0)
         draw_concentration(ax, q, by_flight, name)
         ax.tick_params(labelsize=small)
         ax.set_title(title, fontsize=small, pad=4, linespacing=1.0)
