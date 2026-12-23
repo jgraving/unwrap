@@ -390,9 +390,9 @@ def draw_artwork_labels(fig, *, family="Arial"):
         page_text(fig, x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
 
 
-def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=483.0):
+def draw_selection_titles(fig, *, second="Individual-level prediction"):
     """The letters and titles of panels f and g, and the key of f's symbols
-    centred at ``key_x``."""
+    in the empty upper left of its axes."""
     panel_letter(fig, 352, 159, "f")
     panel_letter(fig, 558, 159, "g")
     for text, x in (("Model selection", 482.0), (second, 658.0)):
@@ -400,9 +400,9 @@ def draw_selection_titles(fig, *, second="Individual-level prediction", key_x=48
     key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
-    fig.legend(handles=key, frameon=False, ncols=2, loc="center", fontsize=9,
-               bbox_to_anchor=(key_x / PAGE_WIDTH, 1 - 335 / PAGE_HEIGHT),
-               handlelength=1.8, handletextpad=.5, columnspacing=1.6, borderaxespad=0)
+    fig.legend(handles=key, frameon=False, loc="upper left", fontsize=9,
+               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 202 / PAGE_HEIGHT),
+               handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
 
 
 def draw_model_name(ax, y, name):
