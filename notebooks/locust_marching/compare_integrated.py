@@ -114,7 +114,7 @@ def sampling(idata):
 def compare(directory, df=None):
     df = fit.load_steps() if df is None else df
     out = {"fits_revision": fit.PIN_REVISION, "settings": {
-        "sampled": fit._sampler(fit.own_direction_name("")),
+        "sampled": fit._sampler(fit.own_direction_name("", False)),
         "integrated": fit._sampler(fit.own_direction_name("", True)), "seed": fit.SEED},
         "minutes": "job time with model building and compilation; two fits at a time",
         "fits": {}, "comparisons": {}}

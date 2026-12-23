@@ -12,7 +12,9 @@ the pinned snapshots in ``jgraving/unwrap-fits`` (:data:`PIN_REVISION`,
   each animal;
 * the own-direction models (``locust_density_own_direction_<terms>``), the
   five candidates in PyMC, in which the agreement between animals depends on
-  the stimulus too.
+  the stimulus too. The study reports the fits with the animals' directions
+  integrated out (``..._integrated``) and checks them against the same models
+  with every direction sampled.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -49,7 +51,7 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "551c9cd0cfbc5d1337883bacca1e0c6f019890b5"
+PIN_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
         "6bb74cb1f523dc73e37494c165b4a1e51279b8ba965b1707cbc7758843219355",
@@ -59,6 +61,22 @@ PIN_SHA256 = {
         "f3522d8bf4dbf26453f4169f6ce20ca30ff3c95c4a2d316d62976f418c365b35",
     "fit_cache/locust_density_individual_direction_by_order.nc":
         "c7853b5d45051a4e90a0e853a854d253b229a00807e0142636bb58765d0554b0",
+    "fit_cache/locust_density_own_direction_intercept_integrated.meta.json":
+        "3bd1c4b62bce93e49916284d35ad4899879088f6c5af1f2a1a5891477ba7b319",
+    "fit_cache/locust_density_own_direction_intercept_integrated.nc":
+        "787ea45ae6d0bd78468873a22cd8fe5297f6e01603ad1378973813575401c879",
+    "fit_cache/locust_density_own_direction_t_density_integrated.meta.json":
+        "bd49203933f6b7ce7be286b358599fe1915853ebc083f176e1d90b86705e46fd",
+    "fit_cache/locust_density_own_direction_t_density_integrated.nc":
+        "1ffbf3e58282de3c83e2d5699e9f7d56f42f64db2f4d772613221a295aaf9c83",
+    "fit_cache/locust_density_own_direction_t_order_integrated.meta.json":
+        "9e00f83f2591c821253c904719371b491b622fdba0b4a88a433b4eaaa90557ce",
+    "fit_cache/locust_density_own_direction_t_order_integrated.nc":
+        "0d5915fd85189b20bf44d41d94274f1f6bc1de2a984a314a94d5351678a45924",
+    "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.meta.json":
+        "2fb4f6326be2dda7069c91876f10569f165f8bac285ba33fa2c4aaca25502708",
+    "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.nc":
+        "7f7af0c617bc08852bce38a7ba16de5b6cc1dfbc1c110d26d0da714eaf83b57c",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.meta.json":
         "b9661c1258da8c205e53a617d754f90057c2ad4b8d75ae6bed31cbf1a52fc0b9",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc":
@@ -127,14 +145,15 @@ INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
 INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
 
-#: Divergent transitions that are allowed, per own-direction candidate (its
-#: name in ``models.MODELS``) or individual-direction fit. The gate itself is
+#: Divergent transitions that are allowed, per fit: two of the five sampled
+#: own-direction fits and one individual-direction fit. The gate itself is
 #: unchanged and still reports such a fit as not passed. Each of these fits has
 #: one in 12,000 draws, away from the edges of the posterior, and passes every
 #: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
 #: none and the density model five, with nearly the same estimates.
 #: The study's author accepted these three (jgraving/unwrap#578).
-ACCEPTED_DIVERGENCES = {"Density": 1, "Intercept-only": 1, INDIVIDUAL_DIRECTION: 1}
+ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1, f"{OWN_DIRECTION}_intercept": 1,
+                        INDIVIDUAL_DIRECTION: 1}
 
 
 def check_gate(name, gate):
@@ -145,8 +164,9 @@ def check_gate(name, gate):
         raise RuntimeError(f"{name} failed the sampling gates: {gate['failed'] or gate}")
 
 
-def own_direction_name(rhs, integrate=False):
-    """Fit-cache name of the own-direction model with right-hand side ``rhs``."""
+def own_direction_name(rhs, integrate=True):
+    """Fit-cache name of the own-direction model with right-hand side ``rhs``,
+    with the animals' directions integrated out or sampled."""
     tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
     name = f"{OWN_DIRECTION}_{tag}"
     return f"{name}_integrated" if integrate else name
@@ -288,26 +308,28 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
 
 
 def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
-                              integrate=False):
+                              integrate=True):
     """The fit of ``models.own_direction_model(df, rhs, integrate)``. The
-    study reports the sampled version; the integrated one is the faster
-    alternative, checked against it in the notebook."""
+    study reports the integrated version; the one that samples every animal's
+    direction is the same model and checks it."""
     name = own_direction_name(rhs, integrate)
     return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=_sampler(name)),
                        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
-def fit_own_direction(df, seed=SEED):
+def fit_own_direction(df, seed=SEED, integrate=True):
     """Fit the five own-direction candidates and check each against ``GATES``
     (``posthoc.own_direction_gate``). Raises if a fit misses the gate, except
-    for the divergences that :data:`ACCEPTED_DIVERGENCES` allows.
+    for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
+    version (``integrate=False``).
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
     fits, rows = {}, []
     for name, rhs in models.MODELS:
-        idata = load_or_fit_own_direction(models.own_direction_model(df, rhs), df, rhs, seed)
+        model = models.own_direction_model(df, rhs, integrate)
+        idata = load_or_fit_own_direction(model, df, rhs, seed, integrate)
         g = posthoc.own_direction_gate(idata)
-        check_gate(name, g)
+        check_gate(own_direction_name(rhs, integrate), g)
         rows.append({"model": name, **{k: v for k, v in g.items() if k != "failed"}})
         fits[name] = idata
     return fits, pd.DataFrame(rows)
@@ -353,7 +375,7 @@ def load_steps(data_root=None, step_length=None):
 
 #: What ``--only`` selects.
 KINDS = ("mean-direction", "individual-direction",
-         "own-direction", "own-direction-integrated")
+         "own-direction", "own-direction-sampled")
 
 
 def main(argv=None) -> int:
@@ -379,13 +401,13 @@ def main(argv=None) -> int:
         plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
                  for name, by_order in ((INDIVIDUAL_DIRECTION, False),
                                         (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
-    if "own-direction" in args.only:
-        plan += [(own_direction_name(rhs), models.own_direction_model(df, rhs),
-                  step_meta(own_direction_name(rhs))) for _, rhs in models.MODELS]
-    if "own-direction-integrated" in args.only:
-        rhs = "t_density * t_order"
-        name = own_direction_name(rhs, integrate=True)
-        plan.append((name, models.own_direction_model(df, rhs, integrate=True), step_meta(name)))
+    own_direction = [integrate for kind, integrate in (("own-direction", True),
+                                                       ("own-direction-sampled", False))
+                     if kind in args.only]
+    for integrate in own_direction:
+        for _, rhs in models.MODELS:
+            name = own_direction_name(rhs, integrate)
+            plan.append((name, models.own_direction_model(df, rhs, integrate), step_meta(name)))
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
@@ -398,10 +420,8 @@ def main(argv=None) -> int:
     if "individual-direction" in args.only:
         load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
         load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
-    if "own-direction" in args.only:
-        fit_own_direction(df)
-    if "own-direction-integrated" in args.only:
-        load_or_fit_own_direction(plan[-1][1], df, integrate=True)
+    for integrate in own_direction:
+        fit_own_direction(df, integrate=integrate)
     return 0
 
 

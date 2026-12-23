@@ -1,12 +1,12 @@
 {
   "script": "notebooks/locust_marching/figure_model_comparison.py",
   "inputs_sha256": {
-    "fit_cache/locust_density_own_direction_t_densityxt_order.nc": "9543e7afc3212a6317695d178f5d8949ae3a4c8f649ebf3b979e57c2a15764a8",
-    "model_comparison.json": "5f94224ba651a75a5cfc7214ffae3845d105a27203ae80878755ff626bbac338",
-    "own_direction.json": "3bca90ab8f7371a89c0568aabf22ae3832a110d54fb73d533f0cf7993a2df900"
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+    "model_comparison.json": "181b416d62774ba0bc8307a1b36b709a9605875e2099278041453bebcb303246",
+    "own_direction.json": "dce724fbc0ab4ddfd6a8330eb1d0e74ba71d279835bc7ca4a836ab1a59e394b9"
   },
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "551c9cd0cfbc5d1337883bacca1e0c6f019890b5",
+  "fits_revision": "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d",
   "font_family": "Arial",
   "fonts": {
     "normal": {
@@ -20,12 +20,12 @@
   },
   "elpd_difference_from_full": {
     "one_level": {
-      "delta": -79.82879800000002,
-      "se": 12.335067679050827
+      "delta": -79.64784499999992,
+      "se": 12.332515938783265
     },
     "by_order": {
-      "delta": -8.028050999999984,
-      "se": 5.999517592286133
+      "delta": -7.847097999999878,
+      "se": 5.947011756188941
     },
     "full": {
       "delta": 0.0,

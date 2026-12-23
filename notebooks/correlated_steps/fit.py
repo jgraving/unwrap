@@ -365,8 +365,8 @@ def load_full(study, df):
         from locust_marching import fit as la_fit
         from locust_marching import models as la_models
 
-        model = la_models.own_direction_model(df)
-        return model, la_fit.load_or_fit_own_direction(model, df)
+        model = la_models.own_direction_model(df, integrate=False)
+        return model, la_fit.load_or_fit_own_direction(model, df, integrate=False)
     if study == "locust_decision":
         from locust_decision import fit as ld_fit
         from locust_decision import models as ld_models
@@ -408,7 +408,7 @@ def load_density_order_candidates(df):
     ``{name: idata}``."""
     from locust_marching import fit as la_fit
 
-    return la_fit.fit_own_direction(df)[0]
+    return la_fit.fit_own_direction(df, integrate=False)[0]
 
 
 def thinned_candidates(df3):

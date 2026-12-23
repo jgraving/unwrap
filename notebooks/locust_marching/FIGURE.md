@@ -45,12 +45,12 @@ the selected face on other computers. CairoSVG requires the Cairo system
 library.
 
 The first run fetches only the Density × Order fit of the full model,
-`locust_density_own_direction_t_densityxt_order.nc`, from
-`jgraving/unwrap-fits` revision `551c9cd0cfbc5d1337883bacca1e0c6f019890b5`.
+`locust_density_own_direction_t_densityxt_order_integrated.nc`, from
+`jgraving/unwrap-fits` revision `b463752bc7ed74c1a4e241e8ba5140a3cdd8075d`.
 Its SHA-256 checksum is verified before reading. Subsequent runs work
 offline. Existing files are never overwritten by a download. No fitting,
 notebook execution, or full tracking download is required. The fit has four
-chains × 3,000 retained draws and no divergent transitions; the command
+chains × 1,000 retained draws and no divergent transitions; the command
 rejects divergent fits.
 
 To use an existing checkout of that repository:

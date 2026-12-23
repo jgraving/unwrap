@@ -1,7 +1,7 @@
 {
  "basis": "PSIS leave-one-individual-out: the log predictive density of all headings of each held-out individual, with its mean direction and concentration offset integrated out. kappa_mu is the posterior mean and 90% HDI.",
  "recompute": "notebooks/locust_marching/figure_model_comparison.py --fits-root",
- "fits_revision": "551c9cd0cfbc5d1337883bacca1e0c6f019890b5",
+ "fits_revision": "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d",
  "models": {
   "one_level": {
    "fit": "locust_density_individual_direction",

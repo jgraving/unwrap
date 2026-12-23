@@ -648,14 +648,16 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 def fitted_animals(idata, df):
     """The animals of the fit: a table with ``animal_id``, ``density``,
     ``order`` and ``n_steps``, and the draws of each one's mean direction and
-    concentration, both (draw, animal) in the table's order."""
+    concentration, both (draw, animal) in the table's order. If the fit
+    integrated the directions out, :func:`own_directions` draws them."""
     post = idata.posterior
     table = (df.groupby("animal_id", observed=True)
              .agg(density=("density", "first"), order=("order", "first"), n_steps=("y", "size"))
              .reset_index())
     table["animal_id"] = table["animal_id"].astype(str)
     assert list(post["locust"].values.astype(str)) == list(table["animal_id"])
-    direction = post["direction"].values.reshape(-1, len(table))
+    direction = (post["direction"].values.reshape(-1, len(table)) if "direction" in post
+                 else own_directions(idata, df))
     offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
     return table, direction, np.exp(_own_direction_eta(idata, df, "kappa") + offset)
 

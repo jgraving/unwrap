@@ -112,8 +112,8 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
 def test_alignment_pins_every_fit_it_loads():
     names = {alignment_fit.MEAN_DIRECTION, alignment_fit.INDIVIDUAL_DIRECTION,
              alignment_fit.INDIVIDUAL_DIRECTION_BY_ORDER}
-    names |= {alignment_fit.own_direction_name(rhs) for _, rhs in alignment_fit.models.MODELS}
-    names.add(alignment_fit.own_direction_name("t_density * t_order", integrate=True))
+    names |= {alignment_fit.own_direction_name(rhs, integrate)
+              for _, rhs in alignment_fit.models.MODELS for integrate in (True, False)}
     assert names <= set(alignment_fit.PIN_DATA_SHA256)
     for sha in set(alignment_fit.PIN_DATA_SHA256.values()):
         assert pinned.rows_relpath(sha) in alignment_fit.PIN_ROWS_SHA256

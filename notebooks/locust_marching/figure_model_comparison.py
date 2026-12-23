@@ -233,7 +233,7 @@ def main(argv=None):
     parser.add_argument("--fits-root", type=Path, help="rewrite the table from these fits first")
     parser.add_argument("--steps-root", help="the unwrap-data checkout, for --fits-root")
     parser.add_argument("--data-root", type=Path,
-                        default=F.ROOT / ".cache/locust-figure" / F.pinned.FITS_REVISION)
+                        default=F.FITS_ROOT)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=F.ROOT / "assets/locust-model-comparison")
     parser.add_argument("--font-dir", type=Path)

@@ -189,7 +189,7 @@ def animal_predictors(df, terms=TERMS):
     return x[list(terms)] - np.average(x[list(terms)], axis=0, weights=n)
 
 
-def own_direction_model(df, rhs="t_density * t_order", integrate=False, centred=False):
+def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=False):
     """The step-level model with a direction of its own for each animal::
 
         direction_i ~ vonMises(mu, kappa_mu(x_i))
@@ -202,9 +202,9 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False, centred=
     ``kappa_mu`` with softplus. A Bambi formula cannot put predictors on the
     concentration of a group-level effect, so this one is written in PyMC.
 
-    ``integrate=False`` samples every animal's direction. The study reports
-    this version. ``integrate=True`` is a faster way to fit the same model:
-    the directions integrate out exactly. With ``C`` and ``S`` the sums of the
+    ``integrate=False`` samples every animal's direction. ``integrate=True``,
+    the version the study reports, is the same model and samples far more
+    efficiently: the directions integrate out exactly. With ``C`` and ``S`` the sums of the
     cosines and sines of an animal's ``n`` headings, the likelihood of all its
     headings is
 

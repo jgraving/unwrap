@@ -84,7 +84,7 @@ def test_a_small_between_animal_sd_needs_a_finer_grid(steps, draws):
 
 
 def test_models_have_the_parameters_the_summaries_read(steps):
-    own = models.own_direction_model(steps)
+    own = models.own_direction_model(steps, integrate=False)
     assert {v.name for v in own.free_RVs} == {
         "kappa_intercept", "kappa_slope", "sigma", "z", "kmu_intercept", "kmu_slope",
         "mu", "direction"}
@@ -102,7 +102,7 @@ def test_order_effects_rows(steps, draws):
 
 @pytest.mark.parametrize("rhs", [rhs for _, rhs in models.MODELS])
 def test_own_direction_candidates_build_and_score(steps, rhs):
-    model = models.own_direction_model(steps, rhs)
+    model = models.own_direction_model(steps, rhs, integrate=False)
     names = {v.name for v in model.free_RVs}
     assert ("kmu_slope" in names) == ("kappa_slope" in names) == bool(rhs)
     assert np.isfinite(model.compile_logp()(model.initial_point()))
@@ -157,7 +157,7 @@ def _pdf_grid(steps, a, kappa, kmu, mu, size=2000):
 def test_integrated_version_is_the_sampled_model(steps, rhs):
     """Same parameters, and a likelihood equal to the sampled model's with
     each direction integrated numerically."""
-    sampled = models.own_direction_model(steps, rhs)
+    sampled = models.own_direction_model(steps, rhs, integrate=False)
     model = models.own_direction_model(steps, rhs, integrate=True)
     assert ({v.name for v in sampled.free_RVs} - {v.name for v in model.free_RVs}
             == {"direction"})
@@ -208,22 +208,25 @@ def test_only_the_sampled_own_direction_fits_take_more_draws():
 @pytest.mark.parametrize("divergences, accepted", [(1, True), (2, False)])
 def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, divergences,
                                                             accepted):
-    monkeypatch.setattr(fit, "ACCEPTED_DIVERGENCES", {"Order": 1})
-    monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed: rhs)
-    monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs: None)
+    monkeypatch.setattr(fit, "ACCEPTED_DIVERGENCES",
+                        {fit.own_direction_name("t_order", False): 1})
+    monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed, integrate: rhs)
+    monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs, integrate: None)
 
     def gate(name):
         return lambda rhs: {"failed": {}, "divergences": divergences * (rhs == name)}
 
     monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_order"))
     if accepted:
-        assert fit.fit_own_direction(steps)[1]["divergences"].sum() == 1
-    else:
-        with pytest.raises(RuntimeError, match="Order failed"):
+        assert fit.fit_own_direction(steps, integrate=False)[1]["divergences"].sum() == 1
+        with pytest.raises(RuntimeError, match="t_order_integrated failed"):
             fit.fit_own_direction(steps)
+    else:
+        with pytest.raises(RuntimeError, match="t_order failed"):
+            fit.fit_own_direction(steps, integrate=False)
     monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_density"))
-    with pytest.raises(RuntimeError, match="Density failed"):
-        fit.fit_own_direction(steps)
+    with pytest.raises(RuntimeError, match="t_density failed"):
+        fit.fit_own_direction(steps, integrate=False)
 
 
 @pytest.fixture(scope="module", params=[False, True], ids=["one agreement", "by order"])
