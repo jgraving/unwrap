@@ -931,15 +931,16 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
         draw_elpd_difference(plots, delta, delta_ax, colors)
     else:
         # Likelihood (LOO, one heading held out) beside the treatment predictor
-        # (LOIO, one individual held out): two questions, two held-out units.
+        # (LOIO, one individual held out): two questions, two held-out units,
+        # which the caption explains.
         delta_ax = axes_at(222, 188, 122, 43)
         draw_elpd_difference(plots, delta, delta_ax, colors)
         delta_ax.xaxis.label.set_size(8.2)
-        page_text(222 + 122 / 2 - 20, 177, "Likelihood (LOO)",
+        page_text(222 + 122 / 2, 177, "Likelihood",
                   ha="center", fontsize=8.4)
         loio_ax = axes_at(440, 188, 72, 43)
         draw_loio_treatment(loio_ax, loio)
-        page_text(440 + 72 / 2 - 36, 177, "Treatment (LOIO)",
+        page_text(440 + 72 / 2, 177, "Treatment",
                   ha="center", fontsize=8.4)
 
     letter(18, 268, "c")
