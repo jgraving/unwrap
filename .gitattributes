@@ -1,0 +1,3 @@
+# The figure materials are checked against SHA-256 values, so Git must not
+# change their line endings on Windows.
+notebooks/assets/** -text

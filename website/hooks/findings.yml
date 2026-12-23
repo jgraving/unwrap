@@ -8,6 +8,7 @@
 #   detail   one or two more sentences that qualify it
 #   section  id of the heading on both the Python and the R page where the
 #            result is worked out
+#   section_r  the same for the R page, only where its heading differs
 #   panel    where the picture is cut from: a committed figure (PDF) and the box
 #            around the panel as fractions of the page (left, top, right,
 #            bottom). The figure can also be a notebook, with "cell" the
@@ -54,7 +55,8 @@ locust_marching:
   detail: >-
     Models that include order predict a new locust better than models without it.
     Adding the group's density helps much less.
-  section: reading-the-final-predictions
+  section: what-the-full-model-predicts-for-a-new-locust
+  section_r: reading-the-final-predictions
   panel:
     figure: assets/locust-density-publication/locust_density_publication.pdf
     box: [0.030, 0.664, 0.270, 0.990]
