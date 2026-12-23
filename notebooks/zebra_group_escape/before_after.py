@@ -89,6 +89,10 @@ FITS = {
     "every_5th_step": ("main", 5, False),
     "locust_prior": ("locust", 1, False),
     "original_prior": ("original", 1, False),
+    "by_flight_every_2nd_step": ("main", 2, True),
+    "by_flight_every_5th_step": ("main", 5, True),
+    "by_flight_locust_prior": ("locust", 1, True),
+    "by_flight_original_prior": ("original", 1, True),
 }
 
 
@@ -340,6 +344,54 @@ def summarize(idata, d):
     return out
 
 
+def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
+    """Summaries of the observed headings, without a model.
+
+    ``blocks``: for each flight, the mean of the zebras' mean directions
+    (compass degrees) and their agreement (mean resultant length) in
+    ``block_min``-minute blocks counted from the approach, over zebras with at
+    least 3 steps in the block and blocks with at least 3 such zebras; it shows
+    how the groups change direction without an approach. ``same_moment``: the
+    agreement between the zebras of a flight within ``moment_s`` seconds, before
+    and after the approach (mean squared resultant length over the windows with
+    at least 4 zebras, corrected for the number of zebras, as a length)."""
+    from zebra_group_escape import data
+
+    def mean_directions(d):
+        return np.array([np.exp(1j * h).mean() for _, h in d.groupby("Track")["Heading"]])
+
+    scare = data.load_scare_frames(data_root)
+    frame = (df["FrameStart"] + df["FrameEnd"]) / 2
+    minutes = (frame - df["Observation"].astype(str).map(scare)) / (60 * data.FPS)
+    df = df.assign(Track=df["Track"].astype(str), Observation=df["Observation"].astype(str),
+                   block=np.floor(minutes / block_min) * block_min,
+                   moment=np.floor(minutes * 60 / moment_s))
+    blocks = {}
+    for flight, d in df.groupby("Observation"):
+        rows = []
+        for start, b in d.groupby("block"):
+            b = b[b.groupby("Track")["Track"].transform("size") >= 3]
+            if b["Track"].nunique() < 3:
+                continue
+            z = mean_directions(b)
+            z = np.mean(z / np.abs(z))
+            rows.append({"start_min": float(start), "zebras": int(b["Track"].nunique()),
+                         "steps": len(b), "direction": float(np.degrees(np.angle(z)) % 360),
+                         "agreement": float(np.abs(z))})
+        blocks[flight[-3:]] = rows
+    same = {}
+    for approach, d in df.groupby("Approach"):
+        r2 = []
+        for _, m in d.groupby(["Observation", "moment"]):
+            z = mean_directions(m)
+            if len(z) >= 4:
+                n, r = len(z), np.abs(np.mean(z / np.abs(z)))
+                r2.append((n * r ** 2 - 1) / (n - 1))
+        same[PERIODS[int(approach)]] = {"R": float(np.sqrt(max(np.mean(r2), 0.0))),
+                                        "windows": len(r2)}
+    return {"blocks": blocks, "same_moment": same}
+
+
 def main(argv=None) -> int:
     from zebra_group_escape import data
 
@@ -354,6 +406,8 @@ def main(argv=None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
 
     df = data.build_zebra_step_table(data_root=args.data_root)
+    (args.out / "zebra_before_after_raw.json").write_text(
+        json.dumps(raw_summaries(df, data_root=args.data_root), indent=1) + "\n")
     for name in args.only:
         agreement, every, by_flight = FITS[name]
         d = cell_groups(df, every)
