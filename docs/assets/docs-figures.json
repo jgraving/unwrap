@@ -104,6 +104,16 @@
         "docs/assets/glmm-alignment-dark.png"
       ]
     },
+    "glmm-before-after": {
+      "title": "Before and after an event",
+      "script": "website/diagrams/draw_math_guide.py",
+      "files": [
+        "docs/assets/glmm-before-after.svg",
+        "docs/assets/glmm-before-after.png",
+        "docs/assets/glmm-before-after-dark.svg",
+        "docs/assets/glmm-before-after-dark.png"
+      ]
+    },
     "glmm-prediction-levels": {
       "title": "Prediction for a reference animal and a new animal",
       "script": "website/diagrams/draw_math_guide.py",
@@ -112,6 +122,16 @@
         "docs/assets/glmm-prediction-levels.png",
         "docs/assets/glmm-prediction-levels-dark.svg",
         "docs/assets/glmm-prediction-levels-dark.png"
+      ]
+    },
+    "glmm-two-concentrations": {
+      "title": "One predictor, two concentrations",
+      "script": "website/diagrams/draw_math_guide.py",
+      "files": [
+        "docs/assets/glmm-two-concentrations.svg",
+        "docs/assets/glmm-two-concentrations.png",
+        "docs/assets/glmm-two-concentrations-dark.svg",
+        "docs/assets/glmm-two-concentrations-dark.png"
       ]
     },
     "glossary/alignment": {
@@ -768,6 +788,16 @@
         "docs/assets/regression-treatment-interaction.png",
         "docs/assets/regression-treatment-interaction-dark.svg",
         "docs/assets/regression-treatment-interaction-dark.png"
+      ]
+    },
+    "regression-within-between": {
+      "title": "A cue can act within individuals, between them, or both",
+      "script": "website/diagrams/draw_regression_basics.py",
+      "files": [
+        "docs/assets/regression-within-between.svg",
+        "docs/assets/regression-within-between.png",
+        "docs/assets/regression-within-between-dark.svg",
+        "docs/assets/regression-within-between-dark.png"
       ]
     },
     "von-mises-density": {
