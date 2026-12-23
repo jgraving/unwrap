@@ -115,7 +115,9 @@ structure, and which example it follows, in a sentence each.
 - Concentration coefficients are on the pre-softplus scale. Centre the
   intercept with `inverse_softplus(k)` (alias `inv_softplus`, the
   mathematical inverse `log(exp(k) - 1)`) for a plausible baseline
-  `kappa` `k`. There is no reciprocal-softplus link.
+  `kappa` `k`. There is no reciprocal-softplus link. Softplus is the
+  default, but compare it with a log link when concentration changes
+  strongly across a predictor. Mixture weights use the logit link.
 - Between-animal concentration of mean directions (`kappa_mu`): large
   values pool animals together. LogNormal hyperpriors are typical.
   Gaussian group effects on `kappa` take half-Normal scales, and in
