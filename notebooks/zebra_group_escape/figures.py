@@ -479,7 +479,7 @@ G_BA_HEIGHT = 190.0
 #: concentrations between and within individuals.
 G_BA_RING_X = (372.0, 480.0, 588.0, 696.0)
 G_BA_RING = (46.0, 124.0)      # top and side
-G_BA_R = ((812.0, 62.0, 898.0, 158.0), (944.0, 62.0, 1030.0, 158.0))
+G_BA_R = ((806.0, 62.0, 910.0, 152.0), (938.0, 62.0, 1042.0, 152.0))
 _G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
 
 
@@ -566,9 +566,8 @@ GROUP_CAPTION = (
     "individuals' observed mean directions; inside, the posterior mean direction with its 90% HDI. "
     'Under each ring, the shift in mean direction (posterior mean [90% HDI]). '
     "Right, the agreement between individuals' mean directions (kappa_mu) and the concentration "
-    "of an individual's steps around its own mean direction (kappa), as mean resultant "
-    'lengths (posterior mean, 90% HDI; thin gray lines, a separate fit per flight between individuals '
-    'and each individual within). Groups also change direction without an approach, so the '
+    "of an individual's steps around its own mean direction (kappa) in each flight, as mean "
+    'resultant lengths (posterior mean, 90% HDI; small gray dots, each individual). Groups also change direction without an approach, so the '
     'shift describes the two periods and is not an estimate of the effect of the approach. '
     'In the other panels headings are measured from the neighbors at the same moment. '
     "(c) How one step's predictors come from the pose data: every tracked "
@@ -767,8 +766,7 @@ def check_assets():
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
-def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None,
-                       before_after_by_flight_fit=None):
+def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None):
     """Load and check the five step-level fits and build the model panels' data.
 
     The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
@@ -856,12 +854,11 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
         from zebra_group_escape import before_after
 
         steps = before_after.cell_groups(df)
-        fits_b = [az.from_netcdf(path) for path in (before_after_fit, before_after_by_flight_fit)]
-        for idata in fits_b:
-            checks = before_after.sampling_checks(idata)
-            if not checks["passed"]:
-                raise ValueError(f"The before/after fit fails its checks: {checks}")
-        extra["before_after"] = (steps, *(before_after.quantities(i, steps) for i in fits_b))
+        idata = az.from_netcdf(before_after_fit)
+        checks = before_after.sampling_checks(idata)
+        if not checks["passed"]:
+            raise ValueError(f"The before/after fit fails its checks: {checks}")
+        extra["before_after"] = (steps, before_after.quantities(idata, steps))
     return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -873,8 +870,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
 
 
 def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
-                  group_fit_dir=None, cache_dir=None, before_after_fit=None,
-                  before_after_by_flight_fit=None):
+                  group_fit_dir=None, cache_dir=None, before_after_fit=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
@@ -939,8 +935,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
         "df_pos": df_pos, "df_bearings": df_bearings,
         "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
-        "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit,
-                                    before_after_by_flight_fit),
+        "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit),
         "frame_insets": load_frame_insets(root),
         "step_panel": load_step_panel(root),
     }
@@ -2619,8 +2614,6 @@ def main_composite(argv=None):
                              "kept; they are recomputed when the fits, the "
                              "data or the code change")
     parser.add_argument("--before-after-fit", type=Path, required=True,
-                        help="the zebra_before_after_main_integrated.nc fit of panel b")
-    parser.add_argument("--before-after-by-flight-fit", type=Path, required=True,
                         help="the zebra_before_after_by_flight_integrated.nc fit of panel b")
     parser.add_argument("--no-cache", action="store_true",
                         help="compute every summary again and store nothing")
@@ -2638,8 +2631,7 @@ def main_composite(argv=None):
     # ESS < 400 or R-hat > 1.01.
     ctx = build_context(root, group_fit_dir=args.group_fit_dir,
                         cache_dir=None if args.no_cache else args.cache_dir,
-                        before_after_fit=args.before_after_fit,
-                        before_after_by_flight_fit=args.before_after_by_flight_fit)
+                        before_after_fit=args.before_after_fit)
 
     svg = draw_figure(ctx, family=args.font_family)
     metadata = {
