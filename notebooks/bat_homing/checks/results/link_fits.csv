@@ -1,4 +1,4 @@
 fit,max_rhat,min_ess_bulk,min_ess_tail,divergences,passed,loio_elpd,max_pareto_k,gain_over_softplus,gain_se,bats_better
-softplus,1.0018,2439,2087,0,True,-18629.6,0.34,0,0,
-log,1.0019,1918,1931,0,True,-18621.5,0.59,8.1,4.9,40
-"log, wider priors",1.003,1846,1842,0,True,-18620.5,0.45,9.1,5.3,
+softplus,1.0018,2439.4037,2086.6005,0,True,-18629.5936,0.3353,0.0,0.0,0
+log,1.0019,1917.7822,1931.0898,0,True,-18621.5152,0.586,8.0784,4.9078,40
+"log, wider priors",1.003,1845.9846,1842.2562,0,True,-18620.4841,0.4489,9.1095,5.2648,38
