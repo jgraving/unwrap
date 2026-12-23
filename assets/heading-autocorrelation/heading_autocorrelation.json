@@ -1,5 +1,5 @@
 {
-  "code_revision": "c9025246793127fea657ae346f7e6335322a71d8",
+  "code_revision": "b1fccbdc9d7ee5580b6ac6c3f53157c001795a9c",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "09e686cf130356d34f2d95b5b2e31eaa21b964c4",
   "fit_pin_revision_locusts": "26f8b41be54a8565134622e781d7f7339fe8b8cf",
@@ -35,69 +35,69 @@
   "numbers": {
     "lag1": {
       "locust_marching": {
-        "residual": 0.588,
+        "residual": 0.5881,
         "residual_interval": [
-          0.587,
-          0.589
+          0.5874,
+          0.5889
         ],
-        "null_mean": 0.0,
+        "null_mean": 0.0004,
         "null_interval": [
-          -0.009,
-          0.009
+          -0.0086,
+          0.0088
         ],
-        "heading": 0.58
+        "heading": 0.5804
       },
       "locust_decision": {
         "residual": 0.687,
         "residual_interval": [
-          0.685,
-          0.689
+          0.6848,
+          0.6891
         ],
-        "null_mean": 0.011,
+        "null_mean": 0.0107,
         "null_interval": [
           -0.012,
-          0.034
+          0.0343
         ],
-        "heading": 0.677
+        "heading": 0.6774
       },
       "bat_homing": {
-        "residual": 0.748,
+        "residual": 0.7484,
         "residual_interval": [
           0.748,
-          0.749
+          0.7488
         ],
-        "null_mean": 0.003,
+        "null_mean": 0.0029,
         "null_interval": [
-          -0.006,
-          0.012
+          -0.0062,
+          0.0123
         ],
-        "heading": 0.747
+        "heading": 0.7466
       },
       "zebra_group_escape": {
-        "residual": 0.418,
+        "residual": 0.4177,
         "residual_interval": [
-          0.413,
-          0.422
+          0.4133,
+          0.4222
         ],
-        "null_mean": 0.048,
+        "null_mean": 0.0483,
         "null_interval": [
-          0.032,
-          0.065
+          0.0321,
+          0.0648
         ],
-        "heading": 0.782
+        "heading": 0.7821
       },
       "beetle_light_pollution": {
-        "residual": 0.185,
+        "residual": 0.1852,
         "residual_interval": [
-          0.147,
-          0.231
+          0.1474,
+          0.2312
         ],
-        "null_mean": 0.022,
+        "null_mean": 0.0223,
         "null_interval": [
-          -0.083,
-          0.125
+          -0.0833,
+          0.1247
         ],
-        "heading": 0.092
+        "heading": 0.0922
       }
     },
     "zebra_residual_lags_1_to_4": [
@@ -1479,7 +1479,7 @@
   "outputs": {
     "supp_autocorrelation.pdf": "1f360ccdbc6413785d67bcb1f59d919b6bf9183a910c51d17b37cc0eee1d0be0",
     "supp_autocorrelation.png": "bbd9bea4aacaaa5b3699a43620909f2b3c442592bd0b79d929b1d366b005a283",
-    "supp_thinning_robustness.pdf": "47601c23f9175ccc97e708fd8cd371bf7ed16328311efa034534f2661aa320b7",
-    "supp_thinning_robustness.png": "e7ae5c5dc7a049193d0728e6fcda7223af177c2f0a0ada38ceaeff90ed5f0d2f"
+    "supp_thinning_robustness.pdf": "0532e1933cd9a60a2424e52b67d24f3bc56fe05f53a7ee51aeedf5c24c3c5e40",
+    "supp_thinning_robustness.png": "b995e9f0d1dcf0a0729b29a88112e2af31667979bc374685b4ad0f895624ca3e"
   }
 }

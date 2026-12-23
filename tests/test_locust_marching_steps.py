@@ -115,6 +115,19 @@ def test_own_direction_candidates_build_and_score(steps, rhs):
     assert posthoc.own_direction_log_lik(idata, steps).shape == (2, 4)
 
 
+def test_simple_gate_measures_angles_on_the_circle():
+    """A mean direction at the seam passes, as it does anywhere else."""
+    x = np.random.default_rng(6).normal(0, 0.2, (4, 1000))
+    gates = []
+    for centre in (0.0, np.pi):
+        y = (x + centre + np.pi) % (2 * np.pi) - np.pi
+        idata = az.from_dict({"posterior": {"Intercept": y},
+                              "sample_stats": {"diverging": np.zeros(x.shape, bool)}})
+        gates.append(posthoc.sampling_gates(idata))
+    assert all(g["passed"] for g in gates)
+    assert gates[1]["min_ess_tail"] == pytest.approx(gates[0]["min_ess_tail"], rel=1e-6)
+
+
 def test_gate_reports_each_quantity_that_misses_it(steps):
     """A direction at the seam passes, a poorly mixed one is listed."""
     rng = np.random.default_rng(6)
